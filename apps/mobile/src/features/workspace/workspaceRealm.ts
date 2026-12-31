@@ -29,6 +29,7 @@ import {
 	type WorkspaceOutboundMessage,
 	type WorkspaceServiceCall,
 	type WorkspaceState,
+	type WritingContext,
 } from "@/features/workspace/workspaceProtocol"
 
 /** The single editor of the workspace WebView, registered by `WorkspaceWebView`. */
@@ -441,6 +442,9 @@ export function createWorkspaceRealm() {
 		},
 		reportCursor(cursor: WorkspaceCursor): void {
 			send({ type: "cursor", cursor })
+		},
+		reportWritingContext(context: WritingContext): void {
+			send({ type: "writingContext", context })
 		},
 		resolveAssetUrl(path: string): Promise<string> {
 			return requestNative((id) => ({

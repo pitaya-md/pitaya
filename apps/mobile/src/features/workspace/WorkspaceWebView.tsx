@@ -1,6 +1,7 @@
 "use dom"
 
 import { clipboardImageExtension } from "@pitaya/editor/clipboard"
+import { runEditorHistory } from "@pitaya/editor/collab"
 import { EditorView, evictEditorDocument } from "@pitaya/editor/editor-view"
 import { readonlyExtension } from "@pitaya/editor/extensions"
 import { reconfigureMarkdownKeymap } from "@pitaya/editor/keymap"
@@ -51,6 +52,7 @@ import type {
 	WorkspaceViewHandle,
 } from "@/features/workspace/workspaceProtocol"
 import { createWorkspaceRealm } from "@/features/workspace/workspaceRealm"
+import { writingContextExtension } from "@/features/workspace/writingContext"
 
 import "@/features/editor/mobile-code-mirror-editor.css"
 
@@ -71,6 +73,10 @@ const SCROLL_MARGIN = 16
 const DRAG_DISMISS_DISTANCE = 10
 const MOBILE_BLUR_COMMAND = "mobile.blur"
 const MOBILE_FOCUS_COMMAND = "mobile.focus"
+const MOBILE_INDENT_COMMAND = "mobile.indent"
+const MOBILE_OUTDENT_COMMAND = "mobile.outdent"
+const MOBILE_UNDO_COMMAND = "mobile.undo"
+const MOBILE_REDO_COMMAND = "mobile.redo"
 const MOBILE_REVEAL_LINE_COMMAND = "mobile.reveal-line"
 const MOBILE_SLASH_COMMAND = "mobile.slash"
 const MOBILE_INSERT_DIVIDER_COMMAND = "mobile.insert-divider"
@@ -92,6 +98,12 @@ function blobToBase64(blob: Blob): Promise<string> {
 		reader.onerror = () => reject(reader.error ?? new Error("Could not read the pasted image"))
 		reader.readAsDataURL(blob)
 	})
+}
+
+async function indentLines(view: EditorRuntimeView, deeper: boolean): Promise<void> {
+	const { commands } = await loadEditorRuntime()
+	if (deeper) commands.indentMore(view)
+	else commands.indentLess(view)
 }
 
 function insertAtSelection(view: EditorRuntimeView, before: string, after = ""): void {
@@ -232,6 +244,8 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 				top: SCROLL_MARGIN,
 			})),
 		(runtime) => searchHighlightExtension(runtime),
+		(runtime) =>
+			writingContextExtension(runtime, (context) => realm.reportWritingContext(context)),
 		async () => (readOnlyRef.current ? await readonlyExtension() : []),
 		(runtime) =>
 			slashCommandExtension(runtime, {
@@ -409,6 +423,16 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 							return
 						case MOBILE_FOCUS_COMMAND:
 							view.focus()
+							return
+						case MOBILE_INDENT_COMMAND:
+						case MOBILE_OUTDENT_COMMAND:
+							void indentLines(view, commandId === MOBILE_INDENT_COMMAND)
+							return
+						case MOBILE_UNDO_COMMAND:
+							void runEditorHistory(view, "undo")
+							return
+						case MOBILE_REDO_COMMAND:
+							void runEditorHistory(view, "redo")
 							return
 						case MOBILE_SLASH_COMMAND:
 							view.focus()
