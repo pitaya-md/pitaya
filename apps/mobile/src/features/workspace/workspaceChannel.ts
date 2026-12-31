@@ -31,7 +31,7 @@ import {
 	startWorkspaceStatePublisher,
 	type WorkspaceStatePublisher,
 } from "@/features/workspace/workspaceState"
-import { PitayaNative } from "../../../modules/pitaya-native"
+import { PitayaNative, type WebViewFocus } from "../../../modules/pitaya-native"
 
 export interface WorkspaceRect {
 	x: number
@@ -51,7 +51,11 @@ export interface WorkspaceChrome {
 	node: ReactNode
 }
 
+/** Names the frame around the editor, for the native side to find. */
+export const EDITOR_FRAME_ID = "workspace-editor"
+
 const FOCUS_COMMAND = "mobile.focus"
+const BLUR_COMMAND = "mobile.blur"
 const STALE_COMMIT_ERROR = "The note changed before this mobile editor commit could be applied."
 
 const coreServices = createCoreServices()
@@ -266,11 +270,19 @@ function sendCommand(commandId: string, payload?: JsonValue): void {
 	post({ type: "command", commandId, payload })
 }
 
-/** Android opens the keyboard for a page only while its WebView holds the focus of the window. */
+/**
+ * On Android the editor takes the keyboard of any screen that leaves the focus free, also while it
+ * is hidden, so it may hold the focus only while it is shown.
+ */
+function setNativeFocus(focus: WebViewFocus): void {
+	PitayaNative?.setWebViewFocus?.(EDITOR_FRAME_ID, focus).catch((error: unknown) =>
+		console.error("[Pitaya Mobile] editor focus failed", error),
+	)
+}
+
 function focusEditor(): void {
-	void Promise.resolve(PitayaNative?.focusWebView?.())
-		.catch((error: unknown) => console.error("[Pitaya Mobile] editor focus failed", error))
-		.then(() => sendCommand(FOCUS_COMMAND))
+	sendCommand(FOCUS_COMMAND)
+	setNativeFocus("taken")
 }
 
 function find(query: string, direction?: "next" | "prev"): Promise<WorkspaceFindResult> {
@@ -282,6 +294,7 @@ function attach(ref: RefObject<WorkspaceViewHandle | null>): () => void {
 	viewRef = ref
 	connected = false
 	publisher = startWorkspaceStatePublisher((patch) => post({ type: "state", patch }))
+	if (!layout.visible) setNativeFocus("blocked")
 	return () => {
 		if (viewRef !== ref) return
 		publisher?.stop()
@@ -329,7 +342,10 @@ function setLayout(next: WorkspaceLayout): void {
 	const visibilityChanged = next.visible !== layout.visible
 	layout = next
 	for (const listener of layoutListeners) listener()
-	if (visibilityChanged) post({ type: "showEditor", visible: next.visible })
+	if (!visibilityChanged) return
+	if (!next.visible) sendCommand(BLUR_COMMAND)
+	setNativeFocus(next.visible ? "allowed" : "blocked")
+	post({ type: "showEditor", visible: next.visible })
 }
 
 function showEditor(owner: object, rect: WorkspaceRect): void {
