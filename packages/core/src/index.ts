@@ -76,6 +76,7 @@ export {
 	type Snapshot,
 	type SnapshotTrigger,
 } from "./noteCache"
+export { mutateNote } from "./notes/mutateNote"
 export { extractHeadings, findActiveHeadingIndex, type NoteHeading } from "./notes/outline"
 export { openNoteAtLine, openWikiLink, resolveWikiLink } from "./notes/wikiLinks"
 export {

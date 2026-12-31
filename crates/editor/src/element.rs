@@ -598,6 +598,20 @@ fn touches(a: &Bounds<Pixels>, b: &Bounds<Pixels>) -> bool {
     a.left() <= b.right() + px(0.5) && b.left() <= a.right() + px(0.5)
 }
 
+/// The rows that the window shows a part of. Marks may reach as far out of a row as it is high.
+fn shown_rows<'a>(
+    layout: &'a LineLayout,
+    origin: Point<Pixels>,
+    window: &Window,
+) -> impl Iterator<Item = &'a Row> + use<'a> {
+    let shown = window.content_mask().bounds;
+    let (top, bottom) = (shown.top() - origin.y, shown.bottom() - origin.y);
+    layout
+        .rows
+        .iter()
+        .filter(move |row| row.top - row.height < bottom && row.top + row.height * 2. > top)
+}
+
 fn paint_text_backgrounds(
     layout: &LineLayout,
     origin: Point<Pixels>,
@@ -611,7 +625,7 @@ fn paint_text_backgrounds(
     {
         return;
     }
-    for row in &layout.rows {
+    for row in shown_rows(layout, origin, window) {
         let mut boxes = SmallVec::<[(TextBox, Bounds<Pixels>); 4]>::new();
         let mut is_open = false;
         let mut has_widget = false;
@@ -663,7 +677,7 @@ fn paint_glyphs(
     pointed: Option<&Range<usize>>,
     window: &mut Window,
 ) {
-    for row in &layout.rows {
+    for row in shown_rows(layout, origin, window) {
         let baseline = origin + point(px(0.), row.top + row.baseline);
         for fragment in &layout.fragments[row.fragments.clone()] {
             paint_fragment(layout, fragment, baseline, pointed, window);
@@ -677,7 +691,7 @@ fn paint_underlines(
     pointed: Option<&Range<usize>>,
     window: &mut Window,
 ) {
-    for row in &layout.rows {
+    for row in shown_rows(layout, origin, window) {
         for_each_run(
             layout,
             row,
@@ -701,7 +715,7 @@ fn paint_underlines(
 }
 
 fn paint_strikethroughs(layout: &LineLayout, origin: Point<Pixels>, window: &mut Window) {
-    for row in &layout.rows {
+    for row in shown_rows(layout, origin, window) {
         for_each_run(
             layout,
             row,

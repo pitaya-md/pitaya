@@ -1,8 +1,12 @@
 package expo.modules.pitayanative
 
 import android.content.Intent
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import androidx.core.view.WindowCompat
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -11,6 +15,18 @@ import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+
+private fun shownWebViews(view: View): List<WebView> = when {
+  !view.isShown -> emptyList()
+  view is WebView -> listOf(view)
+  view is ViewGroup -> (0 until view.childCount).flatMap { shownWebViews(view.getChildAt(it)) }
+  else -> emptyList()
+}
+
+private fun visibleArea(view: View): Int {
+  val area = Rect()
+  return if (view.getGlobalVisibleRect(area)) area.width() * area.height() else 0
+}
 
 class PitayaNativeModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -35,6 +51,11 @@ class PitayaNativeModule : Module() {
       val window = appContext.currentActivity?.window ?: return@AsyncFunction
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
       WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("focusWebView") {
+      appContext.currentActivity?.window?.decorView?.let(::shownWebViews)?.maxByOrNull(::visibleArea)?.requestFocus()
+      Unit
     }.runOnQueue(Queues.MAIN)
 
     Function("aes256GcmSeal") { key: ByteArray, nonce: ByteArray, plaintext: ByteArray ->

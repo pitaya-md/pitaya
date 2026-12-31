@@ -1,9 +1,9 @@
-import { Button, Host } from "@expo/ui"
 import { Stack, useNavigation } from "expo-router"
-import { Platform } from "react-native"
+import { Platform, Pressable, StyleSheet, Text } from "react-native"
 
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import type { SymbolName } from "@/components/ui/Symbol"
+import { useMobileColors } from "@/hooks/useMobileColors"
 
 export interface HeaderAction {
 	disabled?: boolean
@@ -18,6 +18,7 @@ export const CLOSE_ICON: SymbolName = { name: "close", sf: "xmark" }
 const NOOP = () => undefined
 
 function AndroidAction({ action }: { action: HeaderAction }) {
+	const { colors } = useMobileColors()
 	if (action.icon) {
 		return (
 			<HeaderIconButton
@@ -28,14 +29,21 @@ function AndroidAction({ action }: { action: HeaderAction }) {
 		)
 	}
 	return (
-		<Host matchContents>
-			<Button
-				disabled={action.disabled}
-				label={action.label}
-				onPress={action.onPress}
-				variant={action.primary ? "filled" : "text"}
-			/>
-		</Host>
+		<Pressable
+			accessibilityRole="button"
+			accessibilityState={{ disabled: action.disabled }}
+			disabled={action.disabled}
+			onPress={action.onPress}
+			style={({ pressed }) => [
+				styles.button,
+				action.primary ? { backgroundColor: colors.tintFill } : null,
+				{ opacity: action.disabled ? 0.4 : pressed ? 0.6 : 1 },
+			]}
+		>
+			<Text style={[styles.label, { color: action.primary ? colors.onTint : colors.tint }]}>
+				{action.label}
+			</Text>
+		</Pressable>
 	)
 }
 
@@ -89,3 +97,17 @@ export function useCloseSheetStack(): () => void {
 		else if (navigation.canGoBack()) navigation.goBack()
 	}
 }
+
+const styles = StyleSheet.create({
+	button: {
+		alignItems: "center",
+		borderRadius: 22,
+		height: 44,
+		justifyContent: "center",
+		paddingHorizontal: 18,
+	},
+	label: {
+		fontSize: 15,
+		fontWeight: "600",
+	},
+})
