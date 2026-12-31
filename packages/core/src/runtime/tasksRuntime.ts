@@ -16,8 +16,8 @@ import {
 import { openNoteAtLine } from "../notes/wikiLinks"
 import { selectAllTasks, useTasksStore } from "../stores/tasksStore"
 import { useVaultStore } from "../stores/vaultStore"
+import { changesFileHere } from "../sync/activity"
 
-const SYNC_APPLIED_STATUSES = new Set(["synced", "merged", "deleted"])
 const RESCHEDULE_DELAY_MS = 500
 const REPLAN_INTERVAL_MS = 30 * 60 * 1000
 
@@ -144,9 +144,8 @@ export function startTasksRuntime(): () => void {
 		pendingActivations.push(activation)
 		flushActivations()
 	})
-	const unsubscribeSyncEvents = getPlatform().sync?.onFileEvent?.((event) => {
-		const changedPath = event.path.replaceAll("\\", "/")
-		if (changedPath.endsWith(VAULT_FILES.taskInbox) && SYNC_APPLIED_STATUSES.has(event.status)) {
+	const unsubscribeSyncEvents = getPlatform().sync?.onActivity?.((activity) => {
+		if (activity.path === VAULT_FILES.taskInbox && changesFileHere(activity)) {
 			void useTasksStore.getState().reloadInbox()
 		}
 	})

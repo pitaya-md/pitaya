@@ -642,13 +642,15 @@ notes have unsaved text, and gives the address of the official server from its c
 - Tokens and the private key of the account are in the keychain only. Vault keys are fetched sealed
   at each start and never stored.
 
-The TypeScript engine sends only a version when it uploads or deletes (`pushContent` and
-`deleteRemoteFile` in `packages/sync-engine/src/transfer.ts`), and `needsDownload` compares only
-versions. If the real server starts counting again when a rename frees a path and a new file takes
-it, that engine can replace a file that it never saw. Nothing in this repository proves how the real
-server counts there; the server in the Rust tests can do both. The check in the Rust engine is a
-request of its own, so a very short gap stays. Only a server that never repeats a version for a path
-closes it for both.
+Nothing in this repository proves whether the real server starts to count versions again when a
+rename frees a path and a new file takes it; the server in the Rust tests can do both. The check in
+the engine is a request of its own, so a very short gap stays. Only a server that never repeats a
+version for a path closes it.
+
+The phone runs the same engine: `mobile_core` starts it for an `OpenVault` (`vault_sync.rs`) and tells
+the app what happens as JSON. `old_sync_state.rs` takes over what the earlier engine in TypeScript
+left in its own database: it deletes on the server what the person had deleted, and keeps the versions
+that both sides last agreed on.
 
 `cargo test -p sync_engine` also simulates several devices that lose the connection and crash, from
 fixed seeds. `SYNC_SIMULATION_SEED=7` repeats one run and prints it. A fault that it finds gets a

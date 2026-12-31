@@ -1,13 +1,9 @@
 import type { Platform } from "@pitaya/platform"
 import * as endpoints from "@pitaya/sync-api"
-import { configureSyncRuntime } from "@pitaya/sync-engine"
 
 import { activeServerUrl } from "./activeServer"
 import { askCore, hasCore } from "./core"
 import { getServerDeviceId, sessionTokens } from "./session"
-import { mobileSyncRuntime } from "./syncRuntime"
-
-configureSyncRuntime(mobileSyncRuntime)
 
 export async function serverClient(serverUrl = activeServerUrl()): Promise<endpoints.ApiClient> {
 	return new endpoints.ApiClient(serverUrl, {

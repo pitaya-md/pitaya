@@ -1,16 +1,21 @@
 package app.pitaya.core
 
 import app.pitaya.core.rust.Account
-import app.pitaya.core.rust.ChangeReason
-import app.pitaya.core.rust.CoreException
 import app.pitaya.core.rust.BlockedItem
+import app.pitaya.core.rust.ChangeReason
+import app.pitaya.core.rust.ConflictTexts
+import app.pitaya.core.rust.CoreException
+import app.pitaya.core.rust.DeletedFile
+import app.pitaya.core.rust.FileOrigin
 import app.pitaya.core.rust.InstalledItem
 import app.pitaya.core.rust.InviteRole
 import app.pitaya.core.rust.ItemGroup
 import app.pitaya.core.rust.ItemKind
 import app.pitaya.core.rust.ItemListing
 import app.pitaya.core.rust.ItemOrder
+import app.pitaya.core.rust.KeptSide
 import app.pitaya.core.rust.KeptVersion
+import app.pitaya.core.rust.LiveRole
 import app.pitaya.core.rust.Marketplace
 import app.pitaya.core.rust.MarketplaceItem
 import app.pitaya.core.rust.NoteSummary
@@ -18,10 +23,12 @@ import app.pitaya.core.rust.OpenVault
 import app.pitaya.core.rust.Protection
 import app.pitaya.core.rust.Server
 import app.pitaya.core.rust.ServerVault
+import app.pitaya.core.rust.SyncListener
+import app.pitaya.core.rust.SyncedVersion
 import app.pitaya.core.rust.TextFile
+import app.pitaya.core.rust.ThemeManifest
 import app.pitaya.core.rust.VaultEntry
 import app.pitaya.core.rust.VaultIdentity
-import app.pitaya.core.rust.ThemeManifest
 import app.pitaya.core.rust.builtinThemes
 import app.pitaya.core.rust.communityThemes
 import app.pitaya.core.rust.permissionWords
@@ -52,6 +59,8 @@ class PitayaCoreModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("PitayaCore")
+
+    Events("sync")
 
     AsyncFunction("recentNotes") Coroutine { vault: String, limit: Int ->
       core { recentNotes(vault, limit.toUInt()).map { it.fields() } }
@@ -122,6 +131,75 @@ class PitayaCoreModule : Module() {
       { vault: String, note: String, text: String, reason: String ->
         within(vault) { it.keepVersion(note, text, ChangeReason.valueOf(reason.uppercase())) }
       }
+
+    AsyncFunction("startSync") Coroutine
+      { vault: String, server: String, id: String, oldState: String? ->
+        on(server) { openVaults.at(vault).startSync(it, id, oldState, listenerOf(vault)) }
+      }
+
+    AsyncFunction("stopSync") Coroutine { vault: String, isUnlinked: Boolean ->
+      within(vault) { it.stopSync(isUnlinked) }
+    }
+
+    AsyncFunction("pauseSync") Coroutine { vault: String, isPaused: Boolean ->
+      within(vault) { it.pauseSync(isPaused) }
+    }
+
+    AsyncFunction("syncNow") Coroutine { vault: String ->
+      within(vault) { it.syncNow() }
+    }
+
+    AsyncFunction("setUnsavedNotes") Coroutine { vault: String, notes: List<String> ->
+      within(vault) { it.setUnsavedNotes(notes) }
+    }
+
+    AsyncFunction("setLiveRole") Coroutine { vault: String, note: String, role: String? ->
+      within(vault) { it.setLiveRole(note, role?.let { name -> LiveRole.valueOf(name.uppercase()) }) }
+    }
+
+    AsyncFunction("connectionHeard") Coroutine { vault: String, note: String ->
+      within(vault) { it.connectionHeard(note) }
+    }
+
+    AsyncFunction("setSyncPreferences") Coroutine { vault: String, preferences: String ->
+      within(vault) { it.setSyncPreferences(preferences) }
+    }
+
+    AsyncFunction("conflictTexts") Coroutine { vault: String, note: String ->
+      within(vault) { it.conflictTexts(note).fields() }
+    }
+
+    AsyncFunction("resolveConflict") Coroutine
+      { vault: String, note: String, side: String, text: String? ->
+        within(vault) {
+          val kept = when (side) {
+            "local" -> KeptSide.Local
+            "remote" -> KeptSide.Remote
+            else -> KeptSide.Text(text.orEmpty())
+          }
+          it.resolveConflict(note, kept)
+        }
+      }
+
+    AsyncFunction("syncedVersions") Coroutine { vault: String, path: String ->
+      within(vault) { open -> open.syncedVersions(path).map { it.fields() } }
+    }
+
+    AsyncFunction("readSyncedVersion") Coroutine { vault: String, path: String, version: Int ->
+      within(vault) { it.readSyncedVersion(path, version.toUInt()) }
+    }
+
+    AsyncFunction("restoreSyncedVersion") Coroutine { vault: String, path: String, version: Int? ->
+      within(vault) { it.restoreSyncedVersion(path, version?.toUInt()) }
+    }
+
+    AsyncFunction("deletedFiles") Coroutine { vault: String ->
+      within(vault) { open -> open.deletedFiles().map { it.fields() } }
+    }
+
+    AsyncFunction("fileOrigin") Coroutine { vault: String, path: String ->
+      within(vault) { it.fileOrigin(path)?.fields() }
+    }
 
     AsyncFunction("checkServer") Coroutine { server: String ->
       on(server) {
@@ -272,6 +350,11 @@ class PitayaCoreModule : Module() {
     }
   }
 
+  /** Rust calls it from its own threads. */
+  private fun listenerOf(vault: String) = object : SyncListener {
+    override fun tell(event: String) = sendEvent("sync", mapOf("vault" to vault, "event" to event))
+  }
+
   private suspend fun <T> on(address: String, ask: (Server) -> T): T =
     core { ask(servers.at(address)) }
 
@@ -330,6 +413,30 @@ private fun ItemListing.fields() = mapOf(
   "published" to published,
   "downloads" to downloads,
   "isAvailable" to isAvailable,
+)
+
+private fun ConflictTexts.fields() = mapOf("local" to local, "remote" to remote)
+
+private fun SyncedVersion.fields() = mapOf(
+  "version" to version.toLong(),
+  "authorName" to authorName,
+  "deviceId" to deviceId,
+  "deviceName" to deviceName,
+  "createdAt" to createdAt,
+)
+
+private fun DeletedFile.fields() = mapOf(
+  "path" to path,
+  "version" to version.toLong(),
+  "deletedAt" to deletedAt,
+)
+
+private fun FileOrigin.fields() = mapOf(
+  "createdAt" to createdAt,
+  "createdBy" to createdBy,
+  "editedAt" to editedAt,
+  "editedBy" to editedBy,
+  "deviceId" to deviceId,
 )
 
 private fun VaultIdentity.fields() = mapOf("id" to id, "name" to name)

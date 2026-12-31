@@ -38,7 +38,6 @@ export default defineConfig({
 			project("search", "packages/search"),
 			project("settings", "packages/settings"),
 			project("sync-api", "packages/sync-api"),
-			project("sync-engine", "packages/sync-engine"),
 		],
 	},
 })

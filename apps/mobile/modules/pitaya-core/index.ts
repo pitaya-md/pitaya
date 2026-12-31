@@ -1,4 +1,13 @@
-import { requireOptionalNativeModule } from "expo"
+import type {
+	ConflictTexts,
+	DeletedFileInfo,
+	NoteSyncMetadata,
+	SyncActivity,
+	SyncPreferences,
+	SyncStatus,
+	VersionInfo,
+} from "@pitaya/platform"
+import { type EventSubscription, requireOptionalNativeModule } from "expo"
 
 export interface NoteSummary {
 	path: string
@@ -97,6 +106,22 @@ export type Problem =
 	| "alreadyExists"
 	| "vault"
 	| "other"
+
+/** Something that this app or sync changed in the vault. */
+export type CoreFileChange =
+	| { kind: "created" | "deleted"; path: string }
+	| { kind: "modified"; path: string; entry: VaultEntry | null }
+	| { kind: "renamed"; from: string; path: string }
+
+export type SyncEvent =
+	| ({ type: "status" } & SyncStatus)
+	/** `activities` are the new ones, the oldest first. */
+	| { type: "details"; conflicts: string[]; activities: SyncActivity[] }
+	| { type: "files"; changes: CoreFileChange[] }
+	/** Sync waits until the app has saved this note and said so with `setUnsavedNotes`. */
+	| { type: "save"; note: string }
+	/** A rename changed what is excluded. The app has to store it. */
+	| { type: "preferences"; preferences: SyncPreferences }
 
 /** What someone can do in a vault that they are invited to. */
 export type InviteRole = "admin" | "editor" | "viewer" | "guest"
@@ -209,6 +234,47 @@ export interface PitayaCoreModule {
 	readNoteVersion(vault: string, note: string, id: string): Promise<string>
 	/** For a text that is not on the disk. A write already keeps the one that it replaces. */
 	keepNoteVersion(vault: string, note: string, text: string, reason: ChangeReason): Promise<void>
+
+	/** `event` is a `SyncEvent` as JSON. */
+	addListener(
+		name: "sync",
+		listener: (sent: { vault: string; event: string }) => void,
+	): EventSubscription
+	/**
+	 * Syncs with the vault `id` of a server until `stopSync`. `oldState` is where the app kept its
+	 * sync state before the core did.
+	 */
+	startSync(vault: string, server: string, id: string, oldState: string | null): Promise<void>
+	/** `isUnlinked` says that the vault leaves the server. */
+	stopSync(vault: string, isUnlinked: boolean): Promise<void>
+	/** For the time that the app is in the background. */
+	pauseSync(vault: string, isPaused: boolean): Promise<void>
+	/** Asks the server at once, also when an earlier try did not work. */
+	syncNow(vault: string): Promise<void>
+	/** Every note with text that is not on the disk yet. Sync leaves its file alone. */
+	setUnsavedNotes(vault: string, notes: string[]): Promise<void>
+	/** Who sends a note that others edit at the same time. `null` syncs it like any other. */
+	setLiveRole(vault: string, note: string, role: "leader" | "follower" | null): Promise<void>
+	/** The live connection of a note that this phone leads brought something just now. */
+	connectionHeard(vault: string, note: string): Promise<void>
+	/** Takes `SyncPreferences` as JSON, and writes them to `.pitaya/sync.json`. */
+	setSyncPreferences(vault: string, preferences: string): Promise<void>
+	conflictTexts(vault: string, note: string): Promise<ConflictTexts>
+	/** `text` is what the person made of both sides. */
+	resolveConflict(
+		vault: string,
+		note: string,
+		side: "local" | "remote" | "text",
+		text: string | null,
+	): Promise<void>
+	/** The versions of a file on the server. These calls need a sync that has started. */
+	syncedVersions(vault: string, path: string): Promise<VersionInfo[]>
+	readSyncedVersion(vault: string, path: string, version: number): Promise<string>
+	/** Without a version, a deleted file comes back with its last content. */
+	restoreSyncedVersion(vault: string, path: string, version: number | null): Promise<void>
+	deletedFiles(vault: string): Promise<DeletedFileInfo[]>
+	/** `null` for a file that the server does not have. */
+	fileOrigin(vault: string, path: string): Promise<NoteSyncMetadata | null>
 
 	/** Whether this app can use what answers there. Returns the address as it is stored. */
 	checkServer(server: string): Promise<string>

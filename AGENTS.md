@@ -24,7 +24,6 @@ packages/commands command registry, hotkeys, Vim names
 packages/properties  frontmatter, property schemas, databases query/view logic
 packages/plugin-api  public `@pitaya.md/api` contract for community plugins
 packages/plugin-host-core  portable plugin host and contribution store
-packages/sync-engine  sync worker (desktop utilityProcess, mobile JS thread)
 packages/sync-api     fetch-only server client shared by desktop main, mobile, web
 packages/…        search, settings, tasks, comments, collab, import-export
 tools/benchmarks  micro benchmarks of the TypeScript packages
@@ -151,8 +150,8 @@ support; state files are written through the platform state-file engine (atomic,
 
 ## Sync Invariants
 
-- The native watcher is the authority for disk changes; sync file events are state-only and never
-  read, hash, or refresh notes. `sync.db` is the only source of note sync metadata.
+- The vault is the authority for changes on the disk. What sync tells is only for state and the log,
+  and never reads, hashes, or refreshes notes. `sync.db` is the only source of note sync state.
 - Vault paths are NFC everywhere, like the desktop's `VaultPath`. `normalizePath`, `joinPath`, and
   the sync rules normalize them, and each platform's file adapter reports disk names as NFC while
   still opening files whose name on disk is decomposed. Text that names a path (wikilinks,

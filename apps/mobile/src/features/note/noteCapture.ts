@@ -22,7 +22,7 @@ export async function captureNote(parentPath: string): Promise<void> {
 	try {
 		const filePath = await useVaultStore.getState().createFile(parentPath, "Untitled")
 		contentAtCreation.set(filePath, await noteCache.read(filePath))
-		awaitingCursor.add(filePath)
+		requestCursor(filePath)
 		const editor = useEditorStore.getState()
 		if (editor.mode === "reading") editor.setMode("live-preview")
 		openNote(filePath)
@@ -31,7 +31,11 @@ export async function captureNote(parentPath: string): Promise<void> {
 	}
 }
 
-/** True once for each captured note. */
+export function requestCursor(filePath: string): void {
+	awaitingCursor.add(filePath)
+}
+
+/** True once for each request. */
 export function takeCursorRequest(filePath: string): boolean {
 	return awaitingCursor.delete(filePath)
 }

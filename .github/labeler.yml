@@ -22,7 +22,7 @@ changed-files-labels-limit: 4
   - changed-files:
       - any-glob-to-any-file:
           - crates/{collab,collab_ui,comments,comments_ui,history_ui,merge,sharing_ui,sync,sync_client,sync_engine,sync_test_server,sync_ui,teams_ui}/**
-          - packages/{collab,comments,sync-api,sync-engine}/**
+          - packages/{collab,comments,sync-api}/**
 
 "area: agents":
   - changed-files:

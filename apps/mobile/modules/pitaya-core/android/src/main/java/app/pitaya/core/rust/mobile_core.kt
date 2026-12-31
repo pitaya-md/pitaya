@@ -717,6 +717,9 @@ internal interface UniffiCallbackInterfacePhoneKeychainMethod1 : com.sun.jna.Cal
 internal interface UniffiCallbackInterfacePhoneKeychainMethod2 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceSyncListenerMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`event`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "read", "write", "remove")
 internal open class UniffiVTableCallbackInterfacePhoneKeychain(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
@@ -739,6 +742,25 @@ internal open class UniffiVTableCallbackInterfacePhoneKeychain(
         `read` = other.`read`
         `write` = other.`write`
         `remove` = other.`remove`
+    }
+
+}
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "tell")
+internal open class UniffiVTableCallbackInterfaceSyncListener(
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+    @JvmField internal var `tell`: UniffiCallbackInterfaceSyncListenerMethod0? = null,
+) : Structure() {
+    class UniffiByValue(
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+        `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+        `tell`: UniffiCallbackInterfaceSyncListenerMethod0? = null,
+    ): UniffiVTableCallbackInterfaceSyncListener(`uniffiFree`,`uniffiClone`,`tell`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceSyncListener) {
+        `uniffiFree` = other.`uniffiFree`
+        `uniffiClone` = other.`uniffiClone`
+        `tell` = other.`tell`
     }
 
 }
@@ -833,6 +855,36 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_write_text(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_conflict_texts(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_connection_heard(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_deleted_files(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_file_origin(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_pause_sync(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_read_synced_version(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_resolve_conflict(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_restore_synced_version(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_set_live_role(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_set_sync_preferences(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_set_unsaved_notes(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_start_sync(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_stop_sync(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_sync_now(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_synced_versions(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_read(
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_write(
@@ -875,6 +927,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_vaults(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_synclistener_tell(
+    ): Int
     external fun uniffi_mobile_core_checksum_constructor_marketplace_new(
     ): Int
     external fun uniffi_mobile_core_checksum_constructor_openvault_new(
@@ -899,6 +953,7 @@ internal object UniffiLib {
         Native.register(UniffiLib::class.java, findLibraryName(componentName = "mobile_core"))
         uniffiEnsureInitialized()
         uniffiCallbackInterfacePhoneKeychain.register(this)
+        uniffiCallbackInterfaceSyncListener.register(this)
         
     }
 
@@ -971,6 +1026,36 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_write_text(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`isTyping`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_conflict_texts(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_connection_heard(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_deleted_files(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_file_origin(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_pause_sync(`ptr`: Long,`isPaused`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_read_synced_version(`ptr`: Long,`path`: RustBuffer.ByValue,`version`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_resolve_conflict(`ptr`: Long,`note`: RustBuffer.ByValue,`kept`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_restore_synced_version(`ptr`: Long,`path`: RustBuffer.ByValue,`version`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_set_live_role(`ptr`: Long,`note`: RustBuffer.ByValue,`role`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_set_sync_preferences(`ptr`: Long,`preferences`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_set_unsaved_notes(`ptr`: Long,`notes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_start_sync(`ptr`: Long,`server`: Long,`id`: RustBuffer.ByValue,`oldState`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_stop_sync(`ptr`: Long,`isUnlinked`: Byte,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_sync_now(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_synced_versions(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_clone_phonekeychain(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_free_phonekeychain(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1025,6 +1110,14 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_vaults(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_clone_synclistener(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_synclistener(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_init_callback_vtable_synclistener(`vtable`: UniffiVTableCallbackInterfaceSyncListener,
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_synclistener_tell(`ptr`: Long,`event`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_mobile_core_fn_func_permission_words(`names`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_recent_notes(`vault`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
@@ -1253,6 +1346,51 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_write_text() and 0xFFFF) != 32723) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_conflict_texts() and 0xFFFF) != 38432) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_connection_heard() and 0xFFFF) != 57578) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_deleted_files() and 0xFFFF) != 53279) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_file_origin() and 0xFFFF) != 5489) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_pause_sync() and 0xFFFF) != 64844) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_read_synced_version() and 0xFFFF) != 40437) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_resolve_conflict() and 0xFFFF) != 44867) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_restore_synced_version() and 0xFFFF) != 64054) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_set_live_role() and 0xFFFF) != 8702) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_set_sync_preferences() and 0xFFFF) != 38778) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_set_unsaved_notes() and 0xFFFF) != 19025) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_start_sync() and 0xFFFF) != 16683) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_stop_sync() and 0xFFFF) != 36351) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_sync_now() and 0xFFFF) != 55695) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_synced_versions() and 0xFFFF) != 3638) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_read() and 0xFFFF) != 28063) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1310,10 +1448,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_server_vault_access() and 0xFFFF) != 26217) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_server_vault_key() and 0xFFFF) != 4903) {
+    if ((lib.uniffi_mobile_core_checksum_method_server_vault_key() and 0xFFFF) != 28313) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_vaults() and 0xFFFF) != 40960) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_synclistener_tell() and 0xFFFF) != 59743) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_marketplace_new() and 0xFFFF) != 60142) {
@@ -2345,6 +2486,74 @@ public interface OpenVaultInterface {
      */
     fun `writeText`(`path`: kotlin.String, `text`: kotlin.String, `isTyping`: kotlin.Boolean): TextFile
     
+    fun `conflictTexts`(`note`: kotlin.String): ConflictTexts
+    
+    /**
+     * The app heard something on the live connection of a note that this phone leads. The file of
+     * such a note is only sent when the connection is known to live.
+     */
+    fun `connectionHeard`(`note`: kotlin.String)
+    
+    fun `deletedFiles`(): List<DeletedFile>
+    
+    /**
+     * `None` for a file that the server does not have.
+     */
+    fun `fileOrigin`(`path`: kotlin.String): FileOrigin?
+    
+    /**
+     * For the time that the app is in the background.
+     */
+    fun `pauseSync`(`isPaused`: kotlin.Boolean)
+    
+    fun `readSyncedVersion`(`path`: kotlin.String, `version`: kotlin.UInt): kotlin.String
+    
+    fun `resolveConflict`(`note`: kotlin.String, `kept`: KeptSide)
+    
+    /**
+     * Gives a file the content of a version on the server, or without one the last content of a
+     * deleted file. The device sends it like any other change.
+     */
+    fun `restoreSyncedVersion`(`path`: kotlin.String, `version`: kotlin.UInt?)
+    
+    /**
+     * Save the note before. `None` syncs it like any other.
+     */
+    fun `setLiveRole`(`note`: kotlin.String, `role`: LiveRole?)
+    
+    /**
+     * Takes the preferences as JSON, as `.pitaya/sync.json` has them, and writes them there.
+     */
+    fun `setSyncPreferences`(`preferences`: kotlin.String)
+    
+    /**
+     * Has to have every note with text that is not on the disk yet, so that sync leaves its file
+     * alone.
+     */
+    fun `setUnsavedNotes`(`notes`: List<kotlin.String>)
+    
+    /**
+     * Syncs with a vault on the server until [`OpenVault::stop_sync`], and tries again by itself
+     * after a problem that can pass. `old_state` is where the app kept its sync state before.
+     */
+    fun `startSync`(`server`: Server, `id`: kotlin.String, `oldState`: kotlin.String?, `listener`: SyncListener)
+    
+    /**
+     * `is_unlinked` says that the vault leaves the server, so what is kept for merges goes and
+     * everything can change again.
+     */
+    fun `stopSync`(`isUnlinked`: kotlin.Boolean)
+    
+    /**
+     * Asks the server at once, also when an earlier try did not work.
+     */
+    fun `syncNow`()
+    
+    /**
+     * The versions of a file that the server still has.
+     */
+    fun `syncedVersions`(`path`: kotlin.String): List<SyncedVersion>
+    
     companion object
 }
 
@@ -2752,6 +2961,262 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         FfiConverterString.lower(`path`),
         FfiConverterString.lower(`text`),
         FfiConverterBoolean.lower(`isTyping`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `conflictTexts`(`note`: kotlin.String): ConflictTexts {
+            return FfiConverterTypeConflictTexts.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_conflict_texts(
+        it,
+        
+        FfiConverterString.lower(`note`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The app heard something on the live connection of a note that this phone leads. The file of
+     * such a note is only sent when the connection is known to live.
+     */
+    @Throws(CoreException::class)override fun `connectionHeard`(`note`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_connection_heard(
+        it,
+        
+        FfiConverterString.lower(`note`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `deletedFiles`(): List<DeletedFile> {
+            return FfiConverterSequenceTypeDeletedFile.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_deleted_files(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * `None` for a file that the server does not have.
+     */
+    @Throws(CoreException::class)override fun `fileOrigin`(`path`: kotlin.String): FileOrigin? {
+            return FfiConverterOptionalTypeFileOrigin.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_file_origin(
+        it,
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * For the time that the app is in the background.
+     */override fun `pauseSync`(`isPaused`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_pause_sync(
+        it,
+        
+        FfiConverterBoolean.lower(`isPaused`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `readSyncedVersion`(`path`: kotlin.String, `version`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_read_synced_version(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterUInt.lower(`version`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `resolveConflict`(`note`: kotlin.String, `kept`: KeptSide)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_resolve_conflict(
+        it,
+        
+        FfiConverterString.lower(`note`),
+        FfiConverterTypeKeptSide.lower(`kept`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Gives a file the content of a version on the server, or without one the last content of a
+     * deleted file. The device sends it like any other change.
+     */
+    @Throws(CoreException::class)override fun `restoreSyncedVersion`(`path`: kotlin.String, `version`: kotlin.UInt?)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_restore_synced_version(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterOptionalUInt.lower(`version`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Save the note before. `None` syncs it like any other.
+     */
+    @Throws(CoreException::class)override fun `setLiveRole`(`note`: kotlin.String, `role`: LiveRole?)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_set_live_role(
+        it,
+        
+        FfiConverterString.lower(`note`),
+        FfiConverterOptionalTypeLiveRole.lower(`role`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Takes the preferences as JSON, as `.pitaya/sync.json` has them, and writes them there.
+     */
+    @Throws(CoreException::class)override fun `setSyncPreferences`(`preferences`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_set_sync_preferences(
+        it,
+        
+        FfiConverterString.lower(`preferences`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Has to have every note with text that is not on the disk yet, so that sync leaves its file
+     * alone.
+     */
+    @Throws(CoreException::class)override fun `setUnsavedNotes`(`notes`: List<kotlin.String>)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_set_unsaved_notes(
+        it,
+        
+        FfiConverterSequenceString.lower(`notes`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Syncs with a vault on the server until [`OpenVault::stop_sync`], and tries again by itself
+     * after a problem that can pass. `old_state` is where the app kept its sync state before.
+     */
+    @Throws(CoreException::class)override fun `startSync`(`server`: Server, `id`: kotlin.String, `oldState`: kotlin.String?, `listener`: SyncListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_start_sync(
+        it,
+        
+        FfiConverterTypeServer.lower(`server`),
+        FfiConverterString.lower(`id`),
+        FfiConverterOptionalString.lower(`oldState`),
+        FfiConverterTypeSyncListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * `is_unlinked` says that the vault leaves the server, so what is kept for merges goes and
+     * everything can change again.
+     */
+    @Throws(CoreException::class)override fun `stopSync`(`isUnlinked`: kotlin.Boolean)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_stop_sync(
+        it,
+        
+        FfiConverterBoolean.lower(`isUnlinked`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Asks the server at once, also when an earlier try did not work.
+     */override fun `syncNow`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_sync_now(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The versions of a file that the server still has.
+     */
+    @Throws(CoreException::class)override fun `syncedVersions`(`path`: kotlin.String): List<SyncedVersion> {
+            return FfiConverterSequenceTypeSyncedVersion.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_synced_versions(
+        it,
+        
+        FfiConverterString.lower(`path`),_status)
 }
     }
     )
@@ -3398,7 +3863,7 @@ public interface ServerInterface {
     fun `vaultAccess`(`id`: kotlin.String): VaultAccess
     
     /**
-     * The key of a vault in base64, for the sync that is still in TypeScript. Nothing when this phone
+     * The key of a vault in base64, for shared notes and live editing. Nothing when this phone
      * cannot open the vault.
      */
     fun `vaultKey`(`id`: kotlin.String): kotlin.String?
@@ -3827,7 +4292,7 @@ open class Server: Disposable, AutoCloseable, ServerInterface
 
     
     /**
-     * The key of a vault in base64, for the sync that is still in TypeScript. Nothing when this phone
+     * The key of a vault in base64, for shared notes and live editing. Nothing when this phone
      * cannot open the vault.
      */
     @Throws(CoreException::class)override fun `vaultKey`(`id`: kotlin.String): kotlin.String? {
@@ -3892,6 +4357,328 @@ public object FfiConverterTypeServer: FfiConverter<Server, Long> {
     override fun allocationSize(value: Server) = 8UL
 
     override fun write(value: Server, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Hears what sync does, as JSON, from any thread and in order.
+ */
+public interface SyncListener {
+    
+    fun `tell`(`event`: kotlin.String)
+    
+    companion object
+}
+
+/**
+ * Hears what sync does, as JSON, from any thread and in order.
+ */
+open class SyncListenerImpl: Disposable, AutoCloseable, SyncListener
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_synclistener(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_synclistener(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    override fun `tell`(`event`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_synclistener_tell(
+        it,
+        
+        FfiConverterString.lower(`event`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceSyncListener {
+    internal object `tell`: UniffiCallbackInterfaceSyncListenerMethod0 {
+        override fun callback(`uniffiHandle`: Long,`event`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeSyncListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`tell`(
+                    FfiConverterString.lift(`event`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeSyncListener.handleMap.remove(handle)
+        }
+    }
+
+    internal object uniffiClone: UniffiCallbackInterfaceClone {
+        override fun callback(handle: Long): Long {
+            return FfiConverterTypeSyncListener.handleMap.clone(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceSyncListener.UniffiByValue(
+        uniffiFree,
+        uniffiClone,
+        `tell`,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_mobile_core_fn_init_callback_vtable_synclistener(vtable)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSyncListener: FfiConverter<SyncListener, Long> {
+    internal val handleMap = UniffiHandleMap<SyncListener>()
+
+    override fun lower(value: SyncListener): Long {
+        if (value is SyncListenerImpl) {
+             // Rust-implemented object.  Clone the handle and return it
+            return value.uniffiCloneHandle()
+         } else {
+            // Kotlin object, generate a new vtable handle and return that.
+            return handleMap.insert(value)
+         }
+    }
+
+    override fun lift(value: Long): SyncListener {
+        if ((value and 1.toLong()) == 0.toLong()) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return SyncListenerImpl(UniffiWithHandle, value)
+        } else {
+            // Kotlin-generated handle, get the object from the handle map
+            return handleMap.remove(value)
+        }
+    }
+
+    override fun read(buf: ByteBuffer): SyncListener {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: SyncListener) = 8UL
+
+    override fun write(value: SyncListener, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
@@ -3996,6 +4783,143 @@ public object FfiConverterTypeBlockedItem: FfiConverterRustBuffer<BlockedItem> {
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`reason`, buf)
             FfiConverterOptionalSequenceString.write(value.`versions`, buf)
+    }
+}
+
+
+
+data class ConflictTexts (
+    var `local`: kotlin.String
+    , 
+    var `remote`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeConflictTexts: FfiConverterRustBuffer<ConflictTexts> {
+    override fun read(buf: ByteBuffer): ConflictTexts {
+        return ConflictTexts(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ConflictTexts) = (
+            FfiConverterString.allocationSize(value.`local`) +
+            FfiConverterString.allocationSize(value.`remote`)
+    )
+
+    override fun write(value: ConflictTexts, buf: ByteBuffer) {
+            FfiConverterString.write(value.`local`, buf)
+            FfiConverterString.write(value.`remote`, buf)
+    }
+}
+
+
+
+data class DeletedFile (
+    var `path`: kotlin.String
+    , 
+    var `version`: kotlin.UInt
+    , 
+    var `deletedAt`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDeletedFile: FfiConverterRustBuffer<DeletedFile> {
+    override fun read(buf: ByteBuffer): DeletedFile {
+        return DeletedFile(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DeletedFile) = (
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterUInt.allocationSize(value.`version`) +
+            FfiConverterOptionalString.allocationSize(value.`deletedAt`)
+    )
+
+    override fun write(value: DeletedFile, buf: ByteBuffer) {
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterUInt.write(value.`version`, buf)
+            FfiConverterOptionalString.write(value.`deletedAt`, buf)
+    }
+}
+
+
+
+/**
+ * Who made a file and who changed it last, by their ids on the server.
+ */
+data class FileOrigin (
+    var `createdAt`: kotlin.String?
+    , 
+    var `createdBy`: kotlin.String?
+    , 
+    var `editedAt`: kotlin.String?
+    , 
+    var `editedBy`: kotlin.String?
+    , 
+    var `deviceId`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFileOrigin: FfiConverterRustBuffer<FileOrigin> {
+    override fun read(buf: ByteBuffer): FileOrigin {
+        return FileOrigin(
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FileOrigin) = (
+            FfiConverterOptionalString.allocationSize(value.`createdAt`) +
+            FfiConverterOptionalString.allocationSize(value.`createdBy`) +
+            FfiConverterOptionalString.allocationSize(value.`editedAt`) +
+            FfiConverterOptionalString.allocationSize(value.`editedBy`) +
+            FfiConverterOptionalString.allocationSize(value.`deviceId`)
+    )
+
+    override fun write(value: FileOrigin, buf: ByteBuffer) {
+            FfiConverterOptionalString.write(value.`createdAt`, buf)
+            FfiConverterOptionalString.write(value.`createdBy`, buf)
+            FfiConverterOptionalString.write(value.`editedAt`, buf)
+            FfiConverterOptionalString.write(value.`editedBy`, buf)
+            FfiConverterOptionalString.write(value.`deviceId`, buf)
     }
 }
 
@@ -4475,6 +5399,65 @@ public object FfiConverterTypeServerVault: FfiConverterRustBuffer<ServerVault> {
             FfiConverterOptionalString.write(value.`teamId`, buf)
             FfiConverterOptionalUInt.write(value.`memberCount`, buf)
             FfiConverterOptionalUInt.write(value.`noteCount`, buf)
+    }
+}
+
+
+
+/**
+ * A version of a file on the server.
+ */
+data class SyncedVersion (
+    var `version`: kotlin.UInt
+    , 
+    var `authorName`: kotlin.String?
+    , 
+    var `deviceId`: kotlin.String?
+    , 
+    var `deviceName`: kotlin.String?
+    , 
+    /**
+     * As the server writes a time, in RFC 3339.
+     */
+    var `createdAt`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersion> {
+    override fun read(buf: ByteBuffer): SyncedVersion {
+        return SyncedVersion(
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SyncedVersion) = (
+            FfiConverterUInt.allocationSize(value.`version`) +
+            FfiConverterOptionalString.allocationSize(value.`authorName`) +
+            FfiConverterOptionalString.allocationSize(value.`deviceId`) +
+            FfiConverterOptionalString.allocationSize(value.`deviceName`) +
+            FfiConverterOptionalString.allocationSize(value.`createdAt`)
+    )
+
+    override fun write(value: SyncedVersion, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`version`, buf)
+            FfiConverterOptionalString.write(value.`authorName`, buf)
+            FfiConverterOptionalString.write(value.`deviceId`, buf)
+            FfiConverterOptionalString.write(value.`deviceName`, buf)
+            FfiConverterOptionalString.write(value.`createdAt`, buf)
     }
 }
 
@@ -4994,6 +5977,99 @@ public object FfiConverterTypeItemOrder: FfiConverterRustBuffer<ItemOrder> {
 
 
 
+/**
+ * Which text a note with a conflict keeps.
+ */
+sealed class KeptSide {
+    
+    object Local : KeptSide()
+    
+    
+    object Remote : KeptSide()
+    
+    
+    /**
+     * The text that the person made of both.
+     */
+    data class Text(
+        val `text`: kotlin.String) : KeptSide()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeKeptSide : FfiConverterRustBuffer<KeptSide>{
+    override fun read(buf: ByteBuffer): KeptSide {
+        return when(buf.getInt()) {
+            1 -> KeptSide.Local
+            2 -> KeptSide.Remote
+            3 -> KeptSide.Text(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: KeptSide): ULong = when(value) {
+        is KeptSide.Local -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is KeptSide.Remote -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is KeptSide.Text -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`text`)
+            )
+        }
+    }
+
+    override fun write(value: KeptSide, buf: ByteBuffer) {
+        when(value) {
+            is KeptSide.Local -> {
+                buf.putInt(1)
+                Unit
+            }
+            is KeptSide.Remote -> {
+                buf.putInt(2)
+                Unit
+            }
+            is KeptSide.Text -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`text`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
 
 
 sealed class KeychainFailure: kotlin.Exception() {
@@ -5053,6 +6129,49 @@ public object FfiConverterTypeKeychainFailure : FfiConverterRustBuffer<KeychainF
     }
 
 }
+
+
+
+/**
+ * What this phone does with a note that others edit at the same time.
+ */
+
+enum class LiveRole {
+    
+    /**
+     * It sends the text of everyone.
+     */
+    LEADER,
+    /**
+     * Another device sends it.
+     */
+    FOLLOWER;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLiveRole: FfiConverterRustBuffer<LiveRole> {
+    override fun read(buf: ByteBuffer) = try {
+        LiveRole.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: LiveRole) = 4UL
+
+    override fun write(value: LiveRole, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -5367,6 +6486,38 @@ public object FfiConverterOptionalTypeAccount: FfiConverterRustBuffer<Account?> 
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeFileOrigin: FfiConverterRustBuffer<FileOrigin?> {
+    override fun read(buf: ByteBuffer): FileOrigin? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFileOrigin.read(buf)
+    }
+
+    override fun allocationSize(value: FileOrigin?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFileOrigin.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FileOrigin?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFileOrigin.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeInstalledItem: FfiConverterRustBuffer<InstalledItem?> {
     override fun read(buf: ByteBuffer): InstalledItem? {
         if (buf.get().toInt() == 0) {
@@ -5495,6 +6646,38 @@ public object FfiConverterOptionalTypeTextFile: FfiConverterRustBuffer<TextFile?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeLiveRole: FfiConverterRustBuffer<LiveRole?> {
+    override fun read(buf: ByteBuffer): LiveRole? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeLiveRole.read(buf)
+    }
+
+    override fun allocationSize(value: LiveRole?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeLiveRole.allocationSize(value)
+        }
+    }
+
+    override fun write(value: LiveRole?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeLiveRole.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<kotlin.String>?> {
     override fun read(buf: ByteBuffer): List<kotlin.String>? {
         if (buf.get().toInt() == 0) {
@@ -5605,6 +6788,34 @@ public object FfiConverterSequenceTypeBlockedItem: FfiConverterRustBuffer<List<B
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeBlockedItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeDeletedFile: FfiConverterRustBuffer<List<DeletedFile>> {
+    override fun read(buf: ByteBuffer): List<DeletedFile> {
+        val len = buf.getInt()
+        return List<DeletedFile>(len) {
+            FfiConverterTypeDeletedFile.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<DeletedFile>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeDeletedFile.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<DeletedFile>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeDeletedFile.write(it, buf)
         }
     }
 }
@@ -5773,6 +6984,34 @@ public object FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer<List<S
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeServerVault.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeSyncedVersion: FfiConverterRustBuffer<List<SyncedVersion>> {
+    override fun read(buf: ByteBuffer): List<SyncedVersion> {
+        val len = buf.getInt()
+        return List<SyncedVersion>(len) {
+            FfiConverterTypeSyncedVersion.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SyncedVersion>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSyncedVersion.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SyncedVersion>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSyncedVersion.write(it, buf)
         }
     }
 }

@@ -68,7 +68,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/search",
 		"@pitaya/settings",
 		"@pitaya/sync-api",
-		"@pitaya/sync-engine",
 		"@pitaya/tasks",
 	],
 }
@@ -147,7 +146,7 @@ const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},
 	"@pitaya/sync-api": {
-		forbiddenImports: [...portableForbiddenImports, /^@pitaya\/sync-engine($|\/)/],
+		forbiddenImports: portableForbiddenImports,
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},
 }

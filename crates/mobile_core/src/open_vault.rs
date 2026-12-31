@@ -1,15 +1,20 @@
 use std::{
     collections::HashMap,
     path::Path,
+    sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use parking_lot::Mutex;
+use serde::Serialize;
 use vault::{
     Entry, Error, FileStamp, NoteVersion, Revision, Saved, Vault, VaultPath, VersionReason,
 };
 
-use crate::CoreError;
+use crate::{
+    CoreError,
+    vault_sync::{self, SyncState},
+};
 
 /// How often a write starts again because something else wrote the file meanwhile.
 const ATTEMPTS: usize = 8;
@@ -20,7 +25,8 @@ const ATTEMPTS: usize = 8;
 /// note. [`OpenVault::entries`] looks at the disk again.
 #[derive(uniffi::Object)]
 pub struct OpenVault {
-    vault: Vault,
+    pub(crate) vault: Vault,
+    pub(crate) sync: Arc<SyncState>,
     /// The notes that a person types in, with what the last of these writes put on the disk.
     typed: Mutex<HashMap<VaultPath, Revision>>,
 }
@@ -33,7 +39,8 @@ pub struct VaultIdentity {
 }
 
 /// A file or folder. Times are in milliseconds since 1970, as JavaScript counts.
-#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+#[derive(Clone, Debug, PartialEq, Serialize, uniffi::Record)]
+#[serde(rename_all = "camelCase")]
 pub struct VaultEntry {
     pub path: String,
     /// The path as the disk spells it, when that is not `path`. Only [`OpenVault::entries`] tells.
@@ -78,9 +85,12 @@ impl OpenVault {
     /// Makes the folder a vault when it is not one yet. It can be open only once at a time.
     #[uniffi::constructor]
     pub fn new(location: &str) -> Result<Self, CoreError> {
-        let (vault, _) = Vault::open_unwatched(location)?;
+        let (vault, events) = Vault::open_unwatched(location)?;
+        let sync = Arc::<SyncState>::default();
+        vault_sync::follow_vault(events, &sync)?;
         Ok(Self {
             vault,
+            sync,
             typed: Mutex::default(),
         })
     }
@@ -264,11 +274,11 @@ impl OpenVault {
     }
 }
 
-fn parse(path: &str) -> Result<VaultPath, CoreError> {
+pub(crate) fn parse(path: &str) -> Result<VaultPath, CoreError> {
     Ok(VaultPath::parse(path)?)
 }
 
-fn milliseconds(time: SystemTime) -> f64 {
+pub(crate) fn milliseconds(time: SystemTime) -> f64 {
     let since_1970 = time.duration_since(UNIX_EPOCH).unwrap_or_default();
     since_1970.as_secs_f64() * 1000.
 }

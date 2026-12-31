@@ -185,6 +185,7 @@ export function createWorkspaceRealm() {
 			availability: async () => "unsupported",
 			open: unavailable("collab.open"),
 			setFileSyncRole: async () => {},
+			connectionHeard: async () => {},
 		},
 		appearance: unavailableDomain("appearance"),
 		window: {

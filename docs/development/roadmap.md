@@ -40,7 +40,7 @@ deleted in the same stage.
 | M1 Base | the look of a note without GPUI (`note_style`), `mobile_core` over UniFFI and its Expo module | both systems build with it, and size is written down |
 | M2 Account and vaults | sign in through the browser, vaults and their keys with `sync_client` and `sync` | a person signs in and opens a vault of the desktop on both systems |
 | M3 Notes | `vault`, `notes_index`, `search`, `properties`, `templates` and `settings` in place of the stores in TypeScript | the fixtures that both sides read pass, and a large vault opens faster than before |
-| M4 Sync | `sync_engine` in place of `packages/sync-engine` | phone and desktop keep a vault equal, and no old state is lost on update |
+| M4 Sync | `sync_engine` in place of the engine in TypeScript | phone and desktop keep a vault equal, and no old state is lost on update |
 | M5 Themes | `css` and `theme` give the tokens of every native screen | one community theme looks alike on both apps |
 | M6 Writing and reading | the note without a WebView, with `markdown` as its parser | typing and scrolling are measured on a real phone against the WebView, and it wins |
 | M7 Plugins | `plugin_host` with the same guest bundle, its DOM drawn with native views | the corpus runner gives the numbers of the phone form factor in the app |

@@ -36,7 +36,6 @@ async function republish(
 }
 
 export function startLiveNoteShares(buildSharedNoteBundle: BuildSharedNoteBundle): () => void {
-	const uploading = new Set<string>()
 	const timers = new Map<string, ReturnType<typeof setTimeout>>()
 	const schedule = (key: string, delay: number, task: () => Promise<void>) => {
 		clearTimeout(timers.get(key))
@@ -63,18 +62,14 @@ export function startLiveNoteShares(buildSharedNoteBundle: BuildSharedNoteBundle
 		}
 	})
 
-	const unsubscribeSync = getPlatform().sync.onFileEvent(({ path, status }) => {
-		if (status === "uploading") {
-			uploading.add(path)
-			return
-		}
-		if (status === "synced" && uploading.delete(path)) {
+	const unsubscribeSync = getPlatform().sync.onActivity(({ path, kind }) => {
+		if (kind === "uploaded" || kind === "merged") {
 			if (useNoteSharesStore.getState().sharesByPath[path]) {
 				schedule(path, REPUBLISH_DELAY_MS, () => republish(path, buildSharedNoteBundle))
 			}
 			return
 		}
-		if (status === "renaming-remote" || status === "deleting-remote") {
+		if (kind === "renamedThere" || kind === "deletedThere") {
 			schedule("refresh", REFRESH_DELAY_MS, () =>
 				refreshShares(useRemoteVaultStore.getState().linkedVaultId),
 			)

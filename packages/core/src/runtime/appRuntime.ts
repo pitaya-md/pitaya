@@ -402,9 +402,7 @@ export function startSyncLifecycle(): () => void {
 				serverUrl,
 				vaultId: linkedVaultId,
 			})
-			void useSyncStore
-				.getState()
-				.startSync(linkedVaultId, vault.path, serverUrl, requiresCloudEntitlement(syncConfig))
+			void useSyncStore.getState().startSync(linkedVaultId, vault.path, serverUrl)
 		} else if (!shouldSync && syncActive) {
 			syncActive = false
 			useSyncLogStore.getState().log("info", "Sync lifecycle: stopping sync")
