@@ -1,20 +1,11 @@
 export { accessFor, accessLevel, FULL_ACCESS, type SyncAccess } from "./access"
-export { accountKeyCrypto, deriveAccountKeys } from "./accountCrypto"
 export * from "./bytes"
-export { decodeVek, vekSecretKey } from "./crypto"
+export { decodeVek } from "./crypto"
 export { type FileState, SyncDb, syncDbPath } from "./db"
 export { SyncEngine, type SyncEngineDeps } from "./engine"
-export { createInviteKeyLink, storeInviteKey } from "./inviteKey"
 export {
-	encodeRecoveryKey,
-	generateX25519KeyPair,
 	keyFingerprint,
-	openSealedVaultKey,
-	parseRecoveryKey,
 	sealVaultKey,
-	unwrapWithRecoveryKey,
-	wrapWithRecoveryKey,
-	x25519PublicKey,
 } from "./keys"
 export { mergeMarkdown } from "./merge"
 export {
@@ -52,11 +43,3 @@ export {
 	unwrapShareKey,
 } from "./shareCrypto"
 export { normalizeRelativePath } from "./util"
-export {
-	createVaultKey,
-	ensureOwnVaultKey,
-	loadVaultKey,
-	requestVaultKey,
-	unlockVaultKey,
-	type VaultKeyLoaderDeps,
-} from "./vek"

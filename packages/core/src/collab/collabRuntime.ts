@@ -11,7 +11,6 @@ import { type CollabAvailability, getPlatform } from "@pitaya/platform"
 import { isMarkdownPath, toVaultRelativePath } from "@pitaya/platform/utils"
 import { noteCache } from "../noteCache"
 import { canReadVaultPath } from "../stores/accessStore"
-import { useAccountStore } from "../stores/accountStore"
 import { useAuthStore } from "../stores/authStore"
 import { useRemoteVaultStore } from "../stores/remoteVaultStore"
 import { useSyncLogStore } from "../stores/syncLogStore"
@@ -70,11 +69,10 @@ function resolveCollabRoom(filePath: string): CollabRoom | null {
 function resolveCollabUser(): CollabSessionUser | null {
 	const user = useAuthStore.getState().user
 	if (!user) return null
-	const profile = useAccountStore.getState().profile
 	return {
 		id: user.userId,
 		name: user.displayName || user.email,
-		avatarUrl: profile?.userId === user.userId ? profile.avatarUrl : null,
+		avatarUrl: null,
 	}
 }
 

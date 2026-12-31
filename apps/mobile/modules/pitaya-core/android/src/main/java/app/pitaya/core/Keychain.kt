@@ -2,15 +2,16 @@ package app.pitaya.core
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import app.pitaya.core.rust.KeychainFailure
 import app.pitaya.core.rust.PhoneKeychain
 import java.io.File
 import java.io.FileNotFoundException
-import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.MessageDigest
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -48,18 +49,35 @@ class Keychain(context: Context) : PhoneKeychain {
     return generator.apply { init(shape) }.generateKey()
   }
 
+  /**
+   * The phone can lose the key, such as after a restore. What it sealed is gone then, so it counts as
+   * missing and the person signs in again. Any other failure may pass, so it stays an error.
+   */
   override fun read(name: String): ByteArray? = attempt {
     val sealed = try {
       file(name).readFully()
     } catch (_: FileNotFoundException) {
       return@attempt null
     }
-    if (sealed.size < NONCE_BYTES) throw GeneralSecurityException("the entry is too short")
+    try {
+      open(name, sealed)
+    } catch (_: AEADBadTagException) {
+      file(name).delete()
+      null
+    } catch (_: KeyPermanentlyInvalidatedException) {
+      KeyStore.getInstance(STORE).apply { load(null) }.deleteEntry(KEY)
+      file(name).delete()
+      null
+    }
+  }
+
+  private fun open(name: String, sealed: ByteArray): ByteArray {
+    if (sealed.size < NONCE_BYTES) throw AEADBadTagException("the entry is too short")
     val cipher = Cipher.getInstance(CIPHER)
     val nonce = GCMParameterSpec(TAG_BITS, sealed, 0, NONCE_BYTES)
     cipher.init(Cipher.DECRYPT_MODE, key(), nonce)
     cipher.updateAAD(name.toByteArray())
-    cipher.doFinal(sealed, NONCE_BYTES, sealed.size - NONCE_BYTES)
+    return cipher.doFinal(sealed, NONCE_BYTES, sealed.size - NONCE_BYTES)
   }
 
   override fun write(name: String, value: ByteArray): Unit = attempt {

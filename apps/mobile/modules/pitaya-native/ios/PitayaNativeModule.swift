@@ -70,18 +70,6 @@ public class PitayaNativeModule: Module {
       PitayaCrypto.sha256(data: data)
     }
 
-    AsyncFunction("argon2id") {
-      (password: String, salt: Data, memoryCost: Int, timeCost: Int, parallelism: Int, hashLength: Int) -> Data in
-      try PitayaCrypto.argon2id(
-        password: password,
-        salt: salt,
-        memoryCost: memoryCost,
-        timeCost: timeCost,
-        parallelism: parallelism,
-        hashLength: hashLength
-      )
-    }
-
     OnDestroy {
       for url in self.accessedUrls.values {
         url.stopAccessingSecurityScopedResource()

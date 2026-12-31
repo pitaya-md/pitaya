@@ -8,17 +8,9 @@ and runs the engine in Electron's UtilityProcess from `apps/desktop/electron/syn
 
 ## Ownership
 
-- `vek.ts` (desktop main only; the worker never imports it): `createVaultKey` generates a VEK and
-  seals it to the user's own public key (no vault password), `requestVaultKey` opens the sealed key
-  from `GET keys/me` (`"pending"` when missing or unreadable), `ensureOwnVaultKey` re-upserts the
-  own sealed row when it is missing or stale, and `unlockVaultKey` is the legacy vault-password
-  fallback. Encryption status reads are HTTP-only and live in `@pitaya/sync-api`.
 - `keys.ts`: X25519 identity keys, sealed VEKs (`0x01 || ephPub || AES-GCM(HKDF(shared,
-  ephPub||recipientPub, "cortex/vek-seal/v1"))`), Crockford base32 recovery keys, recovery wraps,
+  ephPub||recipientPub, "cortex/vek-seal/v1"))`)
   and fingerprints, all through `syncRuntime().crypto`
-- `accountCrypto.ts`: Argon2id (64 MiB, 3 passes) + HKDF account key derivation and
-  `accountKeyCrypto` for `@pitaya/sync-api` account flows. The web app
-  mirrors the derivation byte for byte with `hash-wasm` and WebCrypto
 - SQLite `sync.db` schema and accessors (`SyncDb`) over the injected synchronous `SqlDatabase`
 - `runtime.ts`: the `SyncRuntime` contract; `bytes.ts`: `Buffer`-equivalent byte helpers (base64,
   base64url, hex, UTF-8, concat, equality)
@@ -112,7 +104,6 @@ and runs the engine in Electron's UtilityProcess from `apps/desktop/electron/syn
   `member_key_changed`, and `access_changed`. Member key fingerprints are pinned TOFU in
   `memberKeyPins` (schema v4); a changed fingerprint blocks the grant and emits
   `sync-key-trust-issue` until `trustMemberKey` pins the new one
-- `inviteKey.ts`: wraps/unwraps the vault key for `#k=` invite links (desktop main only)
 - `shareCrypto.ts`: link keys for public note links (wrapped with the VEK) and gzip + AES-GCM
   sealing of share bundles (desktop main only)
 - Live collaboration roles (`setCollabRole { path, role }`, kept by the engine across `start` and

@@ -141,7 +141,12 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
   roots keep an iOS security-scoped bookmark or an Android persistable permission.
 - Android `content://` roots cannot be watched: refresh on foreground (no polling). Writes emit
   synthetic watch events because iOS watching is not recursive.
-- Server calls come from `@pitaya/sync-api` `createServerApiServices`; never reimplement requests.
+- The account, its keys, the server vaults and the invitations belong to the Rust core. Screens use
+  `useAccount`, `useAccountServer` and `useServerVaults`, which call `modules/pitaya-core` through
+  `askCore`; TypeScript never reads, stores or renews a session. What still runs in TypeScript, such
+  as the sync engine, asks `platform/session.ts` for the access token, the device id and the vault key.
+- The app sends nothing to a server before the person signs in. `pitaya://sign-in` returns to
+  `+native-intent.tsx`. Never log a sign-in, account or invitation link, a token or a vault key.
 - The sync engine runs in the JS thread behind the same `Platform["sync"]` contract; the sync DB lives
   in app storage, never in the vault. Native crypto outputs must stay byte-identical to desktop.
 - Archive extraction never creates symlinks and rejects escaping paths.
@@ -165,6 +170,7 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - Indexing stays lazy: `useEnsureVaultIndexed()` runs search then `noteMetadataIndex.build` once per
   vault and applies vault index deltas afterwards. Reminders build the task index shortly after open.
 - Everything that needs the server is wrapped in `RequireAccount`; local features never require an
-  account. The account owns the server choice; linked vaults keep the server they were linked with.
+  account. `features/account/accountServer.ts` owns the server choice; linked vaults keep the server
+  they were linked with.
 - Task grouping comes from `@pitaya/tasks`, database queries from `@pitaya/properties/database` —
   never re-group, filter, or sort in screens.

@@ -1,21 +1,12 @@
 import type { Platform } from "@pitaya/platform"
-import { type DeviceIdStore, getOrCreateDeviceId } from "@pitaya/platform/vault"
 import * as Device from "expo-device"
-import * as SecureStore from "expo-secure-store"
 import { Platform as ReactNativePlatform } from "react-native"
 
-import { toSecureStoreKey } from "./keychain"
+import { activeServerUrl } from "./activeServer"
+import { getServerDeviceId } from "./session"
 
-const deviceIdStore: DeviceIdStore = {
-	get: (key) => SecureStore.getItem(toSecureStoreKey(key)),
-	set: (key, value) => SecureStore.setItem(toSecureStoreKey(key), value),
-}
-
-let cachedDeviceId: string | null = null
-
-export function getDeviceId(): string {
-	cachedDeviceId ??= getOrCreateDeviceId(deviceIdStore, () => crypto.randomUUID())
-	return cachedDeviceId
+function getDeviceId(): Promise<string> {
+	return getServerDeviceId(activeServerUrl())
 }
 
 function getDeviceTypeLabel(deviceType: Device.DeviceType | null): string {
@@ -33,19 +24,19 @@ function getDeviceTypeLabel(deviceType: Device.DeviceType | null): string {
 	}
 }
 
-export async function getDeviceInfo() {
+async function getDeviceInfo() {
 	const deviceType = await Device.getDeviceTypeAsync().catch(() => Device.deviceType)
 	const deviceName =
 		Device.deviceName ?? Device.modelName ?? Device.brand ?? `${ReactNativePlatform.OS} device`
 
 	return {
-		deviceId: getDeviceId(),
+		deviceId: await getDeviceId(),
 		deviceName,
 		deviceType: getDeviceTypeLabel(deviceType),
 	}
 }
 
 export const deviceApi = {
-	getDeviceId: async () => getDeviceId(),
+	getDeviceId,
 	getDeviceInfo,
 } satisfies Platform["device"]

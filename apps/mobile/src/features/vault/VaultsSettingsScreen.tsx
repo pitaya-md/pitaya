@@ -1,5 +1,4 @@
-import { getSyncServerLabel, useRemoteVaultStore, type VaultListItem } from "@pitaya/core"
-import type { RemoteVaultInfo } from "@pitaya/platform"
+import type { VaultListItem } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { useMemo } from "react"
 import { Platform, StyleSheet, View } from "react-native"
@@ -7,7 +6,9 @@ import { Platform, StyleSheet, View } from "react-native"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { FloatingActionButton } from "@/components/ui/FloatingActionButton"
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
+import { serverLabel, useAccountServer } from "@/features/account/accountServer"
 import { presentSheet } from "@/features/navigation/routes"
+import type { ServerVault } from "@/features/vault/serverVaults"
 import { impactCells, useVaultActions } from "@/features/vault/useVaultActions"
 import { DEVICE_LABEL, useVaultListItems } from "@/features/vault/useVaultListItems"
 import { VaultActionsMenu } from "@/features/vault/VaultActionsMenu"
@@ -23,10 +24,8 @@ function openAddVault(): void {
 
 export function VaultsSettingsScreen() {
 	const { colors } = useMobileColors()
-	const { items, loading, refresh, remoteOnly } = useVaultListItems()
-	const remoteVaults = useRemoteVaultStore((state) => state.remoteVaults)
-	const syncConfig = useRemoteVaultStore((state) => state.syncConfig)
-	const server = getSyncServerLabel(syncConfig)
+	const { items, loading, refresh, remoteOnly, serverVaults } = useVaultListItems()
+	const server = serverLabel(useAccountServer())
 	const actions = useVaultActions(refresh, server)
 	const localItems = useMemo(
 		() => items.filter((item) => !actions.hidden.has(item.entry.uuid)),
@@ -34,8 +33,8 @@ export function VaultsSettingsScreen() {
 	)
 	const entries = useMemo(() => localItems.map((item) => item.entry), [localItems])
 	const access = useVaultAccess(entries)
-	const remoteFor = (item: VaultListItem): RemoteVaultInfo | null =>
-		remoteVaults.find((remote) => remote.id === item.remoteVaultId) ?? null
+	const remoteFor = (item: VaultListItem): ServerVault | null =>
+		serverVaults.find((remote) => remote.id === item.remoteVaultId) ?? null
 
 	return (
 		<View style={styles.root}>

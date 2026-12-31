@@ -14,15 +14,14 @@ import type {
 	CollabCloseReason,
 	CollabFrameOp,
 	CollabPeer,
+	ServerCapabilities,
 } from "@pitaya/platform"
 import {
+	type ApiClient,
 	absoluteUrl,
 	collabSocketUrl,
 	createCollabTicket,
-	type SecretStore,
-	type ServerApiServices,
 	SyncError,
-	vekSecretKey,
 } from "@pitaya/sync-api"
 
 export interface CollabChannelOwner {
@@ -32,12 +31,23 @@ export interface CollabChannelOwner {
 }
 
 export interface CollabTransportDeps {
-	secrets: Pick<SecretStore, "get">
+	serverUrl: () => string
+	isSignedIn: (serverUrl: string) => Promise<boolean>
+	/** In base64. `null` when this device cannot open the vault. */
+	loadVaultKey: (vaultId: string) => Promise<string | null>
 	decodeVek: (encoded: string) => Uint8Array
-	serverApi: Pick<ServerApiServices, "selectServerUrl" | "currentUserId" | "account" | "client">
+	getCapabilities: (serverUrl: string) => Promise<ServerCapabilities>
+	client: () => Promise<ApiClient>
 }
 
-export function createCollabTransport({ secrets, decodeVek, serverApi }: CollabTransportDeps) {
+export function createCollabTransport({
+	serverUrl: getServerUrl,
+	isSignedIn,
+	loadVaultKey,
+	decodeVek,
+	getCapabilities,
+	client,
+}: CollabTransportDeps) {
 	const CAPABILITY_TTL_MS = 5 * 60_000
 	const CLOSE_TOO_LARGE = 1009
 	const CLOSE_NETWORK = 1006
@@ -105,8 +115,8 @@ export function createCollabTransport({ secrets, decodeVek, serverApi }: CollabT
 		return channel && channel.ownerId === ownerId ? channel : null
 	}
 
-	function collabKey(vaultId: string): Uint8Array | null {
-		const encoded = secrets.get(vekSecretKey(vaultId))
+	async function collabKey(vaultId: string): Promise<Uint8Array | null> {
+		const encoded = await loadVaultKey(vaultId)
 		if (!encoded) {
 			collabKeys.delete(vaultId)
 			return null
@@ -122,7 +132,7 @@ export function createCollabTransport({ secrets, decodeVek, serverApi }: CollabT
 		const cached = collabFeature.get(serverUrl)
 		if (cached && Date.now() - cached.checkedAt < CAPABILITY_TTL_MS) return cached.enabled
 		try {
-			const capabilities = await serverApi.account.getCapabilities(serverUrl)
+			const capabilities = await getCapabilities(serverUrl)
 			collabFeature.set(serverUrl, { enabled: capabilities.features.collab, checkedAt: Date.now() })
 			return capabilities.features.collab
 		} catch {
@@ -204,10 +214,10 @@ export function createCollabTransport({ secrets, decodeVek, serverApi }: CollabT
 	return {
 		closeOwnerChannels,
 		availability: async (vaultId: string): Promise<CollabAvailability> => {
-			const serverUrl = await serverApi.selectServerUrl()
-			if (!serverUrl || !(await serverApi.currentUserId(serverUrl))) return "signed-out"
+			const serverUrl = getServerUrl()
+			if (!serverUrl || !(await isSignedIn(serverUrl))) return "signed-out"
 			if (!(await collabEnabled(serverUrl))) return "feature-disabled"
-			return secrets.get(vekSecretKey(vaultId)) ? "ready" : "locked"
+			return (await loadVaultKey(vaultId)) ? "ready" : "locked"
 		},
 		open: async (
 			channelId: string,
@@ -216,7 +226,7 @@ export function createCollabTransport({ secrets, decodeVek, serverApi }: CollabT
 			owner: CollabChannelOwner,
 		): Promise<void> => {
 			if (channels.has(channelId)) throw new Error("Collaboration channel already open")
-			const key = collabKey(vaultId)
+			const key = await collabKey(vaultId)
 			if (!key) throw new Error("Unlock this vault before collaborating")
 			const channel: CollabChannelState = {
 				id: channelId,
@@ -232,7 +242,7 @@ export function createCollabTransport({ secrets, decodeVek, serverApi }: CollabT
 			channels.set(channelId, channel)
 			let url: string
 			try {
-				const api = await serverApi.client()
+				const api = await client()
 				channel.serverUrl = api.serverUrl
 				const { ticket } = await createCollabTicket(api, vaultId, roomPath)
 				url = collabSocketUrl(api.serverUrl, vaultId, roomPath, ticket)

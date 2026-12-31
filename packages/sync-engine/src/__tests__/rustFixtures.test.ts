@@ -8,15 +8,12 @@ import {
 	hkdfSync,
 } from "node:crypto"
 import { readFileSync } from "node:fs"
-import { createRequire } from "node:module"
 import type { CryptoPrimitives, SyncPreferences } from "@pitaya/platform"
 import { hashBytes } from "@pitaya/platform/hash"
 import { createDefaultSyncPreferences } from "@pitaya/platform/sync-rules"
 import {
 	ApiClient,
-	createServerApiServices,
 	downloadBatch,
-	getAccountKeys,
 	getServerCapabilities,
 	getVaultOverview,
 	listChanges,
@@ -29,28 +26,20 @@ import {
 } from "@pitaya/sync-api"
 import { beforeAll, describe, expect, it } from "vitest"
 import { accessFor, accessLevel } from "../access"
-import { accountKeyCrypto } from "../accountCrypto"
 import { decodeText, fromBase64, toBase64, utf8Encode } from "../bytes"
 import { attemptAutoMerge } from "../conflict"
-import { decrypt, encrypt } from "../crypto"
+import { decrypt } from "../crypto"
 import type { FileState } from "../db"
-import { createInviteKeyLink, storeInviteKey } from "../inviteKey"
-import { openSealedVaultKey, parseRecoveryKey, sealVaultKey } from "../keys"
+import { keyFingerprint, openSealedVaultKey, sealVaultKey } from "../keys"
 import { hasConflictMarkers, mergeJson, mergeMarkdown, takeConflictSide } from "../merge"
 import { type LocalFileInfo, planFullSync, planRemoteChange } from "../planner"
 import { configureSyncRuntime, type SyncRuntime } from "../runtime"
-import { unlockVaultKey } from "../vek"
 import { createRandom, type Random } from "./random"
 import { batchFrame } from "./testVault"
 
 const FIXTURES = "../../../../fixtures/sync"
-const PLATFORM = new URL("../../../platform/src/hash.ts", import.meta.url)
 const PKCS8_PREFIX = Buffer.from("302e020100300506032b656e04220420", "hex")
 const SPKI_PREFIX = Buffer.from("302a300506032b656e032100", "hex")
-
-const { argon2idAsync } = createRequire(PLATFORM)(
-	"@noble/hashes/argon2",
-) as typeof import("../../../platform/node_modules/@noble/hashes/argon2")
 
 const queued: Uint8Array[] = []
 
@@ -100,13 +89,6 @@ const nodeCrypto: CryptoPrimitives = {
 			publicKey: publicKeyObject(publicKey),
 		}),
 	sha256: (data) => createHash("sha256").update(data).digest(),
-	argon2id: (password, { salt, memoryCost, timeCost, parallelism, hashLength }) =>
-		argon2idAsync(password, salt, {
-			m: memoryCost,
-			t: timeCost,
-			p: parallelism,
-			dkLen: hashLength,
-		}),
 	gzip: () => Promise.reject(new Error("unused")),
 	gunzip: () => Promise.reject(new Error("unused")),
 }
@@ -146,113 +128,8 @@ function secretStore(): { get(key: string): string | null; set(key: string, valu
 	}
 }
 
-describe("keys", { timeout: 60_000 }, () => {
-	const vaultKey = seedBytes("vault key", 32)
-	const identityKey = seedBytes("identity key", 32)
-	const nonce = (label: string) => seedBytes(`nonce ${label}`, 12)
-
-	it("produces the fixtures the Rust client opens", async () => {
-		const password = "correct horse batería 🔋"
-		const salt = seedBytes("kdf salt", 16)
-		const derived = await accountKeyCrypto.deriveKeys(password, toBase64(salt))
-		const privateKey = toBase64(identityKey)
-		const publicKey = accountKeyCrypto.publicKeyOf(privateKey)
-
-		queueRandom(nonce("wrap"))
-		const encryptedPrivateKey = accountKeyCrypto.wrapPrivateKey(privateKey, derived.wrapKey)
-
-		const recoveryBytes = seedBytes("recovery key", 32)
-		queueRandom(recoveryBytes, nonce("recovery"))
-		const recovery = accountKeyCrypto.createRecovery(privateKey)
-
-		const ephemeral = seedBytes("ephemeral key", 32)
-		queueRandom(ephemeral, nonce("seal"))
-		const sealed = sealVaultKey(vaultKey, fromBase64(publicKey))
-
-		const secrets = secretStore()
-		secrets.set("vek_vault", toBase64(vaultKey))
-		queueRandom(seedBytes("link key", 32), nonce("invite"))
-		const invite = createInviteKeyLink(secrets as never, "vault")
-
-		const vaultPassword = "vault password"
-		const vaultSalt = utf8Encode("cortex-vault-salt-0001")
-		const passwordKey = await nodeCrypto.argon2id(vaultPassword, {
-			memoryCost: 19456,
-			timeCost: 2,
-			parallelism: 1,
-			hashLength: 32,
-			salt: vaultSalt,
-		})
-		queueRandom(nonce("legacy"))
-		const encryptedVek = toBase64(encrypt(vaultKey, passwordKey))
-		const unlocked = secretStore()
-		await unlockVaultKey(
-			apiAnswering(JSON.stringify({ salt: toBase64(vaultSalt), encrypted_vek: encryptedVek })),
-			unlocked as never,
-			"vault",
-			vaultPassword,
-		)
-		expect(unlocked.get("vek_vault")).toBe(toBase64(vaultKey))
-
-		const notes = ["", "a", "# Título\n\nconteúdo 🔋\r\n", "x".repeat(5000)].map((text, index) => {
-			queueRandom(nonce(`note ${index}`))
-			return {
-				nonce: toBase64(nonce(`note ${index}`)),
-				content: toBase64(utf8Encode(text)),
-				sealed: toBase64(encrypt(utf8Encode(text), vaultKey)),
-			}
-		})
-
-		const printed = recovery.recoveryKey
-		const recoveryTexts = [
-			printed,
-			printed.toLowerCase(),
-			` ${printed.replaceAll("-", " ")}\u00a0\n`,
-			printed.replaceAll("-", "").replaceAll("1", "l").replaceAll("0", "O"),
-			`${printed}0`,
-			printed.slice(0, -1),
-			`U${printed.slice(1)}`,
-			printed.slice(0, -1) + (printed.endsWith("Z") ? "Y" : "Z"),
-			"",
-		].map((text) => {
-			try {
-				return { text, bytes: toBase64(parseRecoveryKey(text)) }
-			} catch {
-				return { text, bytes: null }
-			}
-		})
-
-		await matchFixture("keys", {
-			vaultKey: toBase64(vaultKey),
-			account: {
-				password,
-				salt: toBase64(salt),
-				authKey: derived.authKey,
-				wrapNonce: toBase64(nonce("wrap")),
-				encryptedPrivateKey,
-			},
-			identity: {
-				privateKey,
-				publicKey,
-				fingerprint: accountKeyCrypto.fingerprint(publicKey),
-			},
-			recovery: { ...recovery, nonce: toBase64(nonce("recovery")), texts: recoveryTexts },
-			sealedVaultKey: {
-				ephemeralPrivateKey: toBase64(ephemeral),
-				nonce: toBase64(nonce("seal")),
-				sealed: toBase64(sealed),
-			},
-			invite: { ...invite, nonce: toBase64(nonce("invite")) },
-			vaultPassword: {
-				password: vaultPassword,
-				salt: toBase64(vaultSalt),
-				encryptedVek,
-			},
-			notes,
-		})
-	})
-
-	it("opens what the Rust client seals", async () => {
+describe("keys", () => {
+	it("opens what the Rust client seals", () => {
 		const rust = JSON.parse(
 			readFileSync(new URL(`${FIXTURES}/rust.json`, import.meta.url), "utf8"),
 		) as Record<string, string>
@@ -275,16 +152,7 @@ describe("keys", { timeout: 60_000 }, () => {
 			return toBase64(open(fromBase64(encoded)))
 		}
 
-		const derived = await accountKeyCrypto.deriveKeys(field("password"), field("kdfSalt"))
-		expect(derived.authKey).toBe(field("authKey"))
-		expect(accountKeyCrypto.publicKeyOf(field("privateKey"))).toBe(field("publicKey"))
-		expect(accountKeyCrypto.fingerprint(field("publicKey"))).toBe(field("fingerprint"))
-		expect(
-			expectOnlyIntact(field("encryptedPrivateKey"), (bytes) => decrypt(bytes, derived.wrapKey)),
-		).toBe(field("privateKey"))
-		expect(
-			accountKeyCrypto.recoverPrivateKey(field("recoveryKey"), field("recoveryWrappedPrivateKey")),
-		).toBe(field("privateKey"))
+		expect(keyFingerprint(fromBase64(field("publicKey")))).toBe(field("fingerprint"))
 
 		const identity = fromBase64(field("privateKey"))
 		expect(
@@ -294,182 +162,26 @@ describe("keys", { timeout: 60_000 }, () => {
 			openSealedVaultKey(fromBase64(field("sealedVaultKey")), seedBytes("stranger", 32)),
 		).toThrow()
 
-		const secrets = secretStore()
-		storeInviteKey(secrets as never, "vault", field("encryptedVaultKey"), field("linkKey"))
-		expect(secrets.get("vek_vault")).toBe(field("vaultKey"))
-
 		const vek = fromBase64(field("vaultKey"))
 		expect(expectOnlyIntact(field("sealedNote"), (bytes) => decrypt(bytes, vek))).toBe(
 			field("note"),
 		)
 		expect(() => decrypt(fromBase64(field("sealedNote")), seedBytes("stranger", 32))).toThrow()
 	})
-})
 
-interface AccountExchange {
-	method: string
-	target: string
-	authorization: string | null
-	body: Record<string, unknown> | null
-	status: number
-	answer: unknown
-}
-
-describe("account", { timeout: 60_000 }, () => {
-	const email = "ada@example.org"
-	const password = "correct horse batería 🔋"
-	const newPassword = "another horse batería 🔋"
-	const device = { deviceId: "device", deviceName: "Test computer", deviceType: "macos" }
-	const random = (label: string, length: number) => {
-		const value = seedBytes(`account ${label}`, length)
-		queueRandom(value)
-		return toBase64(value)
-	}
-
-	it("signs in and changes keys with the requests the Rust client sends", async () => {
-		const exchanges: AccountExchange[] = []
-		const answers: [number, unknown][] = []
-		const services = createServerApiServices({
-			secrets: { ...secretStore(), delete: () => undefined },
-			getDeviceInfo: () => device,
-			keyCrypto: accountKeyCrypto,
-			fetch: async (input, init = {}) => {
-				const next = answers.shift()
-				if (!next) throw new Error(`No answer for ${input}`)
-				const [status, answer] = next
-				const { pathname, search } = new URL(input)
-				exchanges.push({
-					method: init.method ?? "GET",
-					target: `${pathname}${search}`,
-					authorization: new Headers(init.headers).get("Authorization"),
-					body: init.body ? JSON.parse(String(init.body)) : null,
-					status,
-					answer,
-				})
-				return status === 204 ? new Response(null, { status }) : Response.json(answer, { status })
-			},
-		})
-		const server = "https://sync.invalid"
-		const steps: unknown[] = []
-		const step = (action: string, input: Record<string, unknown>, output: unknown) => {
-			expect(answers).toEqual([])
-			expect(queued).toEqual([])
-			steps.push({ action, input, output, exchanges: exchanges.splice(0) })
+	it("seals the vault key that the Rust client opens", () => {
+		const { vaultKey, identity, sealedVaultKey } = JSON.parse(
+			readFileSync(new URL(`${FIXTURES}/typescript/keys.json`, import.meta.url), "utf8"),
+		) as {
+			vaultKey: string
+			identity: { publicKey: string }
+			sealedVaultKey: { ephemeralPrivateKey: string; nonce: string; sealed: string }
 		}
-		const sentBody = (path: string) =>
-			exchanges.find(({ target }) => target === path)?.body as Record<string, string>
-		const tokens = (name: string) => ({
-			access_token: `access ${name}`,
-			refresh_token: `refresh ${name}`,
-		})
+		queueRandom(fromBase64(sealedVaultKey.ephemeralPrivateKey), fromBase64(sealedVaultKey.nonce))
 
-		const salt = random("salt", 16)
-		const identity = random("identity", 32)
-		random("recovery key", 32)
-		random("recovery nonce", 12)
-		random("wrap nonce", 12)
-		answers.push(
-			[200, { kdf_version: 1, kdf_salt: toBase64(seedBytes("unknown account", 16)) }],
-			[200, { user_id: "user", email }],
-			[200, { ...tokens("1"), user: { user_id: "user", email, display_name: "Ada" } }],
-		)
-		const registered = await services.auth.register(server, email, password, "Ada")
-		const keys = sentBody("/auth/v1/register")
-		step("register", { email, password, displayName: "Ada" }, { userId: registered.userId })
-		const recoveryKey = registered.recoveryKey ?? ""
-		const record = {
-			kdf_version: 1,
-			kdf_salt: salt,
-			public_key: keys.public_key,
-			encrypted_private_key: keys.encrypted_private_key,
-		}
-		expect(keys.public_key).toBe(accountKeyCrypto.publicKeyOf(identity))
+		const sealed = sealVaultKey(fromBase64(vaultKey), fromBase64(identity.publicKey))
 
-		answers.push(
-			[200, { kdf_version: 1, kdf_salt: salt }],
-			[200, { ...tokens("2"), user_id: "user", email, ...record }],
-		)
-		const signedIn = await services.auth.login(server, email, password)
-		step("signIn", { email, password }, { userId: signedIn.userId, publicKey: record.public_key })
-
-		answers.push(
-			[200, { kdf_version: 1, kdf_salt: salt }],
-			[200, { ...tokens("3"), user: { user_id: "user", email, kdf_version: 1 } }],
-			[200, { ...record, has_recovery: true }],
-		)
-		const signedInAgain = await services.auth.login(server, email, password)
-		step(
-			"signIn",
-			{ email, password },
-			{ userId: signedInAgain.userId, publicKey: record.public_key },
-		)
-
-		random("changed salt", 16)
-		random("changed nonce", 12)
-		answers.push([200, { ...record, has_recovery: true }], [204, null])
-		await services.account.changePassword(password, newPassword)
-		step("changePassword", { password, newPassword }, { publicKey: record.public_key })
-
-		random("reset salt", 16)
-		random("reset recovery nonce", 12)
-		random("reset nonce", 12)
-		answers.push(
-			[
-				200,
-				{
-					public_key: record.public_key,
-					recovery_wrapped_private_key: keys.recovery_wrapped_private_key,
-				},
-			],
-			[204, null],
-		)
-		await services.auth.resetPassword(server, "reset token", newPassword, recoveryKey)
-		step(
-			"resetPassword",
-			{ token: "reset token", newPassword, recoveryKey },
-			{ publicKey: record.public_key },
-		)
-
-		random("upgrade salt", 16)
-		random("upgrade identity", 32)
-		random("upgrade recovery key", 32)
-		random("upgrade recovery nonce", 12)
-		random("upgrade nonce", 12)
-		answers.push(
-			[200, { kdf_version: 0, kdf_salt: null }],
-			[200, { ...tokens("4"), user_id: "user", email, kdf_version: 0 }],
-			[204, null],
-		)
-		const upgraded = await services.auth.login(server, email, password)
-		expect(upgraded.recoveryKey).not.toBeNull()
-		step("signIn", { email, password }, { userId: upgraded.userId })
-
-		await matchFixture("account", { steps })
-	})
-
-	it("opens the keys that the Rust client sends", async () => {
-		interface RustKeys {
-			password: string
-			recoveryKey: string | null
-			sent: Record<string, string>
-		}
-		const { requests } = JSON.parse(
-			readFileSync(new URL(`${FIXTURES}/rust-account.json`, import.meta.url), "utf8"),
-		) as { requests: RustKeys[] }
-		expect(requests).toHaveLength(4)
-		for (const { password, recoveryKey, sent } of requests) {
-			const derived = await accountKeyCrypto.deriveKeys(password, sent.kdf_salt ?? "")
-			expect(derived.authKey).toBe(sent.new_password ?? sent.password)
-			const privateKey = accountKeyCrypto.unwrapPrivateKey(
-				sent.encrypted_private_key ?? "",
-				derived.wrapKey,
-			)
-			if (sent.public_key) expect(accountKeyCrypto.publicKeyOf(privateKey)).toBe(sent.public_key)
-			if (recoveryKey === null) continue
-			expect(
-				accountKeyCrypto.recoverPrivateKey(recoveryKey, sent.recovery_wrapped_private_key ?? ""),
-			).toBe(privateKey)
-		}
+		expect(toBase64(sealed)).toBe(sealedVaultKey.sealed)
 	})
 })
 
@@ -838,6 +550,13 @@ describe("wire", () => {
 			encrypted_private_key: toBase64(seedBytes("wrapped", 60)),
 			has_recovery: true,
 		}
+		const accountKeyRecord = {
+			kdfVersion: accountKeys.kdf_version,
+			kdfSalt: accountKeys.kdf_salt,
+			publicKey: accountKeys.public_key,
+			encryptedPrivateKey: accountKeys.encrypted_private_key,
+			hasRecovery: accountKeys.has_recovery,
+		}
 		const pending = {
 			pending: [
 				{ user_id: "user-2", role: "editor", public_key: publicKey },
@@ -900,7 +619,7 @@ describe("wire", () => {
 			files: { payload: files, parsed: (await listFileIndex(answer(files), "vault")).files },
 			changes: { payload: changes, parsed: await listChanges(answer(changes), "vault", null, 10) },
 			prelogin: { payload: prelogin, parsed: await requestPrelogin(answer(prelogin), "email") },
-			accountKeys: { payload: accountKeys, parsed: await getAccountKeys(answer(accountKeys)) },
+			accountKeys: { payload: accountKeys, parsed: accountKeyRecord },
 			pending: { payload: pending, parsed: await listPendingVaultKeys(answer(pending), "vault") },
 			overview: { payload: overview, parsed: { vaultId: vault.id, myRole, myAccess, members } },
 			capabilities: {

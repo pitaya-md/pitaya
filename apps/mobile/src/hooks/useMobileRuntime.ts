@@ -11,6 +11,7 @@ import {
 import { useEffect, useState } from "react"
 import { AppState } from "react-native"
 
+import { startAccount } from "@/features/account/account"
 import { startAccountServerSync } from "@/features/account/accountServer"
 import { startMobileExtensionSync } from "@/features/extensions/extensionSync"
 import { startSyncAlerts } from "@/features/sync/syncAlerts"
@@ -43,6 +44,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 			onVaultOpened: (vault) => void useHotkeysStore.getState().loadOverrides(vault.path),
 		})
 		const stopSyncLifecycle = startSyncLifecycle()
+		const stopAccount = startAccount()
 		const stopAccountServerSync = startAccountServerSync()
 		const stopSyncAlerts = startSyncAlerts()
 		const stopReminderIndexing = startReminderIndexing()
@@ -72,6 +74,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 			themeSync.stop()
 			stopSyncAlerts()
 			stopAccountServerSync()
+			stopAccount()
 			stopSyncLifecycle()
 			stopReminderIndexing()
 			stopExternalVaultRefresh()

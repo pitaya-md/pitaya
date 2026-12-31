@@ -1,8 +1,5 @@
-import { vekSecretKey } from "@pitaya/sync-api"
 import { concatBytes, fromBase64, toBase64 } from "./bytes"
 import { syncRuntime } from "./runtime"
-
-export { vekSecretKey }
 
 const KEY_LENGTH = 32
 const NONCE_LENGTH = 12

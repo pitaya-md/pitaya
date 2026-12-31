@@ -7,7 +7,7 @@ import { useCallback } from "react"
 export type SettingsPage =
 	| "account"
 	| "general"
-	| "password"
+	| "keys"
 	| "vaults"
 	| "appearance"
 	| "editor"

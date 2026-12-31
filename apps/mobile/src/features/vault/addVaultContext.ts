@@ -3,7 +3,7 @@ import { createContext, useContext } from "react"
 import type { AddVaultPatch } from "@/features/vault/addVaultActions"
 import type { AddVaultState } from "@/features/vault/addVaultState"
 
-export type AddVaultRoute = "name" | "sync" | "remote" | "password" | "done"
+export type AddVaultRoute = "name" | "sync" | "remote" | "keys" | "done"
 
 export interface AddVaultContextValue {
 	patch: AddVaultPatch

@@ -13,7 +13,7 @@ export function SignInSheet({ onClose, visible }: { onClose: () => void; visible
 			visible={visible}
 		>
 			<View style={[styles.root, { backgroundColor: colors.groupedBackground }]}>
-				{visible ? <SignInForm initialMode="sign-in" onCancel={onClose} onDone={onClose} /> : null}
+				{visible ? <SignInForm onCancel={onClose} onDone={onClose} /> : null}
 			</View>
 		</Modal>
 	)
