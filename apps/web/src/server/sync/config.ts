@@ -1,5 +1,5 @@
-const defaultSiteUrl = "https://cortex-md.tech"
-const defaultSyncUrl = "https://api.cortex-md.tech"
+const defaultSiteUrl = "https://pitaya.software"
+const defaultSyncUrl = "https://api.pitaya.software"
 
 export interface SyncRuntimeEnv {
 	PITAYA_BILLING_COMPLETION_URL?: string

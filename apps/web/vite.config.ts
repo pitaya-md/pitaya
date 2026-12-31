@@ -7,7 +7,7 @@ import viteReact from "@vitejs/plugin-react"
 import { nitro } from "nitro/vite"
 import { defineConfig, loadEnv } from "vite"
 
-const defaultSiteUrl = "https://cortex-md.tech"
+const defaultSiteUrl = "https://pitaya.software"
 const uiSource = path.resolve(import.meta.dirname, "../../packages/ui/src")
 const webNodeModules = path.resolve(import.meta.dirname, "node_modules")
 const runtimeEnvKeys = [

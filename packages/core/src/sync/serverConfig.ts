@@ -6,13 +6,13 @@ declare global {
 }
 
 export const DEFAULT_CLOUD_SYNC_SERVER_URL = normalizeServerUrl(
-	globalThis.__PITAYA_SYNC_SERVER_URL__ || "https://api.cortex-md.tech",
+	globalThis.__PITAYA_SYNC_SERVER_URL__ || "https://api.pitaya.software",
 )
 export const DEFAULT_SELF_HOSTED_SYNC_SERVER_URL = "http://localhost:8080"
 export const DEFAULT_SYNC_SERVER_URL = DEFAULT_CLOUD_SYNC_SERVER_URL
 
 export const BILLING_URL = normalizeServerUrl(
-	globalThis.__PITAYA_BILLING_URL__ || "https://cortex-md.tech/billing",
+	globalThis.__PITAYA_BILLING_URL__ || "https://pitaya.software/pricing",
 )
 
 export function normalizeServerUrl(serverUrl: string): string {

@@ -35,8 +35,8 @@ script or a variable.
    build without them: it only syncs with a server that the person names, and has no "Meet the Dragon".
 
    ```bash
-   export PITAYA_SYNC_SERVER=<https address>
-   export PITAYA_PLANS_PAGE=<https address>
+   export PITAYA_SYNC_SERVER=https://api.pitaya.software
+   export PITAYA_PLANS_PAGE=https://pitaya.software/pricing
    ```
 
 3. Make the packages of each platform.
