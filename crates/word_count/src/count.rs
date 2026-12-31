@@ -43,7 +43,7 @@ impl Count {
 
 /// A drawing shows as a picture, and its code is nothing to read.
 fn without_drawings(source: &str) -> Cow<'_, str> {
-    if !source.contains(drawing::LANGUAGE) {
+    if !drawing::can_have_drawings(source) {
         return source.into();
     }
     let mut text = String::with_capacity(source.len());
@@ -57,7 +57,7 @@ fn without_drawings(source: &str) -> Cow<'_, str> {
             Some((opening, _)) if fence.len() >= opening.len() && info.is_empty() => open = None,
             None if fence.len() >= 3 && !info.contains('`') => {
                 let language = info.split_whitespace().next();
-                let is_drawing = language == Some(drawing::LANGUAGE);
+                let is_drawing = language.is_some_and(drawing::is_drawing);
                 open = Some((fence, is_drawing));
                 if is_drawing {
                     continue;

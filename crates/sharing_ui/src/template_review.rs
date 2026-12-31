@@ -106,7 +106,7 @@ fn has_cropped_pictures(content: &Bundle) -> bool {
 }
 
 fn crops_pictures(text: &str) -> bool {
-    if !text.contains(drawing::LANGUAGE) {
+    if !drawing::can_have_drawings(text) {
         return false;
     }
     let is_cropped = |section: Section<'_>, block: &markdown::Block| {
@@ -117,7 +117,7 @@ fn crops_pictures(text: &str) -> bool {
         let language = code
             .fence
             .and_then(|fence| slice(fence.info).split_whitespace().next());
-        if language != Some(drawing::LANGUAGE) {
+        if !language.is_some_and(drawing::is_drawing) {
             return false;
         }
         let source: String = code.lines.iter().map(|line| slice(line.span)).collect();
@@ -330,7 +330,7 @@ mod tests {
     fn a_cropped_picture_in_a_template_is_told() {
         let terms = |crop: &str| {
             let drawing = format!(
-                r#"{{"schema":"cortex.drawing","version":1,"engine":"excalidraw","id":"a","title":"","updatedAt":"","scene":{{"elements":[{{"id":"i","type":"image","x":0,"y":0,"width":9,"height":9,"fileId":"f","crop":{crop}}}],"appState":{{}},"files":{{}}}}}}"#
+                r#"{{"schema":"pitaya.drawing","version":1,"engine":"excalidraw","id":"a","title":"","updatedAt":"","scene":{{"elements":[{{"id":"i","type":"image","x":0,"y":0,"width":9,"height":9,"fileId":"f","crop":{crop}}}],"appState":{{}},"files":{{}}}}}}"#
             );
             let mut preset = Preset::parse(DATABASE).unwrap();
             preset.templates[0].body = format!(

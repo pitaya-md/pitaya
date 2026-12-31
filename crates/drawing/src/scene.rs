@@ -12,7 +12,8 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-const SCHEMA: &str = "cortex.drawing";
+pub(crate) const SCHEMA: &str = "pitaya.drawing";
+const OLD_SCHEMA: &str = "cortex.drawing";
 const VERSION: u64 = 1;
 const ENGINE: &str = "excalidraw";
 const UNTITLED: &str = "Drawing";
@@ -169,7 +170,7 @@ impl Drawing {
 
     pub(crate) fn parse_again(content: &str, known: &Files) -> Result<Self, Error> {
         let envelope: Envelope = serde_json::from_str(content.trim())?;
-        let is_known = envelope.schema == SCHEMA
+        let is_known = is_schema(&envelope.schema)
             && envelope.version == VERSION
             && envelope.engine == ENGINE
             && !envelope.id.is_empty();
@@ -215,6 +216,10 @@ impl Drawing {
     }
 }
 
+fn is_schema(name: &str) -> bool {
+    [SCHEMA, OLD_SCHEMA].contains(&name)
+}
+
 /// Which drawing the content of a block is, without reading its elements.
 pub fn id_of(content: &str) -> Option<String> {
     #[derive(Deserialize)]
@@ -225,7 +230,7 @@ pub fn id_of(content: &str) -> Option<String> {
         id: String,
     }
     let head: Head = serde_json::from_str(content.trim()).ok()?;
-    let is_known = head.schema == SCHEMA && head.version == VERSION && head.engine == ENGINE;
+    let is_known = is_schema(&head.schema) && head.version == VERSION && head.engine == ENGINE;
     (is_known && !head.id.is_empty()).then_some(head.id)
 }
 
