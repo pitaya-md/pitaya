@@ -3201,7 +3201,7 @@ public interface ServerInterface {
     fun `vaultAccess`(`id`: kotlin.String): VaultAccess
     
     /**
-     * The key of a vault in base64, for the sync that is still in TypeScript. Nothing when this phone
+     * The key of a vault in base64, for shared notes and live editing. Nothing when this phone
      * cannot open the vault.
      */
     fun `vaultKey`(`id`: kotlin.String): kotlin.String?
@@ -3630,7 +3630,7 @@ open class Server: Disposable, AutoCloseable, ServerInterface
 
     
     /**
-     * The key of a vault in base64, for the sync that is still in TypeScript. Nothing when this phone
+     * The key of a vault in base64, for shared notes and live editing. Nothing when this phone
      * cannot open the vault.
      */
     @Throws(CoreException::class)override fun `vaultKey`(`id`: kotlin.String): kotlin.String? {

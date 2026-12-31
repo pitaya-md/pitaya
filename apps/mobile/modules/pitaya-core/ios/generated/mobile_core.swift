@@ -1641,7 +1641,7 @@ public protocol ServerProtocol: AnyObject, Sendable {
     func vaultAccess(id: String) throws  -> VaultAccess
     
     /**
-     * The key of a vault in base64, for the sync that is still in TypeScript. Nothing when this phone
+     * The key of a vault in base64, for shared notes and live editing. Nothing when this phone
      * cannot open the vault.
      */
     func vaultKey(id: String) throws  -> String?
@@ -1935,7 +1935,7 @@ open func vaultAccess(id: String)throws  -> VaultAccess  {
 }
     
     /**
-     * The key of a vault in base64, for the sync that is still in TypeScript. Nothing when this phone
+     * The key of a vault in base64, for shared notes and live editing. Nothing when this phone
      * cannot open the vault.
      */
 open func vaultKey(id: String)throws  -> String?  {
