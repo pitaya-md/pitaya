@@ -57,14 +57,14 @@ beforeEach(() => {
 })
 
 describe("fetchManifestMetadata", () => {
-	it("reads version, minimum app version, and capabilities from latest release manifest assets", async () => {
+	it("reads version, minimum app version, and permissions from latest release manifest assets", async () => {
 		const repo = "furqas/jorge"
 		testState.platform.http.fetch.mockResolvedValueOnce(
 			createJsonResponse(
 				createRelease(repo, [
 					{
-						name: "manifest.json",
-						url: "https://github.com/furqas/jorge/releases/download/v0.1.0/manifest.json",
+						name: "pitaya.json",
+						url: "https://github.com/furqas/jorge/releases/download/v0.1.0/pitaya.json",
 					},
 				]),
 			),
@@ -72,8 +72,8 @@ describe("fetchManifestMetadata", () => {
 		testState.platform.http.download.mockResolvedValueOnce(
 			JSON.stringify({
 				version: "0.3.0",
-				minAppVersion: "0.2.0",
-				capabilities: ["editor:read", "workspace:tabs", "editor:read", ""],
+				requires: "0.2.0",
+				permissions: ["editor:read", "workspace:tabs", "editor:read", ""],
 			}),
 		)
 
@@ -85,7 +85,7 @@ describe("fetchManifestMetadata", () => {
 			capabilities: ["editor:read", "workspace:tabs"],
 		})
 		expect(testState.platform.http.download).toHaveBeenCalledWith(
-			"https://github.com/furqas/jorge/releases/download/v0.1.0/manifest.json",
+			"https://github.com/furqas/jorge/releases/download/v0.1.0/pitaya.json",
 		)
 		expect(testState.platform.http.fetch).toHaveBeenCalledTimes(1)
 	})
@@ -97,8 +97,8 @@ describe("fetchManifestMetadata", () => {
 			.mockResolvedValueOnce(
 				createJsonResponse({
 					version: "1.4.2",
-					minAppVersion: "0.4.0",
-					capabilities: ["commands"],
+					requires: "0.4.0",
+					permissions: ["commands"],
 				}),
 			)
 
@@ -112,7 +112,7 @@ describe("fetchManifestMetadata", () => {
 		expect(testState.platform.http.download).not.toHaveBeenCalled()
 		expect(testState.platform.http.fetch).toHaveBeenNthCalledWith(
 			2,
-			"https://raw.githubusercontent.com/owner/source-plugin/main/manifest.json",
+			"https://raw.githubusercontent.com/owner/source-plugin/main/pitaya.json",
 		)
 	})
 
@@ -138,8 +138,8 @@ describe("fetchManifestMetadata", () => {
 			createJsonResponse(
 				createRelease(repo, [
 					{
-						name: "manifest.json",
-						url: "https://github.com/owner/broken-plugin/releases/download/v0.1.0/manifest.json",
+						name: "pitaya.json",
+						url: "https://github.com/owner/broken-plugin/releases/download/v0.1.0/pitaya.json",
 					},
 				]),
 			),
@@ -173,27 +173,25 @@ describe("fetchManifestMetadata", () => {
 })
 
 describe("fetchManifestMinVersion", () => {
-	it("reads manifest.json from the latest release asset before trying raw GitHub files", async () => {
+	it("reads pitaya.json from the latest release asset before trying raw GitHub files", async () => {
 		const repo = "furqas/jorge"
 		testState.platform.http.fetch.mockResolvedValueOnce(
 			createJsonResponse(
 				createRelease(repo, [
 					{
-						name: "manifest.json",
-						url: "https://github.com/furqas/jorge/releases/download/v0.1.0/manifest.json",
+						name: "pitaya.json",
+						url: "https://github.com/furqas/jorge/releases/download/v0.1.0/pitaya.json",
 					},
 				]),
 			),
 		)
-		testState.platform.http.download.mockResolvedValueOnce(
-			JSON.stringify({ minAppVersion: "0.1.0" }),
-		)
+		testState.platform.http.download.mockResolvedValueOnce(JSON.stringify({ requires: "0.1.0" }))
 
 		const minVersion = await fetchManifestMinVersion(repo)
 
 		expect(minVersion).toBe("0.1.0")
 		expect(testState.platform.http.download).toHaveBeenCalledWith(
-			"https://github.com/furqas/jorge/releases/download/v0.1.0/manifest.json",
+			"https://github.com/furqas/jorge/releases/download/v0.1.0/pitaya.json",
 		)
 		expect(testState.platform.http.fetch).toHaveBeenCalledTimes(1)
 		expect(testState.platform.http.fetch.mock.calls[0][0]).toBe(
@@ -205,7 +203,7 @@ describe("fetchManifestMinVersion", () => {
 		const repo = "owner/source-plugin"
 		testState.platform.http.fetch
 			.mockResolvedValueOnce(createJsonResponse(createRelease(repo, [])))
-			.mockResolvedValueOnce(createJsonResponse({ minAppVersion: "0.2.0" }))
+			.mockResolvedValueOnce(createJsonResponse({ requires: "0.2.0" }))
 
 		const minVersion = await fetchManifestMinVersion(repo)
 
@@ -213,7 +211,7 @@ describe("fetchManifestMinVersion", () => {
 		expect(testState.platform.http.download).not.toHaveBeenCalled()
 		expect(testState.platform.http.fetch).toHaveBeenNthCalledWith(
 			2,
-			"https://raw.githubusercontent.com/owner/source-plugin/main/manifest.json",
+			"https://raw.githubusercontent.com/owner/source-plugin/main/pitaya.json",
 		)
 	})
 
@@ -223,8 +221,8 @@ describe("fetchManifestMinVersion", () => {
 			createJsonResponse(
 				createRelease(repo, [
 					{
-						name: "manifest.json",
-						url: "https://github.com/owner/broken-asset-plugin/releases/download/v0.1.0/manifest.json",
+						name: "pitaya.json",
+						url: "https://github.com/owner/broken-asset-plugin/releases/download/v0.1.0/pitaya.json",
 					},
 				]),
 			),

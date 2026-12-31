@@ -1,4 +1,4 @@
-import { useRemoteVaultStore, useVaultStore } from "@pitaya/core"
+import { useVaultStore } from "@pitaya/core"
 import { useMarketplaceStore } from "@pitaya/marketplace"
 import { useSettingsStore } from "@pitaya/settings"
 import { Stack } from "expo-router"
@@ -19,7 +19,7 @@ import {
 	type SettingsLink,
 	SYNC_SETTINGS_LINKS,
 } from "@/features/settings/settingsPages"
-import { useLinkedServerVaults } from "@/features/vault/serverVaults"
+import { useSyncSummary } from "@/features/sync/syncStatus"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 const IS_IOS = Platform.OS === "ios"
@@ -27,21 +27,17 @@ const IS_IOS = Platform.OS === "ios"
 function useSettingsValues(): Record<string, string | undefined> {
 	const vaultName = useVaultStore((state) => state.vault?.name)
 	const colorscheme = useSettingsStore((state) => state.settings.appearance.colorscheme)
-	const linkedVaultId = useRemoteVaultStore((state) => state.linkedVaultId)
-	const syncConfig = useRemoteVaultStore((state) => state.syncConfig)
-	const { vaults } = useLinkedServerVaults()
+	const sync = useSyncSummary()
 	const availableUpdates = useMarketplaceStore((state) => state.availableUpdates)
 	return useMemo(() => {
-		const linked = vaults.find((remote) => remote.id === linkedVaultId)
 		const updates = Object.keys(availableUpdates).length
 		return {
 			appearance: COLOR_SCHEME_LABELS[colorscheme],
 			marketplace: updates > 0 ? `${updates} update${updates === 1 ? "" : "s"}` : undefined,
-			members: linked?.memberCount ? String(linked.memberCount) : undefined,
-			overview: !linkedVaultId ? "Off" : syncConfig.enabled ? "On" : "Paused",
+			sync,
 			vaults: vaultName,
 		}
-	}, [availableUpdates, colorscheme, linkedVaultId, vaults, syncConfig.enabled, vaultName])
+	}, [availableUpdates, colorscheme, sync, vaultName])
 }
 
 interface SettingsItem {
@@ -63,28 +59,21 @@ interface SettingsSection {
 }
 
 function filterLinks(links: SettingsLink[], query: string): SettingsLink[] {
-	return query ? links.filter((link) => link.title.toLowerCase().includes(query)) : links
+	if (!query) return links.filter((link) => !link.within)
+	return links.filter((link) => link.title.toLowerCase().includes(query))
 }
 
-function linkSection(
-	title: string,
+function toItems(
 	links: SettingsLink[],
 	values: Record<string, string | undefined>,
-): SettingsSection[] {
-	if (links.length === 0) return []
-	return [
-		{
-			data: links.map((link) => ({
-				icon: IS_IOS ? undefined : link.icon,
-				key: link.key,
-				page: link.page,
-				title: link.title,
-				value: values[link.key],
-			})),
-			key: title,
-			title,
-		},
-	]
+): SettingsItem[] {
+	return links.map((link) => ({
+		icon: IS_IOS ? undefined : link.icon,
+		key: link.key,
+		page: link.page,
+		title: link.title,
+		value: values[link.key] ?? link.within,
+	}))
 }
 
 function SettingsItemRow({
@@ -156,34 +145,33 @@ export function SettingsHomeScreen() {
 		tint: true,
 		title: "Sign in to sync",
 	}
-	const syncSection: SettingsSection[] = user
-		? linkSection("Sync", filterLinks(SYNC_SETTINGS_LINKS, normalized), values)
-		: normalized && !signInItem.title.toLowerCase().includes(normalized)
-			? []
-			: [{ data: [signInItem], key: "Sync", title: "Sync" }]
-
-	const sections: SettingsSection[] = [
-		...(normalized
-			? []
-			: [
-					{
-						data: [
-							{
-								account: true,
-								icon: { name: "circle-user", sf: "person.crop.circle.fill" },
-								key: "account",
-								page: "account",
-								subtitle: accountSubtitle,
-								title: user ? (user.displayName ?? user.email) : "Account",
-							} satisfies SettingsItem,
-						],
-						key: "account",
-					},
-				]),
-		...linkSection("Pitaya", filterLinks(PITAYA_SETTINGS_LINKS, normalized), values),
-		...syncSection,
-		...linkSection("Extensions", filterLinks(EXTENSION_SETTINGS_LINKS, normalized), values),
+	const accountItem: SettingsItem = {
+		account: true,
+		icon: { name: "circle-user", sf: "person.crop.circle.fill" },
+		key: "account",
+		page: "account",
+		subtitle: accountSubtitle,
+		title: user ? (user.displayName ?? user.email) : "Account",
+	}
+	const syncItems = user
+		? toItems(filterLinks(SYNC_SETTINGS_LINKS, normalized), values)
+		: signInItem.title.toLowerCase().includes(normalized)
+			? [signInItem]
+			: []
+	const allSections: SettingsSection[] = [
+		{ data: normalized ? syncItems : [accountItem, ...syncItems], key: "account" },
+		{
+			data: toItems(filterLinks(PITAYA_SETTINGS_LINKS, normalized), values),
+			key: "pitaya",
+			title: "Pitaya",
+		},
+		{
+			data: toItems(filterLinks(EXTENSION_SETTINGS_LINKS, normalized), values),
+			key: "extensions",
+			title: "Extensions",
+		},
 	]
+	const sections = allSections.filter(({ data }) => data.length > 0)
 
 	return (
 		<>

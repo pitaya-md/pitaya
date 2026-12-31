@@ -1,5 +1,5 @@
 import {
-	getErrorMessage,
+	type EditorMode,
 	getNotePathPresentation,
 	useEditorStore,
 	useVaultStore,
@@ -8,7 +8,7 @@ import {
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { selectContextMenuItems, usePluginStore } from "@pitaya/plugin-host-core"
 import { Stack, useLocalSearchParams } from "expo-router"
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { Keyboard, Platform, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -16,8 +16,7 @@ import { useCollabNoteSession } from "@/features/collab/collabAdapter"
 import { PresenceRow } from "@/features/collab/PresenceRow"
 import { NoteConflictBanner } from "@/features/conflict/NoteConflictBanner"
 import { NoteEditorScreen } from "@/features/editor/NoteEditorScreen"
-import { toast } from "@/features/feedback/useToast"
-import { openNote, openSearch, presentSheet, useActiveNoteTab } from "@/features/navigation/routes"
+import { openSearch, presentSheet, useActiveNoteTab } from "@/features/navigation/routes"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { FindBar } from "@/features/note/FindBar"
 import { KeyboardToolbar } from "@/features/note/KeyboardToolbar"
@@ -26,13 +25,13 @@ import { NoteBottomMenu } from "@/features/note/NoteBottomMenu"
 import { type NoteDialog, NoteDialogs } from "@/features/note/NoteDialogs"
 import {
 	buildNoteScreenOptions,
-	getModePresentation,
 	type NoteHeaderState,
 	NoteToolbarIos,
 } from "@/features/note/NoteHeader"
 import { NotePropertiesBlock } from "@/features/note/NotePropertiesBlock"
 import { NoteTitle } from "@/features/note/NoteTitle"
 import { insertImageFromLibrary } from "@/features/note/noteImages"
+import { captureNote } from "@/features/note/noteCapture"
 import { buildNoteBottomMenuGroups } from "@/features/note/noteMenu"
 import { type FindInNote, useFindInNote } from "@/features/note/useFindInNote"
 import { useNoteMenu } from "@/features/note/useNoteMenu"
@@ -53,14 +52,9 @@ function getParam(value: string | string[] | undefined): string | null {
 	return value ?? null
 }
 
-async function createUntitledNote(): Promise<void> {
-	const { createFile, vault } = useVaultStore.getState()
-	if (!vault) return
-	try {
-		openNote(await createFile(vault.path, "Untitled"))
-	} catch (error) {
-		toast(getErrorMessage(error))
-	}
+function captureInVault(): void {
+	const { vault } = useVaultStore.getState()
+	if (vault) void captureNote(vault.path)
 }
 
 function runEditorCommand(commandId: string): void {
@@ -87,6 +81,10 @@ function NoteBottomBar({
 	const tabCount = useWorkspaceStore((state) => state.panes[state.activePaneId]?.tabs.length ?? 0)
 	const editorContextMenuItems = usePluginStore((state) => state.contextMenuItems)
 	const insets = useSafeAreaInsets()
+	const writingContext = useSyncExternalStore(
+		workspaceChannel.subscribeWritingContext,
+		workspaceChannel.getWritingContext,
+	)
 	if (find.open) {
 		if (!IS_IOS) return null
 		return (
@@ -97,6 +95,7 @@ function NoteBottomBar({
 	}
 	if (editing) {
 		const toolbar = buildKeyboardToolbar(
+			writingContext,
 			(commandId) => {
 				if (commandId === "format.image" && filePath) void insertImageFromLibrary(filePath)
 				else runEditorCommand(commandId)
@@ -115,7 +114,7 @@ function NoteBottomBar({
 		<NoteBottomMenu
 			groups={buildNoteBottomMenuGroups({
 				onFind: () => openSearch(),
-				onNewNote: () => void createUntitledNote(),
+				onNewNote: () => captureInVault(),
 				onTabs: () => presentSheet("tabs"),
 				tabCount,
 			})}
@@ -145,13 +144,18 @@ export function NoteScreen() {
 	const relativePath = filePath && vaultPath ? (toVaultRelativePath(filePath, vaultPath) ?? "") : ""
 	const writingAbove = titleEditing || propertyEditing
 	const editing = keyboardVisible && !find.open && !writingAbove && mode !== "reading"
-	const modePresentation = getModePresentation(mode)
+	const changeMode = (next: EditorMode) => {
+		triggerSelectionHaptic()
+		setMode(next)
+	}
 	const menuGroups = useNoteMenu({
 		filePath,
+		mode,
 		onAddProperty:
 			filePath && propertyDefinitions.length === 0
 				? () => presentPropertyRoute(filePath, "add")
 				: undefined,
+		onChangeMode: changeMode,
 		onDialog: setDialog,
 		onFind: find.show,
 		onRename: () => setTitleEditing(true),
@@ -162,11 +166,7 @@ export function NoteScreen() {
 		colors,
 		find,
 		menuGroups,
-		mode: modePresentation,
-		onCycleMode: () => {
-			triggerSelectionHaptic()
-			setMode(modePresentation.next)
-		},
+		onEdit: mode === "reading" ? () => changeMode("live-preview") : undefined,
 		title,
 	}
 

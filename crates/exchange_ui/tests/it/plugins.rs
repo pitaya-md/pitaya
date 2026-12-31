@@ -109,7 +109,7 @@ fn plugins_of_obsidian_come_turned_off(cx: &mut TestAppContext) {
     }
     let mine = manifest("mine");
     let files = [
-        (".pitaya/plugins/mine/manifest.json", &*mine),
+        (".pitaya/plugins/mine/pitaya.json", &*mine),
         (".pitaya/plugins/mine/main.js", ""),
         (".pitaya/plugins/mine/data.json", "mine"),
     ];

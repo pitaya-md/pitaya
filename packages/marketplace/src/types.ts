@@ -35,6 +35,17 @@ export interface MarketplacePluginHost {
 	getCommunityPluginLoadError(pluginId: string): string | null
 }
 
+export interface ThemeManifestFile {
+	id: string
+	version: string
+	/** The paths of the stylesheets, inside of the folder of the theme. */
+	light: string
+	dark: string
+}
+
+/** Rejects a manifest that is not valid. The host has the rules. */
+export type ReadThemeManifest = (source: string) => Promise<ThemeManifestFile>
+
 export type MarketplaceKind = "plugin" | "theme"
 
 export type MarketplaceAuditStatus = "pass" | "warn" | "fail"

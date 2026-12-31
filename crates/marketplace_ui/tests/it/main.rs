@@ -59,7 +59,7 @@ impl FakeWeb {
         let api = format!("https://api.github.com/repos/ana/{name}/releases/latest");
         self.put(&api, json!({ "tag_name": version, "assets": assets }));
         let latest = format!("https://github.com/ana/{name}/releases/latest/download");
-        self.put(&format!("{latest}/manifest.json"), files[0].1);
+        self.put(&format!("{latest}/pitaya.json"), files[0].1);
     }
 
     /// A registry with the plugin "Calendar" and the theme "Sepia".
@@ -84,7 +84,7 @@ impl FakeWeb {
         self.release(
             "calendar",
             version,
-            &[("manifest.json", &manifest), ("main.js", CODE)],
+            &[("pitaya.json", &manifest), ("main.js", CODE)],
         );
         let manifest = json!({
             "id": "sepia", "name": "sepia", "displayName": "Sepia", "author": "Ana",
@@ -93,7 +93,7 @@ impl FakeWeb {
         let manifest = manifest.to_string();
         let sheet = "body { --bg-primary: #f4ecd8; }";
         let files = [
-            ("manifest.json", &*manifest),
+            ("pitaya.json", &*manifest),
             ("dark.css", sheet),
             ("light.css", sheet),
         ];

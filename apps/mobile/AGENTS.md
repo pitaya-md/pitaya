@@ -19,7 +19,7 @@ src/bootstrap/    mobileHost (one-time init), pluginHost (plugin UI mirror), mar
 src/features/     feature modules (home, files, note, search, today, sync, settings, workspace WebView, …)
 src/components/ui shared native primitives (Symbol, Form, dialogs, NativeMenu, MarkdownBlock)
 src/platform/     Expo adapter for @pitaya/platform, one `xxxApi` per domain
-src/theme/        native color roles derived from @pitaya/theme tokens
+src/theme/        built-in themes of the core and what native screens draw with
 ```
 
 Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` file prefixes.
@@ -111,16 +111,20 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 
 ## Themes
 
-- `features/themes/themeStore` owns the active theme. Native screens, the workspace WebView, and the
-  Markdown WebViews all read it; nothing else picks a theme or a color scheme.
-- The browser is the only CSS engine. Native sends `ThemeSheet` (built-in variables, the community
-  CSS as opaque text, user overrides) and `ThemeSource` (both variants). `themeDom` applies the sheet
-  and resolves both variants in an isolated page. Never parse theme CSS in TypeScript.
-- Resolved colors are untrusted. `parseThemeColors` accepts `#rrggbb[aa]` for every color token or
-  rejects the set, and native and the WebViews return to the built-in theme together. The reason
-  shows in Appearance settings.
-- `restoreMobileTheme()` reads the last choice and colors synchronously before the first render. Keep
-  them until the vault's settings and themes are read, so startup never shows the built-in theme.
+- The core resolves every theme with the rules of the desktop (`theme`, `theme_settings`): both variants
+  with the options, accent, fonts and sizes of the vault. `features/themes/themeStore` holds its answer.
+  Native screens, the workspace WebView, and the Markdown WebViews all read it; nothing else picks a
+  theme or a color scheme, and TypeScript never parses theme CSS or a theme manifest.
+- `crates/mobile_core/src/themes.rs` says which token each color role of native screens has, glass
+  included. A new role goes there. `src/theme/themeLook.ts` only gives glass its shapes.
+- `src/theme/builtinThemes.json` is what the first launch and Expo Go show. The core writes it: run
+  `UPDATE_THEMES=1 cargo test -p mobile_core themes` after a change to the built-in themes or the roles.
+  Nobody edits it.
+- A WebView gets the CSS of a community theme too, for rules that go beyond variables. `themeDom` puts
+  the variables of the core over it, so both sides always agree.
+- `restoreMobileTheme()` reads the last answer synchronously before the first render. Keep it until the
+  vault's settings and themes are read, so startup never shows the built-in theme.
+- Why a theme is not the one on screen shows in Appearance settings.
 
 ## Platform Adapter
 

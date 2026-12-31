@@ -18,7 +18,8 @@ use std::{borrow::Cow, ops::Range, sync::Arc};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct LayerId(pub(crate) usize);
 
-pub(crate) type WidgetSizes = FxHashMap<(LayerId, ElementId), Size<Pixels>>;
+pub(crate) type WidgetId = (LayerId, ElementId);
+pub(crate) type WidgetSizes = FxHashMap<WidgetId, Size<Pixels>>;
 
 #[derive(Clone)]
 pub(crate) struct Layer {

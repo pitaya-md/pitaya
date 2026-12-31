@@ -219,19 +219,15 @@ impl ThemeOption {
     }
 }
 
-/// What the options of a theme put on `body`.
+/// What the options of a theme put on `body`, with what the person chose for them.
 #[derive(Default)]
-pub(crate) struct OptionStyles {
-    pub(crate) classes: Vec<String>,
+pub struct OptionStyles {
+    pub classes: Vec<String>,
     pub(crate) variables: String,
 }
 
 impl OptionStyles {
-    pub(crate) fn new(
-        options: &[ThemeOption],
-        choices: &OptionChoices,
-        scheme: ColorScheme,
-    ) -> Self {
+    pub fn new(options: &[ThemeOption], choices: &OptionChoices, scheme: ColorScheme) -> Self {
         let mut styles = Self::default();
         for option in options {
             let variable = format!("--{}", option.class());
@@ -258,6 +254,12 @@ impl OptionStyles {
             }
         }
         styles
+    }
+
+    /// The variables as CSS, which the stylesheet of the theme comes after.
+    pub fn stylesheet(&self) -> Option<String> {
+        let variables = &self.variables;
+        (!variables.is_empty()).then(|| format!("@layer base {{ body {{ {variables} }} }}"))
     }
 }
 

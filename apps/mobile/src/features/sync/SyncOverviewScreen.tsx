@@ -1,7 +1,6 @@
 import {
 	formatLastSyncedAt,
 	getSyncServerLabel,
-	resolveSyncIndicatorStatus,
 	useDevicesStore,
 	useEditorStore,
 	useRemoteVaultStore,
@@ -13,6 +12,7 @@ import { useEffect, useState } from "react"
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import { openSettings, openVersionHistory } from "@/features/navigation/routes"
 import { listSyncDevices, resolveLinkedRemoteVault, syncNow } from "@/features/sync/syncAdapter"
+import { useSyncStatusPresentation, useSyncSummary } from "@/features/sync/syncStatus"
 import { DEVICE_LABEL } from "@/features/sync/syncTypes"
 import { useLinkedServerVaults } from "@/features/vault/serverVaults"
 
@@ -20,14 +20,9 @@ const SYNC_NOW_FEEDBACK_MS = 1400
 
 export function SyncOverviewScreen() {
 	const vault = useVaultStore((state) => state.vault)
-	const engineState = useSyncStore((state) => state.engineState)
 	const lastSyncedAt = useSyncStore((state) => state.lastSyncedAt)
-	const syncingFiles = useSyncStore((state) => state.syncingFiles)
 	const vekRequired = useSyncStore((state) => state.vekRequired)
 	const retryVaultKey = useSyncStore((state) => state.retryVaultKey)
-	const syncError = useSyncStore((state) => state.error)
-	const initialSyncProgress = useSyncStore((state) => state.initialSyncProgress)
-	const initialSyncComplete = useSyncStore((state) => state.initialSyncComplete)
 	const { vaults } = useLinkedServerVaults()
 	const linkedVaultId = useRemoteVaultStore((state) => state.linkedVaultId)
 	const syncConfig = useRemoteVaultStore((state) => state.syncConfig)
@@ -49,18 +44,11 @@ export function SyncOverviewScreen() {
 	const enabled = syncConfig.enabled
 	const linked = resolveLinkedRemoteVault(vaults, linkedVaultId, syncConfig)
 	const serverLabel = getSyncServerLabel(syncConfig)
-	const indicator = resolveSyncIndicatorStatus({
-		engineState,
-		error: syncError,
-		planBlocked: false,
-		initialSyncProgress,
-		initialSyncComplete,
-		activeSyncCount: Object.keys(syncingFiles).length,
-		lastSyncedAt,
-	})
-	const busy = syncingNow || Boolean(indicator?.busy)
+	const presentation = useSyncStatusPresentation()
+	const busy = syncingNow || presentation.busy
 	const access = vaults.find((remote) => remote.id === linkedVaultId)?.access
-	const statusTitle = vekRequired ? "Locked" : busy ? "Syncing…" : enabled ? "Up to date" : "Paused"
+	const summary = useSyncSummary()
+	const statusTitle = syncingNow ? "Syncing…" : summary
 	const statusSubtitle = enabled
 		? `Synced ${formatLastSyncedAt(lastSyncedAt).toLowerCase()}`
 		: `Changes stay on this ${DEVICE_LABEL}`
@@ -77,7 +65,7 @@ export function SyncOverviewScreen() {
 				<FormRow
 					icon={
 						enabled
-							? { name: "cloud-check", sf: "checkmark.icloud" }
+							? presentation.icon
 							: { name: "circle-slash", sf: "pause.circle" }
 					}
 					subtitle={statusSubtitle}

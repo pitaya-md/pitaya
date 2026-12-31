@@ -21,6 +21,9 @@ const FOLDERS: [(PluginKind, &str); 2] = [
     (PluginKind::Obsidian, ".obsidian/plugins"),
 ];
 
+/// Plugins of Pitaya had it too before `pitaya.json`.
+const OBSIDIAN_MANIFEST: &str = "manifest.json";
+
 /// Belongs to this device, so turning a plugin on here does not turn it on elsewhere.
 const LOCAL_STATE: &str = "local.json";
 
@@ -99,8 +102,10 @@ impl LocalState {
 enum InstallError {
     #[error("{0} cannot be read: {1}")]
     File(String, vault::Error),
-    #[error("manifest.json is not valid: {0}")]
-    Manifest(#[from] serde_json::Error),
+    #[error("{0} is not valid: {1}")]
+    Manifest(&'static str, serde_json::Error),
+    #[error("It was made for an earlier version of Pitaya. Ask its author for a new one.")]
+    Earlier,
     #[error("{0} is missing")]
     NoCode(String),
     #[error(transparent)]
@@ -113,8 +118,18 @@ enum InstallError {
 
 impl InstalledPlugin {
     fn read(kind: PluginKind, folder: VaultPath, vault: &Vault) -> Result<Self, InstallError> {
-        let manifest = file(&folder, "manifest.json", vault)?;
-        let manifest: Manifest = serde_json::from_slice(&manifest)?;
+        let name = manifest_file(kind);
+        let manifest = match file(&folder, name, vault) {
+            Err(InstallError::File(_, vault::Error::NotFound(_)))
+                if kind == PluginKind::Pitaya
+                    && vault.stat(&folder.resolve(OBSIDIAN_MANIFEST)?).is_ok() =>
+            {
+                return Err(InstallError::Earlier);
+            }
+            manifest => manifest?,
+        };
+        let manifest: Manifest = serde_json::from_slice(&manifest)
+            .map_err(|error| InstallError::Manifest(name, error))?;
         let main = main_file(kind, &manifest);
         let code = vault.stat(&folder.resolve(main)?);
         if !code.is_ok_and(|code| !code.is_folder()) {
@@ -129,11 +144,15 @@ impl InstalledPlugin {
 
     fn package(&self, vault: &Vault) -> Result<PluginPackage, InstallError> {
         let source = file(&self.folder, main_file(self.kind, &self.manifest), vault)?;
-        let styles = match file(&self.folder, "styles.css", vault) {
-            Ok(styles) => Some(String::from_utf8_lossy(&styles).into_owned()),
-            Err(InstallError::File(_, vault::Error::NotFound(_))) => None,
-            Err(error) => return Err(error),
+        let styles = match (self.kind, &self.manifest.styles) {
+            (PluginKind::Pitaya, None) => None,
+            (PluginKind::Pitaya, Some(styles)) => Some(file(&self.folder, styles, vault)?),
+            (PluginKind::Obsidian, _) => match file(&self.folder, "styles.css", vault) {
+                Err(InstallError::File(_, vault::Error::NotFound(_))) => None,
+                styles => Some(styles?),
+            },
         };
+        let styles = styles.map(|styles| String::from_utf8_lossy(&styles).into_owned());
         Ok(PluginPackage {
             kind: self.kind,
             manifest: self.manifest.clone(),
@@ -162,6 +181,13 @@ impl InstalledPlugin {
     /// Everything that it gets once the user turns it on.
     pub(crate) fn permissions(&self) -> Permissions {
         granted(self.kind, &self.manifest)
+    }
+}
+
+fn manifest_file(kind: PluginKind) -> &'static str {
+    match kind {
+        PluginKind::Obsidian => OBSIDIAN_MANIFEST,
+        PluginKind::Pitaya => Manifest::FILE,
     }
 }
 
@@ -336,7 +362,7 @@ impl Plugins {
             this.update(cx, |this, cx| {
                 let waited = this.waiting(cx);
                 let gone = mem::replace(&mut this.installed.plugins, found.plugins);
-                this.installed.broken = found.broken;
+                let known = mem::replace(&mut this.installed.broken, found.broken);
                 this.installed.turned_on = found.turned_on;
                 this.installed.accepted = found.accepted;
                 for plugin in gone {
@@ -360,10 +386,27 @@ impl Plugins {
                     );
                     this.show_toast(Toast::new(ToastKind::Info, text), cx);
                 }
+                this.tell_what_broke(&known, cx);
                 cx.notify();
             })
             .ok();
         });
+    }
+
+    /// A plugin that is on and can no longer run would otherwise be gone without a word.
+    fn tell_what_broke(&self, known: &[BrokenPlugin], cx: &mut Context<Self>) {
+        let Installed {
+            broken, turned_on, ..
+        } = &self.installed;
+        let new = broken.iter().filter(|broken| !known.contains(broken));
+        for broken in new {
+            let name = broken.folder.name();
+            if are_allowed(cx) && turned_on.iter().any(|id| id == name) {
+                let title = format!("{name} does not run");
+                let toast = Toast::new(ToastKind::Error, title).description(broken.reason.clone());
+                self.show_toast(toast, cx);
+            }
+        }
     }
 
     /// The names of the plugins that are on but wait for the user to agree.

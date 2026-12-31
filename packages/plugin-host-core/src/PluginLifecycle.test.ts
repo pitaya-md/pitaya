@@ -67,7 +67,7 @@ function createPlugin(
 			id,
 			name: id,
 			version: "0.1.0",
-			minAppVersion: "0.1.0",
+			requires: "0.1.0",
 			author: "Pitaya",
 			description: "Test plugin",
 			icon: "plug",

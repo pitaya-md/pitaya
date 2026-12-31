@@ -5,6 +5,7 @@ import { type EditorSettings, useSettingsStore } from "@pitaya/settings"
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import { SettingsPicker } from "@/features/settings/SettingsControls"
 import type { SettingsOption } from "@/features/settings/settingsControlTypes"
+import { openSettings } from "@/features/navigation/routes"
 import { updateSetting } from "@/features/settings/settingsPages"
 
 type ImageLocation = EditorSettings["imageStorageLocation"]
@@ -85,12 +86,6 @@ export function EditorSettingsScreen() {
 					title="Auto-save"
 					value={editor.autoSave}
 				/>
-				<FormToggle
-					onValueChange={(value) => updateSetting("editor", "vimMode", value)}
-					subtitle="With a hardware keyboard"
-					title="Vim mode"
-					value={editor.vimMode}
-				/>
 			</FormSection>
 			<FormSection title="Indentation">
 				<SettingsPicker
@@ -103,6 +98,14 @@ export function EditorSettingsScreen() {
 					onValueChange={(value) => updateSetting("editor", "useSpaces", value)}
 					title="Use spaces"
 					value={editor.useSpaces}
+				/>
+			</FormSection>
+			<FormSection title="Hardware keyboard">
+				<FormRow chevron onPress={() => openSettings("hotkeys")} title="Keyboard shortcuts" />
+				<FormToggle
+					onValueChange={(value) => updateSetting("editor", "vimMode", value)}
+					title="Vim mode"
+					value={editor.vimMode}
 				/>
 			</FormSection>
 			<FormSection title="Images">

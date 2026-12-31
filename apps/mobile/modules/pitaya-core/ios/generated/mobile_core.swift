@@ -684,8 +684,8 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     
     /**
      * Writes a text whatever the file had. A note keeps its line endings, and its history the text
-     * that it had, or only some of these texts when a person `is_typing`. Creates the file, and the
-     * folders on the way to it.
+     * that it had. When a person `is_typing`, it keeps only some of the texts typed here, but always
+     * one that came from elsewhere. Creates the file, and the folders on the way to it.
      */
     func writeText(path: String, text: String, isTyping: Bool) throws  -> TextFile
     
@@ -949,8 +949,8 @@ open func writeBytes(path: String, bytes: Data)throws   {try rustCallWithError(F
     
     /**
      * Writes a text whatever the file had. A note keeps its line endings, and its history the text
-     * that it had, or only some of these texts when a person `is_typing`. Creates the file, and the
-     * folders on the way to it.
+     * that it had. When a person `is_typing`, it keeps only some of the texts typed here, but always
+     * one that came from elsewhere. Creates the file, and the folders on the way to it.
      */
 open func writeText(path: String, text: String, isTyping: Bool)throws  -> TextFile  {
     return try  FfiConverterTypeTextFile_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -2163,6 +2163,91 @@ public func FfiConverterTypeTextFile_lift(_ buf: RustBuffer) throws -> TextFile 
 
 
 /**
+ * What the manifest of a community theme says.
+ */
+public struct ThemeManifest: Equatable, Hashable {
+    public var id: String
+    /**
+     * What the settings call the theme.
+     */
+    public var name: String
+    public var displayName: String
+    public var version: String
+    /**
+     * The paths of both stylesheets, inside of the folder of the theme.
+     */
+    public var light: String
+    public var dark: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * What the settings call the theme.
+         */name: String, displayName: String, version: String, 
+        /**
+         * The paths of both stylesheets, inside of the folder of the theme.
+         */light: String, dark: String) {
+        self.id = id
+        self.name = name
+        self.displayName = displayName
+        self.version = version
+        self.light = light
+        self.dark = dark
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ThemeManifest: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeThemeManifest: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ThemeManifest {
+        return
+            try ThemeManifest(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                displayName: FfiConverterString.read(from: &buf), 
+                version: FfiConverterString.read(from: &buf), 
+                light: FfiConverterString.read(from: &buf), 
+                dark: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ThemeManifest, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.displayName, into: &buf)
+        FfiConverterString.write(value.version, into: &buf)
+        FfiConverterString.write(value.light, into: &buf)
+        FfiConverterString.write(value.dark, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeThemeManifest_lift(_ buf: RustBuffer) throws -> ThemeManifest {
+    return try FfiConverterTypeThemeManifest.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeThemeManifest_lower(_ value: ThemeManifest) -> RustBuffer {
+    return FfiConverterTypeThemeManifest.lower(value)
+}
+
+
+/**
  * A file or folder. Times are in milliseconds since 1970, as JavaScript counts.
  */
 public struct VaultEntry: Equatable, Hashable {
@@ -3244,6 +3329,41 @@ public func recentNotes(vault: String, limit: UInt32)throws  -> [NoteSummary]  {
     )
 })
 }
+/**
+ * The built-in theme in light and in dark, with what the person changed of it. `appearance` is that
+ * part of `app.json`. The answer is JSON, in the shape of `builtinThemes.json` of the app.
+ */
+public func builtinThemes(appearance: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_builtin_themes(
+        FfiConverterString.lower(appearance),uniffiCallStatus
+    )
+})
+}
+/**
+ * Like [`builtin_themes`], for a community theme. It takes texts and not a folder, because Android
+ * gives some folders without a path.
+ */
+public func communityThemes(appearance: String, manifest: String, light: String, dark: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_community_themes(
+        FfiConverterString.lower(appearance),
+        FfiConverterString.lower(manifest),
+        FfiConverterString.lower(light),
+        FfiConverterString.lower(dark),uniffiCallStatus
+    )
+})
+}
+public func readThemeManifest(source: String)throws  -> ThemeManifest  {
+    return try  FfiConverterTypeThemeManifest_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_read_theme_manifest(
+        FfiConverterString.lower(source),uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -3261,6 +3381,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.contractVersionMismatch
     }
     if (uniffi_mobile_core_checksum_func_recent_notes() != 644) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_builtin_themes() != 16987) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_community_themes() != 34537) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_read_theme_manifest() != 2726) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_create_folder() != 20877) {
@@ -3311,7 +3440,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_write_bytes() != 28104) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_openvault_write_text() != 26086) {
+    if (uniffi_mobile_core_checksum_method_openvault_write_text() != 32723) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_phonekeychain_read() != 28063) {

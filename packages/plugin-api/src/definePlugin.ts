@@ -66,17 +66,24 @@ export interface PluginManifest {
 	/** Version such as `1.2.0`, which the Marketplace compares to find updates. */
 	version: string
 	/** Oldest version of Pitaya that the plugin works with. */
-	minAppVersion: string
+	requires: string
 	/** Name of the person or team who made the plugin. */
 	author: string
-	/** Web page of the author. */
-	authorUrl?: string
+	/** Web page of the plugin or its author. */
+	website?: string
+	/**
+	 * GitHub user who may publish the plugin when the repository is not theirs, such as one of an
+	 * organization.
+	 */
+	publisher?: string
 	/** One sentence about what the plugin does. */
 	description: string
 	/** Name of a Lucide icon. */
 	icon: string
 	/** Bundle path relative to the plugin folder. Only community plugins need it. */
 	main?: string
+	/** Stylesheet path relative to the plugin folder. */
+	styles?: string
 	/** What the plugin may use of the app. An unknown value keeps it from loading. */
 	permissions?: readonly PluginPermission[]
 }

@@ -29,7 +29,7 @@ CodeMirror value imports stay behind `loadEditorRuntime()` (`src/runtime.ts`).
   Unified `processors` run only for `reading-view` and `export`, never in Live Preview.
 - Shared Markdown semantics live in `src/markdown.css`; Live Preview projection styles in
   `src/livePreview/styles.css`. Live Preview and the rendered HTML of `@pitaya/renderer` share
-  the `--markdown-*` layout variables from `@pitaya/theme` and must stay aligned.
+  the `--markdown-*` layout variables of the theme and must stay aligned.
 - Vim uses `@replit/codemirror-vim` in a reconfigurable compartment before all keymaps;
   `drawSelection()` only with Vim; the command-line panel stays at the bottom of the note surface.
 
@@ -94,7 +94,7 @@ CodeMirror value imports stay behind `loadEditorRuntime()` (`src/runtime.ts`).
   space become a `.cm-list-marker.is-task` widget that the default themes hide (Reading View hides
   it too); on the cursor line the raw source shows. Ordered task items keep their number.
 - Markdown heading typography must stay aligned across Reading View, Live Preview, and CodeMirror
-  syntax highlighting. Built-in themes use the Markdown v3 scale from `@pitaya/theme`; H2 and H3
+  syntax highlighting. Built-in themes use the Markdown v3 scale of `crates/theme`; H2 and H3
   get margin marks (`::before` on `h2`/`h3` and `.cm-line.cm-h2`/`.cm-h3`), and CodeMirror heading
   tags use `--heading-font-weight` rather than hard-coded weights.
 - Scroll listeners that only mirror scroll position should be passive.

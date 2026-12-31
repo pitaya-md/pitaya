@@ -86,6 +86,7 @@ icons = { path = "crates/icons" }
 templates_ui = { path = "crates/templates_ui" }
 test_window = { path = "crates/test_window" }
 theme = { path = "crates/theme" }
+theme_settings = { path = "crates/theme_settings" }
 thumbnails = { path = "crates/thumbnails" }
 thread_clock = { path = "crates/thread_clock" }
 ui = { path = "crates/ui" }
