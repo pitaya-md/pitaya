@@ -53,7 +53,7 @@ export function TextMatchGroup({
 						<Pressable
 							accessibilityRole="button"
 							android_ripple={{ color: colors.hover }}
-							key={snippet.text}
+							key={`${index}:${snippet.text}`}
 							onPress={() => onOpen(matchIndex)}
 							style={(state) => [styles.hit, pressedStyle(state)]}
 						>

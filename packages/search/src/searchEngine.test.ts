@@ -59,4 +59,15 @@ describe("SearchEngine", () => {
 
 		expect(searchEngine.searchTitles("shared")).toHaveLength(20)
 	})
+
+	it("finds a title in its folder also when more than 20 others match", () => {
+		const searchEngine = new SearchEngine()
+		for (let index = 0; index < 30; index++) {
+			searchEngine.addDocument(`note-${index}`, "Shared", "body", "Workshop", index)
+		}
+		searchEngine.addDocument("wanted", "Shared plan of the week", "body", "Work/Plans", 31)
+
+		const results = searchEngine.searchTitles("shared", { folders: ["Work"] })
+		expect(results.map(({ id }) => id)).toEqual(["wanted"])
+	})
 })
