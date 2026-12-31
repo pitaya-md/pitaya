@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds what a release has for Linux on x64: an AppImage, which updates itself, a .deb, and the
-# symbols of both.
+# Builds what a release has for Linux on x64: an AppImage, which updates itself, a .deb, a .rpm
+# for Fedora, and the symbols of all.
 #   scripts/packaging/linux.sh <output folder>
 set -euo pipefail
 
@@ -96,6 +96,43 @@ Description: Local-first Markdown workspace
 CONTROL
 dpkg-deb --root-owner-group --build "$package" "$output/$name.deb"
 
+cat >"$work/pitaya.spec" <<SPEC
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+%global _build_id_links none
+Name: pitaya
+Version: ${version/-/\~}
+Release: 1
+Summary: Local-first Markdown workspace
+License: AGPL-3.0-or-later
+URL: https://github.com/pitaya-md/pitaya
+Requires: (vulkan-loader or libglvnd-egl)
+Recommends: mesa-vulkan-drivers
+Recommends: xdg-desktop-portal
+Recommends: xdg-utils
+
+%description
+Notes are plain Markdown files in a folder of your own.
+
+%install
+mkdir -p "%{buildroot}"
+cp -a "$package/usr" "%{buildroot}/usr"
+
+%files
+%defattr(-,root,root)
+/usr/bin/pitaya
+/usr/share/applications/$id.desktop
+/usr/share/icons/hicolor/*/apps/$id.png
+%dir /usr/share/doc/pitaya
+%license /usr/share/doc/pitaya/Licenses.txt
+SPEC
+rpmbuild -bb --quiet --target x86_64 \
+	--define "_topdir $work/rpm" \
+	--define "_binary_payload w19.zstdio" \
+	"$work/pitaya.spec"
+install -m 644 "$work"/rpm/RPMS/x86_64/*.rpm "$output/$name.rpm"
+
 glibc="$(objdump -T "$package/usr/bin/pitaya" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
 echo "runs on systems with $glibc or later"
-sha256sum "$output/$name.AppImage" "$output/$name.deb" "$output/$name.symbols.gz"
+sha256sum "$output/$name.AppImage" "$output/$name.deb" "$output/$name.rpm" \
+	"$output/$name.symbols.gz"

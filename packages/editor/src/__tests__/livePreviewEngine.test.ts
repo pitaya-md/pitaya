@@ -1,8 +1,9 @@
 import { markdown } from "@codemirror/lang-markdown"
+import { forceParsing, syntaxTree } from "@codemirror/language"
 import { EditorState } from "@codemirror/state"
 import { EditorView, keymap } from "@codemirror/view"
 import { registerMarkdownInline, registerMarkdownSemantic } from "@pitaya/renderer"
-import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import {
 	getLivePreviewMetrics,
 	livePreviewExtension,
@@ -143,6 +144,34 @@ describe("unified live preview engine", () => {
 
 		expect(document.querySelector(".cm-math-inline")).toBeNull()
 		expect(document.querySelector(".cm-content")?.textContent).toContain("$x^2$")
+	})
+
+	it("formats a note whose parser finishes after the first paint", () => {
+		const parent = document.createElement("div")
+		document.body.appendChild(parent)
+		const content = `first line\n\n${"text\n\n".repeat(3)}**bold**\n\n> [!tip] Late\n> Callout`
+		let now = 0
+		const clock = vi.spyOn(Date, "now").mockImplementation(() => {
+			now += 1000
+			return now
+		})
+		const view = new EditorView({
+			state: EditorState.create({
+				doc: content,
+				extensions: [markdown(), livePreviewExtension(editorRuntime)],
+			}),
+			parent,
+		})
+		clock.mockRestore()
+		editorViews.push(view)
+		expect(syntaxTree(view.state).length).toBeLessThan(content.length)
+		expect(view.contentDOM.textContent).toContain("**bold**")
+
+		expect(forceParsing(view, content.length, 5000)).toBe(true)
+
+		expect(view.contentDOM.textContent).toContain("bold")
+		expect(view.contentDOM.textContent).not.toContain("**bold**")
+		expect(view.contentDOM.textContent).not.toContain("[!tip]")
 	})
 
 	it("does not override CodeMirror arrow navigation", () => {
