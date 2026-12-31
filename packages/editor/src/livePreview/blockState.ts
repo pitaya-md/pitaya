@@ -24,6 +24,7 @@ import {
 	type MarkdownBlock,
 	type MarkdownBlockIndex,
 	type MathBlock,
+	parsedFurther,
 	selectionOverlapsBlock,
 	type TableRowModel,
 } from "./model"
@@ -582,7 +583,10 @@ export function createLivePreviewBlockField(
 			return createBlockState(runtime, widgets, state, resolveImageUrl, filePath, codeBlockEmbeds)
 		},
 		update(value: LivePreviewBlockState, transaction: EditorRuntimeTransaction) {
-			if (transaction.docChanged) {
+			if (
+				transaction.docChanged ||
+				parsedFurther(runtime, transaction.startState, transaction.state)
+			) {
 				return createBlockState(
 					runtime,
 					widgets,

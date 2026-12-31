@@ -100,6 +100,9 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
   native → web is the single imperative `receive`. Requests carry an `id` and get one `reply`.
 - Native forwards only `forwardedPlatformMethods` (async, JSON-only) and typed service calls. Every
   `ready` re-hydrates from scratch (a crashed WebView is reloaded by Expo).
+- A `"use dom"` component runs in the WebView of Expo. `react-native-webview` is only for the workspace
+  on iOS, for its keyboard options: on Android it gives a page its props after the first script ran,
+  so the page stays blank, and on both systems it breaks props with a line break or a backtick.
 - `workspaceState.ts` publishes only changed keys. `workspaceRealm.ts` is web-realm only; never
   import native modules there.
 - Commits are debounced (750 ms) and flushed before native calls, document switches, hide, and
