@@ -4,6 +4,7 @@ import { type SanitizedMarkdownHtml, sanitizeRenderedMarkdownHtml } from "@pitay
 import { getSharedRenderer } from "@pitaya/renderer/pipeline"
 import { useEffect, useLayoutEffect, useState } from "react"
 
+import { openLinksOutside } from "@/components/ui/documentLinks"
 import { applyThemeSheet } from "@/features/themes/themeDom"
 import type { ThemeSheet } from "@/features/themes/themeSheet"
 
@@ -21,8 +22,6 @@ html, body { margin: 0; padding: 0; background: transparent; }
 .markdown-block img { max-width: 100%; }
 `
 
-const externalLinkPattern = /^(https?:|mailto:)/iu
-
 export default function MarkdownBlock({
 	content,
 	themeSheet,
@@ -32,7 +31,7 @@ export default function MarkdownBlock({
 	content: string
 	themeSheet: ThemeSheet
 	pluginStyles?: string
-	onLinkPress?: (url: string) => Promise<void>
+	onLinkPress: (url: string) => Promise<void>
 	dom?: import("expo/dom").DOMProps
 }) {
 	const [html, setHtml] = useState<SanitizedMarkdownHtml | "">("")
@@ -51,18 +50,7 @@ export default function MarkdownBlock({
 		}
 	}, [content])
 
-	useEffect(() => {
-		if (!onLinkPress) return
-		const handleClick = (event: MouseEvent) => {
-			if (!(event.target instanceof Element)) return
-			const href = event.target.closest("a")?.getAttribute("href")
-			if (!href || href.startsWith("#")) return
-			event.preventDefault()
-			if (externalLinkPattern.test(href)) void onLinkPress(href)
-		}
-		document.addEventListener("click", handleClick)
-		return () => document.removeEventListener("click", handleClick)
-	}, [onLinkPress])
+	useEffect(() => openLinksOutside(document, onLinkPress), [onLinkPress])
 
 	return (
 		<>
