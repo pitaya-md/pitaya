@@ -1,39 +1,31 @@
 import type {
 	AcceptInviteResult,
 	AccessRule,
-	AuthStatus,
-	CurrentUser,
 	DeviceEntry,
 	DeviceInfo,
 	GroupUpdate,
-	InviteOptions,
 	InvitePreview,
-	LoginResult,
-	PathGrant,
-	RegisterResult,
 	RemoteVaultInfo,
-	RemoteVaultSettings,
+	ServerCapabilities,
 	SubscriptionStatus,
 	VaultGroup,
 	VaultInvite,
 	VaultMember,
 	VaultOverview,
 } from "@pitaya/platform"
-import { ACCOUNT_KDF } from "./accountKeys"
 import { type ApiClient, segment } from "./client"
 import { expectOk } from "./errors"
 import {
 	mapAcceptedInvite,
 	mapAccessRule,
 	mapAccessRules,
-	mapDevice,
+	mapCapabilities,
 	mapDevices,
 	mapGroup,
 	mapGroups,
 	mapInvite,
 	mapInvitePreview,
 	mapMember,
-	mapRemoteVault,
 	mapRemoteVaults,
 	mapSubscriptionStatus,
 	mapVaultOverview,
@@ -41,14 +33,6 @@ import {
 	toItems,
 	toRecord,
 } from "./mappers"
-import type { AuthSession } from "./session"
-
-export interface VaultEncryptionRecord {
-	hasKey: boolean
-	hasMemberKeys: boolean
-	salt: string | null
-	encryptedVek: string | null
-}
 
 export interface SessionTokens {
 	accessToken: string
@@ -96,11 +80,11 @@ export interface PendingVaultKeyMember {
 	avatarUrl: string | null
 }
 
-export const DEFAULT_KDF: KdfParameters = {
-	algorithm: ACCOUNT_KDF.algorithm,
-	memoryKib: ACCOUNT_KDF.memoryKib,
-	iterations: ACCOUNT_KDF.iterations,
-	parallelism: ACCOUNT_KDF.parallelism,
+const DEFAULT_KDF: KdfParameters = {
+	algorithm: "argon2id",
+	memoryKib: 65536,
+	iterations: 3,
+	parallelism: 1,
 }
 
 function numberOr(value: unknown, fallback: number): number {
@@ -130,6 +114,12 @@ export async function requestPrelogin(api: ApiClient, email: string): Promise<Pr
 			parallelism: numberOr(kdf.parallelism, DEFAULT_KDF.parallelism),
 		},
 	}
+}
+
+export interface RegisterResponse {
+	userId: string
+	email: string
+	displayName: string
 }
 
 export interface RefreshedTokens {
@@ -176,7 +166,7 @@ export async function requestRegister(
 	password: string,
 	displayName: string,
 	keys?: RegisterKeyMaterial,
-): Promise<RegisterResult> {
+): Promise<RegisterResponse> {
 	const body = toRecord(
 		await api.json<unknown>("POST", "/auth/v1/register", "Register", {
 			json: {
@@ -198,7 +188,6 @@ export async function requestRegister(
 		userId: String(body.user_id ?? ""),
 		email: String(body.email ?? email),
 		displayName: optionalString(body.display_name) ?? displayName,
-		recoveryKey: null,
 	}
 }
 
@@ -221,130 +210,12 @@ export async function requestLogout(api: ApiClient, allDevices: boolean): Promis
 	await api.send("POST", "/auth/v1/logout", "Logout", { json: { all_devices: allDevices } })
 }
 
-export async function login(
-	api: ApiClient,
-	session: AuthSession,
-	email: string,
-	password: string,
-	device: DeviceInfo,
-): Promise<LoginResponse> {
-	const response = await requestLogin(api, email, password, device)
-	session.storeTokens(api.serverUrl, response.accessToken, response.refreshToken)
-	session.storeUser(api.serverUrl, {
-		userId: response.userId,
-		email: response.email,
-		displayName: response.displayName,
-	})
-	return response
-}
-
-export function toLoginResult(response: LoginResponse, recoveryKey: string | null): LoginResult {
-	return {
-		userId: response.userId,
-		email: response.email,
-		displayName: response.displayName,
-		recoveryKey,
-	}
-}
-
-export async function register(
-	api: ApiClient,
-	session: AuthSession,
-	email: string,
-	password: string,
-	displayName: string,
-	keys?: RegisterKeyMaterial,
-): Promise<RegisterResult> {
-	const user = await requestRegister(api, email, password, displayName, keys)
-	session.storeUser(api.serverUrl, {
-		userId: user.userId,
-		email: user.email,
-		displayName: user.displayName,
-	})
-	return user
-}
-
-export async function logout(
-	api: ApiClient,
-	session: AuthSession,
-	allDevices: boolean,
-): Promise<void> {
-	try {
-		await requestLogout(api, allDevices)
-	} finally {
-		session.clear(api.serverUrl)
-	}
-}
-
-export function authStatus(session: AuthSession, serverUrl: string): AuthStatus {
-	if (!session.hasTokens(serverUrl)) {
-		return { authenticated: false, userId: null, email: null, displayName: null }
-	}
-	return { authenticated: true, ...session.getUser(serverUrl) }
-}
-
-export function currentUser(session: AuthSession, serverUrl: string): CurrentUser | null {
-	const { userId, email, displayName } = session.getUser(serverUrl)
-	return userId && email ? { userId, email, displayName } : null
+export async function getServerCapabilities(api: ApiClient): Promise<ServerCapabilities> {
+	return mapCapabilities(await api.json<unknown>("GET", "/meta/v1/capabilities", "Capabilities"))
 }
 
 export async function listRemoteVaults(api: ApiClient): Promise<RemoteVaultInfo[]> {
 	return mapRemoteVaults(await api.json<unknown>("GET", "/vaults/v1/", "List vaults"))
-}
-
-export async function getRemoteVault(api: ApiClient, vaultId: string): Promise<RemoteVaultInfo> {
-	return mapRemoteVault(
-		await api.json<unknown>("GET", `/vaults/v1/${segment(vaultId)}/`, "Get vault"),
-	)
-}
-
-export async function createRemoteVault(
-	api: ApiClient,
-	name: string,
-	description: string | null,
-	encryptedVaultKey: string,
-	id: string = crypto.randomUUID(),
-): Promise<RemoteVaultInfo> {
-	return mapRemoteVault(
-		await api.json<unknown>("POST", "/vaults/v1/", "Create vault", {
-			json: { id, name, description, encrypted_vault_key: encryptedVaultKey },
-		}),
-	)
-}
-
-export async function updateRemoteVault(
-	api: ApiClient,
-	vaultId: string,
-	name: string | null,
-	description: string | null,
-): Promise<RemoteVaultInfo> {
-	return mapRemoteVault(
-		await api.json<unknown>("PATCH", `/vaults/v1/${segment(vaultId)}/`, "Update vault", {
-			json: { name, description },
-		}),
-	)
-}
-
-export async function updateRemoteVaultSettings(
-	api: ApiClient,
-	vaultId: string,
-	settings: RemoteVaultSettings,
-): Promise<RemoteVaultInfo> {
-	const body: Record<string, unknown> = {
-		name: settings.name,
-		description: settings.description,
-		icon: settings.icon,
-		allowed_email_domains: settings.allowedEmailDomains,
-		allow_guests: settings.allowGuests,
-		allow_public_links: settings.allowPublicLinks,
-	}
-	if (settings.storageQuotaBytes !== undefined)
-		body.storage_quota_bytes = settings.storageQuotaBytes
-	return mapRemoteVault(
-		await api.json<unknown>("PATCH", `/vaults/v1/${segment(vaultId)}/`, "Update vault settings", {
-			json: body,
-		}),
-	)
 }
 
 export async function getVaultOverview(api: ApiClient, vaultId: string): Promise<VaultOverview> {
@@ -352,10 +223,6 @@ export async function getVaultOverview(api: ApiClient, vaultId: string): Promise
 		await api.json<unknown>("GET", `/vaults/v1/${segment(vaultId)}/overview`, "Vault overview"),
 		api.serverUrl,
 	)
-}
-
-function grantPayload(grants: PathGrant[]): { path: string; can_write: boolean }[] {
-	return grants.map((grant) => ({ path: grant.path, can_write: grant.canWrite }))
 }
 
 function vaultPath(vaultId: string, rest = ""): string {
@@ -427,26 +294,6 @@ export async function setAccessRule(
 	return typeof raw.path === "string" ? mapAccessRule(raw) : null
 }
 
-export async function getMyVaultKey(api: ApiClient, vaultId: string): Promise<string | null> {
-	const response = await api.request("GET", vaultPath(vaultId, "/keys/me"))
-	if (response.status === 404) {
-		await response.body?.cancel().catch(() => undefined)
-		return null
-	}
-	await expectOk(response, "Fetch vault key")
-	return optionalString(toRecord(await response.json()).encrypted_key)
-}
-
-export async function putMyVaultKey(
-	api: ApiClient,
-	vaultId: string,
-	encryptedKey: string,
-): Promise<void> {
-	await api.send("PUT", vaultPath(vaultId, "/keys/me"), "Store vault key", {
-		json: { encrypted_key: encryptedKey },
-	})
-}
-
 export async function listPendingVaultKeys(
 	api: ApiClient,
 	vaultId: string,
@@ -480,10 +327,6 @@ export async function grantVaultKey(
 	})
 }
 
-export async function deleteRemoteVault(api: ApiClient, vaultId: string): Promise<void> {
-	await api.send("DELETE", `/vaults/v1/${segment(vaultId)}/`, "Delete vault")
-}
-
 export async function listMembers(api: ApiClient, vaultId: string): Promise<VaultMember[]> {
 	const raw = await api.json<unknown>(
 		"GET",
@@ -515,27 +358,6 @@ export async function removeMember(api: ApiClient, vaultId: string, userId: stri
 	)
 }
 
-export async function createInvite(
-	api: ApiClient,
-	vaultId: string,
-	inviteeEmail: string,
-	role: string,
-	encryptedVaultKey: string,
-	options: InviteOptions & { id?: string } = {},
-): Promise<VaultInvite> {
-	return mapInvite(
-		await api.json<unknown>("POST", `/vaults/v1/${segment(vaultId)}/invites/`, "Invite", {
-			json: {
-				id: options.id ?? crypto.randomUUID(),
-				invitee_email: inviteeEmail,
-				role,
-				encrypted_vault_key: encryptedVaultKey,
-				grants: options.grants ? grantPayload(options.grants) : undefined,
-			},
-		}),
-	)
-}
-
 export async function listInvites(api: ApiClient, vaultId: string): Promise<VaultInvite[]> {
 	const raw = await api.json<unknown>(
 		"GET",
@@ -554,19 +376,6 @@ export async function deleteInvite(
 		"DELETE",
 		`/vaults/v1/${segment(vaultId)}/invites/${segment(inviteId)}`,
 		"Delete invite",
-	)
-}
-
-export async function myInvites(api: ApiClient): Promise<VaultInvite[]> {
-	const raw = await api.json<unknown>("GET", "/vaults/v1/invites", "List my invites")
-	return toItems(raw, "invites").map(mapInvite)
-}
-
-export async function acceptInvite(api: ApiClient, inviteId: string): Promise<AcceptInviteResult> {
-	return mapAcceptedInvite(
-		await api.json<unknown>("POST", "/vaults/v1/invites/accept", "Accept invite", {
-			json: { invite_id: inviteId },
-		}),
 	)
 }
 
@@ -594,62 +403,8 @@ export async function previewInvite(api: ApiClient, token: string): Promise<Invi
 	)
 }
 
-export async function getVaultEncryption(
-	api: ApiClient,
-	vaultId: string,
-): Promise<VaultEncryptionRecord> {
-	const body = toRecord(
-		await api.json<unknown>(
-			"GET",
-			`/sync/v1/vaults/${segment(vaultId)}/encryption`,
-			"Fetch vault encryption",
-		),
-	)
-	return {
-		hasKey: body.has_key === true,
-		hasMemberKeys: body.has_member_keys === true,
-		salt: optionalString(body.salt),
-		encryptedVek: optionalString(body.encrypted_vek),
-	}
-}
-
-export async function storeVaultEncryption(
-	api: ApiClient,
-	vaultId: string,
-	salt: string,
-	encryptedVek: string,
-): Promise<void> {
-	await api.send("POST", `/sync/v1/vaults/${segment(vaultId)}/encryption`, "Create vault key", {
-		json: { salt, encrypted_vek: encryptedVek },
-	})
-}
-
-export async function wrappedVaultKey(api: ApiClient, vaultId: string): Promise<string> {
-	const record = await getVaultEncryption(api, vaultId)
-	if (!record.encryptedVek) {
-		throw new Error("Vault encryption key not available. Unlock the vault first.")
-	}
-	return record.encryptedVek
-}
-
 export async function listDevices(api: ApiClient): Promise<DeviceEntry[]> {
 	return mapDevices(await api.json<unknown>("GET", "/devices/v1/", "List devices"))
-}
-
-export async function getDevice(api: ApiClient, deviceId: string): Promise<DeviceEntry> {
-	return mapDevice(await api.json<unknown>("GET", `/devices/v1/${segment(deviceId)}`, "Get device"))
-}
-
-export async function renameDevice(
-	api: ApiClient,
-	deviceId: string,
-	deviceName: string,
-): Promise<DeviceEntry> {
-	return mapDevice(
-		await api.json<unknown>("PATCH", `/devices/v1/${segment(deviceId)}`, "Rename device", {
-			json: { device_name: deviceName },
-		}),
-	)
 }
 
 export async function revokeDevice(api: ApiClient, deviceId: string): Promise<void> {

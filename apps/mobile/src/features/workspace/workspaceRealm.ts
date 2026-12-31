@@ -15,7 +15,7 @@ import {
 } from "@pitaya/plugin-host-core"
 import type { BookmarkEntry, BookmarkToggleResult } from "@pitaya.md/api"
 
-import { applyThemeSheet, resolveThemeColors } from "@/features/themes/themeDom"
+import { applyThemeSheet } from "@/features/themes/themeDom"
 import {
 	answerWorkspaceRequest,
 	type CollabBridgeMessage,
@@ -29,6 +29,7 @@ import {
 	type WorkspaceOutboundMessage,
 	type WorkspaceServiceCall,
 	type WorkspaceState,
+	type WritingContext,
 } from "@/features/workspace/workspaceProtocol"
 
 /** The single editor of the workspace WebView, registered by `WorkspaceWebView`. */
@@ -196,13 +197,10 @@ export function createWorkspaceRealm() {
 		appUpdates: unavailableDomain("appUpdates"),
 		font: unavailableDomain("font"),
 		http: unavailableDomain("http"),
-		keychain: unavailableDomain("keychain"),
 		device: unavailableDomain("device"),
-		auth: unavailableDomain("auth"),
 		account: unavailableDomain("account"),
 		subscription: unavailableDomain("subscription"),
 		sync: unavailableDomain("sync"),
-		remoteVault: unavailableDomain("remoteVault"),
 		members: unavailableDomain("members"),
 		shares: unavailableDomain("shares"),
 		devices: unavailableDomain("devices"),
@@ -354,11 +352,6 @@ export function createWorkspaceRealm() {
 		pluginAllowCommunity = state.allowCommunityPlugins
 		if (vaultChanged) scheduleVaultPluginLoad()
 		else if (accessChanged && !pluginLoadDeferred) queuePluginLoad(() => host.syncCommunityAccess())
-		if (patch.themeSource) {
-			const { revision } = patch.themeSource
-			const colors = resolveThemeColors(document, patch.themeSource)
-			send({ type: "themeColors", revision, colors })
-		}
 	}
 
 	return {
@@ -441,6 +434,9 @@ export function createWorkspaceRealm() {
 		},
 		reportCursor(cursor: WorkspaceCursor): void {
 			send({ type: "cursor", cursor })
+		},
+		reportWritingContext(context: WritingContext): void {
+			send({ type: "writingContext", context })
 		},
 		resolveAssetUrl(path: string): Promise<string> {
 			return requestNative((id) => ({

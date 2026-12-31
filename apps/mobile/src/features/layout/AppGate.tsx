@@ -55,7 +55,6 @@ export function AppGate() {
 				<Stack.Screen name="comments" options={formSheetOptions([0.65, 1])} />
 				<Stack.Screen name="people" options={formSheetOptions("large")} />
 				<Stack.Screen name="quick-add" options={formSheetOptions("medium")} />
-				<Stack.Screen name="reset-password" options={formSheetOptions("large")} />
 				<Stack.Screen name="sign-in" options={formSheetOptions("large")} />
 				<Stack.Screen name="sync" options={formSheetOptions("medium")} />
 				<Stack.Screen name="plugin-modal" options={formSheetOptions("large")} />
@@ -75,7 +74,6 @@ export function AppGate() {
 					options={fullScreenOrSheetOptions("large", NESTED_STACK)}
 				/>
 				<Stack.Screen name="db-view-options" options={formSheetOptions("medium")} />
-				<Stack.Screen name="database-row-sheet" options={fullScreenOrSheetOptions("medium")} />
 				<Stack.Screen name="db-new" options={fullScreenFormOptions()} />
 				<Stack.Screen name="tabs" options={fullScreenFormOptions()} />
 			</Stack>

@@ -5,14 +5,12 @@ import {
 	getSortedPropertyOptions,
 	type PropertyDefinition,
 	parsePropertyDate,
-	resolveTextPropertyDraft,
 	serializePropertyDate,
 	togglePropertyValue,
 } from "@pitaya/properties"
-import { Stack } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 
-import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
+import { FormRow, FormSection } from "@/components/ui/Form"
 import type { SymbolName } from "@/components/ui/Symbol"
 import { getCollabVaultName, listVaultMembers } from "@/features/collab/collabAdapter"
 import { toast } from "@/features/feedback/useToast"
@@ -21,16 +19,12 @@ import { PropertyDatePicker, PropertyTextField } from "@/features/properties/Pro
 import type { PropertyKeyboard } from "@/features/properties/propertyControlTypes"
 import { formatDate, getBaseType } from "@/features/properties/propertyPresentation"
 import { popPropertyRoute, pushPropertyRoute } from "@/features/properties/propertyRoutes"
+import { PropertyScreen } from "@/features/properties/PropertyScreen"
+import { commitPropertyText, propertyDraft } from "@/features/properties/propertyText"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
 
 const SELECTED_ICON: SymbolName = { name: "circle-check", sf: "checkmark.circle.fill" }
 const UNSELECTED_ICON: SymbolName = { name: "circle", sf: "circle" }
-
-function draftFromValue(value: unknown): string {
-	if (value === undefined || value === null) return ""
-	if (Array.isArray(value)) return value.map(String).join(", ")
-	return String(value)
-}
 
 function keyboardFor(baseType: string): PropertyKeyboard {
 	switch (baseType) {
@@ -45,10 +39,6 @@ function keyboardFor(baseType: string): PropertyKeyboard {
 		default:
 			return "default"
 	}
-}
-
-function ScreenTitle({ definition }: { definition: PropertyDefinition | null }) {
-	return <Stack.Screen options={{ title: definition?.name ?? "Property" }} />
 }
 
 export function PropertyFooterSection({
@@ -80,18 +70,6 @@ export function PropertyFooterSection({
 	)
 }
 
-function commitTextValue(
-	properties: NoteProperties,
-	definition: PropertyDefinition,
-	draft: string,
-): string | null {
-	const resolution = resolveTextPropertyDraft(definition.type, draft)
-	if (resolution.kind === "invalid") return resolution.message
-	if (resolution.kind === "remove") void properties.removeValue(definition)
-	else void properties.setValue(definition, resolution.value)
-	return null
-}
-
 function TextValueForm({
 	definition,
 	properties,
@@ -99,7 +77,7 @@ function TextValueForm({
 	definition: PropertyDefinition
 	properties: NoteProperties
 }) {
-	const initialValue = draftFromValue(properties.persistedMeta[definition.key])
+	const initialValue = propertyDraft(properties.persistedMeta[definition.key])
 	const [error, setError] = useState<string | null>(null)
 	const [link, setLink] = useState(initialValue)
 	const committedRef = useRef(initialValue)
@@ -110,7 +88,7 @@ function TextValueForm({
 	function commit(value: string) {
 		latestRef.current = value
 		if (value === committedRef.current) return
-		const message = commitTextValue(properties, definition, value)
+		const message = commitPropertyText(properties, definition, value)
 		setError(message)
 		if (!message) committedRef.current = value
 	}
@@ -125,12 +103,12 @@ function TextValueForm({
 		const target = targetRef
 		return () => {
 			if (latest.current === committed.current) return
-			commitTextValue(target.current.properties, target.current.definition, latest.current)
+			commitPropertyText(target.current.properties, target.current.definition, latest.current)
 		}
 	}, [])
 
 	return (
-		<NativeForm>
+		<>
 			<FormSection footer={error ?? undefined}>
 				<PropertyTextField
 					autoFocus={!initialValue}
@@ -164,21 +142,18 @@ function TextValueForm({
 				</FormSection>
 			) : null}
 			<PropertyFooterSection definition={definition} properties={properties} />
-		</NativeForm>
+		</>
 	)
 }
 
 export function PropertyValueScreen() {
 	const { definition, properties } = useRouteDefinition()
 	return (
-		<>
-			<ScreenTitle definition={definition} />
+		<PropertyScreen title={definition?.name ?? "Property"}>
 			{definition ? (
 				<TextValueForm definition={definition} key={definition.id} properties={properties} />
-			) : (
-				<NativeForm>{null}</NativeForm>
-			)}
-		</>
+			) : null}
+		</PropertyScreen>
 	)
 }
 
@@ -186,14 +161,7 @@ export function PropertySelectScreen() {
 	const { definition, properties } = useRouteDefinition()
 	const [draft, setDraft] = useState("")
 	const [fieldVersion, setFieldVersion] = useState(0)
-	if (!definition) {
-		return (
-			<>
-				<ScreenTitle definition={null} />
-				<NativeForm>{null}</NativeForm>
-			</>
-		)
-	}
+	if (!definition) return <PropertyScreen title="Property" />
 	const options = getSortedPropertyOptions(definition)
 	const current = properties.persistedMeta[definition.key]
 	const selectedIds = new Set(getPropertyValueList(current).map(String))
@@ -219,53 +187,43 @@ export function PropertySelectScreen() {
 	}
 
 	return (
-		<>
-			<ScreenTitle definition={definition} />
-			<NativeForm>
-				<FormSection>
-					<PropertyTextField
-						key={fieldVersion}
-						onChangeText={setDraft}
-						onSubmit={() => {
-							if (canCreate) void createOption(definition)
-						}}
-						placeholder="Search or create an option"
+		<PropertyScreen title={definition.name}>
+			<FormSection>
+				<PropertyTextField
+					key={fieldVersion}
+					onChangeText={setDraft}
+					onSubmit={() => {
+						if (canCreate) void createOption(definition)
+					}}
+					placeholder="Search or create an option"
+				/>
+			</FormSection>
+			<FormSection>
+				{canCreate ? (
+					<FormRow
+						icon={{ name: "plus", sf: "plus" }}
+						onPress={() => void createOption(definition)}
+						tint
+						title={`Create "${label}"`}
 					/>
-				</FormSection>
-				<FormSection>
-					{canCreate ? (
-						<FormRow
-							icon={{ name: "plus", sf: "plus" }}
-							onPress={() => void createOption(definition)}
-							tint
-							title={`Create "${label}"`}
-						/>
-					) : null}
-					{filtered.map((option) => (
-						<FormRow
-							icon={selectedIds.has(option.id) ? SELECTED_ICON : UNSELECTED_ICON}
-							key={option.id}
-							onPress={() => toggle(definition, option.id)}
-							title={option.label}
-						/>
-					))}
-				</FormSection>
-				<PropertyFooterSection definition={definition} properties={properties} />
-			</NativeForm>
-		</>
+				) : null}
+				{filtered.map((option) => (
+					<FormRow
+						icon={selectedIds.has(option.id) ? SELECTED_ICON : UNSELECTED_ICON}
+						key={option.id}
+						onPress={() => toggle(definition, option.id)}
+						title={option.label}
+					/>
+				))}
+			</FormSection>
+			<PropertyFooterSection definition={definition} properties={properties} />
+		</PropertyScreen>
 	)
 }
 
 export function PropertyPersonScreen() {
 	const { definition, properties } = useRouteDefinition()
-	if (!definition) {
-		return (
-			<>
-				<ScreenTitle definition={null} />
-				<NativeForm>{null}</NativeForm>
-			</>
-		)
-	}
+	if (!definition) return <PropertyScreen title="Property" />
 	const authorConfig = properties.authorConfig
 	const people =
 		authorConfig.variant === "person"
@@ -284,56 +242,43 @@ export function PropertyPersonScreen() {
 	const multiple = { ...definition, multiple: true }
 
 	return (
-		<>
-			<ScreenTitle definition={definition} />
-			<NativeForm>
-				<FormSection title={`Members of ${getCollabVaultName()}`}>
-					{people.map((person) => (
-						<FormRow
-							icon={selected.has(person.id) ? SELECTED_ICON : UNSELECTED_ICON}
-							key={person.id}
-							onPress={() =>
-								void properties.setValue(
-									definition,
-									togglePropertyValue(multiple, current, person.id),
-								)
-							}
-							subtitle={person.email || undefined}
-							title={person.name}
-						/>
-					))}
-				</FormSection>
-				<PropertyFooterSection definition={definition} properties={properties} />
-			</NativeForm>
-		</>
+		<PropertyScreen title={definition.name}>
+			<FormSection title={`Members of ${getCollabVaultName()}`}>
+				{people.map((person) => (
+					<FormRow
+						icon={selected.has(person.id) ? SELECTED_ICON : UNSELECTED_ICON}
+						key={person.id}
+						onPress={() =>
+							void properties.setValue(
+								definition,
+								togglePropertyValue(multiple, current, person.id),
+							)
+						}
+						subtitle={person.email || undefined}
+						title={person.name}
+					/>
+				))}
+			</FormSection>
+			<PropertyFooterSection definition={definition} properties={properties} />
+		</PropertyScreen>
 	)
 }
 
 export function PropertyDateScreen() {
 	const { definition, properties } = useRouteDefinition()
-	if (!definition) {
-		return (
-			<>
-				<ScreenTitle definition={null} />
-				<NativeForm>{null}</NativeForm>
-			</>
-		)
-	}
+	if (!definition) return <PropertyScreen title="Property" />
 	const value = properties.persistedMeta[definition.key]
 	const selected = parsePropertyDate(value) ?? null
 
 	return (
-		<>
-			<ScreenTitle definition={definition} />
-			<NativeForm>
-				<FormSection footer={formatDate(value) ?? "No date"}>
-					<PropertyDatePicker
-						onChange={(date) => void properties.setValue(definition, serializePropertyDate(date))}
-						value={selected}
-					/>
-				</FormSection>
-				<PropertyFooterSection definition={definition} properties={properties} />
-			</NativeForm>
-		</>
+		<PropertyScreen title={definition.name}>
+			<FormSection footer={formatDate(value) ?? "No date"}>
+				<PropertyDatePicker
+					onChange={(date) => void properties.setValue(definition, serializePropertyDate(date))}
+					value={selected}
+				/>
+			</FormSection>
+			<PropertyFooterSection definition={definition} properties={properties} />
+		</PropertyScreen>
 	)
 }

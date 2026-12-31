@@ -16,16 +16,6 @@ export interface RemoteVaultInfo {
 	updatedAt: string
 }
 
-export interface RemoteVaultSettings {
-	name?: string
-	description?: string
-	icon?: string
-	allowedEmailDomains?: string[]
-	allowGuests?: boolean
-	allowPublicLinks?: boolean
-	storageQuotaBytes?: number | null
-}
-
 export interface SyncConfig {
 	enabled: boolean
 	remoteVaultId: string | null
@@ -33,13 +23,4 @@ export interface SyncConfig {
 	serverUrl: string | null
 	offlineMode: boolean
 	selfHostedEnvironment: Record<string, string>
-}
-
-export interface RemoteVault {
-	create(name: string, description: string | null): Promise<RemoteVaultInfo>
-	list(): Promise<RemoteVaultInfo[]>
-	get(vaultId: string): Promise<RemoteVaultInfo>
-	update(vaultId: string, name: string | null, description: string | null): Promise<RemoteVaultInfo>
-	updateSettings(vaultId: string, settings: RemoteVaultSettings): Promise<RemoteVaultInfo>
-	delete(vaultId: string): Promise<void>
 }

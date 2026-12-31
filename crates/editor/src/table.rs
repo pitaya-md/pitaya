@@ -2,20 +2,24 @@
 
 use crate::{
     change::{Bias, ChangeSet, EditError},
-    decoration::{DecorationKind, Replacement, TableStyle},
-    display::{Display, LayerId, WidgetSizes},
+    decoration::{DecorationKind, MarkStyle, Replacement, TableStyle},
+    display::{Display, LayerId, WidgetId, WidgetSizes},
     height_map::HeightMap,
-    line_layout::measure_cells,
+    line_layout::{measure_cells, table_space},
     selection::{Selection, Selections},
     view::Editor,
 };
-use gpui::{Context, Pixels, WindowTextSystem, px};
+use gpui::{Context, Pixels, Refineable, Size, TextStyle, WindowTextSystem, px};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::{ops::Range, rc::Rc, sync::Arc};
 
 /// Rows beyond this many have no say in how wide the columns are.
 const MAX_MEASURED_ROWS: usize = 1000;
+/// How many cells are measured in one frame. The rest waits for the next ones.
+const MEASURED_CELLS: usize = 80;
+/// How many rows of each column are measured first when a large table comes into view.
+const WIDEST_ROWS: usize = 2;
 
 pub(crate) type FitCell = Rc<dyn Fn(&CellEdit) -> Option<(Range<usize>, String)>>;
 pub(crate) type Edits = Vec<(Range<usize>, Arc<str>)>;
@@ -316,38 +320,70 @@ impl Display {
 
     /// How wide the columns of the table around `row` are, padding included. Rows that were not
     /// measured before are added to `measured`.
+    ///
+    /// A large table is measured over several frames. The first one estimates which rows are the
+    /// widest and measures those, so that the columns seldom grow afterwards.
     pub fn column_widths(
         &self,
         row: &TableRow,
         heights: &HeightMap,
         sizes: &WidgetSizes,
         text_system: &WindowTextSystem,
-        measured: &mut Vec<(usize, Arc<[Pixels]>)>,
+        measured: &mut Measured,
     ) -> Arc<[Pixels]> {
         let first = self.text.row_at(row.table.start.min(row.line.start));
         let last = self.text.row_at(row.table.end.max(row.line.start));
+        let mut rows = first..(last + 1).min(first + MAX_MEASURED_ROWS);
         let padding = row.style.padding.left + row.style.padding.right + px(1.);
         let mut widths = vec![row.style.min_column_width; row.style.columns.len()];
-        let mut available = None;
-        for index in (first..=last).take(MAX_MEASURED_ROWS) {
-            let known = heights.row(index).and_then(|row| row.cells.clone());
-            let cells = known.filter(|_| available.is_some()).or_else(|| {
-                let row = self.table_row(index)?;
-                let cells = measure_cells(self, &row, sizes, text_system);
-                available.get_or_insert(cells.available);
-                if cells.is_final {
-                    measured.push((index, cells.widths.clone()));
-                }
-                Some(cells.widths)
-            });
-            for (column, width) in cells.iter().flat_map(|cells| cells.iter()).enumerate() {
+        let mut widen = |cells: &CellWidths| {
+            for (column, width) in cells.widths.iter().enumerate() {
                 let width = (width.ceil() + padding).max(row.style.min_column_width);
                 match widths.get_mut(column) {
                     Some(widest) => *widest = (*widest).max(width),
                     None => widths.push(width),
                 }
             }
+        };
+        let mut unknown = Vec::new();
+        let mut has_widest = false;
+        for index in rows.clone() {
+            let known = heights.row(index).and_then(|row| row.cells.as_deref());
+            has_widest |= known.is_some_and(|cells| cells.is_widest);
+            match known {
+                Some(cells) if cells.are_valid(sizes) => widen(cells),
+                outdated => unknown.push((index, outdated)),
+            }
         }
+        let current = self.text.row_at(row.line.start);
+        let below = unknown.partition_point(|(index, _)| *index < current);
+        unknown.rotate_left(below);
+        let mut measure = |index: usize, is_widest: bool| {
+            let row = self.table_row(index);
+            let cells = row.map(|row| measure_cells(self, &row, sizes, text_system));
+            let mut cells = cells.unwrap_or_default();
+            cells.is_widest = is_widest;
+            widen(&cells);
+            let count = cells.widths.len();
+            measured.rows.push((index, Arc::new(cells)));
+            count
+        };
+        let mut left = MEASURED_CELLS;
+        let mut waiting = unknown.into_iter();
+        while left > 0
+            && let Some((index, outdated)) = waiting.next()
+        {
+            let is_widest = outdated.is_some_and(|cells| cells.is_widest);
+            left = left.saturating_sub(measure(index, is_widest).max(1));
+        }
+        measured.is_unfinished |= waiting.len() > 0;
+        if waiting.len() > 0 && !has_widest {
+            let rows = waiting.clone().map(|(index, _)| index);
+            for index in self.widest_rows(rows, sizes, text_system) {
+                measure(index, true);
+            }
+        }
+        waiting.filter_map(|(_, outdated)| outdated).for_each(widen);
         let given = self.column_sizes.iter();
         let given = given.filter(|size| size.table == row.table.start);
         let mut is_given = vec![false; widths.len()];
@@ -357,7 +393,9 @@ impl Display {
                 is_given[size.column] = true;
             }
         }
-        if let Some(available) = available.filter(|_| self.wraps()) {
+        let top = rows.find_map(|index| self.table_row(index));
+        if let Some(top) = top.filter(|_| self.wraps()) {
+            let available = table_space(self, &top);
             limit_free(
                 &mut widths,
                 &is_given,
@@ -366,6 +404,70 @@ impl Display {
             );
         }
         widths.into()
+    }
+
+    /// The rows with the widest cells of each column, by an estimate that shapes no text.
+    fn widest_rows(
+        &self,
+        rows: impl Iterator<Item = usize>,
+        sizes: &WidgetSizes,
+        text_system: &WindowTextSystem,
+    ) -> Vec<usize> {
+        let mut letters = LetterWidths::new(self, text_system);
+        let mut columns = Vec::<SmallVec<[(Pixels, usize); WIDEST_ROWS]>>::new();
+        for (index, row) in rows.filter_map(|index| Some((index, self.table_row(index)?))) {
+            let widths = self.estimate_cells(&row, sizes, &mut letters);
+            columns.resize_with(columns.len().max(widths.len()), SmallVec::new);
+            for (widest, width) in columns.iter_mut().zip(widths) {
+                let place = widest.partition_point(|(other, _)| *other >= width);
+                if place < WIDEST_ROWS {
+                    widest.truncate(WIDEST_ROWS - 1);
+                    widest.insert(place.min(widest.len()), (width, index));
+                }
+            }
+        }
+        let rows = columns.iter().flatten().map(|(_, row)| *row);
+        let mut rows = rows.collect::<Vec<_>>();
+        rows.sort_unstable();
+        rows.dedup();
+        rows
+    }
+
+    fn estimate_cells(
+        &self,
+        row: &TableRow,
+        sizes: &WidgetSizes,
+        letters: &mut LetterWidths,
+    ) -> SmallVec<[Pixels; 8]> {
+        let cells = row.cells.iter().map(|cell| &cell.text);
+        let mut widths = cells
+            .clone()
+            .map(|cell| letters.text(&self.text.slice(cell.clone())))
+            .collect::<SmallVec<_>>();
+        for decoration in self.active(row.line.clone()) {
+            let range = &decoration.range;
+            let Some((width, _)) = widths
+                .iter_mut()
+                .zip(cells.clone())
+                .find(|(_, cell)| cell.start <= range.start && range.end <= cell.end)
+            else {
+                continue;
+            };
+            match decoration.kind {
+                DecorationKind::Mark(style) => {
+                    *width += letters.wider_by(style) * range.len() as f32;
+                }
+                DecorationKind::Replace(_) => {
+                    *width -= letters.text(&self.text.slice(range.clone()));
+                }
+                _ => {}
+            }
+            if let Some(widget) = decoration.kind.widget() {
+                let known = sizes.get(&(decoration.layer, widget.key().clone()));
+                *width += known.map_or_else(|| widget.estimate().width, |size| size.width);
+            }
+        }
+        widths
     }
 
     /// The tables that overlap or touch `range`, from the first separator to the end of the last
@@ -687,11 +789,36 @@ fn limit(widths: &mut [Pixels], available: Pixels) {
     }
 }
 
+/// How wide the text of the cells of a row is when it does not wrap.
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct CellWidths {
+    pub widths: SmallVec<[Pixels; 8]>,
+    /// The widgets in the cells, with the sizes that they had, if those were known.
+    pub widgets: Vec<(WidgetId, Option<Size<Pixels>>)>,
+    /// Whether the row was measured early because it seemed to be the widest of the table.
+    pub is_widest: bool,
+}
+
+impl CellWidths {
+    fn are_valid(&self, sizes: &WidgetSizes) -> bool {
+        let mut widgets = self.widgets.iter();
+        widgets.all(|(widget, size)| sizes.get(widget) == size.as_ref())
+    }
+}
+
+/// What a frame learned about how wide the cells of its tables are.
+#[derive(Default)]
+pub(crate) struct Measured {
+    pub rows: Vec<(usize, Arc<CellWidths>)>,
+    /// Whether a table has rows that wait for the next frame.
+    pub is_unfinished: bool,
+}
+
 /// The widths of the columns of the tables in a frame, by where the tables start.
 #[derive(Default)]
 pub(crate) struct ColumnWidths {
     tables: FxHashMap<usize, Arc<[Pixels]>>,
-    pub measured: Vec<(usize, Arc<[Pixels]>)>,
+    pub measured: Measured,
 }
 
 impl ColumnWidths {
@@ -710,6 +837,79 @@ impl ColumnWidths {
         self.tables.insert(row.table.start, widths.clone());
         widths
     }
+}
+
+/// About how wide letters are, without shaping the text that they are in.
+struct LetterWidths<'a> {
+    display: &'a Display,
+    text_system: &'a WindowTextSystem,
+    font_size: Pixels,
+    ascii: [Option<Pixels>; 128],
+    /// By how much a letter is wider in the style of a mark.
+    marks: FxHashMap<*const MarkStyle, Pixels>,
+}
+
+impl<'a> LetterWidths<'a> {
+    fn new(display: &'a Display, text_system: &'a WindowTextSystem) -> Self {
+        Self {
+            display,
+            text_system,
+            font_size: display.style.text.font_size.to_pixels(display.rem_size),
+            ascii: [None; 128],
+            marks: FxHashMap::default(),
+        }
+    }
+
+    fn text(&mut self, text: &str) -> Pixels {
+        text.chars().map(|letter| self.letter(letter)).sum()
+    }
+
+    fn letter(&mut self, letter: char) -> Pixels {
+        match letter {
+            '\0'..='\x7f' => {
+                let known = &mut self.ascii[letter as usize];
+                *known.get_or_insert_with(|| {
+                    let style = &self.display.style.text;
+                    width_in(self.display, self.text_system, style, letter)
+                })
+            }
+            // Accents, joiners and variants, which are drawn on the letter before them.
+            '\u{300}'..='\u{36f}' | '\u{200b}'..='\u{200f}' | '\u{fe00}'..='\u{fe0f}' => {
+                Pixels::ZERO
+            }
+            '\u{80}'..='\u{10ff}' => self.letter('n'),
+            '\u{1100}'..='\u{ffff}' => self.font_size,
+            _ => self.font_size * 1.25,
+        }
+    }
+
+    fn wider_by(&mut self, mark: &MarkStyle) -> Pixels {
+        if let Some(known) = self.marks.get(&std::ptr::from_ref(mark)) {
+            return *known;
+        }
+        let base = &self.display.style.text;
+        let mut style = base.clone();
+        style.refine(&mark.text);
+        let sample = |style: &TextStyle| {
+            let letters = "etaoin srhldcu".chars();
+            let count = letters.clone().count() as f32;
+            let widths = letters.map(|it| width_in(self.display, self.text_system, style, it));
+            widths.sum::<Pixels>() / count
+        };
+        let wider = sample(&style) - sample(base);
+        self.marks.insert(std::ptr::from_ref(mark), wider);
+        wider
+    }
+}
+
+fn width_in(
+    display: &Display,
+    text_system: &WindowTextSystem,
+    style: &TextStyle,
+    letter: char,
+) -> Pixels {
+    let font = text_system.resolve_font(&style.font());
+    text_system.layout_width(font, style.font_size.to_pixels(display.rem_size), letter)
 }
 
 impl Editor {

@@ -7,7 +7,7 @@ import { useCallback } from "react"
 export type SettingsPage =
 	| "account"
 	| "general"
-	| "password"
+	| "keys"
 	| "vaults"
 	| "appearance"
 	| "editor"
@@ -99,6 +99,11 @@ function getRootState(): RouteStateNode | undefined {
 	const navigation = navigationRef.current
 	if (!navigation?.isReady()) return undefined
 	return navigation.getRootState() as unknown as RouteStateNode
+}
+
+/** Known by its key also while a sheet covers it. */
+export function topTabRouteKey(): string | undefined {
+	return focusedLeaf(findTabsState(getRootState()))?.key
 }
 
 function isNoteRoute(route: RouteNode | undefined): boolean {

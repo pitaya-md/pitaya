@@ -35,13 +35,7 @@ export { useCollabNote, useCollabNoteState } from "./collab/useCollabNote"
 export {
 	type InviteDeepLink,
 	parseInviteDeepLink,
-	startInviteDeepLinks,
 } from "./deepLinks/inviteDeepLink"
-export {
-	parseResetPasswordDeepLink,
-	type ResetPasswordTarget,
-	startResetPasswordDeepLinks,
-} from "./deepLinks/resetPasswordDeepLink"
 export {
 	parseSharedNoteDeepLink,
 	type SharedNoteDeepLink,
@@ -96,6 +90,7 @@ export {
 	type Snapshot,
 	type SnapshotTrigger,
 } from "./noteCache"
+export { mutateNote } from "./notes/mutateNote"
 export { extractHeadings, findActiveHeadingIndex, type NoteHeading } from "./notes/outline"
 export { openNoteAtLine, openWikiLink, resolveWikiLink } from "./notes/wikiLinks"
 export {
@@ -105,15 +100,11 @@ export {
 	PLUGIN_MARKDOWN_NOTE_VIEW_ID,
 } from "./pluginHostServices"
 export {
-	buildRemoteVaultOptions,
 	createVaultFolder,
-	describeRemoteVault,
 	getDefaultVaultLocation,
-	leaveRemoteVault,
 	linkVaultFolder,
 	loadVaultListItems,
 	type RegisterVaultFolderOptions,
-	type RemoteVaultOption,
 	registerVaultFolder,
 	resolveVaultColor,
 	resolveVaultListStatus,
@@ -122,25 +113,6 @@ export {
 	type VaultListItem,
 	type VaultListStatus,
 } from "./runtime/addVault"
-export {
-	ADD_VAULT_FIRST_STEP,
-	ADD_VAULT_STEP_LABELS,
-	type AddVaultDraft,
-	type AddVaultFlow,
-	type AddVaultFlowDeps,
-	type AddVaultNames,
-	type AddVaultOpenOptions,
-	type AddVaultPath,
-	type AddVaultStep,
-	type AddVaultTarget,
-	addVaultStepsFor,
-	createAddVaultDraft,
-	createAddVaultFlow,
-	NEW_REMOTE,
-	type PickedFolderInfo,
-	resolveAddVaultNames,
-	type SyncMode,
-} from "./runtime/addVaultFlow"
 export {
 	type AppRuntimeOptions,
 	canStartSync,
@@ -230,13 +202,6 @@ export {
 	type PropertiesRuntimeOptions,
 } from "./runtime/propertiesRuntime"
 export {
-	type SubscribeAppActive,
-	startAuthSession,
-	startTeamTemplatesRefresh,
-	startVaultOverviewRefresh,
-	teamTemplatesRefreshKey,
-} from "./runtime/sessionRefresh"
-export {
 	addTaskFromQuickAdd,
 	describeSidebarTaskTime,
 	describeTaskReminder,
@@ -320,11 +285,6 @@ export {
 	canWriteVaultPath,
 	useAccessStore,
 } from "./stores/accessStore"
-export {
-	type AccountState,
-	useAccountStore,
-	useServerCapabilities,
-} from "./stores/accountStore"
 export { type AppState, useAppStore } from "./stores/appStore"
 export { type AuthState, useAuthStore } from "./stores/authStore"
 export {
@@ -551,6 +511,7 @@ export {
 	normalizeServerUrl,
 	requiresCloudEntitlement,
 	resolveSyncServerUrl,
+	syncServerConfig,
 } from "./sync/serverConfig"
 export { inlineAttachments, rewriteAttachmentLinks, SHARED_NOTE_VIEW_ID } from "./sync/sharedNote"
 export {
@@ -559,17 +520,6 @@ export {
 	saveSharedNoteCopy,
 } from "./sync/sharedNoteCopy"
 export { startNativeNotifications } from "./sync/syncNotifications"
-export {
-	createVaultKeyDraft,
-	type EncryptionStep,
-	VAULT_KEY_POLL_MS,
-	type VaultKeyDraft,
-} from "./sync/vaultKeyDraft"
-export {
-	createVaultKeyFlow,
-	type VaultKeyFlow,
-	type VaultKeyFlowOptions,
-} from "./sync/vaultKeyFlow"
 export {
 	type EntryNameKind,
 	getEditableEntryName,

@@ -769,11 +769,19 @@ internal object IntegrityCheckingUniffiLib {
     internal fun ensureInitialized() = Unit
     external fun uniffi_mobile_core_checksum_func_recent_notes(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_builtin_themes(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_community_themes(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_read_theme_manifest(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_read(
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_write(
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_remove(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_accept_invite(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_access_token(
     ): Int
@@ -794,6 +802,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_server_device_id(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_finish_sign_in(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_invite(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_removed_from(
     ): Int
@@ -849,6 +859,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_server_new(`address`: RustBuffer.ByValue,`deviceName`: RustBuffer.ByValue,`system`: RustBuffer.ByValue,`keychain`: Long,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_server_accept_invite(`ptr`: Long,`token`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_access_token(`ptr`: Long,`refused`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_account(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -869,6 +881,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_finish_sign_in(`ptr`: Long,`link`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_invite(`ptr`: Long,`vault`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,`role`: RustBuffer.ByValue,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_removed_from(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_sign_out(`ptr`: Long,`everywhere`: Byte,uniffi_out_err: Pointer, 
@@ -882,6 +896,12 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_server_vaults(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_recent_notes(`vault`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_builtin_themes(`appearance`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_community_themes(`appearance`: RustBuffer.ByValue,`manifest`: RustBuffer.ByValue,`light`: RustBuffer.ByValue,`dark`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_read_theme_manifest(`source`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_mobile_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1005,6 +1025,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_func_recent_notes() and 0xFFFF) != 644) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_func_builtin_themes() and 0xFFFF) != 16987) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_community_themes() and 0xFFFF) != 34537) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_read_theme_manifest() and 0xFFFF) != 2726) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_read() and 0xFFFF) != 28063) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1012,6 +1041,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_remove() and 0xFFFF) != 59246) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_accept_invite() and 0xFFFF) != 24840) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_access_token() and 0xFFFF) != 10847) {
@@ -1042,6 +1074,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_finish_sign_in() and 0xFFFF) != 25254) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_invite() and 0xFFFF) != 688) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_removed_from() and 0xFFFF) != 41719) {
@@ -1914,6 +1949,12 @@ public object FfiConverterTypePhoneKeychain: FfiConverter<PhoneKeychain, Long> {
 public interface ServerInterface {
     
     /**
+     * Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
+     * member has to share the key of a private vault first.
+     */
+    fun `acceptInvite`(`token`: kotlin.String, `key`: kotlin.String?): ServerVault
+    
+    /**
      * The token for the requests that TypeScript still makes. It gives back the one that the server
      * `refused`, so that only this side renews the session.
      */
@@ -1964,6 +2005,13 @@ public interface ServerInterface {
      * not belong to this sign-in is an error and the sign-in goes on.
      */
     fun `finishSignIn`(`link`: kotlin.String): Account
+    
+    /**
+     * The app chooses the `id`, a UUID, and uses it again after a lost answer, so that nobody is
+     * invited twice. `note` is the one that a guest may edit. Returns the link to send, which opens
+     * the vault, so it goes into no log. A server that sends the invitation itself may give none.
+     */
+    fun `invite`(`vault`: kotlin.String, `id`: kotlin.String, `email`: kotlin.String, `role`: InviteRole, `note`: kotlin.String?): kotlin.String?
     
     /**
      * The email of the account that someone removed this phone from, until the next sign-in.
@@ -2122,6 +2170,26 @@ open class Server: Disposable, AutoCloseable, ServerInterface
             }
         }
     }
+
+    
+    /**
+     * Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
+     * member has to share the key of a private vault first.
+     */
+    @Throws(CoreException::class)override fun `acceptInvite`(`token`: kotlin.String, `key`: kotlin.String?): ServerVault {
+            return FfiConverterTypeServerVault.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_accept_invite(
+        it,
+        
+        FfiConverterString.lower(`token`),
+        FfiConverterOptionalString.lower(`key`),_status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -2293,6 +2361,30 @@ open class Server: Disposable, AutoCloseable, ServerInterface
         it,
         
         FfiConverterString.lower(`link`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The app chooses the `id`, a UUID, and uses it again after a lost answer, so that nobody is
+     * invited twice. `note` is the one that a guest may edit. Returns the link to send, which opens
+     * the vault, so it goes into no log. A server that sends the invitation itself may give none.
+     */
+    @Throws(CoreException::class)override fun `invite`(`vault`: kotlin.String, `id`: kotlin.String, `email`: kotlin.String, `role`: InviteRole, `note`: kotlin.String?): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_invite(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`email`),
+        FfiConverterTypeInviteRole.lower(`role`),
+        FfiConverterOptionalString.lower(`note`),_status)
 }
     }
     )
@@ -2636,6 +2728,73 @@ public object FfiConverterTypeServerVault: FfiConverterRustBuffer<ServerVault> {
 
 
 
+/**
+ * What the manifest of a community theme says.
+ */
+data class ThemeManifest (
+    var `id`: kotlin.String
+    , 
+    /**
+     * What the settings call the theme.
+     */
+    var `name`: kotlin.String
+    , 
+    var `displayName`: kotlin.String
+    , 
+    var `version`: kotlin.String
+    , 
+    /**
+     * The paths of both stylesheets, inside of the folder of the theme.
+     */
+    var `light`: kotlin.String
+    , 
+    var `dark`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeThemeManifest: FfiConverterRustBuffer<ThemeManifest> {
+    override fun read(buf: ByteBuffer): ThemeManifest {
+        return ThemeManifest(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ThemeManifest) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`displayName`) +
+            FfiConverterString.allocationSize(value.`version`) +
+            FfiConverterString.allocationSize(value.`light`) +
+            FfiConverterString.allocationSize(value.`dark`)
+    )
+
+    override fun write(value: ThemeManifest, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`displayName`, buf)
+            FfiConverterString.write(value.`version`, buf)
+            FfiConverterString.write(value.`light`, buf)
+            FfiConverterString.write(value.`dark`, buf)
+    }
+}
+
+
+
 
 
 sealed class CoreException: kotlin.Exception() {
@@ -2700,6 +2859,45 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
     }
 
 }
+
+
+
+/**
+ * What someone can do in a vault that they are invited to.
+ */
+
+enum class InviteRole {
+    
+    ADMIN,
+    EDITOR,
+    VIEWER,
+    GUEST;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInviteRole: FfiConverterRustBuffer<InviteRole> {
+    override fun read(buf: ByteBuffer) = try {
+        InviteRole.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: InviteRole) = 4UL
+
+    override fun write(value: InviteRole, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -3100,6 +3298,53 @@ public object FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer<List<S
         
         FfiConverterString.lower(`vault`),
         FfiConverterUInt.lower(`limit`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The built-in theme in light and in dark, with what the person changed of it. `appearance` is that
+         * part of `app.json`. The answer is JSON, in the shape of `builtinThemes.json` of the app.
+         */
+    @Throws(CoreException::class) fun `builtinThemes`(`appearance`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_builtin_themes(
+    
+        
+        FfiConverterString.lower(`appearance`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Like [`builtin_themes`], for a community theme. It takes texts and not a folder, because Android
+         * gives some folders without a path.
+         */
+    @Throws(CoreException::class) fun `communityThemes`(`appearance`: kotlin.String, `manifest`: kotlin.String, `light`: kotlin.String, `dark`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_community_themes(
+    
+        
+        FfiConverterString.lower(`appearance`),
+        FfiConverterString.lower(`manifest`),
+        FfiConverterString.lower(`light`),
+        FfiConverterString.lower(`dark`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CoreException::class) fun `readThemeManifest`(`source`: kotlin.String): ThemeManifest {
+            return FfiConverterTypeThemeManifest.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_read_theme_manifest(
+    
+        
+        FfiConverterString.lower(`source`),_status)
 }
     )
     }

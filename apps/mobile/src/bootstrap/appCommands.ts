@@ -77,8 +77,8 @@ function goToTab(path: string): void {
 }
 
 function toggleThemeScheme(): void {
-	const { isDark } = themeStore.getState().theme
-	updateSetting("appearance", "colorscheme", isDark ? "light" : "dark")
+	const { scheme } = themeStore.getState().palette
+	updateSetting("appearance", "colorscheme", scheme === "dark" ? "light" : "dark")
 }
 
 async function openDailyNote(): Promise<void> {

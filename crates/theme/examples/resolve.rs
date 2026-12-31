@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         _ => return Err("the scheme is `light` or `dark`".into()),
     };
     let directory = PathBuf::from(directory);
-    let manifest = Manifest::parse(&fs::read_to_string(directory.join("manifest.json"))?)?;
+    let manifest = Manifest::parse(&Manifest::read_in(&directory)?)?;
     let path = directory.join(manifest.stylesheet(color_scheme).as_str());
     let environment = Environment {
         viewport_width: 1280.0,
@@ -34,7 +34,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
     println!("{}", serde_json::to_string_pretty(&output)?);
     for issue in &manifest.option_issues {
-        eprintln!("manifest.json: {issue}");
+        eprintln!("pitaya.json: {issue}");
     }
     for diagnostic in &resolved.diagnostics {
         eprintln!("{diagnostic}");

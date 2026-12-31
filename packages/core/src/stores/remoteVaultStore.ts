@@ -1,5 +1,4 @@
-import type { RemoteVaultInfo, RemoteVaultSettings, SyncConfig } from "@pitaya/platform"
-import { getPlatform } from "@pitaya/platform"
+import type { SyncConfig } from "@pitaya/platform"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
@@ -16,28 +15,16 @@ import {
 	updateSyncConfig,
 } from "../sync/syncConfig"
 import { useAccessStore } from "./accessStore"
-import { refreshAuthStatus } from "./authSession"
+import { useAuthStore } from "./authStore"
 import { useSubscriptionStore } from "./subscriptionStore"
 
 export { DEFAULT_SYNC_SERVER_URL } from "../sync/serverConfig"
 export { createDefaultSyncConfig, normalizeSyncConfig } from "../sync/syncConfig"
 
 export interface RemoteVaultState {
-	remoteVaults: RemoteVaultInfo[]
 	linkedVaultId: string | null
 	syncConfig: SyncConfig
-	loading: boolean
-	error: string | null
 
-	fetchRemoteVaults: () => Promise<void>
-	createRemoteVault: (name: string, description: string | null) => Promise<RemoteVaultInfo>
-	updateRemoteVault: (
-		vaultId: string,
-		name: string | null,
-		description: string | null,
-	) => Promise<void>
-	updateVaultSettings: (vaultId: string, settings: RemoteVaultSettings) => Promise<RemoteVaultInfo>
-	deleteRemoteVault: (vaultId: string) => Promise<void>
 	linkVault: (vaultPath: string, remoteVaultId: string) => Promise<void>
 	unlinkVault: (vaultPath: string) => Promise<void>
 	loadLink: (vaultPath: string) => Promise<void>
@@ -49,17 +36,6 @@ export interface RemoteVaultState {
 	setSyncEnabled: (vaultPath: string, enabled: boolean) => Promise<void>
 	setSelfHosted: (vaultPath: string, selfHosted: boolean) => Promise<void>
 	saveServerUrl: (vaultPath: string, serverUrl: string) => Promise<void>
-	updateSelfHostedEnvironment: (
-		vaultPath: string,
-		key: string,
-		value: string | null,
-	) => Promise<void>
-	clearLink: () => void
-	clearError: () => void
-}
-
-async function syncAuthContext(serverUrl: string): Promise<void> {
-	await refreshAuthStatus(serverUrl)
 }
 
 async function ensureRemoteMutationAllowed(config: SyncConfig): Promise<void> {
@@ -67,90 +43,11 @@ async function ensureRemoteMutationAllowed(config: SyncConfig): Promise<void> {
 	await useSubscriptionStore.getState().ensureCloudEntitlement(resolveSyncServerUrl(config))
 }
 
-async function prepareRemoteMutation(config: SyncConfig): Promise<void> {
-	await Promise.all([
-		ensureRemoteMutationAllowed(config),
-		syncAuthContext(resolveSyncServerUrl(config)),
-	])
-}
-
 export const useRemoteVaultStore = create<RemoteVaultState>()(
 	devtools(
 		immer((set, get) => ({
-			remoteVaults: [],
 			linkedVaultId: null,
 			syncConfig: createDefaultSyncConfig(),
-			loading: false,
-			error: null,
-
-			fetchRemoteVaults: async () => {
-				set((state) => {
-					state.loading = true
-					state.error = null
-				})
-				try {
-					const platform = getPlatform()
-					await syncAuthContext(resolveSyncServerUrl(get().syncConfig))
-					const vaults = await platform.remoteVault.list()
-					set((state) => {
-						state.remoteVaults = vaults
-						state.loading = false
-					})
-				} catch (e) {
-					set((state) => {
-						state.loading = false
-						state.error = String(e)
-					})
-				}
-			},
-
-			createRemoteVault: async (name, description) => {
-				const platform = getPlatform()
-				const syncConfig = get().syncConfig
-				await prepareRemoteMutation(syncConfig)
-				const vault = await platform.remoteVault.create(name, description)
-				set((state) => {
-					state.remoteVaults.push(vault)
-				})
-				return vault
-			},
-
-			updateVaultSettings: async (vaultId, settings) => {
-				await prepareRemoteMutation(get().syncConfig)
-				const updated = await getPlatform().remoteVault.updateSettings(vaultId, settings)
-				set((state) => {
-					const index = state.remoteVaults.findIndex((v) => v.id === vaultId)
-					if (index !== -1) state.remoteVaults[index] = updated
-				})
-				return updated
-			},
-
-			updateRemoteVault: async (vaultId, name, description) => {
-				const platform = getPlatform()
-				const syncConfig = get().syncConfig
-				await prepareRemoteMutation(syncConfig)
-				const updated = await platform.remoteVault.update(vaultId, name, description)
-				set((state) => {
-					const index = state.remoteVaults.findIndex((v) => v.id === vaultId)
-					if (index !== -1) {
-						state.remoteVaults[index] = updated
-					}
-				})
-			},
-
-			deleteRemoteVault: async (vaultId) => {
-				const platform = getPlatform()
-				const syncConfig = get().syncConfig
-				await prepareRemoteMutation(syncConfig)
-				await platform.remoteVault.delete(vaultId)
-				set((state) => {
-					state.remoteVaults = state.remoteVaults.filter((v) => v.id !== vaultId)
-					if (state.linkedVaultId === vaultId) {
-						state.linkedVaultId = null
-						state.syncConfig.remoteVaultId = null
-					}
-				})
-			},
 
 			linkVault: async (vaultPath, remoteVaultId) => {
 				await ensureRemoteMutationAllowed(get().syncConfig)
@@ -184,7 +81,6 @@ export const useRemoteVaultStore = create<RemoteVaultState>()(
 						state.syncConfig = config
 						state.linkedVaultId = config.remoteVaultId
 					})
-					await syncAuthContext(resolveSyncServerUrl(config))
 				} catch {
 					const config = createDefaultSyncConfig()
 					set((state) => {
@@ -207,8 +103,8 @@ export const useRemoteVaultStore = create<RemoteVaultState>()(
 			setSyncEnabled: async (vaultPath, enabled) => {
 				if (enabled) {
 					const syncConfig = get().syncConfig
-					const status = await refreshAuthStatus(resolveSyncServerUrl(syncConfig))
-					if (!status.authenticated) {
+					const user = await useAuthStore.getState().checkAuth(resolveSyncServerUrl(syncConfig))
+					if (!user) {
 						throw new Error("Sign in before enabling sync")
 					}
 					await ensureRemoteMutationAllowed(syncConfig)
@@ -221,31 +117,8 @@ export const useRemoteVaultStore = create<RemoteVaultState>()(
 			},
 
 			saveServerUrl: async (vaultPath, serverUrl) => {
-				const normalizedServerUrl = normalizeServerUrl(serverUrl)
-				await get().updateSyncConfigValue(vaultPath, "serverUrl", normalizedServerUrl)
-				await syncAuthContext(normalizedServerUrl)
+				await get().updateSyncConfigValue(vaultPath, "serverUrl", normalizeServerUrl(serverUrl))
 			},
-
-			updateSelfHostedEnvironment: async (vaultPath, key, value) => {
-				const nextEnvironment = { ...get().syncConfig.selfHostedEnvironment }
-				if (value === null || value === "") {
-					delete nextEnvironment[key]
-				} else {
-					nextEnvironment[key] = value
-				}
-				await get().updateSyncConfigValue(vaultPath, "selfHostedEnvironment", nextEnvironment)
-			},
-
-			clearLink: () =>
-				set((state) => {
-					state.linkedVaultId = null
-					state.syncConfig.remoteVaultId = null
-				}),
-
-			clearError: () =>
-				set((state) => {
-					state.error = null
-				}),
 		})),
 		{ name: "remoteVaultStore" },
 	),

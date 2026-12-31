@@ -1039,7 +1039,8 @@ impl Editor {
         for (widget, size) in &viewport.measured {
             is_resized |= self.widget_sizes.insert(widget.clone(), *size) != Some(*size);
         }
-        if is_resized && self.display.has_tables() {
+        let is_table_resized = is_resized && self.display.has_tables();
+        if is_table_resized || viewport.measured_cells.is_unfinished {
             // Columns are as wide as the widgets were when the frame began.
             let editor = cx.weak_entity();
             cx.defer(move |cx| {
@@ -1067,7 +1068,7 @@ impl Editor {
                 }
             }
         }
-        for (row, cells) in &viewport.cell_widths {
+        for (row, cells) in &viewport.measured_cells.rows {
             self.heights.set_cells(*row, cells.clone());
         }
         let before = self.visible_range();

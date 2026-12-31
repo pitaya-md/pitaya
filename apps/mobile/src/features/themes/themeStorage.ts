@@ -21,7 +21,7 @@ export const themeStorage: ThemeStorage = {
 	},
 	write(snapshot) {
 		writes = writes
-			.then(() => atomicWriteAppStorageFile(getSnapshotPath(), snapshot))
+			.then(() => atomicWriteAppStorageFile(getSnapshotPath(), JSON.stringify(snapshot)))
 			.catch((error: unknown) => console.error("[Theme could not be saved]", error))
 	},
 }

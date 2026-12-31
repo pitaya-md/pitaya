@@ -1,7 +1,6 @@
 import {
 	formatLastSyncedAt,
 	getSyncServerLabel,
-	resolveSyncIndicatorStatus,
 	useDevicesStore,
 	useEditorStore,
 	useRemoteVaultStore,
@@ -13,19 +12,18 @@ import { useEffect, useState } from "react"
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import { openSettings, openVersionHistory } from "@/features/navigation/routes"
 import { listSyncDevices, resolveLinkedRemoteVault, syncNow } from "@/features/sync/syncAdapter"
+import { useSyncStatusPresentation, useSyncSummary } from "@/features/sync/syncStatus"
 import { DEVICE_LABEL } from "@/features/sync/syncTypes"
+import { useLinkedServerVaults } from "@/features/vault/serverVaults"
 
 const SYNC_NOW_FEEDBACK_MS = 1400
 
 export function SyncOverviewScreen() {
 	const vault = useVaultStore((state) => state.vault)
-	const engineState = useSyncStore((state) => state.engineState)
 	const lastSyncedAt = useSyncStore((state) => state.lastSyncedAt)
-	const syncingFiles = useSyncStore((state) => state.syncingFiles)
-	const syncError = useSyncStore((state) => state.error)
-	const initialSyncProgress = useSyncStore((state) => state.initialSyncProgress)
-	const initialSyncComplete = useSyncStore((state) => state.initialSyncComplete)
-	const remoteVaults = useRemoteVaultStore((state) => state.remoteVaults)
+	const vekRequired = useSyncStore((state) => state.vekRequired)
+	const retryVaultKey = useSyncStore((state) => state.retryVaultKey)
+	const { vaults } = useLinkedServerVaults()
 	const linkedVaultId = useRemoteVaultStore((state) => state.linkedVaultId)
 	const syncConfig = useRemoteVaultStore((state) => state.syncConfig)
 	const setSyncEnabled = useRemoteVaultStore((state) => state.setSyncEnabled)
@@ -35,7 +33,6 @@ export function SyncOverviewScreen() {
 
 	useEffect(() => {
 		void useDevicesStore.getState().fetchDevices()
-		void useRemoteVaultStore.getState().fetchRemoteVaults()
 	}, [])
 
 	useEffect(() => {
@@ -45,19 +42,13 @@ export function SyncOverviewScreen() {
 	}, [syncingNow])
 
 	const enabled = syncConfig.enabled
-	const linked = resolveLinkedRemoteVault(remoteVaults, linkedVaultId, syncConfig)
+	const linked = resolveLinkedRemoteVault(vaults, linkedVaultId, syncConfig)
 	const serverLabel = getSyncServerLabel(syncConfig)
-	const indicator = resolveSyncIndicatorStatus({
-		engineState,
-		error: syncError,
-		planBlocked: false,
-		initialSyncProgress,
-		initialSyncComplete,
-		activeSyncCount: Object.keys(syncingFiles).length,
-		lastSyncedAt,
-	})
-	const busy = syncingNow || Boolean(indicator?.busy)
-	const statusTitle = busy ? "Syncing…" : enabled ? "Up to date" : "Paused"
+	const presentation = useSyncStatusPresentation()
+	const busy = syncingNow || presentation.busy
+	const access = vaults.find((remote) => remote.id === linkedVaultId)?.access
+	const summary = useSyncSummary()
+	const statusTitle = syncingNow ? "Syncing…" : summary
 	const statusSubtitle = enabled
 		? `Synced ${formatLastSyncedAt(lastSyncedAt).toLowerCase()}`
 		: `Changes stay on this ${DEVICE_LABEL}`
@@ -74,7 +65,7 @@ export function SyncOverviewScreen() {
 				<FormRow
 					icon={
 						enabled
-							? { name: "cloud-check", sf: "checkmark.icloud" }
+							? presentation.icon
 							: { name: "circle-slash", sf: "pause.circle" }
 					}
 					subtitle={statusSubtitle}
@@ -95,6 +86,30 @@ export function SyncOverviewScreen() {
 					title="Sync now"
 				/>
 			</FormSection>
+			{vekRequired ? (
+				<FormSection
+					footer={
+						access === "waiting"
+							? "Someone who can open this vault has to share its key with you. Sync starts on its own after that."
+							: "This vault is private, so this device needs your password or recovery key once."
+					}
+				>
+					{access === "waiting" ? (
+						<FormRow
+							icon={{ name: "lock", sf: "lock" }}
+							onPress={() => void retryVaultKey()}
+							title="Check now"
+						/>
+					) : (
+						<FormRow
+							chevron
+							icon={{ name: "lock", sf: "lock" }}
+							onPress={() => openSettings("keys")}
+							title="Unlock private vaults"
+						/>
+					)}
+				</FormSection>
+			) : null}
 			<FormSection title="Connection">
 				<FormRow
 					chevron

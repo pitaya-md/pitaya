@@ -1,7 +1,5 @@
 import type { NoteShareInfo, SharedNoteBundle, Shares } from "@pitaya/platform"
 import type { ApiClient } from "./client"
-import type { SecretStore } from "./secrets"
-import { vekSecretKey } from "./secrets"
 import {
 	createShare,
 	fetchSharedContent,
@@ -28,12 +26,17 @@ export interface ShareCrypto {
 }
 
 export interface ShareServiceDeps {
-	secrets: SecretStore
+	/** In base64. `null` when this device cannot open the vault. */
+	loadVaultKey: (vaultId: string) => Promise<string | null>
 	client: () => Promise<ApiClient>
 	crypto: ShareCrypto
 }
 
-export function createNoteSharesService({ secrets, client, crypto }: ShareServiceDeps): Shares {
+export function createNoteSharesService({
+	loadVaultKey,
+	client,
+	crypto,
+}: ShareServiceDeps): Shares {
 	const {
 		createShareKey,
 		decodeShareKey,
@@ -45,8 +48,8 @@ export function createNoteSharesService({ secrets, client, crypto }: ShareServic
 	} = crypto
 	const serverApi = { client }
 
-	function vaultKey(vaultId: string): Uint8Array {
-		const encoded = secrets.get(vekSecretKey(vaultId))
+	async function vaultKey(vaultId: string): Promise<Uint8Array> {
+		const encoded = await loadVaultKey(vaultId)
 		if (!encoded) throw new Error("Unlock this vault before sharing its notes.")
 		return decodeVek(encoded)
 	}
@@ -78,9 +81,9 @@ export function createNoteSharesService({ secrets, client, crypto }: ShareServic
 		}
 	}
 
-	function optionalVaultKey(vaultId: string): Uint8Array | null {
+	async function optionalVaultKey(vaultId: string): Promise<Uint8Array | null> {
 		try {
-			return vaultKey(vaultId)
+			return await vaultKey(vaultId)
 		} catch {
 			return null
 		}
@@ -106,12 +109,12 @@ export function createNoteSharesService({ secrets, client, crypto }: ShareServic
 	return {
 		list: async (vaultId) => {
 			const shares = await listShares(await serverApi.client(), vaultId)
-			const vek = optionalVaultKey(vaultId)
+			const vek = await optionalVaultKey(vaultId)
 			return shares.map((share) => toInfo(share, keyFor(share, vek)))
 		},
 		publish: async (vaultId, filePath, bundle, expiresAt = null) => {
 			const api = await serverApi.client()
-			const vek = vaultKey(vaultId)
+			const vek = await vaultKey(vaultId)
 			const fresh = createShareKey(vek)
 			const share = await createShare(api, vaultId, filePath, fresh.wrappedKey, expiresAt)
 			const key =
@@ -126,7 +129,7 @@ export function createNoteSharesService({ secrets, client, crypto }: ShareServic
 		},
 		updateExpiry: async (vaultId, shareId, expiresAt) => {
 			const share = await updateShareExpiry(await serverApi.client(), vaultId, shareId, expiresAt)
-			return toInfo(share, keyFor(share, optionalVaultKey(vaultId)))
+			return toInfo(share, keyFor(share, await optionalVaultKey(vaultId)))
 		},
 		revoke: async (vaultId, shareId) => {
 			await revokeShare(await serverApi.client(), vaultId, shareId)

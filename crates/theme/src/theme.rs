@@ -34,7 +34,7 @@ pub use icons::{IconPlace, ThemeIcon, ThemeIcons};
 pub use manifest::{Colorschemes, Manifest, ManifestError, ManifestIssue, StylesheetPath};
 pub use options::{
     MOST_OPTIONS, NumberOption, OptionChoice, OptionChoices, OptionIssue, OptionKind, OptionName,
-    OptionValue, ThemeOption, Unit, parse_option_color,
+    OptionStyles, OptionValue, ThemeOption, Unit, parse_option_color,
 };
 pub use pictures::{Picture, PictureFit};
 pub use text_look::{TextLine, TextLook};

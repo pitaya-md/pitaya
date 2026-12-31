@@ -10,10 +10,5 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.dependency 'ExpoModulesCore'
   s.frameworks     = 'PDFKit', 'CryptoKit'
-  s.source_files   = '**/*.{h,m,c,swift}'
-  s.public_header_files = 'PitayaArgon2.h'
-  s.pod_target_xcconfig = {
-    'HEADER_SEARCH_PATHS' => '"${PODS_TARGET_SRCROOT}/argon2"',
-    'GCC_PREPROCESSOR_DEFINITIONS' => '$(inherited) ARGON2_NO_THREADS=1'
-  }
+  s.source_files   = '**/*.swift'
 end

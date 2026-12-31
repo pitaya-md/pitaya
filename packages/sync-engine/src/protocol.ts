@@ -56,7 +56,7 @@ export type WorkerMethods = {
 
 export type MainMethods = {
 	getAccessToken: { args: { serverUrl: string }; result: string | null }
-	refreshAccessToken: { args: { serverUrl: string }; result: string | null }
+	refreshAccessToken: { args: { serverUrl: string; refused: string | null }; result: string | null }
 	getVek: { args: { vaultId: string }; result: string | null }
 }
 

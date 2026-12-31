@@ -68,6 +68,18 @@ public final class PitayaCoreModule: Module {
 			try self.on(server) { "\(try $0.vaultAccess(id: id))" }
 		}.runOnQueue(work)
 
+		AsyncFunction("invite") {
+			(server: String, vault: String, id: String, email: String, role: InvitedRole, note: String?)
+			in
+			try self.on(server) {
+				try $0.invite(vault: vault, id: id, email: email, role: role.inCore, note: note)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("acceptInvite") { (server: String, token: String, key: String?) in
+			try self.on(server) { try $0.acceptInvite(token: token, key: key).fields }
+		}.runOnQueue(work)
+
 		AsyncFunction("deviceId") { (server: String) in
 			try self.on(server) { try $0.deviceId() }
 		}.runOnQueue(work)
@@ -78,6 +90,21 @@ public final class PitayaCoreModule: Module {
 
 		AsyncFunction("vaultKey") { (server: String, id: String) in
 			try self.on(server) { try $0.vaultKey(id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("readThemeManifest") { (source: String) in
+			try core { try readThemeManifest(source: source).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("builtinThemes") { (appearance: String) in
+			try core { try builtinThemes(appearance: appearance) }
+		}.runOnQueue(work)
+
+		AsyncFunction("communityThemes") {
+			(appearance: String, manifest: String, light: String, dark: String) in
+			try core {
+				try communityThemes(appearance: appearance, manifest: manifest, light: light, dark: dark)
+			}
 		}.runOnQueue(work)
 	}
 
@@ -95,6 +122,19 @@ private func core<T>(_ call: () throws -> T) throws -> T {
 	}
 }
 
+private enum InvitedRole: String, Enumerable {
+	case admin, editor, viewer, guest
+
+	var inCore: InviteRole {
+		switch self {
+		case .admin: .admin
+		case .editor: .editor
+		case .viewer: .viewer
+		case .guest: .guest
+		}
+	}
+}
+
 extension NoteSummary {
 	fileprivate var fields: [String: Any] {
 		[
@@ -103,6 +143,19 @@ extension NoteSummary {
 			"folder": folder,
 			"modified": modified,
 			"firstLine": firstLine,
+		]
+	}
+}
+
+extension ThemeManifest {
+	fileprivate var fields: [String: Any] {
+		[
+			"id": id,
+			"name": name,
+			"displayName": displayName,
+			"version": version,
+			"light": light,
+			"dark": dark,
 		]
 	}
 }

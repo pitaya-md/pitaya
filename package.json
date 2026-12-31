@@ -18,7 +18,7 @@
 		"check:boundaries": "bun run scripts/check-workspace-boundaries.ts",
 		"check:mobile": "bun run --cwd apps/mobile check",
 		"check:web": "bun run --cwd apps/web check",
-		"typecheck": "tsc -b packages/ui packages/marketplace packages/plugin-host-core packages/plugin-guest packages/sync-engine packages/import-export packages/core packages/editor packages/theme && tsc -p tools/benchmarks && tsc -p tools/obsidian-corpus",
+		"typecheck": "tsc -b packages/ui packages/marketplace packages/plugin-host-core packages/plugin-guest packages/sync-engine packages/import-export packages/core packages/editor && tsc -p tools/benchmarks && tsc -p tools/obsidian-corpus",
 		"typecheck:all": "tsc -b",
 		"typecheck:mobile": "bun run --cwd apps/mobile typecheck",
 		"typecheck:web": "bun run --cwd apps/web typecheck",

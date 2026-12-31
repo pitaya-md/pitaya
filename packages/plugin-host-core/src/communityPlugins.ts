@@ -27,6 +27,7 @@ export type CommunityPluginDiscovery =
 interface CommunityManifestFile {
 	id?: unknown
 	main?: unknown
+	styles?: unknown
 }
 
 const esmPattern = /\bexport\s+(default|\{|\*|class|const|function|let|var)|\bimport\s+/
@@ -56,8 +57,8 @@ export function isPluginDirInside(pluginDir: string, pluginsDir: string): boolea
 	)
 }
 
-function resolvePluginMainPath(pluginDir: string, mainPath: string): string | null {
-	const normalized = mainPath.replaceAll("\\", "/").trim()
+function resolvePluginPath(pluginDir: string, path: string): string | null {
+	const normalized = path.replaceAll("\\", "/").trim()
 	const segments = normalized.split("/").filter((segment) => segment && segment !== ".")
 	if (
 		normalized.length === 0 ||
@@ -71,14 +72,6 @@ function resolvePluginMainPath(pluginDir: string, mainPath: string): string | nu
 	return `${pluginDir}/${segments.join("/")}`
 }
 
-async function readOptionalFile(fs: CommunityPluginFs, path: string): Promise<string | null> {
-	try {
-		return await fs.readFile(path)
-	} catch {
-		return null
-	}
-}
-
 export async function readCommunityPluginFiles(
 	dir: FileEntry,
 	fs: CommunityPluginFs,
@@ -86,21 +79,26 @@ export async function readCommunityPluginFiles(
 	let pluginId = dir.name
 	try {
 		const manifest = JSON.parse(
-			await fs.readFile(`${dir.path}/manifest.json`),
+			await fs.readFile(`${dir.path}/pitaya.json`),
 		) as CommunityManifestFile
 		if (typeof manifest.id !== "string" || !manifest.id) {
-			return { pluginId, dirPath: dir.path, error: "manifest.json is missing id" }
+			return { pluginId, dirPath: dir.path, error: "pitaya.json is missing id" }
 		}
 		pluginId = manifest.id
 		if (typeof manifest.main !== "string" || !manifest.main) {
-			return { pluginId, dirPath: dir.path, error: "manifest.json is missing main" }
+			return { pluginId, dirPath: dir.path, error: "pitaya.json is missing main" }
 		}
-		const mainPath = resolvePluginMainPath(dir.path, manifest.main)
+		const mainPath = resolvePluginPath(dir.path, manifest.main)
 		if (!mainPath) {
-			return { pluginId, dirPath: dir.path, error: "manifest.main must be a safe relative path" }
+			return { pluginId, dirPath: dir.path, error: "main must be a safe relative path" }
+		}
+		const stylesPath =
+			typeof manifest.styles === "string" ? resolvePluginPath(dir.path, manifest.styles) : null
+		if (manifest.styles !== undefined && !stylesPath) {
+			return { pluginId, dirPath: dir.path, error: "styles must be a safe relative path" }
 		}
 		const [stylesSource, code] = await Promise.all([
-			readOptionalFile(fs, `${dir.path}/styles.css`),
+			stylesPath ? fs.readFile(stylesPath) : null,
 			fs.readFile(mainPath),
 		])
 		return {
@@ -125,7 +123,7 @@ async function scopeCommunityStyles(source: string | null): Promise<string | nul
 
 export function assertCommunityStyles(styles: string | null, hasMarkdownContributions: boolean) {
 	if (styles && !hasMarkdownContributions) {
-		throw new Error("styles.css requires markdown contributions")
+		throw new Error("A stylesheet requires markdown contributions")
 	}
 }
 

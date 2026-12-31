@@ -3,13 +3,21 @@ import type { CollabChannelEvent, Platform } from "@pitaya/platform"
 import { decodeVek } from "@pitaya/sync-engine"
 import * as ExpoCrypto from "expo-crypto"
 
-import { secrets } from "./keychain"
-import { serverApi } from "./serverApi"
+import { activeServerUrl } from "./activeServer"
+import { accountApi, serverClient } from "./serverApi"
+import { loadVaultKey } from "./session"
 import { setCollabFileRole } from "./sync"
 
 const OWNER_ID = 1
 
-const transport = createCollabTransport({ secrets, decodeVek, serverApi })
+const transport = createCollabTransport({
+	client: () => serverClient(),
+	decodeVek,
+	getCapabilities: accountApi.getCapabilities,
+	isSignedIn: async (serverUrl) => (await accountApi.getUser(serverUrl)) !== null,
+	loadVaultKey: (vaultId) => loadVaultKey(activeServerUrl(), vaultId),
+	serverUrl: activeServerUrl,
+})
 const listeners = new Map<string, (event: CollabChannelEvent) => void>()
 
 const owner = {

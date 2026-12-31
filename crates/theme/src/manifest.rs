@@ -1,5 +1,6 @@
-use std::fmt;
+use std::path::Path;
 use std::sync::Arc;
+use std::{fmt, fs, io};
 
 use css::ColorScheme;
 use serde_json::{Map, Value};
@@ -15,9 +16,9 @@ pub struct Manifest {
     pub name: Arc<str>,
     pub display_name: Arc<str>,
     pub author: Arc<str>,
-    pub author_url: Option<Url>,
+    pub website: Option<Url>,
     pub version: Arc<str>,
-    pub min_app_version: Option<Arc<str>>,
+    pub requires: Option<Arc<str>>,
     pub colorschemes: Colorschemes,
     pub options: Vec<ThemeOption>,
     /// Why some options are left out.
@@ -54,15 +55,30 @@ pub enum ManifestIssue {
         "`name` must hold only lowercase letters, digits and hyphens, and not start with a hyphen"
     )]
     InvalidName,
-    #[error("`authorUrl` must be a URL")]
-    InvalidAuthorUrl,
+    #[error("`website` must be a URL")]
+    InvalidWebsite,
     #[error("Dark theme path must be relative and safe")]
     UnsafeDarkPath,
     #[error("Light theme path must be relative and safe")]
     UnsafeLightPath,
 }
 
+/// What themes had before `pitaya.json`. Vaults have some that were made of themes of Obsidian.
+const EARLIER_FILE: &str = "manifest.json";
+
 impl Manifest {
+    pub const FILE: &str = "pitaya.json";
+
+    /// The text of the manifest in the folder of a theme.
+    pub fn read_in(folder: &Path) -> io::Result<String> {
+        match fs::read_to_string(folder.join(Self::FILE)) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                fs::read_to_string(folder.join(EARLIER_FILE)).map_err(|_| error)
+            }
+            source => source,
+        }
+    }
+
     pub fn parse(source: &str) -> Result<Self, ManifestError> {
         let value: Value = serde_json::from_str(source)?;
         let Value::Object(fields) = &value else {
@@ -135,16 +151,16 @@ fn read(fields: &Map<String, Value>, issues: &mut Vec<ManifestIssue>) -> Option<
     let author = text("author");
     let version = text("version");
     let mut optional = |field| fields.contains_key(field).then(|| text(field)).flatten();
-    let author_url = optional("authorUrl");
-    let min_app_version = optional("minAppVersion");
+    let website = optional("website");
+    let requires = optional("requires");
 
     if name.as_deref().is_some_and(|name| !is_theme_name(name)) {
         issues.push(ManifestIssue::InvalidName);
     }
-    let author_url = author_url.and_then(|url| {
+    let website = website.and_then(|url| {
         let url = Url::parse(&url).ok();
         if url.is_none() {
-            issues.push(ManifestIssue::InvalidAuthorUrl);
+            issues.push(ManifestIssue::InvalidWebsite);
         }
         url
     });
@@ -155,9 +171,9 @@ fn read(fields: &Map<String, Value>, issues: &mut Vec<ManifestIssue>) -> Option<
         name: name?,
         display_name: display_name?,
         author: author?,
-        author_url,
+        website,
         version: version?,
-        min_app_version,
+        requires,
         colorschemes: colorschemes?,
         options,
         option_issues,

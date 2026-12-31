@@ -5,7 +5,6 @@ import { StyleSheet } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 
 import { initializeMobileHost } from "@/bootstrap/mobileHost"
-import { KdfHost } from "@/features/crypto/KdfHost"
 import { AppGate } from "@/features/layout/AppGate"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { useSystemNavigationBar } from "@/hooks/useSystemNavigationBar"
@@ -16,15 +15,15 @@ initializeMobileHost()
 
 export default function RootLayout() {
 	useThemeColorScheme()
-	const { colors, scheme } = useMobileColors()
+	const palette = useMobileColors()
+	const { colors, scheme } = palette
 	useSystemNavigationBar(scheme)
-	const navigationTheme = useMemo(() => createNavigationTheme(colors), [colors])
+	const navigationTheme = useMemo(() => createNavigationTheme(palette), [palette])
 
 	return (
 		<ThemeProvider value={navigationTheme}>
 			<GestureHandlerRootView style={[styles.root, { backgroundColor: colors.background }]}>
 				<AppGate />
-				<KdfHost />
 				<StatusBar style={scheme === "dark" ? "light" : "dark"} />
 			</GestureHandlerRootView>
 		</ThemeProvider>

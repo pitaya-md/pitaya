@@ -16,12 +16,13 @@ import {
 	unlinkRemoteVault,
 } from "@/features/sync/syncAdapter"
 import { DEVICE_LABEL } from "@/features/sync/syncTypes"
+import { useLinkedServerVaults } from "@/features/vault/serverVaults"
 
 export const LINK_VAULT_CHOOSE_HREF = "/settings/sync/choose" as Href
 
 export function LinkVaultScreen() {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
-	const remoteVaults = useRemoteVaultStore((state) => state.remoteVaults)
+	const { vaults } = useLinkedServerVaults()
 	const linkedVaultId = useRemoteVaultStore((state) => state.linkedVaultId)
 	const syncConfig = useRemoteVaultStore((state) => state.syncConfig)
 	const setSyncEnabled = useRemoteVaultStore((state) => state.setSyncEnabled)
@@ -30,10 +31,9 @@ export function LinkVaultScreen() {
 
 	useEffect(() => {
 		void useDevicesStore.getState().fetchDevices()
-		void useRemoteVaultStore.getState().fetchRemoteVaults()
 	}, [])
 
-	const linked = resolveLinkedRemoteVault(remoteVaults, linkedVaultId, syncConfig)
+	const linked = resolveLinkedRemoteVault(vaults, linkedVaultId, syncConfig)
 	const enabled = syncConfig.enabled
 	const devices = listSyncDevices(deviceEntries, lastSyncedAt)
 	const chooseRemote = () => router.push(LINK_VAULT_CHOOSE_HREF)

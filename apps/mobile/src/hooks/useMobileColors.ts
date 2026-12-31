@@ -1,18 +1,10 @@
-import { useMemo } from "react"
+import { useSyncExternalStore } from "react"
 
-import { useActiveTheme } from "@/hooks/useActiveTheme"
-import { createIconColors, createMobileColors, type MobileColors } from "@/theme/colors"
+import { themeStore } from "@/features/themes/themeStore"
+import type { Palette } from "@/theme/themeLook"
 
-export function useMobileColors() {
-	const theme = useActiveTheme()
-	return useMemo(() => {
-		const colors: MobileColors = createMobileColors(theme)
-		return {
-			colors,
-			iconColors: createIconColors(colors),
-			scheme: colors.scheme,
-			staticColors: colors,
-			themeName: theme.name,
-		}
-	}, [theme])
+const getPalette = () => themeStore.getState().palette
+
+export function useMobileColors(): Palette {
+	return useSyncExternalStore(themeStore.subscribe, getPalette)
 }

@@ -5583,16 +5583,23 @@ dependencies = [
 name = "mobile_core"
 version = "0.1.0"
 dependencies = [
+ "css",
+ "indexmap",
  "jni",
  "markdown",
  "pretty_assertions",
  "rustls-platform-verifier",
  "search",
  "secrets",
+ "serde",
+ "serde_json",
+ "settings",
  "sync",
  "sync_client",
  "sync_test_server",
  "tempfile",
+ "theme",
+ "theme_settings",
  "thiserror 2.0.24",
  "uniffi",
  "url",
@@ -8583,6 +8590,7 @@ dependencies = [
  "settings",
  "tempfile",
  "theme",
+ "theme_settings",
  "thiserror 2.0.24",
  "ui",
  "vault",
@@ -9457,6 +9465,16 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.24",
  "url",
+]
+
+[[package]]
+name = "theme_settings"
+version = "0.1.0"
+dependencies = [
+ "css",
+ "serde_json",
+ "settings",
+ "theme",
 ]
 
 [[package]]

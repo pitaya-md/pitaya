@@ -18,6 +18,12 @@ import {
 import { useEffect, useState } from "react"
 
 import { toast } from "@/features/feedback/useToast"
+import {
+	concealProperty,
+	revealProperty,
+	useRevealedProperties,
+} from "@/features/properties/revealedProperties"
+import { useSharedProperties } from "@/features/properties/useSharedProperties"
 
 interface ScopedSnapshot {
 	filePath: string
@@ -44,8 +50,9 @@ export function useNoteProperties(
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
 	const [scoped, setScoped] = useState<ScopedSnapshot | null>(null)
 	const [usage, setUsage] = useState<Record<string, PropertyValueUsage>>({})
-	const [revealedKeys, setRevealedKeys] = useState<ReadonlySet<string>>(() => new Set())
+	const revealedKeys = useRevealedProperties(filePath)
 	const snapshot = scoped && scoped.filePath === filePath ? scoped.snapshot : EMPTY_SNAPSHOT
+	const sharedDefinitions = useSharedProperties(filePath, snapshot.schema)
 
 	useEffect(() => {
 		if (!filePath || !vaultPath) return
@@ -93,12 +100,13 @@ export function useNoteProperties(
 		return (
 			snapshot.schema.properties.find((definition) => definition.key === key) ??
 			snapshot.observedDefinitions.find((definition) => definition.key === key) ??
+			sharedDefinitions.find((definition) => definition.key === key) ??
 			(key === TAGS_PROPERTY_DEFINITION.key ? TAGS_PROPERTY_DEFINITION : null)
 		)
 	}
 
 	function reveal(key: string) {
-		setRevealedKeys((current) => new Set(current).add(key))
+		if (filePath) revealProperty(filePath, key)
 	}
 
 	async function setValue(definition: PropertyDefinition, value: unknown): Promise<boolean> {
@@ -108,6 +116,14 @@ export function useNoteProperties(
 
 	async function removeValue(definition: PropertyDefinition): Promise<boolean> {
 		if (!filePath) return false
+		concealProperty(filePath, definition.key)
+		return runPropertyWrite(() => removeProperty(filePath, definition.key))
+	}
+
+	/** Keeps the row on screen, because its value may follow. */
+	async function clearValue(definition: PropertyDefinition): Promise<boolean> {
+		if (!filePath) return false
+		revealProperty(filePath, definition.key)
 		return runPropertyWrite(() => removeProperty(filePath, definition.key))
 	}
 
@@ -121,6 +137,7 @@ export function useNoteProperties(
 	}
 
 	return {
+		clearValue,
 		filePath,
 		findDefinition,
 		persistedMeta: snapshot.persistedMeta,
@@ -132,6 +149,7 @@ export function useNoteProperties(
 		schema: snapshot.schema,
 		authorConfig: snapshot.authorConfig,
 		setValue,
+		sharedDefinitions,
 		usageFor: (key: string) => usage[key] ?? EMPTY_USAGE,
 		vaultPath,
 	}

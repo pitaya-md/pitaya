@@ -1,4 +1,9 @@
-import { type SearchFilterKey, tokenizeSearchQuery } from "@pitaya/search"
+import {
+	formatSearchFilter,
+	getActiveSearchWord,
+	type SearchFilterKey,
+	tokenizeSearchQuery,
+} from "@pitaya/search"
 
 export interface SearchFilter {
 	key: SearchFilterKey
@@ -12,31 +17,30 @@ export type SearchMode =
 	| { kind: "values"; key: "path" | "tag"; prefix: string }
 
 export interface SearchQueryState {
-	filters: SearchFilter[]
+	filters: readonly SearchFilter[]
 	text: string
 }
 
-const COMPLETE_FILTER_PATTERN = /(tag|path|file):(\S+)\s/gi
+const COMPLETE_FILTER_PATTERN = /(tag|path|file):(?:"([^"]+)"|([^\s"]\S*))\s/gi
 const ACTIONS_PATTERN = /^\s*>(.*)$/s
-const VALUE_PREFIX_PATTERN = /^(path|tag):(.*)$/i
+const VALUE_PREFIX_PATTERN = /^(path|tag):"?(.*)$/i
 
 export function formatFilter(filter: SearchFilter): string {
-	return `${filter.key}:${filter.value}`
+	return formatSearchFilter(filter.key, filter.value)
 }
 
 export function buildRawQuery(state: SearchQueryState): string {
 	return [...state.filters.map(formatFilter), state.text.trim()].filter(Boolean).join(" ")
 }
 
-export function getActiveWord(text: string): string {
-	return text.slice(text.search(/\S*$/))
-}
-
-export function extractCompleteFilters(filters: SearchFilter[], text: string): SearchQueryState {
+export function extractCompleteFilters(
+	filters: readonly SearchFilter[],
+	text: string,
+): SearchQueryState {
 	const nextFilters = [...filters]
 	let changed = false
-	const remaining = text.replace(COMPLETE_FILTER_PATTERN, (_match, key: string, value: string) => {
-		const filter = { key: key.toLowerCase() as SearchFilterKey, value }
+	const remaining = text.replace(COMPLETE_FILTER_PATTERN, (_match, key, quoted, plain) => {
+		const filter = { key: key.toLowerCase() as SearchFilterKey, value: quoted ?? plain }
 		if (!nextFilters.some((existing) => formatFilter(existing) === formatFilter(filter))) {
 			nextFilters.push(filter)
 		}
@@ -60,7 +64,7 @@ export function parseQueryState(raw: string): SearchQueryState {
 export function getSearchMode(state: SearchQueryState): SearchMode {
 	const actionsMatch = ACTIONS_PATTERN.exec(state.text)
 	if (actionsMatch) return { kind: "actions", query: actionsMatch[1].trim() }
-	const activeWord = getActiveWord(state.text)
+	const activeWord = getActiveSearchWord(state.text)
 	const valueMatch = VALUE_PREFIX_PATTERN.exec(activeWord)
 	if (valueMatch) {
 		return {

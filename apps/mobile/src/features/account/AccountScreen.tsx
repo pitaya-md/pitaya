@@ -1,108 +1,105 @@
-import { getErrorMessage, useAccountStore, useAuthStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
 import { Alert } from "react-native"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
-import { accountServerLabel, useAccountServer } from "@/features/account/accountServer"
+import { openAccountPage, signOut, useAccount } from "@/features/account/account"
+import { isCloudServer, serverLabel } from "@/features/account/accountServer"
+import { describeProblem } from "@/features/account/problems"
+import { SignInSection } from "@/features/account/SignInSection"
 import { useHostedSyncEntitlement } from "@/features/billing/billingAdapter"
 import { toast } from "@/features/feedback/useToast"
-import { openSettings, presentSheet } from "@/features/navigation/routes"
+import { openSettings } from "@/features/navigation/routes"
 import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
 
-async function signOut(): Promise<void> {
+async function runSignOut(everywhere: boolean): Promise<void> {
 	try {
-		await useAuthStore.getState().logout()
-		toast("Signed out")
+		await signOut({ everywhere })
+		toast(everywhere ? "Signed out everywhere" : "Signed out")
 	} catch (error) {
-		toast(getErrorMessage(error))
-	}
-}
-
-function confirmSignOut(): void {
-	Alert.alert(
-		"Sign out of Pitaya?",
-		`Every vault stays on this ${DEVICE_LABEL}. Synced vaults stop syncing until you sign in again.`,
-		[
-			{ style: "cancel", text: "Cancel" },
-			{ onPress: () => void signOut(), style: "destructive", text: "Sign out" },
-		],
-	)
-}
-
-async function regenerateRecoveryKey(): Promise<void> {
-	try {
-		const recoveryKey = await useAccountStore.getState().regenerateRecoveryKey()
 		Alert.alert(
-			"Your new recovery key",
-			`${recoveryKey}\n\nStore it somewhere safe. The previous key no longer works.`,
-			[
-				{
-					onPress: () => void getPlatform().clipboard.writeText(recoveryKey),
-					text: "Copy",
-				},
-				{ style: "cancel", text: "Done" },
-			],
+			`Signed out of this ${DEVICE_LABEL}`,
+			`The server doesn't know it yet. ${describeProblem(error)}`,
 		)
-	} catch (error) {
-		toast(getErrorMessage(error))
 	}
 }
 
-function confirmRegenerateRecoveryKey(): void {
+function confirmSignOut(everywhere: boolean): void {
+	const where = everywhere ? "Every device" : `This ${DEVICE_LABEL}`
 	Alert.alert(
-		"Create a new recovery key?",
-		"The current recovery key stops working. Use the new one to get back into encrypted notes if you forget your password.",
+		everywhere ? "Sign out everywhere?" : "Sign out of Pitaya?",
+		`${where} stops syncing until you sign in again. Your vaults stay on each device.`,
 		[
 			{ style: "cancel", text: "Cancel" },
-			{ onPress: () => void regenerateRecoveryKey(), text: "Create key" },
+			{ onPress: () => void runSignOut(everywhere), style: "destructive", text: "Sign out" },
 		],
 	)
+}
+
+async function manageAccount(): Promise<void> {
+	try {
+		await openAccountPage()
+	} catch (error) {
+		Alert.alert("Couldn't open your account", describeProblem(error))
+	}
 }
 
 export function AccountScreen() {
-	const user = useAuthStore((state) => (state.authenticated ? state.user : null))
-	const server = useAccountServer()
+	const { account, isLoading, problem, server } = useAccount()
 	const { planLabel } = useHostedSyncEntitlement()
 
-	if (!user) {
+	if (!account) {
 		return (
 			<NativeForm>
-				<FormSection footer="An account syncs your vaults between devices and lets you share notes. Use Pitaya Cloud or your own server.">
-					<FormRow onPress={() => presentSheet("sign-in")} tint title="Sign in" />
-					<FormRow
-						onPress={() => presentSheet("sign-in", { mode: "create" })}
-						tint
-						title="Create account"
+				{isLoading ? (
+					<FormSection>
+						<FormRow disabled title="Loading…" />
+					</FormSection>
+				) : (
+					<SignInSection
+						footer={
+							problem
+								? describeProblem(problem)
+								: "An account syncs your vaults between devices and lets you share notes. Use Pitaya Cloud or your own server."
+						}
 					/>
-				</FormSection>
+				)}
 			</NativeForm>
 		)
 	}
 
 	return (
 		<NativeForm>
-			<FormSection>
+			<FormSection footer="Your name, email, password, recovery key and devices are on a page of the server.">
 				<FormRow
 					icon={{ name: "circle-user", sf: "person.crop.circle.fill" }}
-					subtitle={user.email}
-					title={user.displayName ?? user.email}
+					subtitle={account.email}
+					title={account.displayName ?? account.email}
 				/>
+				<FormRow onPress={() => void manageAccount()} tint title="Manage account" />
 			</FormSection>
 			<FormSection
-				footer={server.selfHosted ? "Your own server. Sync is free and has no plan." : undefined}
+				footer={
+					isCloudServer(server) ? undefined : "Your own server. Sync is free and has no plan."
+				}
 				title="Server"
 			>
-				<FormRow title="Server" value={accountServerLabel(server)} />
-				{server.selfHosted ? null : (
+				<FormRow title="Server" value={serverLabel(server)} />
+				{isCloudServer(server) ? (
 					<FormRow chevron onPress={() => openSettings("plan")} title="Plan" value={planLabel} />
-				)}
+				) : null}
 			</FormSection>
-			<FormSection title="Security">
-				<FormRow chevron onPress={() => openSettings("password")} title="Change password" />
-				<FormRow onPress={confirmRegenerateRecoveryKey} title="New recovery key" />
-			</FormSection>
+			{account.hasKeys ? null : (
+				<FormSection footer="Only you and the people you invite can read a private vault, so this device needs your password or recovery key once.">
+					<FormRow
+						chevron
+						icon={{ name: "lock", sf: "lock" }}
+						onPress={() => openSettings("keys")}
+						title="Unlock private vaults"
+					/>
+				</FormSection>
+			)}
 			<FormSection footer="To use another server, sign out and sign in again.">
-				<FormRow destructive onPress={confirmSignOut} title="Sign out" />
+				<FormRow destructive onPress={() => confirmSignOut(false)} title="Sign out" />
+				<FormRow destructive onPress={() => confirmSignOut(true)} title="Sign out everywhere" />
 			</FormSection>
 		</NativeForm>
 	)

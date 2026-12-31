@@ -1,5 +1,4 @@
 import { Checkbox, Host, Picker, Slider, Switch } from "@expo/ui"
-import type { Theme } from "@pitaya/theme"
 import type {
 	ViewAlertTone,
 	ViewAlign,
@@ -32,9 +31,8 @@ import MarkdownBlock from "@/components/ui/MarkdownBlock"
 import { MobileTextField } from "@/components/ui/MobileTextField"
 import { PluginIcon } from "@/features/plugins/PluginIcon"
 import { useThemeSheet } from "@/features/themes/themeSheet"
-import { useActiveTheme } from "@/hooks/useActiveTheme"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 type ViewDispatch = (action: string, payload?: unknown) => void
 
@@ -111,7 +109,7 @@ const tableAlign: Record<ViewTableAlign, TextStyle["textAlign"]> = {
 
 const PluginViewContext = createContext<PluginViewContextValue | null>(null)
 
-function createPalette(colors: MobileColors, { tokens: { semantic, status } }: Theme) {
+function createPalette(colors: MobileColors) {
 	const neutral = {
 		background: colors.secondaryBackground,
 		border: colors.separator,
@@ -122,34 +120,34 @@ function createPalette(colors: MobileColors, { tokens: { semantic, status } }: T
 			default: colors.label,
 			muted: colors.secondaryLabel,
 			accent: colors.tint,
-			success: status.success,
-			warning: status.warning,
+			success: colors.success,
+			warning: colors.warning,
 			danger: colors.destructive,
 		},
 		alerts: {
 			default: neutral,
 			success: {
-				background: status.successBg,
-				border: status.successBorder,
-				text: status.successForeground,
+				background: colors.successBackground,
+				border: colors.successBorder,
+				text: colors.successText,
 			},
 			warning: {
-				background: status.warningBg,
-				border: status.warningBorder,
-				text: status.warningForeground,
+				background: colors.warningBackground,
+				border: colors.warningBorder,
+				text: colors.warningText,
 			},
 			danger: {
-				background: status.errorBg,
-				border: status.errorBorder,
-				text: status.errorForeground,
+				background: colors.errorBackground,
+				border: colors.errorBorder,
+				text: colors.destructiveText,
 			},
 		},
 		buttons: {
-			primary: { background: colors.tint, border: colors.tint, text: semantic.text.onAccent },
+			primary: { background: colors.tint, border: colors.tint, text: colors.onTint },
 			secondary: neutral,
 			outline: { background: "transparent", border: colors.separator, text: colors.label },
 			ghost: { background: "transparent", border: "transparent", text: colors.label },
-			danger: { background: status.error, border: status.error, text: status.errorOnSolid },
+			danger: { background: colors.destructive, border: colors.destructive, text: colors.onDestructive },
 		},
 		surface: colors.secondaryBackground,
 		separator: colors.separator,
@@ -166,12 +164,11 @@ function usePluginViewContext(): PluginViewContextValue {
 
 export function PluginViewCrash({ message }: { message: string }) {
 	const { colors } = useMobileColors()
-	const { status } = useActiveTheme().tokens
 	return (
 		<View
-			style={[styles.alert, { backgroundColor: status.errorBg, borderColor: status.errorBorder }]}
+			style={[styles.alert, { backgroundColor: colors.errorBackground, borderColor: colors.errorBorder }]}
 		>
-			<Text style={[styles.alertTitle, { color: status.errorForeground }]}>This view crashed</Text>
+			<Text style={[styles.alertTitle, { color: colors.destructiveText }]}>This view crashed</Text>
 			<Text selectable style={[styles.bodyText, { color: colors.secondaryLabel }]}>
 				{message}
 			</Text>
@@ -187,9 +184,8 @@ export function PluginViewDescriptor({
 	dispatch: ViewDispatch
 }) {
 	const { colors } = useMobileColors()
-	const theme = useActiveTheme()
 	return (
-		<PluginViewContext value={{ dispatch, palette: createPalette(colors, theme) }}>
+		<PluginViewContext value={{ dispatch, palette: createPalette(colors) }}>
 			<ViewDescriptorRenderer descriptor={descriptor} />
 		</PluginViewContext>
 	)
