@@ -186,6 +186,7 @@ impl Catalog {
 
     /// The version that an installed entry can be updated to.
     pub fn update(&self, entry: &Entry, installed: &str) -> Option<&str> {
+        entry.repository.as_ref()?;
         let latest = plain(self.stats(entry)?.latest.as_deref()?);
         let is_update = is_newer(latest, installed) && self.check(entry, Some(latest)).is_ok();
         is_update.then_some(latest)
