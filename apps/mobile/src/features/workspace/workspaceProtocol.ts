@@ -105,6 +105,9 @@ export interface EditorCommandSummary {
 	aliases?: string[]
 }
 
+/** What the cursor is in, which decides the actions above the keyboard. */
+export type WritingContext = "text" | "list" | "selection"
+
 export type WorkspaceOutboundMessage =
 	| { type: "ready" }
 	| { type: "editorCommands"; commands: EditorCommandSummary[] }
@@ -112,6 +115,7 @@ export type WorkspaceOutboundMessage =
 	| { type: "plugin"; message: PluginHostMessage }
 	| { type: "commit"; id: number; filePath: string; body: string; revision: number }
 	| { type: "cursor"; cursor: WorkspaceCursor }
+	| { type: "writingContext"; context: WritingContext }
 	| { type: "platformCall"; id: number; domain: string; method: string; args: unknown[] }
 	| { type: "serviceCall"; id: number; call: WorkspaceServiceCall }
 	| { type: "command"; commandId: string; payload: JsonValue }

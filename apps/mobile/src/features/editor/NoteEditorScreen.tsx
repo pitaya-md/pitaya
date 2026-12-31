@@ -18,6 +18,7 @@ import {
 	type ViewInstance,
 } from "react-native"
 
+import { discardUntouchedCapture, takeCursorRequest } from "@/features/note/noteCapture"
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import type { WorkspaceDocument } from "@/features/workspace/workspaceProtocol"
 import { useMobileColors } from "@/hooks/useMobileColors"
@@ -86,6 +87,7 @@ export function NoteEditorScreen({
 			if (!focusedRef.current || transitioningRef.current) return
 			const bottom = Math.min(y + height, keyboardTopRef.current ?? Number.POSITIVE_INFINITY)
 			workspaceChannel.showEditor(editorOwner, { x, y, width, height: Math.max(bottom - y, 0) })
+			if (takeCursorRequest(snapshot.filePath)) workspaceChannel.focusEditor()
 		})
 	}, [editorOwner])
 
@@ -135,7 +137,9 @@ export function NoteEditorScreen({
 		return () => {
 			if (sessionRef.current === session) sessionRef.current = null
 			workspaceChannel.hideEditor(editorOwner)
-			releaseDocument()
+			void releaseDocument().then((closed) => {
+				if (closed) void discardUntouchedCapture(filePath)
+			})
 		}
 	}, [editorOwner, filePath, showEditor, vaultPath])
 

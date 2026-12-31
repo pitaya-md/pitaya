@@ -1,4 +1,3 @@
-import type { EditorMode } from "@pitaya/core"
 import type { NativeStackNavigationOptions } from "expo-router"
 import { Stack } from "expo-router"
 
@@ -8,6 +7,7 @@ import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { NativeMenu } from "@/components/ui/NativeMenu"
 import type { SymbolName } from "@/components/ui/Symbol"
+import { toolbarMenuGroups } from "@/components/ui/toolbarMenuGroups"
 import {
 	AndroidFindHeaderLeft,
 	AndroidFindHeaderRight,
@@ -17,49 +17,29 @@ import { NOTE_MENU_ICON, NOTE_MENU_LABEL } from "@/features/note/noteMenu"
 import type { FindInNote } from "@/features/note/useFindInNote"
 import type { MobileColors } from "@/theme/themeLook"
 
-export interface ModePresentation {
-	label: string
-	icon: SymbolName
-	next: EditorMode
-}
+const EDIT_LABEL = "Edit note"
 
-const modePresentations: Record<"live-preview" | "source" | "reading", ModePresentation> = {
-	"live-preview": { label: "Preview", icon: { name: "eye", sf: "eye" }, next: "source" },
-	source: {
-		label: "Source",
-		icon: { name: "code", sf: "chevron.left.forwardslash.chevron.right" },
-		next: "reading",
-	},
-	reading: { label: "Reading", icon: { name: "book-open", sf: "book" }, next: "live-preview" },
-}
-
-export function getModePresentation(mode: EditorMode): ModePresentation {
-	return mode === "source" || mode === "reading"
-		? modePresentations[mode]
-		: modePresentations["live-preview"]
-}
+const EDIT_ICON: SymbolName = { name: "pencil", sf: "pencil" }
 
 export interface NoteHeaderState {
 	colors: MobileColors
 	find: FindInNote
 	menuGroups: MenuGroup[]
-	mode: ModePresentation
-	onCycleMode: () => void
+	/** Only while the note is open for reading, so there is one tap back to writing. */
+	onEdit?: () => void
 	title: string
-}
-
-function modeLabel(mode: ModePresentation): string {
-	return `Editor mode: ${mode.label}. Tap to switch.`
 }
 
 function AndroidActions({ state }: { state: NoteHeaderState }) {
 	return (
 		<HeaderActions>
-			<HeaderIconButton
-				accessibilityLabel={modeLabel(state.mode)}
-				icon={state.mode.icon}
-				onPress={state.onCycleMode}
-			/>
+			{state.onEdit ? (
+				<HeaderIconButton
+					accessibilityLabel={EDIT_LABEL}
+					icon={EDIT_ICON}
+					onPress={state.onEdit}
+				/>
+			) : null}
 			<NativeMenu
 				accessibilityLabel={NOTE_MENU_LABEL}
 				groups={state.menuGroups}
@@ -95,24 +75,6 @@ export function buildNoteScreenOptions(
 	}
 }
 
-function iosMenuGroups(groups: MenuGroup[]) {
-	return groups.map((group) => (
-		<Stack.Toolbar.Menu inline key={group[0]?.key ?? "group"}>
-			{group.map((item) => (
-				<Stack.Toolbar.MenuAction
-					destructive={item.destructive}
-					disabled={item.disabled}
-					icon={item.icon?.sf}
-					key={item.key}
-					onPress={item.onPress}
-				>
-					{item.label}
-				</Stack.Toolbar.MenuAction>
-			))}
-		</Stack.Toolbar.Menu>
-	))
-}
-
 export function NoteToolbarIos({ state }: { state: NoteHeaderState }) {
 	if (state.find.open) {
 		return (
@@ -125,17 +87,19 @@ export function NoteToolbarIos({ state }: { state: NoteHeaderState }) {
 	}
 	return (
 		<Stack.Toolbar placement="right">
-			<Stack.Toolbar.Button
-				accessibilityLabel={modeLabel(state.mode)}
-				icon={state.mode.icon.sf}
-				onPress={state.onCycleMode}
-			/>
+			{state.onEdit ? (
+				<Stack.Toolbar.Button
+					accessibilityLabel={EDIT_LABEL}
+					icon={EDIT_ICON.sf}
+					onPress={state.onEdit}
+				/>
+			) : null}
 			<Stack.Toolbar.Menu
 				accessibilityLabel={NOTE_MENU_LABEL}
 				icon={NOTE_MENU_ICON.sf}
 				title={NOTE_MENU_LABEL}
 			>
-				{iosMenuGroups(state.menuGroups)}
+				{toolbarMenuGroups(state.menuGroups)}
 			</Stack.Toolbar.Menu>
 		</Stack.Toolbar>
 	)
