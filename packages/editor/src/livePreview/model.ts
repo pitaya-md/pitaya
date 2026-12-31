@@ -445,6 +445,15 @@ export function collectMarkdownBlocks(
 	return blocks.sort((left, right) => left.from - right.from || left.to - right.to)
 }
 
+/** The parser stops when its time is over and goes on later, so a slow phone starts without a full tree. */
+export function parsedFurther(
+	runtime: EditorRuntimeModules,
+	before: EditorRuntimeState,
+	after: EditorRuntimeState,
+): boolean {
+	return runtime.language.syntaxTree(before) !== runtime.language.syntaxTree(after)
+}
+
 export function createMarkdownBlockIndex(blocks: MarkdownBlock[]): MarkdownBlockIndex {
 	return {
 		all: blocks,

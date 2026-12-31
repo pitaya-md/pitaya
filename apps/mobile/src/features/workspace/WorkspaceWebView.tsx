@@ -19,6 +19,7 @@ import type {
 	EditorExtensionFactory,
 	EditorRuntimeView,
 } from "@pitaya/editor/types"
+import { getPlatform } from "@pitaya/platform"
 import { setEditorViewRef } from "@pitaya/plugin-host-core"
 import {
 	createFrontmatterExtension,
@@ -33,6 +34,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react"
+import { openLinksOutside } from "@/components/ui/documentLinks"
 import {
 	executeMobileEditorMarkdownCommand,
 	getMobileEditorFormatBindings,
@@ -334,6 +336,11 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 		readOnlyRef.current = readOnly
 		slashCommandsEnabledRef.current = slashCommandsEnabled
 	}, [readOnly, slashCommandsEnabled])
+
+	useEffect(
+		() => openLinksOutside(document, (url) => getPlatform().app.openExternalUrl(url)),
+		[],
+	)
 
 	useDOMImperativeHandle<WorkspaceViewHandle>(
 		ref ?? null,
