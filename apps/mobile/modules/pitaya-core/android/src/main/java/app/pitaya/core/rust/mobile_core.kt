@@ -1328,7 +1328,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_server_vault_access() and 0xFFFF) != 26217) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_server_vault_key() and 0xFFFF) != 4903) {
+    if ((lib.uniffi_mobile_core_checksum_method_server_vault_key() and 0xFFFF) != 28313) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_vaults() and 0xFFFF) != 40960) {

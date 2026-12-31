@@ -4362,7 +4362,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_server_vault_access() != 26217) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_server_vault_key() != 4903) {
+    if (uniffi_mobile_core_checksum_method_server_vault_key() != 28313) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_vaults() != 40960) {
