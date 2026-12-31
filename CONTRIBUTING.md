@@ -109,7 +109,7 @@ are welcome, with a few rules:
 ## Plugins And Themes
 
 Community plugins and themes live in their own repositories and are listed through the
-[registry](https://github.com/cortex-md/registry). Start with the
+[Marketplace](https://github.com/pitaya-md/marketplace). Start with the
 [plugin docs](https://github.com/pitaya-md/docs/blob/main/plugins/overview.mdx) and
 [theme docs](https://github.com/pitaya-md/docs/blob/main/themes/overview.mdx), and the
 [CLI](https://github.com/pitaya-md/cli) (`pitaya create`, `pitaya dev`, `pitaya check`).
