@@ -11,8 +11,8 @@ use workspace::Commands;
 
 fn block(width: u32) -> String {
     format!(
-        r##"```cortex-draw
-{{"schema":"cortex.drawing","version":1,"engine":"excalidraw","id":"a","title":"Plan","updatedAt":"","scene":{{"elements":[{{"id":"r","type":"rectangle","x":0,"y":0,"width":{width},"height":60,"strokeColor":"#1e1e1e"}}],"appState":{{}},"files":{{}}}}}}
+        r##"```pitaya-draw
+{{"schema":"pitaya.drawing","version":1,"engine":"excalidraw","id":"a","title":"Plan","updatedAt":"","scene":{{"elements":[{{"id":"r","type":"rectangle","x":0,"y":0,"width":{width},"height":60,"strokeColor":"#1e1e1e"}}],"appState":{{}},"files":{{}}}}}}
 ```"##
     )
 }
@@ -44,10 +44,10 @@ fn open(note: &str, cx: &mut TestAppContext) -> (TestWindow, Entity<Diagrams>) {
 
 #[gpui::test]
 fn a_note_shows_its_drawings_and_stays_as_it_is(cx: &mut TestAppContext) {
-    let unclosed = "```cortex-draw\n{";
+    let unclosed = "```pitaya-draw\n{";
     let note = |width| {
         let quoted = block(20).replace('\n', "\n> ");
-        let broken = "```cortex-draw\n{}\n```";
+        let broken = "```pitaya-draw\n{}\n```";
         format!(
             "Text\n\n{}\n\n> {quoted}\n\n{broken}\n\n{unclosed}",
             block(width)
@@ -185,7 +185,7 @@ fn a_new_drawing_is_drawn_and_kept_in_the_note(cx: &mut TestAppContext) {
     let on_disk = window.on_disk("n.md");
     let text = text.or(on_disk).expect("the note");
     assert!(
-        text.starts_with("Before\n\n```\ncode\n```\n\n```cortex") && text.ends_with("After"),
+        text.starts_with("Before\n\n```\ncode\n```\n\n```pitaya-draw\n") && text.ends_with("After"),
         "{text}"
     );
     assert!(text.contains(r#""type":"rectangle""#) && text.contains(r#""type":"freedraw""#));
@@ -249,7 +249,7 @@ fn a_new_drawing_breaks_no_block_around_the_caret(cx: &mut TestAppContext) {
         run("format.drawing", &window, cx);
         window.save(cx);
         let saved = window.on_disk(path).expect("the note");
-        let (before, _) = saved.split_once("\n```cortex-draw\n").expect("a drawing");
+        let (before, _) = saved.split_once("\n```pitaya-draw\n").expect("a drawing");
         assert!(before.trim_end().ends_with(block), "{caret}: {saved}");
         assert!(saved.ends_with("\nAfter"), "{caret}: {saved}");
     }
@@ -384,4 +384,26 @@ fn a_picture_is_pasted_and_gets_a_link(cx: &mut TestAppContext) {
     settle(&window, cx);
     assert_eq!(cx.opened_url().as_deref(), Some("https://example.com"));
     assert!(!window.shows("drawing-canvas", cx));
+}
+
+#[gpui::test]
+fn an_old_drawing_is_changed_and_keeps_its_names(cx: &mut TestAppContext) {
+    let old = include_str!("../../../drawing/tests/files/right-angles.json").trim();
+    let (window, board) = open_first(
+        &format!("Before\n\n```cortex-draw\n{old}\n```\n\nAfter"),
+        cx,
+    );
+    let before = board.read_with(cx, |board, _| board.sheet().ids().count());
+    window.keys("r", cx);
+    drag(&window, &board, [(0., 0.), (50., 50.)], cx);
+    window.save(cx);
+    let saved = window.on_disk("n.md").expect("the note");
+    assert!(
+        saved.starts_with("Before\n\n```cortex-draw\n{\"schema\": \"cortex.drawing\""),
+        "{saved}"
+    );
+    assert!(saved.ends_with("\n```\n\nAfter"), "{saved}");
+    let after = board.read_with(cx, |board, _| board.sheet().ids().count());
+    assert_eq!(after, before + 1);
+    assert!(!saved.contains("pitaya"), "{saved}");
 }

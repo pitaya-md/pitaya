@@ -3,7 +3,7 @@
 Public TypeScript API for Pitaya plugins.
 
 This package is the stable, dependency-free contract plugin authors import: no React, DOM,
-CodeMirror, Tauri, Node.js, or Pitaya internal imports. A plugin is one declarative
+CodeMirror, Node.js, or Pitaya internal imports. A plugin is one declarative
 `definePlugin({...})` object; the Pitaya host registers it, runs your code lazily, and injects a
 typed context into every handler.
 

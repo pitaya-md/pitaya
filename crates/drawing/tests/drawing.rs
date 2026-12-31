@@ -5,9 +5,9 @@ use std::io::Cursor;
 
 fn note(title: &str, elements: &str, files: &str) -> String {
     format!(
-        r##"{{"schema":"cortex.drawing","version":1,"engine":"excalidraw","id":"a","title":"{title}",
+        r##"{{"schema":"pitaya.drawing","version":1,"engine":"excalidraw","id":"a","title":"{title}",
         "updatedAt":"2026-01-01T00:00:00.000Z","scene":{{"type":"excalidraw","version":2,
-        "source":"cortex","elements":[{elements}],"appState":{{"viewBackgroundColor":"#ffffff"}},
+        "source":"pitaya","elements":[{elements}],"appState":{{"viewBackgroundColor":"#ffffff"}},
         "files":{{{files}}}}}}}"##
     )
 }

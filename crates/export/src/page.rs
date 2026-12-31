@@ -44,7 +44,7 @@ pub enum DiagramKind {
 impl DiagramKind {
     pub fn of(language: &str) -> Option<Self> {
         match language {
-            drawing::LANGUAGE => Some(Self::Drawing),
+            _ if drawing::is_drawing(language) => Some(Self::Drawing),
             _ if language.eq_ignore_ascii_case(mermaid::LANGUAGE) => Some(Self::Mermaid),
             _ => None,
         }
