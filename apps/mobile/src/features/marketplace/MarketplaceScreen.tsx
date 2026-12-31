@@ -30,6 +30,7 @@ import { EmptyState } from "@/components/ui/EmptyState"
 import { GroupedSectionHeader } from "@/components/ui/GroupedList"
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { NativeMenu } from "@/components/ui/NativeMenu"
+import { SearchBar } from "@/components/ui/SearchBar"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import {
@@ -392,7 +393,7 @@ export function MarketplaceScreen() {
 
 	return (
 		<>
-			<Stack.SearchBar
+			<SearchBar
 				autoCapitalize="none"
 				hideWhenScrolling={false}
 				onCancelButtonPress={() => setQuery("")}
