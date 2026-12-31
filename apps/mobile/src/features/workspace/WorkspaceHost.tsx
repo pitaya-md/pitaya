@@ -10,7 +10,7 @@ import {
 } from "react"
 import { type LayoutChangeEvent, Platform, StyleSheet, View, type ViewInstance } from "react-native"
 import WorkspaceWebView from "@/features/workspace/WorkspaceWebView"
-import { workspaceChannel } from "@/features/workspace/workspaceChannel"
+import { EDITOR_FRAME_ID, workspaceChannel } from "@/features/workspace/workspaceChannel"
 import type { WorkspaceViewHandle } from "@/features/workspace/workspaceProtocol"
 
 const domProps: DOMProps = {
@@ -78,6 +78,8 @@ export function WorkspaceHost() {
 			style={StyleSheet.absoluteFill}
 		>
 			<View
+				collapsable={false}
+				nativeID={EDITOR_FRAME_ID}
 				pointerEvents={shown ? "auto" : "none"}
 				style={[frame ?? StyleSheet.absoluteFill, styles.layer, !shown && styles.hidden]}
 			>
