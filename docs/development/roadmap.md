@@ -1,14 +1,14 @@
 # Roadmap
 
-The way from the Cortex apps to one Pitaya on desktop and mobile. [Desktop parity](desktop-parity.md)
-has the state of every desktop feature. This page has the order, and what has to be true before a
-stage counts as finished.
+The way to one Pitaya on desktop and mobile. [Desktop parity](desktop-parity.md) has
+the state of every desktop feature. This page has the order, and what has to be true before a stage
+counts as finished.
 
 ## Where the apps are
 
 - **Desktop** is Rust and GPUI. No TypeScript runs in it except the guest bundle of plugins, on Hermes.
-- **Mobile** is React Native and still works as it did in Cortex. Its editor and its plugins run in a
-  WebView, and sync and search are TypeScript. The Rust core is in the app, but no screen uses it yet.
+- **Mobile** is React Native. Its editor and its plugins run in a WebView, and sync and search are
+  TypeScript. The Rust core is in the app, but no screen uses it yet.
 - **Web** is unchanged and not part of this migration.
 
 ## Desktop
@@ -56,5 +56,5 @@ person chooses.
 ## Decisions that a person has to make
 
 - The name of the GitHub organization, the domain and a check of the trademark.
-- The server: Pitaya talks to the Cortex server today. Own accounts need an own server or an agreement.
+- The address of the sync server that the apps use by default.
 - Certificates for signing on macOS and Windows, and the developer accounts of the app stores.

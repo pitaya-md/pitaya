@@ -25,6 +25,17 @@ pub use scene::{Drawing, Error, FillStyle, StrokeStyle, id_of, turned};
 pub use sheet::{Edit, Sheet};
 pub use svg::{Link, Svg, USUAL_FONT};
 
-/// The language of the code blocks that hold drawings. Notes have had it since before the app got
-/// its name.
-pub const LANGUAGE: &str = "cortex-draw";
+/// The language of the code blocks that hold new drawings.
+pub const LANGUAGE: &str = "pitaya-draw";
+/// Older notes have drawings under this name. They keep it, also after a change.
+const OLD_LANGUAGE: &str = "cortex-draw";
+
+/// Whether a code block with this language holds a drawing.
+pub fn is_drawing(language: &str) -> bool {
+    [LANGUAGE, OLD_LANGUAGE].contains(&language)
+}
+
+/// Whether a text can have drawings, without reading its blocks.
+pub fn can_have_drawings(text: &str) -> bool {
+    text.contains(LANGUAGE) || text.contains(OLD_LANGUAGE)
+}

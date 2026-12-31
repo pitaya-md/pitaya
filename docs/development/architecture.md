@@ -1032,5 +1032,5 @@ where they expect to be. `obsidian` only copies: running them is the work of `pl
 ## Compatibility constants
 
 `cortex/*/v1` strings are inputs to key derivation in the sync protocol. Changing one makes existing
-encrypted data unreadable. Pitaya still talks to the Cortex sync server and registry, so their host
-names are unchanged as well.
+encrypted data unreadable, so they keep this name. The default addresses of the sync server, the
+website and the registry change only once the new ones answer.

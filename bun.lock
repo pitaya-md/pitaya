@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "cortex",
+      "name": "pitaya",
       "dependencies": {
         "@testing-library/dom": "^10.4.2",
       },
@@ -274,7 +274,7 @@
     },
     "packages/plugin-api": {
       "name": "@pitaya.md/api",
-      "version": "0.2.0",
+      "version": "0.1.0",
     },
     "packages/plugin-guest": {
       "name": "@pitaya/plugin-guest",
