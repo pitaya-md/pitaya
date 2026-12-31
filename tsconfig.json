@@ -56,9 +56,6 @@
 			"path": "packages/sync-api"
 		},
 		{
-			"path": "packages/sync-engine"
-		},
-		{
 			"path": "apps/mobile"
 		},
 		{

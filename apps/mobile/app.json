@@ -34,7 +34,6 @@
 			"expo-router",
 			"expo-status-bar",
 			"expo-web-browser",
-			"expo-sqlite",
 			"expo-sharing",
 			[
 				"expo-splash-screen",

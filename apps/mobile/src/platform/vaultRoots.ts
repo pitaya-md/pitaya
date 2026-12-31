@@ -1,7 +1,7 @@
 import type { NativePlatform } from "@pitaya/platform"
 import { getBaseName, joinPath, normalizeUnicode } from "@pitaya/platform/utils"
 import { sanitizeVaultFolderName } from "@pitaya/platform/vault"
-import { Directory, File, Paths } from "expo-file-system"
+import { Directory, type File, Paths } from "expo-file-system"
 import { Platform } from "react-native"
 import { PitayaNative } from "../../modules/pitaya-native"
 import {
@@ -146,7 +146,7 @@ function toReauthorizationError(
 	})
 }
 
-export interface VaultDirectoryEntry {
+interface VaultDirectoryEntry {
 	name: string
 	entry: Directory | File
 }
@@ -166,7 +166,7 @@ function toVaultEntries(directory: Directory): VaultDirectoryEntry[] {
 	})
 }
 
-export function listDirectoryEntries(
+function listDirectoryEntries(
 	directory: Directory,
 	record?: MobileVaultRootRecord,
 ): VaultDirectoryEntry[] {
@@ -195,15 +195,6 @@ export function findDirectory(
 ): Directory | null {
 	const entry = findEntry(directory, name, record)
 	return entry instanceof Directory ? entry : null
-}
-
-export function findFile(
-	directory: Directory,
-	name: string,
-	record?: MobileVaultRootRecord,
-): File | null {
-	const entry = findEntry(directory, name, record)
-	return entry instanceof File ? entry : null
 }
 
 export async function readMobileVaultRoots(): Promise<MobileVaultRootRecord[]> {

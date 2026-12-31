@@ -31,9 +31,7 @@ export function getSyncMenuHeader(): SyncMenuHeader {
 }
 
 export async function syncNow(): Promise<void> {
-	const sync = useSyncStore.getState()
-	if (sync.engineState === "idle") return
-	await sync.restartSync()
+	await useSyncStore.getState().syncNow()
 }
 
 function capitalize(value: string): string {

@@ -51,9 +51,6 @@ describe("vault watcher refresh coordination", () => {
 				readVaultRegistry: vi.fn().mockResolvedValue([]),
 				refreshMenuRecents: vi.fn().mockResolvedValue(undefined),
 			},
-			sync: {
-				updateSyncPreferences: vi.fn().mockResolvedValue(undefined),
-			},
 		} as never)
 
 		await useVaultStore.getState().openVault("/vault", { name: "Vault" })

@@ -1,25 +1,18 @@
 import * as ExpoCrypto from "expo-crypto"
 
-interface CryptoWithOptionalUuid {
-	randomUUID?: () => string
-}
-
+/** Hermes has no `crypto`, and shared code makes ids and the nonces of live editing with it. */
 export function installMobileCrypto(): void {
-	const existingCrypto = globalThis.crypto as CryptoWithOptionalUuid | undefined
-	if (existingCrypto?.randomUUID) return
-
-	if (existingCrypto) {
-		Object.defineProperty(existingCrypto, "randomUUID", {
-			configurable: true,
-			value: () => ExpoCrypto.randomUUID(),
-		})
+	const provided = {
+		getRandomValues: ExpoCrypto.getRandomValues,
+		randomUUID: ExpoCrypto.randomUUID,
+	}
+	const existing: Partial<Crypto> | undefined = globalThis.crypto
+	if (!existing) {
+		Object.defineProperty(globalThis, "crypto", { configurable: true, value: provided })
 		return
 	}
-
-	Object.defineProperty(globalThis, "crypto", {
-		configurable: true,
-		value: {
-			randomUUID: () => ExpoCrypto.randomUUID(),
-		},
-	})
+	for (const [name, value] of Object.entries(provided)) {
+		if (name in existing) continue
+		Object.defineProperty(existing, name, { configurable: true, value })
+	}
 }

@@ -16,22 +16,11 @@ import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import {
 	findDirectory,
 	findEntry,
-	findFile,
 	findMobileVaultRootByPath,
 	rememberActualUri,
 } from "./vaultRoots"
 
-export interface ResolvedDirectory {
-	directory: Directory
-	logicalPath: string | null
-}
-
-export interface ResolvedFile {
-	file: File
-	logicalPath: string | null
-}
-
-export type ResolvedEntry =
+type ResolvedEntry =
 	| {
 			entry: Directory
 			isDir: true
@@ -58,7 +47,7 @@ export async function routeStoragePath<T>(
 	return routes.core(await toCorePath(supportedPath))
 }
 
-export function getMobileParentPath(path: string): string {
+function getMobileParentPath(path: string): string {
 	return getParentPath(path) || "/"
 }
 
@@ -89,10 +78,7 @@ export function normalizeFileEntry(entry: File | Directory, path: string): FileE
 	})
 }
 
-export async function resolveLogicalDirectory(
-	path: string,
-	options?: { create?: boolean },
-): Promise<ResolvedDirectory> {
+async function resolveLogicalDirectory(path: string): Promise<Directory> {
 	const normalizedPath = normalizePath(path)
 	const root = await findMobileVaultRootByPath(normalizedPath)
 	const rootDirectory = new Directory(root.directoryUri)
@@ -101,56 +87,22 @@ export async function resolveLogicalDirectory(
 
 	if (!relativePath) {
 		rememberActualUri(root.logicalPath, root.directoryUri)
-		return {
-			directory: rootDirectory,
-			logicalPath: root.logicalPath,
-		}
+		return rootDirectory
 	}
 
 	let currentDirectory = rootDirectory
 	let currentLogicalPath = root.logicalPath
 	for (const segment of relativePath.split("/")) {
 		currentLogicalPath = joinPath(currentLogicalPath, segment)
-		let nextDirectory = findDirectory(currentDirectory, segment, root)
+		const nextDirectory = findDirectory(currentDirectory, segment, root)
 		if (!nextDirectory) {
-			if (!options?.create) {
-				throw new MobilePathNotFoundError(`Directory does not exist: ${normalizedPath}`)
-			}
-			nextDirectory = currentDirectory.createDirectory(segment)
+			throw new MobilePathNotFoundError(`Directory does not exist: ${normalizedPath}`)
 		}
 		rememberActualUri(currentLogicalPath, nextDirectory.uri)
 		currentDirectory = nextDirectory
 	}
 
-	return {
-		directory: currentDirectory,
-		logicalPath: normalizedPath,
-	}
-}
-
-export async function resolveLogicalFile(
-	path: string,
-	options?: { create?: boolean; mimeType?: string | null },
-): Promise<ResolvedFile> {
-	const normalizedPath = normalizePath(path)
-	const parentPath = getMobileParentPath(normalizedPath)
-	const fileName = getBaseName(normalizedPath)
-	const parent = await resolveLogicalDirectory(parentPath, { create: options?.create })
-	let file = findFile(parent.directory, fileName, await findMobileVaultRootByPath(normalizedPath))
-
-	if (!file) {
-		if (!options?.create) {
-			throw new MobilePathNotFoundError(`File does not exist: ${normalizedPath}`)
-		}
-		file = parent.directory.createFile(fileName, options.mimeType ?? null)
-	}
-
-	rememberActualUri(normalizedPath, file.uri)
-
-	return {
-		file,
-		logicalPath: normalizedPath,
-	}
+	return currentDirectory
 }
 
 async function resolveLogicalEntry(path: string): Promise<ResolvedEntry> {
@@ -165,7 +117,7 @@ async function resolveLogicalEntry(path: string): Promise<ResolvedEntry> {
 	}
 
 	const parent = await resolveLogicalDirectory(getMobileParentPath(normalizedPath))
-	const entry = findEntry(parent.directory, getBaseName(normalizedPath), root)
+	const entry = findEntry(parent, getBaseName(normalizedPath), root)
 	if (!entry) throw new MobilePathNotFoundError(`Path does not exist: ${normalizedPath}`)
 
 	rememberActualUri(normalizedPath, entry.uri)

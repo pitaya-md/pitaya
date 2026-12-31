@@ -48,6 +48,7 @@ type ExternalChangeListener = (event: ExternalChangeEvent) => void
 type ContentChangeListener = (filePath: string, content: string) => void
 type DiskContentListener = (entry: NoteCacheEntry) => void
 type PathChangeListener = (oldPath: string, newPath: string | null) => void
+type UnsavedNotesListener = (paths: string[]) => void
 
 interface ExternalChangeLoad {
 	latestHash: string
@@ -86,6 +87,7 @@ class NoteCache {
 	private contentChangeListeners = new Map<string, Set<ContentChangeListener>>()
 	private diskContentListeners = new Set<DiskContentListener>()
 	private pathChangeListeners = new Set<PathChangeListener>()
+	private unsavedNotesListeners = new Set<UnsavedNotesListener>()
 	private liveDocuments = new Map<string, LiveDocumentHandler>()
 	private flushes = new Map<string, Promise<void>>()
 	private externalChangeLoads = new Map<string, ExternalChangeLoad>()
@@ -182,7 +184,7 @@ class NoteCache {
 		if (!entry) return
 
 		entry.content = content
-		entry.dirty = true
+		this.setDirty(entry, true)
 		entry.prepareOnSave = true
 		entry.lastAccessed = Date.now()
 		this.scheduleSave(filePath)
@@ -197,7 +199,7 @@ class NoteCache {
 		entry.content = content
 		if (options.persist) {
 			entry.prepareOnSave = options.prepare || (entry.dirty && entry.prepareOnSave !== false)
-			entry.dirty = true
+			this.setDirty(entry, true)
 			this.scheduleSave(filePath)
 		}
 		if (options.notify !== false) this.notifyContentChange(filePath, content)
@@ -226,6 +228,34 @@ class NoteCache {
 	onPathChange(listener: PathChangeListener): () => void {
 		this.pathChangeListeners.add(listener)
 		return () => this.pathChangeListeners.delete(listener)
+	}
+
+	/** Hears every note with text that is not on the disk, each time one joins or leaves them. */
+	onUnsavedNotes(listener: UnsavedNotesListener): () => void {
+		this.unsavedNotesListeners.add(listener)
+		listener(this.unsavedNotes())
+		return () => this.unsavedNotesListeners.delete(listener)
+	}
+
+	private unsavedNotes(): string[] {
+		return Array.from(this.entries.values()).flatMap((entry) => (entry.dirty ? entry.filePath : []))
+	}
+
+	private notifyUnsavedNotes() {
+		if (this.unsavedNotesListeners.size === 0) return
+		const paths = this.unsavedNotes()
+		for (const listener of this.unsavedNotesListeners) listener(paths)
+	}
+
+	private setDirty(entry: NoteCacheEntry, dirty: boolean) {
+		if (entry.dirty === dirty) return
+		entry.dirty = dirty
+		this.notifyUnsavedNotes()
+	}
+
+	/** Resolves once no write of the note is running. */
+	async waitForWrite(filePath: string): Promise<void> {
+		await this.flushes.get(filePath)?.catch(() => {})
 	}
 
 	private notifyPathChange(oldPath: string, newPath: string | null) {
@@ -272,6 +302,7 @@ class NoteCache {
 			snapshots: [],
 			localCreatedAt: options.localCreated ? now : existing?.localCreatedAt,
 		})
+		if (existing?.dirty) this.notifyUnsavedNotes()
 
 		if (openTabCount > 0) this.startSnapshotTimer(filePath)
 	}
@@ -296,7 +327,9 @@ class NoteCache {
 			}
 			this.stopSnapshotTimer(path)
 			this.invalidateLoad(path)
+			const wasDirty = this.entries.get(path)?.dirty
 			this.entries.delete(path)
+			if (wasDirty) this.notifyUnsavedNotes()
 			this.contentChangeListeners.delete(path)
 			this.externalChangeLoads.delete(path)
 			this.pendingOpenTabCounts.delete(path)
@@ -376,7 +409,7 @@ class NoteCache {
 			this.notifyContentChange(filePath, preparedContent)
 		}
 		if (preparedContent === entry.diskContent) {
-			entry.dirty = false
+			this.setDirty(entry, false)
 			entry.prepareOnSave = undefined
 			return
 		}
@@ -388,7 +421,7 @@ class NoteCache {
 		entry.hash = snapshot.hash
 		entry.metadata = snapshot.metadata
 		entry.mtime = snapshot.metadata.modifiedAt
-		entry.dirty = entry.content !== preparedContent
+		this.setDirty(entry, entry.content !== preparedContent)
 		if (!entry.dirty) entry.prepareOnSave = undefined
 		if (entry.dirty) {
 			this.scheduleSave(entry.filePath)
@@ -448,7 +481,10 @@ class NoteCache {
 			if (externalChangeLoad) this.externalChangeLoads.set(nextPath, externalChangeLoad)
 			if (liveDocument) this.liveDocuments.set(nextPath, liveDocument)
 
-			if (entry.dirty) this.scheduleSave(nextPath)
+			if (entry.dirty) {
+				this.scheduleSave(nextPath)
+				this.notifyUnsavedNotes()
+			}
 			if (entry.openTabCount > 0) this.startSnapshotTimer(nextPath)
 			this.notifyPathChange(path, nextPath)
 		}
@@ -676,6 +712,7 @@ class NoteCache {
 	clear() {
 		this.stop()
 		this.entries.clear()
+		this.notifyUnsavedNotes()
 		this.externalChangeLoads.clear()
 		this.entryLoads.clear()
 		this.pendingOpenTabCounts.clear()

@@ -141,7 +141,7 @@ pub enum VaultAccess {
 /// each renews its session alone.
 #[derive(uniffi::Object)]
 pub struct Server {
-    client: Client,
+    pub(crate) client: Client,
     sign_in: Mutex<Option<BrowserSignIn>>,
 }
 
@@ -345,7 +345,7 @@ impl Server {
         Ok(token.expose().to_owned())
     }
 
-    /// The key of a vault in base64, for the sync that is still in TypeScript. Nothing when this phone
+    /// The key of a vault in base64, for shared notes and live editing. Nothing when this phone
     /// cannot open the vault.
     pub fn vault_key(&self, id: String) -> Result<Option<String>, CoreError> {
         match self.client.vault_key(&VaultId::new(id)) {
@@ -357,7 +357,7 @@ impl Server {
 }
 
 impl Server {
-    fn over(
+    pub(crate) fn over(
         address: &str,
         device_name: String,
         system: String,
@@ -424,49 +424,18 @@ fn describe(access: Result<VaultKeyAccess, Error>) -> Result<VaultAccess, Error>
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
     use pretty_assertions::assert_eq;
     use sync_test_server::{Rules, TestServer};
 
     use super::*;
-    use crate::{KeychainFailure, Problem};
+    use crate::{
+        Problem,
+        test_phone::{Keychain, connect},
+    };
 
     const EMAIL: &str = "ada@example.org";
     const PASSWORD: &str = "a long password";
     const VAULT: &str = "0193d1c2-0000-7000-8000-000000000001";
-
-    #[derive(Default)]
-    struct Keychain(Mutex<HashMap<String, Vec<u8>>>);
-
-    impl PhoneKeychain for Keychain {
-        fn read(&self, name: String) -> Result<Option<Vec<u8>>, KeychainFailure> {
-            Ok(self.0.lock().unwrap().get(&name).cloned())
-        }
-
-        fn write(&self, name: String, value: Vec<u8>) -> Result<(), KeychainFailure> {
-            self.0.lock().unwrap().insert(name, value);
-            Ok(())
-        }
-
-        fn remove(&self, name: String) -> Result<(), KeychainFailure> {
-            self.0.lock().unwrap().remove(&name);
-            Ok(())
-        }
-    }
-
-    fn connect(server: &TestServer, keychain: &Arc<Keychain>) -> Server {
-        let transport = Arc::new(server.clone());
-        let (name, system) = ("Phone".to_owned(), "ios".to_owned());
-        Server::over(
-            "https://sync.invalid",
-            name,
-            system,
-            keychain.clone(),
-            transport,
-        )
-        .unwrap()
-    }
 
     fn problem<T: std::fmt::Debug>(answer: Result<T, CoreError>) -> Problem {
         let CoreError::Failed { problem, .. } = answer.unwrap_err();

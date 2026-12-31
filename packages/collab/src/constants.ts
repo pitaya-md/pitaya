@@ -7,6 +7,9 @@ export const OUTGOING_FLUSH_DELAY_MS = 40
 export const OUTGOING_FLUSH_BYTES = 64 * 1024
 export const AWARENESS_THROTTLE_MS = 100
 export const LEADER_HANDSHAKE_MS = 5_000
+/** The server says something every 30 seconds. */
+export const LONGEST_SILENCE_MS = 75_000
+export const TELL_HEARD_EVERY_MS = 1_000
 export const RELEASE_GRACE_MS = 30_000
 export const RECONNECT_MIN_DELAY_MS = 1_000
 export const RECONNECT_MAX_DELAY_MS = 30_000

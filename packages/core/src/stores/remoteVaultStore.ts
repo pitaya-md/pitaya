@@ -17,6 +17,7 @@ import {
 import { useAccessStore } from "./accessStore"
 import { useAuthStore } from "./authStore"
 import { useSubscriptionStore } from "./subscriptionStore"
+import { useSyncStore } from "./syncStore"
 
 export { DEFAULT_SYNC_SERVER_URL } from "../sync/serverConfig"
 export { createDefaultSyncConfig, normalizeSyncConfig } from "../sync/syncConfig"
@@ -59,6 +60,7 @@ export const useRemoteVaultStore = create<RemoteVaultState>()(
 			},
 
 			unlinkVault: async (vaultPath) => {
+				await useSyncStore.getState().stopSync({ isUnlinked: true })
 				await unlinkRemoteVault(vaultPath)
 				useAccessStore.getState().resetAccess()
 				set((state) => {

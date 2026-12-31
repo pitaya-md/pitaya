@@ -50,22 +50,6 @@ public class PitayaNativeModule: Module {
       try PitayaCrypto.aesGcmOpen(key: key, nonce: nonce, ciphertext: ciphertext, tag: tag)
     }
 
-    Function("hkdfSha256") { (ikm: Data, salt: Data, info: String, length: Int) -> Data in
-      PitayaCrypto.hkdfSha256(ikm: ikm, salt: salt, info: info, length: length)
-    }
-
-    Function("x25519PublicKey") { (privateKey: Data) -> Data in
-      try PitayaCrypto.x25519PublicKey(privateKey: privateKey)
-    }
-
-    Function("x25519SharedSecret") { (privateKey: Data, publicKey: Data) -> Data in
-      try PitayaCrypto.x25519SharedSecret(privateKey: privateKey, publicKey: publicKey)
-    }
-
-    Function("sha256") { (data: Data) -> Data in
-      PitayaCrypto.sha256(data: data)
-    }
-
     OnDestroy {
       for url in self.accessedUrls.values {
         url.stopAccessingSecurityScopedResource()

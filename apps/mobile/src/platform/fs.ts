@@ -36,10 +36,7 @@ import {
 	resolveEntry,
 	routeStoragePath,
 } from "./pathResolver"
-import { notifyLocalFileChange } from "./syncSignals"
-import {
-	forgetActualUri,
-} from "./vaultRoots"
+import { forgetActualUri } from "./vaultRoots"
 import { watcherApi } from "./watcher"
 
 type FileContent = string | Uint8Array
@@ -82,7 +79,6 @@ export function readTextFile(path: string): Promise<string> {
 
 export async function writeTextFile(path: string, content: string): Promise<void> {
 	await writeContent(path, content, "fs.writeFile")
-	notifyLocalFileChange(path)
 }
 
 export async function readOptionalTextFile(path: string): Promise<string | null> {
@@ -202,7 +198,6 @@ export const fsApi = {
 		routeStoragePath(path, "fs.atomicWriteFile", {
 			core: async (file) => {
 				await writeCoreFile(file, content)
-				notifyLocalFileChange(path)
 			},
 			appStorage: (appStoragePath) => atomicWriteAppStorageFile(appStoragePath, content),
 		}),
@@ -216,7 +211,6 @@ export const fsApi = {
 			},
 		})
 		forgetActualUri(path)
-		notifyLocalFileChange(path, true)
 	},
 	downloadAndExtract,
 	downloadFile: async (url, destPath) => {
@@ -249,12 +243,9 @@ export const fsApi = {
 		}),
 	renameFile: async (oldPath, newPath) => {
 		await renameEntry(oldPath, newPath)
-		notifyLocalFileChange(oldPath, true)
-		notifyLocalFileChange(newPath)
 	},
 	writeBinaryFile: async (path, data) => {
 		await writeContent(path, data, "fs.writeBinaryFile")
-		notifyLocalFileChange(path)
 	},
 	writeFile: writeTextFile,
 	writeFileSnapshot: async (path, content) => {
@@ -271,7 +262,6 @@ export const fsApi = {
 					getEntryMetadata(await writeAppStorageFile(appStoragePath, content)),
 				),
 		})
-		notifyLocalFileChange(path)
 		return snapshot
 	},
 	...watcherApi,

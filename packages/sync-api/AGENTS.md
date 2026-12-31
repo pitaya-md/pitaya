@@ -1,8 +1,8 @@
 # AGENTS.md
 
 `@pitaya/sync-api` is the fetch-only client for the parts of the Pitaya server that are not in Rust yet:
-files, members, links, templates and live editing. Sign-in, account keys and vaults belong to
-`crates/mobile_core`; the caller brings the access token through a `TokenProvider`.
+members, links, templates and live editing. Sign-in, account keys, vaults and sync belong
+to `crates/mobile_core`; the caller brings the access token through a `TokenProvider`.
 
 ## Ownership
 
@@ -15,21 +15,11 @@ files, members, links, templates and live editing. Sign-in, account keys and vau
   overview maps `my_access` (falling back to the role's base access when absent), `groups`,
   `access_rules`, and member `public_key`. An access level, or a role without `my_access`, that this
   version does not know throws a `SyncError` with code `unknown_access`: reading it as "none" would
-  make the sync engine remove local files
+  lock the person out of their notes
 - `endpoints.ts`: sign-in requests that only `apps/web` uses, capabilities, account overview, vault overview and settings, members, groups
   (`listGroups`/`createGroup`/`updateGroup`/`deleteGroup`), path access rules
   (`listAccessRules`/`setAccessRule`; `null` when a rule was deleted), sealed vault keys, devices,
   and subscription status
-- `files.ts`: sync file, history, and change-feed endpoints used by the sync engine.
-  `listFileIndex` returns files plus `X-Latest-Event-ID` (seed the event cursor from it, never from
-  `/changes`); `downloadBatch` streams `application/vnd.pitaya.batch` frames
-  (`[u32 header len][JSON header][u64 body len][body]`) to a callback without buffering the whole
-  response; uploads send `X-File-Path` URI-encoded with `X-File-Path-Encoding: uri`;
-  `updateVaultCursor` reports the per-vault cursor. Versions are the server's file version (the one
-  `X-Base-Version` is compared with): `downloadFile` returns `{ bytes, version }` and a numeric
-  `version` resolves to the content in effect at that version; `uploadFile` and `deleteFile` accept
-  a base version and fail with `isVersionConflict` on `409 conflict`; `fileInfo` reads the current
-  remote state
 - `collab.ts`: `createCollabTicket(api, vaultId, filePath)` (`POST
   /sync/v1/vaults/{id}/collab/tickets` with `{ file_path }`, returns `{ ticket, expiresAt }`; tickets
   live one minute, so request one per connection attempt) and `collabSocketUrl(serverUrl, vaultId,
@@ -42,7 +32,7 @@ files, members, links, templates and live editing. Sign-in, account keys and vau
 
 - Only `fetch`, Web APIs, and `@pitaya/platform`. No `node:`, Electron, argon2, SQLite, React, or DOM
   globals (enforced by `check-workspace-boundaries.ts`).
-- Cryptography stays in the Rust core and in `@pitaya/sync-engine`.
+- Cryptography stays with the caller.
 
 ## Validation
 
