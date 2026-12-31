@@ -20,12 +20,14 @@ import {
 	COMPACT_MAX_BYTES,
 	EMPTY_UPDATE_BYTES,
 	LEADER_HANDSHAKE_MS,
+	LONGEST_SILENCE_MS,
 	OUTGOING_FLUSH_BYTES,
 	OUTGOING_FLUSH_DELAY_MS,
 	RECONCILE_ORIGIN,
 	RECONNECT_MAX_DELAY_MS,
 	RECONNECT_MIN_DELAY_MS,
 	REMOTE_ORIGIN,
+	TELL_HEARD_EVERY_MS,
 } from "./constants"
 import { type CollabNoteDocument, type CollabNoteParts, sameNoteParts } from "./document"
 import { type CollabAwarenessState, electFileSyncLeader } from "./leader"
@@ -116,6 +118,8 @@ export class CollabSession {
 	private awarenessTimer: ReturnType<typeof setTimeout> | null = null
 	private handshakeTimer: ReturnType<typeof setTimeout> | null = null
 	private handshakeUntil = 0
+	private silenceTimer: ReturnType<typeof setTimeout> | null = null
+	private toldHeardAt = 0
 	private awarenessDirty = false
 	private reconnectTimer: ReturnType<typeof setTimeout> | null = null
 	private reconnectAttempts = 0
@@ -219,9 +223,12 @@ export class CollabSession {
 	}
 
 	private handleEvent(event: CollabChannelEvent): void {
+		if (event.type !== "closed") this.hearConnection()
 		switch (event.type) {
 			case "welcome":
 				this.handleWelcome(event.welcome)
+				return
+			case "ping":
 				return
 			case "synced":
 				this.handleSynced()
@@ -250,6 +257,22 @@ export class CollabSession {
 				this.handleClosed(event.reason)
 				return
 		}
+	}
+
+	/** A phone that changes networks can keep a connection that never ends and never speaks again. */
+	private hearConnection(): void {
+		if (this.silenceTimer) clearTimeout(this.silenceTimer)
+		this.silenceTimer = setTimeout(() => {
+			const channel = this.channel
+			this.handleClosed("network")
+			channel?.close()
+		}, LONGEST_SILENCE_MS)
+		if (this.snapshot.role !== "leader") return
+		const now = Date.now()
+		if (Math.abs(now - this.toldHeardAt) < TELL_HEARD_EVERY_MS) return
+		this.toldHeardAt = now
+		const { collab, vaultId, roomPath } = this.options
+		void collab.connectionHeard(vaultId, roomPath).catch(() => {})
 	}
 
 	private handleWelcome(welcome: CollabWelcome): void {
@@ -474,6 +497,8 @@ export class CollabSession {
 	private resetConnection(): void {
 		this.connection++
 		this.channel = null
+		if (this.silenceTimer) clearTimeout(this.silenceTimer)
+		this.silenceTimer = null
 		this.synced = false
 		this.queuedEvents = []
 		this.pendingUpdates = []

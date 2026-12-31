@@ -16,9 +16,6 @@ path = "src/vault.rs"
 name = "vault"
 harness = false
 
-[features]
-test-support = []
-
 [dependencies]
 async-channel.workspace = true
 blake3.workspace = true

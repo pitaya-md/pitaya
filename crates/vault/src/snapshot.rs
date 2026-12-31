@@ -294,6 +294,11 @@ impl Snapshot {
             .unwrap_or_else(|| path.clone())
     }
 
+    /// Where a file is below the folder of the vault, with the names as the disk spells them.
+    pub fn disk_path(&self, path: &VaultPath) -> PathBuf {
+        self.resolve(path).location
+    }
+
     pub(crate) fn resolve(&self, path: &VaultPath) -> Resolved {
         let mut location = PathBuf::new();
         let mut known = Some(&self.root);

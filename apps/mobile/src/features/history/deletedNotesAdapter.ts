@@ -1,4 +1,4 @@
-import { historyDayLabel, useRemoteVaultStore, useSyncStore, useVaultStore } from "@pitaya/core"
+import { historyDayLabel, useRemoteVaultStore, useVaultStore } from "@pitaya/core"
 import type { DeletedFileInfo } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 import { getBaseName, getParentPath } from "@pitaya/platform/utils"
@@ -42,17 +42,15 @@ function getState(): DeletedNotesState {
 	return state
 }
 
-function linkedTarget(): { vaultId: string; vaultPath: string } | null {
-	const vaultPath = useVaultStore.getState().vault?.path
-	const vaultId = useRemoteVaultStore.getState().linkedVaultId
-	return vaultPath && vaultId ? { vaultId, vaultPath } : null
+function isLinked(): boolean {
+	return useRemoteVaultStore.getState().linkedVaultId !== null
 }
 
 function toDeletedNote(file: DeletedFileInfo): DeletedNote {
-	const folder = getParentPath(file.filePath)
+	const folder = getParentPath(file.path)
 	return {
-		id: file.filePath,
-		title: getBaseName(file.filePath).replace(/\.md$/i, ""),
+		id: file.path,
+		title: getBaseName(file.path).replace(/\.md$/i, ""),
 		folder: folder || (useVaultStore.getState().vault?.name ?? "Vault"),
 		deletedAt: file.deletedAt ? Date.parse(file.deletedAt) : 0,
 		version: file.version,
@@ -60,16 +58,15 @@ function toDeletedNote(file: DeletedFileInfo): DeletedNote {
 }
 
 export async function loadDeletedNotes(): Promise<void> {
-	const target = linkedTarget()
-	if (!target) {
+	if (!isLinked()) {
 		setState({ notes: [], loading: false, error: "Link this vault to see deleted notes." })
 		return
 	}
 	setState({ loading: true, error: null })
 	try {
-		const files = await useSyncStore.getState().listDeletedFiles(target.vaultId, target.vaultPath)
+		const files = await getPlatform().sync.listDeletedFiles()
 		const notes = files
-			.filter((file) => /\.md$/i.test(file.filePath))
+			.filter((file) => /\.md$/i.test(file.path))
 			.map(toDeletedNote)
 			.sort((left, right) => right.deletedAt - left.deletedAt)
 		setState({ notes, loading: false })
@@ -92,12 +89,10 @@ export function findDeletedNote(id: string | null): DeletedNote | null {
 export function useDeletedNoteBody(note: DeletedNote | null): string | null {
 	const [body, setBody] = useState<{ id: string; text: string } | null>(null)
 	useEffect(() => {
-		const target = linkedTarget()
-		if (!note || !target) return
+		if (!note || !isLinked()) return
 		let canceled = false
-		void useSyncStore
-			.getState()
-			.downloadVersion(target.vaultId, target.vaultPath, note.id, String(note.version))
+		void getPlatform()
+			.sync.downloadVersion(note.id, note.version)
 			.then((text) => {
 				if (!canceled) setBody({ id: note.id, text })
 			})
@@ -138,9 +133,8 @@ export function deletedMomentLabel(note: DeletedNote): string {
 }
 
 export async function restoreDeletedNote(note: DeletedNote): Promise<void> {
-	const target = linkedTarget()
-	if (!target) throw new Error("Link this vault to restore notes.")
-	await useSyncStore.getState().restoreDeletedFile(target.vaultId, target.vaultPath, note.id)
+	if (!isLinked()) throw new Error("Link this vault to restore notes.")
+	await getPlatform().sync.restoreDeletedFile(note.id)
 	setState({ notes: state.notes.filter((candidate) => candidate.id !== note.id) })
 }
 

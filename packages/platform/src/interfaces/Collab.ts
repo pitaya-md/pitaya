@@ -41,6 +41,7 @@ export interface CollabWelcome {
 export type CollabChannelEvent =
 	| { type: "welcome"; welcome: CollabWelcome }
 	| { type: "synced" }
+	| { type: "ping" }
 	| { type: "frame"; op: CollabFrameOp; sender: string; payload: Uint8Array }
 	| { type: "peer-joined"; peer: CollabPeer }
 	| { type: "peer-left"; clientId: string }
@@ -60,4 +61,6 @@ export interface Collab {
 		onEvent: (event: CollabChannelEvent) => void,
 	): Promise<CollabChannel>
 	setFileSyncRole(vaultId: string, roomPath: string, role: CollabFileSyncRole | null): Promise<void>
+	/** The connection of a note that this device leads brought something, so it was not dead. */
+	connectionHeard(vaultId: string, roomPath: string): Promise<void>
 }

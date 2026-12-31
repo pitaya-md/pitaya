@@ -72,7 +72,6 @@ packages/
   renderer/         Sanitized Markdown rendering pipeline
   properties/       Frontmatter properties, schema and databases
   search/           Full-text search index and worker backend
-  sync-engine/      Sync engine (mobile)
   sync-api/         Sync server API client
   plugin-api/       Public plugin API, published as @pitaya.md/api (MIT)
   plugin-host-core/ Plugin host, permissions and contributions

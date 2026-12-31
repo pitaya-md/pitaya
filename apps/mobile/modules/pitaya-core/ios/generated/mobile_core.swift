@@ -614,6 +614,658 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 
 /**
+ * A vault in a folder of this phone. Paths are relative to it.
+ *
+ * It does not follow what other programs write, because on iOS that takes an open file for every
+ * note. [`OpenVault::entries`] looks at the disk again.
+ */
+public protocol OpenVaultProtocol: AnyObject, Sendable {
+    
+    /**
+     * Does nothing when the folder exists.
+     */
+    func createFolder(path: String) throws 
+    
+    /**
+     * Moves a file or folder to the trash of the vault. What the app keeps in `.pitaya` goes for
+     * good.
+     */
+    func delete(path: String) throws 
+    
+    /**
+     * Every file and folder that the app shows, each folder before what is in it.
+     */
+    func entries() throws  -> [VaultEntry]
+    
+    func identity() throws  -> VaultIdentity
+    
+    /**
+     * Whether the folder that was opened is still where it was.
+     */
+    func isPresent()  -> Bool
+    
+    /**
+     * Keeps a text that the note does not have any more, or will not have in a moment. A write
+     * already does this for the text on the disk.
+     */
+    func keepVersion(note: String, text: String, reason: ChangeReason) throws 
+    
+    /**
+     * What is directly in a folder, hidden or not.
+     */
+    func list(folder: String) throws  -> [VaultEntry]
+    
+    func readBytes(path: String) throws  -> Data
+    
+    func readText(path: String) throws  -> TextFile
+    
+    /**
+     * The same for many files. A file that cannot be read is `None`.
+     */
+    func readTexts(paths: [String])  -> [TextFile?]
+    
+    func readVersion(note: String, id: String) throws  -> String
+    
+    /**
+     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     */
+    func rename(from: String, to: String) throws  -> String
+    
+    func setName(name: String?) throws 
+    
+    func stat(path: String) throws  -> VaultEntry
+    
+    /**
+     * The earlier texts of a note, the latest first.
+     */
+    func versions(note: String) throws  -> [KeptVersion]
+    
+    func writeBytes(path: String, bytes: Data) throws 
+    
+    /**
+     * Writes a text whatever the file had. A note keeps its line endings, and its history the text
+     * that it had. When a person `is_typing`, it keeps only some of the texts typed here, but always
+     * one that came from elsewhere. Creates the file, and the folders on the way to it.
+     */
+    func writeText(path: String, text: String, isTyping: Bool) throws  -> TextFile
+    
+    func conflictTexts(note: String) throws  -> ConflictTexts
+    
+    /**
+     * The app heard something on the live connection of a note that this phone leads. The file of
+     * such a note is only sent when the connection is known to live.
+     */
+    func connectionHeard(note: String) throws 
+    
+    func deletedFiles() throws  -> [DeletedFile]
+    
+    /**
+     * `None` for a file that the server does not have.
+     */
+    func fileOrigin(path: String) throws  -> FileOrigin?
+    
+    /**
+     * For the time that the app is in the background.
+     */
+    func pauseSync(isPaused: Bool) 
+    
+    func readSyncedVersion(path: String, version: UInt32) throws  -> String
+    
+    func resolveConflict(note: String, kept: KeptSide) throws 
+    
+    /**
+     * Gives a file the content of a version on the server, or without one the last content of a
+     * deleted file. The device sends it like any other change.
+     */
+    func restoreSyncedVersion(path: String, version: UInt32?) throws 
+    
+    /**
+     * Save the note before. `None` syncs it like any other.
+     */
+    func setLiveRole(note: String, role: LiveRole?) throws 
+    
+    /**
+     * Takes the preferences as JSON, as `.pitaya/sync.json` has them, and writes them there.
+     */
+    func setSyncPreferences(preferences: String) throws 
+    
+    /**
+     * Has to have every note with text that is not on the disk yet, so that sync leaves its file
+     * alone.
+     */
+    func setUnsavedNotes(notes: [String]) throws 
+    
+    /**
+     * Syncs with a vault on the server until [`OpenVault::stop_sync`], and tries again by itself
+     * after a problem that can pass. `old_state` is where the app kept its sync state before.
+     */
+    func startSync(server: Server, id: String, oldState: String?, listener: SyncListener) throws 
+    
+    /**
+     * `is_unlinked` says that the vault leaves the server, so what is kept for merges goes and
+     * everything can change again.
+     */
+    func stopSync(isUnlinked: Bool) throws 
+    
+    /**
+     * Asks the server at once, also when an earlier try did not work.
+     */
+    func syncNow() 
+    
+    /**
+     * The versions of a file that the server still has.
+     */
+    func syncedVersions(path: String) throws  -> [SyncedVersion]
+    
+}
+/**
+ * A vault in a folder of this phone. Paths are relative to it.
+ *
+ * It does not follow what other programs write, because on iOS that takes an open file for every
+ * note. [`OpenVault::entries`] looks at the disk again.
+ */
+open class OpenVault: OpenVaultProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_openvault(self.handle, $0) }
+    }
+    /**
+     * Makes the folder a vault when it is not one yet. It can be open only once at a time.
+     */
+public convenience init(location: String)throws  {
+    let handle =
+        try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_constructor_openvault_new(
+        FfiConverterString.lower(location),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_openvault(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Does nothing when the folder exists.
+     */
+open func createFolder(path: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_create_folder(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Moves a file or folder to the trash of the vault. What the app keeps in `.pitaya` goes for
+     * good.
+     */
+open func delete(path: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_delete(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Every file and folder that the app shows, each folder before what is in it.
+     */
+open func entries()throws  -> [VaultEntry]  {
+    return try  FfiConverterSequenceTypeVaultEntry.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_entries(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func identity()throws  -> VaultIdentity  {
+    return try  FfiConverterTypeVaultIdentity_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_identity(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Whether the folder that was opened is still where it was.
+     */
+open func isPresent() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_is_present(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Keeps a text that the note does not have any more, or will not have in a moment. A write
+     * already does this for the text on the disk.
+     */
+open func keepVersion(note: String, text: String, reason: ChangeReason)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_keep_version(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterString.lower(text),
+        FfiConverterTypeChangeReason_lower(reason),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * What is directly in a folder, hidden or not.
+     */
+open func list(folder: String)throws  -> [VaultEntry]  {
+    return try  FfiConverterSequenceTypeVaultEntry.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_list(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(folder),uniffiCallStatus
+    )
+})
+}
+    
+open func readBytes(path: String)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_read_bytes(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+open func readText(path: String)throws  -> TextFile  {
+    return try  FfiConverterTypeTextFile_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_read_text(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The same for many files. A file that cannot be read is `None`.
+     */
+open func readTexts(paths: [String]) -> [TextFile?]  {
+    return try!  FfiConverterSequenceOptionTypeTextFile.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_read_texts(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceString.lower(paths),uniffiCallStatus
+    )
+})
+}
+    
+open func readVersion(note: String, id: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_read_version(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     */
+open func rename(from: String, to: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_rename(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(from),
+        FfiConverterString.lower(to),uniffiCallStatus
+    )
+})
+}
+    
+open func setName(name: String?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_set_name(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(name),uniffiCallStatus
+    )
+}
+}
+    
+open func stat(path: String)throws  -> VaultEntry  {
+    return try  FfiConverterTypeVaultEntry_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_stat(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The earlier texts of a note, the latest first.
+     */
+open func versions(note: String)throws  -> [KeptVersion]  {
+    return try  FfiConverterSequenceTypeKeptVersion.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_versions(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),uniffiCallStatus
+    )
+})
+}
+    
+open func writeBytes(path: String, bytes: Data)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_write_bytes(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterData.lower(bytes),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Writes a text whatever the file had. A note keeps its line endings, and its history the text
+     * that it had. When a person `is_typing`, it keeps only some of the texts typed here, but always
+     * one that came from elsewhere. Creates the file, and the folders on the way to it.
+     */
+open func writeText(path: String, text: String, isTyping: Bool)throws  -> TextFile  {
+    return try  FfiConverterTypeTextFile_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_write_text(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(text),
+        FfiConverterBool.lower(isTyping),uniffiCallStatus
+    )
+})
+}
+    
+open func conflictTexts(note: String)throws  -> ConflictTexts  {
+    return try  FfiConverterTypeConflictTexts_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_conflict_texts(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The app heard something on the live connection of a note that this phone leads. The file of
+     * such a note is only sent when the connection is known to live.
+     */
+open func connectionHeard(note: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_connection_heard(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),uniffiCallStatus
+    )
+}
+}
+    
+open func deletedFiles()throws  -> [DeletedFile]  {
+    return try  FfiConverterSequenceTypeDeletedFile.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_deleted_files(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * `None` for a file that the server does not have.
+     */
+open func fileOrigin(path: String)throws  -> FileOrigin?  {
+    return try  FfiConverterOptionTypeFileOrigin.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_file_origin(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * For the time that the app is in the background.
+     */
+open func pauseSync(isPaused: Bool)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_pause_sync(
+            self.uniffiCloneHandle(),
+        FfiConverterBool.lower(isPaused),uniffiCallStatus
+    )
+}
+}
+    
+open func readSyncedVersion(path: String, version: UInt32)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_read_synced_version(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterUInt32.lower(version),uniffiCallStatus
+    )
+})
+}
+    
+open func resolveConflict(note: String, kept: KeptSide)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_resolve_conflict(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterTypeKeptSide_lower(kept),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Gives a file the content of a version on the server, or without one the last content of a
+     * deleted file. The device sends it like any other change.
+     */
+open func restoreSyncedVersion(path: String, version: UInt32?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_restore_synced_version(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterOptionUInt32.lower(version),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Save the note before. `None` syncs it like any other.
+     */
+open func setLiveRole(note: String, role: LiveRole?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_set_live_role(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterOptionTypeLiveRole.lower(role),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Takes the preferences as JSON, as `.pitaya/sync.json` has them, and writes them there.
+     */
+open func setSyncPreferences(preferences: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_set_sync_preferences(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(preferences),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Has to have every note with text that is not on the disk yet, so that sync leaves its file
+     * alone.
+     */
+open func setUnsavedNotes(notes: [String])throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_set_unsaved_notes(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceString.lower(notes),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Syncs with a vault on the server until [`OpenVault::stop_sync`], and tries again by itself
+     * after a problem that can pass. `old_state` is where the app kept its sync state before.
+     */
+open func startSync(server: Server, id: String, oldState: String?, listener: SyncListener)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_start_sync(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeServer_lower(server),
+        FfiConverterString.lower(id),
+        FfiConverterOptionString.lower(oldState),
+        FfiConverterTypeSyncListener_lower(listener),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * `is_unlinked` says that the vault leaves the server, so what is kept for merges goes and
+     * everything can change again.
+     */
+open func stopSync(isUnlinked: Bool)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_stop_sync(
+            self.uniffiCloneHandle(),
+        FfiConverterBool.lower(isUnlinked),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Asks the server at once, also when an earlier try did not work.
+     */
+open func syncNow()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_sync_now(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The versions of a file that the server still has.
+     */
+open func syncedVersions(path: String)throws  -> [SyncedVersion]  {
+    return try  FfiConverterSequenceTypeSyncedVersion.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_synced_versions(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOpenVault: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = OpenVault
+
+    public static func lift(_ handle: UInt64) throws -> OpenVault {
+        return OpenVault(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: OpenVault) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OpenVault {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: OpenVault, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOpenVault_lift(_ handle: UInt64) throws -> OpenVault {
+    return try FfiConverterTypeOpenVault.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeOpenVault_lower(_ value: OpenVault) -> UInt64 {
+    return FfiConverterTypeOpenVault.lower(value)
+}
+
+
+
+
+
+
+/**
  * The secure storage of the phone, which Swift and Kotlin write. It holds the session and the keys
  * of the account.
  */
@@ -1008,7 +1660,7 @@ public protocol ServerProtocol: AnyObject, Sendable {
     func vaultAccess(id: String) throws  -> VaultAccess
     
     /**
-     * The key of a vault in base64, for the sync that is still in TypeScript. Nothing when this phone
+     * The key of a vault in base64, for shared notes and live editing. Nothing when this phone
      * cannot open the vault.
      */
     func vaultKey(id: String) throws  -> String?
@@ -1302,7 +1954,7 @@ open func vaultAccess(id: String)throws  -> VaultAccess  {
 }
     
     /**
-     * The key of a vault in base64, for the sync that is still in TypeScript. Nothing when this phone
+     * The key of a vault in base64, for shared notes and live editing. Nothing when this phone
      * cannot open the vault.
      */
 open func vaultKey(id: String)throws  -> String?  {
@@ -1367,6 +2019,212 @@ public func FfiConverterTypeServer_lift(_ handle: UInt64) throws -> Server {
 #endif
 @Sendable public func FfiConverterTypeServer_lower(_ value: Server) -> UInt64 {
     return FfiConverterTypeServer.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Hears what sync does, as JSON, from any thread and in order.
+ */
+public protocol SyncListener: AnyObject, Sendable {
+    
+    func tell(event: String) 
+    
+}
+/**
+ * Hears what sync does, as JSON, from any thread and in order.
+ */
+open class SyncListenerImpl: SyncListener, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_synclistener(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_synclistener(handle, $0) }
+    }
+
+    
+
+    
+open func tell(event: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_synclistener_tell(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(event),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfaceSyncListener {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // Store the vtable directly.
+    static let vtable: UniffiVTableCallbackInterfaceSyncListener = UniffiVTableCallbackInterfaceSyncListener(
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            do {
+                try FfiConverterTypeSyncListener.handleMap.remove(handle: uniffiHandle)
+            } catch {
+                print("Uniffi callback interface SyncListener: handle missing in uniffiFree")
+            }
+        },
+        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
+            do {
+                return try FfiConverterTypeSyncListener.handleMap.clone(handle: uniffiHandle)
+            } catch {
+                fatalError("Uniffi callback interface SyncListener: handle missing in uniffiClone")
+            }
+        },
+        tell: { (
+            uniffiHandle: UInt64,
+            event: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let event = event
+
+            let makeCall: @Sendable () throws -> () = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeSyncListener.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.tell(
+                     event: try FfiConverterString.lift(event)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        }
+    )
+
+    // Rust stores this pointer for future callback invocations, so it must live
+    // for the process lifetime (not just for the init function call).
+    //
+    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
+    // This is safe because the pointee is initialized once during static init
+    // and never mutated by either side of the FFI.  Its fields are C function pointers.
+    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceSyncListener> = {
+        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceSyncListener>.allocate(capacity: 1)
+        ptr.initialize(to: vtable)
+        return UnsafePointer(ptr)
+    }()
+}
+
+private func uniffiCallbackInitSyncListener() {
+    uniffi_mobile_core_fn_init_callback_vtable_synclistener(UniffiCallbackInterfaceSyncListener.vtablePtr)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncListener: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<SyncListener>()
+
+    typealias FfiType = UInt64
+    typealias SwiftType = SyncListener
+
+    public static func lift(_ handle: UInt64) throws -> SyncListener {
+        if ((handle & 1) == 0) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return SyncListenerImpl(unsafeFromHandle: handle)
+        } else {
+            // Swift-generated handle, get the object from the handle map
+            return try handleMap.remove(handle: handle)
+        }
+    }
+
+    public static func lower(_ value: SyncListener) -> UInt64 {
+         if let rustImpl = value as? SyncListenerImpl {
+             // Rust-implemented object.  Clone the handle and return it
+            return rustImpl.uniffiCloneHandle()
+         } else {
+            // Swift object, generate a new vtable handle and return that.
+            return handleMap.insert(obj: value)
+         }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncListener {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: SyncListener, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncListener_lift(_ handle: UInt64) throws -> SyncListener {
+    return try FfiConverterTypeSyncListener.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSyncListener_lower(_ value: SyncListener) -> UInt64 {
+    return FfiConverterTypeSyncListener.lower(value)
 }
 
 
@@ -1440,6 +2298,262 @@ public func FfiConverterTypeAccount_lift(_ buf: RustBuffer) throws -> Account {
 #endif
 @Sendable public func FfiConverterTypeAccount_lower(_ value: Account) -> RustBuffer {
     return FfiConverterTypeAccount.lower(value)
+}
+
+
+public struct ConflictTexts: Equatable, Hashable {
+    public var local: String
+    public var remote: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(local: String, remote: String) {
+        self.local = local
+        self.remote = remote
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ConflictTexts: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeConflictTexts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ConflictTexts {
+        return
+            try ConflictTexts(
+                local: FfiConverterString.read(from: &buf), 
+                remote: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ConflictTexts, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.local, into: &buf)
+        FfiConverterString.write(value.remote, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeConflictTexts_lift(_ buf: RustBuffer) throws -> ConflictTexts {
+    return try FfiConverterTypeConflictTexts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeConflictTexts_lower(_ value: ConflictTexts) -> RustBuffer {
+    return FfiConverterTypeConflictTexts.lower(value)
+}
+
+
+public struct DeletedFile: Equatable, Hashable {
+    public var path: String
+    public var version: UInt32
+    public var deletedAt: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, version: UInt32, deletedAt: String?) {
+        self.path = path
+        self.version = version
+        self.deletedAt = deletedAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension DeletedFile: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDeletedFile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DeletedFile {
+        return
+            try DeletedFile(
+                path: FfiConverterString.read(from: &buf), 
+                version: FfiConverterUInt32.read(from: &buf), 
+                deletedAt: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DeletedFile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterUInt32.write(value.version, into: &buf)
+        FfiConverterOptionString.write(value.deletedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDeletedFile_lift(_ buf: RustBuffer) throws -> DeletedFile {
+    return try FfiConverterTypeDeletedFile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeDeletedFile_lower(_ value: DeletedFile) -> RustBuffer {
+    return FfiConverterTypeDeletedFile.lower(value)
+}
+
+
+/**
+ * Who made a file and who changed it last, by their ids on the server.
+ */
+public struct FileOrigin: Equatable, Hashable {
+    public var createdAt: String?
+    public var createdBy: String?
+    public var editedAt: String?
+    public var editedBy: String?
+    public var deviceId: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(createdAt: String?, createdBy: String?, editedAt: String?, editedBy: String?, deviceId: String?) {
+        self.createdAt = createdAt
+        self.createdBy = createdBy
+        self.editedAt = editedAt
+        self.editedBy = editedBy
+        self.deviceId = deviceId
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FileOrigin: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFileOrigin: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FileOrigin {
+        return
+            try FileOrigin(
+                createdAt: FfiConverterOptionString.read(from: &buf), 
+                createdBy: FfiConverterOptionString.read(from: &buf), 
+                editedAt: FfiConverterOptionString.read(from: &buf), 
+                editedBy: FfiConverterOptionString.read(from: &buf), 
+                deviceId: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FileOrigin, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.createdAt, into: &buf)
+        FfiConverterOptionString.write(value.createdBy, into: &buf)
+        FfiConverterOptionString.write(value.editedAt, into: &buf)
+        FfiConverterOptionString.write(value.editedBy, into: &buf)
+        FfiConverterOptionString.write(value.deviceId, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFileOrigin_lift(_ buf: RustBuffer) throws -> FileOrigin {
+    return try FfiConverterTypeFileOrigin.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFileOrigin_lower(_ value: FileOrigin) -> RustBuffer {
+    return FfiConverterTypeFileOrigin.lower(value)
+}
+
+
+/**
+ * A text that a note had until `saved`, in milliseconds since 1970.
+ */
+public struct KeptVersion: Equatable, Hashable {
+    public var id: String
+    public var saved: Double
+    public var reason: ChangeReason
+    public var size: Double
+    /**
+     * The start of its revision.
+     */
+    public var hash: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, saved: Double, reason: ChangeReason, size: Double, 
+        /**
+         * The start of its revision.
+         */hash: String) {
+        self.id = id
+        self.saved = saved
+        self.reason = reason
+        self.size = size
+        self.hash = hash
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension KeptVersion: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeKeptVersion: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> KeptVersion {
+        return
+            try KeptVersion(
+                id: FfiConverterString.read(from: &buf), 
+                saved: FfiConverterDouble.read(from: &buf), 
+                reason: FfiConverterTypeChangeReason.read(from: &buf), 
+                size: FfiConverterDouble.read(from: &buf), 
+                hash: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: KeptVersion, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterDouble.write(value.saved, into: &buf)
+        FfiConverterTypeChangeReason.write(value.reason, into: &buf)
+        FfiConverterDouble.write(value.size, into: &buf)
+        FfiConverterString.write(value.hash, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeKeptVersion_lift(_ buf: RustBuffer) throws -> KeptVersion {
+    return try FfiConverterTypeKeptVersion.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeKeptVersion_lower(_ value: KeptVersion) -> RustBuffer {
+    return FfiConverterTypeKeptVersion.lower(value)
 }
 
 
@@ -1618,6 +2732,150 @@ public func FfiConverterTypeServerVault_lift(_ buf: RustBuffer) throws -> Server
 
 
 /**
+ * A version of a file on the server.
+ */
+public struct SyncedVersion: Equatable, Hashable {
+    public var version: UInt32
+    public var authorName: String?
+    public var deviceId: String?
+    public var deviceName: String?
+    /**
+     * As the server writes a time, in RFC 3339.
+     */
+    public var createdAt: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(version: UInt32, authorName: String?, deviceId: String?, deviceName: String?, 
+        /**
+         * As the server writes a time, in RFC 3339.
+         */createdAt: String?) {
+        self.version = version
+        self.authorName = authorName
+        self.deviceId = deviceId
+        self.deviceName = deviceName
+        self.createdAt = createdAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SyncedVersion: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncedVersion: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncedVersion {
+        return
+            try SyncedVersion(
+                version: FfiConverterUInt32.read(from: &buf), 
+                authorName: FfiConverterOptionString.read(from: &buf), 
+                deviceId: FfiConverterOptionString.read(from: &buf), 
+                deviceName: FfiConverterOptionString.read(from: &buf), 
+                createdAt: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SyncedVersion, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.version, into: &buf)
+        FfiConverterOptionString.write(value.authorName, into: &buf)
+        FfiConverterOptionString.write(value.deviceId, into: &buf)
+        FfiConverterOptionString.write(value.deviceName, into: &buf)
+        FfiConverterOptionString.write(value.createdAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncedVersion_lift(_ buf: RustBuffer) throws -> SyncedVersion {
+    return try FfiConverterTypeSyncedVersion.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSyncedVersion_lower(_ value: SyncedVersion) -> RustBuffer {
+    return FfiConverterTypeSyncedVersion.lower(value)
+}
+
+
+/**
+ * `revision` is the BLAKE3 hash of the bytes on the disk.
+ */
+public struct TextFile: Equatable, Hashable {
+    public var text: String
+    public var revision: String
+    public var size: Double
+    public var modified: Double
+    public var created: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, revision: String, size: Double, modified: Double, created: Double) {
+        self.text = text
+        self.revision = revision
+        self.size = size
+        self.modified = modified
+        self.created = created
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TextFile: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTextFile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TextFile {
+        return
+            try TextFile(
+                text: FfiConverterString.read(from: &buf), 
+                revision: FfiConverterString.read(from: &buf), 
+                size: FfiConverterDouble.read(from: &buf), 
+                modified: FfiConverterDouble.read(from: &buf), 
+                created: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TextFile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterString.write(value.revision, into: &buf)
+        FfiConverterDouble.write(value.size, into: &buf)
+        FfiConverterDouble.write(value.modified, into: &buf)
+        FfiConverterDouble.write(value.created, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTextFile_lift(_ buf: RustBuffer) throws -> TextFile {
+    return try FfiConverterTypeTextFile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTextFile_lower(_ value: TextFile) -> RustBuffer {
+    return FfiConverterTypeTextFile.lower(value)
+}
+
+
+/**
  * What the manifest of a community theme says.
  */
 public struct ThemeManifest: Equatable, Hashable {
@@ -1700,6 +2958,221 @@ public func FfiConverterTypeThemeManifest_lift(_ buf: RustBuffer) throws -> Them
 @Sendable public func FfiConverterTypeThemeManifest_lower(_ value: ThemeManifest) -> RustBuffer {
     return FfiConverterTypeThemeManifest.lower(value)
 }
+
+
+/**
+ * A file or folder. Times are in milliseconds since 1970, as JavaScript counts.
+ */
+public struct VaultEntry: Equatable, Hashable {
+    public var path: String
+    /**
+     * The path as the disk spells it, when that is not `path`. Only [`OpenVault::entries`] tells.
+     */
+    public var diskPath: String?
+    public var isFolder: Bool
+    public var size: Double
+    public var modified: Double
+    public var created: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, 
+        /**
+         * The path as the disk spells it, when that is not `path`. Only [`OpenVault::entries`] tells.
+         */diskPath: String?, isFolder: Bool, size: Double, modified: Double, created: Double) {
+        self.path = path
+        self.diskPath = diskPath
+        self.isFolder = isFolder
+        self.size = size
+        self.modified = modified
+        self.created = created
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension VaultEntry: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVaultEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VaultEntry {
+        return
+            try VaultEntry(
+                path: FfiConverterString.read(from: &buf), 
+                diskPath: FfiConverterOptionString.read(from: &buf), 
+                isFolder: FfiConverterBool.read(from: &buf), 
+                size: FfiConverterDouble.read(from: &buf), 
+                modified: FfiConverterDouble.read(from: &buf), 
+                created: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VaultEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterOptionString.write(value.diskPath, into: &buf)
+        FfiConverterBool.write(value.isFolder, into: &buf)
+        FfiConverterDouble.write(value.size, into: &buf)
+        FfiConverterDouble.write(value.modified, into: &buf)
+        FfiConverterDouble.write(value.created, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVaultEntry_lift(_ buf: RustBuffer) throws -> VaultEntry {
+    return try FfiConverterTypeVaultEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeVaultEntry_lower(_ value: VaultEntry) -> RustBuffer {
+    return FfiConverterTypeVaultEntry.lower(value)
+}
+
+
+public struct VaultIdentity: Equatable, Hashable {
+    public var id: String
+    /**
+     * `None` when the vault is called like its folder.
+     */
+    public var name: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * `None` when the vault is called like its folder.
+         */name: String?) {
+        self.id = id
+        self.name = name
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension VaultIdentity: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVaultIdentity: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VaultIdentity {
+        return
+            try VaultIdentity(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VaultIdentity, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterOptionString.write(value.name, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVaultIdentity_lift(_ buf: RustBuffer) throws -> VaultIdentity {
+    return try FfiConverterTypeVaultIdentity.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeVaultIdentity_lower(_ value: VaultIdentity) -> RustBuffer {
+    return FfiConverterTypeVaultIdentity.lower(value)
+}
+
+
+/**
+ * Why a note got another text.
+ */
+
+public enum ChangeReason: Equatable, Hashable {
+    
+    case edit
+    case external
+    case restore
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ChangeReason: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChangeReason: FfiConverterRustBuffer {
+    typealias SwiftType = ChangeReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChangeReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .edit
+        
+        case 2: return .external
+        
+        case 3: return .restore
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ChangeReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .edit:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .external:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .restore:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChangeReason_lift(_ buf: RustBuffer) throws -> ChangeReason {
+    return try FfiConverterTypeChangeReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeChangeReason_lower(_ value: ChangeReason) -> RustBuffer {
+    return FfiConverterTypeChangeReason.lower(value)
+}
+
 
 
 public 
@@ -1862,6 +3335,88 @@ public func FfiConverterTypeInviteRole_lift(_ buf: RustBuffer) throws -> InviteR
 
 
 
+/**
+ * Which text a note with a conflict keeps.
+ */
+
+public enum KeptSide: Equatable, Hashable {
+    
+    case local
+    case remote
+    /**
+     * The text that the person made of both.
+     */
+    case text(text: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension KeptSide: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeKeptSide: FfiConverterRustBuffer {
+    typealias SwiftType = KeptSide
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> KeptSide {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .local
+        
+        case 2: return .remote
+        
+        case 3: return .text(text: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: KeptSide, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .local:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .remote:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .text(text):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(text, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeKeptSide_lift(_ buf: RustBuffer) throws -> KeptSide {
+    return try FfiConverterTypeKeptSide.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeKeptSide_lower(_ value: KeptSide) -> RustBuffer {
+    return FfiConverterTypeKeptSide.lower(value)
+}
+
+
+
 public 
 enum KeychainFailure: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
@@ -1938,6 +3493,81 @@ public func FfiConverterTypeKeychainFailure_lift(_ buf: RustBuffer) throws -> Ke
 
 
 /**
+ * What this phone does with a note that others edit at the same time.
+ */
+
+public enum LiveRole: Equatable, Hashable {
+    
+    /**
+     * It sends the text of everyone.
+     */
+    case leader
+    /**
+     * Another device sends it.
+     */
+    case follower
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension LiveRole: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLiveRole: FfiConverterRustBuffer {
+    typealias SwiftType = LiveRole
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LiveRole {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .leader
+        
+        case 2: return .follower
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: LiveRole, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .leader:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .follower:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveRole_lift(_ buf: RustBuffer) throws -> LiveRole {
+    return try FfiConverterTypeLiveRole.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLiveRole_lower(_ value: LiveRole) -> RustBuffer {
+    return FfiConverterTypeLiveRole.lower(value)
+}
+
+
+
+/**
  * What went wrong, for the app to choose what it shows.
  */
 
@@ -1957,6 +3587,11 @@ public enum Problem: Equatable, Hashable {
     case tooManyDevices
     case serverTooOld
     case notFound
+    /**
+     * The folder of a vault, or a file in it, is not there.
+     */
+    case missing
+    case alreadyExists
     case vault
     case other
 
@@ -2008,9 +3643,13 @@ public struct FfiConverterTypeProblem: FfiConverterRustBuffer {
         
         case 14: return .notFound
         
-        case 15: return .vault
+        case 15: return .missing
         
-        case 16: return .other
+        case 16: return .alreadyExists
+        
+        case 17: return .vault
+        
+        case 18: return .other
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -2076,12 +3715,20 @@ public struct FfiConverterTypeProblem: FfiConverterRustBuffer {
             writeInt(&buf, Int32(14))
         
         
-        case .vault:
+        case .missing:
             writeInt(&buf, Int32(15))
         
         
-        case .other:
+        case .alreadyExists:
             writeInt(&buf, Int32(16))
+        
+        
+        case .vault:
+            writeInt(&buf, Int32(17))
+        
+        
+        case .other:
+            writeInt(&buf, Int32(18))
         
         }
     }
@@ -2369,6 +4016,153 @@ fileprivate struct FfiConverterOptionTypeAccount: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeFileOrigin: FfiConverterRustBuffer {
+    typealias SwiftType = FileOrigin?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeFileOrigin.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeFileOrigin.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTextFile: FfiConverterRustBuffer {
+    typealias SwiftType = TextFile?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTextFile.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTextFile.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeLiveRole: FfiConverterRustBuffer {
+    typealias SwiftType = LiveRole?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeLiveRole.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeLiveRole.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDeletedFile: FfiConverterRustBuffer {
+    typealias SwiftType = [DeletedFile]
+
+    public static func write(_ value: [DeletedFile], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDeletedFile.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DeletedFile] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DeletedFile]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDeletedFile.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeKeptVersion: FfiConverterRustBuffer {
+    typealias SwiftType = [KeptVersion]
+
+    public static func write(_ value: [KeptVersion], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeKeptVersion.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [KeptVersion] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [KeptVersion]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeKeptVersion.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer {
     typealias SwiftType = [NoteSummary]
 
@@ -2411,6 +4205,81 @@ fileprivate struct FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeServerVault.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSyncedVersion: FfiConverterRustBuffer {
+    typealias SwiftType = [SyncedVersion]
+
+    public static func write(_ value: [SyncedVersion], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSyncedVersion.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SyncedVersion] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SyncedVersion]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSyncedVersion.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeVaultEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [VaultEntry]
+
+    public static func write(_ value: [VaultEntry], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVaultEntry.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VaultEntry] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VaultEntry]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVaultEntry.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceOptionTypeTextFile: FfiConverterRustBuffer {
+    typealias SwiftType = [TextFile?]
+
+    public static func write(_ value: [TextFile?], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterOptionTypeTextFile.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TextFile?] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TextFile?]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterOptionTypeTextFile.read(from: &buf))
         }
         return seq
     }
@@ -2491,6 +4360,102 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_func_read_theme_manifest() != 2726) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_openvault_create_folder() != 20877) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_delete() != 26671) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_entries() != 23722) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_identity() != 5107) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_is_present() != 51417) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_keep_version() != 19094) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_list() != 24459) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_read_bytes() != 19804) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_read_text() != 20914) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_read_texts() != 7091) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_read_version() != 44126) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_rename() != 54692) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_set_name() != 36595) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_stat() != 64329) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_versions() != 35749) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_write_bytes() != 28104) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_write_text() != 32723) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_conflict_texts() != 38432) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_connection_heard() != 57578) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_deleted_files() != 53279) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_file_origin() != 5489) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_pause_sync() != 64844) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_read_synced_version() != 40437) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_resolve_conflict() != 44867) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_restore_synced_version() != 64054) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_set_live_role() != 8702) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_set_sync_preferences() != 38778) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_set_unsaved_notes() != 19025) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_start_sync() != 16683) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_stop_sync() != 36351) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_sync_now() != 55695) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_synced_versions() != 3638) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_phonekeychain_read() != 28063) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2548,10 +4513,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_server_vault_access() != 26217) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_server_vault_key() != 4903) {
+    if (uniffi_mobile_core_checksum_method_server_vault_key() != 28313) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_vaults() != 40960) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_synclistener_tell() != 59743) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_constructor_openvault_new() != 33112) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_server_new() != 6410) {
@@ -2559,6 +4530,7 @@ private let initializationResult: InitializationResult = {
     }
 
     uniffiCallbackInitPhoneKeychain()
+    uniffiCallbackInitSyncListener()
     return InitializationResult.ok
 }()
 

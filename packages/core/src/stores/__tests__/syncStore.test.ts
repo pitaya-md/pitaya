@@ -2,6 +2,7 @@ import { getPlatform } from "@pitaya/platform"
 import { resetStateFiles } from "@pitaya/platform/state-file"
 import { onVaultSchemaChange } from "@pitaya/properties"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { noteCache } from "../../noteCache"
 import {
 	createDefaultSyncPreferences,
 	shouldIgnoreSyncPath,
@@ -12,7 +13,7 @@ import { useVaultStore } from "../../stores/vaultStore"
 function mockPlatform({
 	readFile = vi.fn().mockResolvedValue(""),
 	writeFile = vi.fn().mockResolvedValue(undefined),
-	updateSyncPreferences = vi.fn().mockResolvedValue(undefined),
+	setPreferences = vi.fn().mockResolvedValue(undefined),
 } = {}) {
 	vi.mocked(getPlatform).mockReturnValue({
 		fs: {
@@ -20,17 +21,16 @@ function mockPlatform({
 			atomicWriteFile: writeFile,
 		},
 		sync: {
-			updateSyncPreferences,
+			setPreferences,
 		},
 	} as never)
 
-	return { readFile, writeFile, updateSyncPreferences }
+	return { readFile, writeFile, setPreferences }
 }
 
 beforeEach(() => {
 	useSyncStore.setState({
 		syncPreferences: createDefaultSyncPreferences(),
-		noteMetadataRevisions: {},
 		error: null,
 	})
 	useVaultStore.setState({
@@ -43,7 +43,7 @@ beforeEach(() => {
 
 describe("syncStore preferences", () => {
 	it("loads older sync preferences with ignoreImages defaulting to false", async () => {
-		const { updateSyncPreferences } = mockPlatform({
+		mockPlatform({
 			readFile: vi.fn().mockResolvedValue(
 				JSON.stringify({
 					preferences: {
@@ -63,18 +63,10 @@ describe("syncStore preferences", () => {
 			syncBookmarks: false,
 			excludedPaths: ["private/"],
 		})
-		expect(updateSyncPreferences).toHaveBeenCalledWith(
-			expect.objectContaining({
-				syncSettings: true,
-				ignoreImages: false,
-				syncBookmarks: false,
-				excludedPaths: ["private/"],
-			}),
-		)
 	})
 
 	it("persists ignoreImages updates and sends them to the sync engine", async () => {
-		const { writeFile, updateSyncPreferences } = mockPlatform()
+		const { writeFile, setPreferences } = mockPlatform()
 		useVaultStore.setState({
 			vault: {
 				uuid: "vault-id",
@@ -90,9 +82,7 @@ describe("syncStore preferences", () => {
 		expect(JSON.parse(writeFile.mock.calls[0][1]).preferences).toEqual(
 			expect.objectContaining({ ignoreImages: true }),
 		)
-		expect(updateSyncPreferences).toHaveBeenCalledWith(
-			expect.objectContaining({ ignoreImages: true }),
-		)
+		expect(setPreferences).toHaveBeenCalledWith(expect.objectContaining({ ignoreImages: true }))
 	})
 
 	it("recognizes image paths when ignoreImages is enabled", () => {
@@ -125,7 +115,7 @@ describe("syncStore preferences", () => {
 	})
 
 	it("persists bookmark sync updates and sends them to the sync engine", async () => {
-		const { writeFile, updateSyncPreferences } = mockPlatform()
+		const { writeFile, setPreferences } = mockPlatform()
 		useVaultStore.setState({
 			vault: {
 				uuid: "vault-id",
@@ -140,9 +130,7 @@ describe("syncStore preferences", () => {
 		expect(JSON.parse(writeFile.mock.calls[0][1]).preferences).toEqual(
 			expect.objectContaining({ syncBookmarks: true }),
 		)
-		expect(updateSyncPreferences).toHaveBeenCalledWith(
-			expect.objectContaining({ syncBookmarks: true }),
-		)
+		expect(setPreferences).toHaveBeenCalledWith(expect.objectContaining({ syncBookmarks: true }))
 	})
 
 	it("matches gitignore-style excluded path patterns", () => {
@@ -160,55 +148,83 @@ describe("syncStore preferences", () => {
 		expect(shouldIgnoreSyncPath("src/node_modules.md", preferences)).toBe(false)
 	})
 
-	it("uses sync file events for state without re-reading note contents", async () => {
-		const hashFile = vi.fn()
-		let fileListener: ((event: { path: string; status: string }) => void) | undefined
-		const listen = () => vi.fn()
+	it("follows the engine from the start until it stops", async () => {
+		const listeners: Record<string, (sent: unknown) => void> = {}
+		const listen = (name: string) => (callback: (sent: never) => void) => {
+			listeners[name] = callback as (sent: unknown) => void
+			return vi.fn()
+		}
+		const setUnsavedNotes = vi.fn().mockResolvedValue(undefined)
 		vi.mocked(getPlatform).mockReturnValue({
-			fs: { hashFile },
+			fs: { readFile: vi.fn().mockResolvedValue("") },
 			sync: {
-				onStateChanged: listen,
-				onFileEvent: vi.fn().mockImplementation((callback) => {
-					fileListener = callback
-					return vi.fn()
-				}),
-				onInitialSyncProgress: listen,
-				onConflict: listen,
-				onInitialSyncComplete: listen,
-				onVekRequired: listen,
-				onAccessChanged: listen,
-				onKeyTrustIssue: listen,
-				onSyncLog: listen,
-				onVaultAccessDenied: listen,
+				onStatus: listen("status"),
+				onConflicts: listen("conflicts"),
+				onActivity: listen("activity"),
+				onSaveRequest: listen("save"),
+				onPreferences: listen("preferences"),
+				setUnsavedNotes,
+				start: vi.fn().mockResolvedValue(undefined),
+				stop: vi.fn().mockResolvedValue(undefined),
 			},
 		} as never)
 		useVaultStore.setState({
-			vault: {
-				uuid: "vault-id",
-				path: "/vault",
-				name: "Vault",
-				fileCount: 1,
-			},
+			vault: { uuid: "vault-id", path: "/vault", name: "Vault", fileCount: 1 },
 		})
 		const schemaListener = vi.fn()
 		const unsubscribeSchema = onVaultSchemaChange("/vault", schemaListener)
+		const status = {
+			phase: "syncing",
+			problem: null,
+			pending: 3,
+			done: 1,
+			isFull: false,
+			waiting: [],
+			lastSynced: null,
+			access: null,
+		}
 
-		vi.useFakeTimers()
-		await useSyncStore.getState().subscribeEvents()
-		fileListener?.({ path: "note.md", status: "synced" })
-		fileListener?.({ path: "note.md", status: "merged" })
-		fileListener?.({ path: "note.md", status: "deleted" })
-		fileListener?.({ path: ".pitaya/schema/properties.json", status: "synced" })
-		await vi.advanceTimersByTimeAsync(100)
-		vi.useRealTimers()
+		await useSyncStore.getState().startSync("remote", "/vault", "https://sync.test")
+		noteCache.primeClean("/vault/note.md", "text", "hash")
+		noteCache.write("/vault/note.md", "typed")
+		expect(setUnsavedNotes).toHaveBeenLastCalledWith(["/vault/note.md"])
+		noteCache.forget("/vault/note.md")
+		expect(setUnsavedNotes).toHaveBeenLastCalledWith([])
 
-		expect(hashFile).not.toHaveBeenCalled()
-		expect(useSyncStore.getState().noteMetadataRevisions).toEqual({
-			"note.md": 2,
-			".pitaya/schema/properties.json": 1,
+		listeners.status?.(status)
+		expect(useSyncStore.getState()).toMatchObject({
+			engineState: "syncing",
+			initialSyncProgress: { total: 4, completed: 1 },
+		})
+		listeners.status?.({ ...status, phase: "upToDate", pending: 0, lastSynced: 5 })
+		listeners.conflicts?.(["note.md"])
+		expect(useSyncStore.getState()).toMatchObject({
+			engineState: "live",
+			lastSyncedAt: 5,
+			initialSyncComplete: true,
+			conflicts: ["note.md"],
+		})
+		const problem = { kind: "waitingForKey", reason: "Nobody gave the key yet." }
+		listeners.status?.({ ...status, phase: "interrupted", problem })
+		expect(useSyncStore.getState()).toMatchObject({ vekRequired: true, error: null })
+		listeners.status?.({
+			...status,
+			phase: "interrupted",
+			problem: { kind: "noAccess", reason: "No access." },
+		})
+		expect(useSyncStore.getState()).toMatchObject({ engineState: "denied", error: "No access." })
+
+		listeners.activity?.({
+			at: 1,
+			kind: "downloaded",
+			path: ".pitaya/schema/properties.json",
+			isProblem: false,
+			text: "Downloaded .pitaya/schema/properties.json",
 		})
 		await vi.waitFor(() => expect(schemaListener).toHaveBeenCalledTimes(1))
 		unsubscribeSchema()
-		useSyncStore.getState().unsubscribeEvents()
+
+		await useSyncStore.getState().stopSync()
+		expect(useSyncStore.getState()).toMatchObject({ engineState: "idle", conflicts: [] })
 	})
 })

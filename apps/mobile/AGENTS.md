@@ -140,6 +140,10 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - Vaults use logical paths (`/mobile-vaults/<uuid>`); the adapter owns the map to native `file://` or
   Android `content://` URIs. Shared code never treats provider URIs as vault paths, and app-storage
   paths are classified before vault paths.
+- The Rust core reads and writes the vaults whose folder has a path. `routeStoragePath` sends them to
+  `askVault` in `coreVaults.ts`; `content://` folders and the TypeScript sync engine still use
+  `expo-file-system`. The core puts what the person deletes in `.pitaya/trash` and keeps the earlier
+  texts of a note, so nothing in TypeScript captures a version of a note that the core writes.
 - `listDirectoryEntries` is the only place that reads names from a vault folder. It returns NFC names
   with the real entry, so never build a vault path from `entry.name`. Android disks keep both
   spellings of a name: the NFC file wins and the other one is skipped with a warning.
@@ -153,11 +157,14 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - The account, its keys, the server vaults and the invitations belong to the Rust core. Screens use
   `useAccount`, `useAccountServer` and `useServerVaults`, which call `modules/pitaya-core` through
   `askCore`; TypeScript never reads, stores or renews a session. What still runs in TypeScript, such
-  as the sync engine, asks `platform/session.ts` for the access token, the device id and the vault key.
+  as live editing, asks `platform/session.ts` for the access token, the device id and the vault key.
 - The app sends nothing to a server before the person signs in. `pitaya://sign-in` returns to
   `+native-intent.tsx`. Never log a sign-in, account or invitation link, a token or a vault key.
-- The sync engine runs in the JS thread behind the same `Platform["sync"]` contract; the sync DB lives
-  in app storage, never in the vault. Native crypto outputs must stay byte-identical to desktop.
+- Sync runs in the Rust core, with the engine of the desktop and its `sync.db` in the vault.
+  `platform/sync.ts` starts and stops it and turns what it tells into the `Platform["sync"]` events.
+  Sync leaves a note alone while `noteCache` has text of it that is not on the disk, so every edit has
+  to go through `noteCache`. The core waits while the app is in the background.
+- What seals a public link (`platform/shareCrypto.ts`) must stay readable by the desktop.
 - Archive extraction never creates symlinks and rejects escaping paths.
 - Unimplemented methods reject clearly or return an explicit unsupported state; never fake success.
 

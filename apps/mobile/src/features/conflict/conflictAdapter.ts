@@ -5,10 +5,8 @@ import {
 	noteCache,
 	useSyncStore,
 } from "@pitaya/core"
-import type { ConflictResolution } from "@pitaya/platform"
+import { type ConflictResolution, getPlatform } from "@pitaya/platform"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
-
-import { reloadSyncConflicts } from "@/features/sync/syncConflicts"
 
 export interface NoteConflict {
 	filePath: string
@@ -24,27 +22,21 @@ async function readLocalContent(filePath: string): Promise<string> {
 	return entry.content
 }
 
-function conflictInfo(relativePath: string) {
-	return useSyncStore.getState().conflicts[relativePath]
-}
-
 export async function loadConflict(
 	filePath: string,
 	vaultPath: string | undefined,
 ): Promise<NoteConflict> {
 	const relativePath = (vaultPath ? toVaultRelativePath(filePath, vaultPath) : null) ?? filePath
-	let info = conflictInfo(relativePath)
-	if (!info || info.localContent === null || info.remoteContent === null) {
-		await reloadSyncConflicts()
-		info = conflictInfo(relativePath) ?? info
-	}
+	const texts = await getPlatform()
+		.sync.getConflict(relativePath)
+		.catch(() => null)
 	const presentation = getNotePathPresentation(filePath, vaultPath)
 	return {
 		crumb: presentation.segments.slice(0, -1).map((segment) => segment.label),
 		filePath,
-		localContent: info?.localContent ?? (await readLocalContent(filePath)),
+		localContent: texts?.local ?? (await readLocalContent(filePath)),
 		relativePath,
-		remoteContent: info?.remoteContent ?? null,
+		remoteContent: texts?.remote ?? null,
 		title: presentation.title,
 	}
 }
@@ -53,11 +45,8 @@ export function buildConflictDiff(conflict: NoteConflict): DiffRow[] {
 	return buildDiffRows(conflict.localContent, conflict.remoteContent ?? "", 1)
 }
 
-async function resolve(relativePath: string, resolution: ConflictResolution): Promise<void> {
-	const previousError = useSyncStore.getState().error
-	await useSyncStore.getState().resolveConflict(relativePath, resolution)
-	const error = useSyncStore.getState().error
-	if (error && error !== previousError) throw new Error(error)
+function resolve(relativePath: string, resolution: ConflictResolution): Promise<void> {
+	return useSyncStore.getState().resolveConflict(relativePath, resolution)
 }
 
 export async function keepLocalVersion(conflict: NoteConflict): Promise<void> {

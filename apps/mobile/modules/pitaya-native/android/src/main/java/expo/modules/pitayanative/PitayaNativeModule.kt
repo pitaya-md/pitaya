@@ -95,22 +95,6 @@ class PitayaNativeModule : Module() {
       PitayaCrypto.aesGcmOpen(key, nonce, ciphertext, tag)
     }
 
-    Function("hkdfSha256") { ikm: ByteArray, salt: ByteArray, info: String, length: Int ->
-      PitayaCrypto.hkdfSha256(ikm, salt, info, length)
-    }
-
-    Function("x25519PublicKey") { privateKey: ByteArray ->
-      PitayaCrypto.x25519PublicKey(privateKey)
-    }
-
-    Function("x25519SharedSecret") { privateKey: ByteArray, publicKey: ByteArray ->
-      PitayaCrypto.x25519SharedSecret(privateKey, publicKey)
-    }
-
-    Function("sha256") { data: ByteArray ->
-      PitayaCrypto.sha256(data)
-    }
-
     AsyncFunction("extractPdfText") { uri: String ->
       val context = appContext.reactContext
         ?: throw CodedException("ERR_NO_CONTEXT", "The app is not ready to read PDFs.", null)
