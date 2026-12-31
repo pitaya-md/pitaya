@@ -154,11 +154,12 @@ in a wide formula, red for a formula with an error, and a formula that is copied
   diagram of the note. Where it was looking, and how large, is lost when the app closes. A link that
   is only text, without a shape, is not found. When the text changes, the work on the diagram before
   it is cancelled.
-- **Drawings.** A drawing is a code block with the language `cortex-draw` in the note itself. It holds
-  one JSON document: `schema` is `cortex.drawing`, `version` is 1, `engine` is `excalidraw`, then
+- **Drawings.** A drawing is a code block with the language `pitaya-draw` in the note itself. It holds
+  one JSON document: `schema` is `pitaya.drawing`, `version` is 1, `engine` is `excalidraw`, then
   `id`, `title`, `updatedAt` and `scene`, which is an Excalidraw file of version 2. The app replaced
-  the content of the block with the same `id` when the drawing changed. The `drawing` crate reads it
-  and makes SVG that looks drawn by hand like in Excalidraw, but not line by line the same. The fonts
+  the content of the block with the same `id` when the drawing changed. Older notes say `cortex-draw`
+  and `cortex.drawing`: these drawings work the same and keep their names, also after a change. The
+  `drawing` crate reads it and makes SVG that looks drawn by hand like in Excalidraw, but not line by line the same. The fonts
   of Excalidraw are not in the app, so text takes a similar font of the system. Freehand lines have
   one width. Pages from the web show as a box.
 - **Drawing board.** `DrawingBoard` in `diagram_ui` changes a drawing in a tab, one for each note.
