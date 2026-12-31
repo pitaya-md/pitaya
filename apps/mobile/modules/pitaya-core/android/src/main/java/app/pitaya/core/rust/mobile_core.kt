@@ -833,6 +833,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_conflict_texts(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_connection_heard(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_deleted_files(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_file_origin(
@@ -972,6 +974,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_conflict_texts(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_connection_heard(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_deleted_files(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_file_origin(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1251,6 +1255,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_conflict_texts() and 0xFFFF) != 38432) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_connection_heard() and 0xFFFF) != 57578) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_deleted_files() and 0xFFFF) != 53279) {
@@ -1871,6 +1878,12 @@ public interface OpenVaultInterface {
     
     fun `conflictTexts`(`note`: kotlin.String): ConflictTexts
     
+    /**
+     * The app heard something on the live connection of a note that this phone leads. The file of
+     * such a note is only sent when the connection is known to live.
+     */
+    fun `connectionHeard`(`note`: kotlin.String)
+    
     fun `deletedFiles`(): List<DeletedFile>
     
     /**
@@ -2357,6 +2370,24 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
     }
     )
     }
+    
+
+    
+    /**
+     * The app heard something on the live connection of a note that this phone leads. The file of
+     * such a note is only sent when the connection is known to live.
+     */
+    @Throws(CoreException::class)override fun `connectionHeard`(`note`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_connection_heard(
+        it,
+        
+        FfiConverterString.lower(`note`),_status)
+}
+    }
+    
     
 
     

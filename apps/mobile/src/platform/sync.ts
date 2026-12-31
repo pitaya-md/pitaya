@@ -179,6 +179,10 @@ export async function setLiveRole(note: string, role: CollabFileSyncRole | null)
 	await tell((core, vault) => core.setLiveRole(vault, note, role))
 }
 
+export function connectionHeard(note: string): Promise<void> {
+	return tell((core, vault) => core.connectionHeard(vault, note))
+}
+
 export const syncApi = {
 	start: (vaultId, vaultPath, serverUrl) =>
 		inTurn(async () => {

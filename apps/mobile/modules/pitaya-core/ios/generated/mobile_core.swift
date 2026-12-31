@@ -691,6 +691,12 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     
     func conflictTexts(note: String) throws  -> ConflictTexts
     
+    /**
+     * The app heard something on the live connection of a note that this phone leads. The file of
+     * such a note is only sent when the connection is known to live.
+     */
+    func connectionHeard(note: String) throws 
+    
     func deletedFiles() throws  -> [DeletedFile]
     
     /**
@@ -1034,6 +1040,19 @@ open func conflictTexts(note: String)throws  -> ConflictTexts  {
         FfiConverterString.lower(note),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * The app heard something on the live connection of a note that this phone leads. The file of
+     * such a note is only sent when the connection is known to live.
+     */
+open func connectionHeard(note: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_connection_heard(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),uniffiCallStatus
+    )
+}
 }
     
 open func deletedFiles()throws  -> [DeletedFile]  {
@@ -4393,6 +4412,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_conflict_texts() != 38432) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_connection_heard() != 57578) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_deleted_files() != 53279) {

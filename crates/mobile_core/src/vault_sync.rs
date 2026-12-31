@@ -36,6 +36,11 @@ const LONGEST_RETRY: Duration = Duration::from_secs(60);
 const ACCESS_RETRY: Duration = Duration::from_secs(10 * 60);
 /// How long the engine waits for the app to save an open note.
 const LONGEST_SAVE: Duration = Duration::from_secs(2);
+/// A message can be on its way for this long. One that comes later was sent after the text arrived.
+const ON_THE_WAY: Duration = Duration::from_secs(5);
+/// After that, another device can lead because the connection of this phone ended. It is longer than
+/// the engine waits to ask again.
+const PROOF_COUNTS: Duration = Duration::from_secs(10);
 const LOG_LINES: usize = 200;
 
 /// Hears what sync does, as JSON, from any thread and in order.
@@ -235,6 +240,30 @@ enum Stage {
 struct Notes {
     unsaved: Mutex<FxHashSet<VaultPath>>,
     changed: Condvar,
+    reached: Mutex<FxHashMap<VaultPath, Reached>>,
+}
+
+/// Whether the others have what is in the file of a live note. The app sends the text to them before
+/// it saves it, but it cannot ask the server for an answer. So a sign of life counts that came in
+/// well after the text was in the file. A dead connection gives none.
+#[derive(Default)]
+struct Reached {
+    asked: Option<(Revision, Instant)>,
+    heard: Option<Instant>,
+}
+
+impl Reached {
+    fn is_known(&mut self, file: Revision, now: Instant) -> bool {
+        match self.asked {
+            Some((asked, at)) if asked == file => self.heard.is_some_and(|heard| {
+                heard >= at + ON_THE_WAY && now.saturating_duration_since(heard) < PROOF_COUNTS
+            }),
+            _ => {
+                self.asked = Some((file, now));
+                false
+            }
+        }
+    }
 }
 
 struct AskedNotes {
@@ -269,8 +298,10 @@ impl OpenNotes for AskedNotes {
         }
     }
 
-    fn has_reached_others(&self, _: &VaultPath, _: Revision) -> bool {
-        true
+    fn has_reached_others(&self, note: &VaultPath, file: Revision) -> bool {
+        let mut reached = self.notes.reached.lock();
+        let reached = reached.entry(note.clone()).or_default();
+        reached.is_known(file, Instant::now())
     }
 }
 
@@ -898,6 +929,8 @@ impl OpenVault {
             return;
         };
         active.is_paused = is_paused;
+        // What the app hears after it slept can have come in before.
+        self.sync.notes.reached.lock().clear();
         match &active.stage {
             Stage::Running(sync) if is_paused => sync.pause(),
             Stage::Running(sync) => sync.resume(),
@@ -936,6 +969,7 @@ impl OpenVault {
 
     /// Save the note before. `None` syncs it like any other.
     pub fn set_live_role(&self, note: &str, role: Option<LiveRole>) -> Result<(), CoreError> {
+        self.sync.notes.reached.lock().remove(&parse(note)?);
         let note = synced_path(note)?;
         let run = self.sync.run.lock();
         let mut live = self.sync.live.lock();
@@ -950,6 +984,14 @@ impl OpenVault {
         {
             set_live(sync, note, role);
         }
+        Ok(())
+    }
+
+    /// The app heard something on the live connection of a note that this phone leads. The file of
+    /// such a note is only sent when the connection is known to live.
+    pub fn connection_heard(&self, note: &str) -> Result<(), CoreError> {
+        let mut reached = self.sync.notes.reached.lock();
+        reached.entry(parse(note)?).or_default().heard = Some(Instant::now());
         Ok(())
     }
 
@@ -1268,6 +1310,35 @@ mod tests {
     }
 
     #[test]
+    fn a_live_note_waits_until_its_connection_is_known_to_live() {
+        let server = server();
+        let [ada, bob] = &two_phones(&server);
+        ada.write("note.md", "one\n");
+        ada.start(None);
+        bob.start(None);
+        let has = |text| move || ada.text("note.md").as_deref() == Some(text);
+        wait_until("bob has the note", || bob.text("note.md").is_some());
+
+        bob.vault.connection_heard("note.md").unwrap();
+        bob.vault
+            .set_live_role("note.md", Some(LiveRole::Leader))
+            .unwrap();
+        bob.write("note.md", "two\n");
+        thread::sleep(ON_THE_WAY + Duration::from_secs(2));
+        assert!(has("one\n")(), "sent without a sign of the connection");
+        wait_until("the file goes once the connection lives", || {
+            bob.vault.connection_heard("note.md").unwrap();
+            has("two\n")()
+        });
+
+        bob.write("note.md", "three\n");
+        thread::sleep(ON_THE_WAY + Duration::from_secs(2));
+        assert!(has("two\n")(), "sent with the sign of an earlier text");
+        bob.vault.set_live_role("note.md", None).unwrap();
+        wait_until("the file goes when the note is left", has("three\n"));
+    }
+
+    #[test]
     fn a_phone_goes_on_when_the_server_answers_again() {
         let server = server();
         let [ada, bob] = &two_phones(&server);
@@ -1292,6 +1363,19 @@ mod tests {
         wait_until("a second start goes on", || {
             bob.text("note.md").as_deref() == Some("three\n")
         });
+    }
+
+    #[test]
+    fn an_earlier_state_that_cannot_be_read_is_kept() {
+        let server = server();
+        let [ada, _] = &two_phones(&server);
+        let state = ada.folder.path().with_extension("db");
+        fs::write(&state, "not a database, but the only copy").unwrap();
+        ada.start(Some(state.to_str().unwrap().to_owned()));
+        wait_until("ada is up to date", || ada.status()["phase"] == "upToDate");
+        assert!(!state.exists());
+        let kept = fs::read_to_string(state.with_extension("db.unreadable")).unwrap();
+        assert_eq!(kept, "not a database, but the only copy");
     }
 
     #[test]

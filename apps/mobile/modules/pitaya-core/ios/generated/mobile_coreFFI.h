@@ -396,6 +396,11 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_write_text(uint64_t ptr, RustB
 RustBuffer uniffi_mobile_core_fn_method_openvault_conflict_texts(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CONNECTION_HEARD
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CONNECTION_HEARD
+void uniffi_mobile_core_fn_method_openvault_connection_heard(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETED_FILES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETED_FILES
 RustBuffer uniffi_mobile_core_fn_method_openvault_deleted_files(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -1025,6 +1030,12 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_write_text(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CONFLICT_TEXTS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CONFLICT_TEXTS
 uint16_t uniffi_mobile_core_checksum_method_openvault_conflict_texts(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CONNECTION_HEARD
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CONNECTION_HEARD
+uint16_t uniffi_mobile_core_checksum_method_openvault_connection_heard(void
     
 );
 #endif

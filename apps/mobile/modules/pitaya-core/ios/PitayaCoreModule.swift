@@ -112,6 +112,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.setLiveRole(note: note, role: role?.inCore) }
 		}.runOnQueue(work)
 
+		AsyncFunction("connectionHeard") { (vault: String, note: String) in
+			try within(vault) { try $0.connectionHeard(note: note) }
+		}.runOnQueue(work)
+
 		AsyncFunction("setSyncPreferences") { (vault: String, preferences: String) in
 			try within(vault) { try $0.setSyncPreferences(preferences: preferences) }
 		}.runOnQueue(work)

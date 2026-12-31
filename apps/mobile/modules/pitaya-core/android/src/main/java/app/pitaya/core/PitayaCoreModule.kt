@@ -140,6 +140,10 @@ class PitayaCoreModule : Module() {
       within(vault) { it.setLiveRole(note, role?.let { name -> LiveRole.valueOf(name.uppercase()) }) }
     }
 
+    AsyncFunction("connectionHeard") Coroutine { vault: String, note: String ->
+      within(vault) { it.connectionHeard(note) }
+    }
+
     AsyncFunction("setSyncPreferences") Coroutine { vault: String, preferences: String ->
       within(vault) { it.setSyncPreferences(preferences) }
     }

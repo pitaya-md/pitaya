@@ -6,7 +6,7 @@ import { activeServerUrl } from "./activeServer"
 import { accountApi, serverClient } from "./serverApi"
 import { loadVaultKey } from "./session"
 import { decodeVaultKey } from "./shareCrypto"
-import { setLiveRole } from "./sync"
+import { connectionHeard, setLiveRole } from "./sync"
 
 const OWNER_ID = 1
 
@@ -70,4 +70,5 @@ export const collabApi = {
 		}
 	},
 	setFileSyncRole: (_vaultId, roomPath, role) => setLiveRole(roomPath, role),
+	connectionHeard: (_vaultId, roomPath) => connectionHeard(roomPath),
 } satisfies Platform["collab"]

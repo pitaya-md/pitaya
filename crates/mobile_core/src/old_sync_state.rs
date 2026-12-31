@@ -1,7 +1,10 @@
 //! The sync state of the app from before this core. It was outside the vault, and the engine learns
 //! from it which versions to merge from. What was deleted but not sent is only in there.
 
-use std::{fs, path::Path};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
 
 use rusqlite::Connection;
 use rustc_hash::FxHashSet;
@@ -19,7 +22,7 @@ pub enum Error {
     #[error("the sync state of an earlier version of the app cannot be read: {0}")]
     State(#[from] rusqlite::Error),
     #[error("the sync state of an earlier version of the app cannot be moved: {0}")]
-    File(#[from] std::io::Error),
+    File(#[from] io::Error),
 }
 
 /// Deletes on the server what was deleted here, unless it changed there since, and gives the state
@@ -38,18 +41,33 @@ pub fn take(old: &Path, vault: &Vault, files: &VaultFiles, rules: &SyncRules) ->
                 fs::rename(unfinished, new)?;
             }
             Ok(None) => {}
-            Err(error) => log::warn!("starting without the earlier sync state: {error}"),
+            Err(error) => {
+                log::warn!(
+                    "the earlier sync state is set aside, because it cannot be read: {error}"
+                );
+                return for_each_file(old, |file, suffix| {
+                    fs::rename(file, with_suffix(old, &format!(".unreadable{suffix}")))
+                });
+            }
         }
     }
+    for_each_file(old, |file, _| fs::remove_file(file))
+}
+
+fn for_each_file(old: &Path, act: impl Fn(&Path, &str) -> io::Result<()>) -> Result<(), Error> {
     for suffix in ["", "-wal", "-shm"] {
-        let mut file = old.as_os_str().to_owned();
-        file.push(suffix);
-        match fs::remove_file(&file) {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+        match act(&with_suffix(old, suffix), suffix) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
             _ => {}
         }
     }
     Ok(())
+}
+
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut path = path.as_os_str().to_owned();
+    path.push(suffix);
+    path.into()
 }
 
 struct OldState {
