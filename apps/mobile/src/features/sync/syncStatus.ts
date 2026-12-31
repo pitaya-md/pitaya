@@ -25,7 +25,7 @@ export function useSyncStatusPresentation(): SyncStatusPresentation {
 	const engineState = useSyncStore((state) => state.engineState)
 	const error = useSyncStore((state) => state.error)
 	const lastSyncedAt = useSyncStore((state) => state.lastSyncedAt)
-	const syncingFiles = useSyncStore((state) => state.syncingFiles)
+	const pendingFiles = useSyncStore((state) => state.pendingFiles)
 	const initialSyncProgress = useSyncStore((state) => state.initialSyncProgress)
 	const initialSyncComplete = useSyncStore((state) => state.initialSyncComplete)
 	const indicator = resolveSyncIndicatorStatus({
@@ -34,7 +34,7 @@ export function useSyncStatusPresentation(): SyncStatusPresentation {
 		planBlocked: false,
 		initialSyncProgress,
 		initialSyncComplete,
-		activeSyncCount: Object.keys(syncingFiles).length,
+		activeSyncCount: pendingFiles,
 		lastSyncedAt,
 	})
 	if (!indicator || indicator.kind === "synced") {
@@ -80,7 +80,7 @@ export function useSyncConflicts(): SyncConflictItem[] {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
 	return useMemo(() => {
 		if (!vaultPath) return []
-		return Object.keys(conflicts)
+		return [...conflicts]
 			.sort((left, right) => left.localeCompare(right))
 			.map((relativePath) => ({
 				filePath: joinPath(vaultPath, relativePath),
@@ -91,5 +91,5 @@ export function useSyncConflicts(): SyncConflictItem[] {
 }
 
 export function useSyncConflictCount(): number {
-	return useSyncStore((state) => Object.keys(state.conflicts).length)
+	return useSyncStore((state) => state.conflicts.length)
 }

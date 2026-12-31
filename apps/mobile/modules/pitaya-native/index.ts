@@ -19,10 +19,6 @@ interface PitayaNativeModule {
 		ciphertext: Uint8Array,
 		tag: Uint8Array,
 	): Uint8Array
-	hkdfSha256(ikm: Uint8Array, salt: Uint8Array, info: string, length: number): Uint8Array
-	x25519PublicKey(privateKey: Uint8Array): Uint8Array
-	x25519SharedSecret(privateKey: Uint8Array, publicKey: Uint8Array): Uint8Array
-	sha256(data: Uint8Array): Uint8Array
 }
 
 export const PitayaNative = requireOptionalNativeModule<PitayaNativeModule>("PitayaNative")

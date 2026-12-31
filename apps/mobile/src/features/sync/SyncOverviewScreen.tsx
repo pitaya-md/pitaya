@@ -22,9 +22,8 @@ export function SyncOverviewScreen() {
 	const vault = useVaultStore((state) => state.vault)
 	const engineState = useSyncStore((state) => state.engineState)
 	const lastSyncedAt = useSyncStore((state) => state.lastSyncedAt)
-	const syncingFiles = useSyncStore((state) => state.syncingFiles)
+	const pendingFiles = useSyncStore((state) => state.pendingFiles)
 	const vekRequired = useSyncStore((state) => state.vekRequired)
-	const retryVaultKey = useSyncStore((state) => state.retryVaultKey)
 	const syncError = useSyncStore((state) => state.error)
 	const initialSyncProgress = useSyncStore((state) => state.initialSyncProgress)
 	const initialSyncComplete = useSyncStore((state) => state.initialSyncComplete)
@@ -55,7 +54,7 @@ export function SyncOverviewScreen() {
 		planBlocked: false,
 		initialSyncProgress,
 		initialSyncComplete,
-		activeSyncCount: Object.keys(syncingFiles).length,
+		activeSyncCount: pendingFiles,
 		lastSyncedAt,
 	})
 	const busy = syncingNow || Boolean(indicator?.busy)
@@ -109,7 +108,7 @@ export function SyncOverviewScreen() {
 					{access === "waiting" ? (
 						<FormRow
 							icon={{ name: "lock", sf: "lock" }}
-							onPress={() => void retryVaultKey()}
+							onPress={() => handleSyncNow()}
 							title="Check now"
 						/>
 					) : (

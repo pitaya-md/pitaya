@@ -1,188 +1,230 @@
 import type {
 	CollabFileSyncRole,
-	EffectiveAccess,
 	Platform,
+	SyncActivity,
 	SyncPreferences,
+	SyncStatus,
 } from "@pitaya/platform"
-import { isPathOrDescendant } from "@pitaya/platform/utils"
+import { joinPath, toVaultRelativePath, VAULT_CONFIG_DIR } from "@pitaya/platform/utils"
+import { Directory } from "expo-file-system"
+import { AppState } from "react-native"
+
 import {
-	decodeVek,
-	type SyncCommand,
-	SyncEngine,
-	syncDbPath,
-	syncRuntime,
-	type VaultRef,
-	type WorkerMethods,
-} from "@pitaya/sync-engine"
-import { AppState, type AppStateStatus } from "react-native"
+	type CoreFileChange,
+	PitayaCore,
+	type PitayaCoreModule,
+	type SyncEvent,
+} from "../../modules/pitaya-core"
+import { getAppDirectory } from "./appStorage"
+import { CoreProblem } from "./core"
+import { askVault, type CorePath, findCorePath, getDiskLocation } from "./coreVaults"
+import { getMobileVaultPathParts } from "./mobile-vault-paths"
+import { sessionTokens } from "./session"
+import { emitSyntheticWatchEvent } from "./watcher"
 
-import { activeServerUrl } from "./activeServer"
-import { accountApi } from "./serverApi"
-import { getServerDeviceId, loadVaultKey, sessionTokens } from "./session"
-import { onLocalFileChange } from "./syncSignals"
+/** What these did to a file of `.pitaya` reaches nobody else, because it is not in the vault. */
+const APPLIED: ReadonlySet<SyncActivity["kind"]> = new Set([
+	"downloaded",
+	"merged",
+	"renamedHere",
+	"replaced",
+	"resolved",
+	"restored",
+	"trashedHere",
+])
 
-type SyncEvents = Parameters<ConstructorParameters<typeof SyncEngine>[0]["emit"]>
-type StartCommand = Extract<SyncCommand, { type: "start" }>
-const RESTART_MS = 30_000
+interface SyncListeners {
+	status: SyncStatus
+	conflicts: string[]
+	activity: SyncActivity
+	save: string
+	preferences: SyncPreferences
+}
 
-type Listener = (payload: never) => void
+const listeners: { [Name in keyof SyncListeners]: Set<(sent: SyncListeners[Name]) => void> } = {
+	status: new Set(),
+	conflicts: new Set(),
+	activity: new Set(),
+	save: new Set(),
+	preferences: new Set(),
+}
 
-const listeners = new Map<string, Set<Listener>>()
-let access: EffectiveAccess | null = null
-let preferences: SyncPreferences | null = null
-let activeStart: StartCommand | null = null
-let suspended = false
-let deviceId = ""
-let restartTimer: ReturnType<typeof setTimeout> | undefined
-const collabRoles = new Map<string, CollabFileSyncRole>()
+let active: { vault: CorePath; serverUrl: string } | null = null
+let unsavedNotes: readonly string[] = []
+let isSignedOut = false
+/** Starts and stops one after the other, because finding a vault takes a while. */
+let turn: Promise<void> = Promise.resolve()
+const liveRoles = new Map<string, CollabFileSyncRole>()
 
-function on<T>(event: SyncEvents[0], listener: (payload: T) => void): () => void {
-	let set = listeners.get(event)
-	if (!set) {
-		set = new Set()
-		listeners.set(event, set)
+function on<Name extends keyof SyncListeners>(
+	name: Name,
+	listener: (sent: SyncListeners[Name]) => void,
+): () => void {
+	listeners[name].add(listener)
+	return () => listeners[name].delete(listener)
+}
+
+function send<Name extends keyof SyncListeners>(name: Name, sent: SyncListeners[Name]): void {
+	for (const listener of listeners[name]) listener(sent)
+}
+
+function inTurn(work: () => Promise<void>): Promise<void> {
+	const done = turn.then(work)
+	turn = done.catch(() => {})
+	return done
+}
+
+async function ask<T>(question: (core: PitayaCoreModule, vault: string) => Promise<T>): Promise<T> {
+	if (!active) throw new CoreProblem("offline", "This vault is not syncing.")
+	return askVault(active.vault, question)
+}
+
+async function tell(
+	message: (core: PitayaCoreModule, vault: string) => Promise<void>,
+): Promise<void> {
+	if (active) await askVault(active.vault, message)
+}
+
+function report(error: unknown): void {
+	console.warn("[Sync could not be told]", error)
+}
+
+function announceChange(root: string, change: CoreFileChange): void {
+	if (change.kind === "renamed") {
+		emitSyntheticWatchEvent(joinPath(root, change.from), "deleted")
+		emitSyntheticWatchEvent(joinPath(root, change.path), "created")
+		return
 	}
-	set.add(listener as Listener)
-	return () => set.delete(listener as Listener)
+	emitSyntheticWatchEvent(joinPath(root, change.path), change.kind)
 }
 
-/** The key comes from the server, and the engine gives up without it, such as in an app that opens offline. */
-function startAgainLater(): void {
-	clearTimeout(restartTimer)
-	const start = activeStart
-	restartTimer = setTimeout(() => {
-		if (start && start === activeStart && !suspended) engine.dispatch(start)
-	}, RESTART_MS)
+/** The core renews the session by itself, and the app hears here that it ended. */
+function followSession(status: SyncStatus, serverUrl: string): void {
+	const wasSignedOut = isSignedOut
+	isSignedOut = status.problem?.kind === "signedOut"
+	if (isSignedOut && !wasSignedOut) sessionTokens.getAccessToken(serverUrl).catch(report)
 }
 
-const engine = new SyncEngine({
-	deviceId: () => deviceId,
-	emit: (name, payload) => {
-		if (name === "sync-access-changed") access = payload as EffectiveAccess | null
-		for (const listener of listeners.get(name) ?? [])
-			(listener as (value: unknown) => void)(payload)
-	},
-	tokens: sessionTokens,
-	loadVek: async (vaultId) => {
-		try {
-			const encoded = await loadVaultKey(activeServerUrl(), vaultId)
-			return encoded ? decodeVek(encoded) : null
-		} catch (error) {
-			startAgainLater()
-			throw error
-		}
-	},
-})
-
-function request<K extends keyof WorkerMethods & string>(
-	method: K,
-	args: WorkerMethods[K]["args"],
-): Promise<WorkerMethods[K]["result"]> {
-	return engine.handleRequest({ method, args } as Parameters<
-		SyncEngine["handleRequest"]
-	>[0]) as Promise<WorkerMethods[K]["result"]>
-}
-
-async function vaultRef(vaultId: string, vaultPath: string): Promise<VaultRef> {
-	const serverUrl = activeServerUrl()
-	deviceId = await getServerDeviceId(serverUrl)
-	return { vaultId, vaultPath, serverUrl }
-}
-
-function hasSyncDb(vaultPath: string): boolean {
-	return syncRuntime().fs.existsSync(syncDbPath(vaultPath))
-}
-
-onLocalFileChange((path, deleted) => {
-	if (!activeStart || suspended || !isPathOrDescendant(path, activeStart.vaultPath)) return
-	engine.dispatch(deleted ? { type: "localFileDeleted", path } : { type: "localFileChanged", path })
-})
-
-AppState.addEventListener("change", (state: AppStateStatus) => {
-	if (!activeStart) return
-	if (state === "background" && !suspended) {
-		suspended = true
-		engine.dispatch({ type: "stop" })
-	} else if (state === "active" && suspended) {
-		suspended = false
-		engine.dispatch(activeStart)
+function hear(event: SyncEvent, root: string, serverUrl: string): void {
+	switch (event.type) {
+		case "status":
+			followSession(event, serverUrl)
+			send("status", event)
+			return
+		case "details":
+			send("conflicts", event.conflicts)
+			for (const activity of event.activities) {
+				if (APPLIED.has(activity.kind) && activity.path.startsWith(`${VAULT_CONFIG_DIR}/`)) {
+					emitSyntheticWatchEvent(joinPath(root, activity.path), "modified")
+				}
+				send("activity", activity)
+			}
+			return
+		case "files":
+			for (const change of event.changes) announceChange(root, change)
+			return
+		case "save":
+			send("save", joinPath(root, event.note))
+			return
+		case "preferences":
+			send("preferences", event.preferences)
 	}
+}
+
+PitayaCore?.addListener("sync", ({ vault, event }) => {
+	if (active?.vault.location !== vault) return
+	hear(JSON.parse(event) as SyncEvent, active.vault.root.logicalPath, active.serverUrl)
 })
 
-export function setCollabFileRole(path: string, role: CollabFileSyncRole | null): void {
-	if (role) collabRoles.set(path, role)
-	else if (!collabRoles.delete(path)) return
-	engine.dispatch({ type: "setCollabRole", path, role })
+AppState.addEventListener("change", (state) => {
+	if (state !== "active" && state !== "background") return
+	tell((core, vault) => core.pauseSync(vault, state === "background")).catch(report)
+})
+
+/** Where the app kept the state of sync before the core did. */
+function getOldState(vaultPath: string): string | null {
+	const rootId = getMobileVaultPathParts(vaultPath)?.rootId
+	const directory = getDiskLocation(new Directory(getAppDirectory(), "sync").uri)
+	return rootId && directory ? `${directory}/${rootId}.db` : null
+}
+
+function sendUnsavedNotes(): Promise<void> {
+	return tell((core, vault) => {
+		const root = active?.vault.root.logicalPath ?? ""
+		const notes = unsavedNotes.flatMap((path) => toVaultRelativePath(path, root) ?? [])
+		return core.setUnsavedNotes(vault, notes)
+	})
+}
+
+async function stop(isUnlinked: boolean): Promise<void> {
+	const last = active
+	active = null
+	isSignedOut = false
+	const notes = [...liveRoles.keys()]
+	liveRoles.clear()
+	if (!last) return
+	await askVault(last.vault, async (core, vault) => {
+		await core.stopSync(vault, isUnlinked)
+		for (const note of notes) await core.setLiveRole(vault, note, null)
+	})
+}
+
+export async function setLiveRole(note: string, role: CollabFileSyncRole | null): Promise<void> {
+	if (role) liveRoles.set(note, role)
+	else if (!liveRoles.delete(note)) return
+	await tell((core, vault) => core.setLiveRole(vault, note, role))
 }
 
 export const syncApi = {
-	isVaultOpen: async (vaultId) => (await loadVaultKey(activeServerUrl(), vaultId)) !== null,
-	downloadVersion: async (vaultId, vaultPath, filePath, version) =>
-		await request("downloadVersion", {
-			vault: await vaultRef(vaultId, vaultPath),
-			filePath,
-			version,
+	start: (vaultId, vaultPath, serverUrl) =>
+		inTurn(async () => {
+			const vault = await findCorePath(vaultPath)
+			if (!vault) {
+				throw new CoreProblem(
+					"vault",
+					"This folder cannot sync. Move the vault to the storage of Pitaya to sync it.",
+				)
+			}
+			active = { vault, serverUrl }
+			await sendUnsavedNotes()
+			await askVault(vault, async (core, location) => {
+				for (const [note, role] of liveRoles) await core.setLiveRole(location, note, role)
+				await core.startSync(location, serverUrl, vaultId, getOldState(vaultPath))
+				if (AppState.currentState === "background") await core.pauseSync(location, true)
+			})
 		}),
-	forceSyncFile: async (path) => engine.dispatch({ type: "forceSyncFile", path }),
-	getAccess: async () => access,
-	getKeyTrustIssues: async (vaultId) =>
-		activeStart ? await request("getKeyTrustIssues", { vaultId }) : [],
-	getConflicts: async (_vaultId, vaultPath) =>
-		hasSyncDb(vaultPath) ? await request("getConflicts", { vaultPath }) : [],
-	getNoteMetadata: async (vaultPath, filePath) =>
-		hasSyncDb(vaultPath) ? await request("getNoteMetadata", { vaultPath, filePath }) : null,
-	getVersionHistory: async (vaultId, vaultPath, filePath) =>
-		await request("getVersionHistory", { vault: await vaultRef(vaultId, vaultPath), filePath }),
-	listDeletedFiles: async (vaultId, vaultPath) =>
-		await request("listDeletedFiles", { vault: await vaultRef(vaultId, vaultPath) }),
-	onAccessChanged: (listener) => on("sync-access-changed", listener),
-	onConflict: (listener) => on("sync-conflict", listener),
-	onFileEvent: (listener) => on("sync-file-event", listener),
-	onInitialSyncComplete: (listener) => on("sync-initial-complete", listener),
-	onInitialSyncProgress: (listener) => on("sync-initial-progress", listener),
-	onKeyTrustIssue: (listener) => on("sync-key-trust-issue", listener),
-	onStateChanged: (listener) => on("sync-state-changed", listener),
-	onSyncLog: (listener) => on("sync-log", listener),
-	onVaultAccessDenied: (listener) => on("sync-vault-access-denied", listener),
-	onVekRequired: (listener) => on("sync-vek-required", listener),
-	resolveConflict: async (path, resolution) =>
-		engine.dispatch({ type: "resolveConflict", path, resolution }),
-	restoreDeletedFile: async (vaultId, vaultPath, filePath) => {
-		await request("restoreDeletedFile", { vault: await vaultRef(vaultId, vaultPath), filePath })
+	stop: ({ isUnlinked } = { isUnlinked: false }) => inTurn(() => stop(isUnlinked)),
+	syncNow: () => tell((core, vault) => core.syncNow(vault)),
+	setPreferences: (preferences) =>
+		tell((core, vault) => core.setSyncPreferences(vault, JSON.stringify(preferences))),
+	setUnsavedNotes: (paths) => {
+		unsavedNotes = paths
+		return sendUnsavedNotes()
 	},
-	restoreVersion: async (vaultId, vaultPath, filePath, version) => {
-		await request("restoreVersion", {
-			vault: await vaultRef(vaultId, vaultPath),
-			filePath,
-			version,
-		})
-	},
-	start: async (vaultId, vaultPath, serverUrl, requiresEntitlement) => {
-		const [user, id] = await Promise.all([
-			accountApi.getUser(serverUrl),
-			getServerDeviceId(serverUrl),
-		])
-		deviceId = id
-		const userId = user?.userId ?? null
-		activeStart = { type: "start", vaultId, vaultPath, serverUrl, requiresEntitlement, userId }
-		suspended = false
-		if (preferences) engine.dispatch({ type: "updateSyncPreferences", preferences })
-		for (const [path, role] of collabRoles) engine.dispatch({ type: "setCollabRole", path, role })
-		engine.dispatch(activeStart)
-	},
-	stop: async () => {
-		activeStart = null
-		access = null
-		suspended = false
-		collabRoles.clear()
-		engine.dispatch({ type: "stop" })
-	},
-	trustMemberKey: async (vaultId, userId, fingerprint) => {
-		if (!activeStart) throw new Error("Start sync for this vault before verifying member keys.")
-		await request("trustMemberKey", { vaultId, userId, fingerprint })
-	},
-	updateSyncPreferences: async (next) => {
-		preferences = { ...next, excludedPaths: [...next.excludedPaths] }
-		engine.dispatch({ type: "updateSyncPreferences", preferences })
-	},
+	getConflict: (path) => ask((core, vault) => core.conflictTexts(vault, path)),
+	resolveConflict: (path, resolution) =>
+		ask((core, vault) => {
+			switch (resolution.type) {
+				case "keep_local":
+					return core.resolveConflict(vault, path, "local", null)
+				case "keep_remote":
+					return core.resolveConflict(vault, path, "remote", null)
+				case "merged":
+					return core.resolveConflict(vault, path, "text", resolution.content)
+			}
+		}),
+	getVersionHistory: (path) => ask((core, vault) => core.syncedVersions(vault, path)),
+	downloadVersion: (path, version) =>
+		ask((core, vault) => core.readSyncedVersion(vault, path, version)),
+	restoreVersion: (path, version) =>
+		ask((core, vault) => core.restoreSyncedVersion(vault, path, version)),
+	listDeletedFiles: () => ask((core, vault) => core.deletedFiles(vault)),
+	restoreDeletedFile: (path) => ask((core, vault) => core.restoreSyncedVersion(vault, path, null)),
+	getNoteMetadata: async (path) =>
+		active ? await ask((core, vault) => core.fileOrigin(vault, path)) : null,
+	onStatus: (listener) => on("status", listener),
+	onConflicts: (listener) => on("conflicts", listener),
+	onActivity: (listener) => on("activity", listener),
+	onSaveRequest: (listener) => on("save", listener),
+	onPreferences: (listener) => on("preferences", listener),
 } satisfies Platform["sync"]

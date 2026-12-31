@@ -1,5 +1,4 @@
 import type { EffectiveAccess, EffectiveAccessLevel } from "@pitaya/platform"
-import { getPlatform } from "@pitaya/platform"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
@@ -13,7 +12,6 @@ export interface AccessState {
 
 	setAccess: (access: EffectiveAccess | null) => void
 	resetAccess: () => void
-	loadAccess: () => Promise<void>
 	levelForPath: (relativePath: string, isDirectory?: boolean) => EffectiveAccessLevel
 	canReadPath: (relativePath: string, isDirectory?: boolean) => boolean
 	canWritePath: (relativePath: string, isDirectory?: boolean) => boolean
@@ -38,14 +36,6 @@ export const useAccessStore = create<AccessState>()(
 
 			resetAccess: () => {
 				set({ access: null, accessVaultPath: null, evaluator: createAccessEvaluator(null) })
-			},
-
-			loadAccess: async () => {
-				try {
-					get().setAccess(await getPlatform().sync.getAccess())
-				} catch {
-					get().setAccess(null)
-				}
 			},
 
 			levelForPath: (relativePath, isDirectory) =>

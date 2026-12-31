@@ -338,7 +338,7 @@ const mobileAppCommands: CommandEntry[] = [
 		label: "Sync Now",
 		category: "Sync",
 		aliases: ["sync"],
-		execute: () => void useSyncStore.getState().restartSync(),
+		execute: () => void useSyncStore.getState().syncNow(),
 	},
 	{
 		id: "sync.open-logs",

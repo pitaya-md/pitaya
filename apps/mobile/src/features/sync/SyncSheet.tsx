@@ -8,7 +8,6 @@ import {
 } from "@pitaya/core"
 import { getBaseName } from "@pitaya/platform/utils"
 import { Stack } from "expo-router"
-import { useEffect } from "react"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
 import { toast } from "@/features/feedback/useToast"
@@ -19,7 +18,6 @@ import {
 	openVersionHistory,
 } from "@/features/navigation/routes"
 import { syncNow } from "@/features/sync/syncAdapter"
-import { reloadSyncConflicts } from "@/features/sync/syncConflicts"
 import { useSyncConflicts, useSyncStatusPresentation } from "@/features/sync/syncStatus"
 
 function after(action: () => void): () => void {
@@ -37,10 +35,6 @@ export function SyncSheet() {
 	const linkedVaultId = useRemoteVaultStore((state) => state.linkedVaultId)
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
 	const activeFilePath = useEditorStore((state) => state.activeFilePath)
-
-	useEffect(() => {
-		void reloadSyncConflicts()
-	}, [])
 
 	if (!linkedVaultId) {
 		return (

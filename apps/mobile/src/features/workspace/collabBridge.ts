@@ -1,10 +1,9 @@
 import { type CollabNoteBinding, useCollabNote } from "@pitaya/core"
-import { fromBase64, toBase64 } from "@pitaya/sync-engine"
 import { useEffect } from "react"
 import { applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness"
 import * as Y from "yjs"
-
 import type { CollabBridgeMessage } from "@/features/workspace/workspaceProtocol"
+import { fromBase64, toBase64 } from "@/platform/base64"
 
 const BRIDGE_ORIGIN = "mobile-webview"
 const FLUSH_DELAY_MS = 16

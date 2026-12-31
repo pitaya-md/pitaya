@@ -1,18 +1,18 @@
 import { createCollabTransport } from "@pitaya/core/collab-transport"
 import type { CollabChannelEvent, Platform } from "@pitaya/platform"
-import { decodeVek } from "@pitaya/sync-engine"
 import * as ExpoCrypto from "expo-crypto"
 
 import { activeServerUrl } from "./activeServer"
 import { accountApi, serverClient } from "./serverApi"
 import { loadVaultKey } from "./session"
-import { setCollabFileRole } from "./sync"
+import { decodeVaultKey } from "./shareCrypto"
+import { setLiveRole } from "./sync"
 
 const OWNER_ID = 1
 
 const transport = createCollabTransport({
 	client: () => serverClient(),
-	decodeVek,
+	decodeVek: decodeVaultKey,
 	getCapabilities: accountApi.getCapabilities,
 	isSignedIn: async (serverUrl) => (await accountApi.getUser(serverUrl)) !== null,
 	loadVaultKey: (vaultId) => loadVaultKey(activeServerUrl(), vaultId),
@@ -69,5 +69,5 @@ export const collabApi = {
 			},
 		}
 	},
-	setFileSyncRole: async (_vaultId, roomPath, role) => setCollabFileRole(roomPath, role),
+	setFileSyncRole: (_vaultId, roomPath, role) => setLiveRole(roomPath, role),
 } satisfies Platform["collab"]
