@@ -349,6 +349,7 @@ async function createOnboardingNote(vaultPath: string): Promise<string | null> {
 
 async function refreshOpenNote(filePath: string): Promise<void> {
 	try {
+		await noteCache.waitForWrite(filePath)
 		const hash = await getPlatform().fs.hashFile(filePath)
 		await noteCache.handleExternalChange(filePath, hash)
 	} catch (error) {

@@ -3,19 +3,11 @@
     reason = "helpers outside #[test] functions unwrap too"
 )]
 
-use std::{
-    fs,
-    io::{BufRead, BufReader, Write},
-    path::PathBuf,
-    process::{Child, ChildStdin, ChildStdout, Command, Stdio},
-    str,
-    sync::Mutex,
-};
+use std::{fs, path::PathBuf, str};
 
 use pretty_assertions::assert_eq;
 use proptest::{prelude::*, sample::Index};
 use serde::{Deserialize, de::DeserializeOwned};
-use serde_json::{Value, json};
 
 use base64ct::{Base64, Encoding};
 use merge::{
@@ -321,37 +313,6 @@ fn versions_with_own_lines(max_lines: usize) -> impl Strategy<Value = [String; 3
     })
 }
 
-/// Texts with little in common, which take the diff down its longest paths.
-fn unrelated_versions(max_lines: usize) -> impl Strategy<Value = [String; 3]> {
-    prop::array::uniform3(lines(max_lines)).prop_map(|texts| texts.map(|text| text.join("\n")))
-}
-
-fn json_value() -> impl Strategy<Value = Value> {
-    let key = || prop::sample::select(vec!["a", "b", "10", "9", "01", "4294967295", "ção"]);
-    let leaf = prop_oneof![
-        Just(Value::Null),
-        any::<bool>().prop_map(Value::from),
-        any::<i64>().prop_map(Value::from),
-        any::<u64>().prop_map(Value::from),
-        any::<f64>().prop_map(Value::from),
-        (-1000..1000_i32).prop_map(|value| Value::from(f64::from(value) / 8.0)),
-        ".*".prop_map(Value::from),
-    ];
-    leaf.prop_recursive(3, 24, 5, move |inner| {
-        prop_oneof![
-            prop::collection::vec(inner.clone(), 0..4).prop_map(Value::from),
-            prop::collection::btree_map(key().prop_map(str::to_owned), inner, 0..6)
-                .prop_map(|members| Value::Object(members.into_iter().collect())),
-        ]
-    })
-}
-
-fn json_object() -> impl Strategy<Value = Value> {
-    let key = prop::sample::select(vec!["a", "b", "10", "9", "nested"]);
-    prop::collection::btree_map(key.prop_map(str::to_owned), json_value(), 0..6)
-        .prop_map(|members| Value::Object(members.into_iter().collect()))
-}
-
 proptest! {
     #[test]
     fn merging_keeps_a_change_made_on_one_side_only([ancestor, changed, _] in versions(20)) {
@@ -385,103 +346,6 @@ proptest! {
             }
         }
     }
-}
-
-/// The TypeScript merge, running in a Bun process.
-struct Oracle {
-    process: Child,
-    input: ChildStdin,
-    output: BufReader<ChildStdout>,
-}
-
-impl Oracle {
-    fn start() -> Mutex<Self> {
-        let mut process = Command::new("bun")
-            .arg(fixture_path("merge-oracle.ts"))
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let input = process.stdin.take().unwrap();
-        let output = BufReader::new(process.stdout.take().unwrap());
-        Mutex::new(Self {
-            process,
-            input,
-            output,
-        })
-    }
-
-    fn ask(&mut self, kind: &str, texts: &[&str]) -> Value {
-        writeln!(self.input, "{}", json!([kind, texts])).unwrap();
-        let mut line = String::new();
-        self.output.read_line(&mut line).unwrap();
-        serde_json::from_str(&line).unwrap()
-    }
-}
-
-impl Drop for Oracle {
-    fn drop(&mut self) {
-        self.process.kill().unwrap();
-        self.process.wait().unwrap();
-    }
-}
-
-#[test]
-#[ignore = "needs Bun and node_modules; run with `cargo test -p merge -- --ignored`"]
-fn merges_random_edits_like_the_running_typescript_code() {
-    let oracle = Oracle::start();
-    let config = |cases| ProptestConfig {
-        cases,
-        failure_persistence: None,
-        ..ProptestConfig::default()
-    };
-    let check = |[ancestor, local, remote]: [&str; 3]| {
-        let theirs = oracle
-            .lock()
-            .unwrap()
-            .ask("markdown", &[ancestor, local, remote]);
-        let (conflict, content) = merge_text(ancestor, local, remote);
-        let kind = if conflict { "conflicts" } else { "clean" };
-        prop_assert_eq!(json!({ "kind": kind, "content": content }), theirs);
-        Ok(())
-    };
-    for (max_lines, cases) in [(6, 30_000), (30, 30_000), (400, 2_000)] {
-        proptest!(config(cases), |(texts in versions(max_lines))| {
-            check(texts.each_ref().map(String::as_str))?;
-        });
-        proptest!(config(cases), |(texts in unrelated_versions(max_lines))| {
-            check(texts.each_ref().map(String::as_str))?;
-        });
-    }
-    for lines in (3_000..12_000).step_by(1_500) {
-        let every_other = |mark| numbered(lines, |line| line % 2 == 0, mark);
-        let texts = [every_other(""), every_other("local"), every_other("remote")];
-        check(texts.each_ref().map(String::as_str)).unwrap();
-
-        let repeated = |lines: usize, end: &str| format!("{end}{}{end}", "x\ny\n".repeat(lines));
-        let texts = [
-            repeated(lines, ""),
-            repeated(lines - 250, "local\n"),
-            repeated(lines - 150, "remote\n"),
-        ];
-        check(texts.each_ref().map(String::as_str)).unwrap();
-    }
-    let marker_lines = ["<<<<<<< LOCAL", "=======", ">>>>>>> REMOTE", "a", "b"];
-    let marked = prop::collection::vec(prop::sample::select(marker_lines.to_vec()), 0..12);
-    proptest!(config(20_000), |(lines in marked)| {
-        let text = lines.join("\n");
-        let sides = [ConflictSide::Local, ConflictSide::Remote].map(|side| take(&text, side).ok());
-        prop_assert_eq!(json!(sides), oracle.lock().unwrap().ask("markers", &[&text]));
-    });
-    proptest!(config(30_000), |(
-        [ancestor, local, remote] in prop::array::uniform3(prop_oneof![json_object(), json_value()])
-    )| {
-        let texts = [ancestor, local, remote].map(|value| value.to_string());
-        let [ancestor, local, remote] = texts.each_ref().map(String::as_str);
-        let theirs = oracle.lock().unwrap().ask("json", &[ancestor, local, remote]);
-        let ours = merge_json_text(ancestor, local, remote);
-        prop_assert_eq!(json!({ "kind": "clean", "content": ours }), theirs);
-    });
 }
 
 #[test]

@@ -76,12 +76,10 @@ describe("sync settings presentation", () => {
 	it("defines a label and tone for every engine state", () => {
 		expect(Object.keys(SYNC_STATUS_PRESENTATION)).toEqual([
 			"idle",
-			"authenticating",
 			"connecting",
 			"syncing",
 			"live",
 			"offline",
-			"recovering",
 			"denied",
 		])
 		expect(SYNC_STATUS_PRESENTATION.live).toEqual({ label: "Synced", tone: "success" })

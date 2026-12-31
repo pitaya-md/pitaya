@@ -9,7 +9,6 @@ import {
 	readLocalVersion,
 	restoreLocalVersion,
 	useRemoteVaultStore,
-	useSyncStore,
 	useVaultStore,
 } from "@pitaya/core"
 import { getPlatform, type VersionInfo } from "@pitaya/platform"
@@ -64,7 +63,6 @@ const serverContentCache = new Map<string, string>()
 
 interface ServerTarget {
 	vaultId: string
-	vaultPath: string
 	relativePath: string
 }
 
@@ -73,16 +71,14 @@ function serverTarget(filePath: string): ServerTarget | null {
 	const vaultId = useRemoteVaultStore.getState().linkedVaultId
 	if (!vaultPath || !vaultId) return null
 	const relativePath = toVaultRelativePath(filePath, vaultPath)
-	return relativePath ? { vaultId, vaultPath, relativePath } : null
+	return relativePath ? { vaultId, relativePath } : null
 }
 
 async function downloadServerContent(target: ServerTarget, version: number): Promise<string> {
 	const key = `${target.vaultId}:${target.relativePath}:${version}`
 	const cached = serverContentCache.get(key)
 	if (cached !== undefined) return cached
-	const content = await useSyncStore
-		.getState()
-		.downloadVersion(target.vaultId, target.vaultPath, target.relativePath, String(version))
+	const content = await getPlatform().sync.downloadVersion(target.relativePath, version)
 	serverContentCache.set(key, content)
 	return content
 }
@@ -104,9 +100,7 @@ async function loadServerEntries(filePath: string): Promise<BaseEntry[]> {
 	const target = serverTarget(filePath)
 	if (!target) return []
 	const [versions, deviceId] = await Promise.all([
-		useSyncStore
-			.getState()
-			.getVersionHistory(target.vaultId, target.vaultPath, target.relativePath),
+		getPlatform().sync.getVersionHistory(target.relativePath),
 		getPlatform().device.getDeviceId(),
 	])
 	const recent = [...versions]
@@ -238,14 +232,7 @@ export async function restoreVersion(
 	const target = serverTarget(filePath)
 	if (version.source !== "server" || version.serverVersion === undefined || !target) return
 	await captureCurrentNoteVersion(filePath, "restore")
-	await useSyncStore
-		.getState()
-		.restoreVersion(
-			target.vaultId,
-			target.vaultPath,
-			target.relativePath,
-			String(version.serverVersion),
-		)
+	await getPlatform().sync.restoreVersion(target.relativePath, version.serverVersion)
 }
 
 export async function copyVersionText(version: VersionEntry): Promise<void> {

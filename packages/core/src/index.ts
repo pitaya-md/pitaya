@@ -46,20 +46,6 @@ export {
 	startTemplateDeepLinks,
 	TEMPLATE_LINK_ENTRY_PREFIX,
 } from "./deepLinks/templateDeepLink"
-export {
-	buildSyncActorNames,
-	computeVersionDeltas,
-	type SyncActorNames,
-	VERSION_PREFETCH_CONCURRENCY,
-	VERSION_PREFETCH_LIMIT,
-} from "./history/historyActors"
-export {
-	buildEntries as buildHistoryEntries,
-	CURRENT_ENTRY as CURRENT_HISTORY_ENTRY,
-	compareEntries as compareHistoryEntries,
-	copyName as historyVersionCopyName,
-	type HistoryEntry,
-} from "./history/historyEntries"
 export { groupByDay, historyDayLabel, parseTimestamp } from "./history/historyTime"
 export {
 	captureLocalVersion,
@@ -464,13 +450,6 @@ export {
 	type SyncLogTone,
 } from "./sync/logPresentation"
 export { type CoreNotification, sendCoreNotification } from "./sync/nativeNotifications"
-export {
-	formatNoteEditedAt,
-	type LoadNoteSyncAttributionOptions,
-	loadNoteSyncAttribution,
-	type NoteSyncAttribution,
-	resolveNoteSyncAttribution,
-} from "./sync/noteAttribution"
 export {
 	ATTACHMENT_BUDGET_BYTES,
 	buildSharedNoteBundle,

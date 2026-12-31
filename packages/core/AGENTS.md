@@ -104,8 +104,8 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 - Sync config and preferences live in `.pitaya/sync.json` (`config` / `preferences`), written through
   `src/sync/syncConfig.ts` and `writeSyncPreferences`. Ignore rules come from
   `@pitaya/platform/sync-rules` (the same policy as the sync engine).
-- `sync-file-event` handlers are state-only: never read or hash files from sync events. The native
-  watcher is the disk authority; `sync.db` is the only source of note sync metadata.
+- The engine tells a whole `SyncStatus` each time, and `syncStore` derives what the screens show from
+  it. Changed files arrive through the watcher; `onActivity` is for the log and for files in `.pitaya/`.
 - Sync logs: the engine logs everything it originates; the frontend logs only its own lifecycle
   decisions. Never duplicate a log, never log tokens or secrets.
 - Access-denied marks the engine `denied` and never unlinks the vault. Logout stops and disables

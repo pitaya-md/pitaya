@@ -174,7 +174,7 @@ export function createCollabTransport({
 	function handleMessage(channel: CollabChannelState, data: unknown): void {
 		if (typeof data === "string") {
 			const message = parseControlMessage(data)
-			if (!message || message.type === "ping") return
+			if (!message) return
 			emit(channel, withAbsoluteAvatars(message, channel.serverUrl))
 			return
 		}

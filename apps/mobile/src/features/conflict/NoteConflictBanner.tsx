@@ -29,7 +29,7 @@ export function NoteConflictBanner({
 	const [busy, setBusy] = useState(false)
 	const relativePath = filePath && vaultPath ? toVaultRelativePath(filePath, vaultPath) : null
 	const conflicted = useSyncStore((state) =>
-		relativePath ? Boolean(state.conflicts[relativePath]) : false,
+		relativePath ? state.conflicts.includes(relativePath) : false,
 	)
 	if (!conflicted || !filePath) return null
 
