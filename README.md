@@ -90,7 +90,7 @@ guidance for human contributors and coding agents alike.
 
 - [Plugin docs](https://github.com/pitaya-md/docs/blob/main/plugins/overview.mdx) and
   [theme docs](https://github.com/pitaya-md/docs/blob/main/themes/overview.mdx)
-- [Registry](https://github.com/cortex-md/registry): how extensions are listed and reviewed
+- [Marketplace](https://github.com/pitaya-md/marketplace): how extensions are listed and reviewed
 - [CLI](https://github.com/pitaya-md/cli): scaffold, develop, check and release extensions
 
 ## Contributing
