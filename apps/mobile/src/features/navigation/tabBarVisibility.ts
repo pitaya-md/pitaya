@@ -1,8 +1,11 @@
-import { useFocusEffect } from "expo-router"
-import { useSyncExternalStore } from "react"
+import { useRoute } from "expo-router"
+import { navigationRef } from "expo-router/build/global-state/navigationRef"
+import { useEffect, useSyncExternalStore } from "react"
+
+import { topTabRouteKey } from "@/features/navigation/routes"
 
 const listeners = new Set<() => void>()
-let hiddenCount = 0
+const routesWithoutTabBar = new Set<string>()
 
 function notify(): void {
 	for (const listener of listeners) listener()
@@ -10,30 +13,31 @@ function notify(): void {
 
 function subscribe(listener: () => void): () => void {
 	listeners.add(listener)
+	const stopNavigation = navigationRef.addListener("state", listener)
 	return () => {
 		listeners.delete(listener)
+		stopNavigation()
 	}
 }
 
 function getHidden(): boolean {
-	return hiddenCount > 0
+	const key = topTabRouteKey()
+	return key !== undefined && routesWithoutTabBar.has(key)
 }
 
 export function useTabBarHidden(): boolean {
 	return useSyncExternalStore(subscribe, getHidden, getHidden)
 }
 
-function releaseTabBar(): void {
-	hiddenCount -= 1
-	notify()
-}
-
-function hideTabBar(): () => void {
-	hiddenCount += 1
-	notify()
-	return releaseTabBar
-}
-
+/** Holds for the screen, so a sheet above it does not bring the tabs back. */
 export function useHideTabBar(): void {
-	useFocusEffect(hideTabBar)
+	const { key } = useRoute()
+	useEffect(() => {
+		routesWithoutTabBar.add(key)
+		notify()
+		return () => {
+			routesWithoutTabBar.delete(key)
+			notify()
+		}
+	}, [key])
 }

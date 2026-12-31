@@ -9,6 +9,7 @@ export const TAB_BAR_MARGIN = 14
 export function useTabBarSpace(): number {
 	const insets = useSafeAreaInsets()
 	const hidden = useTabBarHidden()
-	if (Platform.OS === "ios" || hidden) return 0
+	if (Platform.OS === "ios") return 0
+	if (hidden) return insets.bottom
 	return Math.max(insets.bottom, TAB_BAR_MARGIN) + TAB_BAR_HEIGHT
 }
