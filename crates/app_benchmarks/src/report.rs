@@ -150,8 +150,9 @@ fn result_lines(cases: &[Case]) -> Vec<String> {
         String::new(),
         "The first two are medians. The others are median / 95th percentile.".to_owned(),
         String::new(),
-        "| Vault | Sync | Open the vault | Ready | Open a note | Search | Keystroke |".to_owned(),
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |".to_owned(),
+        "| Vault | Sync | Open the vault | Ready | Open a note | Search | Scroll | Keystroke |"
+            .to_owned(),
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |".to_owned(),
     ]);
     for case in cases {
         let mut line = format!(
@@ -163,6 +164,7 @@ fn result_lines(cases: &[Case]) -> Vec<String> {
         for times in [
             case.all(|run| &run.open_note),
             case.all(|run| &run.search),
+            case.all(|run| &run.scroll),
             case.all(|run| &run.keystroke),
         ] {
             let (median, slow) = (quantile(times.clone(), 0.5), quantile(times, 0.95));
