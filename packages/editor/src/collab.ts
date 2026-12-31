@@ -86,6 +86,15 @@ function runCollabHistory(
 	return true
 }
 
+/** Live editing has its own history, so that a person never undoes the words of another. */
+export async function runEditorHistory(
+	view: EditorRuntimeView,
+	direction: CollabHistoryDirection,
+): Promise<void> {
+	const runtime = await loadEditorRuntime()
+	if (!runCollabHistory(runtime, view, direction)) runtime.commands[direction](view)
+}
+
 function patchVimHistory(runtime: EditorRuntimeModules): void {
 	if (vimHistoryPatched || !runtime.vim) return
 	vimHistoryPatched = true
