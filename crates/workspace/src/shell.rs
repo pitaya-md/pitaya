@@ -104,7 +104,7 @@ const FIELDS: [Field; 24] = [
     Field::VimMode,
 ];
 
-const HELP_PAGE: &str = "https://cortex-md.tech/docs";
+const HELP_PAGE: &str = "https://docs.pitaya.software";
 
 /// Changes the window that the user works in, which can be the one of the settings too.
 fn in_active_window(cx: &mut App, change: fn(&Window)) {
