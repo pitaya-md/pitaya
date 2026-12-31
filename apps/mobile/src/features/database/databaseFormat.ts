@@ -29,15 +29,6 @@ export const DATABASE_VIEW_OPTIONS: { label: string; value: DatabaseViewType }[]
 	{ label: "Gallery", value: "gallery" },
 ]
 
-export type ViewOptionsTab = "filter" | "sort" | "group" | "props"
-
-export const VIEW_OPTIONS_TABS: { label: string; value: ViewOptionsTab }[] = [
-	{ label: "Filter", value: "filter" },
-	{ label: "Sort", value: "sort" },
-	{ label: "Group", value: "group" },
-	{ label: "Properties", value: "props" },
-]
-
 const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" })
 const SHORT_DATE = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" })
 const LONG_DATE = new Intl.DateTimeFormat("en-US", {
@@ -146,33 +137,9 @@ export function formatRelativeDue(value: unknown, today: string, done = false): 
 	return { label: SHORT_DATE.format(date), tone: "plain" }
 }
 
-export function formatLongDue(value: unknown, today: string, done = false): DueLabel {
-	const first = getPropertyValueList(value)[0]
-	const diff = first === undefined ? null : diffDays(first, today)
-	if (!diff) return { label: "Empty", tone: "muted" }
-	const label = LONG_DATE.format(diff.date)
-	if (diff.days < 0 && !done) {
-		const late = -diff.days === 1 ? "1 day late" : `${-diff.days} days late`
-		return { label: `${label} · ${late}`, tone: "over" }
-	}
-	return { label, tone: "plain" }
-}
-
 export function formatDayHeading(iso: string): string {
 	const date = parsePropertyDate(iso)
 	return date ? LONG_DATE.format(date) : iso
-}
-
-export function formatEditedAgo(mtime: number, now = Date.now()): string {
-	if (!mtime) return "just now"
-	const minutes = Math.max(0, Math.round((now - mtime) / 60_000))
-	if (minutes < 1) return "just now"
-	if (minutes < 60) return `${minutes} min ago`
-	const hours = Math.round(minutes / 60)
-	if (hours < 24) return `${hours} h ago`
-	const days = Math.round(hours / 24)
-	if (days === 1) return "yesterday"
-	return SHORT_DATE.format(new Date(mtime))
 }
 
 export function isRowDone(row: DatabaseRow, roles: DatabaseRoles): boolean {
@@ -273,23 +240,6 @@ export function propertyName(key: string, resolved: ResolvedDatabaseProperties):
 	return resolved.byKey.get(key)?.name ?? key
 }
 
-export function sortTokenLabel(
-	view: DatabaseView | undefined,
-	resolved: ResolvedDatabaseProperties,
-): string {
-	const sort = view?.sort?.[0]
-	if (!sort) return "Manual"
-	return `${propertyName(sort.key, resolved)} ${sort.dir === "desc" ? "↓" : "↑"}`
-}
-
-export function groupTokenLabel(
-	view: DatabaseView | undefined,
-	resolved: ResolvedDatabaseProperties,
-): string {
-	if (!view?.group || !resolved.byKey.has(view.group)) return "No grouping"
-	return `Group: ${propertyName(view.group, resolved)}`
-}
-
 export function groupableProperties(resolved: ResolvedDatabaseProperties): PropertyDefinition[] {
 	return resolved.properties.filter((definition) => {
 		const baseType = getPropertyBaseType(definition)
@@ -321,11 +271,6 @@ export function columnWidth(definition: PropertyDefinition, roles: DatabaseRoles
 		default:
 			return 140
 	}
-}
-
-export function viewTitle(type: DatabaseViewType | undefined): string {
-	const label = DATABASE_VIEW_OPTIONS.find((option) => option.value === type)?.label ?? "Table"
-	return `${label} view`
 }
 
 export function noteCountLabel(count: number): string {

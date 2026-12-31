@@ -4,7 +4,7 @@ import {
 	useTagsStore,
 	useVaultStore,
 } from "@pitaya/core"
-import { useSearchStore } from "@pitaya/search"
+import { getActiveSearchWord, useSearchStore } from "@pitaya/search"
 import { useLocalSearchParams } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
 
@@ -98,9 +98,12 @@ export function SearchScreen() {
 		}
 	}
 
-	const completeFilter = (filter: string) => {
-		const start = query.text.search(/\S*$/)
-		applyQuery({ filters: query.filters, text: `${query.text.slice(0, start)}${filter}` })
+	const completeFilter = (filter: SearchFilter) => {
+		const start = query.text.length - getActiveSearchWord(query.text).length
+		applyQuery({
+			filters: query.filters,
+			text: `${query.text.slice(0, start)}${formatFilter(filter)} `,
+		})
 	}
 
 	const submit = () => {

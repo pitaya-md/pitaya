@@ -158,12 +158,12 @@ export function TagsScreen() {
 			/>
 			{IS_IOS ? (
 				<>
-				<Stack.SearchBar
-					autoCapitalize="none"
-					onCancelButtonPress={() => setFilter("")}
-					onChangeText={(event) => setFilter(event.nativeEvent.text)}
-					placeholder="Filter tags"
-				/>
+					<Stack.SearchBar
+						autoCapitalize="none"
+						onCancelButtonPress={() => setFilter("")}
+						onChangeText={(event) => setFilter(event.nativeEvent.text)}
+						placeholder="Filter tags"
+					/>
 					<Stack.Toolbar placement="right">
 						<Stack.Toolbar.Menu
 							accessibilityLabel="Sort"
