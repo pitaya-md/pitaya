@@ -100,11 +100,6 @@ Issues, docs fixes, design feedback and pull requests are welcome. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). For help, see
 [SUPPORT.md](SUPPORT.md); for vulnerabilities, [SECURITY.md](SECURITY.md).
 
-## Origin
-
-Pitaya is a modified version of [Cortex](https://github.com/cortex-md/cortex-app), started from
-commit `6280f30` in December 2026. Copyright in the original code stays with its authors.
-
 ## License
 
 Pitaya is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE).
