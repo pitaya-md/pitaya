@@ -134,9 +134,11 @@ export function NoteScreen() {
 	const propertyDefinitions = visiblePropertyDefinitions(properties)
 	const [dialog, setDialog] = useState<NoteDialog>("none")
 	const [titleEditing, setTitleEditing] = useState(false)
+	const [propertyEditing, setPropertyEditing] = useState(false)
 	const title = (filePath && getNotePathPresentation(filePath, vaultPath).title) || "Note"
 	const relativePath = filePath && vaultPath ? (toVaultRelativePath(filePath, vaultPath) ?? "") : ""
-	const editing = keyboardVisible && !find.open && !titleEditing && mode !== "reading"
+	const writingAbove = titleEditing || propertyEditing
+	const editing = keyboardVisible && !find.open && !writingAbove && mode !== "reading"
 	const modePresentation = getModePresentation(mode)
 	const menuGroups = useNoteMenu({
 		filePath,
@@ -187,7 +189,11 @@ export function NoteScreen() {
 						/>
 						<NoteConflictBanner filePath={filePath} vaultPath={vaultPath} />
 						{session.live ? <PresenceRow session={session} /> : null}
-						<NotePropertiesBlock definitions={propertyDefinitions} properties={properties} />
+						<NotePropertiesBlock
+							definitions={propertyDefinitions}
+							onEditingChange={setPropertyEditing}
+							properties={properties}
+						/>
 					</>
 				}
 			/>

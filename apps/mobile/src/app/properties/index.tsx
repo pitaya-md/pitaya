@@ -1,3 +1,3 @@
-import { PropertyValuesScreen } from "@/features/properties/PropertyListScreens"
+import { PropertyListScreen } from "@/features/properties/PropertyListScreen"
 
-export default PropertyValuesScreen
+export default PropertyListScreen
