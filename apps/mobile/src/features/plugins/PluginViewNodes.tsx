@@ -28,7 +28,7 @@ import {
 
 import { useMobileCommunityStyles } from "@/bootstrap/pluginHost"
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
-import { MARKDOWN_BLOCK_DOM } from "@/components/ui/markdownBlockDom"
+import { MARKDOWN_BLOCK_DOM, openMarkdownLink } from "@/components/ui/markdownBlockDom"
 import { MobileTextField } from "@/components/ui/MobileTextField"
 import { PluginIcon } from "@/features/plugins/PluginIcon"
 import { useThemeSheet } from "@/features/themes/themeSheet"
@@ -356,6 +356,7 @@ function PluginMarkdownNode({ content }: { content: string }) {
 			content={content}
 			pluginStyles={pluginStyles}
 			dom={MARKDOWN_BLOCK_DOM}
+			onLinkPress={openMarkdownLink}
 			themeSheet={themeSheet}
 		/>
 	)

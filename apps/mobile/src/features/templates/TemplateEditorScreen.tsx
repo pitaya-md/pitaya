@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
-import { MARKDOWN_BLOCK_DOM } from "@/components/ui/markdownBlockDom"
+import { MARKDOWN_BLOCK_DOM, openMarkdownLink } from "@/components/ui/markdownBlockDom"
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { NativeMenu } from "@/components/ui/NativeMenu"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
@@ -154,6 +154,7 @@ function TemplatePreview({ raw }: { raw: string | null }) {
 				<MarkdownBlock
 					content={body}
 					dom={MARKDOWN_BLOCK_DOM}
+					onLinkPress={openMarkdownLink}
 					themeSheet={themeSheet}
 				/>
 			) : null}
