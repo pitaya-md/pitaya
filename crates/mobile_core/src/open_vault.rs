@@ -1,5 +1,6 @@
 use std::{
     path::Path,
+    sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -7,7 +8,10 @@ use vault::{
     Entry, Error, FileStamp, NoteVersion, Revision, Saved, Vault, VaultPath, VersionReason,
 };
 
-use crate::CoreError;
+use crate::{
+    CoreError,
+    vault_sync::{self, SyncState},
+};
 
 /// How often a write starts again because something else wrote the file meanwhile.
 const ATTEMPTS: usize = 8;
@@ -18,7 +22,8 @@ const ATTEMPTS: usize = 8;
 /// note. [`OpenVault::entries`] looks at the disk again.
 #[derive(uniffi::Object)]
 pub struct OpenVault {
-    vault: Vault,
+    pub(crate) vault: Vault,
+    pub(crate) sync: Arc<SyncState>,
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -74,8 +79,10 @@ impl OpenVault {
     /// Makes the folder a vault when it is not one yet. It can be open only once at a time.
     #[uniffi::constructor]
     pub fn new(location: &str) -> Result<Self, CoreError> {
-        let (vault, _) = Vault::open_unwatched(location)?;
-        Ok(Self { vault })
+        let (vault, events) = Vault::open_unwatched(location)?;
+        let sync = Arc::<SyncState>::default();
+        vault_sync::follow_vault(events, &sync)?;
+        Ok(Self { vault, sync })
     }
 
     /// Whether the folder that was opened is still where it was.
@@ -249,11 +256,11 @@ impl OpenVault {
     }
 }
 
-fn parse(path: &str) -> Result<VaultPath, CoreError> {
+pub(crate) fn parse(path: &str) -> Result<VaultPath, CoreError> {
     Ok(VaultPath::parse(path)?)
 }
 
-fn milliseconds(time: SystemTime) -> f64 {
+pub(crate) fn milliseconds(time: SystemTime) -> f64 {
     let since_1970 = time.duration_since(UNIX_EPOCH).unwrap_or_default();
     since_1970.as_secs_f64() * 1000.
 }

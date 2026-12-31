@@ -5,15 +5,22 @@
 #[cfg(target_os = "android")]
 mod android;
 mod error;
+mod old_sync_state;
 mod open_vault;
 mod phone_keychain;
 mod recent_notes;
 mod server;
+#[cfg(test)]
+mod test_phone;
+mod vault_sync;
 
 pub use error::{CoreError, Problem};
 pub use open_vault::{ChangeReason, KeptVersion, OpenVault, TextFile, VaultEntry, VaultIdentity};
 pub use phone_keychain::{KeychainFailure, PhoneKeychain};
 pub use recent_notes::{NoteSummary, recent_notes};
 pub use server::{Account, InviteRole, Protection, Server, ServerVault, VaultAccess};
+pub use vault_sync::{
+    ConflictTexts, DeletedFile, FileOrigin, KeptSide, LiveRole, SyncListener, SyncedVersion,
+};
 
 uniffi::setup_scaffolding!();
