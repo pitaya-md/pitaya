@@ -31,6 +31,7 @@ import {
 	startWorkspaceStatePublisher,
 	type WorkspaceStatePublisher,
 } from "@/features/workspace/workspaceState"
+import { PitayaNative } from "../../../modules/pitaya-native"
 
 export interface WorkspaceRect {
 	x: number
@@ -50,6 +51,7 @@ export interface WorkspaceChrome {
 	node: ReactNode
 }
 
+const FOCUS_COMMAND = "mobile.focus"
 const STALE_COMMIT_ERROR = "The note changed before this mobile editor commit could be applied."
 
 const coreServices = createCoreServices()
@@ -75,15 +77,18 @@ const pluginUiMirror = createPluginUiMirror({
 	getVaultPath: coreServices.getVaultPath,
 })
 
+function waitsForConnection(message: WorkspaceInboundMessage): boolean {
+	if (message.type === "command") return message.commandId === FOCUS_COMMAND
+	return message.type === "plugin" || message.type === "closeDocument" || message.type === "collab"
+}
+
 function post(message: WorkspaceInboundMessage): void {
 	const handle = viewRef?.current
 	if (connected && handle) {
 		handle.receive(message)
 		return
 	}
-	if (message.type === "plugin" || message.type === "closeDocument" || message.type === "collab") {
-		queue.push(message)
-	}
+	if (waitsForConnection(message)) queue.push(message)
 }
 
 function stopWatchers(): void {
@@ -256,6 +261,13 @@ function sendCommand(commandId: string, payload?: JsonValue): void {
 	post({ type: "command", commandId, payload })
 }
 
+/** Android opens the keyboard for a page only while its WebView holds the focus of the window. */
+function focusEditor(): void {
+	void Promise.resolve(PitayaNative?.focusWebView?.())
+		.catch((error: unknown) => console.error("[Pitaya Mobile] editor focus failed", error))
+		.then(() => sendCommand(FOCUS_COMMAND))
+}
+
 function find(query: string, direction?: "next" | "prev"): Promise<WorkspaceFindResult> {
 	if (!connected) return Promise.resolve({ current: 0, total: 0 })
 	return requests.request<WorkspaceFindResult>((id) => post({ type: "find", id, query, direction }))
@@ -275,11 +287,14 @@ function attach(ref: RefObject<WorkspaceViewHandle | null>): () => void {
 	}
 }
 
-/** Keeps a note session as the commit target; release flushes the WebView before disposing it. */
-function registerDocument(session: NoteDocumentSession): () => void {
+/**
+ * Keeps a note session as the commit target. Release flushes the WebView before disposing it, and
+ * tells whether that was the last session of the note.
+ */
+function registerDocument(session: NoteDocumentSession): () => Promise<boolean> {
 	const { filePath } = session
 	sessions.set(filePath, [...(sessions.get(filePath) ?? []), session])
-	return () => {
+	return async () => {
 		const remove = () => {
 			const remaining = (sessions.get(filePath) ?? []).filter((entry) => entry !== session)
 			if (remaining.length > 0) sessions.set(filePath, remaining)
@@ -288,13 +303,14 @@ function registerDocument(session: NoteDocumentSession): () => void {
 		}
 		if ((sessions.get(filePath)?.length ?? 0) > 1) {
 			remove()
-			return
+			return false
 		}
 		if (shownDocument?.filePath === filePath) shownDocument = null
-		requests
+		await requests
 			.request((id) => post({ type: "closeDocument", id, filePath }))
-			.catch(() => {})
-			.finally(remove)
+			.catch(() => undefined)
+		remove()
+		return !sessions.has(filePath)
 	}
 }
 
@@ -356,6 +372,7 @@ export const workspaceChannel = {
 	clearChrome,
 	setBottomInset,
 	flush,
+	focusEditor,
 	sendCommand,
 	sendCollab,
 	find,

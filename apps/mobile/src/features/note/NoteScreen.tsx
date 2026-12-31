@@ -1,5 +1,4 @@
 import {
-	getErrorMessage,
 	getNotePathPresentation,
 	useEditorStore,
 	useVaultStore,
@@ -16,8 +15,7 @@ import { useCollabNoteSession } from "@/features/collab/collabAdapter"
 import { PresenceRow } from "@/features/collab/PresenceRow"
 import { NoteConflictBanner } from "@/features/conflict/NoteConflictBanner"
 import { NoteEditorScreen } from "@/features/editor/NoteEditorScreen"
-import { toast } from "@/features/feedback/useToast"
-import { openNote, openSearch, presentSheet, useActiveNoteTab } from "@/features/navigation/routes"
+import { openSearch, presentSheet, useActiveNoteTab } from "@/features/navigation/routes"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { FindBar } from "@/features/note/FindBar"
 import { KeyboardToolbar } from "@/features/note/KeyboardToolbar"
@@ -33,6 +31,7 @@ import {
 import { NotePropertiesBlock } from "@/features/note/NotePropertiesBlock"
 import { NoteTitle } from "@/features/note/NoteTitle"
 import { insertImageFromLibrary } from "@/features/note/noteImages"
+import { captureNote } from "@/features/note/noteCapture"
 import { buildNoteBottomMenuGroups } from "@/features/note/noteMenu"
 import { type FindInNote, useFindInNote } from "@/features/note/useFindInNote"
 import { useNoteMenu } from "@/features/note/useNoteMenu"
@@ -53,14 +52,9 @@ function getParam(value: string | string[] | undefined): string | null {
 	return value ?? null
 }
 
-async function createUntitledNote(): Promise<void> {
-	const { createFile, vault } = useVaultStore.getState()
-	if (!vault) return
-	try {
-		openNote(await createFile(vault.path, "Untitled"))
-	} catch (error) {
-		toast(getErrorMessage(error))
-	}
+function captureInVault(): void {
+	const { vault } = useVaultStore.getState()
+	if (vault) void captureNote(vault.path)
 }
 
 function runEditorCommand(commandId: string): void {
@@ -115,7 +109,7 @@ function NoteBottomBar({
 		<NoteBottomMenu
 			groups={buildNoteBottomMenuGroups({
 				onFind: () => openSearch(),
-				onNewNote: () => void createUntitledNote(),
+				onNewNote: () => captureInVault(),
 				onTabs: () => presentSheet("tabs"),
 				tabCount,
 			})}
