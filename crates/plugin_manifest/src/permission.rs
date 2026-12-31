@@ -89,6 +89,30 @@ impl Permission {
             Self::Workers => "workers",
         }
     }
+
+    /// What it lets a plugin do, for a person to read.
+    pub const fn words(self) -> &'static str {
+        match self {
+            Self::VaultRead => "Read vault files",
+            Self::VaultWrite => "Write vault files",
+            Self::VaultDelete => "Delete vault files",
+            Self::VaultWatch => "Watch vault changes",
+            Self::EditorRead => "Read active editor",
+            Self::EditorWrite => "Write editor content",
+            Self::WorkspaceTabs => "Open workspace tabs",
+            Self::ThemeRead => "Read active theme",
+            Self::BookmarksRead => "Read bookmarks",
+            Self::BookmarksWrite => "Update bookmarks",
+            Self::Data => "Store plugin data",
+            Self::Notifications => "Send notifications",
+            Self::Network => "Use the network",
+            Self::Clipboard => "Use the clipboard",
+            Self::External => "Open links in other apps",
+            Self::Secrets => "Store secrets of its own",
+            Self::PluginsRead => "See which other plugins are on",
+            Self::Workers => "Run its own code in the background",
+        }
+    }
 }
 
 impl fmt::Display for Permission {

@@ -8,6 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use plugin_manifest::{Permission, Permissions, PluginId};
 use rustc_hash::FxHashMap;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -21,13 +22,12 @@ use crate::{
         Contents, DeleteTarget, FileTimes, Host, HostError, HostEvent, HostResult, HttpRequest,
         Notification, PluginEvent, VaultEntry, Viewport, WriteMode,
     },
-    permission::{Permission, Permissions},
     plugin::{Calls, Input, Platform, PluginError, PluginKind, StopReason},
     protocol::{GuestMessage, Query, Request, Topic},
     reply::{self, Payload, Reply},
     session::Program,
     timers::Timers,
-    vault_path::{PluginId, VaultPath},
+    vault_path::VaultPath,
     worker::{MAX_WORKERS, Worker, WorkerSignal},
 };
 
@@ -112,7 +112,7 @@ pub(crate) struct Bridge {
 impl Bridge {
     pub(crate) fn new(context: Arc<Context>, side: Side, inbox: mpsc::Sender<Input>) -> Self {
         Self {
-            folder: context.id.folder(),
+            folder: VaultPath::of_plugin(&context.id),
             database: OnceCell::new(),
             dark_mode: Cell::new(context.platform.dark_mode),
             viewport: Cell::new(context.platform.viewport),

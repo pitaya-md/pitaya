@@ -24,7 +24,6 @@ packages/commands command registry, hotkeys, Vim names
 packages/properties  frontmatter, property schemas, databases query/view logic
 packages/plugin-api  public `@pitaya.md/api` contract for community plugins
 packages/plugin-host-core  portable plugin host and contribution store
-packages/marketplace  install/update/uninstall, staging, extension sync
 packages/sync-engine  sync worker (desktop utilityProcess, mobile JS thread)
 packages/sync-api     fetch-only server client shared by desktop main, mobile, web
 packages/…        search, settings, tasks, comments, collab, import-export

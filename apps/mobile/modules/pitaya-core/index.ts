@@ -113,6 +113,67 @@ export interface ThemeManifest {
 	dark: string
 }
 
+export type MarketplaceKind = "plugin" | "theme"
+export type MarketplaceOrder = "downloads" | "recent" | "name"
+
+/** A plugin or theme that is in a vault, as its manifest says. */
+export interface InstalledItem {
+	id: string
+	name: string
+	author: string
+	description: string
+	version: string
+	/** What the settings call a theme. `null` for a plugin. */
+	theme: string | null
+}
+
+/** The version that the marketplace checked. */
+export interface ItemListing {
+	version: string
+	/** The page of the repository. */
+	source: string
+	/** The version of Pitaya that it needs. */
+	requires: string
+	isSupported: boolean
+	/** What a plugin asks for, in plain words. */
+	permissions: string[]
+	/** Milliseconds since 1970. */
+	published: number
+	downloads: number
+	/** Whether the author still has the files. */
+	isAvailable: boolean
+}
+
+export interface MarketplaceItem {
+	id: string
+	name: string
+	author: string
+	description: string
+	/** `null` for what is only in the vault. */
+	listing: ItemListing | null
+	installed: InstalledItem | null
+	/** The version to update to. */
+	update: string | null
+	/** Whether the version in the list can be installed. */
+	canInstall: boolean
+	/** Why the installed version is blocked, or why nothing can be installed. */
+	refusal: string | null
+	/** What was taken back of an item that is not blocked itself. */
+	takenBack: { versions: string[]; reason: string }[]
+}
+
+export interface MarketplaceGroup {
+	kind: "updates" | "installed" | "available"
+	items: MarketplaceItem[]
+}
+
+/** A plugin or theme that must not run. `versions` is `null` when that is so for all of them. */
+export interface BlockedItem {
+	id: string
+	reason: string
+	versions: string[] | null
+}
+
 /**
  * Every `server` is an address, and each keeps its own account. Every `vault` is where its folder is
  * on the disk, not a URI, and stays open after the first call.
@@ -210,6 +271,43 @@ export interface PitayaCoreModule {
 		light: string,
 		dark: string,
 	): Promise<string>
+
+	/** What permissions of a manifest let a plugin do, in plain words. */
+	permissionWords(names: string[]): Promise<string[]>
+
+	/** Takes the lists of the last time, unless there are newer ones. Returns if there is a list. */
+	openSavedMarketplace(): Promise<boolean>
+	/** Reads the lists from the web. Without an answer, the ones from before stay. */
+	refreshMarketplace(): Promise<void>
+	/** What was blocked the last time. `null` before the first time. */
+	savedBlocks(): Promise<BlockedItem[] | null>
+	refreshBlocks(): Promise<BlockedItem[]>
+	/** What the vault has. A folder that holds something else is left out. */
+	installedItems(vault: string, kind: MarketplaceKind): Promise<InstalledItem[]>
+	/** What the vault has shows also when the marketplace does not have it. */
+	browseMarketplace(
+		vault: string | null,
+		kind: MarketplaceKind,
+		query: string,
+		order: MarketplaceOrder,
+	): Promise<MarketplaceGroup[]>
+	/** `null` for what is neither in the list nor in the vault. */
+	marketplaceItem(
+		vault: string | null,
+		kind: MarketplaceKind,
+		id: string,
+	): Promise<MarketplaceItem | null>
+	/** In Markdown, with whole links. `null` when it has none. */
+	marketplaceReadme(kind: MarketplaceKind, id: string): Promise<string | null>
+	/**
+	 * Installs the version in the list, or updates to it and keeps what a plugin stored in its
+	 * folder. The plugin must not run meanwhile.
+	 */
+	installItem(vault: string, kind: MarketplaceKind, id: string): Promise<void>
+	/** Deletes it for good, with everything in its folder. */
+	uninstallItem(vault: string, kind: MarketplaceKind, id: string): Promise<void>
+	/** Ends what a crash interrupted. Returns whether something changed. */
+	cleanUpInstallations(vault: string): Promise<boolean>
 }
 
 /** The core in Rust. Expo Go does not have it. */

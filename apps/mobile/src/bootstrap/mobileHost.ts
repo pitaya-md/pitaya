@@ -3,7 +3,6 @@ import { initPlatform } from "@pitaya/platform"
 
 import { registerMobileAppCommands } from "@/bootstrap/appCommands"
 import { installMobileCrypto } from "@/bootstrap/crypto"
-import { registerMobileMarketplace } from "@/bootstrap/marketplace"
 import { restoreMobileTheme } from "@/features/themes/themeSync"
 import { expoPlatform } from "@/platform/expo-platform"
 
@@ -17,5 +16,4 @@ export function initializeMobileHost(): void {
 	restoreMobileTheme()
 	initializeCoreProperties({ createId: () => crypto.randomUUID(), deviceType: "mobile" })
 	registerMobileAppCommands()
-	registerMobileMarketplace()
 }

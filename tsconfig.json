@@ -50,9 +50,6 @@
 			"path": "packages/plugin-guest"
 		},
 		{
-			"path": "packages/marketplace"
-		},
-		{
 			"path": "packages/sync-api"
 		},
 		{

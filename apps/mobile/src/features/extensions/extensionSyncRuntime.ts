@@ -2,15 +2,15 @@ import { getPlatform } from "@pitaya/platform"
 import { getStateFile, type StateFile } from "@pitaya/platform/state-file"
 import { getVaultFilePath, VAULT_FILES } from "@pitaya/platform/utils"
 import { type ExtensionSyncMemory, getLocalVaultState } from "@pitaya/platform/vault-state"
-import { readInstalledManifest } from "../installedManifest"
 import {
-	getMarketplaceCallbacks,
-	subscribeInstalledExtensions,
-	useMarketplaceStore,
-} from "../marketplaceStore"
-import { fetchPluginRegistry, fetchThemeRegistry } from "../registryService"
-import type { ReadThemeManifest, RegistryEntry } from "../types"
-import { resetExtensionSyncStatus, setExtensionSyncStatus } from "./extensionSyncStore"
+	findMarketplaceItem,
+	installItem,
+	openMarketplaceList,
+	readInstalledItems,
+	subscribeInstalledItems,
+	uninstallItem,
+} from "@/features/marketplace/marketplaceStore"
+import type { MarketplaceKind } from "../../../modules/pitaya-core"
 import {
 	deriveManifest,
 	EXTENSION_MANIFEST_VERSION,
@@ -22,16 +22,12 @@ import {
 	type SyncedExtension,
 	serializeManifest,
 	summarizeSync,
-} from "./plan"
+} from "./extensionPlan"
+import { resetExtensionSyncStatus, setExtensionSyncStatus } from "./extensionSyncStore"
 
 export interface ExtensionSyncPluginSnapshot {
 	vaultPath: string | null
-	plugins: ReadonlyArray<{
-		id: string
-		version: string | null
-		enabled: boolean
-		community: boolean
-	}>
+	plugins: readonly LocalExtension[]
 }
 
 export interface ExtensionSyncServices {
@@ -106,34 +102,9 @@ async function readManifest(
 	}
 }
 
-async function readInstalledThemes(
-	themesDir: string,
-	readThemeManifest: ReadThemeManifest,
-): Promise<LocalExtension[]> {
-	const platform = getPlatform()
-	const entries = await platform.fs.listDir(themesDir).catch(() => [])
-	const themes = await Promise.all(
-		entries
-			.filter((entry) => entry.isDir && !entry.name.startsWith("."))
-			.map(async (entry) => {
-				try {
-					const manifest = await readThemeManifest(
-						await readInstalledManifest(`${themesDir}/${entry.name}`, (path) =>
-							platform.fs.readFile(path),
-						),
-					)
-					const theme: LocalExtension = {
-						id: manifest.id,
-						version: manifest.version,
-						community: true,
-					}
-					return theme
-				} catch {
-					return null
-				}
-			}),
-	)
-	return themes.filter((theme): theme is LocalExtension => theme !== null)
+const ITEM_KINDS: Record<ExtensionSyncKind, MarketplaceKind> = {
+	plugins: "plugin",
+	themes: "theme",
 }
 
 async function runSequentially<T>(items: readonly T[], task: (item: T) => Promise<void>) {
@@ -172,10 +143,9 @@ export function startExtensionSync(services: ExtensionSyncServices): () => void 
 			return { items: snapshot.plugins, communityVisible: services.isCommunityAllowed() }
 		}
 		if (!current.themes) {
-			const callbacks = getMarketplaceCallbacks()
-			const themesDir = callbacks?.getThemesDir()
-			if (!callbacks || !themesDir) return null
-			current.themes = await readInstalledThemes(themesDir, callbacks.readThemeManifest)
+			const themes = await readInstalledItems("theme")
+			if (!themes) return null
+			current.themes = themes.map(({ id, version }) => ({ id, version, community: true }))
 		}
 		return { items: current.themes, communityVisible: true }
 	}
@@ -240,38 +210,36 @@ export function startExtensionSync(services: ExtensionSyncServices): () => void 
 		const changes = downloads.length + plan.uninstall.length + plan.enable.length
 		if (changes + plan.disable.length === 0) return
 		setExtensionSyncStatus(kind, { state: "syncing" })
-		const tab = kind
-		const store = useMarketplaceStore.getState()
-		let registry: Map<string, RegistryEntry> = new Map()
-		if (downloads.length > 0) {
-			try {
-				const entries =
-					kind === "plugins" ? await fetchPluginRegistry() : await fetchThemeRegistry()
-				registry = new Map(entries.map((entry) => [entry.id, entry]))
-			} catch {
-				for (const item of downloads) current.failed[kind].add(item.id)
-			}
-		}
+		const itemKind = ITEM_KINDS[kind]
+		const hasList = downloads.length === 0 || (await openMarketplaceList())
 		const installed = new Set<string>()
-		await runSequentially(downloads, async (item) => {
+		await runSequentially(downloads, async ({ id }) => {
 			if (!current.active) return
-			const entry = registry.get(item.id)
-			if (!entry) {
-				if (registry.size > 0) current.unavailable[kind].add(item.id)
+			if (!hasList) {
+				current.failed[kind].add(id)
 				return
 			}
-			const ok = await store.installEntry(entry, tab, { version: item.version, quiet: true })
-			if (ok) {
-				installed.add(item.id)
-				current.failed[kind].delete(item.id)
-				current.unavailable[kind].delete(item.id)
-			} else {
-				current.failed[kind].add(item.id)
+			try {
+				const item = await findMarketplaceItem(itemKind, id)
+				const isWanted = item?.installed ? item.update !== null : item?.canInstall
+				if (!isWanted) {
+					if (!item?.installed) current.unavailable[kind].add(id)
+					return
+				}
+				await installItem(itemKind, id)
+				installed.add(id)
+				current.failed[kind].delete(id)
+				current.unavailable[kind].delete(id)
+			} catch (error) {
+				console.warn("[extension-sync]", error)
+				current.failed[kind].add(id)
 			}
 		})
 		await runSequentially(plan.uninstall, async (id) => {
 			if (!current.active) return
-			await store.uninstallEntry({ id, name: id }, tab, { quiet: true })
+			await uninstallItem(itemKind, id).catch((error: unknown) =>
+				console.warn("[extension-sync]", error),
+			)
 		})
 		if (kind === "plugins") {
 			const pending = new Set(plan.install.map((item) => item.id))
@@ -397,8 +365,8 @@ export function startExtensionSync(services: ExtensionSyncServices): () => void 
 		}
 		scheduleWrite(current, "plugins")
 	})
-	const unsubscribeInstalled = subscribeInstalledExtensions((kind) => {
-		if (session) scheduleWrite(session, kind)
+	const unsubscribeInstalled = subscribeInstalledItems((kind) => {
+		if (session) scheduleWrite(session, kind === "plugin" ? "plugins" : "themes")
 	})
 	const unsubscribeSettings = services.subscribeSettings(() => {
 		const current = session

@@ -36,7 +36,6 @@
         "@pitaya/core": "workspace:*",
         "@pitaya/editor": "workspace:*",
         "@pitaya/import-export": "workspace:*",
-        "@pitaya/marketplace": "workspace:*",
         "@pitaya/platform": "workspace:*",
         "@pitaya/plugin-host-core": "workspace:*",
         "@pitaya/properties": "workspace:*",
@@ -252,15 +251,6 @@
       "dependencies": {
         "@pitaya/platform": "workspace:*",
         "@pitaya/renderer": "workspace:*",
-      },
-    },
-    "packages/marketplace": {
-      "name": "@pitaya/marketplace",
-      "version": "0.1.0",
-      "dependencies": {
-        "@pitaya/platform": "workspace:*",
-        "immer": "^10.1.1",
-        "zustand": "^5.0.11",
       },
     },
     "packages/platform": {
@@ -1060,8 +1050,6 @@
     "@pitaya/editor": ["@pitaya/editor@workspace:packages/editor"],
 
     "@pitaya/import-export": ["@pitaya/import-export@workspace:packages/import-export"],
-
-    "@pitaya/marketplace": ["@pitaya/marketplace@workspace:packages/marketplace"],
 
     "@pitaya/mobile": ["@pitaya/mobile@workspace:apps/mobile"],
 

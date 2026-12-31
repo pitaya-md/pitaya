@@ -1,28 +1,50 @@
-import { useMarketplaceStore } from "@pitaya/marketplace"
+import { getErrorMessage } from "@pitaya/core"
 import { Stack, useLocalSearchParams } from "expo-router"
-import { useEffect } from "react"
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text } from "react-native"
+import { useEffect, useState } from "react"
+import { ActivityIndicator, ScrollView, StyleSheet, Text } from "react-native"
 
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
 import { openExternalUrl } from "@/features/marketplace/marketplaceNavigation"
+import { findMarketplaceItem } from "@/features/marketplace/marketplaceStore"
 import { useThemeSheet } from "@/features/themes/themeSheet"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { askCore } from "@/platform/core"
+
+interface Readme {
+	name: string
+	/** `null` when it has none. */
+	content: string | null
+	problem: string | null
+}
+
+async function readReadme(kind: "plugin" | "theme", id: string): Promise<Readme> {
+	const item = await findMarketplaceItem(kind, id)
+	const name = item?.name ?? "README"
+	try {
+		const content = await askCore((core) => core.marketplaceReadme(kind, id))
+		return { name, content, problem: null }
+	} catch (error) {
+		return { name, content: null, problem: getErrorMessage(error) }
+	}
+}
 
 export function MarketplaceReadmeScreen() {
-	const { id = "" } = useLocalSearchParams<{ id?: string }>()
+	const params = useLocalSearchParams<{ id?: string; kind?: string }>()
+	const id = params.id ?? ""
+	const kind = params.kind === "theme" ? "theme" : "plugin"
 	const { colors } = useMobileColors()
 	const themeSheet = useThemeSheet()
-	const entry = useMarketplaceStore(
-		(state) =>
-			state.pluginEntries.find((item) => item.id === id) ??
-			state.themeEntries.find((item) => item.id === id),
-	)
-	const readme = useMarketplaceStore((state) => state.readmeCache[id])
-	const loadReadme = useMarketplaceStore((state) => state.loadReadme)
+	const [readme, setReadme] = useState<Readme>()
 
 	useEffect(() => {
-		if (entry) void loadReadme(entry)
-	}, [entry, loadReadme])
+		let isCurrent = true
+		void readReadme(kind, id).then((read) => {
+			if (isCurrent) setReadme(read)
+		})
+		return () => {
+			isCurrent = false
+		}
+	}, [id, kind])
 
 	return (
 		<ScrollView
@@ -30,35 +52,12 @@ export function MarketplaceReadmeScreen() {
 			contentContainerStyle={styles.content}
 			style={{ backgroundColor: colors.background }}
 		>
-			<Stack.Screen options={{ title: entry?.name ?? "README" }} />
-			{entry?.screenshots?.length ? (
-				<ScrollView
-					horizontal
-					showsHorizontalScrollIndicator={false}
-					contentContainerStyle={styles.screenshots}
-					style={styles.screenshotStrip}
-				>
-					{entry.screenshots.map((url, index) => (
-						<Pressable
-							accessibilityLabel={`${entry.name} screenshot ${index + 1}`}
-							accessibilityRole="imagebutton"
-							key={url}
-							onPress={() => void openExternalUrl(url)}
-						>
-							<Image
-								resizeMode="cover"
-								source={{ uri: url }}
-								style={[styles.screenshot, { backgroundColor: colors.secondaryBackground }]}
-							/>
-						</Pressable>
-					))}
-				</ScrollView>
-			) : null}
-			{entry && readme === undefined ? (
+			<Stack.Screen options={{ title: readme?.name ?? "README" }} />
+			{!readme ? (
 				<ActivityIndicator color={colors.tint} />
-			) : readme ? (
+			) : readme.content ? (
 				<MarkdownBlock
-					content={readme}
+					content={readme.content}
 					dom={{
 						matchContents: true,
 						scrollEnabled: false,
@@ -69,7 +68,9 @@ export function MarketplaceReadmeScreen() {
 					themeSheet={themeSheet}
 				/>
 			) : (
-				<Text style={[styles.message, { color: colors.secondaryLabel }]}>No README available.</Text>
+				<Text style={[styles.message, { color: colors.secondaryLabel }]}>
+					{readme.problem ?? "It has no README."}
+				</Text>
 			)}
 		</ScrollView>
 	)
@@ -78,19 +79,6 @@ export function MarketplaceReadmeScreen() {
 const styles = StyleSheet.create({
 	content: {
 		padding: 16,
-	},
-	screenshot: {
-		aspectRatio: 16 / 10,
-		borderRadius: 10,
-		height: 180,
-	},
-	screenshotStrip: {
-		marginBottom: 16,
-		marginHorizontal: -16,
-	},
-	screenshots: {
-		gap: 12,
-		paddingHorizontal: 16,
 	},
 	message: {
 		fontSize: 15,

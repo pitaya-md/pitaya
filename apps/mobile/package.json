@@ -14,7 +14,6 @@
 		"@pitaya/core": "workspace:*",
 		"@pitaya/editor": "workspace:*",
 		"@pitaya/import-export": "workspace:*",
-		"@pitaya/marketplace": "workspace:*",
 		"@pitaya/platform": "workspace:*",
 		"@pitaya/plugin-host-core": "workspace:*",
 		"@pitaya/properties": "workspace:*",

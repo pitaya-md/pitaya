@@ -53,8 +53,7 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/ui": [],
 	"@pitaya/search": ["@pitaya/platform", "@pitaya/properties"],
 	"@pitaya/import-export": ["@pitaya/platform", "@pitaya/renderer"],
-	"@pitaya/marketplace": ["@pitaya/platform"],
-	"@pitaya/web": ["@pitaya/marketplace", "@pitaya/sync-api", "@pitaya/ui"],
+	"@pitaya/web": ["@pitaya/sync-api", "@pitaya/ui"],
 	"@pitaya/mobile": [
 		"@pitaya.md/api",
 		"@pitaya/collab",
@@ -62,7 +61,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/core",
 		"@pitaya/editor",
 		"@pitaya/import-export",
-		"@pitaya/marketplace",
 		"@pitaya/platform",
 		"@pitaya/plugin-host-core",
 		"@pitaya/properties",

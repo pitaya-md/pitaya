@@ -3,8 +3,16 @@ package app.pitaya.core
 import app.pitaya.core.rust.Account
 import app.pitaya.core.rust.ChangeReason
 import app.pitaya.core.rust.CoreException
+import app.pitaya.core.rust.BlockedItem
+import app.pitaya.core.rust.InstalledItem
 import app.pitaya.core.rust.InviteRole
+import app.pitaya.core.rust.ItemGroup
+import app.pitaya.core.rust.ItemKind
+import app.pitaya.core.rust.ItemListing
+import app.pitaya.core.rust.ItemOrder
 import app.pitaya.core.rust.KeptVersion
+import app.pitaya.core.rust.Marketplace
+import app.pitaya.core.rust.MarketplaceItem
 import app.pitaya.core.rust.NoteSummary
 import app.pitaya.core.rust.OpenVault
 import app.pitaya.core.rust.Protection
@@ -16,6 +24,7 @@ import app.pitaya.core.rust.VaultIdentity
 import app.pitaya.core.rust.ThemeManifest
 import app.pitaya.core.rust.builtinThemes
 import app.pitaya.core.rust.communityThemes
+import app.pitaya.core.rust.permissionWords
 import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
 import expo.modules.kotlin.exception.CodedException
@@ -23,6 +32,7 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -32,6 +42,13 @@ class PitayaCoreModule : Module() {
   }
 
   private val openVaults = OpenVaults()
+
+  /** Keeps its lists next to the other files of the app. */
+  private val marketplace by lazy {
+    val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+    Certificates.prepare(context.applicationContext)
+    Marketplace(File(context.filesDir, "marketplace").path)
+  }
 
   override fun definition() = ModuleDefinition {
     Name("PitayaCore")
@@ -195,6 +212,64 @@ class PitayaCoreModule : Module() {
       { appearance: String, manifest: String, light: String, dark: String ->
         core { communityThemes(appearance, manifest, light, dark) }
       }
+
+    AsyncFunction("permissionWords") Coroutine { names: List<String> ->
+      core { permissionWords(names) }
+    }
+
+    AsyncFunction("openSavedMarketplace") Coroutine { ->
+      core { marketplace.openSaved() }
+    }
+
+    AsyncFunction("refreshMarketplace") Coroutine { ->
+      core { marketplace.refresh() }
+    }
+
+    AsyncFunction("savedBlocks") Coroutine { ->
+      core { marketplace.savedBlocks()?.map { it.fields() } }
+    }
+
+    AsyncFunction("refreshBlocks") Coroutine { ->
+      core { marketplace.refreshBlocks().map { it.fields() } }
+    }
+
+    AsyncFunction("installedItems") Coroutine { vault: String, kind: String ->
+      within(vault) { open -> marketplace.installed(open, kindOf(kind)).map { it.fields() } }
+    }
+
+    AsyncFunction("browseMarketplace") Coroutine
+      { vault: String?, kind: String, query: String, order: String ->
+        core {
+          marketplace
+            .browse(
+              vault?.let(openVaults::at),
+              kindOf(kind),
+              query,
+              ItemOrder.valueOf(order.uppercase()),
+            )
+            .map { it.fields() }
+        }
+      }
+
+    AsyncFunction("marketplaceItem") Coroutine { vault: String?, kind: String, id: String ->
+      core { marketplace.item(vault?.let(openVaults::at), kindOf(kind), id)?.fields() }
+    }
+
+    AsyncFunction("marketplaceReadme") Coroutine { kind: String, id: String ->
+      core { marketplace.readme(kindOf(kind), id) }
+    }
+
+    AsyncFunction("installItem") Coroutine { vault: String, kind: String, id: String ->
+      within(vault) { marketplace.install(it, kindOf(kind), id) }
+    }
+
+    AsyncFunction("uninstallItem") Coroutine { vault: String, kind: String, id: String ->
+      within(vault) { marketplace.uninstall(it, kindOf(kind), id) }
+    }
+
+    AsyncFunction("cleanUpInstallations") Coroutine { vault: String ->
+      within(vault) { marketplace.cleanUp(it) }
+    }
   }
 
   private suspend fun <T> on(address: String, ask: (Server) -> T): T =
@@ -216,6 +291,46 @@ private suspend fun <T> core(call: () -> T): T = withContext(Dispatchers.IO) {
 /** `KEYS_LOCKED` as `keysLocked`. */
 private fun Enum<*>.inScript(): String =
   name.lowercase().replace(Regex("_(.)")) { it.groupValues[1].uppercase() }
+
+private fun kindOf(kind: String) = ItemKind.valueOf(kind.uppercase())
+
+private fun BlockedItem.fields() = mapOf("id" to id, "reason" to reason, "versions" to versions)
+
+private fun ItemGroup.fields() =
+  mapOf("kind" to kind.inScript(), "items" to items.map { it.fields() })
+
+private fun MarketplaceItem.fields() = mapOf(
+  "id" to id,
+  "name" to name,
+  "author" to author,
+  "description" to description,
+  "listing" to listing?.fields(),
+  "installed" to installed?.fields(),
+  "update" to update,
+  "canInstall" to canInstall,
+  "refusal" to refusal,
+  "takenBack" to takenBack.map { mapOf("versions" to it.versions, "reason" to it.reason) },
+)
+
+private fun InstalledItem.fields() = mapOf(
+  "id" to id,
+  "name" to name,
+  "author" to author,
+  "description" to description,
+  "version" to version,
+  "theme" to theme,
+)
+
+private fun ItemListing.fields() = mapOf(
+  "version" to version,
+  "source" to source,
+  "requires" to requires,
+  "isSupported" to isSupported,
+  "permissions" to permissions,
+  "published" to published,
+  "downloads" to downloads,
+  "isAvailable" to isAvailable,
+)
 
 private fun VaultIdentity.fields() = mapOf("id" to id, "name" to name)
 

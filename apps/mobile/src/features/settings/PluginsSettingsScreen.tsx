@@ -1,5 +1,4 @@
 import { getErrorMessage } from "@pitaya/core"
-import { COMMUNITY_PLUGINS_WARNING } from "@pitaya/marketplace"
 import {
 	type PluginRecord,
 	reportPluginOperationError,
@@ -10,13 +9,14 @@ import { useMemo } from "react"
 import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import { toast } from "@/features/feedback/useToast"
-import { openMarketplace } from "@/features/marketplace/marketplaceNavigation"
+import { openMarketplace, openMarketplaceEntry } from "@/features/marketplace/marketplaceNavigation"
 import { openSettings } from "@/features/navigation/routes"
 import {
 	enablePluginWithConsent,
-	setCommunityPluginsAllowed,
-	useCommunityPluginsAllowed,
-} from "@/features/plugins/communityPluginsAccess"
+	PLUGINS_WARNING,
+	setPluginsAllowed,
+	usePluginsAllowed,
+} from "@/features/plugins/pluginAccess"
 
 async function setPluginEnabled(record: PluginRecord, enabled: boolean): Promise<void> {
 	const pluginId = record.manifest.id
@@ -50,7 +50,8 @@ function pluginToggle(record: PluginRecord) {
 export function PluginsSettingsScreen() {
 	const plugins = usePluginStore((state) => state.plugins)
 	const settingsPages = usePluginStore((state) => state.settingsPages)
-	const allowCommunity = useCommunityPluginsAllowed()
+	const loadErrors = usePluginStore((state) => state.loadErrors)
+	const isAllowed = usePluginsAllowed()
 	const { core, community } = useMemo(() => {
 		const records = Object.values(plugins)
 		return {
@@ -66,14 +67,23 @@ export function PluginsSettingsScreen() {
 				{core.length === 0 ? <FormRow disabled title="No core plugins loaded" /> : null}
 				{core.map(pluginToggle)}
 			</FormSection>
-			<FormSection footer={COMMUNITY_PLUGINS_WARNING} title="Community plugins">
+			<FormSection footer={PLUGINS_WARNING} title="Plugins from other people">
 				<FormToggle
-					onValueChange={(allowed) => void setCommunityPluginsAllowed(allowed)}
-					title="Allow community plugins"
-					value={allowCommunity}
+					onValueChange={(allowed) => void setPluginsAllowed(allowed)}
+					title="Allow plugins from other people"
+					value={isAllowed}
 				/>
 				{community.map(pluginToggle)}
-				<FormRow chevron onPress={openMarketplace} title="Browse marketplace" />
+				{Object.entries(loadErrors).map(([id, reason]) => (
+					<FormRow
+						destructive
+						key={id}
+						onPress={() => openMarketplaceEntry(id)}
+						subtitle={reason}
+						title={id}
+					/>
+				))}
+				<FormRow chevron onPress={openMarketplace} title="Marketplace" />
 			</FormSection>
 			{pages.length > 0 ? (
 				<FormSection title="Plugin settings">

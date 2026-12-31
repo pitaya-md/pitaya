@@ -1,5 +1,3 @@
-import { compareVersions } from "../versionUtils"
-
 export type ExtensionSyncKind = "plugins" | "themes"
 
 export const EXTENSION_MANIFEST_VERSION = 1
@@ -43,6 +41,18 @@ export interface ReconcilePlan {
 	awaitingApproval: string[]
 	communityOff: string[]
 	unavailable: string[]
+}
+
+function isNewer(version: string, other: string): boolean {
+	const [parts, others] = [version, other].map((text) =>
+		text.replace(/^v/, "").split(".").map(Number),
+	)
+	const length = Math.max(parts.length, others.length)
+	for (let index = 0; index < length; index++) {
+		const difference = (parts[index] ?? 0) - (others[index] ?? 0)
+		if (difference !== 0) return difference > 0
+	}
+	return false
 }
 
 function byId(left: { id: string }, right: { id: string }): number {
@@ -129,12 +139,7 @@ export function planReconcile(
 			}
 			continue
 		}
-		if (
-			!bundled &&
-			item.version &&
-			present.version &&
-			compareVersions(item.version, present.version) > 0
-		) {
+		if (!bundled && item.version && present.version && isNewer(item.version, present.version)) {
 			plan.update.push(item)
 		}
 		if (kind !== "plugins") continue

@@ -24,11 +24,14 @@ bindgen = ["uniffi/cli"]
 [dependencies]
 css.workspace = true
 indexmap.workspace = true
+log.workspace = true
 markdown.workspace = true
+marketplace.workspace = true
 parking_lot.workspace = true
 search.workspace = true
 secrets.workspace = true
 serde.workspace = true
+plugin_manifest.workspace = true
 serde_json.workspace = true
 settings.workspace = true
 sync.workspace = true
@@ -47,5 +50,6 @@ rustls-platform-verifier.workspace = true
 
 [dev-dependencies]
 pretty_assertions.workspace = true
+sha2.workspace = true
 sync_test_server.workspace = true
 tempfile.workspace = true

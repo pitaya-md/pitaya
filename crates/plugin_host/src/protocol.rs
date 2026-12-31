@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use plugin_manifest::Permission;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -14,7 +15,6 @@ use crate::{
         FileTimes, Leaf, Menu, MenuKind, Notification, OpenTarget, Processor, StatusSide,
         VaultChange, Viewport, WriteMode,
     },
-    permission::Permission,
     plugin::Failure,
     vault_path::VaultPath,
 };

@@ -11,6 +11,7 @@ import type { DOMImperativeFactory } from "expo/dom"
 
 import type { MobileEditorConfig } from "@/features/editor/editorContract"
 import type { ThemeSheet } from "@/features/themes/themeSheet"
+import type { BlockedItem } from "../../../modules/pitaya-core"
 
 /** Core state the workspace WebView reads synchronously. Native sends it once, then changed keys. */
 export interface WorkspaceState {
@@ -25,6 +26,8 @@ export interface WorkspaceState {
 	hotkeyOverrides: HotkeyOverrides
 	capabilities: Capabilities[]
 	allowCommunityPlugins: boolean
+	/** `null` until they are read. No plugin starts before that. */
+	blockedPlugins: BlockedItem[] | null
 }
 
 export interface WorkspaceDocument {

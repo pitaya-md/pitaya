@@ -1,5 +1,6 @@
 use std::fmt;
 
+use plugin_manifest::PluginId;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -136,9 +137,14 @@ impl VaultPath {
             .into_iter()
     }
 
+    /// The folder that holds the bundle, settings and data of a plugin.
+    pub fn of_plugin(plugin: &PluginId) -> Self {
+        Self(format!("{CONFIG_DIR}/{PLUGINS_DIR}/{plugin}").into())
+    }
+
     /// Whether a plugin may know the path at all. It has one folder of its own among the config.
     pub fn is_open_to(&self, plugin: &PluginId) -> bool {
-        !self.is_config() || self.starts_with(&plugin.folder())
+        !self.is_config() || self.starts_with(&Self::of_plugin(plugin))
     }
 }
 
@@ -189,59 +195,6 @@ impl TryFrom<String> for VaultPath {
 impl From<VaultPath> for String {
     fn from(path: VaultPath) -> Self {
         path.0.into()
-    }
-}
-
-/// A plugin id that is safe as a folder name.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
-pub struct PluginId(Box<str>);
-
-#[derive(Clone, Debug, PartialEq, Eq, Error)]
-#[error("\"{0}\" is not a valid plugin id")]
-pub struct InvalidPluginId(String);
-
-impl PluginId {
-    pub fn parse(id: &str) -> Result<Self, InvalidPluginId> {
-        let valid = !id.is_empty()
-            && !id.starts_with('.')
-            && id
-                .chars()
-                .all(|character| character.is_ascii_alphanumeric() || "-_.".contains(character));
-        if valid {
-            Ok(Self(id.into()))
-        } else {
-            Err(InvalidPluginId(id.to_owned()))
-        }
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-
-    /// The folder that holds the plugin's bundle, settings and data.
-    pub fn folder(&self) -> VaultPath {
-        VaultPath(format!("{CONFIG_DIR}/{PLUGINS_DIR}/{self}").into())
-    }
-}
-
-impl fmt::Display for PluginId {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&self.0)
-    }
-}
-
-impl TryFrom<String> for PluginId {
-    type Error = InvalidPluginId;
-
-    fn try_from(id: String) -> Result<Self, InvalidPluginId> {
-        Self::parse(&id)
-    }
-}
-
-impl From<PluginId> for String {
-    fn from(id: PluginId) -> Self {
-        id.0.into()
     }
 }
 
@@ -328,17 +281,9 @@ mod tests {
 
     #[test]
     fn a_folder_contains_only_its_own_paths() {
-        let folder = PluginId::parse("tasks").unwrap().folder();
+        let folder = VaultPath::of_plugin(&PluginId::parse("tasks").unwrap());
         assert!(folder.join("data.json").unwrap().starts_with(&folder));
         let sibling = VaultPath::parse(".pitaya/plugins/tasks-two/data.json").unwrap();
         assert!(!sibling.starts_with(&folder));
-    }
-
-    #[test]
-    fn plugin_ids_are_folder_names() {
-        assert!(PluginId::parse("obsidian-tasks-plugin").is_ok());
-        for id in ["", "..", ".hidden", "a/b", "a b"] {
-            assert!(PluginId::parse(id).is_err(), "{id}");
-        }
     }
 }

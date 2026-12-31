@@ -1,5 +1,4 @@
 import { useVaultStore } from "@pitaya/core"
-import { useMarketplaceStore } from "@pitaya/marketplace"
 import { useSettingsStore } from "@pitaya/settings"
 import { Stack } from "expo-router"
 import { useMemo, useState } from "react"
@@ -10,6 +9,7 @@ import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import { useAccount } from "@/features/account/account"
 import { isCloudServer, serverLabel } from "@/features/account/accountServer"
 import { useHostedSyncEntitlement } from "@/features/billing/billingAdapter"
+import { useUpdateCount } from "@/features/marketplace/marketplaceStore"
 import { openSettings, presentSheet, type SettingsPage } from "@/features/navigation/routes"
 import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
 import { COLOR_SCHEME_LABELS } from "@/features/settings/appearanceOptions"
@@ -28,16 +28,15 @@ function useSettingsValues(): Record<string, string | undefined> {
 	const vaultName = useVaultStore((state) => state.vault?.name)
 	const colorscheme = useSettingsStore((state) => state.settings.appearance.colorscheme)
 	const sync = useSyncSummary()
-	const availableUpdates = useMarketplaceStore((state) => state.availableUpdates)
+	const updates = useUpdateCount()
 	return useMemo(() => {
-		const updates = Object.keys(availableUpdates).length
 		return {
 			appearance: COLOR_SCHEME_LABELS[colorscheme],
 			marketplace: updates > 0 ? `${updates} update${updates === 1 ? "" : "s"}` : undefined,
 			sync,
 			vaults: vaultName,
 		}
-	}, [availableUpdates, colorscheme, sync, vaultName])
+	}, [colorscheme, sync, updates, vaultName])
 }
 
 interface SettingsItem {
