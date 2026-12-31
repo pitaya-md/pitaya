@@ -1,4 +1,5 @@
-import type { DatabaseSort, DatabaseView } from "@pitaya/properties/database"
+import type { DatabaseView } from "@pitaya/properties/database"
+import { DATABASE_EDITED_KEY, DATABASE_TITLE_KEY } from "@pitaya/properties/database"
 import { Stack, useLocalSearchParams } from "expo-router"
 
 import { FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
@@ -12,24 +13,86 @@ import {
 	sameFilter,
 	setFilter,
 	sortableDateProperty,
-	VIEW_OPTIONS_TABS,
-	type ViewOptionsTab,
 } from "@/features/database/databaseFormat"
 import { readParam } from "@/features/database/databaseNavigation"
 import { type DatabaseViewModel, useDatabaseView } from "@/features/database/useDatabaseView"
-import { FormChoiceRow } from "@/features/importExport/FormFields"
+import { FormPicker } from "@/features/importExport/FormFields"
+import type { FormPickerOption } from "@/features/importExport/formFieldTypes"
 import { HeaderActions } from "@/features/importExport/HeaderActions"
 import { dismissSheet } from "@/features/navigation/routes"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
-const TAB_TITLES: Record<ViewOptionsTab, string> = {
-	filter: "Filter",
-	group: "Group by",
-	props: "Properties",
-	sort: "Sort by",
+const NONE = ""
+
+function sortValue(key: string, dir: string): string {
+	return `${dir}:${key}`
 }
 
-function FilterTab({ model }: { model: DatabaseViewModel }) {
+function sortOptions(model: DatabaseViewModel): FormPickerOption<string>[] {
+	const current = model.activeView?.sort?.[0]
+	const date = sortableDateProperty(model.resolved, model.roles)
+	const options: FormPickerOption<string>[] = [
+		{ label: "Manual", value: NONE },
+		{ label: "Name, A to Z", value: sortValue(DATABASE_TITLE_KEY, "asc") },
+		{ label: "Name, Z to A", value: sortValue(DATABASE_TITLE_KEY, "desc") },
+		{ label: "Last edited", value: sortValue(DATABASE_EDITED_KEY, "desc") },
+	]
+	if (date) {
+		options.push(
+			{ label: `${date.name}, soonest first`, value: sortValue(date.key, "asc") },
+			{ label: `${date.name}, latest first`, value: sortValue(date.key, "desc") },
+		)
+	}
+	if (current && !options.some(({ value }) => value === sortValue(current.key, current.dir))) {
+		options.push({
+			label: `${propertyName(current.key, model.resolved)} ${current.dir === "desc" ? "↓" : "↑"}`,
+			value: sortValue(current.key, current.dir),
+		})
+	}
+	return options
+}
+
+function ArrangeSection({ model }: { model: DatabaseViewModel }) {
+	const view = model.activeView
+	const sort = view?.sort?.[0]
+	const group = view?.group && model.resolved.byKey.has(view.group) ? view.group : NONE
+	return (
+		<FormSection>
+			<FormPicker
+				label="Sort"
+				onChange={(value) => {
+					triggerSelectionHaptic()
+					const separator = value.indexOf(":")
+					const dir = value.slice(0, separator) === "desc" ? "desc" : "asc"
+					const key = value.slice(separator + 1)
+					model.updateView((current) => ({
+						...current,
+						sort: value === NONE ? undefined : [{ dir, key }],
+					}))
+				}}
+				options={sortOptions(model)}
+				value={sort ? sortValue(sort.key, sort.dir) : NONE}
+			/>
+			<FormPicker
+				label="Group"
+				onChange={(value) => {
+					triggerSelectionHaptic()
+					model.updateView((current) => ({ ...current, group: value || undefined }))
+				}}
+				options={[
+					{ label: "None", value: NONE },
+					...groupableProperties(model.resolved).map((definition) => ({
+						label: definition.name,
+						value: definition.key,
+					})),
+				]}
+				value={group}
+			/>
+		</FormSection>
+	)
+}
+
+function FilterSection({ model }: { model: DatabaseViewModel }) {
 	const view = model.activeView
 	const presets = [hideDoneFilter(model.roles), mineFilter(model.roles)].filter(
 		(filter): filter is NonNullable<typeof filter> => filter !== null,
@@ -38,11 +101,9 @@ function FilterTab({ model }: { model: DatabaseViewModel }) {
 		(filter) => !presets.some((preset) => sameFilter(preset, filter)),
 	)
 	const rows = [...presets, ...others]
-	if (rows.length === 0) {
-		return <Hint text="Add a status or person property to filter this view." />
-	}
+	if (rows.length === 0) return null
 	return (
-		<FormSection title="Show notes where">
+		<FormSection title="Only show notes where">
 			{rows.map((filter) => {
 				const label = describeFilter(filter, model.resolved, model.authorConfig)
 				return (
@@ -61,70 +122,6 @@ function FilterTab({ model }: { model: DatabaseViewModel }) {
 	)
 }
 
-function Hint({ text }: { text: string }) {
-	return <FormSection footer={text}>{null}</FormSection>
-}
-
-function SortTab({ model }: { model: DatabaseViewModel }) {
-	const current = model.activeView?.sort?.[0]
-	const date = sortableDateProperty(model.resolved, model.roles)
-	const options: { key: string; label: string; sort: DatabaseSort | undefined }[] = []
-	if (date) {
-		options.push(
-			{ key: "asc", label: `${date.name}, soonest first`, sort: { dir: "asc", key: date.key } },
-			{ key: "desc", label: `${date.name}, latest first`, sort: { dir: "desc", key: date.key } },
-		)
-	}
-	if (current && current.key !== date?.key) {
-		options.push({
-			key: "current",
-			label: `${propertyName(current.key, model.resolved)} ${current.dir === "desc" ? "↓" : "↑"}`,
-			sort: current,
-		})
-	}
-	options.push({ key: "manual", label: "Manual", sort: undefined })
-	const isSelected = (sort: DatabaseSort | undefined) =>
-		sort ? current?.key === sort.key && current.dir === sort.dir : !current
-
-	return (
-		<FormSection>
-			{options.map((option) => (
-				<FormChoiceRow
-					key={option.key}
-					onPress={() => {
-						triggerSelectionHaptic()
-						model.updateView((view) => ({ ...view, sort: option.sort ? [option.sort] : undefined }))
-					}}
-					selected={isSelected(option.sort)}
-					title={option.label}
-				/>
-			))}
-		</FormSection>
-	)
-}
-
-function GroupTab({ model }: { model: DatabaseViewModel }) {
-	const current = model.activeView?.group
-	const grouped = Boolean(current && model.resolved.byKey.has(current))
-	const pick = (group: string | undefined) => {
-		triggerSelectionHaptic()
-		model.updateView((view) => ({ ...view, group }))
-	}
-	return (
-		<FormSection>
-			{groupableProperties(model.resolved).map((definition) => (
-				<FormChoiceRow
-					key={definition.key}
-					onPress={() => pick(definition.key)}
-					selected={current === definition.key}
-					title={definition.name}
-				/>
-			))}
-			<FormChoiceRow onPress={() => pick(undefined)} selected={!grouped} title="No grouping" />
-		</FormSection>
-	)
-}
-
 function toggleColumn(
 	view: DatabaseView,
 	allKeys: string[],
@@ -137,15 +134,19 @@ function toggleColumn(
 	return { ...view, columns: allKeys.filter((item) => shown.has(item)) }
 }
 
-function PropertiesTab({ model }: { model: DatabaseViewModel }) {
+function PropertiesSection({ model }: { model: DatabaseViewModel }) {
 	const view = model.activeView
 	const allKeys = model.resolved.properties.map((definition) => definition.key)
 	const shown = new Set(view?.columns ?? allKeys)
 	if (allKeys.length === 0) {
-		return <Hint text="This database has no properties yet. Add one from any row." />
+		return (
+			<FormSection footer="This database has no properties yet. Add one from any note.">
+				{null}
+			</FormSection>
+		)
 	}
 	return (
-		<FormSection title={`Shown in ${view?.type ?? "table"}`}>
+		<FormSection title="Show properties">
 			{model.resolved.properties.map((definition) => (
 				<FormToggle
 					key={definition.key}
@@ -164,31 +165,23 @@ function PropertiesTab({ model }: { model: DatabaseViewModel }) {
 export function DatabaseViewOptionsSheet() {
 	const params = useLocalSearchParams<{
 		folderPath?: string | string[]
-		tab?: string | string[]
 		viewId?: string | string[]
 	}>()
-	const folderPath = readParam(params.folderPath) ?? ""
-	const model = useDatabaseView(folderPath, readParam(params.viewId))
-	const requested = readParam(params.tab)
-	const tab = VIEW_OPTIONS_TABS.find((option) => option.value === requested)?.value ?? "filter"
+	const model = useDatabaseView(readParam(params.folderPath) ?? "", readParam(params.viewId))
 
 	return (
 		<>
-			<Stack.Screen options={{ title: TAB_TITLES[tab] }} />
+			<Stack.Screen options={{ title: model.activeView?.name ?? "View options" }} />
 			<HeaderActions right={{ label: "Done", onPress: dismissSheet, primary: true }} />
 			<NativeForm>
 				{model.activeView ? (
-					tab === "filter" ? (
-						<FilterTab model={model} />
-					) : tab === "sort" ? (
-						<SortTab model={model} />
-					) : tab === "group" ? (
-						<GroupTab model={model} />
-					) : (
-						<PropertiesTab model={model} />
-					)
+					<>
+						<ArrangeSection model={model} />
+						<FilterSection model={model} />
+						<PropertiesSection model={model} />
+					</>
 				) : (
-					<Hint text="This database is still loading." />
+					<FormSection footer="This database is still loading.">{null}</FormSection>
 				)}
 			</NativeForm>
 		</>

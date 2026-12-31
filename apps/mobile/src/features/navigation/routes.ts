@@ -101,6 +101,11 @@ function getRootState(): RouteStateNode | undefined {
 	return navigation.getRootState() as unknown as RouteStateNode
 }
 
+/** Known by its key also while a sheet covers it. */
+export function topTabRouteKey(): string | undefined {
+	return focusedLeaf(findTabsState(getRootState()))?.key
+}
+
 function isNoteRoute(route: RouteNode | undefined): boolean {
 	return route?.name === "note" || route?.name.endsWith("/note") === true
 }

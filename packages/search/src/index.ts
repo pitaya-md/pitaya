@@ -25,7 +25,9 @@ export {
 	stripMarkdown,
 } from "./preprocessor"
 export {
+	formatSearchFilter,
 	formatSearchFilterSummary,
+	getActiveSearchWord,
 	getSearchSuggestions,
 	hasSearchFilters,
 	type ParsedSearchQuery,

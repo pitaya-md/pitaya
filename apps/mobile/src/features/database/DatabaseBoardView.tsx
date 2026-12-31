@@ -14,11 +14,9 @@ const IS_IOS = Platform.OS === "ios"
 const COLUMN_WIDTH = 280
 
 export function DatabaseBoardView({
-	highlighted,
 	model,
 	onCreate,
-	onOpenRow,
-}: Omit<DatabaseCollectionProps, "collapsed" | "onToggleGroup">) {
+}: Pick<DatabaseCollectionProps, "model" | "onCreate">) {
 	const { colors } = useMobileColors()
 	const groups = visibleGroups(model)
 	const grouped = Boolean(
@@ -47,7 +45,7 @@ export function DatabaseBoardView({
 					{group.rows.map((row) => {
 						const owner = rowOwnerName(row, model)
 						return (
-							<DatabaseRowMenu key={row.path} onOpenRow={onOpenRow} row={row}>
+							<DatabaseRowMenu key={row.path} model={model} row={row}>
 								{(handlers) => (
 									<Pressable
 										accessibilityRole="button"
@@ -56,12 +54,7 @@ export function DatabaseBoardView({
 										onPress={handlers.onPress}
 										style={[
 											styles.card,
-											{
-												backgroundColor: highlighted.has(row.path)
-													? colors.accentSubtle
-													: colors.cell,
-												borderColor: colors.borderSubtle,
-											},
+											{ backgroundColor: colors.cell, borderColor: colors.borderSubtle },
 										]}
 									>
 										<Text numberOfLines={3} style={[styles.cardTitle, { color: colors.label }]}>

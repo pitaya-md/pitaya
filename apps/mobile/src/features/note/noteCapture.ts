@@ -1,6 +1,7 @@
 import {
 	getErrorMessage,
 	getVaultIndex,
+	mutateNote,
 	noteCache,
 	reportAppError,
 	useEditorStore,
@@ -35,13 +36,17 @@ export function takeCursorRequest(filePath: string): boolean {
 	return awaitingCursor.delete(filePath)
 }
 
-/** Deleting is final, so the note must be the same in memory and on disk as when it was created. */
+/**
+ * Deleting is final, so this waits for the changes under way, and the note must be the same in
+ * memory and on disk as when it was created.
+ */
 export async function discardUntouchedCapture(filePath: string): Promise<void> {
 	const created = contentAtCreation.get(filePath)
 	contentAtCreation.delete(filePath)
 	awaitingCursor.delete(filePath)
 	if (created === undefined || !getVaultIndex().has(filePath)) return
 	try {
+		await mutateNote(filePath, (content) => content)
 		const [open, saved] = await Promise.all([
 			noteCache.read(filePath),
 			getPlatform().fs.readFile(filePath),
