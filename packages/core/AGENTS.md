@@ -122,7 +122,8 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 - `history/localHistory.ts` keeps versions under `.pitaya/history/` (never synced). Capture points
   are the single write paths (autosave at most every 5 min per note, external refreshes, every
   `mutateNote`). Captures are serialized and fire-and-forget; retention is 24 h full, then daily for
-  30 days, capped at 200 MB per vault. Renames only rewrite the index.
+  30 days, capped at 200 MB per vault. Renames only rewrite the index. On a platform with
+  `fs.getNoteHistory` the platform keeps the versions, and this module only asks for them.
 
 ## Other Domains
 

@@ -50,8 +50,7 @@ pub fn resolve_with_options(
         .any(|declaration| declaration.name() == "--accent")
         || options.variables.contains("--accent:");
     let mut sheets = vec![base_sheet(scheme, has_accent), sheet.clone()];
-    if !options.variables.is_empty() {
-        let source = format!("@layer base {{ body {{ {} }} }}", options.variables);
+    if let Some(source) = options.stylesheet() {
         sheets.push(Arc::new(Stylesheet::parse(BASE, &source)));
     }
     let stylist = Stylist::new(sheets);

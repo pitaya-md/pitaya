@@ -283,7 +283,7 @@ impl MarketplacePage {
             rows.push(notice("marketplace.audit", title, issues.join("\n")));
         }
         let details = store.details(&key(entry)).and_then(Loaded::ready);
-        let needed = details.and_then(|details| details.min_app_version.as_deref());
+        let needed = details.and_then(|details| details.requires.as_deref());
         if let Some(needed) = needed.filter(|needed| is_newer(needed, APP_VERSION)) {
             let title = "It may not work in this version of Pitaya".to_owned();
             let problem = format!("It asks for Pitaya {needed}, and this is {APP_VERSION}.");
@@ -402,7 +402,7 @@ impl MarketplacePage {
             Some(Loaded::Ready(details)) => {
                 let version = details.version.clone();
                 rows.push(row("marketplace.latest", "Latest version", version));
-                if let Some(needed) = details.min_app_version.clone() {
+                if let Some(needed) = details.requires.clone() {
                     rows.push(row("marketplace.needs", "Needs Pitaya", needed));
                 }
             }

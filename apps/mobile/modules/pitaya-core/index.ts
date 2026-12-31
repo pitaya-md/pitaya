@@ -125,6 +125,18 @@ export type SyncEvent =
 /** What someone can do in a vault that they are invited to. */
 export type InviteRole = "admin" | "editor" | "viewer" | "guest"
 
+/** What the manifest of a community theme says. */
+export interface ThemeManifest {
+	id: string
+	/** What the settings call the theme. */
+	name: string
+	displayName: string
+	version: string
+	/** The paths of both stylesheets, inside of the folder of the theme. */
+	light: string
+	dark: string
+}
+
 /**
  * Every `server` is an address, and each keeps its own account. Every `vault` is where its folder is
  * on the disk, not a URI, and stays open after the first call.
@@ -246,6 +258,21 @@ export interface PitayaCoreModule {
 	/** Pass the token that the server refused to get another one. */
 	accessToken(server: string, refused: string | null): Promise<string>
 	vaultKey(server: string, id: string): Promise<string | null>
+
+	/** Rejects with the reason when the manifest is not valid. */
+	readThemeManifest(source: string): Promise<ThemeManifest>
+	/**
+	 * The built-in theme in light and dark, as JSON in the shape of `src/theme/builtinThemes.json`.
+	 * `appearance` is JSON too: that part of `app.json`, with what the person changed.
+	 */
+	builtinThemes(appearance: string): Promise<string>
+	/** Takes the texts of the manifest and of both stylesheets. Answers like `builtinThemes`. */
+	communityThemes(
+		appearance: string,
+		manifest: string,
+		light: string,
+		dark: string,
+	): Promise<string>
 }
 
 /** The core in Rust. Expo Go does not have it. */

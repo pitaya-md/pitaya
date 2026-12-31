@@ -12,7 +12,6 @@ import type { ReactNode, RefObject } from "react"
 import { openMobileNote } from "@/bootstrap/appCommands"
 import { saveNoteImage } from "@/features/note/noteImageFiles"
 import { openPluginView } from "@/features/plugins/openPluginView"
-import { themeStore } from "@/features/themes/themeStore"
 import { receiveCollabBridgeMessage } from "@/features/workspace/collabBridge"
 import {
 	answerWorkspaceRequest,
@@ -253,13 +252,6 @@ async function receive(message: WorkspaceOutboundMessage): Promise<void> {
 			return
 		case "communityStyles":
 			setCommunityStyles(message.css)
-			return
-		case "themeColors":
-			themeStore.dispatch({
-				type: "colorsResolved",
-				revision: message.revision,
-				colors: message.colors,
-			})
 			return
 		case "reply":
 			requests.settle(message)

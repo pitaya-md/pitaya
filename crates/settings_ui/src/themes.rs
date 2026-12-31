@@ -64,7 +64,7 @@ impl InstalledTheme {
         let invalid = |error| io::Error::new(io::ErrorKind::InvalidData, error);
         let name = folder.file_name().unwrap_or_default().to_string_lossy();
         let path = VaultPath::parse(&format!("{FOLDER}/{name}")).map_err(invalid)?;
-        let manifest = fs::read_to_string(folder.join("manifest.json"))?;
+        let manifest = Manifest::read_in(folder)?;
         let manifest = Manifest::parse(&manifest)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         for issue in &manifest.option_issues {

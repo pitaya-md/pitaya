@@ -1,9 +1,9 @@
 import { DarkTheme, DefaultTheme, type Theme } from "expo-router/react-navigation"
 
-import type { MobileColors } from "@/theme/colors"
+import type { Palette } from "@/theme/themeLook"
 
-export function createNavigationTheme(colors: MobileColors): Theme {
-	const base = colors.scheme === "dark" ? DarkTheme : DefaultTheme
+export function createNavigationTheme({ colors, scheme }: Palette): Theme {
+	const base = scheme === "dark" ? DarkTheme : DefaultTheme
 	return {
 		...base,
 		colors: {

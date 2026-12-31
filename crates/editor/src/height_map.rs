@@ -1,3 +1,4 @@
+use crate::table::CellWidths;
 use gpui::{Pixels, px};
 use std::{cmp::Ordering, ops::Range, sync::Arc};
 use sum_tree::{ContextLessSummary, Dimension, Dimensions, Item, SumTree};
@@ -12,9 +13,8 @@ pub(crate) struct HeightMap {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct RowHeight {
     height: Pixels,
-    /// How wide the text of each cell is when it does not wrap, for a row of a table that was
-    /// measured.
-    pub cells: Option<Arc<[Pixels]>>,
+    /// For a row of a table that was measured.
+    pub cells: Option<Arc<CellWidths>>,
 }
 
 impl From<Pixels> for RowHeight {
@@ -129,7 +129,7 @@ impl HeightMap {
         item
     }
 
-    pub fn set_cells(&mut self, row: usize, cells: Arc<[Pixels]>) {
+    pub fn set_cells(&mut self, row: usize, cells: Arc<CellWidths>) {
         if let Some(height) = self.height(row) {
             let cells = Some(cells);
             self.splice(row..row + 1, [RowHeight { height, cells }]);

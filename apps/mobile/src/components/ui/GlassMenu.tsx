@@ -14,7 +14,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import { GLASS } from "@/theme/glass"
 
 export interface MenuAnchor {
 	x: number
@@ -78,7 +77,7 @@ export function GlassMenu({
 	header?: string
 	onClose: () => void
 }) {
-	const { colors } = useMobileColors()
+	const { colors, glass } = useMobileColors()
 	const insets = useSafeAreaInsets()
 	const window = useWindowDimensions()
 	const [height, setHeight] = useState(0)
@@ -109,7 +108,7 @@ export function GlassMenu({
 				onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
 				style={[
 					styles.menu,
-					GLASS[colors.scheme].menu,
+					glass.menu,
 					opensBelow ? { top: below } : { bottom: window.height - anchor.y + GAP },
 					{
 						left,

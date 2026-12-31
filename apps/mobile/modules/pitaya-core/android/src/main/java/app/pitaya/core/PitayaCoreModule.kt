@@ -20,6 +20,10 @@ import app.pitaya.core.rust.SyncedVersion
 import app.pitaya.core.rust.TextFile
 import app.pitaya.core.rust.VaultEntry
 import app.pitaya.core.rust.VaultIdentity
+import app.pitaya.core.rust.ThemeManifest
+import app.pitaya.core.rust.builtinThemes
+import app.pitaya.core.rust.communityThemes
+import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
@@ -252,6 +256,19 @@ class PitayaCoreModule : Module() {
     AsyncFunction("vaultKey") Coroutine { server: String, id: String ->
       on(server) { it.vaultKey(id) }
     }
+
+    AsyncFunction("readThemeManifest") Coroutine { source: String ->
+      core { readThemeManifest(source).fields() }
+    }
+
+    AsyncFunction("builtinThemes") Coroutine { appearance: String ->
+      core { builtinThemes(appearance) }
+    }
+
+    AsyncFunction("communityThemes") Coroutine
+      { appearance: String, manifest: String, light: String, dark: String ->
+        core { communityThemes(appearance, manifest, light, dark) }
+      }
   }
 
   /** Rust calls it from its own threads. */
@@ -336,6 +353,15 @@ private fun NoteSummary.fields() = mapOf(
   "folder" to folder,
   "modified" to modified,
   "firstLine" to firstLine,
+)
+
+private fun ThemeManifest.fields() = mapOf(
+  "id" to id,
+  "name" to name,
+  "displayName" to displayName,
+  "version" to version,
+  "light" to light,
+  "dark" to dark,
 )
 
 private fun Account.fields() = mapOf(

@@ -621,6 +621,21 @@ void uniffi_mobile_core_fn_method_synclistener_tell(uint64_t ptr, RustBuffer eve
 RustBuffer uniffi_mobile_core_fn_func_recent_notes(RustBuffer vault, uint32_t limit, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_BUILTIN_THEMES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_BUILTIN_THEMES
+RustBuffer uniffi_mobile_core_fn_func_builtin_themes(RustBuffer appearance, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_COMMUNITY_THEMES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_COMMUNITY_THEMES
+RustBuffer uniffi_mobile_core_fn_func_community_themes(RustBuffer appearance, RustBuffer manifest, RustBuffer light, RustBuffer dark, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_THEME_MANIFEST
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_THEME_MANIFEST
+RustBuffer uniffi_mobile_core_fn_func_read_theme_manifest(RustBuffer source, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_FFI_MOBILE_CORE_RUSTBUFFER_ALLOC
 #define UNIFFI_FFIDEF_FFI_MOBILE_CORE_RUSTBUFFER_ALLOC
 RustBuffer ffi_mobile_core_rustbuffer_alloc(uint64_t size, RustCallStatus *_Nonnull out_status
@@ -884,6 +899,24 @@ void ffi_mobile_core_rust_future_complete_void(uint64_t handle, RustCallStatus *
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_RECENT_NOTES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_RECENT_NOTES
 uint16_t uniffi_mobile_core_checksum_func_recent_notes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_BUILTIN_THEMES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_BUILTIN_THEMES
+uint16_t uniffi_mobile_core_checksum_func_builtin_themes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_COMMUNITY_THEMES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_COMMUNITY_THEMES
+uint16_t uniffi_mobile_core_checksum_func_community_themes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_THEME_MANIFEST
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_THEME_MANIFEST
+uint16_t uniffi_mobile_core_checksum_func_read_theme_manifest(void
     
 );
 #endif

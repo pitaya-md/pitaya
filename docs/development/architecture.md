@@ -37,7 +37,8 @@ the library root. The binary crate is `pitaya`.
 | `notes_index` | links, tags, tasks, headings and bookmarks of a vault, completion, renaming without breaking links | `markdown`, `properties`, `search`, `vault` |
 | `templates` | note templates with values, daily notes | `markdown`, `properties`, `vault` |
 | `settings` | typed settings of the vault and of this device, their files, hotkeys, the list of fields | `markdown`, `vault` |
-| `settings_ui` | the settings window, and what applies settings to the running app: theme and hotkeys | GPUI, `css`, `font_files`, `icon_files`, `native_ui`, `picture_files`, `settings`, `theme`, `ui`, `vault` |
+| `theme_settings` | a theme with the options, accent, fonts and sizes that a person chose, for every app | `css`, `settings`, `theme` |
+| `settings_ui` | the settings window, and what applies settings to the running app: theme and hotkeys | GPUI, `css`, `font_files`, `icon_files`, `native_ui`, `picture_files`, `settings`, `theme`, `theme_settings`, `ui`, `vault` |
 | `merge` | three-way merges of Markdown and of JSON settings, conflict markers | |
 | `sync` | keys, encryption, sync planning, server payloads | |
 | `sync_client` | the sync server over HTTP, the connection to the others in a note, accounts and their session | `secrets`, `sync` |
@@ -58,7 +59,7 @@ the library root. The binary crate is `pitaya`.
 | `marketplace` | the registry of community plugins and themes: what is in it, what is blocked, and downloading, checking, installing, updating and removing | `css`, `font_files`, `icon_files`, `picture_files`, `plugin_host`, `theme`, `vault` |
 | `marketplace_ui` | the Marketplace tab: finding, installing, updating and removing plugins and themes, and the templates that everyone can use | GPUI, `markdown_ui`, `marketplace`, `plugin_ui`, `settings_ui`, `sync_client`, `sync_ui`, `templates`, `templates_ui`, `workspace` |
 | `editor` | text buffer, selections, history, text layout, decorations | GPUI |
-| `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `search`, `secrets`, `sync`, `sync_client`, `vault` |
+| `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `theme`, `theme_settings`, `vault` |
 | `note_style` | how the parts of a note look under a theme, in plain colors and pixels: headings, callouts, code, lists, tables and inline marks | `css`, `markdown`, `theme` |
 | `markdown_ui` | Markdown as interface: Live Preview for the editor, editing commands, find and replace, the list of suggestions at the caret, code colors, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `theme`, `ui` |
 | `vim` | Vim mode for one editor: motions, operators, registers, search and the line for typed commands | GPUI, `editor`, `ui` |
@@ -880,9 +881,11 @@ no updates.
 
 ## Themes
 
-Themes are ordinary CSS files. The desktop resolves them in `css` and `theme`. Mobile applies the
-same files to its note view and receives the resolved tokens for its native screens. What the tokens and hooks mean for each part of a
-note is decided in `note_style`, without a toolkit, and `markdown_ui` only turns that into GPUI styles.
+Themes are ordinary CSS files. Both apps resolve them in `css` and `theme`, and `theme_settings` adds what
+the person changed. Mobile gets the result through `mobile_core`: the colors of its native screens, and
+the variables that its WebViews put over the CSS of the theme. What the tokens and hooks mean for each
+part of a note is decided in `note_style`, without a toolkit, and `markdown_ui` only turns that into GPUI
+styles.
 
 ### Options of a theme
 

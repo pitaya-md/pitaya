@@ -23,6 +23,8 @@ bindgen = ["uniffi/cli"]
 
 [dependencies]
 async-channel.workspace = true
+css.workspace = true
+indexmap.workspace = true
 log.workspace = true
 markdown.workspace = true
 parking_lot.workspace = true
@@ -32,9 +34,12 @@ search.workspace = true
 secrets.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+settings.workspace = true
 sync.workspace = true
 sync_client.workspace = true
 sync_engine.workspace = true
+theme.workspace = true
+theme_settings.workspace = true
 thiserror.workspace = true
 uniffi.workspace = true
 url.workspace = true

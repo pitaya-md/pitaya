@@ -1,6 +1,6 @@
 mod builder;
 
-pub(crate) use builder::{TableLine, has_rtl, layout_line, measure_cells};
+pub(crate) use builder::{TableLine, has_rtl, layout_line, measure_cells, table_space};
 
 use crate::{change::Bias, decoration::LineStyle, display::LayerId, widget::Widget};
 use gpui::{Bounds, Hsla, Pixels, Point, StrikethroughStyle, TextStyle, UnderlineStyle, point, px};

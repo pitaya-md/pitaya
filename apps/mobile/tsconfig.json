@@ -42,9 +42,6 @@
 			"path": "../../packages/sync-api"
 		},
 		{
-			"path": "../../packages/theme"
-		},
-		{
 			"path": "../../packages/import-export"
 		},
 		{

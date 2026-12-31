@@ -22,7 +22,7 @@ import {
 } from "@/features/database/databaseFormat"
 import type { DatabaseViewModel } from "@/features/database/useDatabaseView"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 const IS_IOS = Platform.OS === "ios"
 

@@ -1,4 +1,4 @@
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 export interface TagColorOption {
 	key: string

@@ -1,9 +1,14 @@
-import { resolveSyncIndicatorStatus, useSyncStore, useVaultStore } from "@pitaya/core"
+import {
+	resolveSyncIndicatorStatus,
+	useRemoteVaultStore,
+	useSyncStore,
+	useVaultStore,
+} from "@pitaya/core"
 import { getBaseName, joinPath } from "@pitaya/platform/utils"
 import { useMemo } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 const SYNCED_ICON: SymbolName = { name: "cloud-check", sf: "checkmark.icloud" }
 
@@ -73,6 +78,20 @@ export function useSyncStatusPresentation(): SyncStatusPresentation {
 				label: indicator.busy ? "Syncing…" : indicator.label,
 			}
 	}
+}
+
+/** The state of sync in one or two words, with what needs the person first. */
+export function useSyncSummary(): string {
+	const linked = useRemoteVaultStore((state) => state.linkedVaultId !== null)
+	const enabled = useRemoteVaultStore((state) => state.syncConfig.enabled)
+	const locked = useSyncStore((state) => state.vekRequired)
+	const conflicts = useSyncConflictCount()
+	const { label } = useSyncStatusPresentation()
+	if (!linked) return "Off"
+	if (!enabled) return "Paused"
+	if (locked) return "Locked"
+	if (conflicts > 0) return conflicts === 1 ? "1 conflict" : `${conflicts} conflicts`
+	return label
 }
 
 export function useSyncConflicts(): SyncConflictItem[] {
