@@ -130,7 +130,7 @@ export function GroupedRow({
 					{value}
 				</Text>
 			) : null}
-			{trailing}
+			{trailing ? <View>{trailing}</View> : null}
 			{chevron ? (
 				<SymbolIcon
 					color={colors.tertiaryLabel}
