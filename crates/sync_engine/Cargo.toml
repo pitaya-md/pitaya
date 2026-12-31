@@ -1,0 +1,43 @@
+[package]
+name = "sync_engine"
+description = "Keeps an open vault and its copy on the sync server equal."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/sync_engine.rs"
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"
+
+[dependencies]
+async-channel.workspace = true
+indexmap.workspace = true
+log.workspace = true
+merge.workspace = true
+parking_lot.workspace = true
+rusqlite.workspace = true
+rustc-hash.workspace = true
+secrets.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sync.workspace = true
+sync_client.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+vault.workspace = true
+
+[dev-dependencies]
+base64ct.workspace = true
+collab.workspace = true
+comments.workspace = true
+pretty_assertions.workspace = true
+sync_test_server.workspace = true
+tempfile.workspace = true
+vault = { workspace = true, features = ["test-support"] }

@@ -1,0 +1,366 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "tools/memory-bench", "tools/obsidian-corpus"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+agent = { path = "crates/agent" }
+agent_setup = { path = "crates/agent_setup" }
+agent_tools = { path = "crates/agent_tools" }
+agent_ui = { path = "crates/agent_ui" }
+bookmarks_ui = { path = "crates/bookmarks_ui" }
+collab = { path = "crates/collab" }
+collab_ui = { path = "crates/collab_ui" }
+comments = { path = "crates/comments" }
+comments_ui = { path = "crates/comments_ui" }
+css = { path = "crates/css" }
+database_ui = { path = "crates/database_ui" }
+date_picker = { path = "crates/date_picker" }
+diagram_ui = { path = "crates/diagram_ui" }
+dom_view = { path = "crates/dom_view" }
+drawing = { path = "crates/drawing" }
+editor = { path = "crates/editor" }
+emoji_picker = { path = "crates/emoji_picker" }
+exchange_ui = { path = "crates/exchange_ui" }
+font_files = { path = "crates/font_files" }
+formula = { path = "crates/formula" }
+formula_ui = { path = "crates/formula_ui" }
+end_signals = { path = "crates/end_signals" }
+export = { path = "crates/export" }
+heap_limits = { path = "crates/heap_limits" }
+image_base = { path = "crates/image_base" }
+language_model = { path = "crates/language_model" }
+link_rename = { path = "crates/link_rename" }
+live_index = { path = "crates/live_index" }
+markdown = { path = "crates/markdown" }
+markdown_ui = { path = "crates/markdown_ui" }
+marketplace = { path = "crates/marketplace" }
+marketplace_ui = { path = "crates/marketplace_ui" }
+mcp_server = { path = "crates/mcp_server" }
+memory = { path = "crates/memory" }
+merge = { path = "crates/merge" }
+language_models = { path = "crates/language_models" }
+mermaid = { path = "crates/mermaid" }
+obsidian = { path = "crates/obsidian" }
+onboarding = { path = "crates/onboarding" }
+only_app = { path = "crates/only_app" }
+pdf = { path = "crates/pdf" }
+image_viewer = { path = "crates/image_viewer" }
+pdf_ui = { path = "crates/pdf_ui" }
+picture_files = { path = "crates/picture_files" }
+picture_limits = { path = "crates/picture_limits" }
+pip_ui = { path = "crates/pip_ui" }
+plugin_host = { path = "crates/plugin_host" }
+plugin_notes = { path = "crates/plugin_notes" }
+plugin_ui = { path = "crates/plugin_ui" }
+properties = { path = "crates/properties" }
+pitaya = { path = "crates/pitaya" }
+properties_panel = { path = "crates/properties_panel" }
+property_ui = { path = "crates/property_ui" }
+row_list = { path = "crates/row_list" }
+sandbox = { path = "crates/sandbox" }
+search = { path = "crates/search" }
+secrets = { path = "crates/secrets" }
+settings = { path = "crates/settings" }
+settings_ui = { path = "crates/settings_ui" }
+sharing_ui = { path = "crates/sharing_ui" }
+sync = { path = "crates/sync" }
+sync_client = { path = "crates/sync_client" }
+sync_engine = { path = "crates/sync_engine" }
+sync_test_server = { path = "crates/sync_test_server" }
+sync_ui = { path = "crates/sync_ui" }
+system_fonts = { path = "crates/system_fonts" }
+tags_ui = { path = "crates/tags_ui" }
+tasks_ui = { path = "crates/tasks_ui" }
+teams_ui = { path = "crates/teams_ui" }
+templates = { path = "crates/templates" }
+history_ui = { path = "crates/history_ui" }
+icon_files = { path = "crates/icon_files" }
+icons = { path = "crates/icons" }
+templates_ui = { path = "crates/templates_ui" }
+test_window = { path = "crates/test_window" }
+theme = { path = "crates/theme" }
+thumbnails = { path = "crates/thumbnails" }
+thread_clock = { path = "crates/thread_clock" }
+ui = { path = "crates/ui" }
+updates = { path = "crates/updates" }
+updates_ui = { path = "crates/updates_ui" }
+vault = { path = "crates/vault" }
+vim = { path = "crates/vim" }
+native_ui = { path = "crates/native_ui" }
+note_edit = { path = "crates/note_edit" }
+note_sidebar = { path = "crates/note_sidebar" }
+note_suggestions = { path = "crates/note_suggestions" }
+note_style = { path = "crates/note_style" }
+notes_index = { path = "crates/notes_index" }
+word_count = { path = "crates/word_count" }
+workspace = { path = "crates/workspace" }
+
+aes = "0.9.4"
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
+anyhow = "1.0"
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
+async-channel = "2.5.0"
+aws-lc-rs = { version = "1.20.0", default-features = false, features = ["aws-lc-sys"] }
+base64ct = { version = "1.8.3", features = ["alloc"] }
+blake3 = "1.8.9"
+block2 = "0.6.2"
+cbc = { version = "0.2.1", features = ["alloc"] }
+cpu-time = "1.0.0"
+cssparser = "0.38.0"
+ctr = "0.10.1"
+dunce = "1.0.5"
+embed-resource = "3.0.12"
+env_logger = { version = "0.11.8", default-features = false }
+flate2 = "1.1.11"
+futures = "0.3.34"
+getrandom = "0.4.4"
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders"] }
+gpui_platform_apple = { version = "=0.3.0", features = ["font-kit"] }
+hayro = "=0.10.0"
+hkdf = "0.13.0"
+hmac = "0.13.0"
+html-escape = "0.3.1"
+icu_collator = "2.4.1"
+icu_locale_core = "2.4.0"
+icu_segmenter = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+ignore = "0.4.35"
+image = { version = "0.25.10", default-features = false }
+imbl = "7.1.0"
+indexmap = { version = "2.15.0", features = ["serde"] }
+jiff = { version = "0.2.46", default-features = false, features = ["serde", "std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
+jni = "0.22.5"
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native", "async-secret-service", "async-io", "crypto-rust"] }
+krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
+krilla-svg = "0.8.1"
+libc = "0.2.192"
+log = "0.4.35"
+md-5 = { version = "0.11.0", default-features = false }
+memchr = "2.8.4"
+memory-stats = { version = "=1.2.0", features = ["always_use_statm"] }
+merman = { version = "=0.13.1", features = ["parity-svg"] }
+notify = "9.0.1"
+nucleo-matcher = "0.3.1"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSColor", "NSColorSpace", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3.2", default-features = false }
+objc2-user-notifications = { version = "0.3.2", default-features = false }
+parking_lot = "0.13.0"
+parley = "0.14.0"
+percent-encoding = "2.3.2"
+pbkdf2 = "0.13.0"
+pretty_assertions = "1.4.1"
+proptest = "1.12.0"
+rand = "0.9.5"
+ratex-font = "=0.1.16"
+ratex-katex-fonts = "=0.1.16"
+ratex-layout = "=0.1.16"
+ratex-parser = "=0.1.16"
+ratex-types = "=0.1.16"
+ratex-unicode-font = "=0.1.16"
+raw-window-handle = "0.6.2"
+regex = "1.13.2"
+ropey = { version = "1.6.1", default-features = false, features = ["simd"] }
+redb = "5.0.1"
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled", "cache", "fallible_uint"] }
+rustc-hash = "2.1.5"
+rustix = { version = "1.1.7", features = ["fs", "time"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+rustls-platform-verifier = "0.7.1"
+rusty_hermes = "0.4.4"
+ryu-js = "1.0.4"
+saphyr-parser = "0.4.1"
+serde = { version = "1.0.230", features = ["derive", "rc"] }
+serde_json = "1.0.157"
+sha1 = { version = "0.11.0", default-features = false }
+sha2 = { version = "0.11.3", default-features = false, features = ["zeroize"] }
+similar = { version = "3.3.0", default-features = false, features = ["std", "text"] }
+smallvec = "1.16.7"
+subtle = "2.6.1"
+sum_tree = { package = "gpui_sum_tree", version = "=0.3.0" }
+sysinfo = { version = "0.31.4", default-features = false, features = ["system"] }
+taffy = { version = "=0.16.1", default-features = false, features = ["std", "flexbox", "grid", "block_layout", "calc"] }
+tempfile = "3.27.0"
+thiserror = "2.0.24"
+toml_edit = { version = "0.25.22", default-features = false, features = ["display", "parse"] }
+ttf-parser = "0.25.1"
+uniffi = "0.33.0"
+unicode-bidi = "0.3.18"
+unicode-normalization = "0.1.26"
+unicode-properties = "0.1.3"
+unicode-segmentation = "1.14.0"
+usvg = "0.47.0"
+tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+url = "2.5.9"
+uuid = { version = "1.30.0", features = ["v4", "v7"] }
+winapi-util = "0.1.11"
+windows = "0.62.2"
+wuff = "=0.2.9"
+x25519-dalek = { version = "3.0.0", default-features = false, features = ["precomputed-tables", "static_secrets", "zeroize"] }
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
+yrs = "0.28.2"
+zeroize = "1.9.2"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+redundant_clone = "deny"
+await_holding_lock = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.memory_bench]
+opt-level = 3
+
+[profile.dev.package.hayro]
+opt-level = 3
+
+[profile.dev.package.hayro-interpret]
+opt-level = 3
+
+[profile.dev.package.hayro-syntax]
+opt-level = 3
+
+[profile.dev.package.vello_common]
+opt-level = 3
+
+[profile.dev.package.vello_cpu]
+opt-level = 3
+
+[profile.release]
+debug = "line-tables-only"
+lto = "thin"
+codegen-units = 1
+
+# Mermaid diagrams take milliseconds either way, and this makes the app 7 MB smaller.
+[profile.release.package]
+merman = { opt-level = "s" }
+merman-core = { opt-level = "s" }
+merman-core-flow = { opt-level = "s" }
+merman-core-graph = { opt-level = "s" }
+merman-core-preprocess = { opt-level = "s" }
+merman-core-sequence = { opt-level = "s" }
+merman-core-structured = { opt-level = "s" }
+merman-layout-shoal = { opt-level = "s" }
+merman-markup = { opt-level = "s" }
+merman-model = { opt-level = "s" }
+merman-render = { opt-level = "s" }
+merman-render-charts = { opt-level = "s" }
+merman-render-core = { opt-level = "s" }
+merman-render-flow = { opt-level = "s" }
+merman-render-graph = { opt-level = "s" }
+merman-render-sequence = { opt-level = "s" }
+merman-render-structured = { opt-level = "s" }
+merman-theme-contract = { opt-level = "s" }
+merman-unicode-linebreak = { opt-level = "s" }
+
+# These wait for a person, the network or the disk. Smaller code makes the app smaller here, and no
+# measurement slower. What draws, edits, reads or searches notes stays out of the list,
+# and so do the screens that can scroll through thousands of rows.
+agent = { opt-level = "s" }
+agent_setup = { opt-level = "s" }
+agent_tools = { opt-level = "s" }
+agent_ui = { opt-level = "s" }
+bookmarks_ui = { opt-level = "s" }
+collab_ui = { opt-level = "s" }
+comments = { opt-level = "s" }
+comments_ui = { opt-level = "s" }
+date_picker = { opt-level = "s" }
+diagram_ui = { opt-level = "s" }
+emoji_picker = { opt-level = "s" }
+exchange_ui = { opt-level = "s" }
+export = { opt-level = "s" }
+formula_ui = { opt-level = "s" }
+history_ui = { opt-level = "s" }
+image_viewer = { opt-level = "s" }
+language_models = { opt-level = "s" }
+link_rename = { opt-level = "s" }
+marketplace = { opt-level = "s" }
+marketplace_ui = { opt-level = "s" }
+mcp_server = { opt-level = "s" }
+note_sidebar = { opt-level = "s" }
+note_suggestions = { opt-level = "s" }
+obsidian = { opt-level = "s" }
+onboarding = { opt-level = "s" }
+pdf_ui = { opt-level = "s" }
+pip_ui = { opt-level = "s" }
+plugin_notes = { opt-level = "s" }
+plugin_ui = { opt-level = "s" }
+properties_panel = { opt-level = "s" }
+property_ui = { opt-level = "s" }
+settings_ui = { opt-level = "s" }
+sharing_ui = { opt-level = "s" }
+sync_client = { opt-level = "s" }
+sync_ui = { opt-level = "s" }
+tags_ui = { opt-level = "s" }
+teams_ui = { opt-level = "s" }
+templates = { opt-level = "s" }
+templates_ui = { opt-level = "s" }
+updates = { opt-level = "s" }
+updates_ui = { opt-level = "s" }
+accesskit_atspi_common = { opt-level = "s" }
+accesskit_consumer = { opt-level = "s" }
+accesskit_unix = { opt-level = "s" }
+ashpd = { opt-level = "s" }
+atspi = { opt-level = "s" }
+atspi-common = { opt-level = "s" }
+atspi-proxies = { opt-level = "s" }
+exr = { opt-level = "s" }
+fontconfig-parser = { opt-level = "s" }
+krilla = { opt-level = "s" }
+krilla-svg = { opt-level = "s" }
+notify = { opt-level = "s" }
+notify-rust = { opt-level = "s" }
+oo7 = { opt-level = "s" }
+ratex-font = { opt-level = "s" }
+ratex-layout = { opt-level = "s" }
+ratex-parser = { opt-level = "s" }
+ratex-types = { opt-level = "s" }
+rustls = { opt-level = "s" }
+rustls-webpki = { opt-level = "s" }
+secret-service = { opt-level = "s" }
+subsetter = { opt-level = "s" }
+tiff = { opt-level = "s" }
+toml_edit = { opt-level = "s" }
+ureq = { opt-level = "s" }
+ureq-proto = { opt-level = "s" }
+wayland-client = { opt-level = "s" }
+wayland-protocols = { opt-level = "s" }
+write-fonts = { opt-level = "s" }
+x11rb = { opt-level = "s" }
+x11rb-protocol = { opt-level = "s" }
+zbus = { opt-level = "s" }
+zbus_names = { opt-level = "s" }
+zvariant = { opt-level = "s" }
+
+# The core of the mobile app, where the size of the download counts.
+[profile.mobile]
+inherits = "release"
+debug = false
+lto = "fat"
+
+[profile.preview]
+inherits = "release"
+debug = false
+lto = false
+codegen-units = 16

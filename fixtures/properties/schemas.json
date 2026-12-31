@@ -1,0 +1,2597 @@
+[
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": []
+			}
+		},
+		"expected": "{\n\t\"version\": 1,\n\t\"properties\": []\n}"
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": "{\n\t\"version\": 1,\n\t\"properties\": [\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000010\",\n\t\t\t\"key\": \"status\",\n\t\t\t\"name\": \"Status\",\n\t\t\t\"type\": \"select\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"options\": [\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000101\",\n\t\t\t\t\t\"label\": \"Zeta\",\n\t\t\t\t\t\"color\": \"gray\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000102\",\n\t\t\t\t\t\"label\": \"alpha\",\n\t\t\t\t\t\"color\": \"pink\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000103\",\n\t\t\t\t\t\"label\": \"Beta 10\",\n\t\t\t\t\t\"color\": \"amber\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000104\",\n\t\t\t\t\t\"label\": \"Beta 9\",\n\t\t\t\t\t\"color\": \"green\"\n\t\t\t\t}\n\t\t\t],\n\t\t\t\"defaultOptionId\": \"00000000-0000-4000-8000-000000000101\",\n\t\t\t\"optionSort\": \"manual\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000011\",\n\t\t\t\"key\": \"stage\",\n\t\t\t\"name\": \"Stage\",\n\t\t\t\"type\": \"select\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"options\": [\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000111\",\n\t\t\t\t\t\"label\": \"Zeta\",\n\t\t\t\t\t\"color\": \"gray\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000112\",\n\t\t\t\t\t\"label\": \"alpha\",\n\t\t\t\t\t\"color\": \"pink\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000113\",\n\t\t\t\t\t\"label\": \"Beta 10\",\n\t\t\t\t\t\"color\": \"amber\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000114\",\n\t\t\t\t\t\"label\": \"Beta 9\",\n\t\t\t\t\t\"color\": \"green\"\n\t\t\t\t}\n\t\t\t],\n\t\t\t\"optionSort\": \"alphabetical\",\n\t\t\t\"multiple\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000012\",\n\t\t\t\"key\": \"due\",\n\t\t\t\"name\": \"Due\",\n\t\t\t\"type\": \"date\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000013\",\n\t\t\t\"key\": \"points\",\n\t\t\t\"name\": \"Points\",\n\t\t\t\"type\": \"number\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000014\",\n\t\t\t\"key\": \"done\",\n\t\t\t\"name\": \"Done\",\n\t\t\t\"type\": \"checkbox\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000015\",\n\t\t\t\"key\": \"owner\",\n\t\t\t\"name\": \"Owner\",\n\t\t\t\"type\": \"person\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"multiple\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000016\",\n\t\t\t\"key\": \"site\",\n\t\t\t\"name\": \"Site\",\n\t\t\t\"type\": \"url\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"hideWhenEmpty\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000017\",\n\t\t\t\"key\": \"created\",\n\t\t\t\"name\": \"Created\",\n\t\t\t\"type\": \"created_time\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000018\",\n\t\t\t\"key\": \"edited-by\",\n\t\t\t\"name\": \"Edited-by\",\n\t\t\t\"type\": \"last_edited_by\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000019\",\n\t\t\t\"key\": \"rating\",\n\t\t\t\"name\": \"Rating\",\n\t\t\t\"type\": \"stars:rating\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000020\",\n\t\t\t\"key\": \"Unused\",\n\t\t\t\"name\": \"Unused\",\n\t\t\t\"type\": \"text\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000021\",\n\t\t\t\"key\": \"uid\",\n\t\t\t\"name\": \"Uid\",\n\t\t\t\"type\": \"id\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t}\n\t]\n}"
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 2,
+				"properties": []
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"properties": []
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": []
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "STATUS",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000099",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"defaultOptionId": "00000000-0000-4000-8000-000000000099"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"defaultOptionId": "00000000-0000-4000-8000-000000000099"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": "{\n\t\"version\": 1,\n\t\"properties\": [\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000010\",\n\t\t\t\"key\": \"status\",\n\t\t\t\"name\": \"Status\",\n\t\t\t\"type\": \"select\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"options\": [\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000101\",\n\t\t\t\t\t\"label\": \"Zeta\",\n\t\t\t\t\t\"color\": \"gray\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000102\",\n\t\t\t\t\t\"label\": \"alpha\",\n\t\t\t\t\t\"color\": \"pink\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000103\",\n\t\t\t\t\t\"label\": \"Beta 10\",\n\t\t\t\t\t\"color\": \"amber\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000104\",\n\t\t\t\t\t\"label\": \"Beta 9\",\n\t\t\t\t\t\"color\": \"green\"\n\t\t\t\t}\n\t\t\t],\n\t\t\t\"defaultOptionId\": \"00000000-0000-4000-8000-000000000101\",\n\t\t\t\"optionSort\": \"manual\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000011\",\n\t\t\t\"key\": \"stage\",\n\t\t\t\"name\": \"Stage\",\n\t\t\t\"type\": \"select\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"options\": [\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000111\",\n\t\t\t\t\t\"label\": \"Zeta\",\n\t\t\t\t\t\"color\": \"gray\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000112\",\n\t\t\t\t\t\"label\": \"alpha\",\n\t\t\t\t\t\"color\": \"pink\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000113\",\n\t\t\t\t\t\"label\": \"Beta 10\",\n\t\t\t\t\t\"color\": \"amber\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000114\",\n\t\t\t\t\t\"label\": \"Beta 9\",\n\t\t\t\t\t\"color\": \"green\"\n\t\t\t\t}\n\t\t\t],\n\t\t\t\"optionSort\": \"alphabetical\",\n\t\t\t\"multiple\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000012\",\n\t\t\t\"key\": \"due\",\n\t\t\t\"name\": \"Due\",\n\t\t\t\"type\": \"date\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000013\",\n\t\t\t\"key\": \"points\",\n\t\t\t\"name\": \"Points\",\n\t\t\t\"type\": \"number\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000014\",\n\t\t\t\"key\": \"done\",\n\t\t\t\"name\": \"Done\",\n\t\t\t\"type\": \"checkbox\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000015\",\n\t\t\t\"key\": \"owner\",\n\t\t\t\"name\": \"Owner\",\n\t\t\t\"type\": \"person\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"multiple\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000016\",\n\t\t\t\"key\": \"site\",\n\t\t\t\"name\": \"Site\",\n\t\t\t\"type\": \"url\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"hideWhenEmpty\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000017\",\n\t\t\t\"key\": \"created\",\n\t\t\t\"name\": \"Created\",\n\t\t\t\"type\": \"created_time\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000018\",\n\t\t\t\"key\": \"edited-by\",\n\t\t\t\"name\": \"Edited-by\",\n\t\t\t\"type\": \"last_edited_by\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000019\",\n\t\t\t\"key\": \"rating\",\n\t\t\t\"name\": \"Rating\",\n\t\t\t\"type\": \"stars:rating\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"defaultOptionId\": \"00000000-0000-4000-8000-000000000099\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000020\",\n\t\t\t\"key\": \"Unused\",\n\t\t\t\"name\": \"Unused\",\n\t\t\t\"type\": \"text\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000021\",\n\t\t\t\"key\": \"uid\",\n\t\t\t\"name\": \"Uid\",\n\t\t\t\"type\": \"id\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t}\n\t]\n}"
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": " ",
+								"color": "gray"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "a",
+								"color": "orange"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "not-a-uuid",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "  ",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "  Padded  ",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": "{\n\t\"version\": 1,\n\t\"properties\": [\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000010\",\n\t\t\t\"key\": \"status\",\n\t\t\t\"name\": \"Padded\",\n\t\t\t\"type\": \"select\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"options\": [\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000101\",\n\t\t\t\t\t\"label\": \"Zeta\",\n\t\t\t\t\t\"color\": \"gray\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000102\",\n\t\t\t\t\t\"label\": \"alpha\",\n\t\t\t\t\t\"color\": \"pink\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000103\",\n\t\t\t\t\t\"label\": \"Beta 10\",\n\t\t\t\t\t\"color\": \"amber\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000104\",\n\t\t\t\t\t\"label\": \"Beta 9\",\n\t\t\t\t\t\"color\": \"green\"\n\t\t\t\t}\n\t\t\t],\n\t\t\t\"defaultOptionId\": \"00000000-0000-4000-8000-000000000101\",\n\t\t\t\"optionSort\": \"manual\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000011\",\n\t\t\t\"key\": \"stage\",\n\t\t\t\"name\": \"Stage\",\n\t\t\t\"type\": \"select\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"options\": [\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000111\",\n\t\t\t\t\t\"label\": \"Zeta\",\n\t\t\t\t\t\"color\": \"gray\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000112\",\n\t\t\t\t\t\"label\": \"alpha\",\n\t\t\t\t\t\"color\": \"pink\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000113\",\n\t\t\t\t\t\"label\": \"Beta 10\",\n\t\t\t\t\t\"color\": \"amber\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000114\",\n\t\t\t\t\t\"label\": \"Beta 9\",\n\t\t\t\t\t\"color\": \"green\"\n\t\t\t\t}\n\t\t\t],\n\t\t\t\"optionSort\": \"alphabetical\",\n\t\t\t\"multiple\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000012\",\n\t\t\t\"key\": \"due\",\n\t\t\t\"name\": \"Due\",\n\t\t\t\"type\": \"date\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000013\",\n\t\t\t\"key\": \"points\",\n\t\t\t\"name\": \"Points\",\n\t\t\t\"type\": \"number\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000014\",\n\t\t\t\"key\": \"done\",\n\t\t\t\"name\": \"Done\",\n\t\t\t\"type\": \"checkbox\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000015\",\n\t\t\t\"key\": \"owner\",\n\t\t\t\"name\": \"Owner\",\n\t\t\t\"type\": \"person\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"multiple\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000016\",\n\t\t\t\"key\": \"site\",\n\t\t\t\"name\": \"Site\",\n\t\t\t\"type\": \"url\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"hideWhenEmpty\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000017\",\n\t\t\t\"key\": \"created\",\n\t\t\t\"name\": \"Created\",\n\t\t\t\"type\": \"created_time\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000018\",\n\t\t\t\"key\": \"edited-by\",\n\t\t\t\"name\": \"Edited-by\",\n\t\t\t\"type\": \"last_edited_by\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000019\",\n\t\t\t\"key\": \"rating\",\n\t\t\t\"name\": \"Rating\",\n\t\t\t\"type\": \"stars:rating\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000020\",\n\t\t\t\"key\": \"Unused\",\n\t\t\t\"name\": \"Unused\",\n\t\t\t\"type\": \"text\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000021\",\n\t\t\t\"key\": \"uid\",\n\t\t\t\"name\": \"Uid\",\n\t\t\t\"type\": \"id\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t}\n\t]\n}"
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "random"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual",
+						"multiple": "yes"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "Author",
+						"name": "Due",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": "{\n\t\"version\": 1,\n\t\"properties\": [\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000010\",\n\t\t\t\"key\": \"status\",\n\t\t\t\"name\": \"Status\",\n\t\t\t\"type\": \"select\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"options\": [\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000101\",\n\t\t\t\t\t\"label\": \"Zeta\",\n\t\t\t\t\t\"color\": \"gray\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000102\",\n\t\t\t\t\t\"label\": \"alpha\",\n\t\t\t\t\t\"color\": \"pink\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000103\",\n\t\t\t\t\t\"label\": \"Beta 10\",\n\t\t\t\t\t\"color\": \"amber\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000104\",\n\t\t\t\t\t\"label\": \"Beta 9\",\n\t\t\t\t\t\"color\": \"green\"\n\t\t\t\t}\n\t\t\t],\n\t\t\t\"defaultOptionId\": \"00000000-0000-4000-8000-000000000101\",\n\t\t\t\"optionSort\": \"manual\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000011\",\n\t\t\t\"key\": \"stage\",\n\t\t\t\"name\": \"Stage\",\n\t\t\t\"type\": \"select\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"options\": [\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000111\",\n\t\t\t\t\t\"label\": \"Zeta\",\n\t\t\t\t\t\"color\": \"gray\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000112\",\n\t\t\t\t\t\"label\": \"alpha\",\n\t\t\t\t\t\"color\": \"pink\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000113\",\n\t\t\t\t\t\"label\": \"Beta 10\",\n\t\t\t\t\t\"color\": \"amber\"\n\t\t\t\t},\n\t\t\t\t{\n\t\t\t\t\t\"id\": \"00000000-0000-4000-8000-000000000114\",\n\t\t\t\t\t\"label\": \"Beta 9\",\n\t\t\t\t\t\"color\": \"green\"\n\t\t\t\t}\n\t\t\t],\n\t\t\t\"optionSort\": \"alphabetical\",\n\t\t\t\"multiple\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000012\",\n\t\t\t\"key\": \"Author\",\n\t\t\t\"name\": \"Due\",\n\t\t\t\"type\": \"text\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000013\",\n\t\t\t\"key\": \"points\",\n\t\t\t\"name\": \"Points\",\n\t\t\t\"type\": \"number\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000014\",\n\t\t\t\"key\": \"done\",\n\t\t\t\"name\": \"Done\",\n\t\t\t\"type\": \"checkbox\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000015\",\n\t\t\t\"key\": \"owner\",\n\t\t\t\"name\": \"Owner\",\n\t\t\t\"type\": \"person\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"multiple\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000016\",\n\t\t\t\"key\": \"site\",\n\t\t\t\"name\": \"Site\",\n\t\t\t\"type\": \"url\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\",\n\t\t\t\"hideWhenEmpty\": true\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000017\",\n\t\t\t\"key\": \"created\",\n\t\t\t\"name\": \"Created\",\n\t\t\t\"type\": \"created_time\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000018\",\n\t\t\t\"key\": \"edited-by\",\n\t\t\t\"name\": \"Edited-by\",\n\t\t\t\"type\": \"last_edited_by\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000019\",\n\t\t\t\"key\": \"rating\",\n\t\t\t\"name\": \"Rating\",\n\t\t\t\"type\": \"stars:rating\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000020\",\n\t\t\t\"key\": \"Unused\",\n\t\t\t\"name\": \"Unused\",\n\t\t\t\"type\": \"text\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"00000000-0000-4000-8000-000000000021\",\n\t\t\t\"key\": \"uid\",\n\t\t\t\"name\": \"Uid\",\n\t\t\t\"type\": \"id\",\n\t\t\t\"createdAt\": \"2026-01-02T03:04:05.678Z\"\n\t\t}\n\t]\n}"
+	},
+	{
+		"input": {
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "Author",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	}
+]

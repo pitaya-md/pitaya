@@ -1,0 +1,176 @@
+[
+	{
+		"input": {
+			"expression": "now | date(\"dd/MM\")"
+		},
+		"expected": {
+			"spec": {
+				"source": "date",
+				"format": "dd/MM",
+				"transform": "none",
+				"fallback": ""
+			},
+			"expression": "now | date(\"dd/MM\")"
+		}
+	},
+	{
+		"input": {
+			"expression": "now | date"
+		},
+		"expected": {
+			"spec": {
+				"source": "date",
+				"format": "yyyy-MM-dd",
+				"transform": "none",
+				"fallback": ""
+			},
+			"expression": "now | date(\"yyyy-MM-dd\")"
+		}
+	},
+	{
+		"input": {
+			"expression": "date.today | date(\"yyyy\") | default(\"x\")"
+		},
+		"expected": {
+			"spec": {
+				"source": "date",
+				"format": "yyyy",
+				"transform": "none",
+				"fallback": "x"
+			},
+			"expression": "now | date(\"yyyy\") | default(\"x\")"
+		}
+	},
+	{
+		"input": {
+			"expression": "now | date(\"HH:mm\")"
+		},
+		"expected": {
+			"spec": {
+				"source": "time",
+				"format": "HH:mm",
+				"transform": "none",
+				"fallback": ""
+			},
+			"expression": "now | date(\"HH:mm\")"
+		}
+	},
+	{
+		"input": {
+			"expression": "now | date('hh h')"
+		},
+		"expected": {
+			"spec": {
+				"source": "time",
+				"format": "hh h",
+				"transform": "none",
+				"fallback": ""
+			},
+			"expression": "now | date(\"hh h\")"
+		}
+	},
+	{
+		"input": {
+			"expression": "now"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"expression": "now | lower"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"expression": "note.title"
+		},
+		"expected": {
+			"spec": {
+				"source": "note.title",
+				"format": "",
+				"transform": "none",
+				"fallback": ""
+			},
+			"expression": "note.title"
+		}
+	},
+	{
+		"input": {
+			"expression": "note.title | slug"
+		},
+		"expected": {
+			"spec": {
+				"source": "note.title",
+				"format": "",
+				"transform": "slug",
+				"fallback": ""
+			},
+			"expression": "note.title | slug"
+		}
+	},
+	{
+		"input": {
+			"expression": "note.folder | upper | default(\"Home \\\"x\\\"\")"
+		},
+		"expected": {
+			"spec": {
+				"source": "note.folder",
+				"format": "",
+				"transform": "upper",
+				"fallback": "Home \"x\""
+			},
+			"expression": "note.folder | upper | default(\"Home \\\"x\\\"\")"
+		}
+	},
+	{
+		"input": {
+			"expression": "vault.name | title"
+		},
+		"expected": {
+			"spec": {
+				"source": "vault.name",
+				"format": "",
+				"transform": "title",
+				"fallback": ""
+			},
+			"expression": "vault.name | title"
+		}
+	},
+	{
+		"input": {
+			"expression": "vault.name | trim"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"expression": "note.title | lower | upper"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"expression": "note.fileName"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"expression": "vault.name | default(\"a\") | lower"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"expression": ""
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"expression": "note.title | ("
+		},
+		"expected": null
+	}
+]

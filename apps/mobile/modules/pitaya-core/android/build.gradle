@@ -1,0 +1,66 @@
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
+
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.pitaya.core'
+version = '1.0.0'
+
+android {
+  namespace "app.pitaya.core"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+    consumerProguardFiles "proguard-rules.pro"
+  }
+}
+
+dependencies {
+  implementation 'net.java.dev.jna:jna:5.19.1@aar'
+}
+
+/** Runs always, because Cargo knows best what changed. */
+abstract class BuildCore extends DefaultTask {
+  @Inject abstract ExecOperations getExecOperations()
+  @Internal abstract RegularFileProperty getScript()
+  @Internal abstract DirectoryProperty getNdk()
+  @Input abstract Property<String> getConfiguration()
+  @Input abstract Property<Integer> getMinSdk()
+  @Input abstract ListProperty<String> getArchitectures()
+  @OutputDirectory abstract DirectoryProperty getOutput()
+
+  @TaskAction
+  void build() {
+    execOperations.exec {
+      environment CONFIGURATION: configuration.get(), NDK: ndk.get().asFile.path,
+        MIN_SDK: minSdk.get(), ARCHS: architectures.get().join(' ')
+      commandLine 'bash', script.get().asFile.path, 'android', output.get().asFile.path
+    }
+  }
+}
+
+def architecturesInApp = (findProperty('reactNativeArchitectures') ?: 'arm64-v8a,x86_64').split(',')
+
+androidComponents {
+  onVariants(selector().all()) { variant ->
+    def build = tasks.register("build${variant.name.capitalize()}Core", BuildCore) {
+      script = file('../build-core.sh')
+      ndk = androidComponents.sdkComponents.ndkDirectory
+      configuration = variant.buildType == 'release' ? 'Release' : 'Debug'
+      minSdk = variant.minSdk.apiLevel
+      architectures = architecturesInApp.toList()
+      outputs.upToDateWhen { false }
+    }
+    variant.sources.jniLibs.addGeneratedSourceDirectory(build) { it.output }
+  }
+}
+
+/** Rust calls this Kotlin file by its names, so both have to come from the same version. */
+def verifier = new File(projectDir, '../../../../../Cargo.lock').text
+  .find(/name = "rustls-platform-verifier"\nversion = "([^"]+)"/) { it[1] }
+if (verifier != '0.7.1') {
+  throw new GradleException("Copy CertificateVerifier.kt of rustls-platform-verifier $verifier.")
+}

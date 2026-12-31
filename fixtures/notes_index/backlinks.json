@@ -1,0 +1,79 @@
+[
+	{
+		"input": {
+			"notes": {
+				"Plan.md": "[[Log]] [[Plan]]\n",
+				"Work/Plan.md": "[[Work/Plan]]\n[[plan]]\n",
+				"Work/Log.md": "[[Plan]]\n\n[[Work/Plan]] [[Work/Plan|again]]\n",
+				"álbum.md": "[[Plan]]\n",
+				"Zed.md": "---\na: 1\n---\n[[Plan]]\n",
+				"zed/a.md": "[[Log]]\n",
+				"Apple.md": "[[log]] [[Missing]]\n"
+			},
+			"targets": [
+				"Plan.md",
+				"Work/Plan.md",
+				"Work/Log.md",
+				"Zed.md"
+			]
+		},
+		"expected": [
+			[
+				{
+					"source": "álbum.md",
+					"lines": [
+						0
+					]
+				},
+				{
+					"source": "Work/Log.md",
+					"lines": [
+						0
+					]
+				},
+				{
+					"source": "Work/Plan.md",
+					"lines": [
+						1
+					]
+				},
+				{
+					"source": "Zed.md",
+					"lines": [
+						3
+					]
+				}
+			],
+			[
+				{
+					"source": "Work/Log.md",
+					"lines": [
+						2,
+						2
+					]
+				}
+			],
+			[
+				{
+					"source": "Apple.md",
+					"lines": [
+						0
+					]
+				},
+				{
+					"source": "Plan.md",
+					"lines": [
+						0
+					]
+				},
+				{
+					"source": "zed/a.md",
+					"lines": [
+						0
+					]
+				}
+			],
+			[]
+		]
+	}
+]

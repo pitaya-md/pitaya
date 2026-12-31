@@ -1,0 +1,223 @@
+[
+	{
+		"input": {
+			"source": "plain text { } {{ }"
+		},
+		"expected": {
+			"value": "plain text { } {{ }"
+		}
+	},
+	{
+		"input": {
+			"source": "# {{ note.title }}\n\n{{date.today}} {{ date.year }}-{{ date.month }}-{{ date.day }} w{{ date.week }}"
+		},
+		"expected": {
+			"value": "# Ação plan  a,b\n\n2026-10-05 2026-10-05 w41"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ now }}"
+		},
+		"expected": {
+			"value": "2026-10-05T09:07:03.000Z"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.fileName }} {{ note.folder }} {{ vault.name }} {{ vault.path }} {{ template.name }}"
+		},
+		"expected": {
+			"value": "acao.md Work My vault /home/My vault Meeting note"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ unknown }}|{{ unknown | default(\"-\") }}|{{ unknown | default }}"
+		},
+		"expected": {
+			"value": "|-|"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ now | date(\"dd/MM/yyyy HH:mm\") }} {{ now | date }} {{ now | date(yyyy) }}"
+		},
+		"expected": {
+			"value": "05/10/2026 09:07 2026-10-05 2026"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title | slug }} {{ note.title | lower }} {{ note.title | upper }} {{ note.title | title }}"
+		},
+		"expected": {
+			"value": "acao-plan-a-b ação plan  a,b AÇÃO PLAN  A,B Ação Plan  A,b"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title | replace(\"Ação\", \"x\") | trim }} {{ note.title|replace(\" \",\"_\") }}"
+		},
+		"expected": {
+			"value": "x plan  a,b Ação_plan__a,b"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title | replace('a,b', \"it's\") }} {{ note.title | default('a | b') }}"
+		},
+		"expected": {
+			"value": "Ação plan  it's Ação plan  a,b"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ unknown | default(\"say \\\"hi\\\"\\n\\tthere\") }}"
+		},
+		"expected": {
+			"value": "say \"hi\"\n\tthere"
+		}
+	},
+	{
+		"input": {
+			"source": "{{{ note.title }}} {{ note.title }}}} {{ {{ note.title }} }}"
+		},
+		"expected": {
+			"value": "{Ação plan  a,b} Ação plan  a,b}} {{ Ação plan  a,b }}"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title\n| lower }}"
+		},
+		"expected": {
+			"value": "ação plan  a,b"
+		}
+	},
+	{
+		"input": {
+			"source": "{{}} {{note.title}}{{note.title}}"
+		},
+		"expected": {
+			"value": "{{}} Ação plan  a,bAção plan  a,b"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ Meeting }} {{ Greeting }}",
+			"custom": {
+				"Meeting": "note.title | upper | default(\"none\")",
+				"Greeting": "Hi {{ vault.name }}, {{ Meeting }}",
+				"Loop": "Other",
+				"Other": "Loop",
+				"Again": "{{ Again }}"
+			}
+		},
+		"expected": {
+			"value": "AÇÃO PLAN  A,B Hi My vault, AÇÃO PLAN  A,B"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ Loop }}",
+			"custom": {
+				"Meeting": "note.title | upper | default(\"none\")",
+				"Greeting": "Hi {{ vault.name }}, {{ Meeting }}",
+				"Loop": "Other",
+				"Other": "Loop",
+				"Again": "{{ Again }}"
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"source": "{{ Again }}",
+			"custom": {
+				"Meeting": "note.title | upper | default(\"none\")",
+				"Greeting": "Hi {{ vault.name }}, {{ Meeting }}",
+				"Loop": "Other",
+				"Other": "Loop",
+				"Again": "{{ Again }}"
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title | shout }}"
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title | bad filter }}"
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title | slug( }}"
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title | date }}"
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"source": "{{ | lower }}"
+		},
+		"expected": {
+			"value": ""
+		}
+	},
+	{
+		"input": {
+			"source": "{{   }}"
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title | | lower }}"
+		},
+		"expected": {
+			"value": "ação plan  a,b"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ now | date(\"yy M d H m s ss w ww [at] h\") }}"
+		},
+		"expected": {
+			"value": "26 10 5 9 7 3 03 41 41 [at] h"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ vault.name | title | slug }}"
+		},
+		"expected": {
+			"value": "my-vault"
+		}
+	}
+]

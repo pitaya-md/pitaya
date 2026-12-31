@@ -1,0 +1,1095 @@
+[
+	{
+		"id": "obsidian-excalidraw-plugin",
+		"repo": "zsviczian/obsidian-excalidraw-plugin",
+		"version": "2.30.1",
+		"downloads": 9469500,
+		"sha256": {
+			"main.js": "bf0da4acf1f39a07c0edc5bbc809f941027304df55159a48ddc2c4dd5df6144e",
+			"manifest.json": "e645ee0e8db698621a87f27c7b52f7e5b49751ee14406eb3dd307a961074d0ce",
+			"styles.css": "a4c675cce4b6ac3b1c3245f79fdf9b52921e074efeab32bd1f22eaa078539696"
+		}
+	},
+	{
+		"id": "templater-obsidian",
+		"repo": "silentvoid13/Templater",
+		"version": "2.27.0",
+		"downloads": 6448709,
+		"sha256": {
+			"main.js": "0b4a22e7a3871f929e18656d9f3c7defd8588c9dc5845620b9a16e0adb7c9a2f",
+			"manifest.json": "a9d10df447b9ce60e72df775cea66f246dacaac1f2e508b023585552f08be900",
+			"styles.css": "67a6dd2d1d6dedca1287c334ca884ec4196433f71ca47388a0bd3eac14cf8b5f"
+		}
+	},
+	{
+		"id": "dataview",
+		"repo": "blacksmithgu/obsidian-dataview",
+		"version": "0.5.68",
+		"downloads": 5560752,
+		"sha256": {
+			"main.js": "794e9eaede73920bb8d54b0eda4f5de2182d698cc638774500f24f14bcd4da0b",
+			"manifest.json": "9235db47112da81b85591c79ecb9ae2574e5e72207056e976472f90616286185",
+			"styles.css": "3306dd9032e00f989ba7233a37fd255bc4d3f4340cee661762e952f3f6aa1de9"
+		}
+	},
+	{
+		"id": "obsidian-tasks-plugin",
+		"repo": "obsidian-tasks-group/obsidian-tasks",
+		"version": "8.8.0",
+		"downloads": 4818724,
+		"sha256": {
+			"main.js": "4322c1a6cd709ea4a0bb9fbcab6716170b61141f25403c3f8494d00fa25bc636",
+			"manifest.json": "e85c23323b5deb06c0cfd87a7ec40a27f47b802ff6a29dba287ed4a08bd4be2b",
+			"styles.css": "e50c9c59e0a92687aed60006baf9a8e5170956443942518e8ead0cd511c98fde"
+		}
+	},
+	{
+		"id": "copilot",
+		"repo": "logancyang/obsidian-copilot",
+		"version": "4.2.0",
+		"downloads": 4809845,
+		"sha256": {
+			"main.js": "51fa785759251de46d07bc942aeccaee76efbc9c3edae4d8a5ed74e1efe8cf21",
+			"manifest.json": "1e5fb5c45b7440487bbbafc6888986abfa16f193f17cff460accd2a29b2e98f9",
+			"styles.css": "82a505b63ad71b7bb1bfd7eeae8200f6a44961a7e6438ee924b0a87f6bf0781d"
+		}
+	},
+	{
+		"id": "obsidian-git",
+		"repo": "vinzent03/obsidian-git",
+		"version": "2.45.0",
+		"downloads": 3663629,
+		"sha256": {
+			"main.js": "5254eb00e0340bc51040ec35d90bdbb56b0a838d32d107bd259ca9d6a89cefd7",
+			"manifest.json": "7b2ad18cbd77e197b983e643a1d85052ed831e672259805a65d646f35748e2e3",
+			"styles.css": "fba5d58915b034f9a16662c75ebea8ee1df1ba1d4441af0b022981d59827bb36"
+		}
+	},
+	{
+		"id": "table-editor-obsidian",
+		"repo": "tgrosinger/advanced-tables-obsidian",
+		"version": "0.23.2",
+		"downloads": 3478788,
+		"sha256": {
+			"main.js": "cf5dd4ddbddebef68cc99cd93a883e33895c7f123d04bc5d1106ea6e338ba791",
+			"manifest.json": "698b4f77445e07d887f33450eaf533a28e099b7b483f642fa883362ffbd8ffe9",
+			"styles.css": "23fa30d76f117fd3d1624c4c2e6ddedabf809923996b0534895f8254ea6a39f7"
+		}
+	},
+	{
+		"id": "calendar",
+		"repo": "liamcain/obsidian-calendar-plugin",
+		"version": "1.5.10",
+		"downloads": 3375179,
+		"sha256": {
+			"main.js": "7fb339e9cf9fdbe5a801fa2b8ab85b366b5b3777fbd193cbc8728bc27711d125",
+			"manifest.json": "f3e9581338648512baa12d5b458490f7fd367918f7bdb6bd86171ce57be7d08b"
+		}
+	},
+	{
+		"id": "realclaudian",
+		"repo": "yishentu/claudian",
+		"version": "2.3.64",
+		"downloads": 3080732,
+		"sha256": {
+			"main.js": "f4efcb483b6a6324db3cd6400562cb3f697a74fd95a3aeedafca9cc2cf91ed6e",
+			"manifest.json": "eecd5553c6289dc16aed35566ce8ec8350308c1ce92eab012883516f03df33ee",
+			"styles.css": "b21606769b1620a0b9bda164cc09b61f55af2ba27b84f4b90b4c2b714611fc83"
+		}
+	},
+	{
+		"id": "tasknotes",
+		"repo": "callumalpass/tasknotes",
+		"version": "5.2.0",
+		"downloads": 3075008,
+		"sha256": {
+			"main.js": "b68f5a8f2dadf45acf2bd4388828706b4a02d43c4ced1c84324cabc0e4197ad9",
+			"manifest.json": "9139d68620bb8b69f62f2a4c41d7ee7b353a0aa0125c18047330e38080f0c062",
+			"styles.css": "3c83f5ff8b2f7a772d74ec709e9c346d747e799a7eaa6683fb8d399500973cdf"
+		}
+	},
+	{
+		"id": "obsidian-style-settings",
+		"repo": "community-archive/obsidian-style-settings",
+		"version": "1.0.9",
+		"downloads": 2946682,
+		"sha256": {
+			"main.js": "1828abaacdab4c5578b705a625c585b30512f8efad4c7cfc5a18e70cc3557468",
+			"manifest.json": "9cffdc20cf2aa1354820e0050b694b0f9b576446e3d5d44a36ae8b0187e5bfb8",
+			"styles.css": "ee7937d2be50653a89ccb30ae5f0572b23507d5b7f1328d005271a363075bfd8"
+		}
+	},
+	{
+		"id": "obsidian-kanban",
+		"repo": "community-archive/obsidian-kanban",
+		"version": "2.0.51",
+		"downloads": 2908884,
+		"sha256": {
+			"main.js": "a7e3bd4cf25f9b7f53a841c44ce990db0ef5f7954ebcab17ae6dca80310c39ac",
+			"manifest.json": "24976787097ead467969e014a35654e7a80e4db49a977689a48afadfa15e1854",
+			"styles.css": "ecf6dd31f1727c441cce6f54794b0d3916dcfffc87fa17b855c79ba04a85d9a7"
+		}
+	},
+	{
+		"id": "quickadd",
+		"repo": "chhoumann/quickadd",
+		"version": "2.37.0",
+		"downloads": 2487555,
+		"sha256": {
+			"main.js": "132a4295a34c914302aeffc9351d4f6757f22be9c65fb9c150f9995cabb246e0",
+			"manifest.json": "d6a16c34747508493c46391ab754c87d39a8f94e212e44de59a2e8056bbb374e",
+			"styles.css": "bb02013b1f6fca0632851df194cfa25ba359d6c7a1912109c03b5e5b9ca04672"
+		}
+	},
+	{
+		"id": "remotely-save",
+		"repo": "remotely-save/remotely-save",
+		"version": "0.5.25",
+		"downloads": 2463123,
+		"sha256": {
+			"main.js": "b3afbd27f15188b9784618c958607869baa434dc0abcf072774f99362c11fa04",
+			"manifest.json": "71d9c0b616003f3a696880e7aa88296e5b31555757e933a12d2900b96c4caa90",
+			"styles.css": "87584e7d538ca58c527afbb2625b09ea282bcae7bf784b7cce33ca92e9e0dfb3"
+		}
+	},
+	{
+		"id": "editing-toolbar",
+		"repo": "pkm-er/obsidian-editing-toolbar",
+		"version": "4.1.16",
+		"downloads": 2355242,
+		"sha256": {
+			"main.js": "93bcd538924318d52415842a301b845daf0a43cd8cfa37f9382e4eb72580ecd4",
+			"manifest.json": "1a1cb626384af54307c4dea64a29ac13e181962013eac67732bc617df9f6ad5b",
+			"styles.css": "3c1b2afffebd7a6074cc1440d050e2affbbb1c22e0bfffbbcc562c9fc5de472c"
+		}
+	},
+	{
+		"id": "obsidian-icon-folder",
+		"repo": "florianwoelki/obsidian-iconize",
+		"version": "2.14.7",
+		"downloads": 2354581,
+		"sha256": {
+			"main.js": "ada0b009706556c98101f953a6a87f5cafd3001085df593d3be28eeeea218201",
+			"manifest.json": "f524a18d69e990a244173a3595681c39a20bcbc9dc18b59af51e45660fef5ca2",
+			"styles.css": "56ffeb8349f4af97dab8a14fcadcb0019d3b37b116d7a34aa21e958e98455a89"
+		}
+	},
+	{
+		"id": "omnisearch",
+		"repo": "scambier/obsidian-omnisearch",
+		"version": "1.32.0",
+		"downloads": 2240461,
+		"sha256": {
+			"main.js": "2734d64d4e483773f7921fd0710073519545f72c89f72caa9e96b3eaeb1e95ea",
+			"manifest.json": "0e48f87a7bce226c398782760f52c0b892aaa396cd5a762f48a200c7e779021f",
+			"styles.css": "c6a56b1a18ff867f12ebbb3a139060a249704281e1b449003ff487969621a2e6"
+		}
+	},
+	{
+		"id": "obsidian-importer",
+		"repo": "obsidianmd/obsidian-importer",
+		"version": "3.2.0",
+		"downloads": 2014334,
+		"sha256": {
+			"main.js": "c3aa027ee4ce1431ad1a6fc699865e5e76f49311a5bf27088f3a5a09aeaf4a53",
+			"manifest.json": "483cad33da56afc741a132e9a1ce024e747240c63d488b6821a2a820d49bdb76",
+			"styles.css": "d774395b9d4e81f28374496d0a327a67a6ebe47ae305b45aaf1ab102f46aa9dd"
+		}
+	},
+	{
+		"id": "obsidian-minimal-settings",
+		"repo": "kepano/obsidian-minimal-settings",
+		"version": "9.0.0",
+		"downloads": 1941091,
+		"sha256": {
+			"main.js": "f754e0ce6523e433bff8e7995a848f7d7fac205399f9ab3b1258430261fd90c4",
+			"manifest.json": "2038f9c1f5ca026ebc1f3e156bad97c671d2c401a20718384508ef72071e8c5f",
+			"styles.css": "50084760da927a5bf5ac1b9d3b960dc52e1d0a3bf690e54df8f4d76f8212628c"
+		}
+	},
+	{
+		"id": "obsidian-outliner",
+		"repo": "vslinko/obsidian-outliner",
+		"version": "4.17.0",
+		"downloads": 1594784,
+		"sha256": {
+			"main.js": "2d4f2685dd600513d50706ca60937543bab84dd3aad5a1fa9107b26c5c301704",
+			"manifest.json": "c103f7de1fa7c6d4fd4b7e1da78a8c47fdb0b4db41353c09acdee0f1623eca6c",
+			"styles.css": "5728e6d7fad77c4c2f39c4ab94483e7a60490351604e1317ff50b4e9bb8c4897"
+		}
+	},
+	{
+		"id": "homepage",
+		"repo": "mirnovov/obsidian-homepage",
+		"version": "4.6.1",
+		"downloads": 1513213,
+		"sha256": {
+			"main.js": "f90a1cb39ec0e76d3f22bd3105b59433346c729c7cfd591a62e715ca4204f990",
+			"manifest.json": "052eba667ddaed9bd55f195c711510865b504f245bac11a062e86c56da953356",
+			"styles.css": "bf346def46e6626446c54983f7e6ce4775b84b01159cd046301e9be5c3407589"
+		}
+	},
+	{
+		"id": "obsidian-linter",
+		"repo": "platers/obsidian-linter",
+		"version": "1.35.0",
+		"downloads": 1358316,
+		"sha256": {
+			"main.js": "2b162b8b3acd7eda564c1bccaceb48164abddfe5a000892395c82c86e1d08d37",
+			"manifest.json": "c462f2ec0ed09b858513f0f0b122a0a41b68fc82015e5b091a20f5877969b150",
+			"styles.css": "aeda3a668070de1e48650d1613a96bd018e0b7b3aa5fabdc85263589f1198634"
+		}
+	},
+	{
+		"id": "smart-connections",
+		"repo": "brianpetro/obsidian-smart-connections",
+		"version": "4.7.2",
+		"downloads": 1303634,
+		"sha256": {
+			"main.js": "f5b1e045e9427a7b7ffc43cd46ba7e0b9223adcc856037d4e0571dc7a9c08083",
+			"manifest.json": "781506575bc026f94923789b0377214908889e4ae13289391d0e94c58727fa32",
+			"styles.css": "5892f589156b29078642513ae56ed1e513eb9b04b6ce4fd89fbacdd395bf6580"
+		}
+	},
+	{
+		"id": "notebook-navigator",
+		"repo": "johansan/notebook-navigator",
+		"version": "3.6.2",
+		"downloads": 1282309,
+		"sha256": {
+			"main.js": "01890eb232de32fd0a9de42fb4828981acd1521371f99a4261ad05d4b3806f55",
+			"manifest.json": "a5a85b480fc5f878fea5306783faa848bb5beff24b563f603d42a4488328a871",
+			"styles.css": "aa5deec5f848e096a82a5f607a0afe5985aa8c771e4efbd06576bf17e281643b"
+		}
+	},
+	{
+		"id": "recent-files-obsidian",
+		"repo": "tgrosinger/recent-files-obsidian",
+		"version": "1.7.10",
+		"downloads": 1264533,
+		"sha256": {
+			"main.js": "9a85d22a342d6bc8cfcbfe89a8ed04cdfdb444c370a220b008e4423f1fd37dc8",
+			"manifest.json": "6dbfa314a4b5df3f7f8283fd41bc64d149bef3c1128e15b5a94dc690b55fb0d7",
+			"styles.css": "2ee49c92ab0bb848221a09626f7ba676bbe85372c4c8065ee7790b0832cb3ddb"
+		}
+	},
+	{
+		"id": "obsidian-livesync",
+		"repo": "vrtmrz/obsidian-livesync",
+		"version": "1.0.58",
+		"downloads": 1232231,
+		"sha256": {
+			"main.js": "d63e5f020c108b838fb493935421d2ab72a5cc732dcb52de18d731e36aa606a6",
+			"manifest.json": "31310287bce093b24f26fba6815103288f62d71ad1f79db39647974a0e948285",
+			"styles.css": "cf9687293df9221dca8f48f29475c1f7f7967b5edc58e5349931541024867cd2"
+		}
+	},
+	{
+		"id": "obsidian42-brat",
+		"repo": "tfthacker/obsidian42-brat",
+		"version": "2.2.0",
+		"downloads": 1208776,
+		"sha256": {
+			"main.js": "d2fb579d4e83162aa13fc14f8f87d593bc2294529bddec6ea74011dc0f84b72c",
+			"manifest.json": "42fc033124eada81cbda727061b22e9cc0588bf993366cd9c23ba72fd8e81e01",
+			"styles.css": "47bbeb6e1692083e7ac668e87759c76fce7c3085265808b3d3d365742191d5f9"
+		}
+	},
+	{
+		"id": "tag-wrangler",
+		"repo": "pjeby/tag-wrangler",
+		"version": "0.6.5",
+		"downloads": 1190799,
+		"sha256": {
+			"main.js": "f390bf135135033cb2b8485438af42efb993ddd93255ac0836016e112ee9ab20",
+			"manifest.json": "271a93e605b09f689fb4b05af1f73f5080e0876fc247635e4fe9e2c2d88ada96"
+		}
+	},
+	{
+		"id": "advanced-canvas",
+		"repo": "developer-mike/obsidian-advanced-canvas",
+		"version": "7.1.4",
+		"downloads": 1073392,
+		"sha256": {
+			"main.js": "efb57121d40a5ec4b0194a77e058e9011a5aa5d9df3b1641fce7433596b4fbcb",
+			"manifest.json": "98399ce7714912579b4d9e0644cd7bbdcc18b8fb5e5e454091c49076cc6aff0d",
+			"styles.css": "7e10571ddc074c72798d649d9ee86d4fe48256489d9c61e7903b1ae079946525"
+		}
+	},
+	{
+		"id": "obsidian-admonition",
+		"repo": "ebullient/obsidian-admonition",
+		"version": "12.0.11",
+		"downloads": 1038330,
+		"sha256": {
+			"main.js": "dba6486aa95e1832d03deda3d32790e4b1cef7bb780874bd6a8722e3bc3d0bff",
+			"manifest.json": "c05262a4938c5942991eb4fd99e9cda4f80524147f8385b5b35a1ebd0985bcf5",
+			"styles.css": "09d3328199aba165fc10ac419747bb092ce777867f4431db0d6c7f1c9da8258c"
+		}
+	},
+	{
+		"id": "obsidian-day-planner",
+		"repo": "ivan-lednev/obsidian-day-planner",
+		"version": "0.35.1",
+		"downloads": 939491,
+		"sha256": {
+			"main.js": "64009005f0985bdc79a8b586fba14c59d4da700f019b54fed9df725e840daf2c",
+			"manifest.json": "138e6280c1625d859f5cb2e1b0e46996e4af7950d7c6370c2fc7009b9d586312",
+			"styles.css": "7af0dbb68f28e948bf3e550e7e7082e632fd4938f6d831fddda57aef5286b11a"
+		}
+	},
+	{
+		"id": "pdf-plus",
+		"repo": "ryotaushio/obsidian-pdf-plus",
+		"version": "0.40.31",
+		"downloads": 938247,
+		"sha256": {
+			"main.js": "3fd395ca015ff812df8a48e75da0ec7a7ab5a6f59406d375470898b1f72aac93",
+			"manifest.json": "dca50165b74316cdb2b76c92084374997be7949d216b31efcecc2b82ff4a086c",
+			"styles.css": "4d944d6ea7aa581fdcd8367c9d8ab09f37c5a8c594e336547795f79f2ede4066"
+		}
+	},
+	{
+		"id": "obsidian-mind-map",
+		"repo": "lynchjames/obsidian-mind-map",
+		"version": "1.1.0",
+		"downloads": 936355,
+		"sha256": {
+			"main.js": "71450743a13049d9bbd69fcc73b401cb5d390320179398b9b18bf27b38f5a2f6",
+			"manifest.json": "4f485188e1e9c5916778aa8f02a36ddf752c00ff345fbd296785425ef247befe"
+		}
+	},
+	{
+		"id": "obsidian-local-rest-api",
+		"repo": "coddingtonbear/obsidian-local-rest-api",
+		"version": "5.6.0",
+		"downloads": 930810,
+		"sha256": {
+			"main.js": "fbc84c28c35f16f531bfe89c8994e440613bf498bfc96fa747acd32cd653e67e",
+			"manifest.json": "0686ebfc418b54ac271ef4f1149079eddd405947614474d5c5dfb3e730b27d6a",
+			"styles.css": "86fc3abdee5de4a1b3f2b9b533a0c5483c0fd6c5dbbde244b679a63a7c679e59"
+		}
+	},
+	{
+		"id": "cmdr",
+		"repo": "jsmorabito/obsidian-commander",
+		"version": "0.7.3",
+		"downloads": 901979,
+		"sha256": {
+			"main.js": "abbb816c9e36e7b84f3b9d2b756118c80f3f2e636c05f70313bd8404a1341220",
+			"manifest.json": "8a3545454b9bea0b50eaa07754400bf973f60bab0d72339eae8e21f09a19e56f",
+			"styles.css": "fd7b727b3701a9f1cb1dfb29ad61278d3d880bd6a8411cc0aeca276c25b03f4e"
+		}
+	},
+	{
+		"id": "obsidian-advanced-slides",
+		"repo": "mszturc/obsidian-advanced-slides",
+		"version": "1.20.0",
+		"downloads": 845953,
+		"sha256": {
+			"main.js": "9c42949f376520e85426f92064b89b140f75c3a6ab143742aadc26cbd714dbd1",
+			"manifest.json": "99ec473b4e267578feac831737f3e5a894f3faf2a38a64753740adf2c35f471c",
+			"styles.css": "3da77ff6e14e7d06941271d0e9a100907895908b1d4949173031db2da3cd5951"
+		}
+	},
+	{
+		"id": "periodic-notes",
+		"repo": "liamcain/obsidian-periodic-notes",
+		"version": "0.0.17",
+		"downloads": 831759,
+		"sha256": {
+			"main.js": "ccf1a18673693d1036fc7614c3af9d23e5edfe425d1053df81dddcc29b1f8b0e",
+			"manifest.json": "bda29323f75d3b3fcbda489335825b97fe4b574914d04635e9a7e67f2414049c",
+			"styles.css": "613f3985d4c84900ed2e25d8a46efb7b3ace6889fb71217055084084eb146238"
+		}
+	},
+	{
+		"id": "obsidian-latex-suite",
+		"repo": "artisticat1/obsidian-latex-suite",
+		"version": "1.14.7",
+		"downloads": 767094,
+		"sha256": {
+			"main.js": "31b4d6ef45e02c7371d6a2520a211222958004cacd48ae2be6a5a24d50c33c92",
+			"manifest.json": "3bf0d26689a11bef02bbeaf87f9dc33589b4981c705ec4e17a405400da4dc266",
+			"styles.css": "6787b0cdbee74e2ca50fcf366aa8ed1865e1e90ab0f47b42afbe3fd5f3c1dd6a"
+		}
+	},
+	{
+		"id": "highlightr-plugin",
+		"repo": "chetachiezikeuzor/Highlightr-Plugin",
+		"version": "1.2.2",
+		"downloads": 763843,
+		"sha256": {
+			"main.js": "fd4327f3d69d72fc10936aa12af51ba195248db3a62eab0ce33d6ec9bdb0bb8d",
+			"manifest.json": "2c1b21c61afd8ebeacd365774553e42d317f372a8c45f07b930909e451f787a3",
+			"styles.css": "6fdd3e52f7df3ff4a74297d346fb4832309406d2aa061f7c9dc12591cb89a72f"
+		}
+	},
+	{
+		"id": "obsidian-advanced-uri",
+		"repo": "vinzent03/obsidian-advanced-uri",
+		"version": "2.2.1",
+		"downloads": 730700,
+		"sha256": {
+			"main.js": "8555d9a54de0d5534007047ac1e58dee746f394f9e23fe5740ca5857852477f3",
+			"manifest.json": "055795794773ccc952688cb01b24bf9c329ccf23731c2ff8ec9835533e0cb38b",
+			"styles.css": "f302a82f135abe50bcbb56523cbe97ab405290a43585821b8e52df4ede4f4417"
+		}
+	},
+	{
+		"id": "obsidian-zotero-desktop-connector",
+		"repo": "community-archive/obsidian-zotero-integration",
+		"version": "3.2.1",
+		"downloads": 672648,
+		"sha256": {
+			"main.js": "41582448d790d7b9a4691c00ff46dda09b0f3bbea02c89d093cc4018dfc14032",
+			"manifest.json": "c18f252a1f921085467ba823d7d272a369e65e3f30011f6f9558ae420191395c",
+			"styles.css": "3ea6988aab6c45183dc69c85d5873787dcbbd0d76264f211c07b8400f9dbc06a"
+		}
+	},
+	{
+		"id": "various-complements",
+		"repo": "tadashi-aikawa/obsidian-various-complements-plugin",
+		"version": "12.0.0",
+		"downloads": 664710,
+		"sha256": {
+			"main.js": "4ee7767919779c3339244043377068c1ef3fefbc561f6e76b4123e58b1b23e4e",
+			"manifest.json": "e6f9ea864c8d22f17a18377a5d2cf4f7176de5cc288a8c4fb2cf9c3b3c041693",
+			"styles.css": "b79acfb2babedd0329b569febb7d509e5b131be06c583526326275a2fe9cfc54"
+		}
+	},
+	{
+		"id": "better-word-count",
+		"repo": "lukeleppan/better-word-count",
+		"version": "0.10.1",
+		"downloads": 659788,
+		"sha256": {
+			"main.js": "ce8ea4a7c4bb162206e5eb5b27d965883ce4b1beddae1de41fbeba0843c52dc9",
+			"manifest.json": "45d6a1642d7e47e01cc32b602405c651d9289714ca9a0fd1c5e22eb5979e7313",
+			"styles.css": "f279f1989d4e099af82f0bc795beef45ee30685e9744f672dd0c8b50d64d4ee1"
+		}
+	},
+	{
+		"id": "obsidian-spaced-repetition",
+		"repo": "st3v3nmw/obsidian-spaced-repetition",
+		"version": "1.15.4",
+		"downloads": 656054,
+		"sha256": {
+			"main.js": "e2af1a3477ad54bf063ee8787a465661cf6725d88394e9f2f15e78e0bc29993b",
+			"manifest.json": "6b4bf78256cd0ef8816fa2cf4f00248c01b18066f8e69fee969d48a3791bcd65",
+			"styles.css": "c62ae5fab547d74d8446e05aa20cb55efebbfa7cd0e0743c951dcc2b77b49abd"
+		}
+	},
+	{
+		"id": "obsidian-hover-editor",
+		"repo": "nothingislost/obsidian-hover-editor",
+		"version": "0.11.31",
+		"downloads": 654907,
+		"sha256": {
+			"main.js": "689ea8edd36dfa30474d9e7e335cdfe7808b0b6dc0f5d42777bd11a9d7513be1",
+			"manifest.json": "56f1cf862ccf1284cbedb507f8cdb9809fce1ad613c5055feac14a7e75d01fe7",
+			"styles.css": "d8e7d5a0bd2d685e970b62b65a358b88c4522d3cf5e82f1f0373a6d822a60a68"
+		}
+	},
+	{
+		"id": "obsidian-markmind",
+		"repo": "markmindckm/obsidian-markmind",
+		"version": "3.7.5",
+		"downloads": 639003,
+		"sha256": {
+			"main.js": "e5d1c73ad6e4a02c67e2db4db99913d1ac19c79b315bbf4c4f57c598d733ec29",
+			"manifest.json": "155fe49a9afeed0664b374b00902f9d6fbaf0d1d9cbc18eff5791048b0029b1e",
+			"styles.css": "c423cc63bed6beabe0fd06c0d183be2ed881d99aa45966ef3d19dbcef564a580"
+		}
+	},
+	{
+		"id": "image-converter",
+		"repo": "xryul/obsidian-image-converter",
+		"version": "1.5.25",
+		"downloads": 632848,
+		"sha256": {
+			"main.js": "dd65f5a0aad0ee68f7d4d2d8fc61c2fb1cde4a94324bfea41c966434ae50c312",
+			"manifest.json": "1ddcf7ba729d02c29ee6d15aaebc2ea69ce541538c110b1fe8cd16f4329ffe0c",
+			"styles.css": "47a93dafa4b356f2ff76f4bfe98186a481b000827d6531665d4c32a75ef9e71d"
+		}
+	},
+	{
+		"id": "obsidian-annotator",
+		"repo": "elias-sundqvist/obsidian-annotator",
+		"version": "0.3.10",
+		"downloads": 624447,
+		"sha256": {
+			"main.js": "0a5330514f174fdf5c5a04c15998d2daf1a32337becd048b58d4332f6dfc10ee",
+			"manifest.json": "147485fa34e7f3ee30421d7c250ec8a3a9fe99489027b5a8ef3300c822c86d21",
+			"styles.css": "2695335469e1bbadaaeb40542a8fa6e80603fb1b58477b042bada9d2354f6554"
+		}
+	},
+	{
+		"id": "obsidian-meta-bind-plugin",
+		"repo": "mprojectscode/obsidian-meta-bind-plugin",
+		"version": "1.5.1",
+		"downloads": 621564,
+		"sha256": {
+			"main.js": "d328bfaa4d1f48259074b28f249a9f911ea34327e7e1123d8a1f2afc3e9784b3",
+			"manifest.json": "3c1dff1e36a17811851f3c7446b875cf901288b73261caea61bc0d440d3c4325",
+			"styles.css": "97069e183224c55428fe0b983d42435aa2cd4ac14d0f50186138b4751ad55d61"
+		}
+	},
+	{
+		"id": "obsidian-textgenerator-plugin",
+		"repo": "nhaouari/obsidian-textgenerator-plugin",
+		"version": "0.8.7",
+		"downloads": 600429,
+		"sha256": {
+			"main.js": "ef187a916c802ca7280cb739335d927febfe4a917b1c36e01c2456e2ab9cecad",
+			"manifest.json": "ed9b4e9191b3de531ee293c1ca30581d45cf6c53849008927d6b4adb4407b505",
+			"styles.css": "c66b36f47315c127b1da2447bf21284693877e579b509119e2bceab105bd5af0"
+		}
+	},
+	{
+		"id": "obsidian-pandoc",
+		"repo": "oliverbalfour/obsidian-pandoc",
+		"version": "0.4.1",
+		"downloads": 576886,
+		"sha256": {
+			"main.js": "987ecbc7602f11e0e9d4b7e88958a33e205796c159a498d31bd2841fda7cdf3f",
+			"manifest.json": "4d15400af4396fec59d393045a7ad4b6855cf6ba07674b28b212ab2cd3606dc8",
+			"styles.css": "32bd1df3f5cfb74566243e31118ab348878d3cac258d19da66f248b45729f9a4"
+		}
+	},
+	{
+		"id": "nldates-obsidian",
+		"repo": "community-archive/nldates",
+		"version": "0.6.4",
+		"downloads": 549050,
+		"sha256": {
+			"main.js": "387d36a43412f761c0c69320655a7ec09aa9189ae2267550224cacc861e63fd6",
+			"manifest.json": "af72a3303867be4305d876488949beec4a2d153b892e3febbcd103f808cc83df"
+		}
+	},
+	{
+		"id": "url-into-selection",
+		"repo": "denolehov/obsidian-url-into-selection",
+		"version": "1.11.4",
+		"downloads": 546482,
+		"sha256": {
+			"main.js": "377883d2fc2a1feeb96be868f7110782874206cb3065635281e89fdfdc6e6d77",
+			"manifest.json": "6573c0ef277b0eb366e19acd558445a46473a5fccf0b7e80b9e07dc95f8b0443"
+		}
+	},
+	{
+		"id": "darlal-switcher-plus",
+		"repo": "darlal/obsidian-switcher-plus",
+		"version": "6.3.1",
+		"downloads": 545520,
+		"sha256": {
+			"main.js": "ff3e3f8d9a57d6726d65d1d62b31b747ee000ccb8f75d26470368a20fd4f47c7",
+			"manifest.json": "5a826935d2ded4d8c711fdb4f70d4d181cfeab02b3daf5681dd423feef74732e",
+			"styles.css": "4f85de3a902b78c64910fc9cbc07d1bc457bb5dadb51db354b405f21dc67bc36"
+		}
+	},
+	{
+		"id": "obsidian-emoji-toolbar",
+		"repo": "oliveryh/obsidian-emoji-toolbar",
+		"version": "1.0.1",
+		"downloads": 544525,
+		"sha256": {
+			"main.js": "5caacf88509b173e999bcdbd8854b95a520c4ec086b66ddb07b84b33908a1636",
+			"manifest.json": "d58afc05f5ddf7fa1df3439471ff76fb24c4cf6d0406b8b55ae11458c33d0db0",
+			"styles.css": "a628553b6eb02d86af6ff4f857678651db68b84ce7a8cf0838fa643354d7ad4a"
+		}
+	},
+	{
+		"id": "folder-notes",
+		"repo": "lostpaul/obsidian-folder-notes",
+		"version": "1.8.29",
+		"downloads": 525020,
+		"sha256": {
+			"main.js": "55a72a64ffcfad5ab9b97dd73f3dfc0d3b3b6956b4fd80a2a1f96dc4b44fe6c3",
+			"manifest.json": "e60749cb35eea819fa4c209555930b7e372c57ee2f18782ed47db3696829787a",
+			"styles.css": "e8fbbecb38b2512774dd942c2526a702754396355e7f6fc762ee3dc37a43a36f"
+		}
+	},
+	{
+		"id": "terminal",
+		"repo": "polyipseity/obsidian-terminal",
+		"version": "3.30.1",
+		"downloads": 512335,
+		"sha256": {
+			"main.js": "d536b58b0216aad07d94727514b09afa186a3b558c6b6d237a79d9062b7092b7",
+			"manifest.json": "9c008c3f45814b3ba13110bd469f9512a8ba643d72c2cc2bd4b2aa8b86bc183e",
+			"styles.css": "3c466f8e7ea91747e29158a364bf374e4ead02d141877c64f2c715fa7d497a06"
+		}
+	},
+	{
+		"id": "buttons",
+		"repo": "shabegom/buttons",
+		"version": "0.9.13",
+		"downloads": 510130,
+		"sha256": {
+			"main.js": "4ac28dcc5809e6366e1f9d7cfdd352c919a4c60cd07a7f309e33bb6ed0f3558c",
+			"manifest.json": "9fcf65830600f7d0e2ca774b27302958726d2228a9277d0c46b90bd6afb8e24c",
+			"styles.css": "2c4c187cdfc37ad4de5b4a1a46724a65deb0a5136dad69a83e4d36cbcea57162"
+		}
+	},
+	{
+		"id": "note-toolbar",
+		"repo": "chrisgurney/obsidian-note-toolbar",
+		"version": "1.37.12",
+		"downloads": 508702,
+		"sha256": {
+			"main.js": "2e909cceafc0c9c1475dc9842d4569c1db03bb3da2c64283b0e0d988505ef708",
+			"manifest.json": "8a29b359d8bcd9733bddffe05d1a66f8235c216c2e3e51bdd8384012140675a4",
+			"styles.css": "d36c8837a7d2877103346edd66b0147926c5bdb0a8125f887f3d19de902d1d05"
+		}
+	},
+	{
+		"id": "obsidian-memos",
+		"repo": "quorafind/Obsidian-Thino",
+		"version": "4.3.2",
+		"downloads": 508417,
+		"sha256": {
+			"main.js": "4e0dca73d335a769c45a2dce8da42ff19899dde139dfe9af1ee47c09d7f79e2a",
+			"manifest.json": "83b251d082091753ad25777b5e44a7208d0d24cef29f2f7f210b1576f2bda960",
+			"styles.css": "1181951bcead1faf28368480bee943f2266ec34c6014d8c256129f0c092b6212"
+		}
+	},
+	{
+		"id": "obsidian-hider",
+		"repo": "kepano/obsidian-hider",
+		"version": "1.7.1",
+		"downloads": 495580,
+		"sha256": {
+			"main.js": "1aae6b0a59e5212af0547bce86c6df1d1bdf00af2ed5fe427c061246686352be",
+			"manifest.json": "98af5d65438368adb86be18f8afea80f778acfef3a594b179bd1f5a7815ed359",
+			"styles.css": "feea610c7da9b46c8cfbddd7d19f8985ee93454af2c4970d689c00e12e5770c5"
+		}
+	},
+	{
+		"id": "obsidian-checklist-plugin",
+		"repo": "delashum/obsidian-checklist-plugin",
+		"version": "3.1.0",
+		"downloads": 480528,
+		"sha256": {
+			"main.js": "c01a7bf1c1ec048c64498602c53c0d60cce41ce27561071e50d732bbc2f05bf1",
+			"manifest.json": "59fae866a2437bda116369f798c3c5f6775f7159522c2801ffd7478cabde798e",
+			"styles.css": "1a6e1ee6c1ce5fefbdab51ee90d4cd78c0dba4630417b8cffa0ef38b3d65df2e"
+		}
+	},
+	{
+		"id": "breadcrumbs",
+		"repo": "michaelpporter/breadcrumbs",
+		"version": "4.23.0",
+		"downloads": 479901,
+		"sha256": {
+			"main.js": "95b06d84f8f30b733ef018db9316406d870cdf0f3b8c211bd90f43177fdb9483",
+			"manifest.json": "d0b4adaa22b7dcb16f48a187d3f49f89427234666b2fcac5af773b4d82668494",
+			"styles.css": "f077eea6252b3c3242b08550410aa07bdf67e1fc8efac77b1ad3a452cc1f04e1"
+		}
+	},
+	{
+		"id": "media-extended",
+		"repo": "aidenlx/media-extended",
+		"version": "4.2.14",
+		"downloads": 430934,
+		"sha256": {
+			"main.js": "961c3f9d930f167df7e2c696e9a581a01511d1c927cbc3c9b4061989c185514c",
+			"manifest.json": "d69d9d1888744ad441bcebe3d89ff2f0070a7fa304bf689c2ada43186c048f4f",
+			"styles.css": "52a7a90d5b2b3fd17b9008b806ac41ee301b0a41e3cd2298c5661720aa390219"
+		}
+	},
+	{
+		"id": "better-export-pdf",
+		"repo": "l1xnan/obsidian-better-export-pdf",
+		"version": "2.1.0",
+		"downloads": 411596,
+		"sha256": {
+			"main.js": "860fa64049b9fc91927a4aa0f719f114de46f05e2fdcdbbc40ccc906e02f63eb",
+			"manifest.json": "9b1f1c4c139e9769f9b03f5d1b9271f229e9fcb757eeaa37ebd50ce69bf9dcbd",
+			"styles.css": "d3d385f74322d129dda2a6b40622df36bc07ef02e519f647c00147ab121020a7"
+		}
+	},
+	{
+		"id": "pretty-properties",
+		"repo": "anareaty/pretty-properties",
+		"version": "2.3.9",
+		"downloads": 408310,
+		"sha256": {
+			"main.js": "2d88b581497d21a5d0c32b010d4672d604db192ba5186b19b601545928abd2d8",
+			"manifest.json": "7842a72abaae97ff7c32743eb97b68f9956fbf32c9bbe63147ef290231911e1e",
+			"styles.css": "2468bc75a50aa548e39a29cee3bba3a613862d424bc39a81f99eaee917009125"
+		}
+	},
+	{
+		"id": "obsidian-auto-link-title",
+		"repo": "zolrath/obsidian-auto-link-title",
+		"version": "1.5.5",
+		"downloads": 402623,
+		"sha256": {
+			"main.js": "eb27498bfd05dc5c3847dd072f555ed4c02aece24451042c2edb25fc961f38be",
+			"manifest.json": "21916c8c8fa1996d38fc79e6064b61f41c6b34d5d4eaddaf36f18432b3f49a11",
+			"styles.css": "040d99c787acf90dba4374c21b67417dde43acc59ed4ab9bcee510bfbc4508b2"
+		}
+	},
+	{
+		"id": "mermaid-tools",
+		"repo": "dartungar/obsidian-mermaid",
+		"version": "1.4.3",
+		"downloads": 388785,
+		"sha256": {
+			"main.js": "4a0d5a2c1d27958736a7a567227270e2d727e2b52fae985bedd132b241e7b75c",
+			"manifest.json": "e392d82708521a4affc1a221d3e3aa16ff7f6e9116290640dd092139360888c9",
+			"styles.css": "5d48afc9f2cceffd6b8baa55fee51a6fde374e30195870ea52c5dac793a44242"
+		}
+	},
+	{
+		"id": "obsidian-reminder-plugin",
+		"repo": "uphy/obsidian-reminder",
+		"version": "1.10.5",
+		"downloads": 388744,
+		"sha256": {
+			"main.js": "7fc8f8a39886f5e094f1b1a05c1e780fcbe0d802be5134bf721cc83eb6c75ff0",
+			"manifest.json": "f8ce3a80ac2c425178824e4df0547a5d109705c2993002fd540b3d406324948f",
+			"styles.css": "56bbdb1b7365e863770ec1777c2c1dff8718c163d9060406ed5f819f1254d4cd"
+		}
+	},
+	{
+		"id": "obsidian-5e-statblocks",
+		"repo": "obsidian-ttrpg-community/fantasy-statblocks",
+		"version": "4.10.3",
+		"downloads": 380751,
+		"sha256": {
+			"main.js": "fb136f61b3bc7d65768f1c2810822dca47fc34a60ff30d81c4d653959c3383c6",
+			"manifest.json": "0b5964399a842f1655424182e7813278b8e58f697360be59e20de8f6621f0968",
+			"styles.css": "913e51350ac24c1823fb1fc6d6cb7da3d453686becf936b66c7bdf559733f13b"
+		}
+	},
+	{
+		"id": "note-refactor-obsidian",
+		"repo": "lynchjames/note-refactor-obsidian",
+		"version": "1.8.2",
+		"downloads": 379570,
+		"sha256": {
+			"main.js": "4dd83248769ec32e8022887d266a92ba16e26f158c91470262a7bfdb444f2ce7",
+			"manifest.json": "73697c533f735c25c858c0e7b0e53963ceb13901ac1a6cce67d645d112d86d5d",
+			"styles.css": "15a2e9cb8ec49ac0da06fab98a7925955ba65f43e25547d1f8887ed61775dbda"
+		}
+	},
+	{
+		"id": "obsidian-quiet-outline",
+		"repo": "guopenghui/obsidian-quiet-outline",
+		"version": "0.5.22",
+		"downloads": 378633,
+		"sha256": {
+			"main.js": "5b5822e1e8df5ef89d9c4893baa6acc7b96f3217076e2fdf16e8c008b1d2acde",
+			"manifest.json": "d8c76ddee7494cd3de8e3614496e7e3afa9baf817f552e9f1e95e8d5c2fbd1ef",
+			"styles.css": "2c22f60674527e783f07bee23085b6dc0f6866beb9a61e707ec5adafdfb3f28f"
+		}
+	},
+	{
+		"id": "obsidian-tracker",
+		"repo": "pyrochlore/obsidian-tracker",
+		"version": "1.19.0",
+		"downloads": 377752,
+		"sha256": {
+			"main.js": "fed82c9a91019858e92ea0177fa214dac3d72ceca043ff3a85c29147754352e0",
+			"manifest.json": "a9653bb2110b8614ec4042b5766a76927d3f1f4c3b0a2c06d635f2925bfbc35e",
+			"styles.css": "cccb9c0d4c3181c3bd39e4bcf44bc7ffebcdce53f2db591d644e35ea2fab0857"
+		}
+	},
+	{
+		"id": "metadata-menu",
+		"repo": "mdelobelle/metadatamenu",
+		"version": "0.8.12",
+		"downloads": 377236,
+		"sha256": {
+			"main.js": "a4c37d9f3931a72a8115c34ca226121f8d6f3d1c1d1feaef1179f05113cf3c6d",
+			"manifest.json": "5e553e4132c8d6d9f7992fec2cdb570cc108a1f32daee4d4c24c017c6c9a2fbd",
+			"styles.css": "b08f764bb08ae8ea06c1def27f97a2da16b4cc1920bbb618aaae2dcc7cf4f3cf"
+		}
+	},
+	{
+		"id": "oz-image-plugin",
+		"repo": "ozntel/oz-image-in-editor-obsidian",
+		"version": "2.2.6",
+		"downloads": 373805,
+		"sha256": {
+			"main.js": "1fa35510731a9fd5ba0d4ee49e26b1766f9d8baade98492061c6b74f6ca0cb31",
+			"manifest.json": "caa15df4c7b236805d3014fdd2024124dbb45b58266bc828f74be2f5c21d6a29",
+			"styles.css": "1c8543eb508900c0dd8c2cc53dcb104fb975170ee9dfdb715890f5984b623ac0"
+		}
+	},
+	{
+		"id": "agent-client",
+		"repo": "rait-09/obsidian-agent-client",
+		"version": "0.13.3",
+		"downloads": 372699,
+		"sha256": {
+			"main.js": "54f7bf9ce7748590b8288b94ed165982c1e0e37a3657bfe2400218d442f0b4db",
+			"manifest.json": "d02358872320155fec4787529b4cbd1dfbdcb0cff56f6de3ca17486428318fec",
+			"styles.css": "e838c75bd90630376073b0a27bcfa79cfbd09c47cb428f9d8c30468a5f78ba00"
+		}
+	},
+	{
+		"id": "excalibrain",
+		"repo": "zsviczian/excalibrain",
+		"version": "0.2.19",
+		"downloads": 371010,
+		"sha256": {
+			"main.js": "841e82d5bb3b061e74aeae08acaf05775b5fc64a2213c56ec16a64687ceb4fb9",
+			"manifest.json": "58cb6be3e35c22f282322df30628a2b24dbf4d852317efe20995d3b2a0ba7b5d",
+			"styles.css": "7f8ccb76518458ac38cdf39ed88e76c07550516fdd8f5391312b523b67676296"
+		}
+	},
+	{
+		"id": "file-tree-alternative",
+		"repo": "ozntel/file-tree-alternative",
+		"version": "2.6.7",
+		"downloads": 369828,
+		"sha256": {
+			"main.js": "1972773eb668f5f7e9d7ad45abae252e383b297f82def1b8e9b8ca1e2fd44aae",
+			"manifest.json": "e28f0b555ce5e65463260b3c11b73aa0f6a975eacc7be308977c7a8bbac753b2",
+			"styles.css": "ff4ac7b31aaa08fa090b3ee100a86e56dcc02ef2c6c67abf503434c3fb3d554a"
+		}
+	},
+	{
+		"id": "datacore",
+		"repo": "blacksmithgu/datacore",
+		"version": "0.1.29",
+		"downloads": 368674,
+		"sha256": {
+			"main.js": "e5164215370325321e50252520ff8deeed7456ad4304bb060bb6e866e965df27",
+			"manifest.json": "d061afca680933e46a6b797e24b0c515934fedbd0cff2e1dc6005c5cf6988f36",
+			"styles.css": "ac31f45cb03dd900196e6b688960404f6ea3c72cd1128a77cabbc63b78c2cfb7"
+		}
+	},
+	{
+		"id": "obsidian-banners",
+		"repo": "noatpad/obsidian-banners",
+		"version": "1.3.3",
+		"downloads": 365644,
+		"sha256": {
+			"main.js": "97e3984dd0ca9388397c150eb9bb34aa3c16f89f4b818f1d26f6f2cd5405fd78",
+			"manifest.json": "646b8da9c5cc8231034048b86e827c271d8da4206329775d3693c2656101192d",
+			"styles.css": "1457504f1ec4af0090a75f49a201c3134694d5e006837c4e7b2d156a82026a44"
+		}
+	},
+	{
+		"id": "text-extractor",
+		"repo": "scambier/obsidian-text-extractor",
+		"version": "0.7.0",
+		"downloads": 356679,
+		"sha256": {
+			"main.js": "1eec6b986b64717434ce5acec3e7470bc08aafb649aca5f0d33c7ccc720d5eef",
+			"manifest.json": "ff57053e0491b20f0c5d9becc0600c378d341a00f1fffa6efcb8b0006d2122b3"
+		}
+	},
+	{
+		"id": "obsidian-charts",
+		"repo": "phibr0/obsidian-charts",
+		"version": "3.9.0",
+		"downloads": 344085,
+		"sha256": {
+			"main.js": "8d522a5a5f6e1f5befef17663ba2250723dfb35a6d35a09c8398a95361f533c6",
+			"manifest.json": "582e59ad457b7964e8ef9f74b6b8e398924d0b78780801231315feeb4051ab39",
+			"styles.css": "fb86a2acfaa390a8f1c5cac76231e0fc788835859a08fa4d72b57aedbe041d4a"
+		}
+	},
+	{
+		"id": "obsidian-languagetool-plugin",
+		"repo": "clemens-e/obsidian-languagetool-plugin",
+		"version": "0.5.0",
+		"downloads": 339595,
+		"sha256": {
+			"main.js": "7433b3324e55f74f0eca70a6caf473bfbc4c93af5bb6708dc905d06621868342",
+			"manifest.json": "d88320be1d3850ecee5498fb14053e8d8e7662bc2edbfd4fd7abd6f659336880",
+			"styles.css": "6a1228f389bf197365d10860addf6b332ce525ff256cde949161c97ee30d73a0"
+		}
+	},
+	{
+		"id": "obsidian-leaflet-plugin",
+		"repo": "javalent/obsidian-leaflet",
+		"version": "6.0.5",
+		"downloads": 325324,
+		"sha256": {
+			"main.js": "96875cd50a7fab453ec0e555409228dedd7bc2e5994b6859ba2b56e85a34ca89",
+			"manifest.json": "5e5729b71ea6564ff128f91de5604452c8fd9e233245d323875dca4d9ea1d90a",
+			"styles.css": "d945d9b1beff0c46fe6d8bec7fd39ab585045bf000c298bc29e13c8adfa93c67"
+		}
+	},
+	{
+		"id": "file-explorer-note-count",
+		"repo": "ozntel/file-explorer-note-count",
+		"version": "1.2.4",
+		"downloads": 315673,
+		"sha256": {
+			"main.js": "fc4c33bb57dc35e7fb62387836bec42ea01f43f22b9ac7ce4bec1cc4e00eabd4",
+			"manifest.json": "b50da49b4da490ed02cc5975d2ac464956aa2d39a568dcd1f97e1fc0beda346d",
+			"styles.css": "1739c2b54f61aaa4902f4f3a09bff7ea0aea0f8145eea77ab417c42d55cb814e"
+		}
+	},
+	{
+		"id": "colored-text",
+		"repo": "erincayaz/obsidian-colored-text",
+		"version": "1.3.1",
+		"downloads": 309648,
+		"sha256": {
+			"main.js": "421bd58eb6d1e0b9024bb649851e837a995fa1f861c9ae8059852e453b87f70a",
+			"manifest.json": "e617caf1d82fd9e0e00989a5af51d1bdeb4e40ca36f4d26c252b6a29a0248cd7",
+			"styles.css": "2a20b699226f4d2c6535e498f48b17efabd3d53f03dcea7cd072a894b0d271bd"
+		}
+	},
+	{
+		"id": "obsidian-custom-frames",
+		"repo": "ellpeck/ObsidianCustomFrames",
+		"version": "2.6.1",
+		"downloads": 299397,
+		"sha256": {
+			"main.js": "134df91247027ccfdb4a31aea8e16795112c3c3c647b9974edb87385c4528cd3",
+			"manifest.json": "1fa7ed10b5058bd480e849c2e34349810e4443023060388f8e98e8eca851c645",
+			"styles.css": "96588ed32c848023f0f14924c85bf6794c7f12eb3adcc264764e058837de8e46"
+		}
+	},
+	{
+		"id": "iconic",
+		"repo": "gfxholo/iconic",
+		"version": "1.1.11",
+		"downloads": 295160,
+		"sha256": {
+			"main.js": "33ad80a07b0bb1a926a77f0ae45d76ae7b797b1017a33aadbd70b9bd403d9843",
+			"manifest.json": "6825fd9e13a37b650d876f9c5d5c0f19d1382f90e87f8287ac3c48128c63f556",
+			"styles.css": "d83afa6028ed6333ce3612547cf2086686f4a51565929cccbb0a516513a83077"
+		}
+	},
+	{
+		"id": "obsidian-dice-roller",
+		"repo": "obsidian-ttrpg-community/dice-roller",
+		"version": "11.4.2",
+		"downloads": 294247,
+		"sha256": {
+			"main.js": "00519ea7cad9d3eb3776e9cf311e3c1a719cb9fc1a5e421a8fa4302d9c0b3e41",
+			"manifest.json": "16e74e64e263f2cfa0ad89ea3d0c2071cd8119df4cd3b6599e2155722728c3ed",
+			"styles.css": "c9b8c24841b4678aba2ab60b3a60fd2ed013ec853bc3209539f33c83491bf995"
+		}
+	},
+	{
+		"id": "obsidian-tagfolder",
+		"repo": "vrtmrz/obsidian-tagfolder",
+		"version": "0.18.24",
+		"downloads": 282318,
+		"sha256": {
+			"main.js": "8812fcbbba7f5c719f9c71033bee968928796233d601a263a4ef39f472252059",
+			"manifest.json": "7c264840a3f889f8ae8892d8021c79b57303cef25a24a9b98965cc79f9e109d9",
+			"styles.css": "31092873a26e9354711502c8fe07605a07c8e4a259e938245bce25363cd8b0b0"
+		}
+	},
+	{
+		"id": "obsidian-another-quick-switcher",
+		"repo": "tadashi-aikawa/obsidian-another-quick-switcher",
+		"version": "14.9.0",
+		"downloads": 266341,
+		"sha256": {
+			"main.js": "5d3f7887d496717202c87d9abbd89d2a0e2008e1f14a76ed824ce9e205836de4",
+			"manifest.json": "0b2fa294552de258acadeeecc733273565f4529020c413454ba0c6b4b3e3ffc3",
+			"styles.css": "a112d4ef137d231b54cee169b9ddb2b0f834cdc4f9c4d83f86fbbf3296a62c32"
+		}
+	},
+	{
+		"id": "readwise-official",
+		"repo": "readwiseio/obsidian-readwise",
+		"version": "3.0.4",
+		"downloads": 258930,
+		"sha256": {
+			"main.js": "a00d35297d7f815e4fff98355e0bc3cf906c4ce27ea2afb85617b8929f345a0c",
+			"manifest.json": "1b072e2564a76651ab79bc2891cdf5bebc3939b313cee1819c3277e7e80d2da5",
+			"styles.css": "7c93ec1278222edc631c2ffb458c93cf4d98a707cd159ae0e9faa35fcca9fa74"
+		}
+	},
+	{
+		"id": "find-unlinked-files",
+		"repo": "vinzent03/find-unlinked-files",
+		"version": "1.11.0",
+		"downloads": 257322,
+		"sha256": {
+			"main.js": "ebc0745195fd1c883874a0cecbab936f4c19f6194b691cae1c155c8d5906db09",
+			"manifest.json": "258e86537694a67f056ca103d3041c67e1fdf86e20ab8a39418b4f9250f1059b"
+		}
+	},
+	{
+		"id": "code-styler",
+		"repo": "mayurankv/Obsidian-Code-Styler",
+		"version": "1.1.7",
+		"downloads": 256321,
+		"sha256": {
+			"main.js": "7864e690a4201a720070de59fbce45ecaccbc3a38fdb9bda30c3f10d3d3dccff",
+			"manifest.json": "58dcf9f9311888de2780073a938bc80552000f452e7e260e5ed2d022e2b89f8c",
+			"styles.css": "2f6576ce067dcf4994bc1d2afa21f1f689139a97970208a38c4ec9d9a8d149de"
+		}
+	},
+	{
+		"id": "obsidian-text-format",
+		"repo": "benature/obsidian-text-format",
+		"version": "3.3.3",
+		"downloads": 252817,
+		"sha256": {
+			"main.js": "60a20c93ccaac70688c2c6546613b16c7bf12e6d212217020d3718e2001f814f",
+			"manifest.json": "9b50cf81b7e5f5abb4662dc7075fc9e17fc8ad2c53a268ea73c4e95d1c2f18c7",
+			"styles.css": "b60912d7b368ecac30300f689603610be91de5a84d6329968e5f2e46bb2dfed9"
+		}
+	},
+	{
+		"id": "operon",
+		"repo": "hasanyilmaz/operon",
+		"version": "4.11.3",
+		"downloads": 252330,
+		"sha256": {
+			"main.js": "46d97d3b850a1695b8c869f4b9584ac7f1b48371a5a475c3a9b3b28dfdb817f5",
+			"manifest.json": "1743ecc47f68c398758a287967cfcb83ee84a3f3e7537bb1f401618043cc485d",
+			"styles.css": "6f6998d88bc4a5180e08bec100c52d6e02602312db5965b74b6e371d8915ce2a"
+		}
+	},
+	{
+		"id": "obsidian-citation-plugin",
+		"repo": "hans/obsidian-citation-plugin",
+		"version": "0.4.5",
+		"downloads": 248455,
+		"sha256": {
+			"main.js": "0a7d4034854554893693787a7c004b95b739bd3f43181381ef0692ca29b4fded",
+			"manifest.json": "f7c47e064ce818cfdb542efac15b97aceb582875e19e783f115a7c1d0b91a81a",
+			"styles.css": "6b8e77d3f8136633bac089fc38da5f5a50f94b2a93f85838073d2014f168960f"
+		}
+	},
+	{
+		"id": "obsidian-book-search-plugin",
+		"repo": "anpigon/obsidian-book-search-plugin",
+		"version": "0.18.0",
+		"downloads": 247170,
+		"sha256": {
+			"main.js": "8de96397d623e4fa38f25925251779c07e8175da04028277668dc28dd37aefba",
+			"manifest.json": "53355cdebe3aa4beecd1d2850f57c0124a70aba673bd38cdca039fc554681ae6",
+			"styles.css": "6a8633bb4655b48c21ca3cba449985c894b04cbf2f5a19c49ae073bb6dbda0e5"
+		}
+	},
+	{
+		"id": "obsidian-enhancing-mindmap",
+		"repo": "markmindckm/obsidian-enhancing-mindmap",
+		"version": "0.2.5",
+		"downloads": 246701,
+		"sha256": {
+			"main.js": "fb943e85fc097a01d9e219241854844d046c05876055961981e55e544c13f431",
+			"manifest.json": "f34daab971bc8911b3e0e844382ec5e87838e14103832b961d6c9384c8d9e732",
+			"styles.css": "2c49c0489c7a4b084e69bad48c748da4510efe4b28c39144c7291039e1d9fd81"
+		}
+	},
+	{
+		"id": "cmenu-plugin",
+		"repo": "chetachiezikeuzor/cMenu-Plugin",
+		"version": "1.1.2",
+		"downloads": 246375,
+		"sha256": {
+			"main.js": "6101956ee63904635dea1e9a971fbc4dfb5b16f3361da326a1d9c8be19a722aa",
+			"manifest.json": "fe8dc1132bea21b3cf42b6e85917ffabe1e377951b67f9147891a8d8f5109df5",
+			"styles.css": "25585b8d227f973c3e5c8834b459557f51d5c706ed8eedd399ae6679260b9268"
+		}
+	}
+]

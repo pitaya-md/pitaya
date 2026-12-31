@@ -1,0 +1,28 @@
+[package]
+name = "formula_ui"
+description = "Drawn formulas in notes, in place of their source."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/formula_ui.rs"
+
+[dependencies]
+css.workspace = true
+editor.workspace = true
+formula.workspace = true
+gpui.workspace = true
+log.workspace = true
+markdown.workspace = true
+markdown_ui.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+test_window.workspace = true

@@ -1,0 +1,48 @@
+changed-files-labels-limit: 4
+
+"area: editor":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/{diagram_ui,drawing,editor,emoji_picker,formula,formula_ui,image_viewer,markdown,markdown_ui,mermaid,note_edit,note_style,note_suggestions,pdf,pdf_ui,vim,word_count}/**
+          - packages/{editor,renderer}/**
+
+"area: properties":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/{database_ui,date_picker,properties,properties_panel,property_ui,tags_ui,tasks_ui,templates,templates_ui}/**
+          - packages/{properties,tasks}/**
+
+"area: navigation":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/{bookmarks_ui,link_rename,live_index,note_sidebar,notes_index,search}/**
+          - packages/search/**
+
+"area: sync":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/{collab,collab_ui,comments,comments_ui,history_ui,merge,sharing_ui,sync,sync_client,sync_engine,sync_test_server,sync_ui,teams_ui}/**
+          - packages/{collab,comments,sync-api,sync-engine}/**
+
+"area: agents":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/{agent,agent_setup,agent_tools,agent_ui,language_model,language_models,mcp_server,memory,pip_ui}/**
+
+"area: plugins":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/{css,dom_view,marketplace,marketplace_ui,plugin_host,plugin_notes,plugin_ui,theme}/**
+          - packages/{marketplace,plugin-api,plugin-guest,plugin-host-core,theme}/**
+
+"area: mobile":
+  - changed-files:
+      - any-glob-to-any-file:
+          - apps/mobile/**
+          - crates/mobile_core/**
+
+"area: app":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/{exchange_ui,export,native_ui,obsidian,onboarding,pitaya,settings,settings_ui,ui,updates,updates_ui,vault,workspace}/**
+          - packages/{import-export,settings,ui}/**

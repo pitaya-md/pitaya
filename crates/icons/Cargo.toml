@@ -1,0 +1,13 @@
+[package]
+name = "icons"
+description = "The icons of the app, of plugins and of themes."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/icons.rs"

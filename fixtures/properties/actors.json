@@ -1,0 +1,261 @@
+[
+	{
+		"input": {
+			"context": {
+				"authenticated": true,
+				"remoteVaultId": "vault",
+				"currentUserId": "u1",
+				"members": [
+					{
+						"id": "u1",
+						"label": "Ana"
+					},
+					{
+						"id": "u2",
+						"label": "Bruno",
+						"email": "b@example.com"
+					}
+				],
+				"currentDeviceId": "d1",
+				"devices": [
+					{
+						"id": "d1",
+						"label": "Laptop"
+					},
+					{
+						"id": "d2",
+						"label": "Phone"
+					}
+				]
+			},
+			"value": "u1"
+		},
+		"expected": {
+			"kind": "person",
+			"label": "Ana",
+			"current": true
+		}
+	},
+	{
+		"input": {
+			"context": {
+				"authenticated": true,
+				"remoteVaultId": "vault",
+				"currentUserId": "u1",
+				"members": [
+					{
+						"id": "u1",
+						"label": "Ana"
+					},
+					{
+						"id": "u2",
+						"label": "Bruno",
+						"email": "b@example.com"
+					}
+				],
+				"currentDeviceId": "d1",
+				"devices": [
+					{
+						"id": "d1",
+						"label": "Laptop"
+					},
+					{
+						"id": "d2",
+						"label": "Phone"
+					}
+				]
+			},
+			"value": "u2"
+		},
+		"expected": {
+			"kind": "person",
+			"label": "Bruno",
+			"current": false
+		}
+	},
+	{
+		"input": {
+			"context": {
+				"authenticated": true,
+				"remoteVaultId": "vault",
+				"currentUserId": "u1",
+				"members": [
+					{
+						"id": "u1",
+						"label": "Ana"
+					},
+					{
+						"id": "u2",
+						"label": "Bruno",
+						"email": "b@example.com"
+					}
+				],
+				"currentDeviceId": "d1",
+				"devices": [
+					{
+						"id": "d1",
+						"label": "Laptop"
+					},
+					{
+						"id": "d2",
+						"label": "Phone"
+					}
+				]
+			},
+			"value": "d2"
+		},
+		"expected": {
+			"kind": "device",
+			"label": "Phone",
+			"current": false
+		}
+	},
+	{
+		"input": {
+			"context": {
+				"authenticated": true,
+				"remoteVaultId": "vault",
+				"currentUserId": "u1",
+				"members": [
+					{
+						"id": "u1",
+						"label": "Ana"
+					},
+					{
+						"id": "u2",
+						"label": "Bruno",
+						"email": "b@example.com"
+					}
+				],
+				"currentDeviceId": "d1",
+				"devices": [
+					{
+						"id": "d1",
+						"label": "Laptop"
+					},
+					{
+						"id": "d2",
+						"label": "Phone"
+					}
+				]
+			},
+			"value": "device:d1"
+		},
+		"expected": {
+			"kind": "device",
+			"label": "Laptop",
+			"current": true
+		}
+	},
+	{
+		"input": {
+			"context": {
+				"authenticated": true,
+				"remoteVaultId": "vault",
+				"currentUserId": "u1",
+				"members": [
+					{
+						"id": "u1",
+						"label": "Ana"
+					},
+					{
+						"id": "u2",
+						"label": "Bruno",
+						"email": "b@example.com"
+					}
+				],
+				"currentDeviceId": "d1",
+				"devices": [
+					{
+						"id": "d1",
+						"label": "Laptop"
+					},
+					{
+						"id": "d2",
+						"label": "Phone"
+					}
+				]
+			},
+			"value": "device:d9"
+		},
+		"expected": {
+			"kind": "device",
+			"label": "Local device",
+			"current": false
+		}
+	},
+	{
+		"input": {
+			"context": {
+				"authenticated": true,
+				"remoteVaultId": "vault",
+				"currentUserId": "u1",
+				"members": [
+					{
+						"id": "u1",
+						"label": "Ana"
+					},
+					{
+						"id": "u2",
+						"label": "Bruno",
+						"email": "b@example.com"
+					}
+				],
+				"currentDeviceId": "d1",
+				"devices": [
+					{
+						"id": "d1",
+						"label": "Laptop"
+					},
+					{
+						"id": "d2",
+						"label": "Phone"
+					}
+				]
+			},
+			"value": "u9"
+		},
+		"expected": {
+			"kind": "unknown",
+			"label": null,
+			"current": false
+		}
+	},
+	{
+		"input": {
+			"context": {
+				"authenticated": true,
+				"remoteVaultId": "vault",
+				"currentUserId": "u1",
+				"members": [
+					{
+						"id": "u1",
+						"label": "Ana"
+					},
+					{
+						"id": "u2",
+						"label": "Bruno",
+						"email": "b@example.com"
+					}
+				],
+				"currentDeviceId": "d1",
+				"devices": [
+					{
+						"id": "d1",
+						"label": "Laptop"
+					},
+					{
+						"id": "d2",
+						"label": "Phone"
+					}
+				]
+			},
+			"value": ""
+		},
+		"expected": {
+			"kind": "unknown",
+			"label": null,
+			"current": false
+		}
+	}
+]

@@ -1,0 +1,35 @@
+node_modules
+dist
+target
+.DS_Store
+.env
+.env.*
+!.env.example
+.vercel/
+.output/
+.content-collections/
+.tanstack/
+.impeccable/
+*.tsbuildinfo
+docs/internal/
+coverage/
+
+# Personal agent state (project guidance lives in AGENTS.md)
+.claudeignore
+.claude/
+.codex/
+.agents/
+.cursor/
+.windsurf/
+.aider*
+.gemini/*
+!.gemini/settings.json
+plans/
+docs/mobile/
+skills-lock.json
+out/
+release/
+/target
+
+# A common global rule for macOS "Icon?" files also ignores folders with this name.
+!icons/

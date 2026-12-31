@@ -1,0 +1,71 @@
+use sync_client::{Error as ServerError, InvalidServerUrl};
+
+/// What went wrong, for the app to choose what it shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum Problem {
+    BadAddress,
+    Offline,
+    Busy,
+    SignedOut,
+    SignInExpired,
+    WrongPassword,
+    WrongRecoveryKey,
+    KeysLocked,
+    NoAccess,
+    PlanLimit,
+    TooManyVaults,
+    TooManyDevices,
+    ServerTooOld,
+    NotFound,
+    Vault,
+    Other,
+}
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum CoreError {
+    #[error("{reason}")]
+    Failed { problem: Problem, reason: String },
+}
+
+impl CoreError {
+    fn new(problem: Problem, error: &dyn std::error::Error) -> Self {
+        Self::Failed {
+            problem,
+            reason: error.to_string(),
+        }
+    }
+}
+
+impl From<vault::Error> for CoreError {
+    fn from(error: vault::Error) -> Self {
+        Self::new(Problem::Vault, &error)
+    }
+}
+
+impl From<InvalidServerUrl> for CoreError {
+    fn from(error: InvalidServerUrl) -> Self {
+        Self::new(Problem::BadAddress, &error)
+    }
+}
+
+impl From<ServerError> for CoreError {
+    fn from(error: ServerError) -> Self {
+        let problem = match &error {
+            ServerError::Offline(_) | ServerError::Unavailable { .. } => Problem::Offline,
+            ServerError::Busy { .. } => Problem::Busy,
+            ServerError::SignedOut => Problem::SignedOut,
+            ServerError::SignInExpired => Problem::SignInExpired,
+            ServerError::WrongPassword => Problem::WrongPassword,
+            ServerError::WrongRecoveryKey => Problem::WrongRecoveryKey,
+            ServerError::KeysLocked => Problem::KeysLocked,
+            ServerError::NoAccess(_) => Problem::NoAccess,
+            ServerError::PlanLimit(_) => Problem::PlanLimit,
+            ServerError::TooManyVaults => Problem::TooManyVaults,
+            ServerError::TooManyDevices => Problem::TooManyDevices,
+            ServerError::ServerTooOld => Problem::ServerTooOld,
+            ServerError::NotFound => Problem::NotFound,
+            _ => Problem::Other,
+        };
+        Self::new(problem, &error)
+    }
+}

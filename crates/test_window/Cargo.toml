@@ -1,0 +1,21 @@
+[package]
+name = "test_window"
+description = "A window on a vault in a temporary folder, for the tests of crates that add to the workspace."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/test_window.rs"
+
+[dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+serde_json.workspace = true
+tempfile.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true

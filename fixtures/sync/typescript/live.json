@@ -1,0 +1,29 @@
+{
+	"seeds": [
+		{
+			"text": "# Note\n",
+			"update": "AQHmnYyLDwAEAQRib2R5ByMgTm90ZQoA"
+		},
+		{
+			"text": "---\ntags: [a]\n---\nção 🔋\n",
+			"update": "AQLMue+ODAAEAQtmcm9udG1hdHRlchItLS0KdGFnczogW2FdCi0tLQoEAQRib2R5C8Onw6NvIPCflIsKAA=="
+		},
+		{
+			"text": "---\r\na: 1\r\n---\r\n",
+			"update": "AQHslcn/DAAEAQtmcm9udG1hdHRlchAtLS0NCmE6IDENCi0tLQ0KAA=="
+		},
+		{
+			"text": "---\nnot closed\n",
+			"update": "AQHNns23DQAEAQRib2R5Dy0tLQpub3QgY2xvc2VkCgA="
+		}
+	],
+	"updates": [
+		"AQKku/r7BAAEAQtmcm9udG1hdHRlchItLS0KdGFnczogW2FdCi0tLQoEAQRib2R5FyMgTm90YSDwn5SLCgpjb250ZcO6ZG8KAA==",
+		"AQGA0KzzDgDEpLv6+wQTpLv6+wQUC/CflIsgw6fDo28gAA==",
+		"AQGA0KzzDgfEpLv6+wQKpLv6+wQLA2IsIAA=",
+		"AAGku/r7BAESAg=="
+	],
+	"text": "---\ntags: [b, a]\n---\n🔋 ção Nota 🔋\n\nconteúdo\n",
+	"presence": "AYDQrPMOAfQBeyJ1c2VyIjp7ImlkIjoidXNlci0xIiwibmFtZSI6IkFuYSJ9LCJzZXNzaW9uIjoib3RoZXIiLCJjYW5Xcml0ZSI6dHJ1ZSwiZmlsZVN5bmMiOnRydWUsImN1cnNvciI6eyJhbmNob3IiOnsidHlwZSI6bnVsbCwidG5hbWUiOiJib2R5IiwiaXRlbSI6eyJjbGllbnQiOjEzMzM2OTc5NTYsImNsb2NrIjoyOX0sImFzc29jIjowfSwiaGVhZCI6eyJ0eXBlIjpudWxsLCJ0bmFtZSI6ImJvZHkiLCJpdGVtIjpudWxsLCJhc3NvYyI6MH19fQ==",
+	"selected": "conteúdo\n"
+}

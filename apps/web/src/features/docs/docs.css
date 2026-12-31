@@ -1,0 +1,119 @@
+@import "../../../../../packages/editor/src/markdown.css";
+
+.docs-markdown {
+	--font-editor: var(--font-sans);
+	--editor-font-size: 16px;
+	--editor-line-height: 28px;
+	--markdown-block-radius: 14px;
+	--markdown-block-spacing: 20px;
+	--markdown-code-font-family: var(--font-mono);
+	--markdown-code-font-size: 13.5px;
+	--markdown-code-padding-block: 16px;
+	--markdown-code-padding-inline: 18px;
+	--callout-note-color: var(--accent-text);
+	--callout-note-bg: var(--accent-subtle);
+	--link-hover: var(--accent-text);
+	max-width: none;
+	color: var(--text-secondary);
+}
+
+.docs-markdown > :first-child {
+	margin-top: 0;
+}
+
+.docs-markdown :is(h2, h3) {
+	color: var(--text-primary);
+	scroll-margin-top: 80px;
+}
+
+.docs-markdown :is(h2, h3)::before {
+	content: none;
+}
+
+.docs-markdown :is(h2, h3) > a[href^="#"],
+.docs-markdown .not-prose a,
+.docs-markdown .not-prose a:hover {
+	background: none;
+}
+
+.docs-markdown .not-prose a::after {
+	content: none;
+}
+
+.docs-markdown h2 {
+	margin: 44px 0 10px;
+	font-size: 24px;
+	line-height: 1.25;
+	letter-spacing: -0.02em;
+}
+
+.docs-markdown h3 {
+	margin: 32px 0 8px;
+	font-size: 18px;
+	line-height: 1.35;
+	letter-spacing: -0.01em;
+}
+
+.docs-markdown p {
+	margin: 0 0 16px;
+}
+
+.docs-markdown strong {
+	color: var(--text-primary);
+}
+
+.docs-markdown :not(pre) > code {
+	padding: 2px 6px;
+	border-radius: 6px;
+	background: var(--site-cell);
+	color: var(--text-primary);
+	font-family: var(--font-mono);
+	font-size: 14px;
+}
+
+.docs-markdown pre {
+	margin: 0;
+	padding: 16px 18px;
+	border-radius: 0;
+	background: transparent;
+	line-height: 22px;
+}
+
+.docs-markdown pre code {
+	display: block;
+	font-family: var(--font-mono);
+	line-height: 22px;
+	white-space: pre;
+}
+
+.docs-markdown .pitaya-docs-shiki .line {
+	display: block;
+	min-height: 22px;
+}
+
+.docs-markdown .pitaya-docs-shiki span {
+	color: var(--shiki-light, var(--text-primary));
+}
+
+:root[data-theme="dark"] .docs-markdown .pitaya-docs-shiki span {
+	color: var(--shiki-dark, var(--text-primary));
+}
+
+.docs-markdown blockquote {
+	margin: 20px 0;
+	padding: 14px 16px;
+	border: 0;
+	border-radius: 12px;
+	background: var(--accent-subtle);
+	color: var(--text-secondary);
+	font-size: 15px;
+	line-height: 24px;
+}
+
+.docs-markdown blockquote > :last-child {
+	margin-bottom: 0;
+}
+
+.docs-markdown table {
+	border-radius: 12px;
+}

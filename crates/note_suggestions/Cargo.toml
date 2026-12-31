@@ -1,0 +1,33 @@
+[package]
+name = "note_suggestions"
+description = "What the list at the caret suggests while a note is written: links, tags, people and commands."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/note_suggestions.rs"
+
+[dependencies]
+gpui.workspace = true
+live_index.workspace = true
+log.workspace = true
+markdown_ui.workspace = true
+notes_index.workspace = true
+search.workspace = true
+settings.workspace = true
+settings_ui.workspace = true
+sync_ui.workspace = true
+ui.workspace = true
+uuid.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+test_window.workspace = true

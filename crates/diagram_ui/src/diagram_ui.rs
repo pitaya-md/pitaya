@@ -1,0 +1,27 @@
+//! Drawings and Mermaid diagrams inside of notes, in place of the code blocks that hold them.
+
+mod blocks;
+mod board;
+mod layer;
+mod look;
+mod roomy;
+mod source;
+mod tab;
+mod view;
+mod viewer;
+mod words;
+
+use gpui::App;
+use workspace::{IdTaken, NoteExtension, NoteExtensions};
+
+pub use blocks::Diagrams;
+pub use board::DrawingBoard;
+pub use view::{DiagramView, State};
+pub use viewer::DiagramViewer;
+
+/// Adds the pictures to notes, the board that changes drawings, and the tab of a diagram. Call it after `workspace::init`.
+pub fn init(cx: &mut App) -> Result<(), IdTaken> {
+    board::init(cx)?;
+    tab::init(cx)?;
+    NoteExtensions::add(NoteExtension::new("diagrams", Diagrams::attach), cx)
+}

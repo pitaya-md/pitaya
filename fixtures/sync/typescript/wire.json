@@ -1,0 +1,298 @@
+{
+"files": {
+	"payload": [
+		{
+			"file_path": "Notes/Título.md",
+			"checksum": "3fba5250be9ac259c56e7250c526bc83bacb4be825f2799d3d59e5b4878dd74e",
+			"version": 3,
+			"snapshot_id": "snapshot",
+			"deleted": false,
+			"size_bytes": 42,
+			"content_type": "text/markdown",
+			"created_at": "2026-01-02T03:04:05Z",
+			"updated_at": "2026-01-03T03:04:05Z",
+			"last_modified_by": "user-2",
+			"last_device_id": "device-2",
+			"created_by": "user-1"
+		},
+		{
+			"file_path": "a.md",
+			"version": 1,
+			"checksum": null
+		}
+	],
+	"parsed": [
+		{
+			"path": "Notes/Título.md",
+			"checksum": "3fba5250be9ac259c56e7250c526bc83bacb4be825f2799d3d59e5b4878dd74e",
+			"version": 3,
+			"snapshotId": "snapshot",
+			"deleted": false,
+			"sizeBytes": 42,
+			"contentType": "text/markdown",
+			"createdAt": "2026-01-02T03:04:05Z",
+			"updatedAt": "2026-01-03T03:04:05Z",
+			"lastModifiedBy": "user-2",
+			"lastDeviceId": "device-2",
+			"createdBy": "user-1"
+		},
+		{
+			"path": "a.md",
+			"checksum": null,
+			"version": 1,
+			"snapshotId": null,
+			"deleted": false,
+			"sizeBytes": null,
+			"contentType": null,
+			"createdAt": null,
+			"updatedAt": null,
+			"lastModifiedBy": null,
+			"lastDeviceId": null,
+			"createdBy": null
+		}
+	]
+},
+"changes": {
+	"payload": [
+		{
+			"id": 7,
+			"event_type": "file_renamed",
+			"file_path": "b.md",
+			"version": 2,
+			"actor_id": "user-1",
+			"device_id": "device-1",
+			"created_at": "2026-01-02T03:04:05Z",
+			"metadata": {
+				"old_path": "a.md"
+			}
+		}
+	],
+	"parsed": [
+		{
+			"id": "7",
+			"type": "file_renamed",
+			"path": "b.md",
+			"oldPath": "a.md",
+			"version": 2,
+			"actorId": "user-1",
+			"deviceId": "device-1",
+			"createdAt": "2026-01-02T03:04:05Z"
+		}
+	]
+},
+"prelogin": {
+	"payload": {
+		"kdf_version": 1,
+		"kdf_salt": "Bb+NwVnrjFmxnYYnNCbonA==",
+		"kdf": {
+			"algorithm": "argon2id",
+			"memory_kib": 65536,
+			"iterations": 3,
+			"parallelism": 1
+		}
+	},
+	"parsed": {
+		"kdfVersion": 1,
+		"kdfSalt": "Bb+NwVnrjFmxnYYnNCbonA==",
+		"kdf": {
+			"algorithm": "argon2id",
+			"memoryKib": 65536,
+			"iterations": 3,
+			"parallelism": 1
+		}
+	}
+},
+"accountKeys": {
+	"payload": {
+		"kdf_version": 1,
+		"kdf_salt": "Bb+NwVnrjFmxnYYnNCbonA==",
+		"public_key": "USz6pAZYGy7WPPnDyPhMge4+ZhkgGxgR3CXSUw4/2zM=",
+		"encrypted_private_key": "69XwjhaxAmEtpZaF3LAf3P0+r4irprWmkuswhu3FmzPHvzCk+nkfDEgrxMX0mW9cAvKkY1CCC43++zGk",
+		"has_recovery": true
+	},
+	"parsed": {
+		"kdfVersion": 1,
+		"kdfSalt": "Bb+NwVnrjFmxnYYnNCbonA==",
+		"publicKey": "USz6pAZYGy7WPPnDyPhMge4+ZhkgGxgR3CXSUw4/2zM=",
+		"encryptedPrivateKey": "69XwjhaxAmEtpZaF3LAf3P0+r4irprWmkuswhu3FmzPHvzCk+nkfDEgrxMX0mW9cAvKkY1CCC43++zGk",
+		"hasRecovery": true
+	}
+},
+"pending": {
+	"payload": {
+		"pending": [
+			{
+				"user_id": "user-2",
+				"role": "editor",
+				"public_key": "USz6pAZYGy7WPPnDyPhMge4+ZhkgGxgR3CXSUw4/2zM="
+			},
+			{
+				"user_id": "user-3",
+				"role": "guest",
+				"public_key": null
+			}
+		]
+	},
+	"parsed": [
+		{
+			"userId": "user-2",
+			"role": "editor",
+			"publicKey": "USz6pAZYGy7WPPnDyPhMge4+ZhkgGxgR3CXSUw4/2zM=",
+			"displayName": null,
+			"email": null,
+			"avatarUrl": null
+		},
+		{
+			"userId": "user-3",
+			"role": "guest",
+			"publicKey": null,
+			"displayName": null,
+			"email": null,
+			"avatarUrl": null
+		}
+	]
+},
+"overview": {
+	"payload": {
+		"vault": {
+			"id": "vault-1",
+			"name": "Team"
+		},
+		"my_role": "editor",
+		"my_access": {
+			"all": false,
+			"base": "view",
+			"rules": [
+				{
+					"path": "team/",
+					"level": "edit"
+				}
+			]
+		},
+		"members": [
+			{
+				"user_id": "user-1",
+				"email": "owner@example.invalid",
+				"display_name": "Owner",
+				"role": "owner",
+				"has_key": true,
+				"public_key": "USz6pAZYGy7WPPnDyPhMge4+ZhkgGxgR3CXSUw4/2zM="
+			}
+		]
+	},
+	"parsed": {
+		"vaultId": "vault-1",
+		"myRole": "editor",
+		"myAccess": {
+			"all": false,
+			"base": "view",
+			"rules": [
+				{
+					"path": "team/",
+					"level": "edit"
+				}
+			]
+		},
+		"members": [
+			{
+				"vaultId": "",
+				"userId": "user-1",
+				"email": "owner@example.invalid",
+				"displayName": "Owner",
+				"avatarUrl": null,
+				"hasKey": true,
+				"publicKey": "USz6pAZYGy7WPPnDyPhMge4+ZhkgGxgR3CXSUw4/2zM=",
+				"role": "owner",
+				"joinedAt": ""
+			}
+		]
+	}
+},
+"capabilities": {
+	"payload": {
+		"features": {
+			"collab": true
+		},
+		"limits": {
+			"max_upload_bytes": 1000,
+			"batch_max_items": 100,
+			"batch_max_bytes": 0,
+			"max_concurrent_uploads_per_user": 4
+		}
+	},
+	"parsed": {
+		"version": "unknown",
+		"tenancyMode": "single",
+		"features": {
+			"collab": true,
+			"avatars": false,
+			"guests": false,
+			"publicLinks": false,
+			"email": false,
+			"emailVerification": false,
+			"passwordReset": false,
+			"subscription": false,
+			"registrationMode": "open",
+			"vaultCreation": "everyone"
+		},
+		"limits": {
+			"maxFileSize": 0,
+			"maxUploadBytes": 1000,
+			"avatarMaxBytes": 0,
+			"batchMaxItems": 100,
+			"batchMaxBytes": 0,
+			"maxConcurrentUploads": 4
+		}
+	}
+},
+"errors": [
+{"status":401,"body":"","kind":"auth","code":null,"detail":null},
+{"status":403,"body":"{\"code\":\"insufficient_role\",\"error\":\"No access\"}","kind":"forbidden","code":"insufficient_role","detail":"No access"},
+{"status":402,"body":"{}","kind":"subscription","code":"subscription_required","detail":null},
+{"status":403,"body":"{\"code\":\"subscription_expired\"}","kind":"subscription","code":"subscription_expired","detail":null},
+{"status":400,"body":"{\"message\":\"Your plan has expired\"}","kind":"subscription","code":"subscription_expired","detail":null},
+{"status":409,"body":"{\"code\":\"conflict\",\"error\":\" stale \"}","kind":"permanent","code":"conflict","detail":"stale"},
+{"status":410,"body":"{\"code\":\"cursor_expired\"}","kind":"permanent","code":"cursor_expired","detail":null},
+{"status":429,"body":"slow down","kind":"transient","code":null,"detail":null},
+{"status":503,"body":"null","kind":"transient","code":null,"detail":null},
+{"status":404,"body":"[]","kind":"permanent","code":null,"detail":null}
+],
+"batch": {
+	"stream": "AAAAiXsicGF0aCI6ImEubWQiLCJ2ZXJzaW9uIjoyLCJzdGF0dXMiOiJvayIsImNoZWNrc3VtIjoiM2ZiYTUyNTBiZTlhYzI1OWM1NmU3MjUwYzUyNmJjODNiYWNiNGJlODI1ZjI3OTlkM2Q1OWU1YjQ4NzhkZDc0ZSIsInNuYXBzaG90X2lkIjoicyJ9AAAAAAAAAARib2R5AAAAMHsicGF0aCI6ImIubWQiLCJ2ZXJzaW9uIjowLCJzdGF0dXMiOiJub3RfZm91bmQifQAAAAAAAAAAAAAAOHsicGF0aCI6ImMubWQiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJvayIsInNpemVfYnl0ZXMiOjl9AAAAAAAAAArDp8OjbyDwn5SL",
+	"frames": [
+		{
+			"path": "a.md",
+			"version": 2,
+			"status": "ok",
+			"snapshotId": "s",
+			"checksum": "3fba5250be9ac259c56e7250c526bc83bacb4be825f2799d3d59e5b4878dd74e",
+			"sizeBytes": 4,
+			"createdBy": null,
+			"createdAt": null,
+			"body": "Ym9keQ=="
+		},
+		{
+			"path": "b.md",
+			"version": 0,
+			"status": "not_found",
+			"snapshotId": null,
+			"checksum": null,
+			"sizeBytes": 0,
+			"createdBy": null,
+			"createdAt": null,
+			"body": ""
+		},
+		{
+			"path": "c.md",
+			"version": 1,
+			"status": "ok",
+			"snapshotId": null,
+			"checksum": null,
+			"sizeBytes": 9,
+			"createdBy": null,
+			"createdAt": null,
+			"body": "w6fDo28g8J+Uiw=="
+		}
+	]
+}
+}

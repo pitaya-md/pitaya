@@ -1,0 +1,15 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"outDir": "dist"
+	},
+	"references": [
+		{
+			"path": "../platform"
+		},
+		{
+			"path": "../renderer"
+		}
+	],
+	"include": ["src"]
+}

@@ -1,0 +1,79 @@
+name: Bug report
+description: Something in the desktop or mobile app is broken or does not do what it says.
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search the open issues first. If your bug is there, add a 👍 and any new detail to it.
+
+        If you use community plugins or a community theme, turn them off and try again. If the bug goes away, report it to their author.
+
+        Never report a vulnerability here: use the private report linked on the page before this one.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of steps that shows the bug, in a new vault if you can.
+      placeholder: |
+        1. Open...
+        2. Click...
+        3. See...
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Current and expected behavior
+      description: What happens, and what you expected. Say so if you lost any text.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: |
+        **Editor**: writing and reading notes. **Properties**: properties, tags, databases, tasks, templates.
+        **Navigation**: search, links, bookmarks, files. **Sync**: account, sync, sharing, comments, history.
+        **Agents**: Pip, memory, connected agents. **Plugins**: plugins, themes, Marketplace.
+        **App**: installing, updates, settings, windows, import, and export.
+      options:
+        - Editor
+        - Properties
+        - Navigation
+        - Sync
+        - Agents
+        - Plugins
+        - App
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Every system where you saw the bug.
+      multiple: true
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - iOS
+        - Android
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version of Pitaya and of the system.
+      placeholder: Pitaya 0.1.0, macOS 26
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and pictures
+      description: |
+        Drag pictures or a short video here. Say if sync is on, about how many notes the vault has, and
+        which plugins you use, when it matters. Take out tokens, keys, and the text of private notes.

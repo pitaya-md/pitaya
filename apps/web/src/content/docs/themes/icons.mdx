@@ -1,0 +1,98 @@
+---
+title: Icons
+description: Replace the icons of tasks, lists, callouts, files, and folders with SVG files of your theme or with icons of Pitaya.
+section: Theme Development
+sectionOrder: 4
+order: 11
+---
+
+A theme can bring its own icons for some places in notes and in the sidebar. The desktop app uses them
+while you edit and in reading view. The mobile app, exported pages, and PDFs keep the icons of Pitaya.
+
+## Places
+
+Each place has one variable:
+
+| Variable | Place |
+| --- | --- |
+| `--task-checkbox-icon` | the box of an open task, which is empty without it |
+| `--task-checkbox-checked-icon` | the box of a done task |
+| `--list-bullet-icon` | the marker of a list without numbers |
+| `--callout-<type>-icon` | the title of a callout, such as `--callout-tip-icon` |
+| `--file-tree-folder-icon` | a folder in the list of files |
+| `--file-tree-folder-open-icon` | an open folder, which has the icon above without it |
+| `--file-tree-file-icon` | every file in the list of files, whatever its kind |
+| `--tree-arrow-icon` | the arrow before a row that holds others: folders, tags, the outline of a PDF |
+| `--tree-arrow-open-icon` | the same arrow while the row is open. Without it, the one above turns by 90 degrees |
+
+Callouts can have any type, also one that Pitaya does not know, such as `idea`. A type that is another
+name of a built-in one, such as `caution` for `warning`, uses the icon of that one unless you give it
+its own.
+
+## Add the Files
+
+Put the icons in the folder of the theme. We suggest `icons/`:
+
+```text
+warm-notes/
+  manifest.json
+  light.css
+  dark.css
+  icons/
+    done.svg
+    idea.svg
+```
+
+Name each file in its variable. The path starts at the folder of the stylesheet:
+
+```css
+body.theme-warm-notes-light {
+	--task-checkbox-checked-icon: url("icons/done.svg");
+	--callout-idea-icon: url("icons/idea.svg");
+}
+```
+
+A place without its variable, or with `none`, keeps the icon of Pitaya. The light and the dark
+stylesheet can name different icons, and so can an [option](/docs/themes/options).
+
+## Use an Icon of Pitaya
+
+A variable can also name an icon that Pitaya has, by its name in [Lucide](https://lucide.dev/icons) with
+`lucide-` before it. Pitaya draws the icon of its own set that stands for that name, so it fits the rest
+of the app and needs no file:
+
+```css
+body.theme-warm-notes-light {
+	--callout-tip-icon: lucide-lightbulb;
+	--callout-idea-icon: lucide-star;
+}
+```
+
+Pitaya has the common names, not all of Lucide. A name that it does not have leaves the icon of Pitaya
+in that place.
+
+## What Works
+
+These rules are for the files of your theme:
+
+- **Shape:** an icon is only a shape. Pitaya draws it in one color, the one that the place has, so that
+  it fits both schemes. The colors in the file do not count, but its transparent parts do.
+- **Size:** each place has its size, and an icon is centered in a square of it. Draw it to be read at 12
+  pixels, and fill the `viewBox`.
+- **Contents:** paths, basic shapes, groups, and strokes. Pitaya leaves out an icon with text, pictures,
+  filters, masks, or patterns. Turn text into paths first.
+- **Places:** `.svg` files inside the folder of the theme. Pitaya ignores addresses on the internet,
+  `data:` addresses, and files that a path or a link leads to outside of the theme.
+- **Limits:** up to 64 KB for one icon and up to 64 icons for one theme.
+
+An icon that does not fit these rules is left out, and the place keeps the one of Pitaya.
+
+## Keep Tasks Clear
+
+People must see at a glance which tasks are done. When you change only one of the two icons, check that
+it differs from the other. Screen readers hear the state of a task whatever its icon is.
+
+## Licenses
+
+You publish the icons with your theme. Check that their license allows it, and add its text to your
+repository.

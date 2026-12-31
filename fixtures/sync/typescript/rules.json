@@ -1,0 +1,533 @@
+{
+	"paths": [
+		"",
+		"/",
+		"note.md",
+		"/note.md",
+		"private",
+		"private/a.md",
+		"team/private/a.md",
+		"team/private/keep.md",
+		"team\\private\\a.md",
+		"team/x1.md",
+		"team/deep/er/x1.md",
+		"drafts",
+		"drafts/a/b.md",
+		"x/drafts/a.md",
+		"file.tmp",
+		"aXbYbZc.md",
+		"spaced name/a.md",
+		"bom.md",
+		"! odd",
+		"ção",
+		"photo.PNG",
+		"dir.png/note.md",
+		".png",
+		"a..png",
+		".DS_Store",
+		"team/Thumbs.db",
+		".pitaya",
+		"nested/.pitaya",
+		".pitaya/app.json",
+		".pitaya/hotkeys.json",
+		".pitaya/workspace.json",
+		".pitaya/plugins.sync.json",
+		".pitaya/themes.sync.json",
+		".pitaya/bookmarks.json",
+		".pitaya/inbox.md",
+		".pitaya/schema",
+		".pitaya/schema/properties.json",
+		".pitaya/schema/other.json",
+		".pitaya/comments",
+		".pitaya/comments/a/b.json",
+		".pitaya/comments/a/b.md",
+		".pitaya/local.json",
+		".pitaya/cache/a.json",
+		".pitaya/plugin-data/a/storage.json",
+		".pitaya/cache",
+		"nested/.pitaya/app.json",
+		".pitaya/x/.pitaya/app.json",
+		".pitayax/app.json"
+	],
+	"preferences": [
+		{
+			"preferences": {
+				"syncSettings": false,
+				"syncHotkeys": false,
+				"syncWorkspace": false,
+				"syncPluginMetadata": false,
+				"syncThemeMetadata": false,
+				"syncBookmarks": false,
+				"ignoreImages": false,
+				"excludedPaths": []
+			},
+			"normalized": {
+				"syncSettings": false,
+				"syncHotkeys": false,
+				"syncWorkspace": false,
+				"syncPluginMetadata": false,
+				"syncThemeMetadata": false,
+				"syncBookmarks": false,
+				"ignoreImages": false,
+				"excludedPaths": []
+			},
+			"ignored": [
+				".DS_Store",
+				"team/Thumbs.db",
+				".pitaya",
+				"nested/.pitaya",
+				".pitaya/app.json",
+				".pitaya/hotkeys.json",
+				".pitaya/workspace.json",
+				".pitaya/plugins.sync.json",
+				".pitaya/themes.sync.json",
+				".pitaya/bookmarks.json",
+				".pitaya/schema",
+				".pitaya/schema/other.json",
+				".pitaya/comments",
+				".pitaya/comments/a/b.md",
+				".pitaya/local.json",
+				".pitaya/cache/a.json",
+				".pitaya/plugin-data/a/storage.json",
+				".pitaya/cache",
+				"nested/.pitaya/app.json",
+				".pitaya/x/.pitaya/app.json"
+			],
+			"skipped": [
+				".pitaya/app.json",
+				".pitaya/hotkeys.json",
+				".pitaya/workspace.json",
+				".pitaya/plugins.sync.json",
+				".pitaya/themes.sync.json",
+				".pitaya/bookmarks.json",
+				".pitaya/inbox.md",
+				".pitaya/schema/properties.json",
+				".pitaya/schema/other.json",
+				".pitaya/local.json",
+				".pitaya/cache/a.json",
+				".pitaya/plugin-data/a/storage.json",
+				".pitaya/cache",
+				"nested/.pitaya/app.json",
+				".pitaya/x/.pitaya/app.json"
+			]
+		},
+		{
+			"preferences": {
+				"syncSettings": true,
+				"syncHotkeys": false,
+				"syncWorkspace": true,
+				"syncPluginMetadata": false,
+				"syncThemeMetadata": true,
+				"syncBookmarks": false,
+				"ignoreImages": true,
+				"excludedPaths": [
+					"private/",
+					"/private/",
+					"team/private",
+					"*.tmp",
+					"**/drafts",
+					"drafts/**",
+					"team/**/x?.md",
+					"a*b*c.md",
+					"/",
+					"!",
+					"# comment",
+					"!team/private/keep.md",
+					"./team//private/",
+					"\\team\\private\\",
+					"  spaced name/ ",
+					"﻿bom.md",
+					"!  ! odd",
+					"/**/x1.md",
+					"team/*",
+					"ç?o"
+				]
+			},
+			"normalized": {
+				"syncSettings": true,
+				"syncHotkeys": false,
+				"syncWorkspace": true,
+				"syncPluginMetadata": false,
+				"syncThemeMetadata": true,
+				"syncBookmarks": false,
+				"ignoreImages": true,
+				"excludedPaths": [
+					"private/",
+					"/private/",
+					"team/private",
+					"*.tmp",
+					"**/drafts",
+					"drafts/**",
+					"team/**/x?.md",
+					"a*b*c.md",
+					"# comment",
+					"!team/private/keep.md",
+					"team/private/",
+					"/team/private/",
+					"spaced name/",
+					"bom.md",
+					"!! odd",
+					"/**/x1.md",
+					"team/*",
+					"ç?o"
+				]
+			},
+			"ignored": [
+				"private",
+				"private/a.md",
+				"team/private/a.md",
+				"team/private/keep.md",
+				"team\\private\\a.md",
+				"team/x1.md",
+				"team/deep/er/x1.md",
+				"drafts",
+				"drafts/a/b.md",
+				"file.tmp",
+				"aXbYbZc.md",
+				"spaced name/a.md",
+				"bom.md",
+				"ção",
+				"photo.PNG",
+				"a..png",
+				".DS_Store",
+				"team/Thumbs.db",
+				".pitaya",
+				"nested/.pitaya",
+				".pitaya/hotkeys.json",
+				".pitaya/plugins.sync.json",
+				".pitaya/bookmarks.json",
+				".pitaya/schema",
+				".pitaya/schema/other.json",
+				".pitaya/comments",
+				".pitaya/comments/a/b.md",
+				".pitaya/local.json",
+				".pitaya/cache/a.json",
+				".pitaya/plugin-data/a/storage.json",
+				".pitaya/cache",
+				".pitaya/x/.pitaya/app.json"
+			],
+			"skipped": [
+				"private",
+				"private/a.md",
+				"team/private/a.md",
+				"team/private/keep.md",
+				"team\\private\\a.md",
+				"team/x1.md",
+				"team/deep/er/x1.md",
+				"drafts",
+				"drafts/a/b.md",
+				"file.tmp",
+				"aXbYbZc.md",
+				"spaced name/a.md",
+				"bom.md",
+				"ção",
+				"team/Thumbs.db",
+				".pitaya/app.json",
+				".pitaya/hotkeys.json",
+				".pitaya/workspace.json",
+				".pitaya/plugins.sync.json",
+				".pitaya/themes.sync.json",
+				".pitaya/bookmarks.json",
+				".pitaya/inbox.md",
+				".pitaya/schema/properties.json",
+				".pitaya/schema/other.json",
+				".pitaya/local.json",
+				".pitaya/cache/a.json",
+				".pitaya/plugin-data/a/storage.json",
+				".pitaya/cache",
+				"nested/.pitaya/app.json",
+				".pitaya/x/.pitaya/app.json"
+			]
+		},
+		{
+			"preferences": {
+				"syncSettings": false,
+				"syncHotkeys": true,
+				"syncWorkspace": false,
+				"syncPluginMetadata": true,
+				"syncThemeMetadata": false,
+				"syncBookmarks": true,
+				"ignoreImages": false,
+				"excludedPaths": [
+					"**",
+					"!team/",
+					"!*.md",
+					"team/private/"
+				]
+			},
+			"normalized": {
+				"syncSettings": false,
+				"syncHotkeys": true,
+				"syncWorkspace": false,
+				"syncPluginMetadata": true,
+				"syncThemeMetadata": false,
+				"syncBookmarks": true,
+				"ignoreImages": false,
+				"excludedPaths": [
+					"**",
+					"!team/",
+					"!*.md",
+					"team/private/"
+				]
+			},
+			"ignored": [
+				"private",
+				"team/private/a.md",
+				"team/private/keep.md",
+				"team\\private\\a.md",
+				"drafts",
+				"file.tmp",
+				"! odd",
+				"ção",
+				"photo.PNG",
+				".png",
+				"a..png",
+				".DS_Store",
+				"team/Thumbs.db",
+				".pitaya",
+				"nested/.pitaya",
+				".pitaya/app.json",
+				".pitaya/workspace.json",
+				".pitaya/themes.sync.json",
+				".pitaya/schema",
+				".pitaya/schema/other.json",
+				".pitaya/comments",
+				".pitaya/comments/a/b.json",
+				".pitaya/comments/a/b.md",
+				".pitaya/local.json",
+				".pitaya/cache/a.json",
+				".pitaya/plugin-data/a/storage.json",
+				".pitaya/cache",
+				"nested/.pitaya/app.json",
+				".pitaya/x/.pitaya/app.json",
+				".pitayax/app.json"
+			],
+			"skipped": [
+				"private",
+				"team/private/a.md",
+				"team/private/keep.md",
+				"team\\private\\a.md",
+				"drafts",
+				"file.tmp",
+				"! odd",
+				"ção",
+				"photo.PNG",
+				".png",
+				"a..png",
+				".DS_Store",
+				".pitaya/app.json",
+				".pitaya/hotkeys.json",
+				".pitaya/workspace.json",
+				".pitaya/plugins.sync.json",
+				".pitaya/themes.sync.json",
+				".pitaya/bookmarks.json",
+				".pitaya/inbox.md",
+				".pitaya/schema/properties.json",
+				".pitaya/schema/other.json",
+				".pitaya/local.json",
+				".pitaya/cache/a.json",
+				".pitaya/plugin-data/a/storage.json",
+				".pitaya/cache",
+				"nested/.pitaya/app.json",
+				".pitaya/x/.pitaya/app.json",
+				".pitayax/app.json"
+			]
+		}
+	],
+	"patterns": [
+		{
+			"pattern": "private/",
+			"matches": [
+				"private",
+				"private/a.md",
+				"team/private/a.md",
+				"team/private/keep.md",
+				"team\\private\\a.md"
+			]
+		},
+		{
+			"pattern": "/private/",
+			"matches": [
+				"private",
+				"private/a.md"
+			]
+		},
+		{
+			"pattern": "team/private",
+			"matches": []
+		},
+		{
+			"pattern": "*.tmp",
+			"matches": [
+				"file.tmp"
+			]
+		},
+		{
+			"pattern": "**/drafts",
+			"matches": [
+				"drafts"
+			]
+		},
+		{
+			"pattern": "drafts/**",
+			"matches": [
+				"drafts",
+				"drafts/a/b.md"
+			]
+		},
+		{
+			"pattern": "team/**/x?.md",
+			"matches": [
+				"team/x1.md",
+				"team/deep/er/x1.md"
+			]
+		},
+		{
+			"pattern": "a*b*c.md",
+			"matches": [
+				"aXbYbZc.md"
+			]
+		},
+		{
+			"pattern": "**",
+			"matches": [
+				"note.md",
+				"/note.md",
+				"private",
+				"private/a.md",
+				"team/private/a.md",
+				"team/private/keep.md",
+				"team\\private\\a.md",
+				"team/x1.md",
+				"team/deep/er/x1.md",
+				"drafts",
+				"drafts/a/b.md",
+				"x/drafts/a.md",
+				"file.tmp",
+				"aXbYbZc.md",
+				"spaced name/a.md",
+				"bom.md",
+				"! odd",
+				"ção",
+				"photo.PNG",
+				"dir.png/note.md",
+				".png",
+				"a..png",
+				".DS_Store",
+				"team/Thumbs.db",
+				".pitaya",
+				"nested/.pitaya",
+				".pitaya/app.json",
+				".pitaya/hotkeys.json",
+				".pitaya/workspace.json",
+				".pitaya/plugins.sync.json",
+				".pitaya/themes.sync.json",
+				".pitaya/bookmarks.json",
+				".pitaya/inbox.md",
+				".pitaya/schema",
+				".pitaya/schema/properties.json",
+				".pitaya/schema/other.json",
+				".pitaya/comments",
+				".pitaya/comments/a/b.json",
+				".pitaya/comments/a/b.md",
+				".pitaya/local.json",
+				".pitaya/cache/a.json",
+				".pitaya/plugin-data/a/storage.json",
+				".pitaya/cache",
+				"nested/.pitaya/app.json",
+				".pitaya/x/.pitaya/app.json",
+				".pitayax/app.json"
+			]
+		},
+		{
+			"pattern": "/",
+			"matches": []
+		},
+		{
+			"pattern": "!",
+			"matches": []
+		},
+		{
+			"pattern": "# comment",
+			"matches": []
+		},
+		{
+			"pattern": "!team/private/keep.md",
+			"matches": [
+				"team/private/keep.md"
+			]
+		},
+		{
+			"pattern": "./team//private/",
+			"matches": [
+				"team/private/a.md",
+				"team/private/keep.md",
+				"team\\private\\a.md"
+			]
+		},
+		{
+			"pattern": "\\team\\private\\",
+			"matches": [
+				"team/private/a.md",
+				"team/private/keep.md",
+				"team\\private\\a.md"
+			]
+		},
+		{
+			"pattern": "  spaced name/ ",
+			"matches": [
+				"spaced name/a.md"
+			]
+		},
+		{
+			"pattern": "﻿bom.md",
+			"matches": [
+				"bom.md"
+			]
+		},
+		{
+			"pattern": "!  ! odd",
+			"matches": [
+				"! odd"
+			]
+		},
+		{
+			"pattern": "/**/x1.md",
+			"matches": [
+				"team/x1.md",
+				"team/deep/er/x1.md"
+			]
+		},
+		{
+			"pattern": "team/*",
+			"matches": [
+				"team/x1.md",
+				"team/Thumbs.db"
+			]
+		},
+		{
+			"pattern": "ç?o",
+			"matches": [
+				"ção"
+			]
+		}
+	],
+	"hashes": [
+		{
+			"text": "",
+			"hash": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+		},
+		{
+			"text": "a",
+			"hash": "17762fddd969a453925d65717ac3eea21320b66b54342fde15128d6caf21215f"
+		},
+		{
+			"text": "ção 🔋\r\n",
+			"hash": "f69a0dbddfeffa9eb4e7284e784c21db1d1d4cb57128800daeae44e798926001"
+		},
+		{
+			"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+			"hash": "52b712cd5eb5ba93e295fe417a06e3c30e5b13270850a43a28fe4d69570564a9"
+		}
+	]
+}

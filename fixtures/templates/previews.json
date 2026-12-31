@@ -1,0 +1,228 @@
+[
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {
+				"noteTitle": "Kick off Ação"
+			}
+		},
+		"expected": {
+			"value": {
+				"targetFolder": "Meetings/2026",
+				"fileName": "2026-10-05 kick-off-acao.md",
+				"content": "---\nfolder: Meetings/2026\n---\n# Kick off Ação\n2026-10-05 kick-off-acao.md\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {}
+		},
+		"expected": {
+			"value": {
+				"targetFolder": "Meetings/2026",
+				"fileName": "2026-10-05 meeting-note.md",
+				"content": "---\nfolder: Meetings/2026\n---\n# Meeting note\n2026-10-05 meeting-note.md\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {
+				"noteTitle": "  ",
+				"targetFolder": "Other/",
+				"fileName": "x.md"
+			}
+		},
+		"expected": {
+			"value": {
+				"targetFolder": "Other",
+				"fileName": "x.md",
+				"content": "---\nfolder: Other\n---\n# Meeting note\nx.md\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {
+				"noteTitle": "Big Plan!"
+			}
+		},
+		"expected": {
+			"value": {
+				"targetFolder": "Meetings/2026",
+				"fileName": "big-plan.md",
+				"content": "---\nfolder: Meetings/2026\n---\n# Big Plan!\nbig-plan.md\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "{{ x }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {
+				"noteTitle": "???"
+			}
+		},
+		"expected": {
+			"value": {
+				"targetFolder": "Meetings/2026",
+				"fileName": "untitled.md",
+				"content": "---\nfolder: Meetings/2026\n---\n# ???\nuntitled.md\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "/abs",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "a/../b",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "a:b",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "a\\b//c/",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {}
+		},
+		"expected": {
+			"value": {
+				"targetFolder": "a/b/c",
+				"fileName": "2026-10-05 meeting-note.md",
+				"content": "---\nfolder: a/b/c\n---\n# Meeting note\n2026-10-05 meeting-note.md\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {
+				"fileName": "a/b"
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {
+				"fileName": ".md"
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "---\nfolder: {{ note.folder }}\n---\n# {{ note.title }}\n{{ note.fileName }}\n"
+			},
+			"request": {
+				"fileName": "UP.MD"
+			}
+		},
+		"expected": {
+			"value": {
+				"targetFolder": "Meetings/2026",
+				"fileName": "UP.MD",
+				"content": "---\nfolder: Meetings/2026\n---\n# Meeting note\nUP.MD\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"template": {
+				"name": "Meeting note",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "{{ date.today }} {{ note.title | slug }}",
+				"body": "{{ note.title | nope }}"
+			},
+			"request": {}
+		},
+		"expected": {
+			"refused": true
+		}
+	}
+]

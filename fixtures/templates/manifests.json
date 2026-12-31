@@ -1,0 +1,434 @@
+[
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": []
+			}
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"templates": []
+			}
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					},
+					{
+						"id": "b",
+						"name": "Template b",
+						"bodyPath": "b.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					}
+				]
+			}
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "a.md",
+						"targetFolderPattern": "",
+						"fileNamePattern": "{{ note.title }}",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					},
+					{
+						"id": "b",
+						"name": "Template b",
+						"bodyPath": "b.md",
+						"targetFolderPattern": "",
+						"fileNamePattern": "{{ note.title }}",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "./sub\\a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z",
+						"description": "What it is for",
+						"targetFolderPattern": "x/{{ date.year }}",
+						"fileNamePattern": "",
+						"customPlaceholders": {
+							"z": "now",
+							"a": "vault.name"
+						},
+						"askName": false,
+						"source": "market",
+						"remote": {
+							"id": "r",
+							"version": 3,
+							"sharedBy": "Ada",
+							"group": "Team"
+						},
+						"lastUsedAt": "2026-10-02T00:00:00.000Z"
+					},
+					{
+						"id": "b",
+						"name": "Template b",
+						"bodyPath": "b.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z",
+						"askName": "yes"
+					}
+				]
+			}
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"description": "What it is for",
+						"bodyPath": "sub/a.md",
+						"targetFolderPattern": "x/{{ date.year }}",
+						"fileNamePattern": "",
+						"customPlaceholders": {
+							"z": "now",
+							"a": "vault.name"
+						},
+						"askName": false,
+						"source": "market",
+						"remote": {
+							"id": "r",
+							"version": 3,
+							"sharedBy": "Ada",
+							"group": "Team"
+						},
+						"lastUsedAt": "2026-10-02T00:00:00.000Z",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					},
+					{
+						"id": "b",
+						"name": "Template b",
+						"bodyPath": "b.md",
+						"targetFolderPattern": "",
+						"fileNamePattern": "{{ note.title }}",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 2,
+				"templates": []
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"templates": []
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					},
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": " ",
+						"bodyPath": "a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "../a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "/a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "C:\\a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": ".",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z"
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z",
+						"source": "cloud"
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z",
+						"remote": {
+							"id": "r"
+						}
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z",
+						"customPlaceholders": {
+							" ": "now"
+						}
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z",
+						"customPlaceholders": {
+							"a": 1
+						}
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "Template a",
+						"bodyPath": "a.md",
+						"createdAt": "2026-10-01T00:00:00.000Z",
+						"updatedAt": "2026-10-01T00:00:00.000Z",
+						"description": 1
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"templates": [
+					{
+						"id": "a",
+						"name": "A",
+						"bodyPath": "a.md"
+					}
+				]
+			}
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": []
+		},
+		"expected": {
+			"refused": true
+		}
+	},
+	{
+		"input": {
+			"document": null
+		},
+		"expected": {
+			"refused": true
+		}
+	}
+]

@@ -1,0 +1,156 @@
+[
+	{
+		"input": {
+			"document": {
+				"version": 1,
+				"items": [
+					{
+						"path": "Work/Plan.md",
+						"addedAt": 5
+					}
+				]
+			}
+		},
+		"expected": [
+			{
+				"path": "Work/Plan.md",
+				"addedAt": 5
+			}
+		]
+	},
+	{
+		"input": {
+			"document": [
+				"Plan.md",
+				"Plan.md",
+				"./Work/Log.md",
+				"a.txt",
+				"../out.md",
+				7,
+				"",
+				" b.md "
+			]
+		},
+		"expected": [
+			{
+				"path": "Plan.md",
+				"addedAt": 1000
+			},
+			{
+				"path": "Work/Log.md",
+				"addedAt": 1002
+			},
+			{
+				"path": "b.md",
+				"addedAt": 1007
+			}
+		]
+	},
+	{
+		"input": {
+			"document": {
+				"items": [
+					"one.md",
+					{
+						"path": "two.md"
+					},
+					{
+						"path": "three.md",
+						"addedAt": "x"
+					},
+					{
+						"path": "four.md",
+						"addedAt": 1.5
+					},
+					{
+						"path": "a//b.md",
+						"addedAt": 1
+					},
+					{
+						"path": "a\\c.md",
+						"addedAt": 1
+					},
+					{
+						"path": ".pitaya/inbox.md",
+						"addedAt": 1
+					},
+					{
+						"path": "a/../b.md",
+						"addedAt": 1
+					},
+					{
+						"path": "/etc/x.md",
+						"addedAt": 1
+					},
+					{
+						"path": "C:/x.md",
+						"addedAt": 1
+					},
+					{
+						"path": "Ação.md",
+						"addedAt": 2
+					},
+					{
+						"path": "UP.MD",
+						"addedAt": 3
+					},
+					null
+				]
+			}
+		},
+		"expected": [
+			{
+				"path": "one.md",
+				"addedAt": 1000
+			},
+			{
+				"path": "two.md",
+				"addedAt": 1001
+			},
+			{
+				"path": "three.md",
+				"addedAt": 1002
+			},
+			{
+				"path": "four.md",
+				"addedAt": 1.5
+			},
+			{
+				"path": "a/b.md",
+				"addedAt": 1
+			},
+			{
+				"path": "a/c.md",
+				"addedAt": 1
+			},
+			{
+				"path": "Ação.md",
+				"addedAt": 2
+			},
+			{
+				"path": "UP.MD",
+				"addedAt": 3
+			}
+		]
+	},
+	{
+		"input": {
+			"document": null
+		},
+		"expected": []
+	},
+	{
+		"input": {
+			"document": {
+				"items": {}
+			}
+		},
+		"expected": []
+	},
+	{
+		"input": {
+			"document": "text"
+		},
+		"expected": []
+	}
+]

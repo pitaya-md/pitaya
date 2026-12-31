@@ -1,0 +1,25 @@
+[package]
+name = "thumbnails"
+description = "Small copies of the pictures in a vault, in a limited amount of memory."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/thumbnails.rs"
+
+[dependencies]
+gpui.workspace = true
+image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }
+log.workspace = true
+picture_limits.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+tempfile.workspace = true

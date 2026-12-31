@@ -1,0 +1,26 @@
+[package]
+name = "theme"
+description = "Typed Pitaya theme tokens resolved from community CSS."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/theme.rs"
+
+[dependencies]
+css.workspace = true
+icons.workspace = true
+indexmap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+proptest.workspace = true

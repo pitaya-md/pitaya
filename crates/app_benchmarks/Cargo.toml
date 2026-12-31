@@ -1,0 +1,27 @@
+[package]
+name = "app_benchmarks"
+description = "Measures the memory and the speed of the real app on generated vaults, with and without sync."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "app-benchmarks"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+env_logger.workspace = true
+pitaya.workspace = true
+serde_json.workspace = true
+sync.workspace = true
+sync_client.workspace = true
+sync_engine.workspace = true
+sync_test_server.workspace = true
+sysinfo.workspace = true
+tempfile.workspace = true
+vault.workspace = true

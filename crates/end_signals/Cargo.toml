@@ -1,0 +1,16 @@
+[package]
+name = "end_signals"
+description = "Tells an app on Linux that the system wants it to end, so that it can save first."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/end_signals.rs"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true

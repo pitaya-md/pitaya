@@ -1,0 +1,27 @@
+[package]
+name = "bookmarks_ui"
+description = "The bookmarked notes in the left sidebar."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/bookmarks_ui.rs"
+
+[dependencies]
+gpui.workspace = true
+live_index.workspace = true
+notes_index.workspace = true
+row_list.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+test_window.workspace = true

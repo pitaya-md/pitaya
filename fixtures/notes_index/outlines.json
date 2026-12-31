@@ -1,0 +1,93 @@
+[
+	{
+		"input": {
+			"body": "# One\ntext\n## Two ##\n```\n# no\n```\n### *Three* `x` #\n#nospace\n####### seven\n",
+			"lines": [
+				0,
+				1,
+				2,
+				5,
+				6,
+				9
+			]
+		},
+		"expected": {
+			"headings": [
+				{
+					"level": 1,
+					"text": "One",
+					"line": 0
+				},
+				{
+					"level": 2,
+					"text": "Two",
+					"line": 2
+				},
+				{
+					"level": 3,
+					"text": "*Three* `x`",
+					"line": 6
+				}
+			],
+			"active": [
+				0,
+				0,
+				1,
+				1,
+				2,
+				2
+			]
+		}
+	},
+	{
+		"input": {
+			"body": "intro\n\n# After\n",
+			"lines": [
+				0,
+				1,
+				2
+			]
+		},
+		"expected": {
+			"headings": [
+				{
+					"level": 1,
+					"text": "After",
+					"line": 2
+				}
+			],
+			"active": [
+				-1,
+				-1,
+				0
+			]
+		}
+	},
+	{
+		"input": {
+			"body": "#\n# \n## #hash heading\n# C#\n",
+			"lines": [
+				0,
+				3
+			]
+		},
+		"expected": {
+			"headings": [
+				{
+					"level": 2,
+					"text": "#hash heading",
+					"line": 2
+				},
+				{
+					"level": 1,
+					"text": "C",
+					"line": 3
+				}
+			],
+			"active": [
+				-1,
+				1
+			]
+		}
+	}
+]

@@ -1,0 +1,198 @@
+{
+	"vaultKey": "AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09o=",
+	"vaultId": "0f8b1c52-3f0e-4d59-9a53-5f1f5f3c2a10",
+	"nonce": "yMfGxcTDwsHAv769",
+	"envelopes": [
+		{
+			"payload": "",
+			"envelope": "AcjHxsXEw8LBwL++vROmTweCV50GKHBUDEMdpeE="
+		},
+		{
+			"payload": "eWpzIHVwZGF0ZQ==",
+			"envelope": "AcjHxsXEw8LBwL++vS8dh1I9qgHtnrDBnCuVrJGZJWl/kzBvzQXL"
+		},
+		{
+			"payload": "w6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Ui8Onw6NvIPCflIvDp8OjbyDwn5SLw6fDo28g8J+Uiw==",
+			"envelope": "AcjHxsXEw8LBwL++vZXQN9En+pUTfl6lZgmXSwWIj2CZi9FMZjPOzk9PS8+278N2cuxgPEG0hcFMRzvJY/FXOQdLqruiU7Gvs3dm5wJ3D8xcCYpoY2rcxYbaEMGPPJRqB5rspNA1aSOXEOCcvTUIrPb0RRsq1f76lhsj97IOoCIDOthLN8uBEKnyh9pGxP/UwERigcmjH72V190iuSgkifuIZpxYFb8zMu+Q9tCjVG6TDLzOMxZP9mAbSkVLEYOHUIPJtw2JhkVPw8mo7R3FdkmLy/4Fdfl2+KJ4Lua56HhSWnO5IQrq3QQTdFRYj+J+7VS13Z299WMCKYkgyt8OnYjY2FZy9KdAFrMMgwR9bQgL0lPNUWR8iZOWwzATUFCXzeQMW3//eYk+TFbG4TrDXSHZ7M/1be5kM6pPVZI/ZDvmBiQqD/VDb5fTv3LY4Sue6AjsN0h84nikn9OAfCgcj5sFYYHBPX66/bZyuZFzqtrpmH5/T/faMyo5BvHbycK5JGBmQr+Esp7XiySxhKgDWT0vfRPyEzWOhUtK7FtyQ1UY4H6GJGy4vEDkGwJmUWSVR8XxChiOCsArDPtVP9eIdvgeW8XoAKvxpeyWOMqbfqSEO3KKnctS6SgTn11atJc9+fLokt5mFFEbEIQm7qG1Owb0mfBEyldEwHmWq9k8jVsh8ASMyGWFchFoq7V+seKb/te60fiYvSpgBDbnNrj1LDpmGGebvzE9/vV9ekKGmq1WjdUYhThu7nhJRG2cN1q/kybftQaTo3IV9myiVuIE6iom0Ts7/Qauk3NUDm84ixTXZ7UDjQfaWui8kBxpOZb4UJQ273BmPwyWYhS0UpNHHXkB9yIMlFui9yAjP61821oXcRIvAT07QXwuw3srm+2b0vOxG7MUYba9jzSKYTZ0ECSpDYIY9AU+n3biwNlr0TM60hJGjthqVm2PCTwXpexCNaNseb4q7zcSLXgCjgux5yKNa4yD8Jb7W4IJhTl5f3R8+I3585RnNJNwg0SrstuVrEJdauK+DtsBMO+E2ocXQisYIT2SETc4HDdGzxFJQrHtV2u4OJqIVxjuq/l4ZWfAgn6CBOkfuAUeMD+4nfcF28tL4YrSUfBHh8r14+dqRa01qLQRtEYrfFABOlPikainapj5IW/5EjSAbxitfjZ773XMBCir/tm01NsCn1N10Klk6a47cKXLE1owO1FohsGcK7SlH+XTqnaZk0Sai+YI/3QkEBAIhH/sIT3hbMpvLKb/uyKnwMM8ngamJDLDhixOm2ZGbTmtAdt/HFCZteqNOt3RgDDGQcVxL0QPmWL/0fBXR0ZbtAOeAp0Eva0VQfh1c57mQiSkBYw9uWs1yKx64wRhv8eb"
+		}
+	],
+	"clientFrames": [
+		"AQkIBw==",
+		"AgkIBw==",
+		"AwkIBw==",
+		"BAkIBw=="
+	],
+	"serverFrames": [
+		{
+			"bytes": "AwABAg==",
+			"frame": {
+				"op": 3,
+				"sender": "",
+				"payload": "AQI="
+			}
+		},
+		{
+			"bytes": "BAJhYgU=",
+			"frame": {
+				"op": 4,
+				"sender": "ab",
+				"payload": "BQ=="
+			}
+		},
+		{
+			"bytes": "AQA=",
+			"frame": {
+				"op": 1,
+				"sender": "",
+				"payload": ""
+			}
+		},
+		{
+			"bytes": "BQAB",
+			"frame": null
+		},
+		{
+			"bytes": "AwRh",
+			"frame": null
+		},
+		{
+			"bytes": "Aw==",
+			"frame": null
+		},
+		{
+			"bytes": "",
+			"frame": null
+		}
+	],
+	"messages": [
+		{
+			"message": {
+				"type": "welcome",
+				"client_id": "client-1",
+				"up_to": 12,
+				"from": {
+					"client_id": "client-1",
+					"user_id": "user-1",
+					"display_name": "Ana",
+					"avatar_url": "",
+					"can_write": true
+				},
+				"peers": [
+					{
+						"client_id": "client-1",
+						"user_id": "user-1",
+						"display_name": "Ana",
+						"avatar_url": "",
+						"can_write": true
+					}
+				]
+			},
+			"parsed": {
+				"type": "welcome",
+				"welcome": {
+					"clientId": "client-1",
+					"upTo": 12,
+					"self": {
+						"clientId": "client-1",
+						"userId": "user-1",
+						"displayName": "Ana",
+						"avatarUrl": null,
+						"canWrite": true
+					},
+					"peers": [
+						{
+							"clientId": "client-1",
+							"userId": "user-1",
+							"displayName": "Ana",
+							"avatarUrl": null,
+							"canWrite": true
+						}
+					]
+				}
+			}
+		},
+		{
+			"message": {
+				"type": "welcome",
+				"from": {
+					"client_id": "client-1",
+					"user_id": "user-1",
+					"display_name": "Ana",
+					"avatar_url": "",
+					"can_write": true
+				},
+				"peers": null
+			},
+			"parsed": {
+				"type": "welcome",
+				"welcome": {
+					"clientId": "client-1",
+					"upTo": 0,
+					"self": {
+						"clientId": "client-1",
+						"userId": "user-1",
+						"displayName": "Ana",
+						"avatarUrl": null,
+						"canWrite": true
+					},
+					"peers": []
+				}
+			}
+		},
+		{
+			"message": {
+				"type": "synced"
+			},
+			"parsed": {
+				"type": "synced"
+			}
+		},
+		{
+			"message": {
+				"type": "ping"
+			},
+			"parsed": {
+				"type": "ping"
+			}
+		},
+		{
+			"message": {
+				"type": "peer_joined",
+				"peer": {
+					"client_id": "client-1",
+					"user_id": "user-1",
+					"display_name": "Ana",
+					"avatar_url": "",
+					"can_write": true
+				}
+			},
+			"parsed": {
+				"type": "peer-joined",
+				"peer": {
+					"clientId": "client-1",
+					"userId": "user-1",
+					"displayName": "Ana",
+					"avatarUrl": null,
+					"canWrite": true
+				}
+			}
+		},
+		{
+			"message": {
+				"type": "peer_left",
+				"client_id": "client-1"
+			},
+			"parsed": {
+				"type": "peer-left",
+				"clientId": "client-1"
+			}
+		},
+		{
+			"message": {
+				"type": "future"
+			},
+			"parsed": null
+		}
+	],
+	"compact": "{\"type\":\"compact\",\"data\":\"CQgH\",\"up_to\":42}"
+}

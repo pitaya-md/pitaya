@@ -1,0 +1,49 @@
+[package]
+name = "marketplace_ui"
+description = "The tab that finds, installs, updates and removes plugins and themes."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/marketplace_ui.rs"
+
+[dependencies]
+futures.workspace = true
+gpui.workspace = true
+log.workspace = true
+markdown_ui.workspace = true
+jiff.workspace = true
+marketplace.workspace = true
+picture_limits.workspace = true
+plugin_host.workspace = true
+plugin_ui.workspace = true
+properties.workspace = true
+rustc-hash.workspace = true
+serde_json.workspace = true
+settings.workspace = true
+settings_ui.workspace = true
+sync.workspace = true
+sync_client.workspace = true
+sync_ui.workspace = true
+templates.workspace = true
+templates_ui.workspace = true
+ui.workspace = true
+url.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+database_ui.workspace = true
+gpui = { workspace = true, features = ["test-support"] }
+history_ui.workspace = true
+live_index.workspace = true
+pretty_assertions.workspace = true
+secrets.workspace = true
+sync_test_server.workspace = true
+tempfile.workspace = true
+test_window.workspace = true

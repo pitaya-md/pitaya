@@ -1,0 +1,37 @@
+[package]
+name = "memory"
+description = "Agent memory: short notes that agents write and recall, and that people review."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/memory.rs"
+bench = false
+
+[dependencies]
+jiff = { workspace = true, features = ["serde"] }
+log.workspace = true
+markdown.workspace = true
+merge.workspace = true
+rustc-hash.workspace = true
+search.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+similar.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+vault.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+proptest.workspace = true
+
+[[bench]]
+name = "recall"
+harness = false

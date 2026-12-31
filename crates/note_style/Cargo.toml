@@ -1,0 +1,18 @@
+[package]
+name = "note_style"
+description = "How the parts of a note look under a theme, for any app that draws notes."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/note_style.rs"
+
+[dependencies]
+css.workspace = true
+markdown.workspace = true
+theme.workspace = true

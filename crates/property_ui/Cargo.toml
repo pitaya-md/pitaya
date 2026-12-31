@@ -1,0 +1,35 @@
+[package]
+name = "property_ui"
+description = "The values of properties and the controls that change them, for notes and databases."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/property_ui.rs"
+
+[dependencies]
+css.workspace = true
+date_picker.workspace = true
+editor.workspace = true
+gpui.workspace = true
+jiff.workspace = true
+live_index.workspace = true
+log.workspace = true
+markdown.workspace = true
+markdown_ui.workspace = true
+note_edit.workspace = true
+properties.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tags_ui.workspace = true
+thiserror.workspace = true
+theme.workspace = true
+ui.workspace = true
+uuid.workspace = true
+vault.workspace = true
+workspace.workspace = true

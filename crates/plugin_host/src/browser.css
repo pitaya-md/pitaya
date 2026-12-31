@@ -1,0 +1,73 @@
+/* What browsers do with elements that no other sheet says anything about, after the section
+   "Rendering" of the HTML standard. */
+@layer browser {
+	address, article, aside, blockquote, body, center, dd, details, dialog, div, dl, dt, fieldset,
+	figcaption, figure, footer, form, h1, h2, h3, h4, h5, h6, header, hr, html, legend, main, menu,
+	nav, ol, optgroup, option, p, pre, search, section, ul { display: block }
+	li, summary { display: list-item }
+	button, input, meter, progress, select, textarea { display: inline-block }
+	table { display: table }
+	thead { display: table-header-group }
+	tbody { display: table-row-group }
+	tfoot { display: table-footer-group }
+	tr { display: table-row }
+	td, th { display: table-cell }
+	caption { display: table-caption }
+	col { display: table-column }
+	colgroup { display: table-column-group }
+
+	b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: bold }
+	i, em, cite, var, dfn, address { font-style: italic }
+	code, kbd, pre, samp { font-family: monospace }
+	pre { white-space: pre }
+	h1 { font-size: 2em; margin: 0.67em 0 }
+	h2 { font-size: 1.5em; margin: 0.83em 0 }
+	h3 { font-size: 1.17em; margin: 1em 0 }
+	h4 { margin: 1.33em 0 }
+	h5 { font-size: 0.83em; margin: 1.67em 0 }
+	h6 { font-size: 0.67em; margin: 2.33em 0 }
+	small { font-size: smaller }
+	sub { font-size: smaller; vertical-align: sub }
+	sup { font-size: smaller; vertical-align: super }
+	u, ins { text-decoration: underline }
+	s, del, strike { text-decoration: line-through }
+	mark { background-color: yellow; color: black }
+	center { text-align: center }
+
+	p, dl, menu, ol, ul, pre { margin: 1em 0 }
+	blockquote, figure { margin: 1em 40px }
+	dd { margin-left: 40px }
+	ol, ul, menu { padding-left: 40px }
+	ol { list-style-type: decimal }
+	ul ul { list-style-type: circle }
+	ul ul ul { list-style-type: square }
+	:is(ol, ul, menu) :is(ol, ul, menu) { margin: 0 }
+	hr { border: 1px solid; margin: 0.5em 0 }
+	fieldset { border: 2px solid; margin: 0 2px; padding: 0.35em 0.75em 0.625em }
+	legend { padding: 0 2px }
+
+	table { border-spacing: 2px; box-sizing: border-box; text-indent: 0 }
+	td, th { padding: 1px; vertical-align: inherit }
+	thead, tbody, tfoot, tr { vertical-align: middle }
+	th, caption { text-align: center }
+
+	button, input, select, textarea {
+		box-sizing: border-box;
+		font-size: 13.333px;
+		font-weight: normal;
+		font-style: normal;
+		letter-spacing: normal;
+		line-height: normal;
+		text-align: start;
+		text-indent: 0;
+		text-transform: none;
+	}
+	button, select { cursor: default }
+	button { align-content: center; text-align: center }
+	textarea { white-space: pre-wrap; overflow-wrap: break-word }
+	img, svg, video, canvas { overflow: hidden }
+
+	[hidden], base, datalist, head, link, meta, noscript, script, style, template, title,
+	input[type="hidden"], option, optgroup, dialog:not([open]),
+	details:not([open]) > :not(summary) { display: none }
+}

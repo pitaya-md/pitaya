@@ -1,0 +1,74 @@
+name: Mac build
+
+run-name: Mac build of ${{ inputs.branch }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to build
+        required: true
+        type: string
+
+concurrency:
+  group: mac-build-${{ inputs.branch }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Pitaya.app (Apple Silicon)
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ format('refs/heads/{0}', inputs.branch) }}
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.3
+
+      - name: Install the Rust toolchain
+        run: rustup toolchain install
+
+      - name: Cache Cargo and Bun
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.bun/install/cache
+            target/preview
+          key: mac-build-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            mac-build-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.toml') }}-
+
+      - name: Install what the plugin guest needs
+        run: bun install --frozen-lockfile --filter @pitaya/plugin-guest
+
+      - name: Build
+        run: cargo build --profile preview --locked -p pitaya --bin preview
+
+      - name: Bundle and sign
+        id: bundle
+        run: |
+          commit="$(git rev-parse HEAD)"
+          scripts/bundle-mac.sh target/preview/preview dist "$commit"
+          ditto -c -k --sequesterRsrc --keepParent dist/Pitaya.app "dist/Pitaya-$commit.zip"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Pitaya-${{ steps.bundle.outputs.commit }}
+          path: dist/Pitaya-${{ steps.bundle.outputs.commit }}.zip
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+      - name: Keep only dependencies in the cache
+        run: |
+          rm -rf target/preview/incremental target/preview/preview target/preview/libpitaya*
+          du -sh target/preview

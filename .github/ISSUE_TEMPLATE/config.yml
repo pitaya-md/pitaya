@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask for help
+    url: https://github.com/pitaya-md/pitaya/discussions/new?category=help
+    about: Questions about how something works go to the forum.
+  - name: Request a feature
+    url: https://github.com/pitaya-md/pitaya/discussions/new?category=feature-requests
+    about: Search the forum first, and vote for the request if it is there.
+  - name: Report a problem in the documentation
+    url: https://github.com/pitaya-md/docs/issues/new?template=documentation.yml
+    about: Wrong, old, unclear, or missing pages go to the repository of the documentation.
+  - name: Report a security vulnerability
+    url: https://github.com/pitaya-md/pitaya/security/advisories/new
+    about: Report it in private, as SECURITY.md describes. Never open a public issue for it.

@@ -1,0 +1,3879 @@
+[
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\nstatus: in progress\n---\n",
+			"properties": {
+				"status": "in progress"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\nstatus: \"\"\n---\n",
+			"properties": {
+				"status": ""
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\nstatus: \"yes: no # not a comment\"\n---\n",
+			"properties": {
+				"status": "yes: no # not a comment"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\nstatus: 2026-10-11\n---\n",
+			"properties": {
+				"status": "2026-10-11"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\nstatus: \"12\"\n---\n",
+			"properties": {
+				"status": "12"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\nstatus: \"true\"\n---\n",
+			"properties": {
+				"status": "true"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\nstatus: \" padded \"\n---\n",
+			"properties": {
+				"status": " padded "
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\nstatus: |\n  line one\n  line two\n---\n",
+			"properties": {
+				"status": "line one\nline two\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\nstatus: 1.5\n---\n",
+			"properties": {
+				"status": 1.5
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\nstatus: 1e+21\n---\n",
+			"properties": {
+				"status": 1e+21
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\nstatus: -3\n---\n",
+			"properties": {
+				"status": -3
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\nstatus: true\n---\n",
+			"properties": {
+				"status": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\n? status\n---\n",
+			"properties": {
+				"status": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\nstatus: []\n---\n",
+			"properties": {
+				"status": []
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\nstatus:\n  - a\n  - b, c\n  - \"- d\"\n---\n",
+			"properties": {
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\nstatus:\n  a: 1\n  b:\n    - x\n    - y: null\n---\n",
+			"properties": {
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				}
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\n\"new key: odd\": é 🎉\n---\n",
+			"properties": {
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "status"
+		},
+		"expected": {
+			"text": "",
+			"properties": {}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "title"
+		},
+		"expected": {
+			"text": "",
+			"properties": {}
+		}
+	},
+	{
+		"input": {
+			"source": "",
+			"key": "missing"
+		},
+		"expected": {
+			"text": "",
+			"properties": {}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\nstatus: in progress\n---\nBody only\n",
+			"properties": {
+				"status": "in progress"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\nstatus: \"\"\n---\nBody only\n",
+			"properties": {
+				"status": ""
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\nstatus: \"yes: no # not a comment\"\n---\nBody only\n",
+			"properties": {
+				"status": "yes: no # not a comment"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\nstatus: 2026-10-11\n---\nBody only\n",
+			"properties": {
+				"status": "2026-10-11"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\nstatus: \"12\"\n---\nBody only\n",
+			"properties": {
+				"status": "12"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\nstatus: \"true\"\n---\nBody only\n",
+			"properties": {
+				"status": "true"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\nstatus: \" padded \"\n---\nBody only\n",
+			"properties": {
+				"status": " padded "
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\nstatus: |\n  line one\n  line two\n---\nBody only\n",
+			"properties": {
+				"status": "line one\nline two\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\nstatus: 1.5\n---\nBody only\n",
+			"properties": {
+				"status": 1.5
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\nstatus: 1e+21\n---\nBody only\n",
+			"properties": {
+				"status": 1e+21
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\nstatus: -3\n---\nBody only\n",
+			"properties": {
+				"status": -3
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\nstatus: true\n---\nBody only\n",
+			"properties": {
+				"status": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\n? status\n---\nBody only\n",
+			"properties": {
+				"status": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\nstatus: []\n---\nBody only\n",
+			"properties": {
+				"status": []
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\nstatus:\n  - a\n  - b, c\n  - \"- d\"\n---\nBody only\n",
+			"properties": {
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\nstatus:\n  a: 1\n  b:\n    - x\n    - y: null\n---\nBody only\n",
+			"properties": {
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				}
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\n\"new key: odd\": é 🎉\n---\nBody only\n",
+			"properties": {
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "status"
+		},
+		"expected": {
+			"text": "Body only\n",
+			"properties": {}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "title"
+		},
+		"expected": {
+			"text": "Body only\n",
+			"properties": {}
+		}
+	},
+	{
+		"input": {
+			"source": "Body only\n",
+			"key": "missing"
+		},
+		"expected": {
+			"text": "Body only\n",
+			"properties": {}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\nstatus: in progress\n---\nBody",
+			"properties": {
+				"status": "in progress"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\nstatus: \"\"\n---\nBody",
+			"properties": {
+				"status": ""
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\nstatus: \"yes: no # not a comment\"\n---\nBody",
+			"properties": {
+				"status": "yes: no # not a comment"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\nstatus: 2026-10-11\n---\nBody",
+			"properties": {
+				"status": "2026-10-11"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\nstatus: \"12\"\n---\nBody",
+			"properties": {
+				"status": "12"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\nstatus: \"true\"\n---\nBody",
+			"properties": {
+				"status": "true"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\nstatus: \" padded \"\n---\nBody",
+			"properties": {
+				"status": " padded "
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\nstatus: |\n  line one\n  line two\n---\nBody",
+			"properties": {
+				"status": "line one\nline two\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\nstatus: 1.5\n---\nBody",
+			"properties": {
+				"status": 1.5
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\nstatus: 1e+21\n---\nBody",
+			"properties": {
+				"status": 1e+21
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\nstatus: -3\n---\nBody",
+			"properties": {
+				"status": -3
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\nstatus: true\n---\nBody",
+			"properties": {
+				"status": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\nstatus: null\n---\nBody",
+			"properties": {
+				"status": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\nstatus: []\n---\nBody",
+			"properties": {
+				"status": []
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\nstatus:\n  - a\n  - b, c\n  - \"- d\"\n---\nBody",
+			"properties": {
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\nstatus:\n  a: 1\n  b:\n    - x\n    - y: null\n---\nBody",
+			"properties": {
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				}
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\n\"new key: odd\": é 🎉\n---\nBody",
+			"properties": {
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "status"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "title"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n---\nBody",
+			"key": "missing"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: in progress\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": "in progress"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: \"\"\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": ""
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: \"yes: no # not a comment\"\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": "yes: no # not a comment"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: 2026-10-11\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": "2026-10-11"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: \"12\"\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": "12"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: \"true\"\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": "true"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: \" padded \"\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": " padded "
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: |\n  line one\n  line two\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": "line one\nline two\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: 1.5\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": 1.5
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: 1e+21\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": 1e+21
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: -3\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": -3
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: true\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: null\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus: []\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": []
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus:\n  - a\n  - b, c\n  - \"- d\"\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\ntitle: A\nstatus:\n  a: 1\n  b:\n    - x\n    - y: null\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				}
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\ntitle: A\n\"new key: odd\": é 🎉\n---\nBody\n",
+			"properties": {
+				"title": "A",
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "status"
+		},
+		"expected": {
+			"text": "---\ntitle: A\n---\nBody\n",
+			"properties": {
+				"title": "A"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "title"
+		},
+		"expected": {
+			"text": "Body\n",
+			"properties": {}
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: A\n---\nBody\n",
+			"key": "missing"
+		},
+		"expected": {
+			"text": "---\ntitle: A\n---\nBody\n",
+			"properties": {
+				"title": "A"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: in progress\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": "in progress"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: \"\"\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": ""
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: \"yes: no # not a comment\"\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": "yes: no # not a comment"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: 2026-10-11\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": "2026-10-11"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: \"12\"\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": "12"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: \"true\"\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": "true"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: \" padded \"\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": " padded "
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: |\r\n  line one\r\n  line two\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": "line one\nline two\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: 1.5\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": 1.5
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: 1e+21\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": 1e+21
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: -3\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": -3
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: true\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: null\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus: []\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": []
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus:\r\n  - a\r\n  - b, c\r\n  - \"- d\"\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\nstatus:\r\n  a: 1\r\n  b:\r\n    - x\r\n    - y: null\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				}
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n\"new key: odd\": é 🎉\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4,
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "status"
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "title"
+		},
+		"expected": {
+			"text": "---\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"properties": {
+				"rating": 4
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"key": "missing"
+		},
+		"expected": {
+			"text": "---\r\ntitle: \"A\"\r\nrating: 4 # good\r\n---\r\nBody\r\n",
+			"properties": {
+				"title": "A",
+				"rating": 4
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: in progress\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": "in progress"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: \"\"\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": ""
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: \"yes: no # not a comment\"\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": "yes: no # not a comment"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: 2026-10-11\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": "2026-10-11"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: \"12\"\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": "12"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: \"true\"\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": "true"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: \" padded \"\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": " padded "
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: |\n  line one\n  line two\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": "line one\nline two\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: 1.5\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": 1.5
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: 1e+21\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": 1e+21
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: -3\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": -3
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: true\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: null\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus: []\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": []
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus:\n  - a\n  - b, c\n  - \"- d\"\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\nstatus:\n  a: 1\n  b:\n    - x\n    - y: null\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				}
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\n\"new key: odd\": é 🎉\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n",
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "status"
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "title"
+		},
+		"expected": {
+			"text": "---\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\n---\nBody",
+			"properties": {
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n# top\ntitle: 'It''s'   # why\n\ntags: [ a,  b ]\nnested:\n    deep: 1\n    list:\n    - x\n    - y\nlast: |\n  one\n  two\n...\nBody",
+			"key": "missing"
+		},
+		"expected": {
+			"text": "---\n# top\ntitle: 'It''s' # why\n\ntags: [ a, b ]\nnested:\n  deep: 1\n  list:\n    - x\n    - y\nlast: |\n  one\n  two\n---\nBody",
+			"properties": {
+				"title": "It's",
+				"tags": [
+					"a",
+					"b"
+				],
+				"nested": {
+					"deep": 1,
+					"list": [
+						"x",
+						"y"
+					]
+				},
+				"last": "one\ntwo\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\nstatus: in progress\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": "in progress",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\nstatus: \"\"\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": "",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\nstatus: \"yes: no # not a comment\"\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": "yes: no # not a comment",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\nstatus: 2026-10-11\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": "2026-10-11",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\nstatus: \"12\"\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": "12",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\nstatus: \"true\"\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": "true",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\nstatus: \" padded \"\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": " padded ",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\nstatus: |\n  line one\n  line two\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": "line one\nline two\n",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\nstatus: 1.5\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": 1.5,
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\nstatus: 1e+21\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": 1e+21,
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\nstatus: -3\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": -3,
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\nstatus: true\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": true,
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\nstatus: null\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": null,
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\nstatus: []\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": [],
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\nstatus:\n  - a\n  - b, c\n  - \"- d\"\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				],
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\nstatus:\n  a: 1\n  b:\n    - x\n    - y: null\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				},
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n\"new key: odd\": é 🎉\n---\n",
+			"properties": {
+				"status": "draft",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null,
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "status"
+		},
+		"expected": {
+			"text": "---\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "title"
+		},
+		"expected": {
+			"text": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": "draft",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1F\nempty:\n---\n",
+			"key": "missing"
+		},
+		"expected": {
+			"text": "---\nstatus: draft\ndue: 2026-10-11\nnumber: 0x1f\nempty:\n---\n",
+			"properties": {
+				"status": "draft",
+				"due": "2026-10-11",
+				"number": 31,
+				"empty": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: in progress\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": "in progress"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: \"\"\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": ""
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: \"yes: no # not a comment\"\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": "yes: no # not a comment"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: 2026-10-11\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": "2026-10-11"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: \"12\"\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": "12"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: \"true\"\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": "true"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: \" padded \"\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": " padded "
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: |\n  line one\n  line two\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": "line one\nline two\n"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: 1.5\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": 1.5
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: 1e+21\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": 1e+21
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: -3\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": -3
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: true\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: null\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": null
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: []\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": []
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus:\n  - a\n  - b, c\n  - \"- d\"\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus:\n  a: 1\n  b:\n    - x\n    - y: null\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				}
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n\"new key: odd\": é 🎉\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": "old",
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "status"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				}
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "title"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": "old"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"key": "missing"
+		},
+		"expected": {
+			"text": "---\nbase: &b\n  x: 1\nother:\n  <<: *b\nstatus: old\n---\n",
+			"properties": {
+				"base": {
+					"x": 1
+				},
+				"other": {
+					"<<": {
+						"x": 1
+					}
+				},
+				"status": "old"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\n{ status: in progress, due: b }\n---\n",
+			"properties": {
+				"status": "in progress",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\n{ status: \"\", due: b }\n---\n",
+			"properties": {
+				"status": "",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\n{ status: \"yes: no # not a comment\", due: b }\n---\n",
+			"properties": {
+				"status": "yes: no # not a comment",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\n{ status: 2026-10-11, due: b }\n---\n",
+			"properties": {
+				"status": "2026-10-11",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\n{ status: \"12\", due: b }\n---\n",
+			"properties": {
+				"status": "12",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\n{ status: \"true\", due: b }\n---\n",
+			"properties": {
+				"status": "true",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\n{ status: \" padded \", due: b }\n---\n",
+			"properties": {
+				"status": " padded ",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\n{ status: \"line one\\nline two\\n\", due: b }\n---\n",
+			"properties": {
+				"status": "line one\nline two\n",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\n{ status: 1.5, due: b }\n---\n",
+			"properties": {
+				"status": 1.5,
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\n{ status: 1e+21, due: b }\n---\n",
+			"properties": {
+				"status": 1e+21,
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\n{ status: -3, due: b }\n---\n",
+			"properties": {
+				"status": -3,
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\n{ status: true, due: b }\n---\n",
+			"properties": {
+				"status": true,
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\n{ status: null, due: b }\n---\n",
+			"properties": {
+				"status": null,
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\n{ status: [], due: b }\n---\n",
+			"properties": {
+				"status": [],
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\n{ status: [ a, \"b, c\", \"- d\" ], due: b }\n---\n",
+			"properties": {
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				],
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\n{ status: { a: 1, b: [ x, { y: null } ] }, due: b }\n---\n",
+			"properties": {
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				},
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\n{ status: a, due: b, \"new key: odd\": é 🎉 }\n---\n",
+			"properties": {
+				"status": "a",
+				"due": "b",
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "status"
+		},
+		"expected": {
+			"text": "---\n{ due: b }\n---\n",
+			"properties": {
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "title"
+		},
+		"expected": {
+			"text": "---\n{ status: a, due: b }\n---\n",
+			"properties": {
+				"status": "a",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n{status: a, due: b}\n---\n",
+			"key": "missing"
+		},
+		"expected": {
+			"text": "---\n{ status: a, due: b }\n---\n",
+			"properties": {
+				"status": "a",
+				"due": "b"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": ""
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": -3
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": true
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": null
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": []
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "status"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "title"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: [\n---\nBody",
+			"key": "missing"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": ""
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": -3
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": true
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": null
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": []
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "status"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "title"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n- a\n---\nBody",
+			"key": "missing"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": ""
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": -3
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": true
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": null
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": []
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "status"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "title"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\nstatus: a\nstatus: b\n---\nBody",
+			"key": "missing"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": "in progress"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >-\n  in progress\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "in progress",
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": ""
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >\n\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "",
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": "yes: no # not a comment"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >-\n  yes: no # not a comment\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "yes: no # not a comment",
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": "2026-10-11"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >-\n  2026-10-11\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "2026-10-11",
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": "12"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >-\n  12\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "12",
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": "true"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >-\n  true\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "true",
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": " padded "
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >2-\n   padded \nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": " padded ",
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": "line one\nline two\n"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >\n  line one\n\n  line two\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "line one\nline two\n",
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": 1.5
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: 1.5\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": 1.5,
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": 1e+21
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: 1e+21\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": 1e+21,
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": -3
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: -3\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": -3,
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": true
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: true\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": true,
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": null
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: null\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": null,
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": []
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: []\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": [],
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": [
+				"a",
+				"b, c",
+				"- d"
+			]
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus:\n  - a\n  - b, c\n  - \"- d\"\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": [
+					"a",
+					"b, c",
+					"- d"
+				],
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status",
+			"value": {
+				"a": 1,
+				"b": [
+					"x",
+					{
+						"y": null
+					}
+				]
+			}
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus:\n  a: 1\n  b:\n    - x\n    - y: null\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": {
+					"a": 1,
+					"b": [
+						"x",
+						{
+							"y": null
+						}
+					]
+				},
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "new key: odd",
+			"value": "é 🎉"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >\n  folded text\nafter: true\n\"new key: odd\": é 🎉\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "folded text\n",
+				"after": true,
+				"new key: odd": "é 🎉"
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "status"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "title"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >\n  folded text\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "folded text\n",
+				"after": true
+			}
+		}
+	},
+	{
+		"input": {
+			"source": "---\n\"quoted key\": 1\nstatus: >\n  folded\n  text\nafter: true\n---\n",
+			"key": "missing"
+		},
+		"expected": {
+			"text": "---\n\"quoted key\": 1\nstatus: >\n  folded text\nafter: true\n---\n",
+			"properties": {
+				"quoted key": 1,
+				"status": "folded text\n",
+				"after": true
+			}
+		}
+	}
+]

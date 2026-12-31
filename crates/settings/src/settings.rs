@@ -1,0 +1,35 @@
+//! The settings of Pitaya, without any interface.
+//!
+//! A vault keeps its settings in `.pitaya/app.json` and its shortcuts in `.pitaya/hotkeys.json`, so
+//! they follow the notes to every device. What belongs to one computer is in the app's own folder.
+//! The TypeScript apps read and write the same files, and `fixtures/settings` holds what both agree
+//! on.
+
+mod device;
+mod error;
+mod exclusions;
+mod field;
+mod file;
+mod files;
+mod hotkeys;
+mod search;
+mod shortcut;
+mod value;
+
+pub use device::{DeviceFile, Watcher};
+pub use error::{Error, Result};
+pub use exclusions::Exclusions;
+pub use field::{Entry, Field, FieldInfo, Page};
+pub use file::{SettingsFile, VaultFile};
+pub use files::{
+    AppearanceSettings, DailyNotesSettings, DeviceAppearance, DeviceSettings, EditorSettings,
+    FilesSettings, GeneralSettings, PluginsSettings, TasksSettings, TemplatesSettings,
+    UpdatesSettings, VaultSettings,
+};
+pub use hotkeys::{Assignment, Hotkey, Override, Overrides, Scope};
+pub use search::{Match, search};
+pub use shortcut::Shortcut;
+pub use value::{
+    Choice, ColorScheme, DatePattern, DefaultReminder, FontFamily, FontSize, ImageStorage,
+    LineHeight, Number, SaveInterval, Stored, TabSize, TextWidth, UpdateChannel, WorkspaceMode,
+};

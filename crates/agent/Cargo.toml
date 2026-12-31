@@ -1,0 +1,30 @@
+[package]
+name = "agent"
+description = "A conversation of a person with a model that may use the tools of a vault."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/agent.rs"
+
+[dependencies]
+agent_tools.workspace = true
+jiff.workspace = true
+language_model.workspace = true
+log.workspace = true
+memory.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid = { workspace = true, features = ["serde"] }
+vault.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+tempfile.workspace = true

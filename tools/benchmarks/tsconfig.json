@@ -1,0 +1,15 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"composite": false,
+		"declaration": false,
+		"declarationMap": false,
+		"emitDeclarationOnly": false,
+		"noEmit": true,
+		"lib": ["ES2023", "DOM", "DOM.Iterable"],
+		"types": ["node"],
+		"allowImportingTsExtensions": true
+	},
+	"include": ["**/*.ts", "../../packages/editor/src/assets.d.ts"],
+	"exclude": ["node_modules"]
+}

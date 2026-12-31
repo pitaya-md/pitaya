@@ -1,0 +1,54 @@
+[package]
+name = "agent_ui"
+description = "What a person decides about agents: which notes they reach, and what they wrote and suggested."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/agent_ui.rs"
+
+[dependencies]
+agent_setup.workspace = true
+async-channel.workspace = true
+blake3.workspace = true
+gpui.workspace = true
+history_ui.workspace = true
+jiff.workspace = true
+link_rename.workspace = true
+live_index.workspace = true
+log.workspace = true
+markdown.workspace = true
+markdown_ui.workspace = true
+memory.workspace = true
+note_edit.workspace = true
+notes_index.workspace = true
+onboarding.workspace = true
+property_ui.workspace = true
+row_list.workspace = true
+rustc-hash.workspace = true
+search.workspace = true
+serde_json.workspace = true
+settings.workspace = true
+settings_ui.workspace = true
+sync.workspace = true
+sync_client.workspace = true
+sync_engine.workspace = true
+sync_ui.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+secrets.workspace = true
+sync_client.workspace = true
+sync_test_server.workspace = true
+tempfile.workspace = true
+test_window.workspace = true

@@ -1,0 +1,571 @@
+[
+	{
+		"input": {
+			"content": ""
+		},
+		"expected": {
+			"links": [],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "no links\n"
+		},
+		"expected": {
+			"links": [],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "[[Plan]] and [[Work/Plan.md|the plan]] ![[image.png]]\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Plan",
+					"alias": null,
+					"line": 0,
+					"context": "[[Plan]] and [[Work/Plan.md|the plan]] ![[image.png]]"
+				},
+				{
+					"target": "Work/Plan.md",
+					"alias": "the plan",
+					"line": 0,
+					"context": "[[Plan]] and [[Work/Plan.md|the plan]] ![[image.png]]"
+				},
+				{
+					"target": "image.png",
+					"alias": null,
+					"line": 0,
+					"context": "[[Plan]] and [[Work/Plan.md|the plan]] ![[image.png]]"
+				}
+			],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "[[Plan#Part|a]] [[Plan#^id]] [[Plan^id]] [[#Own]] [[]] [[ ]] [[ spaced | alias ]]\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Plan",
+					"alias": "a",
+					"line": 0,
+					"context": "[[Plan#Part|a]] [[Plan#^id]] [[Plan^id]] [[#Own]] [[]] [[ ]] [[ spaced | alias ]]"
+				},
+				{
+					"target": "Plan",
+					"alias": null,
+					"line": 0,
+					"context": "[[Plan#Part|a]] [[Plan#^id]] [[Plan^id]] [[#Own]] [[]] [[ ]] [[ spaced | alias ]]"
+				},
+				{
+					"target": "Plan",
+					"alias": null,
+					"line": 0,
+					"context": "[[Plan#Part|a]] [[Plan#^id]] [[Plan^id]] [[#Own]] [[]] [[ ]] [[ spaced | alias ]]"
+				},
+				{
+					"target": "spaced",
+					"alias": "alias",
+					"line": 0,
+					"context": "[[Plan#Part|a]] [[Plan#^id]] [[Plan^id]] [[#Own]] [[]] [[ ]] [[ spaced | alias ]]"
+				}
+			],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "@[[Ada]] [[Ada]] `[[Code]]` text\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Ada",
+					"alias": null,
+					"line": 0,
+					"context": "@[[Ada]] [[Ada]] `[[Code]]` text"
+				},
+				{
+					"target": "Code",
+					"alias": null,
+					"line": 0,
+					"context": "@[[Ada]] [[Ada]] `[[Code]]` text"
+				}
+			],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "```\n[[Fenced]] #no\n- [ ] no\n```\n[[After]] #yes\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "After",
+					"alias": null,
+					"line": 4,
+					"context": "[[After]] #yes"
+				}
+			],
+			"tags": [
+				"yes"
+			],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "~~~md\n```\n[[In]]\n~~~\n[[Out]]\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Out",
+					"alias": null,
+					"line": 4,
+					"context": "[[Out]]"
+				}
+			],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "| a | b |\n|---|---|\n| [[Plan\\|x]] | [[Log]] |\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Plan\\",
+					"alias": "x",
+					"line": 2,
+					"context": "| [[Plan\\|x]] | [[Log]] |"
+				},
+				{
+					"target": "Log",
+					"alias": null,
+					"line": 2,
+					"context": "| [[Plan\\|x]] | [[Log]] |"
+				}
+			],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "[[Broken\n]] [[Two|a|b]] [[A]]]] [[[B]]]\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Two",
+					"alias": "a|b",
+					"line": 1,
+					"context": "]] [[Two|a|b]] [[A]]]] [[[B]]]"
+				},
+				{
+					"target": "A",
+					"alias": null,
+					"line": 1,
+					"context": "]] [[Two|a|b]] [[A]]]] [[[B]]]"
+				},
+				{
+					"target": "[B",
+					"alias": null,
+					"line": 1,
+					"context": "]] [[Two|a|b]] [[A]]]] [[[B]]]"
+				}
+			],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "long long long long long long long long long long long long long long long long long long long long [[Plan]] tail tail tail \n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Plan",
+					"alias": null,
+					"line": 0,
+					"context": "long long long long long long long long long long long long long long long long long long long long [[Plan]] tail tail tail"
+				}
+			],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "---\ntags: [Work, \"a/b\", 2026]\naliases: [One, Two]\n---\n# T\n#Work #work/deep #1 #a-b_c/ x#no\n"
+		},
+		"expected": {
+			"links": [],
+			"tags": [
+				"work",
+				"a/b",
+				"2026",
+				"work/deep",
+				"a-b_c"
+			],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "---\ntags: single\naliases: One\n---\n[[Plan]] #tag\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Plan",
+					"alias": null,
+					"line": 4,
+					"context": "[[Plan]] #tag"
+				}
+			],
+			"tags": [
+				"tag"
+			],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "---\ntags:\n  - x\nbroken: [\n---\n#tag [[Plan]]\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Plan",
+					"alias": null,
+					"line": 5,
+					"context": "#tag [[Plan]]"
+				}
+			],
+			"tags": [
+				"tag"
+			],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "---\nup: '[[Parent]]'\n---\n\n[[Child]]\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Child",
+					"alias": null,
+					"line": 4,
+					"context": "[[Child]]"
+				}
+			],
+			"tags": [],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "\\#escaped #emoji🎉 #ação (#par) #a#b `#code` https://x.org/#frag\n"
+		},
+		"expected": {
+			"links": [],
+			"tags": [
+				"emoji",
+				"ação",
+				"par",
+				"a"
+			],
+			"tasks": []
+		}
+	},
+	{
+		"input": {
+			"content": "- [ ] Plain\n- [x] Done ✅ 2026-10-01\n* [X] Upper\n1. [ ] One 📅 2026-10-05\n"
+		},
+		"expected": {
+			"links": [],
+			"tags": [],
+			"tasks": [
+				{
+					"title": "Plain",
+					"done": false,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 0,
+					"raw": "- [ ] Plain"
+				},
+				{
+					"title": "Done",
+					"done": true,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": "2026-10-01",
+					"line": 1,
+					"raw": "- [x] Done ✅ 2026-10-01"
+				},
+				{
+					"title": "Upper",
+					"done": true,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 2,
+					"raw": "* [X] Upper"
+				},
+				{
+					"title": "One",
+					"done": false,
+					"due": "2026-10-05",
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 3,
+					"raw": "1. [ ] One 📅 2026-10-05"
+				}
+			]
+		}
+	},
+	{
+		"input": {
+			"content": "- [ ] All 📅 2026-10-05 09:30 ⏰ 2026-10-04 08:00 🔁 every 2 weeks when done ^id\n"
+		},
+		"expected": {
+			"links": [],
+			"tags": [],
+			"tasks": [
+				{
+					"title": "All",
+					"done": false,
+					"due": "2026-10-05",
+					"time": "09:30",
+					"reminder": {
+						"time": "08:00",
+						"date": "2026-10-04"
+					},
+					"repeat": {
+						"unit": "week",
+						"interval": 2,
+						"whenDone": true
+					},
+					"doneDate": null,
+					"line": 0,
+					"raw": "- [ ] All 📅 2026-10-05 09:30 ⏰ 2026-10-04 08:00 🔁 every 2 weeks when done ^id"
+				}
+			]
+		}
+	},
+	{
+		"input": {
+			"content": "- [ ] Same day ⏰ 2026-10-05 08:00 📅 2026-10-05\n- [ ] Month 🔁 every month on the 3rd\n"
+		},
+		"expected": {
+			"links": [],
+			"tags": [],
+			"tasks": [
+				{
+					"title": "Same day",
+					"done": false,
+					"due": "2026-10-05",
+					"time": null,
+					"reminder": {
+						"time": "08:00"
+					},
+					"repeat": null,
+					"doneDate": null,
+					"line": 0,
+					"raw": "- [ ] Same day ⏰ 2026-10-05 08:00 📅 2026-10-05"
+				},
+				{
+					"title": "Month",
+					"done": false,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"unit": "month",
+						"interval": 1,
+						"dayOfMonth": 3
+					},
+					"doneDate": null,
+					"line": 1,
+					"raw": "- [ ] Month 🔁 every month on the 3rd"
+				}
+			]
+		}
+	},
+	{
+		"input": {
+			"content": "> - [ ] Quoted\n  - [ ] Nested\n- [ ]\n- [ ] \n- [y] Other\n- [ ] 📅 2026-10-05\n"
+		},
+		"expected": {
+			"links": [],
+			"tags": [],
+			"tasks": [
+				{
+					"title": "Quoted",
+					"done": false,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 0,
+					"raw": "> - [ ] Quoted"
+				},
+				{
+					"title": "Nested",
+					"done": false,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 1,
+					"raw": "  - [ ] Nested"
+				}
+			]
+		}
+	},
+	{
+		"input": {
+			"content": "- [ ] Bad 📅 2026-02-30\n- [ ] Bad time 📅 2026-10-05 25:00\n- [ ] Two 📅 2026-10-05 📅 2026-10-06\n"
+		},
+		"expected": {
+			"links": [],
+			"tags": [],
+			"tasks": [
+				{
+					"title": "Bad 📅 2026-02-30",
+					"done": false,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 0,
+					"raw": "- [ ] Bad 📅 2026-02-30"
+				},
+				{
+					"title": "Bad time 📅 2026-10-05 25:00",
+					"done": false,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 1,
+					"raw": "- [ ] Bad time 📅 2026-10-05 25:00"
+				},
+				{
+					"title": "Two 📅 2026-10-06",
+					"done": false,
+					"due": "2026-10-05",
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 2,
+					"raw": "- [ ] Two 📅 2026-10-05 📅 2026-10-06"
+				}
+			]
+		}
+	},
+	{
+		"input": {
+			"content": "---\na: 1\n---\n- [ ] After frontmatter #tag [[Plan]]\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Plan",
+					"alias": null,
+					"line": 3,
+					"context": "- [ ] After frontmatter #tag [[Plan]]"
+				}
+			],
+			"tags": [
+				"tag"
+			],
+			"tasks": [
+				{
+					"title": "After frontmatter #tag [[Plan]]",
+					"done": false,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 3,
+					"raw": "- [ ] After frontmatter #tag [[Plan]]"
+				}
+			]
+		}
+	},
+	{
+		"input": {
+			"content": "- [ ] Windows\r\n- [x] Lines [[Plan]]\r\n"
+		},
+		"expected": {
+			"links": [
+				{
+					"target": "Plan",
+					"alias": null,
+					"line": 1,
+					"context": "- [x] Lines [[Plan]]"
+				}
+			],
+			"tags": [],
+			"tasks": [
+				{
+					"title": "Windows",
+					"done": false,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 0,
+					"raw": "- [ ] Windows"
+				},
+				{
+					"title": "Lines [[Plan]]",
+					"done": true,
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null,
+					"line": 1,
+					"raw": "- [x] Lines [[Plan]]"
+				}
+			]
+		}
+	}
+]

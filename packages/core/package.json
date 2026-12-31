@@ -1,0 +1,32 @@
+{
+	"name": "@pitaya/core",
+	"license": "AGPL-3.0-or-later",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./bookmark-paths": "./src/utils/bookmarkPaths.ts",
+		"./frontmatter": "./src/utils/frontmatter.ts",
+		"./database-view-ids": "./src/runtime/databaseViewIds.ts",
+		"./collab-transport": "./src/collab/collabTransport.ts",
+		"./task-notification-actions": "./src/runtime/taskNotificationActions.ts",
+		"./templates": "./src/templates/index.ts"
+	},
+	"dependencies": {
+		"@pitaya/collab": "workspace:*",
+		"@pitaya/commands": "workspace:*",
+		"@pitaya/comments": "workspace:*",
+		"@pitaya/platform": "workspace:*",
+		"@pitaya/properties": "workspace:*",
+		"@pitaya/search": "workspace:*",
+		"@pitaya/settings": "workspace:*",
+		"@pitaya/sync-api": "workspace:*",
+		"@pitaya/tasks": "workspace:*",
+		"immer": "^10.1.1",
+		"zustand": "^5.0.0"
+	},
+	"peerDependencies": {
+		"react": ">=19"
+	}
+}

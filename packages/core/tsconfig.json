@@ -1,0 +1,33 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"outDir": "dist"
+	},
+	"include": ["src"],
+	"references": [
+		{
+			"path": "../collab"
+		},
+		{
+			"path": "../commands"
+		},
+		{
+			"path": "../comments"
+		},
+		{
+			"path": "../platform"
+		},
+		{
+			"path": "../properties"
+		},
+		{
+			"path": "../tasks"
+		},
+		{
+			"path": "../search"
+		},
+		{
+			"path": "../settings"
+		}
+	]
+}

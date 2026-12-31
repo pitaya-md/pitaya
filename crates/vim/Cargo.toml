@@ -1,0 +1,24 @@
+[package]
+name = "vim"
+description = "Vim mode for the editor."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/vim.rs"
+
+[dependencies]
+editor.workspace = true
+gpui.workspace = true
+log.workspace = true
+ui.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+theme.workspace = true

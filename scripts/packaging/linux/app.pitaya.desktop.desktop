@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Pitaya
+GenericName=Notes
+Comment=Local-first Markdown notes
+Exec=pitaya %U
+Icon=app.pitaya.desktop
+Terminal=false
+Categories=Office;TextEditor;
+Keywords=notes;markdown;vault;
+MimeType=x-scheme-handler/pitaya;
+StartupNotify=true
+StartupWMClass=app.pitaya.desktop

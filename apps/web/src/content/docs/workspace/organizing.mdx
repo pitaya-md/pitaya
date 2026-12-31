@@ -1,0 +1,36 @@
+---
+title: Organizing Notes
+description: Use folders, tags, bookmarks, and properties together while keeping the workspace readable as files.
+section: Workspace
+sectionOrder: 1
+order: 1
+---
+
+Organization in Pitaya is meant to be layered. A folder can hold the broad shape, tags can connect ideas, bookmarks can keep active notes close, and properties can record lightweight state.
+
+## Folders
+
+Folders are the structure that survives everywhere. Use them for areas, projects, archives, and anything that benefits from being visible in the file system.
+
+## Tags
+
+Tags are lightweight relationships. They are useful when a note belongs to more than one context, or when a future search should collect notes across folders. Use `/` to nest them, as in `#project/pitaya`. See [Markdown Syntax](/docs/workspace/markdown#tags) for the exact rule.
+
+```md
+---
+status: draft
+area: product
+---
+
+# Plugin API notes
+
+#plugin #markdown #review
+```
+
+## Bookmarks
+
+Bookmarks should be temporary and practical. They are for notes you need to reach often while a project is active, not a second permanent taxonomy.
+
+## Properties
+
+Properties make repeated note shapes easier to scan. Keep them simple enough that the raw file still communicates the same thing. A folder of notes that share properties can become a [database](/docs/workspace/databases).

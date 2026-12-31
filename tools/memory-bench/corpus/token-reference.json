@@ -1,0 +1,107 @@
+[
+	{
+		"text": "# 12 March\n\nFinished the first version of the order flow. Lanterna now publishes each order to RabbitMQ and the\nkitchen screen subscribes to it. It felt quick on the test tablet.\n\nLunch with the choir people. Need to answer about the May concert.\n",
+		"cl100k": 58,
+		"o200k": 56
+	},
+	{
+		"text": "---\nid: f4fd9d9e-1fa9-5631-b331-4167b733b37d\nmemory: preference\nstatus: active\nagent: claude-code\ncreated: 2026-02-02T14:47:00Z\n---\n\n# Avoid new dependencies\n\nDo not add a dependency for something that takes under a hundred lines. Write it.\n",
+		"cl100k": 82,
+		"o200k": 82
+	},
+	{
+		"text": "---\nid: f024974b-6ff0-565f-9cf9-c3652c62fcad\nmemory: preference\nstatus: active\nagent: claude-code\ncreated: 2026-09-01T15:51:00Z\n---\n\n# Commit messages\n\nCommit subjects follow conventional commits, in English, in the imperative and under 60 characters.\n\nNever mention the tool that wrote the change.\n",
+		"cl100k": 89,
+		"o200k": 89
+	},
+	{
+		"text": "---\nid: 36ee663e-f890-5ff9-b877-eceddb51c45a\nmemory: procedure\nstatus: superseded\nproject: lanterna\nagent: claude-code\ncreated: 2026-01-18T16:49:00Z\n---\n\n# Deploy do Lanterna na sexta\n\nO deploy do Lanterna sai na sexta de manhã, depois da reunião da semana.\n",
+		"cl100k": 96,
+		"o200k": 88
+	},
+	{
+		"text": "---\nid: 0463095b-2894-535d-aed1-5a1fb954013d\nmemory: fact\nstatus: active\nproject: lanterna\nagent: codex\ncreated: 2026-05-21T13:31:00Z\nreviewed: false\n---\n\n# Horários do Lanterna são locais\n\nO horário de retirada na tabela de pedidos do Lanterna é gravado no fuso da padaria, sem conversão.\n",
+		"cl100k": 108,
+		"o200k": 101
+	},
+	{
+		"text": "---\nid: 0349c057-f06e-5c5c-a4ff-977f57d4ac64\nmemory: preference\nstatus: superseded\nagent: claude-code\ncreated: 2025-12-01T12:33:00Z\n---\n\n# Indent with four spaces\n\nIndent TypeScript with four spaces.\n",
+		"cl100k": 74,
+		"o200k": 75
+	},
+	{
+		"text": "---\nid: 1fe2a79e-9a40-5c3f-a648-eff94a27307d\nmemory: decision\nstatus: active\nproject: lanterna\nagent: claude-code\ncreated: 2026-09-01T11:14:00Z\n---\n\n# Lanterna guarda valores em centavos\n\nTodo valor em dinheiro do Lanterna é um inteiro em centavos, nunca um número com vírgula.\n\nO arredondamento acontece uma vez só, no total do pedido, e sempre para cima do meio centavo.\n",
+		"cl100k": 128,
+		"o200k": 119
+	},
+	{
+		"text": "---\nid: b8151744-9df9-529a-87f8-c2b7ebf1293c\nmemory: decision\nstatus: superseded\nproject: lanterna\nagent: claude-code\ncreated: 2026-02-20T14:35:00Z\n---\n\n# Lanterna login uses passwords\n\nBakery owners sign in to Lanterna with an email and a password of at least twelve characters.\n",
+		"cl100k": 97,
+		"o200k": 93
+	},
+	{
+		"text": "---\nid: 89c09af6-ce0c-5a43-ab7e-3bde5efc65b6\nmemory: decision\nstatus: active\nproject: lanterna\nagent: claude-code\ncreated: 2026-08-02T13:28:00Z\nsupersedes:\n  - \"[[Lanterna sends orders through RabbitMQ]]\"\n---\n\n# Lanterna sends orders through a Postgres table\n\nNew orders wait in the `outbox` table of Postgres and a worker reads it every two seconds.\n\nRabbitMQ was one more service to run for a few hundred messages a day.\n",
+		"cl100k": 137,
+		"o200k": 133
+	},
+	{
+		"text": "---\nid: c13e2e9c-bbb2-5e50-a0a8-f08b27f846ab\nmemory: procedure\nstatus: active\nproject: lanterna\nagent: claude-code\ncreated: 2026-05-30T15:45:00Z\nreviewed: false\n---\n\n# Lanterna tests never use the network\n\nNo test of Lanterna touches the network. Payment answers are recorded in `tests/tapes`.\n",
+		"cl100k": 102,
+		"o200k": 99
+	},
+	{
+		"text": "---\nid: 710b81b9-3eff-52b0-9ede-e62394c2321e\nmemory: decision\nstatus: superseded\nproject: maresia\nagent: claude-code\ncreated: 2026-03-03T13:34:00Z\n---\n\n# Maresia keeps forecasts for a day\n\nWave forecasts stay in the local cache for 24 hours and are then removed.\n",
+		"cl100k": 92,
+		"o200k": 91
+	},
+	{
+		"text": "---\nid: c3c0c040-c38c-5814-90ec-4c701ff4d5bf\nmemory: decision\nstatus: active\nproject: maresia\nagent: claude-code\ncreated: 2026-05-19T17:59:00Z\nsupersedes:\n  - \"[[Maresia reads tides from station files]]\"\n---\n\n# Maresia reads tides from the harmonic model\n\nTide heights are computed on the device from 37 harmonic constituents for each port. Nothing is imported any more.\n\nThe error against the station files is below 6 centimetres in 95% of the hours.\n",
+		"cl100k": 141,
+		"o200k": 137
+	},
+	{
+		"text": "---\nid: 37017409-9bcc-59d4-8d8f-ce79ad0526c1\nmemory: procedure\nstatus: active\nproject: maresia\nagent: claude-code\ncreated: 2026-09-01T15:48:00Z\n---\n\n# Publicar o Maresia nas lojas\n\n1. Aumente o número em `version.toml`.\n2. Rode `make capturas` para refazer as imagens das lojas nos dois idiomas.\n3. Envie primeiro para o grupo Marujos e espere dois dias sem falhas.\n4. Só então libere para 10% das pessoas.\n",
+		"cl100k": 146,
+		"o200k": 137
+	},
+	{
+		"text": "---\nid: d6c0921a-741c-50ad-934a-c62d20c0d31b\nmemory: decision\nstatus: superseded\nproject: quintal\nagent: claude-code\ncreated: 2025-11-05T09:09:00Z\n---\n\n# Quintal roda em WordPress\n\nO site do Quintal roda em WordPress, com o tema da associação.\n",
+		"cl100k": 91,
+		"o200k": 90
+	},
+	{
+		"text": "---\nid: bc3787a0-6b84-5bd9-accd-123eee1a10da\nmemory: procedure\nstatus: superseded\nproject: quintal\nagent: claude-code\ncreated: 2026-01-30T11:23:00Z\n---\n\n# Rega do Quintal por sorteio\n\nA escala de rega do Quintal é feita por sorteio no começo do mês.\n",
+		"cl100k": 96,
+		"o200k": 93
+	},
+	{
+		"text": "---\nid: 8f352275-fcdb-54f6-b83e-508618e0b96d\nmemory: procedure\nstatus: active\nproject: quintal\nagent: claude-code\ncreated: 2026-09-01T14:44:00Z\nreviewed: false\n---\n\n# Troca de sementes do Quintal\n\nAs sementes trocadas no Quintal vão em envelope de papel com o nome, o mês da colheita e quem doou.\n\nEnvelope sem data vai para o composto depois de um ano.\n",
+		"cl100k": 124,
+		"o200k": 118
+	},
+	{
+		"text": "# Bicycle\n\n## Tyres\n\n35 mm tyres. Front 3.8 bar, rear 4.2 bar. Half a bar less on the gravel by the river.\n\n## Chain\n\nWax it every 300 km. Oil collects the sand from the path and eats the cassette.\n\nThe chain checker says replace at 0.5, and the last one reached that after 4,100 km.\n\n## Brakes\n\nRim pads wear out twice as fast in the wet months. The spare pair is in the red tin.\n",
+		"cl100k": 109,
+		"o200k": 108
+	},
+	{
+		"text": "# House\n\n## Boiler\n\nPressure should sit between 1.2 and 1.6 bar when cold. Below that, open the grey valve for a few\nseconds.\n\nThe yearly service was on 14 October. The technician said the pump will need changing in about two years.\n\n## Paint\n\nLiving room walls: Linho 204, satin. Doors: the leftover white in the cellar, second shelf.\n\n<!-- filler en 5 -->\n\n## Internet\n\nThe router restarts by itself on Monday at 4 am. When it does not come back, unplug the small white box\ntoo, and wait a full minute.\n",
+		"cl100k": 128,
+		"o200k": 127
+	},
+	{
+		"text": "# Caderno de campo do Maresia\n\nAnotações das saídas para conferir a previsão no mar.\n\n<!-- filler pt 5 -->\n\n## Saída de abril\n\nA boia do canal marcou 1,8 m e o aplicativo dizia 1,2 m. A diferença veio do vento de través, que o\nmodelo ainda não considera perto da barra.\n\n<!-- filler pt 4 -->\n\n## Equipamento\n\nO tablet velho aguenta quatro horas de tela ligada no sol. Levar a bateria azul, que carrega duas\nvezes, e o saco estanque.\n\n<!-- filler pt 6 -->\n\n## Contato no porto\n\nQuem abre a rampa aos domingos é o vigia da cooperativa. Avisar pelo rádio no canal 72 antes das seis.\n",
+		"cl100k": 184,
+		"o200k": 157
+	},
+	{
+		"text": "# Canteiros do Quintal\n\nO que está plantado e o que cada lugar pede.\n\n## Canteiro norte\n\nPega sol o dia todo. Tomate, pimenta e manjericão. A terra seca rápido, então a palha fica até outubro.\n\n## Canteiro sul\n\nSombra depois das duas da tarde. Couve, alface e salsinha.\n\n## Canteiro da cerca\n\nSolo raso, com entulho a 30 cm. Só ervas de raiz curta: alecrim, tomilho e orégano.\n\n<!-- filler pt 5 -->\n\n## Composteira\n\nNão vai casca de cítrico nem comida com óleo. O composto fica pronto em uns 90 dias, quando para de\nesquentar no meio.\n",
+		"cl100k": 178,
+		"o200k": 161
+	},
+	{
+		"text": "# Security review of Tern\n\nDone by two outside people over a week. The full text is in the shared drive.\n\n<!-- filler en 5 -->\n\n## Findings\n\nThe session cookie of Tern had no `SameSite` attribute. Fixed the same day.\n\nAn old administrator account was still active after its owner had left. We now check the list on the\nfirst Monday of each quarter.\n\n<!-- filler en 4 -->\n\n## Accepted risks\n\nExport files are not encrypted on the server. They are removed after one hour, and the reviewers agreed\nthat this is enough for now.\n",
+		"cl100k": 119,
+		"o200k": 118
+	}
+]

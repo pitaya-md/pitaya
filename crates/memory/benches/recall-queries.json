@@ -1,0 +1,394 @@
+[
+  {
+    "question": "Which port does the Lanterna test database listen on?",
+    "query": "Lanterna test database port listen connection postgres banco de testes porta conexão"
+  },
+  {
+    "question": "Where do I point my client to reach the storage that Lanterna's automated checks use?",
+    "query": "Lanterna tests CI storage database host port URL connection testes automatizados armazenamento banco endereço"
+  },
+  {
+    "question": "Em que porta responde o banco de testes do Lanterna?",
+    "query": "Lanterna banco de dados testes porta conexão escuta test database port listen"
+  },
+  {
+    "question": "How does Lanterna hand new orders to the kitchen screen now?",
+    "query": "Lanterna new orders kitchen screen display notify push delivery pedidos novos tela da cozinha envio"
+  },
+  {
+    "question": "What does Lanterna use as its message queue today?",
+    "query": "Lanterna message queue broker jobs worker events fila de mensagens eventos processamento"
+  },
+  {
+    "question": "Why did we drop the message broker in Lanterna?",
+    "query": "Lanterna message broker queue removed dropped replaced decision reason fila mensageria removido motivo decisão"
+  },
+  {
+    "question": "De quanto em quanto tempo o worker do Lanterna lê os pedidos novos?",
+    "query": "Lanterna worker pedidos novos intervalo segundos polling frequência new orders poll interval"
+  },
+  {
+    "question": "Em que dia sai o deploy do Lanterna?",
+    "query": "Lanterna deploy dia da semana publicação lançamento release day schedule ship"
+  },
+  {
+    "question": "Which command must pass before releasing Lanterna?",
+    "query": "Lanterna release deploy command check must pass comando antes de publicar testes verificação"
+  },
+  {
+    "question": "Qual horário é mais seguro para publicar uma versão do Lanterna?",
+    "query": "Lanterna publicar versão horário seguro deploy lançamento release safe time window hour"
+  },
+  {
+    "question": "In which widths are Lanterna product photos stored?",
+    "query": "Lanterna product photos images widths sizes stored pixels fotos produtos larguras tamanhos imagens"
+  },
+  {
+    "question": "How long do we keep the file a baker sends to Lanterna before it is gone?",
+    "query": "Lanterna baker upload file original retention deleted days padeiro arquivo enviado apagado guardado prazo"
+  },
+  {
+    "question": "Em que formato ficam as fotos dos produtos do Lanterna?",
+    "query": "Lanterna fotos produtos formato imagem webp jpeg avif product photos image format"
+  },
+  {
+    "question": "For how many days can a bakery refund an order in Lanterna?",
+    "query": "Lanterna refund order days window bakery reembolso estorno devolução prazo dias padaria pedido"
+  },
+  {
+    "question": "What size of paper rolls do the Lanterna kitchen printers take?",
+    "query": "Lanterna kitchen printers paper roll size width thermal impressora cozinha bobina papel largura"
+  },
+  {
+    "question": "When is a human available to help Lanterna customers?",
+    "query": "Lanterna customer support human hours available atendimento suporte humano horário clientes ajuda"
+  },
+  {
+    "question": "Quem lidera quando acontece um incidente no Lanterna?",
+    "query": "Lanterna incidente líder responsável comando plantão incident lead commander on-call owner"
+  },
+  {
+    "question": "Are pickup times in Lanterna's orders table stored in UTC or in local time?",
+    "query": "Lanterna orders table pickup time timezone UTC local tabela pedidos horário retirada fuso"
+  },
+  {
+    "question": "O horário de retirada dos pedidos do Lanterna é gravado em UTC?",
+    "query": "Lanterna pedidos horário de retirada UTC fuso horário local gravado pickup time timezone orders"
+  },
+  {
+    "question": "What is the marketing budget of Lanterna for next year?",
+    "query": "Lanterna marketing budget next year orçamento verba marketing ano que vem"
+  },
+  {
+    "question": "Which insurance company covers the Lanterna office?",
+    "query": "Lanterna office insurance company policy insurer seguro seguradora apólice escritório"
+  },
+  {
+    "question": "Qual é o limite de pedidos por cliente no Lanterna?",
+    "query": "Lanterna limite de pedidos por cliente máximo order limit per customer maximum"
+  },
+  {
+    "question": "Which font does the Lanterna shop front use for headings?",
+    "query": "Lanterna shop front storefront heading font typeface titles loja fonte tipografia títulos"
+  },
+  {
+    "question": "Where do the tide heights in Maresia come from?",
+    "query": "Maresia tide heights data source provider tábua de maré alturas origem fonte dados"
+  },
+  {
+    "question": "De onde vêm hoje as alturas de maré do Maresia?",
+    "query": "Maresia alturas de maré origem fonte dados previsão tide height source data prediction"
+  },
+  {
+    "question": "How accurate is the Maresia prediction?",
+    "query": "Maresia prediction accuracy error margin tide forecast previsão precisão erro margem centímetros"
+  },
+  {
+    "question": "How many harmonic constituents does Maresia use for each port?",
+    "query": "Maresia harmonic constituents number per port tide constantes harmônicas componentes porto maré quantidade"
+  },
+  {
+    "question": "Em que unidade o Maresia mostra o vento e a altura de onda?",
+    "query": "Maresia unidade vento velocidade altura de onda nós metros wind speed wave height unit"
+  },
+  {
+    "question": "Does Maresia show wind speed in knots or in kilometres per hour?",
+    "query": "Maresia wind speed unit knots km/h display vento velocidade nós unidade"
+  },
+  {
+    "question": "No Maresia, graus Celsius ou Fahrenheit?",
+    "query": "Maresia temperatura unidade graus Celsius Fahrenheit temperature unit degrees"
+  },
+  {
+    "question": "What draws the coast map in Maresia?",
+    "query": "Maresia coast map drawing rendering library tiles mapa da costa desenho biblioteca"
+  },
+  {
+    "question": "Who are the people that need Maresia to work offline?",
+    "query": "Maresia offline users who need without signal usuários sem internet pescadores surfistas público"
+  },
+  {
+    "question": "Qual é o tamanho do arquivo do mapa da costa do Maresia?",
+    "query": "Maresia tamanho arquivo mapa da costa MB coast map file size"
+  },
+  {
+    "question": "Qual comando refaz as imagens das lojas do Maresia?",
+    "query": "Maresia comando refazer imagens lojas screenshots app store regenerar rebuild store images command"
+  },
+  {
+    "question": "Quem recebe a versão nova do Maresia antes de todo mundo?",
+    "query": "Maresia versão nova primeiro antes de todos beta testers rollout release early access"
+  },
+  {
+    "question": "What share of people gets a new Maresia version first?",
+    "query": "Maresia new version first percentage users staged rollout porcentagem usuários lançamento gradual"
+  },
+  {
+    "question": "Com que altura de onda dispara o alerta de mar grosso do Maresia?",
+    "query": "Maresia alerta mar grosso altura de onda limite metros rough sea warning wave threshold"
+  },
+  {
+    "question": "At what wave height does Maresia warn about rough sea?",
+    "query": "Maresia rough sea warning alert wave height threshold meters alerta mar agitado ondas"
+  },
+  {
+    "question": "How much does the Maresia subscription cost per year?",
+    "query": "Maresia subscription price yearly cost annual plan assinatura preço anual valor"
+  },
+  {
+    "question": "O Maresia tem versão para relógio?",
+    "query": "Maresia versão relógio smartwatch Apple Watch Wear OS watch app"
+  },
+  {
+    "question": "Which company hosts the Maresia servers?",
+    "query": "Maresia servers hosting provider company cloud servidores hospedagem empresa nuvem"
+  },
+  {
+    "question": "Com o que é feito o site do Quintal?",
+    "query": "Quintal site feito tecnologia gerador framework website built with stack"
+  },
+  {
+    "question": "What does the Quintal website run on these days?",
+    "query": "Quintal website runs on platform generator hosting technology site hospedagem feito com"
+  },
+  {
+    "question": "Qual foi o motivo para sair do WordPress no Quintal?",
+    "query": "Quintal WordPress motivo saída migração troca site reason left migrate website"
+  },
+  {
+    "question": "Em quantos dias o composto da composteira do Quintal fica pronto?",
+    "query": "Quintal composteira composto pronto dias tempo compost ready days duration"
+  },
+  {
+    "question": "Onde plantar algo que não aguenta calor forte no Quintal?",
+    "query": "Quintal plantar calor forte sombra canteiro planta sensível heat shade bed planting"
+  },
+  {
+    "question": "Which bed at Quintal has shallow soil?",
+    "query": "Quintal bed shallow soil depth canteiro solo raso terra pouca profundidade"
+  },
+  {
+    "question": "What must not go into the Quintal compost bin?",
+    "query": "Quintal compost bin forbidden not allowed waste composteira não colocar proibido restos"
+  },
+  {
+    "question": "De quanto é a mensalidade por canteiro do Quintal?",
+    "query": "Quintal mensalidade canteiro valor taxa mensal preço monthly fee bed"
+  },
+  {
+    "question": "What is the current monthly fee for a bed at Quintal?",
+    "query": "Quintal bed monthly fee current price dues mensalidade canteiro valor atual taxa"
+  },
+  {
+    "question": "Quando será a festa da colheita do Quintal?",
+    "query": "Quintal festa da colheita data quando harvest festival party date"
+  },
+  {
+    "question": "Tenho duas áreas de plantio no Quintal, o valor dobra?",
+    "query": "Quintal dois canteiros valor dobra mensalidade segundo canteiro two beds fee double discount"
+  },
+  {
+    "question": "O que se escreve no envelope de sementes do Quintal?",
+    "query": "Quintal envelope de sementes escrever etiqueta data nome seed envelope label"
+  },
+  {
+    "question": "What happens to undated seed envelopes at Quintal?",
+    "query": "Quintal seed envelopes undated no date discarded sementes envelope sem data descarte"
+  },
+  {
+    "question": "Quem é o presidente da associação do Quintal?",
+    "query": "Quintal presidente associação diretoria president association chair"
+  },
+  {
+    "question": "How many square metres does the Quintal garden have?",
+    "query": "Quintal garden area size square metres horta jardim área metros quadrados tamanho"
+  },
+  {
+    "question": "O Quintal aceita cachorros?",
+    "query": "Quintal cachorros cães animais permitido regras dogs pets allowed rules"
+  },
+  {
+    "question": "What is the maximum length for commit subjects?",
+    "query": "commit subject maximum length characters git message title limite caracteres assunto título"
+  },
+  {
+    "question": "Em que idioma escrevo o título de um commit?",
+    "query": "commit título idioma língua inglês português mensagem git language subject"
+  },
+  {
+    "question": "Should I sign my git history as an assistant?",
+    "query": "git commit history sign assistant co-authored attribution trailer assinar coautor assistente IA"
+  },
+  {
+    "question": "Which tool creates new Python projects?",
+    "query": "Python new project tool create init scaffold uv poetry ferramenta criar projeto novo"
+  },
+  {
+    "question": "Com qual ferramenta começo um projeto novo em Python?",
+    "query": "Python projeto novo ferramenta iniciar criar new project tool init uv poetry"
+  },
+  {
+    "question": "Where do standalone snippets list the packages they need?",
+    "query": "standalone scripts snippets dependencies declare packages inline metadata script avulso dependências pacotes"
+  },
+  {
+    "question": "How many changed lines may a pull request have?",
+    "query": "pull request changed lines limit maximum size PR linhas alteradas tamanho máximo"
+  },
+  {
+    "question": "Where should pictures of the interface go when I open a PR?",
+    "query": "pull request screenshots interface UI images where PR description capturas de tela imagens"
+  },
+  {
+    "question": "O que faço com um pull request grande demais?",
+    "query": "pull request grande demais dividir quebrar PRs menores too large split size limit"
+  },
+  {
+    "question": "Should I add a dependency or write the code myself?",
+    "query": "add dependency library or write code yourself policy adicionar dependência biblioteca escrever código"
+  },
+  {
+    "question": "Devo instalar uma biblioteca ou escrever eu mesmo?",
+    "query": "instalar biblioteca escrever eu mesmo dependência código próprio install dependency library write own code"
+  },
+  {
+    "question": "Quando o disco preto é ligado para o backup?",
+    "query": "disco preto backup ligar conectar quando dia drive external black disk plug"
+  },
+  {
+    "question": "Which folder is left out of the computer backup?",
+    "query": "computer backup excluded folder left out pasta excluída fora do backup computador"
+  },
+  {
+    "question": "Com que frequência levo a outra unidade para longe daqui?",
+    "query": "levar unidade disco longe fora de casa frequência backup offsite drive how often"
+  },
+  {
+    "question": "How often should I wax the bicycle chain?",
+    "query": "bicycle chain wax how often interval corrente bicicleta cera lubrificar frequência quilômetros"
+  },
+  {
+    "question": "How hard do I pump the back wheel?",
+    "query": "bicycle back wheel tyre pressure pump psi bar pneu traseiro calibrar pressão bicicleta"
+  },
+  {
+    "question": "Onde guardei as pastilhas de freio reservas da bicicleta?",
+    "query": "pastilhas de freio reservas bicicleta onde guardadas spare brake pads bike stored"
+  },
+  {
+    "question": "What pressure should the boiler have when cold?",
+    "query": "boiler pressure cold bar caldeira pressão fria aquecedor"
+  },
+  {
+    "question": "Which paint is on the living room walls?",
+    "query": "living room walls paint colour brand code tinta parede sala cor"
+  },
+  {
+    "question": "The wifi is dead after the weekend, what do I do?",
+    "query": "wifi internet dead down after weekend router restart fix roteador sem internet reiniciar fim de semana"
+  },
+  {
+    "question": "Quando foi a última revisão da caldeira?",
+    "query": "caldeira última revisão manutenção data boiler last service inspection"
+  },
+  {
+    "question": "Em que dia e hora é o ensaio do coral?",
+    "query": "coral ensaio dia horário semana choir rehearsal day time"
+  },
+  {
+    "question": "Tenho que devolver algo depois da apresentação do coral?",
+    "query": "coral apresentação devolver depois partitura roupa pasta choir concert return after"
+  },
+  {
+    "question": "Where does the choir rehearse?",
+    "query": "choir rehearsal place where venue coral ensaio local onde"
+  },
+  {
+    "question": "Who picks the next book in the book club?",
+    "query": "book club next book who chooses picks turn clube do livro próximo livro escolhe"
+  },
+  {
+    "question": "Is anyone in the reading group allergic to something?",
+    "query": "reading group book club allergy allergic food clube do livro leitura alergia comida"
+  },
+  {
+    "question": "Quando o clube do livro se encontra?",
+    "query": "clube do livro encontro quando dia horário reunião book club meeting schedule"
+  },
+  {
+    "question": "When does the passport expire?",
+    "query": "passport expiry expiration date renew passaporte validade vence renovar"
+  },
+  {
+    "question": "Qual é o tamanho do filtro do ar-condicionado?",
+    "query": "ar-condicionado filtro tamanho medida air conditioner AC filter size dimensions"
+  },
+  {
+    "question": "Which dentist did I go to last year?",
+    "query": "dentist last year appointment name clinic dentista consulta ano passado clínica"
+  },
+  {
+    "question": "At what time does the database backup of Tern run?",
+    "query": "Tern database backup time runs schedule banco de dados horário cópia de segurança"
+  },
+  {
+    "question": "Por quantos dias o backup do Tern é mantido?",
+    "query": "Tern backup retenção dias mantido guardado retention days kept"
+  },
+  {
+    "question": "How long would we be down if we had to recover Tern?",
+    "query": "Tern recovery restore time downtime RTO recuperação restauração tempo fora do ar"
+  },
+  {
+    "question": "Quantas cores usam no máximo os gráficos do Tern?",
+    "query": "Tern gráficos máximo de cores paleta séries charts maximum colours"
+  },
+  {
+    "question": "What is red reserved for in Tern charts?",
+    "query": "Tern charts red colour reserved meaning gráficos vermelho reservado cor"
+  },
+  {
+    "question": "Como diferenciar as linhas do Tern quando a página for impressa?",
+    "query": "Tern gráficos linhas diferenciar impressão impresso tracejado print charts lines distinguish dashed"
+  },
+  {
+    "question": "Up to how many MB can files be in the Tern import?",
+    "query": "Tern import file size limit MB maximum upload importação tamanho máximo arquivo"
+  },
+  {
+    "question": "Why was my American style calendar column rejected by Tern?",
+    "query": "Tern date column rejected American format calendar import coluna data formato americano recusada importação"
+  },
+  {
+    "question": "O que o Tern faz com linhas repetidas na importação?",
+    "query": "Tern importação linhas repetidas duplicadas tratamento import duplicate rows handling"
+  },
+  {
+    "question": "What colour is the Tern logo?",
+    "query": "Tern logo colour brand logotipo cor marca"
+  },
+  {
+    "question": "Quanto custou a revisão de segurança do Tern?",
+    "query": "Tern revisão de segurança custo preço auditoria security review audit cost price"
+  }
+]

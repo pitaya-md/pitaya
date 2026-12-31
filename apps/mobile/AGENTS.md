@@ -1,0 +1,170 @@
+# apps/mobile
+
+Expo (SDK 58) React Native app that reuses `@pitaya/core`, `@pitaya/platform`, and the other
+shared packages. Read the root `AGENTS.md` first. Mobile is outside the default CI gate; validate
+with `bun run check:mobile`, `bun run test:mobile`, and `bun run doctor:mobile` for React changes.
+
+- Read the versioned Expo docs (https://docs.expo.dev/versions/v58.0.0/) before changing Expo APIs.
+- The app needs a development build (`expo-dev-client`): native crypto, bookmarks, and PDF text live
+  in `modules/pitaya-native`. Build with `bun run --cwd apps/mobile ios -- --device` or `android`,
+  then `bun run dev:mobile`. Expo Go runs JS fallbacks only and is not the performance reference.
+  `ios/` and `android/` are generated and ignored.
+- A build compiles the Rust core, so it needs `rustup`, and the build script adds the targets.
+
+## Structure
+
+```
+src/app/          Expo Router routes only; each screen re-exports a feature screen
+src/bootstrap/    mobileHost (one-time init), pluginHost (plugin UI mirror), marketplace, commands
+src/features/     feature modules (home, files, note, search, today, sync, settings, workspace WebView, …)
+src/components/ui shared native primitives (Symbol, Form, dialogs, NativeMenu, MarkdownBlock)
+src/platform/     Expo adapter for @pitaya/platform, one `xxxApi` per domain
+src/theme/        native color roles derived from @pitaya/theme tokens
+```
+
+Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` file prefixes.
+`initializeMobileHost()` runs once at module scope of `app/_layout.tsx`.
+
+## Rust Core
+
+- `modules/pitaya-core` is the only way to the Rust core: `crates/mobile_core` over UniFFI, one Expo
+  module per system. What the core already does is never written again in TypeScript, Swift or Kotlin.
+- Screens call `src/platform`, never the module. The module is missing in Expo Go, and the core opens
+  only folders with a path, not the `content://` folders of Android. `src/platform` answers for both.
+- After a change to what the crate exports, run `modules/pitaya-core/build-core.sh bindings` and commit
+  the generated Swift and Kotlin. Nobody edits them. Both systems get each new function in one change.
+- `Server` of the core, one per address, holds the account, the session, and the keys. Only Rust renews
+  a session, so two callers never spend one refresh token. It asks the module for the keychain:
+  Keychain Services on iOS; on Android files sealed by an `AndroidKeyStore` key, outside of backups.
+  Errors arrive with a `Problem` as their `code`; texts for the person belong to the screens.
+- The Kotlin file of `rustls-platform-verifier` is a copy of the version in `Cargo.lock`, because the
+  crate ships it outside of Maven Central. The build stops when the two versions differ.
+
+## UI Rules
+
+- iPhone and Android ship together from one codebase. A feature is done when it works on both, with
+  the same places, names, and order of actions.
+- iOS is as native as it can be: SwiftUI through `@expo/ui/swift-ui`, `Stack.Toolbar`, `NativeTabs`,
+  native menus and sheets. Never hand-draw there what the system offers.
+- Android uses the system where the person feels it: back gesture, keyboard, text selection, share,
+  permissions, pickers of files and photos, and accessibility. Everything else that is visible
+  (buttons, menus, sheets, tab bar, switches, rows) is our own component in the style of the iPhone,
+  not Material. New screens do not add Jetpack Compose or Material controls.
+- The shared components live in `src/components/ui`, one name for both systems: `X.ios.tsx` wraps the
+  native control and `X.android.tsx` draws ours. Screens import `X` and never choose a system for
+  looks. A component that two features need moves there.
+- Glass on Android is a nearly opaque fill with a light edge, a hairline, and one soft shadow. It
+  never blurs live content, so it stays cheap on mid-range phones and needs no other version there.
+- Icons are the coolicons of `crates/icons`, with the same names and drawings as on the desktop. Use
+  an SF Symbol only inside a native iOS control that takes nothing else (toolbar, menu, tab bar).
+- Never hide an action: a control that only an icon names has an `accessibilityLabel`, and touch
+  targets are at least 44 points.
+- `@expo/ui/swift-ui*` imports only in `*.ios.tsx`, Compose only in `*.android.tsx`, with a base
+  `X.tsx` stub and a shared `xTypes.ts`.
+- SwiftUI elements live inside a `Host`; RN content inside SwiftUI/Compose goes in
+  `RNHostView matchContents`. One `Host` per screen or control group — never per list row, never a
+  `Form` inside a `ScrollView`. Never pass SwiftUI/Compose elements to `ListItem` leading/trailing.
+- `lucide-react-native` is only for plugin icons.
+- Static lists and settings use `components/ui/Form`; large collections stay on
+  `FlatList`/`SectionList`.
+- Item actions are native context menus (`Link.Menu`) on iOS and our menu on Android;
+  confirmations use `Alert.alert` or `ConfirmDialog`.
+- The tabs are Notes (the start), Today, Tags, and Search. Folders and bookmarks are pushed screens
+  that open from the start; databases have their own section there, apart from folders.
+  There is no drawer: a new place needs a row on the start screen or an action in search.
+- Every screen has a native title; never show UUIDs, logical `/mobile-vaults/...` paths, or
+  provider URIs. Let Expo Router own safe areas (no `SafeAreaView` for route chrome).
+- Colors come only from `useMobileColors()`. Do not import `@pitaya/ui`, Electron, Node, or DOM APIs
+  in native screens.
+- Sheets use the native header (`features/navigation/sheetPresentation.ts`); multi-step sheets are
+  folder routes with their own `Stack`.
+
+## Startup
+
+- `AppGate` renders startup state from `useMobileRuntime`, which runs core `bootstrapApp()` and
+  `openLastVault()`. If no vault opens, render only `OnboardingScreen`; a vault that needs folder
+  access again is listed as "Needs access", not an error.
+- `useMobileRuntime` starts `startAppRuntime({ persistWorkspace: false, indexing: "lazy" })` and
+  calls `flushPendingWrites()` when the app goes to the background.
+
+## Workspace WebView
+
+One persistent `"use dom"` WebView holds the single CodeMirror editor and the plugin host (the
+Obsidian model). Native keeps the shell, core stores, and note sessions.
+
+- CodeMirror, editor extensions, plugin modules, stores, and class instances stay inside the
+  WebView and never cross the bridge. Native screens may import only the CodeMirror-free
+  `@pitaya/editor/editor-config` and editor types.
+- One channel, one typed protocol (`features/workspace/workspaceProtocol.ts`). The WebView takes no
+  data props (Expo DOM resends props on every render): web → native is the single `send` prop,
+  native → web is the single imperative `receive`. Requests carry an `id` and get one `reply`.
+- Native forwards only `forwardedPlatformMethods` (async, JSON-only) and typed service calls. Every
+  `ready` re-hydrates from scratch (a crashed WebView is reloaded by Expo).
+- `workspaceState.ts` publishes only changed keys. `workspaceRealm.ts` is web-realm only; never
+  import native modules there.
+- Commits are debounced (750 ms) and flushed before native calls, document switches, hide, and
+  blur; stale `baseRevision` commits are rejected by the note session.
+- The WebView loads the editor runtime on connect; code languages load on demand; vault plugins
+  load after the first paint. Editor CSS uses theme variables only.
+- Markdown format commands and the toolbar layout come from `@pitaya/editor/markdown-format-commands`;
+  do not keep a mobile-only catalog. Nothing about properties renders inside the WebView.
+
+## Themes
+
+- `features/themes/themeStore` owns the active theme. Native screens, the workspace WebView, and the
+  Markdown WebViews all read it; nothing else picks a theme or a color scheme.
+- The browser is the only CSS engine. Native sends `ThemeSheet` (built-in variables, the community
+  CSS as opaque text, user overrides) and `ThemeSource` (both variants). `themeDom` applies the sheet
+  and resolves both variants in an isolated page. Never parse theme CSS in TypeScript.
+- Resolved colors are untrusted. `parseThemeColors` accepts `#rrggbb[aa]` for every color token or
+  rejects the set, and native and the WebViews return to the built-in theme together. The reason
+  shows in Appearance settings.
+- `restoreMobileTheme()` reads the last choice and colors synchronously before the first render. Keep
+  them until the vault's settings and themes are read, so startup never shows the built-in theme.
+
+## Platform Adapter
+
+- `src/platform/expo-platform.ts` only assembles domain objects (`xxxApi satisfies Platform["xxx"]`),
+  mirroring desktop `electron/services`. Layering has no cycles:
+  `errors/unsupported/nativePlatform/mobile-vault-paths` → `appStorage` → `vaultRoots` →
+  `pathResolver` (`routeStoragePath`) → domain files.
+- Vaults use logical paths (`/mobile-vaults/<uuid>`); the adapter owns the map to native `file://` or
+  Android `content://` URIs. Shared code never treats provider URIs as vault paths, and app-storage
+  paths are classified before vault paths.
+- `listDirectoryEntries` is the only place that reads names from a vault folder. It returns NFC names
+  with the real entry, so never build a vault path from `entry.name`. Android disks keep both
+  spellings of a name: the NFC file wins and the other one is skipped with a warning.
+- Pure rules (paths, hidden files, entry sorting, vault identity, registry, hashing) come from
+  `@pitaya/platform/{utils,vault,hash}`. Only `MobilePathNotFoundError` lets `readOrCreateVaultFile`
+  mint a new id, so transient provider failures never overwrite `.pitaya/vault.json`.
+- Internal vaults live in `Paths.document/Pitaya/Vaults/<name>` (relative path stored); external
+  roots keep an iOS security-scoped bookmark or an Android persistable permission.
+- Android `content://` roots cannot be watched: refresh on foreground (no polling). Writes emit
+  synthetic watch events because iOS watching is not recursive.
+- Server calls come from `@pitaya/sync-api` `createServerApiServices`; never reimplement requests.
+- The sync engine runs in the JS thread behind the same `Platform["sync"]` contract; the sync DB lives
+  in app storage, never in the vault. Native crypto outputs must stay byte-identical to desktop.
+- Archive extraction never creates symlinks and rejects escaping paths.
+- Unimplemented methods reject clearly or return an explicit unsupported state; never fake success.
+
+## Plugins and Marketplace
+
+- `features/plugins/` is the only native renderer of plugin UI and maps
+  `@pitaya/plugin-host-core` data (`createPluginViewController`, `PluginViewNodes`); never
+  re-implement host logic.
+- Community bundles never run in Hermes; they run in the WebView with no isolation. Restricted mode
+  (`plugins.allowCommunity`) is enforced only by the WebView host; installing never enables a plugin.
+- Catalog filtering, grouping, and action state come from `@pitaya/marketplace` selectors.
+
+## Shared Behavior
+
+- Settings read and write `useSettingsStore` with the desktop schema keys; no mobile-only keys.
+- File actions execute the core `file.*` commands and `getFileEntryActions`; names use
+  `validateEntryName`; folders use core `useFolderEntries`.
+- `openNote(path, { reuseActive? })` mirrors desktop `openTab`; `retargetNoteRoutes` follows renames.
+- Indexing stays lazy: `useEnsureVaultIndexed()` runs search then `noteMetadataIndex.build` once per
+  vault and applies vault index deltas afterwards. Reminders build the task index shortly after open.
+- Everything that needs the server is wrapped in `RequireAccount`; local features never require an
+  account. The account owns the server choice; linked vaults keep the server they were linked with.
+- Task grouping comes from `@pitaya/tasks`, database queries from `@pitaya/properties/database` —
+  never re-group, filter, or sort in screens.

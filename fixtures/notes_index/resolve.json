@@ -1,0 +1,157 @@
+[
+	{
+		"input": {
+			"files": [
+				"Plan.md",
+				"Work/Plan.md",
+				"Work/2026/Plan.md",
+				"Archive/Work/Log.md",
+				"Zoo/Work/Log.md",
+				"Ação.md",
+				"notes/Ação.md",
+				"b/Same.md",
+				"a/Same.md",
+				"é/Same.md",
+				"With space.md",
+				"dotted.name.md",
+				"image.png",
+				"image.png.md",
+				"folder/only.pdf",
+				"README",
+				"UPPER.MD",
+				"C#.md",
+				"deep/er/est/Leaf.md"
+			],
+			"targets": [
+				"Plan",
+				"plan",
+				"PLAN.md",
+				"Plan.MD",
+				"Work/Plan",
+				"work/plan.md",
+				"2026/Plan",
+				"Work/Log",
+				"Log",
+				"/Plan",
+				"./Work/Plan",
+				"../Plan",
+				"//Plan",
+				"Work\\Plan",
+				"Missing/Plan",
+				"Missing",
+				"Ação",
+				"Ação",
+				"AÇÃO",
+				"Same",
+				"b/Same",
+				"é/Same",
+				" With space ",
+				"With  space",
+				"dotted.name",
+				"dotted",
+				"image.png",
+				"only.pdf",
+				"folder/only.pdf",
+				"README",
+				"upper",
+				"Upper.md",
+				"C#",
+				"Plan#Heading",
+				"Plan#^block",
+				"#Heading",
+				"",
+				" ",
+				".md",
+				"/",
+				"est/Leaf",
+				"er/est/Leaf",
+				"er/Leaf",
+				"Work/"
+			]
+		},
+		"expected": [
+			"Plan.md",
+			"Plan.md",
+			"Plan.md",
+			"Plan.md",
+			"Work/Plan.md",
+			"Work/Plan.md",
+			"Work/2026/Plan.md",
+			"Zoo/Work/Log.md",
+			"Zoo/Work/Log.md",
+			"Plan.md",
+			"Work/Plan.md",
+			"Plan.md",
+			"Plan.md",
+			"Work/Plan.md",
+			"Plan.md",
+			null,
+			"Ação.md",
+			"Ação.md",
+			"Ação.md",
+			"a/Same.md",
+			"b/Same.md",
+			"é/Same.md",
+			"With space.md",
+			null,
+			"dotted.name.md",
+			null,
+			"image.png.md",
+			null,
+			null,
+			null,
+			"UPPER.MD",
+			"UPPER.MD",
+			null,
+			"Plan.md",
+			"Plan.md",
+			null,
+			null,
+			null,
+			null,
+			null,
+			"deep/er/est/Leaf.md",
+			"deep/er/est/Leaf.md",
+			"deep/er/est/Leaf.md",
+			null
+		]
+	},
+	{
+		"input": {
+			"files": [
+				"Note.md",
+				"note.md",
+				"x/NOTE.md"
+			],
+			"targets": [
+				"note",
+				"Note",
+				"x/note"
+			]
+		},
+		"expected": [
+			"note.md",
+			"note.md",
+			"x/NOTE.md"
+		]
+	},
+	{
+		"input": {
+			"files": [
+				"bb/N.md",
+				"a/b/N.md",
+				"zz/N.md"
+			],
+			"targets": [
+				"N",
+				"b/N",
+				"c/N"
+			]
+		},
+		"expected": [
+			"bb/N.md",
+			"a/b/N.md",
+			"bb/N.md"
+		]
+	}
+]

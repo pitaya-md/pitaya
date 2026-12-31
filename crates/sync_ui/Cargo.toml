@@ -1,0 +1,52 @@
+[package]
+name = "sync_ui"
+description = "Sync in the app: the account, the choice of a vault, the state, conflicts and the log."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/sync_ui.rs"
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+async-channel.workspace = true
+gpui.workspace = true
+history_ui.workspace = true
+jiff.workspace = true
+log.workspace = true
+onboarding.workspace = true
+parking_lot.workspace = true
+row_list.workspace = true
+rustc-hash.workspace = true
+secrets.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+settings.workspace = true
+settings_ui.workspace = true
+sync.workspace = true
+sync_client.workspace = true
+sync_engine.workspace = true
+thiserror.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["system"] }
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+sync_test_server.workspace = true
+tempfile.workspace = true
+test_window.workspace = true
+vault = { workspace = true, features = ["test-support"] }

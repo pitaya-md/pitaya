@@ -1,0 +1,2078 @@
+[
+	{
+		"input": {
+			"id": "empty",
+			"schema": {
+				"version": 1,
+				"properties": []
+			}
+		},
+		"expected": {
+			"preset": {
+				"id": "empty",
+				"name": "Empty",
+				"hint": "",
+				"properties": [],
+				"views": [
+					{
+						"type": "table",
+						"name": "Table"
+					}
+				],
+				"samples": []
+			},
+			"schema": {
+				"version": 1,
+				"properties": []
+			},
+			"changesSchema": false,
+			"config": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table"
+					}
+				]
+			},
+			"samples": [],
+			"exported": {
+				"id": "Copy",
+				"name": "Copy",
+				"hint": "A copy",
+				"properties": [],
+				"views": [
+					{
+						"type": "table",
+						"name": "Table"
+					}
+				],
+				"samples": []
+			}
+		}
+	},
+	{
+		"input": {
+			"id": "projects",
+			"schema": {
+				"version": 1,
+				"properties": []
+			}
+		},
+		"expected": {
+			"preset": {
+				"id": "projects",
+				"name": "Projects",
+				"hint": "status · owner · due",
+				"properties": [
+					{
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"options": [
+							{
+								"label": "Backlog",
+								"color": "gray"
+							},
+							{
+								"label": "In progress",
+								"color": "pink"
+							},
+							{
+								"label": "In review",
+								"color": "amber"
+							},
+							{
+								"label": "Done",
+								"color": "green"
+							}
+						]
+					},
+					{
+						"key": "owner",
+						"name": "Owner",
+						"type": "person"
+					},
+					{
+						"key": "due",
+						"name": "Due",
+						"type": "date"
+					}
+				],
+				"views": [
+					{
+						"type": "table",
+						"name": "Table",
+						"group": "status",
+						"columns": [
+							"status",
+							"owner",
+							"due"
+						],
+						"sort": [
+							{
+								"key": "due",
+								"dir": "asc"
+							}
+						]
+					},
+					{
+						"type": "board",
+						"name": "Board",
+						"group": "status"
+					},
+					{
+						"type": "calendar",
+						"name": "Calendar",
+						"date": "due"
+					}
+				],
+				"samples": [
+					{
+						"title": "Website refresh",
+						"values": {
+							"status": "In progress"
+						},
+						"body": "## Next steps\n\n- [ ] Audit current pages\n- [ ] Draft the new structure\n"
+					},
+					{
+						"title": "Q4 planning",
+						"values": {
+							"status": "Backlog"
+						}
+					},
+					{
+						"title": "Onboarding guide",
+						"values": {
+							"status": "In review"
+						}
+					}
+				]
+			},
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-9000-000000000001",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-10-11T12:00:00.000Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-9000-000000000002",
+								"label": "Backlog",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-9000-000000000003",
+								"label": "In progress",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-9000-000000000004",
+								"label": "In review",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-9000-000000000005",
+								"label": "Done",
+								"color": "green"
+							}
+						],
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000006",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-10-11T12:00:00.000Z"
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000007",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-10-11T12:00:00.000Z"
+					}
+				]
+			},
+			"changesSchema": true,
+			"config": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table",
+						"group": "status",
+						"columns": [
+							"status",
+							"owner",
+							"due"
+						],
+						"sort": [
+							{
+								"key": "due",
+								"dir": "asc"
+							}
+						]
+					},
+					{
+						"id": "board",
+						"type": "board",
+						"name": "Board",
+						"group": "status"
+					},
+					{
+						"id": "calendar",
+						"type": "calendar",
+						"name": "Calendar",
+						"date": "due"
+					}
+				]
+			},
+			"samples": [
+				{
+					"title": "Website refresh",
+					"meta": {
+						"status": "00000000-0000-4000-9000-000000000003"
+					},
+					"body": "## Next steps\n\n- [ ] Audit current pages\n- [ ] Draft the new structure\n"
+				},
+				{
+					"title": "Q4 planning",
+					"meta": {
+						"status": "00000000-0000-4000-9000-000000000002"
+					},
+					"body": ""
+				},
+				{
+					"title": "Onboarding guide",
+					"meta": {
+						"status": "00000000-0000-4000-9000-000000000004"
+					},
+					"body": ""
+				}
+			],
+			"exported": {
+				"id": "Copy",
+				"name": "Copy",
+				"hint": "A copy",
+				"properties": [
+					{
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"options": [
+							{
+								"label": "Backlog",
+								"color": "gray"
+							},
+							{
+								"label": "In progress",
+								"color": "pink"
+							},
+							{
+								"label": "In review",
+								"color": "amber"
+							},
+							{
+								"label": "Done",
+								"color": "green"
+							}
+						]
+					},
+					{
+						"key": "owner",
+						"name": "Owner",
+						"type": "person"
+					},
+					{
+						"key": "due",
+						"name": "Due",
+						"type": "date"
+					}
+				],
+				"views": [
+					{
+						"type": "table",
+						"name": "Table",
+						"group": "status",
+						"columns": [
+							"status",
+							"owner",
+							"due"
+						],
+						"sort": [
+							{
+								"key": "due",
+								"dir": "asc"
+							}
+						]
+					},
+					{
+						"type": "board",
+						"name": "Board",
+						"group": "status"
+					},
+					{
+						"type": "calendar",
+						"name": "Calendar",
+						"date": "due"
+					}
+				],
+				"samples": [
+					{
+						"title": "Website refresh",
+						"values": {
+							"status": "In progress"
+						},
+						"body": "## Next steps\n\n- [ ] Audit current pages\n- [ ] Draft the new structure\n"
+					},
+					{
+						"title": "Q4 planning",
+						"values": {
+							"status": "Backlog"
+						}
+					},
+					{
+						"title": "Onboarding guide",
+						"values": {
+							"status": "In review"
+						}
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"id": "meetings",
+			"schema": {
+				"version": 1,
+				"properties": []
+			}
+		},
+		"expected": {
+			"preset": {
+				"id": "meetings",
+				"name": "Meetings",
+				"hint": "date · attendees",
+				"properties": [
+					{
+						"key": "date",
+						"name": "Date",
+						"type": "date"
+					},
+					{
+						"key": "attendees",
+						"name": "Attendees",
+						"type": "person",
+						"multiple": true
+					},
+					{
+						"key": "type",
+						"name": "Type",
+						"type": "select",
+						"options": [
+							{
+								"label": "Weekly",
+								"color": "blue"
+							},
+							{
+								"label": "Review",
+								"color": "purple"
+							},
+							{
+								"label": "Project",
+								"color": "teal"
+							}
+						]
+					}
+				],
+				"views": [
+					{
+						"type": "table",
+						"name": "Table",
+						"columns": [
+							"date",
+							"attendees",
+							"type"
+						],
+						"sort": [
+							{
+								"key": "date",
+								"dir": "desc"
+							}
+						]
+					},
+					{
+						"type": "calendar",
+						"name": "Calendar",
+						"date": "date"
+					}
+				],
+				"samples": [
+					{
+						"title": "Weekly sync",
+						"values": {
+							"type": "Weekly"
+						},
+						"body": "## Agenda\n\n- \n\n## Notes\n\n"
+					},
+					{
+						"title": "Design review",
+						"values": {
+							"type": "Review"
+						}
+					},
+					{
+						"title": "Kickoff",
+						"values": {
+							"type": "Project"
+						}
+					}
+				]
+			},
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-9000-000000000001",
+						"key": "date",
+						"name": "Date",
+						"type": "date",
+						"createdAt": "2026-10-11T12:00:00.000Z"
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000002",
+						"key": "attendees",
+						"name": "Attendees",
+						"type": "person",
+						"createdAt": "2026-10-11T12:00:00.000Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000003",
+						"key": "type",
+						"name": "Type",
+						"type": "select",
+						"createdAt": "2026-10-11T12:00:00.000Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-9000-000000000004",
+								"label": "Weekly",
+								"color": "blue"
+							},
+							{
+								"id": "00000000-0000-4000-9000-000000000005",
+								"label": "Review",
+								"color": "purple"
+							},
+							{
+								"id": "00000000-0000-4000-9000-000000000006",
+								"label": "Project",
+								"color": "teal"
+							}
+						],
+						"optionSort": "manual"
+					}
+				]
+			},
+			"changesSchema": true,
+			"config": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table",
+						"columns": [
+							"date",
+							"attendees",
+							"type"
+						],
+						"sort": [
+							{
+								"key": "date",
+								"dir": "desc"
+							}
+						]
+					},
+					{
+						"id": "calendar",
+						"type": "calendar",
+						"name": "Calendar",
+						"date": "date"
+					}
+				]
+			},
+			"samples": [
+				{
+					"title": "Weekly sync",
+					"meta": {
+						"type": "00000000-0000-4000-9000-000000000004"
+					},
+					"body": "## Agenda\n\n- \n\n## Notes\n\n"
+				},
+				{
+					"title": "Design review",
+					"meta": {
+						"type": "00000000-0000-4000-9000-000000000005"
+					},
+					"body": ""
+				},
+				{
+					"title": "Kickoff",
+					"meta": {
+						"type": "00000000-0000-4000-9000-000000000006"
+					},
+					"body": ""
+				}
+			],
+			"exported": {
+				"id": "Copy",
+				"name": "Copy",
+				"hint": "A copy",
+				"properties": [
+					{
+						"key": "date",
+						"name": "Date",
+						"type": "date"
+					},
+					{
+						"key": "attendees",
+						"name": "Attendees",
+						"type": "person",
+						"multiple": true
+					},
+					{
+						"key": "type",
+						"name": "Type",
+						"type": "select",
+						"options": [
+							{
+								"label": "Weekly",
+								"color": "blue"
+							},
+							{
+								"label": "Review",
+								"color": "purple"
+							},
+							{
+								"label": "Project",
+								"color": "teal"
+							}
+						]
+					}
+				],
+				"views": [
+					{
+						"type": "table",
+						"name": "Table",
+						"columns": [
+							"date",
+							"attendees",
+							"type"
+						],
+						"sort": [
+							{
+								"key": "date",
+								"dir": "desc"
+							}
+						]
+					},
+					{
+						"type": "calendar",
+						"name": "Calendar",
+						"date": "date"
+					}
+				],
+				"samples": [
+					{
+						"title": "Weekly sync",
+						"values": {
+							"type": "Weekly"
+						},
+						"body": "## Agenda\n\n- \n\n## Notes\n\n"
+					},
+					{
+						"title": "Design review",
+						"values": {
+							"type": "Review"
+						}
+					},
+					{
+						"title": "Kickoff",
+						"values": {
+							"type": "Project"
+						}
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"id": "reading",
+			"schema": {
+				"version": 1,
+				"properties": []
+			}
+		},
+		"expected": {
+			"preset": {
+				"id": "reading",
+				"name": "Reading list",
+				"hint": "author · rating",
+				"properties": [
+					{
+						"key": "author",
+						"name": "Author",
+						"type": "text"
+					},
+					{
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"options": [
+							{
+								"label": "To read",
+								"color": "gray"
+							},
+							{
+								"label": "Reading",
+								"color": "pink"
+							},
+							{
+								"label": "Done",
+								"color": "green"
+							}
+						]
+					},
+					{
+						"key": "rating",
+						"name": "Rating",
+						"type": "number"
+					}
+				],
+				"views": [
+					{
+						"type": "gallery",
+						"name": "Gallery"
+					},
+					{
+						"type": "table",
+						"name": "Table",
+						"columns": [
+							"author",
+							"status",
+							"rating"
+						]
+					}
+				],
+				"samples": [
+					{
+						"title": "Book title",
+						"values": {
+							"author": "Author",
+							"status": "Reading"
+						}
+					},
+					{
+						"title": "Article title",
+						"values": {
+							"author": "Author",
+							"status": "To read"
+						}
+					},
+					{
+						"title": "Paper title",
+						"values": {
+							"author": "Author",
+							"status": "Done",
+							"rating": 4
+						}
+					}
+				]
+			},
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-9000-000000000001",
+						"key": "author",
+						"name": "Author",
+						"type": "text",
+						"createdAt": "2026-10-11T12:00:00.000Z"
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000002",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-10-11T12:00:00.000Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-9000-000000000003",
+								"label": "To read",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-9000-000000000004",
+								"label": "Reading",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-9000-000000000005",
+								"label": "Done",
+								"color": "green"
+							}
+						],
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000006",
+						"key": "rating",
+						"name": "Rating",
+						"type": "number",
+						"createdAt": "2026-10-11T12:00:00.000Z"
+					}
+				]
+			},
+			"changesSchema": true,
+			"config": {
+				"version": 1,
+				"views": [
+					{
+						"id": "gallery",
+						"type": "gallery",
+						"name": "Gallery"
+					},
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table",
+						"columns": [
+							"author",
+							"status",
+							"rating"
+						]
+					}
+				]
+			},
+			"samples": [
+				{
+					"title": "Book title",
+					"meta": {
+						"author": "Author",
+						"status": "00000000-0000-4000-9000-000000000004"
+					},
+					"body": ""
+				},
+				{
+					"title": "Article title",
+					"meta": {
+						"author": "Author",
+						"status": "00000000-0000-4000-9000-000000000003"
+					},
+					"body": ""
+				},
+				{
+					"title": "Paper title",
+					"meta": {
+						"author": "Author",
+						"status": "00000000-0000-4000-9000-000000000005",
+						"rating": 4
+					},
+					"body": ""
+				}
+			],
+			"exported": {
+				"id": "Copy",
+				"name": "Copy",
+				"hint": "A copy",
+				"properties": [
+					{
+						"key": "author",
+						"name": "Author",
+						"type": "text"
+					},
+					{
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"options": [
+							{
+								"label": "To read",
+								"color": "gray"
+							},
+							{
+								"label": "Reading",
+								"color": "pink"
+							},
+							{
+								"label": "Done",
+								"color": "green"
+							}
+						]
+					},
+					{
+						"key": "rating",
+						"name": "Rating",
+						"type": "number"
+					}
+				],
+				"views": [
+					{
+						"type": "gallery",
+						"name": "Gallery"
+					},
+					{
+						"type": "table",
+						"name": "Table",
+						"columns": [
+							"author",
+							"status",
+							"rating"
+						]
+					}
+				],
+				"samples": [
+					{
+						"title": "Book title",
+						"values": {
+							"author": "Author",
+							"status": "Reading"
+						}
+					},
+					{
+						"title": "Article title",
+						"values": {
+							"author": "Author",
+							"status": "To read"
+						}
+					},
+					{
+						"title": "Paper title",
+						"values": {
+							"author": "Author",
+							"status": "Done",
+							"rating": 4
+						}
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"id": "contacts",
+			"schema": {
+				"version": 1,
+				"properties": []
+			}
+		},
+		"expected": {
+			"preset": {
+				"id": "contacts",
+				"name": "Contacts",
+				"hint": "company · stage",
+				"properties": [
+					{
+						"key": "company",
+						"name": "Company",
+						"type": "text"
+					},
+					{
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"options": [
+							{
+								"label": "Lead",
+								"color": "gray"
+							},
+							{
+								"label": "Talking",
+								"color": "amber"
+							},
+							{
+								"label": "Customer",
+								"color": "green"
+							}
+						]
+					},
+					{
+						"key": "follow-up",
+						"name": "Follow up",
+						"type": "date"
+					}
+				],
+				"views": [
+					{
+						"type": "board",
+						"name": "Board",
+						"group": "stage"
+					},
+					{
+						"type": "table",
+						"name": "Table",
+						"columns": [
+							"company",
+							"stage",
+							"follow-up"
+						]
+					}
+				],
+				"samples": [
+					{
+						"title": "Person A",
+						"values": {
+							"company": "Company",
+							"stage": "Lead"
+						}
+					},
+					{
+						"title": "Person B",
+						"values": {
+							"company": "Company",
+							"stage": "Talking"
+						}
+					},
+					{
+						"title": "Person C",
+						"values": {
+							"company": "Company",
+							"stage": "Customer"
+						}
+					}
+				]
+			},
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-9000-000000000001",
+						"key": "company",
+						"name": "Company",
+						"type": "text",
+						"createdAt": "2026-10-11T12:00:00.000Z"
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000002",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-10-11T12:00:00.000Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-9000-000000000003",
+								"label": "Lead",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-9000-000000000004",
+								"label": "Talking",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-9000-000000000005",
+								"label": "Customer",
+								"color": "green"
+							}
+						],
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000006",
+						"key": "follow-up",
+						"name": "Follow up",
+						"type": "date",
+						"createdAt": "2026-10-11T12:00:00.000Z"
+					}
+				]
+			},
+			"changesSchema": true,
+			"config": {
+				"version": 1,
+				"views": [
+					{
+						"id": "board",
+						"type": "board",
+						"name": "Board",
+						"group": "stage"
+					},
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table",
+						"columns": [
+							"company",
+							"stage",
+							"follow-up"
+						]
+					}
+				]
+			},
+			"samples": [
+				{
+					"title": "Person A",
+					"meta": {
+						"company": "Company",
+						"stage": "00000000-0000-4000-9000-000000000003"
+					},
+					"body": ""
+				},
+				{
+					"title": "Person B",
+					"meta": {
+						"company": "Company",
+						"stage": "00000000-0000-4000-9000-000000000004"
+					},
+					"body": ""
+				},
+				{
+					"title": "Person C",
+					"meta": {
+						"company": "Company",
+						"stage": "00000000-0000-4000-9000-000000000005"
+					},
+					"body": ""
+				}
+			],
+			"exported": {
+				"id": "Copy",
+				"name": "Copy",
+				"hint": "A copy",
+				"properties": [
+					{
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"options": [
+							{
+								"label": "Lead",
+								"color": "gray"
+							},
+							{
+								"label": "Talking",
+								"color": "amber"
+							},
+							{
+								"label": "Customer",
+								"color": "green"
+							}
+						]
+					},
+					{
+						"key": "company",
+						"name": "Company",
+						"type": "text"
+					},
+					{
+						"key": "follow-up",
+						"name": "Follow up",
+						"type": "date"
+					}
+				],
+				"views": [
+					{
+						"type": "board",
+						"name": "Board",
+						"group": "stage"
+					},
+					{
+						"type": "table",
+						"name": "Table",
+						"columns": [
+							"company",
+							"stage",
+							"follow-up"
+						]
+					}
+				],
+				"samples": [
+					{
+						"title": "Person A",
+						"values": {
+							"company": "Company",
+							"stage": "Lead"
+						}
+					},
+					{
+						"title": "Person B",
+						"values": {
+							"company": "Company",
+							"stage": "Talking"
+						}
+					},
+					{
+						"title": "Person C",
+						"values": {
+							"company": "Company",
+							"stage": "Customer"
+						}
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"json": {
+				"name": "Shared",
+				"properties": [
+					{
+						"key": "STATUS",
+						"name": "Any",
+						"type": "select",
+						"options": [
+							{
+								"label": "ALPHA",
+								"color": "red"
+							}
+						]
+					},
+					{
+						"key": "kind",
+						"name": "Kind",
+						"type": "select",
+						"multiple": true,
+						"options": [
+							{
+								"label": "New",
+								"color": "teal"
+							}
+						]
+					},
+					{
+						"key": "author",
+						"name": "Writer",
+						"type": "person"
+					},
+					{
+						"key": 5,
+						"name": "Broken",
+						"type": "text"
+					}
+				],
+				"views": [
+					{
+						"type": "table",
+						"name": "One",
+						"group": "STATUS",
+						"filters": [
+							{
+								"key": "STATUS",
+								"op": "is_empty"
+							}
+						]
+					},
+					{
+						"type": "table",
+						"name": "Two",
+						"columns": [
+							"kind",
+							"author"
+						],
+						"sort": [
+							{
+								"key": "kind",
+								"dir": "desc"
+							}
+						]
+					},
+					{
+						"type": "timeline",
+						"name": "Later"
+					}
+				],
+				"samples": [
+					{
+						"title": "One",
+						"values": {
+							"STATUS": "alpha",
+							"kind": "new",
+							"author": "Ana"
+						},
+						"body": "Text\n"
+					},
+					{
+						"title": "Two",
+						"values": {
+							"STATUS": "unknown",
+							"kind": "NEW"
+						}
+					}
+				],
+				"rowTemplates": [
+					{
+						"name": "Default",
+						"properties": {
+							"STATUS": "x",
+							"other": 1
+						},
+						"body": "Body"
+					}
+				]
+			},
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": {
+			"preset": {
+				"id": "Shared",
+				"name": "Shared",
+				"hint": "",
+				"properties": [
+					{
+						"key": "STATUS",
+						"name": "Any",
+						"type": "select",
+						"options": [
+							{
+								"label": "ALPHA",
+								"color": "red"
+							}
+						]
+					},
+					{
+						"key": "kind",
+						"name": "Kind",
+						"type": "select",
+						"multiple": true,
+						"options": [
+							{
+								"label": "New",
+								"color": "teal"
+							}
+						]
+					},
+					{
+						"key": "author",
+						"name": "Writer",
+						"type": "person"
+					}
+				],
+				"views": [
+					{
+						"type": "table",
+						"name": "One",
+						"group": "STATUS",
+						"filters": [
+							{
+								"key": "STATUS",
+								"op": "is_empty"
+							}
+						]
+					},
+					{
+						"type": "table",
+						"name": "Two",
+						"columns": [
+							"kind",
+							"author"
+						],
+						"sort": [
+							{
+								"key": "kind",
+								"dir": "desc"
+							}
+						]
+					}
+				],
+				"samples": [
+					{
+						"title": "One",
+						"values": {
+							"STATUS": "alpha",
+							"kind": "new",
+							"author": "Ana"
+						},
+						"body": "Text\n"
+					},
+					{
+						"title": "Two",
+						"values": {
+							"STATUS": "unknown",
+							"kind": "NEW"
+						}
+					}
+				],
+				"rowTemplates": [
+					{
+						"name": "Default",
+						"properties": {
+							"STATUS": "x",
+							"other": 1
+						},
+						"body": "Body"
+					}
+				]
+			},
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000001",
+						"key": "kind",
+						"name": "Kind",
+						"type": "select",
+						"createdAt": "2026-10-11T12:00:00.000Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-9000-000000000002",
+								"label": "New",
+								"color": "teal"
+							}
+						],
+						"optionSort": "manual",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-9000-000000000003",
+						"key": "author",
+						"name": "Writer",
+						"type": "text",
+						"createdAt": "2026-10-11T12:00:00.000Z"
+					}
+				]
+			},
+			"changesSchema": true,
+			"config": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "One",
+						"group": "status",
+						"filters": [
+							{
+								"key": "status",
+								"op": "is_empty"
+							}
+						]
+					},
+					{
+						"id": "table-2",
+						"type": "table",
+						"name": "Two",
+						"columns": [
+							"kind",
+							"author"
+						],
+						"sort": [
+							{
+								"key": "kind",
+								"dir": "desc"
+							}
+						]
+					}
+				],
+				"templates": [
+					{
+						"id": "template-1",
+						"name": "Default",
+						"properties": {
+							"status": "x",
+							"other": 1
+						},
+						"body": "Body"
+					}
+				]
+			},
+			"samples": [
+				{
+					"title": "One",
+					"meta": {
+						"status": "00000000-0000-4000-8000-000000000102",
+						"kind": [
+							"00000000-0000-4000-9000-000000000002"
+						],
+						"author": "Ana"
+					},
+					"body": "Text\n"
+				},
+				{
+					"title": "Two",
+					"meta": {
+						"kind": [
+							"00000000-0000-4000-9000-000000000002"
+						]
+					},
+					"body": ""
+				}
+			],
+			"exported": {
+				"id": "Copy",
+				"name": "Copy",
+				"hint": "A copy",
+				"properties": [
+					{
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"options": [
+							{
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"label": "Beta 9",
+								"color": "green"
+							}
+						]
+					},
+					{
+						"key": "kind",
+						"name": "Kind",
+						"type": "select",
+						"multiple": true,
+						"options": [
+							{
+								"label": "New",
+								"color": "teal"
+							}
+						]
+					},
+					{
+						"key": "author",
+						"name": "Writer",
+						"type": "text"
+					}
+				],
+				"views": [
+					{
+						"type": "table",
+						"name": "One",
+						"group": "status",
+						"filters": [
+							{
+								"key": "status",
+								"op": "is_empty"
+							}
+						]
+					},
+					{
+						"type": "table",
+						"name": "Two",
+						"columns": [
+							"kind",
+							"author"
+						],
+						"sort": [
+							{
+								"key": "kind",
+								"dir": "desc"
+							}
+						]
+					}
+				],
+				"samples": [
+					{
+						"title": "One",
+						"values": {
+							"status": "alpha",
+							"kind": "New",
+							"author": "Ana"
+						},
+						"body": "Text\n"
+					},
+					{
+						"title": "Two",
+						"values": {
+							"kind": "New"
+						}
+					}
+				],
+				"rowTemplates": [
+					{
+						"name": "Default",
+						"properties": {
+							"status": "x",
+							"other": 1
+						},
+						"body": "Body"
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"json": {
+				"name": "No views",
+				"properties": []
+			},
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"json": [],
+			"schema": {
+				"version": 1,
+				"properties": [
+					{
+						"id": "00000000-0000-4000-8000-000000000010",
+						"key": "status",
+						"name": "Status",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000101",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000102",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000103",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000104",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+						"optionSort": "manual"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000011",
+						"key": "stage",
+						"name": "Stage",
+						"type": "select",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"options": [
+							{
+								"id": "00000000-0000-4000-8000-000000000111",
+								"label": "Zeta",
+								"color": "gray"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000112",
+								"label": "alpha",
+								"color": "pink"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000113",
+								"label": "Beta 10",
+								"color": "amber"
+							},
+							{
+								"id": "00000000-0000-4000-8000-000000000114",
+								"label": "Beta 9",
+								"color": "green"
+							}
+						],
+						"optionSort": "alphabetical",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000012",
+						"key": "due",
+						"name": "Due",
+						"type": "date",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000013",
+						"key": "points",
+						"name": "Points",
+						"type": "number",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000014",
+						"key": "done",
+						"name": "Done",
+						"type": "checkbox",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000015",
+						"key": "owner",
+						"name": "Owner",
+						"type": "person",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"multiple": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000016",
+						"key": "site",
+						"name": "Site",
+						"type": "url",
+						"createdAt": "2026-01-02T03:04:05.678Z",
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000017",
+						"key": "created",
+						"name": "Created",
+						"type": "created_time",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000018",
+						"key": "edited-by",
+						"name": "Edited-by",
+						"type": "last_edited_by",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000019",
+						"key": "rating",
+						"name": "Rating",
+						"type": "stars:rating",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000020",
+						"key": "Unused",
+						"name": "Unused",
+						"type": "text",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000021",
+						"key": "uid",
+						"name": "Uid",
+						"type": "id",
+						"createdAt": "2026-01-02T03:04:05.678Z"
+					}
+				]
+			}
+		},
+		"expected": null
+	}
+]

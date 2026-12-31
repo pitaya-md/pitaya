@@ -1,0 +1,77 @@
+{
+	"expo": {
+		"name": "Pitaya",
+		"slug": "Pitaya",
+		"version": "1.0.0",
+		"orientation": "portrait",
+		"icon": "./assets/images/icon.png",
+		"scheme": "pitaya",
+		"userInterfaceStyle": "automatic",
+		"ios": {
+			"icon": "./assets/icon.icon",
+			"bundleIdentifier": "app.pitaya.mobile",
+			"infoPlist": {
+				"NSAppTransportSecurity": {
+					"NSAllowsLocalNetworking": true
+				},
+				"NSLocalNetworkUsageDescription": "Pitaya connects to the sync server you run on your local network."
+			}
+		},
+		"android": {
+			"package": "app.pitaya.mobile",
+			"adaptiveIcon": {
+				"backgroundColor": "#FFFFFF",
+				"foregroundImage": "./assets/images/android-icon-foreground.png",
+				"monochromeImage": "./assets/images/android-icon-monochrome.png"
+			},
+			"predictiveBackGestureEnabled": false
+		},
+		"web": {
+			"output": "static",
+			"favicon": "./assets/images/favicon.png"
+		},
+		"plugins": [
+			"expo-router",
+			"expo-secure-store",
+			"expo-status-bar",
+			"expo-web-browser",
+			"expo-sqlite",
+			"expo-sharing",
+			[
+				"expo-splash-screen",
+				{
+					"image": "./assets/images/splash-icon.png",
+					"imageWidth": 200,
+					"resizeMode": "contain",
+					"backgroundColor": "#fffefc",
+					"dark": {
+						"image": "./assets/images/splash-icon.png",
+						"backgroundColor": "#1a1a19"
+					}
+				}
+			],
+			[
+				"expo-image-picker",
+				{
+					"photosPermission": "Pitaya inserts the photos you choose into your notes.",
+					"cameraPermission": "Pitaya inserts the photos you take into your notes."
+				}
+			],
+			[
+				"expo-build-properties",
+				{
+					"ios": {
+						"deploymentTarget": "16.4"
+					},
+					"android": {
+						"minSdkVersion": 24
+					}
+				}
+			]
+		],
+		"experiments": {
+			"typedRoutes": true,
+			"reactCompiler": true
+		}
+	}
+}

@@ -1,0 +1,95 @@
+name: Windows build
+
+run-name: Windows build of ${{ inputs.branch }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to build
+        required: true
+        type: string
+
+concurrency:
+  group: windows-build-${{ inputs.branch }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Pitaya for Windows (x64)
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ format('refs/heads/{0}', inputs.branch) }}
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.3
+
+      - name: Install the Rust toolchain
+        run: rustup toolchain install
+
+      - name: Install what makes the installer
+        run: |
+          choco install nsis --version 3.10.0 --yes --no-progress
+          cygpath --windows "$(cygpath --folder 42)/NSIS" >> "$GITHUB_PATH"
+
+      - name: Find the version of the C++ tools
+        id: tools
+        run: |
+          studio="$("$(cygpath --folder 42)/Microsoft Visual Studio/Installer/vswhere.exe" \
+            -latest -products '*' -property installationPath | tr -d '\r')"
+          version="$(tr -d '[:space:]' \
+            <"$(cygpath --unix "$studio")/VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt")"
+          echo "$studio has version $version"
+          echo "version=${version:?}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Cargo and Bun
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.bun/install/cache
+            target/preview
+          key: windows-build-${{ runner.arch }}-${{ steps.tools.outputs.version }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            windows-build-${{ runner.arch }}-${{ steps.tools.outputs.version }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.toml') }}-
+
+      - name: Install what the plugin guest needs
+        run: bun install --frozen-lockfile --filter @pitaya/plugin-guest
+
+      - name: Build
+        run: cargo build --profile preview --locked -p pitaya --bin preview
+
+      - name: Make the installer
+        id: bundle
+        run: |
+          commit="$(git rev-parse HEAD)"
+          scripts/bundle-windows.sh target/preview/preview.exe dist "$commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Install the app and ask for its version
+        run: |
+          MSYS2_ARG_CONV_EXCL='*' "dist/Pitaya-${{ steps.bundle.outputs.commit }}.exe" /S
+          "$(cygpath --unix "$LOCALAPPDATA")/Programs/Pitaya Preview/pitaya.exe" --version | grep '^Pitaya '
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/Pitaya-${{ steps.bundle.outputs.commit }}.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Keep only dependencies in the cache
+        run: |
+          rm -rf target/preview/incremental target/preview/preview.* target/preview/libpitaya*
+          du -sh target/preview

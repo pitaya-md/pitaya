@@ -1,0 +1,31 @@
+[package]
+name = "live_index"
+description = "The notes index of an open vault, kept up to date in the background, for views to observe."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/live_index.rs"
+
+[dependencies]
+async-channel.workspace = true
+futures.workspace = true
+gpui.workspace = true
+log.workspace = true
+markdown_ui.workspace = true
+notes_index.workspace = true
+rustc-hash.workspace = true
+search.workspace = true
+thiserror.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+test_window.workspace = true

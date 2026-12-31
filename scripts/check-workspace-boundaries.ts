@@ -1,0 +1,364 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { join } from "node:path"
+
+interface WorkspacePackage {
+	name: string
+	directory: string
+	manifest: {
+		dependencies?: Record<string, string>
+		devDependencies?: Record<string, string>
+		peerDependencies?: Record<string, string>
+	}
+}
+
+const workspaceRoots = ["apps", "packages"]
+const allowedDependencies: Record<string, readonly string[]> = {
+	"@pitaya/commands": ["@pitaya/platform"],
+	"@pitaya/comments": [],
+	"@pitaya/platform": [],
+	"@pitaya/properties": [],
+	"@pitaya/renderer": ["@pitaya/properties"],
+	"@pitaya/tasks": [],
+	"@pitaya/theme": [],
+	"@pitaya/settings": ["@pitaya/platform"],
+	"@pitaya/sync-api": ["@pitaya/platform"],
+	"@pitaya/collab": ["@pitaya/platform"],
+	"@pitaya/core": [
+		"@pitaya/collab",
+		"@pitaya/commands",
+		"@pitaya/comments",
+		"@pitaya/platform",
+		"@pitaya/properties",
+		"@pitaya/search",
+		"@pitaya/settings",
+		"@pitaya/sync-api",
+		"@pitaya/tasks",
+	],
+	"@pitaya/editor": [
+		"@pitaya/collab",
+		"@pitaya/commands",
+		"@pitaya/comments",
+		"@pitaya/platform",
+		"@pitaya/properties",
+		"@pitaya/renderer",
+		"@pitaya/tasks",
+	],
+	"@pitaya.md/api": [],
+	"@pitaya/plugin-host-core": [
+		"@pitaya/commands",
+		"@pitaya/platform",
+		"@pitaya/properties",
+		"@pitaya/renderer",
+		"@pitaya.md/api",
+	],
+	"@pitaya/ui": [],
+	"@pitaya/search": ["@pitaya/platform", "@pitaya/properties"],
+	"@pitaya/import-export": ["@pitaya/platform", "@pitaya/renderer"],
+	"@pitaya/marketplace": ["@pitaya/platform", "@pitaya/theme"],
+	"@pitaya/web": ["@pitaya/marketplace", "@pitaya/sync-api", "@pitaya/ui"],
+	"@pitaya/mobile": [
+		"@pitaya.md/api",
+		"@pitaya/collab",
+		"@pitaya/commands",
+		"@pitaya/core",
+		"@pitaya/editor",
+		"@pitaya/import-export",
+		"@pitaya/marketplace",
+		"@pitaya/platform",
+		"@pitaya/plugin-host-core",
+		"@pitaya/properties",
+		"@pitaya/renderer",
+		"@pitaya/search",
+		"@pitaya/settings",
+		"@pitaya/sync-api",
+		"@pitaya/sync-engine",
+		"@pitaya/tasks",
+		"@pitaya/theme",
+	],
+}
+
+interface SourceBoundaryRule {
+	forbiddenImports: readonly RegExp[]
+	forbiddenIdentifiers: readonly string[]
+}
+
+interface CommandSurfaceRule {
+	pattern: RegExp
+	message: string
+	allowedPaths: readonly string[]
+}
+
+const portableForbiddenImports = [
+	/^react($|\/)/,
+	/^react-dom($|\/)/,
+	/^@pitaya\/ui($|\/)/,
+	/^@pitaya\/editor($|\/)/,
+	/^@codemirror\//,
+	/^electron($|\/)/,
+	/^node:/,
+	/^(fs|path|os|child_process|worker_threads)$/,
+	/^(lucide-react|cmdk|sonner|vaul|radix-ui)($|\/)/,
+]
+
+const portableForbiddenIdentifiers = [
+	"window",
+	"document",
+	"HTMLElement",
+	"HTMLDivElement",
+	"HTMLSpanElement",
+	"HTMLInputElement",
+	"HTMLTextAreaElement",
+	"HTMLButtonElement",
+	"Document",
+	"localStorage",
+	"navigator",
+	"ResizeObserver",
+]
+
+const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
+	"@pitaya.md/api": {
+		forbiddenImports: portableForbiddenImports,
+		forbiddenIdentifiers: portableForbiddenIdentifiers,
+	},
+	"@pitaya/renderer": {
+		forbiddenImports: portableForbiddenImports,
+		forbiddenIdentifiers: portableForbiddenIdentifiers,
+	},
+	"@pitaya/theme": {
+		forbiddenImports: portableForbiddenImports,
+		forbiddenIdentifiers: portableForbiddenIdentifiers,
+	},
+	"@pitaya/plugin-host-core": {
+		forbiddenImports: portableForbiddenImports,
+		forbiddenIdentifiers: portableForbiddenIdentifiers,
+	},
+	"@pitaya/import-export": {
+		forbiddenImports: portableForbiddenImports,
+		forbiddenIdentifiers: portableForbiddenIdentifiers,
+	},
+	"@pitaya/platform": {
+		forbiddenImports: [...portableForbiddenImports, /^(expo|expo-[\w-]+|react-native[\w-]*)($|\/)/],
+		forbiddenIdentifiers: portableForbiddenIdentifiers.filter(
+			(identifier) => identifier !== "window",
+		),
+	},
+	"@pitaya/tasks": {
+		forbiddenImports: portableForbiddenImports,
+		forbiddenIdentifiers: portableForbiddenIdentifiers,
+	},
+	"@pitaya/comments": {
+		forbiddenImports: portableForbiddenImports,
+		forbiddenIdentifiers: portableForbiddenIdentifiers,
+	},
+	"@pitaya/collab": {
+		forbiddenImports: portableForbiddenImports,
+		forbiddenIdentifiers: portableForbiddenIdentifiers,
+	},
+	"@pitaya/sync-api": {
+		forbiddenImports: [...portableForbiddenImports, /^argon2($|\/)/, /^@pitaya\/sync-engine($|\/)/],
+		forbiddenIdentifiers: portableForbiddenIdentifiers,
+	},
+}
+
+const commandSurfaceRules: readonly CommandSurfaceRule[] = [
+	{
+		pattern: /\b(addDynamicBinding|removeDynamicBinding|dynamicBindingIds|DEFAULT_HOTKEYS)\b/,
+		message: "must not use legacy or parallel hotkey catalogs",
+		allowedPaths: [],
+	},
+	{
+		pattern: /\b(registerCommands?|registerMany)\s*\(/,
+		message: "must register app/plugin commands only through the central command owners",
+		allowedPaths: [
+			"packages/commands/src/index.ts",
+			"packages/commands/src/CommandRegistry.ts",
+			"packages/plugin-host-core/src/pluginContributions.ts",
+			"apps/mobile/src/features/editor/editorCommands.ts",
+			"apps/mobile/src/bootstrap/appCommands.ts",
+			"apps/mobile/src/features/workspace/workspaceChannel.ts",
+		],
+	},
+	{
+		pattern: /\bcommand\.execute\s*\(/,
+		message: "must execute commands through commandRegistry.execute or executeCommand",
+		allowedPaths: ["packages/commands/src/CommandRegistry.ts"],
+	},
+]
+
+function readJson<T>(path: string): T {
+	return JSON.parse(readFileSync(path, "utf8")) as T
+}
+
+function collectWorkspacePackages(): WorkspacePackage[] {
+	const packages: WorkspacePackage[] = []
+	const directories = workspaceRoots.flatMap((root) =>
+		readdirSync(root).map((entry) => join(root, entry)),
+	)
+	for (const directory of directories) {
+		const manifestPath = join(directory, "package.json")
+		if (!existsSync(manifestPath)) continue
+		const manifest = readJson<WorkspacePackage["manifest"] & { name?: string }>(manifestPath)
+		if (manifest.name) packages.push({ name: manifest.name, directory, manifest })
+	}
+	return packages
+}
+
+function collectSourceFiles(directory: string): string[] {
+	const files: string[] = []
+	const visit = (currentDirectory: string) => {
+		for (const entry of readdirSync(currentDirectory)) {
+			if (entry === "dist" || entry === "node_modules" || entry === "target" || entry === "out") {
+				continue
+			}
+			const path = join(currentDirectory, entry)
+			const stats = statSync(path)
+			if (stats.isDirectory()) visit(path)
+			else if (/\.[cm]?[jt]sx?$/.test(entry)) files.push(path)
+		}
+	}
+	const sourceDirectory = join(directory, "src")
+	if (existsSync(sourceDirectory)) visit(sourceDirectory)
+	return files
+}
+
+const MODULE_SPECIFIER_PATTERN =
+	/\b(?:import|export)\s+(?:type\s+)?(?:[\w$*{},\s]+\s+from\s+)?["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g
+
+function readCode(path: string): string {
+	return readFileSync(path, "utf8")
+		.replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, "$1")
+		.replace(/`(?:\\.|[^`\\])*`/g, "``")
+}
+
+function collectModuleSpecifiers(path: string): string[] {
+	return Array.from(
+		readCode(path).matchAll(MODULE_SPECIFIER_PATTERN),
+		(match) => match[1] ?? match[2] ?? "",
+	)
+}
+
+function collectIdentifiers(path: string): Set<string> {
+	const code = readCode(path).replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, "")
+	return new Set(code.match(/[A-Za-z_$][\w$]*/g) ?? [])
+}
+
+function isTestSource(path: string): boolean {
+	return /\b(__tests__|test-utils)\b|\.test\.[cm]?[jt]sx?$/.test(path)
+}
+
+function resolveWorkspacePackage(
+	specifier: string,
+	workspaceNames: readonly string[],
+): string | undefined {
+	return workspaceNames.find((name) => specifier === name || specifier.startsWith(`${name}/`))
+}
+
+function findCycles(graph: Map<string, Set<string>>): string[][] {
+	const cycles: string[][] = []
+	const visiting = new Set<string>()
+	const visited = new Set<string>()
+	const path: string[] = []
+	const visit = (name: string) => {
+		if (visiting.has(name)) {
+			const start = path.indexOf(name)
+			cycles.push([...path.slice(start), name])
+			return
+		}
+		if (visited.has(name)) return
+		visiting.add(name)
+		path.push(name)
+		for (const dependency of graph.get(name) ?? []) visit(dependency)
+		path.pop()
+		visiting.delete(name)
+		visited.add(name)
+	}
+	for (const name of graph.keys()) visit(name)
+	return cycles
+}
+
+const workspacePackages = collectWorkspacePackages()
+const workspaceNames = workspacePackages.map((workspacePackage) => workspacePackage.name)
+const graph = new Map<string, Set<string>>()
+const errors: string[] = []
+
+for (const workspacePackage of workspacePackages) {
+	const imports = new Set<string>()
+	const sourceFiles = collectSourceFiles(workspacePackage.directory)
+	for (const path of sourceFiles) {
+		for (const specifier of collectModuleSpecifiers(path)) {
+			const importedWorkspace = resolveWorkspacePackage(specifier, workspaceNames)
+			if (importedWorkspace && importedWorkspace !== workspacePackage.name) {
+				imports.add(importedWorkspace)
+			}
+		}
+	}
+	const sourceBoundaryRule = sourceBoundaryRules[workspacePackage.name]
+	if (sourceBoundaryRule) {
+		for (const path of sourceFiles) {
+			for (const specifier of collectModuleSpecifiers(path)) {
+				if (
+					sourceBoundaryRule.forbiddenImports.some((forbiddenImport) =>
+						forbiddenImport.test(specifier),
+					)
+				) {
+					errors.push(
+						`${workspacePackage.name} portable source must not import ${specifier} in ${path}`,
+					)
+				}
+			}
+			const identifiers = collectIdentifiers(path)
+			for (const identifier of sourceBoundaryRule.forbiddenIdentifiers) {
+				if (identifiers.has(identifier)) {
+					errors.push(
+						`${workspacePackage.name} portable source must not reference ${identifier} in ${path}`,
+					)
+				}
+			}
+		}
+	}
+	for (const path of sourceFiles) {
+		if (isTestSource(path)) continue
+		const source = readFileSync(path, "utf8")
+		for (const rule of commandSurfaceRules) {
+			if (!rule.pattern.test(source) || rule.allowedPaths.includes(path)) continue
+			errors.push(`${path} ${rule.message}`)
+		}
+	}
+	graph.set(workspacePackage.name, imports)
+	const declared = {
+		...workspacePackage.manifest.dependencies,
+		...workspacePackage.manifest.devDependencies,
+		...workspacePackage.manifest.peerDependencies,
+	}
+	const declaredWorkspaceDependencies = Object.entries(declared)
+		.filter(([, version]) => version.startsWith("workspace:"))
+		.map(([name]) => name)
+
+	for (const importedWorkspace of imports) {
+		if (!declared[importedWorkspace]) {
+			errors.push(`${workspacePackage.name} imports undeclared workspace ${importedWorkspace}`)
+		}
+	}
+	for (const dependency of declaredWorkspaceDependencies) {
+		if (!imports.has(dependency)) {
+			errors.push(`${workspacePackage.name} declares unused workspace ${dependency}`)
+		}
+	}
+	const allowed = allowedDependencies[workspacePackage.name]
+	if (allowed) {
+		for (const importedWorkspace of imports) {
+			if (!allowed.includes(importedWorkspace)) {
+				errors.push(`${workspacePackage.name} violates its layer by importing ${importedWorkspace}`)
+			}
+		}
+	}
+}
+
+for (const cycle of findCycles(graph)) errors.push(`workspace cycle: ${cycle.join(" -> ")}`)
+
+if (errors.length > 0) {
+	for (const error of errors) console.error(error)
+	process.exit(1)
+}
+
+console.log(`Workspace boundaries valid for ${workspacePackages.length} packages`)

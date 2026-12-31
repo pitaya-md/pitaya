@@ -1,0 +1,48 @@
+[package]
+name = "plugin_host"
+description = "Runs Pitaya and Obsidian plugins on Hermes and exposes typed host requests."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/plugin_host.rs"
+
+[features]
+test-support = []
+
+[dependencies]
+aes.workspace = true
+aes-gcm.workspace = true
+async-channel.workspace = true
+cbc.workspace = true
+css.workspace = true
+ctr.workspace = true
+getrandom.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+icu_collator.workspace = true
+icu_locale_core.workspace = true
+indexmap.workspace = true
+log.workspace = true
+md-5.workspace = true
+pbkdf2.workspace = true
+redb.workspace = true
+rustc-hash.workspace = true
+rusty_hermes.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+thread_clock.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+
+[build-dependencies]
+rusty_hermes.workspace = true

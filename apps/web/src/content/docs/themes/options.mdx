@@ -1,0 +1,114 @@
+---
+title: Theme Options
+description: Let people adjust your theme with switches, choices, colors, and numbers.
+section: Theme Development
+sectionOrder: 4
+order: 9
+---
+
+A theme can offer options. Pitaya shows them in Settings, on the Appearance page, while the theme is
+on, and a change takes effect at once. The desktop app applies them. The mobile app does not.
+
+## Declare the Options
+
+List them in `manifest.json`:
+
+```json
+{
+	"options": [
+		{ "id": "wide-rows", "type": "toggle", "name": "Wide rows", "group": "Sidebar" },
+		{
+			"id": "headings",
+			"type": "select",
+			"name": "Headings",
+			"default": "plain",
+			"choices": [
+				{ "value": "plain", "name": "Plain" },
+				{ "value": "colorful", "name": "Colorful" }
+			]
+		},
+		{
+			"id": "surface",
+			"type": "color",
+			"name": "Surface",
+			"default": { "light": "#ffffff", "dark": "#1e1e2e" }
+		},
+		{
+			"id": "radius",
+			"type": "number",
+			"name": "Corner radius",
+			"default": 6,
+			"min": 0,
+			"max": 20,
+			"step": 1,
+			"unit": "px"
+		}
+	]
+}
+```
+
+Every option has an `id`, a `type`, and a `name`. `description` and `group` are optional. Options of
+one group stand together, in the order of the manifest.
+
+| Type | Fields |
+| --- | --- |
+| `toggle` | `default` is `true` or `false`, and `false` when it is missing. |
+| `select` | `choices` with a `value` and a `name` each, and the `default` value. |
+| `color` | `default` is one color, or a `light` and a `dark` one. |
+| `number` | `default`, `min`, and `max`. `step` is 1 when it is missing. `unit` can be `px`, `em`, `rem`, or `%`. |
+
+An `id` and the `value` of a choice hold only lowercase letters, digits, and hyphens, and do not
+start with a hyphen. A theme can have at most 500 options.
+
+Pitaya leaves out an option that is not valid, writes the reason to its log, and still loads the
+theme. It also leaves out an option that repeats an `id`, or a class of another option: a select `a`
+with the value `b-c` and a select `a-b` with the value `c` both make `option-a-b-c`.
+
+## Use Them in CSS
+
+Pitaya puts the options on `body`:
+
+| Type | On `body` |
+| --- | --- |
+| `toggle` | the class `option-wide-rows` while it is on |
+| `select` | the class of the current choice, such as `option-headings-colorful` |
+| `color`, `number` | the variables `--option-surface` and `--option-radius`, and the classes `option-surface` and `option-radius` while the person has a value of their own |
+
+```css
+body {
+	--bg-primary: var(--option-surface);
+}
+
+body.option-wide-rows .file-tree-item {
+	border-radius: var(--option-radius);
+}
+
+body.option-headings-colorful .markdown-surface h1,
+body.option-headings-colorful .markdown-surface h2 {
+	color: var(--accent);
+}
+```
+
+Use the class of a color or a number for what must stay as it is until the person changes the option:
+
+```css
+body.option-surface .app-ribbon {
+	background-color: var(--option-surface);
+}
+```
+
+A color has a value of its own in the light and in the dark look. Write a fallback, such as
+`var(--option-surface, #ffffff)`, for apps that do not know options.
+
+What a theme cannot do without options, it cannot do with them: the window, the settings, and the
+choice of theme stay visible, and the text of the settings stays readable.
+
+## What People Choose
+
+The choices are in `.pitaya/app.json` of the vault, by theme, and hold only what differs from the
+theme. They sync with the other settings when the person turned that on.
+
+- An update of the theme keeps them. Keep the `id` of an option when you change it. Pitaya ignores a
+  choice that the new version does not accept.
+- Removing the theme keeps them too, so installing it again brings them back.
+- "Reset options" on the Appearance page removes those of the theme that is on.

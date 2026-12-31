@@ -1,0 +1,39 @@
+[package]
+name = "notes_index"
+description = "How the notes of a vault relate: links, tags, tasks, properties, headings and bookmarks."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/notes_index.rs"
+bench = false
+
+[[bench]]
+name = "notes_index"
+harness = false
+
+[dependencies]
+imbl.workspace = true
+log.workspace = true
+markdown.workspace = true
+percent-encoding.workspace = true
+properties.workspace = true
+rustc-hash.workspace = true
+search.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+vault.workspace = true
+xxhash-rust.workspace = true
+
+[dev-dependencies]
+async-channel.workspace = true
+pretty_assertions.workspace = true
+proptest.workspace = true

@@ -1,0 +1,26 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search first. If somebody asked for the same, vote with the arrow and add your use of it there.
+
+        Post one request at a time. The most voted ones are looked at first. A request that we accept becomes an issue and goes to the roadmap.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should Pitaya do? A sketch or a picture helps.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What you do today
+      description: A workaround, a plugin, or another app that does it well.

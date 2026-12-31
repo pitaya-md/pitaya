@@ -1,0 +1,86 @@
+[
+	{
+		"input": {
+			"path": "Work/Projects/Projects.md",
+			"folder": "Work/Projects"
+		},
+		"expected": {
+			"title": "Projects",
+			"isFolderNote": true,
+			"isRow": false,
+			"folderNote": "Work/Projects/Projects.md"
+		}
+	},
+	{
+		"input": {
+			"path": "Work/Projects/A.b.MD",
+			"folder": "Work/Projects"
+		},
+		"expected": {
+			"title": "A.b",
+			"isFolderNote": false,
+			"isRow": true,
+			"folderNote": "Work/Projects/Projects.md"
+		}
+	},
+	{
+		"input": {
+			"path": "Work/Projects/Deep/A.md",
+			"folder": "Work/Projects"
+		},
+		"expected": {
+			"title": "A",
+			"isFolderNote": false,
+			"isRow": false,
+			"folderNote": "Work/Projects/Projects.md"
+		}
+	},
+	{
+		"input": {
+			"path": "Work/Projects/image.png",
+			"folder": "Work/Projects"
+		},
+		"expected": {
+			"title": "image.png",
+			"isFolderNote": false,
+			"isRow": false,
+			"folderNote": "Work/Projects/Projects.md"
+		}
+	},
+	{
+		"input": {
+			"path": "Projects.md",
+			"folder": "Projects"
+		},
+		"expected": {
+			"title": "Projects",
+			"isFolderNote": false,
+			"isRow": false,
+			"folderNote": "Projects/Projects.md"
+		}
+	},
+	{
+		"input": {
+			"path": "Work/Projects.md",
+			"folder": "Work"
+		},
+		"expected": {
+			"title": "Projects",
+			"isFolderNote": false,
+			"isRow": true,
+			"folderNote": "Work/Work.md"
+		}
+	},
+	{
+		"input": {
+			"path": "Work/projects/Projects.md",
+			"folder": "Work/projects"
+		},
+		"expected": {
+			"title": "Projects",
+			"isFolderNote": false,
+			"isRow": true,
+			"folderNote": "Work/projects/projects.md"
+		}
+	}
+]

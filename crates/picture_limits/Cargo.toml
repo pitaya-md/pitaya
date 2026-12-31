@@ -1,0 +1,23 @@
+[package]
+name = "picture_limits"
+description = "Refuses pictures that would take too much memory, before anything is decoded."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/picture_limits.rs"
+
+[dependencies]
+gpui.workspace = true
+image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }
+thiserror.workspace = true
+usvg.workspace = true
+
+[dev-dependencies]
+base64ct.workspace = true
+gpui = { workspace = true, features = ["test-support"] }

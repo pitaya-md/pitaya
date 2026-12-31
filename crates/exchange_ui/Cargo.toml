@@ -1,0 +1,47 @@
+[package]
+name = "exchange_ui"
+description = "The commands that take notes out of Pitaya and bring them in from other apps."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/exchange_ui.rs"
+
+[dependencies]
+anyhow.workspace = true
+database_ui.workspace = true
+export.workspace = true
+gpui.workspace = true
+jiff.workspace = true
+live_index.workspace = true
+note_edit.workspace = true
+notes_index.workspace = true
+obsidian.workspace = true
+plugin_ui.workspace = true
+properties.workspace = true
+property_ui.workspace = true
+settings.workspace = true
+settings_ui.workspace = true
+sync_ui.workspace = true
+tempfile.workspace = true
+templates.workspace = true
+theme.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+link_rename.workspace = true
+plugin_host.workspace = true
+pretty_assertions.workspace = true
+secrets.workspace = true
+serde_json.workspace = true
+sync_client.workspace = true
+sync_test_server.workspace = true
+test_window.workspace = true

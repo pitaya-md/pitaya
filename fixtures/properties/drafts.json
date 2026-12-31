@@ -1,0 +1,1161 @@
+[
+	{
+		"input": {
+			"type": "text",
+			"draft": ""
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "  "
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": " 12 "
+		},
+		"expected": {
+			"kind": "set",
+			"value": "12",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "1e3"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "1e3",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "0x10"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "0x10",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "1e20"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "1e20",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": ".5"
+		},
+		"expected": {
+			"kind": "set",
+			"value": ".5",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "-0.25"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "-0.25",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "Infinity"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "Infinity",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "1,5"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "1,5",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "text"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "text",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "example.com/a"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "example.com/a",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "HTTPS://example.com"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "HTTPS://example.com",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "a@b.co"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "a@b.co",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "+55 (11) 99999-0000"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "+55 (11) 99999-0000",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "text",
+			"draft": "2026-10-11"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "2026-10-11",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": ""
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "  "
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": " 12 "
+		},
+		"expected": {
+			"kind": "set",
+			"value": 12,
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "1e3"
+		},
+		"expected": {
+			"kind": "set",
+			"value": 1000,
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "0x10"
+		},
+		"expected": {
+			"kind": "set",
+			"value": 16,
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "1e20"
+		},
+		"expected": {
+			"kind": "set",
+			"value": 100000000000000000000,
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": ".5"
+		},
+		"expected": {
+			"kind": "set",
+			"value": 0.5,
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "-0.25"
+		},
+		"expected": {
+			"kind": "set",
+			"value": -0.25,
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "Infinity"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "1,5"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "text"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "example.com/a"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "HTTPS://example.com"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "a@b.co"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "+55 (11) 99999-0000"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "number",
+			"draft": "2026-10-11"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": ""
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "  "
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": " 12 "
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://12"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "1e3"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://1e3"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "0x10"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://0x10"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "1e20"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://1e20"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": ".5"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://.5"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "-0.25"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://-0.25"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "Infinity"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://Infinity"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "1,5"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://1,5"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "text"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://text"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "example.com/a"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://example.com/a"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "HTTPS://example.com"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "HTTPS://example.com",
+			"link": "HTTPS://example.com"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "a@b.co"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://a@b.co"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "+55 (11) 99999-0000"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://+55 (11) 99999-0000"
+		}
+	},
+	{
+		"input": {
+			"type": "url",
+			"draft": "2026-10-11"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "https://2026-10-11"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": ""
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "  "
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": " 12 "
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:12"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "1e3"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:1e3"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "0x10"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:0x10"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "1e20"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:1e20"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": ".5"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:.5"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "-0.25"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:-0.25"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "Infinity"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:Infinity"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "1,5"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:1,5"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "text"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:text"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "example.com/a"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:example.com/a"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "HTTPS://example.com"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:HTTPS://example.com"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "a@b.co"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "a@b.co",
+			"link": "mailto:a@b.co"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "+55 (11) 99999-0000"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:+55 (11) 99999-0000"
+		}
+	},
+	{
+		"input": {
+			"type": "email",
+			"draft": "2026-10-11"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "mailto:2026-10-11"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": ""
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "  "
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": " 12 "
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:12"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "1e3"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:13"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "0x10"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:010"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "1e20"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:120"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": ".5"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:5"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "-0.25"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:025"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "Infinity"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "1,5"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:15"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "text"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "example.com/a"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "HTTPS://example.com"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "a@b.co"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": "tel:"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "+55 (11) 99999-0000"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "+55 (11) 99999-0000",
+			"link": "tel:+5511999990000"
+		}
+	},
+	{
+		"input": {
+			"type": "phone",
+			"draft": "2026-10-11"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "2026-10-11",
+			"link": "tel:20261011"
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": ""
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "  "
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": " 12 "
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "1e3"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "0x10"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "1e20"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": ".5"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "-0.25"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "Infinity"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "1,5"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "text"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "example.com/a"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "HTTPS://example.com"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "a@b.co"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "+55 (11) 99999-0000"
+		},
+		"expected": {
+			"kind": "invalid",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "date",
+			"draft": "2026-10-11"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "2026-10-11",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": ""
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "  "
+		},
+		"expected": {
+			"kind": "remove",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": " 12 "
+		},
+		"expected": {
+			"kind": "set",
+			"value": "12",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "1e3"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "1e3",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "0x10"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "0x10",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "1e20"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "1e20",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": ".5"
+		},
+		"expected": {
+			"kind": "set",
+			"value": ".5",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "-0.25"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "-0.25",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "Infinity"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "Infinity",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "1,5"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "1,5",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "text"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "text",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "example.com/a"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "example.com/a",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "HTTPS://example.com"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "HTTPS://example.com",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "a@b.co"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "a@b.co",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "+55 (11) 99999-0000"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "+55 (11) 99999-0000",
+			"link": null
+		}
+	},
+	{
+		"input": {
+			"type": "select",
+			"draft": "2026-10-11"
+		},
+		"expected": {
+			"kind": "set",
+			"value": "2026-10-11",
+			"link": null
+		}
+	}
+]

@@ -1,0 +1,27 @@
+#include <winver.h>
+
+1 ICON "pitaya.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION NUMBERS
+PRODUCTVERSION NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+{
+	BLOCK "StringFileInfo"
+	{
+		BLOCK "040904B0"
+		{
+			VALUE "CompanyName", "Pitaya contributors"
+			VALUE "FileDescription", "Pitaya"
+			VALUE "FileVersion", VERSION
+			VALUE "OriginalFilename", "pitaya.exe"
+			VALUE "ProductName", "Pitaya"
+			VALUE "ProductVersion", VERSION
+		}
+	}
+	BLOCK "VarFileInfo"
+	{
+		VALUE "Translation", 0x0409, 1200
+	}
+}

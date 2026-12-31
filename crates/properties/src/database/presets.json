@@ -1,0 +1,334 @@
+[
+	{
+		"id": "empty",
+		"name": "Empty",
+		"hint": "",
+		"properties": [],
+		"views": [
+			{
+				"type": "table",
+				"name": "Table"
+			}
+		],
+		"samples": []
+	},
+	{
+		"id": "projects",
+		"name": "Projects",
+		"hint": "status · owner · due",
+		"properties": [
+			{
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"options": [
+					{
+						"label": "Backlog",
+						"color": "gray"
+					},
+					{
+						"label": "In progress",
+						"color": "pink"
+					},
+					{
+						"label": "In review",
+						"color": "amber"
+					},
+					{
+						"label": "Done",
+						"color": "green"
+					}
+				]
+			},
+			{
+				"key": "owner",
+				"name": "Owner",
+				"type": "person"
+			},
+			{
+				"key": "due",
+				"name": "Due",
+				"type": "date"
+			}
+		],
+		"views": [
+			{
+				"type": "table",
+				"name": "Table",
+				"group": "status",
+				"columns": [
+					"status",
+					"owner",
+					"due"
+				],
+				"sort": [
+					{
+						"key": "due",
+						"dir": "asc"
+					}
+				]
+			},
+			{
+				"type": "board",
+				"name": "Board",
+				"group": "status"
+			},
+			{
+				"type": "calendar",
+				"name": "Calendar",
+				"date": "due"
+			}
+		],
+		"samples": [
+			{
+				"title": "Website refresh",
+				"values": {
+					"status": "In progress"
+				},
+				"body": "## Next steps\n\n- [ ] Audit current pages\n- [ ] Draft the new structure\n"
+			},
+			{
+				"title": "Q4 planning",
+				"values": {
+					"status": "Backlog"
+				}
+			},
+			{
+				"title": "Onboarding guide",
+				"values": {
+					"status": "In review"
+				}
+			}
+		]
+	},
+	{
+		"id": "meetings",
+		"name": "Meetings",
+		"hint": "date · attendees",
+		"properties": [
+			{
+				"key": "date",
+				"name": "Date",
+				"type": "date"
+			},
+			{
+				"key": "attendees",
+				"name": "Attendees",
+				"type": "person",
+				"multiple": true
+			},
+			{
+				"key": "type",
+				"name": "Type",
+				"type": "select",
+				"options": [
+					{
+						"label": "Weekly",
+						"color": "blue"
+					},
+					{
+						"label": "Review",
+						"color": "purple"
+					},
+					{
+						"label": "Project",
+						"color": "teal"
+					}
+				]
+			}
+		],
+		"views": [
+			{
+				"type": "table",
+				"name": "Table",
+				"columns": [
+					"date",
+					"attendees",
+					"type"
+				],
+				"sort": [
+					{
+						"key": "date",
+						"dir": "desc"
+					}
+				]
+			},
+			{
+				"type": "calendar",
+				"name": "Calendar",
+				"date": "date"
+			}
+		],
+		"samples": [
+			{
+				"title": "Weekly sync",
+				"values": {
+					"type": "Weekly"
+				},
+				"body": "## Agenda\n\n- \n\n## Notes\n\n"
+			},
+			{
+				"title": "Design review",
+				"values": {
+					"type": "Review"
+				}
+			},
+			{
+				"title": "Kickoff",
+				"values": {
+					"type": "Project"
+				}
+			}
+		]
+	},
+	{
+		"id": "reading",
+		"name": "Reading list",
+		"hint": "author · rating",
+		"properties": [
+			{
+				"key": "author",
+				"name": "Author",
+				"type": "text"
+			},
+			{
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"options": [
+					{
+						"label": "To read",
+						"color": "gray"
+					},
+					{
+						"label": "Reading",
+						"color": "pink"
+					},
+					{
+						"label": "Done",
+						"color": "green"
+					}
+				]
+			},
+			{
+				"key": "rating",
+				"name": "Rating",
+				"type": "number"
+			}
+		],
+		"views": [
+			{
+				"type": "gallery",
+				"name": "Gallery"
+			},
+			{
+				"type": "table",
+				"name": "Table",
+				"columns": [
+					"author",
+					"status",
+					"rating"
+				]
+			}
+		],
+		"samples": [
+			{
+				"title": "Book title",
+				"values": {
+					"author": "Author",
+					"status": "Reading"
+				}
+			},
+			{
+				"title": "Article title",
+				"values": {
+					"author": "Author",
+					"status": "To read"
+				}
+			},
+			{
+				"title": "Paper title",
+				"values": {
+					"author": "Author",
+					"status": "Done",
+					"rating": 4
+				}
+			}
+		]
+	},
+	{
+		"id": "contacts",
+		"name": "Contacts",
+		"hint": "company · stage",
+		"properties": [
+			{
+				"key": "company",
+				"name": "Company",
+				"type": "text"
+			},
+			{
+				"key": "stage",
+				"name": "Stage",
+				"type": "select",
+				"options": [
+					{
+						"label": "Lead",
+						"color": "gray"
+					},
+					{
+						"label": "Talking",
+						"color": "amber"
+					},
+					{
+						"label": "Customer",
+						"color": "green"
+					}
+				]
+			},
+			{
+				"key": "follow-up",
+				"name": "Follow up",
+				"type": "date"
+			}
+		],
+		"views": [
+			{
+				"type": "board",
+				"name": "Board",
+				"group": "stage"
+			},
+			{
+				"type": "table",
+				"name": "Table",
+				"columns": [
+					"company",
+					"stage",
+					"follow-up"
+				]
+			}
+		],
+		"samples": [
+			{
+				"title": "Person A",
+				"values": {
+					"company": "Company",
+					"stage": "Lead"
+				}
+			},
+			{
+				"title": "Person B",
+				"values": {
+					"company": "Company",
+					"stage": "Talking"
+				}
+			},
+			{
+				"title": "Person C",
+				"values": {
+					"company": "Company",
+					"stage": "Customer"
+				}
+			}
+		]
+	}
+]

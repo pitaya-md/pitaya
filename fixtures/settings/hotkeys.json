@@ -1,0 +1,429 @@
+{
+	"shortcuts": [
+		{
+			"text": "",
+			"parsed": {
+				"mod": false,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": ""
+			}
+		},
+		{
+			"text": "  ",
+			"parsed": {
+				"mod": false,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": ""
+			}
+		},
+		{
+			"text": "mod+n",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "n"
+			}
+		},
+		{
+			"text": "mod+shift+F",
+			"parsed": {
+				"mod": true,
+				"shift": true,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "f"
+			}
+		},
+		{
+			"text": "Shift+Mod+f",
+			"parsed": {
+				"mod": true,
+				"shift": true,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "f"
+			}
+		},
+		{
+			"text": "mod+alt+ArrowLeft",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": true,
+				"ctrl": false,
+				"meta": false,
+				"key": "arrowleft"
+			}
+		},
+		{
+			"text": "ctrl+Tab",
+			"parsed": {
+				"mod": false,
+				"shift": false,
+				"alt": false,
+				"ctrl": true,
+				"meta": false,
+				"key": "tab"
+			}
+		},
+		{
+			"text": "meta+k",
+			"parsed": {
+				"mod": false,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": true,
+				"key": "k"
+			}
+		},
+		{
+			"text": "mod+ctrl+meta+shift+alt+x",
+			"parsed": {
+				"mod": true,
+				"shift": true,
+				"alt": true,
+				"ctrl": true,
+				"meta": true,
+				"key": "x"
+			}
+		},
+		{
+			"text": "F2",
+			"parsed": {
+				"mod": false,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "f2"
+			}
+		},
+		{
+			"text": "Delete",
+			"parsed": {
+				"mod": false,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "delete"
+			}
+		},
+		{
+			"text": "mod+space",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "space"
+			}
+		},
+		{
+			"text": "mod+-",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "-"
+			}
+		},
+		{
+			"text": "mod+=",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "="
+			}
+		},
+		{
+			"text": "mod+`",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "`"
+			}
+		},
+		{
+			"text": "mod+\\",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "\\"
+			}
+		},
+		{
+			"text": "mod+shift+{",
+			"parsed": {
+				"mod": true,
+				"shift": true,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "{"
+			}
+		},
+		{
+			"text": "mod+,",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": ","
+			}
+		},
+		{
+			"text": "+",
+			"parsed": {
+				"mod": false,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "+"
+			}
+		},
+		{
+			"text": "mod++",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "+"
+			}
+		},
+		{
+			"text": "mod+shift++",
+			"parsed": {
+				"mod": true,
+				"shift": true,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "+"
+			}
+		},
+		{
+			"text": "mod + k",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "k"
+			}
+		},
+		{
+			"text": " mod+k ",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "k"
+			}
+		},
+		{
+			"text": "mod",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": ""
+			}
+		},
+		{
+			"text": "mod+",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": ""
+			}
+		},
+		{
+			"text": "+k",
+			"parsed": {
+				"mod": false,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": ""
+			}
+		},
+		{
+			"text": "mod++k",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": ""
+			}
+		},
+		{
+			"text": "mod+a+b",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "a"
+			}
+		},
+		{
+			"text": "mod+k mod+b",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "k mod"
+			}
+		},
+		{
+			"text": "mod+ç",
+			"parsed": {
+				"mod": true,
+				"shift": false,
+				"alt": false,
+				"ctrl": false,
+				"meta": false,
+				"key": "ç"
+			}
+		}
+	],
+	"overrides": [
+		{
+			"stored": {},
+			"read": {}
+		},
+		{
+			"stored": [],
+			"read": {}
+		},
+		{
+			"stored": null,
+			"read": {}
+		},
+		{
+			"stored": "mod+n",
+			"read": {}
+		},
+		{
+			"stored": {
+				"file.new": {
+					"keys": "mod+shift+n",
+					"enabled": true
+				},
+				"view.search": {
+					"keys": "",
+					"enabled": true
+				},
+				"app.settings": {
+					"enabled": false
+				},
+				"view.zoom-in": {
+					"keys": "mod++"
+				},
+				"plugin:unknown": {
+					"keys": "mod+u",
+					"enabled": true,
+					"note": "kept"
+				}
+			},
+			"read": {
+				"file.new": {
+					"keys": "mod+shift+n",
+					"enabled": true
+				},
+				"view.search": {
+					"keys": "",
+					"enabled": true
+				},
+				"app.settings": {
+					"enabled": false
+				},
+				"view.zoom-in": {
+					"keys": "mod++"
+				},
+				"plugin:unknown": {
+					"keys": "mod+u",
+					"enabled": true
+				}
+			}
+		},
+		{
+			"stored": {
+				"a": null,
+				"b": "mod+b",
+				"c": {
+					"keys": 3,
+					"enabled": true
+				},
+				"d": {
+					"keys": "mod+d",
+					"enabled": "yes"
+				},
+				"e": {
+					"keys": "mod+"
+				},
+				"f": {},
+				"g": [],
+				"h": {
+					"keys": "mod+h",
+					"enabled": null
+				}
+			},
+			"read": {
+				"c": {
+					"enabled": true
+				},
+				"d": {
+					"keys": "mod+d"
+				},
+				"h": {
+					"keys": "mod+h"
+				}
+			}
+		}
+	]
+}

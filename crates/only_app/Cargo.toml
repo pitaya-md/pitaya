@@ -1,0 +1,25 @@
+[package]
+name = "only_app"
+description = "Keeps to one running app for each data folder, and hands it what another start was asked for."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/only_app.rs"
+
+[dependencies]
+async-channel.workspace = true
+log.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+getrandom.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+tempfile.workspace = true

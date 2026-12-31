@@ -1,0 +1,84 @@
+[
+	{
+		"input": {
+			"notes": {
+				"a.md": "#work/project/x #work #home\n",
+				"b.md": "---\ntags: [Work/Project]\n---\n#zebra #ábaco\n",
+				"c.md": "#work/other #apple #Zebra\n",
+				"d.md": "#deep/only/leaf\n"
+			}
+		},
+		"expected": [
+			{
+				"tag": "work",
+				"name": "work",
+				"count": 3,
+				"children": [
+					{
+						"tag": "work/project",
+						"name": "project",
+						"count": 2,
+						"children": [
+							{
+								"tag": "work/project/x",
+								"name": "x",
+								"count": 1,
+								"children": []
+							}
+						]
+					},
+					{
+						"tag": "work/other",
+						"name": "other",
+						"count": 1,
+						"children": []
+					}
+				]
+			},
+			{
+				"tag": "zebra",
+				"name": "zebra",
+				"count": 2,
+				"children": []
+			},
+			{
+				"tag": "ábaco",
+				"name": "ábaco",
+				"count": 1,
+				"children": []
+			},
+			{
+				"tag": "apple",
+				"name": "apple",
+				"count": 1,
+				"children": []
+			},
+			{
+				"tag": "deep",
+				"name": "deep",
+				"count": 1,
+				"children": [
+					{
+						"tag": "deep/only",
+						"name": "only",
+						"count": 1,
+						"children": [
+							{
+								"tag": "deep/only/leaf",
+								"name": "leaf",
+								"count": 1,
+								"children": []
+							}
+						]
+					}
+				]
+			},
+			{
+				"tag": "home",
+				"name": "home",
+				"count": 1,
+				"children": []
+			}
+		]
+	}
+]

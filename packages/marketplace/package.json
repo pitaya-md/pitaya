@@ -1,0 +1,15 @@
+{
+	"name": "@pitaya/marketplace",
+	"license": "AGPL-3.0-or-later",
+	"version": "0.1.0",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"dependencies": {
+		"@pitaya/platform": "workspace:*",
+		"@pitaya/theme": "workspace:*",
+		"zustand": "^5.0.11",
+		"immer": "^10.1.1"
+	}
+}

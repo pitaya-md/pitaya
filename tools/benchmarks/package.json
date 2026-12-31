@@ -1,0 +1,22 @@
+{
+	"name": "@pitaya/benchmarks",
+	"license": "AGPL-3.0-or-later",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"bench": "vitest bench --run",
+		"large-vault": "bun large-vault-workbench.ts"
+	},
+	"dependencies": {
+		"@codemirror/lang-markdown": "^6.3.3",
+		"@codemirror/state": "^6.5.2",
+		"@codemirror/view": "^6.38.0",
+		"@pitaya/core": "workspace:*",
+		"@pitaya/platform": "workspace:*",
+		"@pitaya/properties": "workspace:*",
+		"@pitaya/search": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.5"
+	}
+}

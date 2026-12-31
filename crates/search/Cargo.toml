@@ -1,0 +1,33 @@
+[package]
+name = "search"
+description = "Fuzzy matching for names and commands, and the full-text index over notes."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/search.rs"
+bench = false
+
+[dependencies]
+nucleo-matcher.workspace = true
+rustc-hash.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+unicode-properties.workspace = true
+xxhash-rust.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+proptest.workspace = true
+rustix.workspace = true
+
+[[bench]]
+name = "search"
+path = "benches/search/main.rs"
+harness = false

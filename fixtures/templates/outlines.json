@@ -1,0 +1,26 @@
+[
+	{
+		"input": {
+			"source": "# One\n\ntext\n## Two ##\n```\n# no\n```\n### Three\n"
+		},
+		"expected": "# One\n\n\n## Two ##\n\n\n### Three\n"
+	},
+	{
+		"input": {
+			"source": "---\ntitle: x\nowner: [a]\n---\nintro\n# Only\n"
+		},
+		"expected": "---\ntitle: null\nowner: null\n---\n# Only\n"
+	},
+	{
+		"input": {
+			"source": "---\ntitle: x\n---\nno headings\n"
+		},
+		"expected": "---\ntitle: null\n---\n"
+	},
+	{
+		"input": {
+			"source": "nothing\n"
+		},
+		"expected": ""
+	}
+]

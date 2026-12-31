@@ -1,0 +1,15 @@
+{
+	"name": "@pitaya/obsidian-corpus",
+	"license": "AGPL-3.0-or-later",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"pin": "bun scripts/pin.ts",
+		"download": "bun scripts/download.ts",
+		"tried": "bun scripts/tried.ts",
+		"typecheck": "tsc -p ."
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.5"
+	}
+}

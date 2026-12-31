@@ -1,0 +1,32 @@
+[package]
+name = "markdown"
+description = "Incremental Markdown parsing: blocks, inline spans, frontmatter, links, tags and tasks."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/markdown.rs"
+
+[dependencies]
+html-escape.workspace = true
+memchr.workspace = true
+rustc-hash.workspace = true
+ryu-js.workspace = true
+saphyr-parser.workspace = true
+smallvec.workspace = true
+thiserror.workspace = true
+unicode-properties.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+proptest.workspace = true
+serde_json.workspace = true
+
+[[bench]]
+name = "parse"
+harness = false

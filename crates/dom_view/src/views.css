@@ -1,0 +1,177 @@
+/* The nodes that views of `definePlugin` plugins are made of. The classes come from
+   packages/plugin-guest/src/pitaya/view-nodes.ts. */
+@layer application {
+	.view-root { display: flex; flex-direction: column; gap: 8px }
+
+	.view-stack { display: flex; flex-direction: column }
+	.view-row { display: flex; flex-direction: row }
+	.view-row.is-wrapping { flex-wrap: wrap }
+	.gap-none { gap: 0 }
+	.gap-xs { gap: 4px }
+	.gap-sm { gap: 8px }
+	.gap-md { gap: 12px }
+	.gap-lg { gap: 16px }
+	:is(.view-stack, .view-row).align-start { align-items: flex-start }
+	:is(.view-stack, .view-row).align-center { align-items: center }
+	:is(.view-stack, .view-row).align-end { align-items: flex-end }
+	:is(.view-stack, .view-row).align-stretch { align-items: stretch }
+	.justify-center { justify-content: center }
+	.justify-end { justify-content: flex-end }
+	.justify-between { justify-content: space-between }
+
+	:is(.view-text, .view-icon).tone-muted { color: var(--text-muted) }
+	:is(.view-text, .view-icon).tone-accent { color: var(--text-accent) }
+	:is(.view-text, .view-icon).tone-success { color: var(--text-success) }
+	:is(.view-text, .view-icon).tone-warning { color: var(--text-warning) }
+	:is(.view-text, .view-icon).tone-danger { color: var(--text-error) }
+	.view-text { line-height: 1.4; white-space: pre-wrap }
+	.view-text.size-sm { font-size: var(--font-ui-smaller) }
+	.view-text.size-lg { font-size: var(--font-ui-medium) }
+	.weight-medium { font-weight: 500 }
+	.weight-semibold { font-weight: 600 }
+	.view-heading { margin: 0 }
+	h2.view-heading { font-size: 18px }
+	h3.view-heading { font-size: 15px }
+	h4.view-heading { font-size: 13px }
+
+	.view-icon { display: inline-flex; flex: none }
+	.view-icon .svg-icon { height: 16px; width: 16px }
+	.view-icon.size-sm .svg-icon { height: 14px; width: 14px }
+	.view-icon.size-lg .svg-icon { height: 20px; width: 20px }
+
+	button:is(.view-button, .view-icon-button) { flex: none }
+	button.size-sm { height: var(--button-height-sm); padding: 0 8px }
+	button.size-lg { height: var(--button-height-lg); padding: 0 16px }
+	button.view-icon-button { padding: 0 6px }
+	button.mod-outline {
+		background-color: transparent;
+		border: 1px solid var(--background-modifier-border);
+		box-shadow: none;
+	}
+	button.mod-ghost { background-color: transparent; box-shadow: none }
+	button:is(.mod-outline, .mod-ghost):hover { background-color: var(--background-modifier-hover) }
+
+	.view-field { display: flex; flex-direction: column; gap: 4px }
+	.view-field > :is(input, textarea, select, progress) { width: 100% }
+	:is(.view-label, .view-progress-label) {
+		color: var(--text-muted);
+		font-size: var(--font-ui-smaller);
+	}
+	.view-control-row {
+		align-items: center;
+		display: flex;
+		gap: 12px;
+		justify-content: space-between;
+	}
+	.view-checkbox { align-items: center; display: flex; gap: 8px }
+	.view-separator { align-self: stretch; margin: 4px 0 }
+
+	.view-list { display: flex; flex-direction: column; gap: 2px }
+	:is(.view-list-item, .view-item) {
+		align-items: center;
+		border-radius: var(--radius-s);
+		display: flex;
+		gap: 8px;
+		padding: 6px 8px;
+	}
+	button:is(.view-list-item, .view-item) {
+		background-color: transparent;
+		box-shadow: none;
+		height: auto;
+		justify-content: flex-start;
+		text-align: left;
+		white-space: normal;
+		width: 100%;
+	}
+	button:is(.view-list-item, .view-item):hover {
+		background-color: var(--background-modifier-hover);
+	}
+	:is(.view-list-item, .view-item).is-disabled { opacity: 0.5 }
+	.view-item-content { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0 }
+	.view-item-title { line-height: 1.4 }
+	.view-item-description {
+		color: var(--text-muted);
+		font-size: var(--font-ui-smaller);
+		line-height: 1.4;
+	}
+
+	.view-scroll-area { display: flex; flex-direction: column; gap: 8px; overflow: auto }
+	.view-scroll-area.size-sm { max-height: 128px }
+	.view-scroll-area.size-md { max-height: 224px }
+	.view-scroll-area.size-lg { max-height: 320px }
+	.view-scroll-area.size-fill { flex: 1; min-height: 0 }
+
+	.view-badge {
+		align-self: center;
+		background-color: var(--background-secondary-alt);
+		border-radius: 999px;
+		color: var(--text-normal);
+		flex: none;
+		font-size: 11px;
+		line-height: 1.4;
+		padding: 1px 8px;
+	}
+	.view-badge.tone-muted { color: var(--text-muted) }
+	.view-badge.tone-accent { background-color: var(--accent); color: var(--text-on-accent) }
+	.view-badge.tone-success { background-color: var(--success-bg); color: var(--text-success) }
+	.view-badge.tone-warning { background-color: var(--warning-bg); color: var(--text-warning) }
+	.view-badge.tone-danger { background-color: var(--error-bg); color: var(--text-error) }
+
+	.view-empty {
+		align-items: center;
+		color: var(--text-muted);
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 24px;
+		text-align: center;
+	}
+
+	.view-alert {
+		background-color: var(--background-secondary);
+		border: 1px solid var(--background-modifier-border);
+		border-radius: var(--radius-m);
+		display: flex;
+		gap: 8px;
+		padding: 10px 12px;
+	}
+	.view-alert.tone-success { background-color: var(--success-bg); color: var(--text-success) }
+	.view-alert.tone-warning { background-color: var(--warning-bg); color: var(--text-warning) }
+	.view-alert.tone-danger { background-color: var(--error-bg); color: var(--text-error) }
+	.view-alert-title { font-weight: 600 }
+	.view-alert-message { line-height: 1.4 }
+
+	.view-tabs { display: flex; flex-direction: column; gap: 12px }
+	.view-tab-list {
+		border-bottom: 1px solid var(--background-modifier-border);
+		display: flex;
+		gap: 4px;
+		padding-bottom: 6px;
+	}
+	button.view-tab {
+		background-color: transparent;
+		box-shadow: none;
+		color: var(--text-muted);
+		height: var(--button-height-sm);
+		padding: 0 10px;
+	}
+	button.view-tab:hover { background-color: var(--background-modifier-hover) }
+	button.view-tab.is-active {
+		background-color: var(--background-modifier-active-hover);
+		color: var(--text-normal);
+	}
+	.view-tab-panel { display: flex; flex-direction: column; gap: 8px }
+
+	.view-table { border-collapse: collapse; width: 100% }
+	.view-table :is(th, td) {
+		border-bottom: 1px solid var(--background-modifier-border);
+		padding: 6px 8px;
+		text-align: left;
+	}
+	.view-table th { color: var(--text-muted); font-weight: 600 }
+	.view-table :is(th, td).align-center { text-align: center }
+	.view-table :is(th, td).align-end { text-align: right }
+	.view-table-row.is-pressable:hover { background-color: var(--background-modifier-hover) }
+	.view-table-row.is-disabled { opacity: 0.5 }
+	.view-table-empty { color: var(--text-muted) }
+}

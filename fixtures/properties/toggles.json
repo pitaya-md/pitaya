@@ -1,0 +1,689 @@
+[
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": null,
+			"item": "a"
+		},
+		"expected": "a"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": null,
+			"item": "1"
+		},
+		"expected": "1"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": "",
+			"item": "a"
+		},
+		"expected": "a"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": "",
+			"item": "1"
+		},
+		"expected": "1"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": "a",
+			"item": "a"
+		},
+		"expected": "a"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": "a",
+			"item": "1"
+		},
+		"expected": "1"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": [],
+			"item": "a"
+		},
+		"expected": "a"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": [],
+			"item": "1"
+		},
+		"expected": "1"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": [
+				"a",
+				"b"
+			],
+			"item": "a"
+		},
+		"expected": "a"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": [
+				"a",
+				"b"
+			],
+			"item": "1"
+		},
+		"expected": "1"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": [
+				"b",
+				1
+			],
+			"item": "a"
+		},
+		"expected": "a"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000010",
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"options": [
+					{
+						"id": "00000000-0000-4000-8000-000000000101",
+						"label": "Zeta",
+						"color": "gray"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000102",
+						"label": "alpha",
+						"color": "pink"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000103",
+						"label": "Beta 10",
+						"color": "amber"
+					},
+					{
+						"id": "00000000-0000-4000-8000-000000000104",
+						"label": "Beta 9",
+						"color": "green"
+					}
+				],
+				"defaultOptionId": "00000000-0000-4000-8000-000000000101",
+				"optionSort": "manual"
+			},
+			"current": [
+				"b",
+				1
+			],
+			"item": "1"
+		},
+		"expected": "1"
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": null,
+			"item": "a"
+		},
+		"expected": [
+			"a"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": null,
+			"item": "1"
+		},
+		"expected": [
+			"1"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": "",
+			"item": "a"
+		},
+		"expected": [
+			"a"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": "",
+			"item": "1"
+		},
+		"expected": [
+			"1"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": "a",
+			"item": "a"
+		},
+		"expected": []
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": "a",
+			"item": "1"
+		},
+		"expected": [
+			"a",
+			"1"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": [],
+			"item": "a"
+		},
+		"expected": [
+			"a"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": [],
+			"item": "1"
+		},
+		"expected": [
+			"1"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": [
+				"a",
+				"b"
+			],
+			"item": "a"
+		},
+		"expected": [
+			"b"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": [
+				"a",
+				"b"
+			],
+			"item": "1"
+		},
+		"expected": [
+			"a",
+			"b",
+			"1"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": [
+				"b",
+				1
+			],
+			"item": "a"
+		},
+		"expected": [
+			"b",
+			"1",
+			"a"
+		]
+	},
+	{
+		"input": {
+			"definition": {
+				"id": "00000000-0000-4000-8000-000000000015",
+				"key": "owner",
+				"name": "Owner",
+				"type": "person",
+				"createdAt": "2026-01-02T03:04:05.678Z",
+				"multiple": true
+			},
+			"current": [
+				"b",
+				1
+			],
+			"item": "1"
+		},
+		"expected": [
+			"b"
+		]
+	}
+]

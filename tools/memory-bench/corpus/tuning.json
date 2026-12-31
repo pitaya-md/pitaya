@@ -1,0 +1,1321 @@
+[
+	{
+		"family": "lanterna-test-port",
+		"kind": "exact",
+		"question": "Which port does the Lanterna test database listen on?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna test database port.md",
+					"text": "port 5439"
+				},
+				{
+					"note": "Notes/Lanterna/Local setup.md",
+					"text": "answers on 5439"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-test-port",
+		"kind": "other-words",
+		"question": "Where do I point my client to reach the storage that Lanterna's automated checks use?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna test database port.md",
+					"text": "port 5439"
+				},
+				{
+					"note": "Notes/Lanterna/Local setup.md",
+					"text": "answers on 5439"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-test-port",
+		"kind": "other-language",
+		"question": "Em que porta responde o banco de testes do Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna test database port.md",
+					"text": "port 5439"
+				},
+				{
+					"note": "Notes/Lanterna/Local setup.md",
+					"text": "answers on 5439"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-queue",
+		"kind": "current",
+		"question": "How does Lanterna hand new orders to the kitchen screen now?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna sends orders through a Postgres table.md",
+					"text": "`outbox` table of Postgres"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Lanterna sends orders through RabbitMQ.md",
+				"text": "go through RabbitMQ"
+			},
+			{
+				"note": "Journal/2026-03-12.md",
+				"text": "each order to RabbitMQ"
+			}
+		]
+	},
+	{
+		"family": "lanterna-queue",
+		"kind": "current",
+		"question": "What does Lanterna use as its message queue today?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna sends orders through a Postgres table.md",
+					"text": "`outbox` table of Postgres"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Lanterna sends orders through RabbitMQ.md",
+				"text": "go through RabbitMQ"
+			},
+			{
+				"note": "Journal/2026-03-12.md",
+				"text": "each order to RabbitMQ"
+			}
+		]
+	},
+	{
+		"family": "lanterna-queue",
+		"kind": "other-words",
+		"question": "Why did we drop the message broker in Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna sends orders through a Postgres table.md",
+					"text": "one more service to run"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-queue",
+		"kind": "other-language",
+		"question": "De quanto em quanto tempo o worker do Lanterna lê os pedidos novos?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna sends orders through a Postgres table.md",
+					"text": "every two seconds"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-deploy",
+		"kind": "current",
+		"question": "Em que dia sai o deploy do Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Deploy do Lanterna na terça.md",
+					"text": "sai na terça às 14h"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Deploy do Lanterna na sexta.md",
+				"text": "sai na sexta de manhã"
+			}
+		]
+	},
+	{
+		"family": "lanterna-deploy",
+		"kind": "other-language",
+		"question": "Which command must pass before releasing Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Deploy do Lanterna na terça.md",
+					"text": "rode `just smoke`"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-deploy",
+		"kind": "other-words",
+		"question": "Qual horário é mais seguro para publicar uma versão do Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Deploy do Lanterna na terça.md",
+					"text": "sai na terça às 14h"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Deploy do Lanterna na sexta.md",
+				"text": "sai na sexta de manhã"
+			}
+		]
+	},
+	{
+		"family": "lanterna-photos",
+		"kind": "exact",
+		"question": "In which widths are Lanterna product photos stored?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna photo sizes.md",
+					"text": "320, 800 and 1600"
+				},
+				{
+					"note": "Memory/Lanterna image widths.md",
+					"text": "320, 800 or 1600"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-photos",
+		"kind": "other-words",
+		"question": "How long do we keep the file a baker sends to Lanterna before it is gone?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna photo sizes.md",
+					"text": "after seven days"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-photos",
+		"kind": "other-language",
+		"question": "Em que formato ficam as fotos dos produtos do Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna photo sizes.md",
+					"text": "all in WebP"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-handbook",
+		"kind": "exact",
+		"question": "For how many days can a bakery refund an order in Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Lanterna/Handbook.md",
+					"text": "up to 45 days"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-handbook",
+		"kind": "exact",
+		"question": "What size of paper rolls do the Lanterna kitchen printers take?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Lanterna/Handbook.md",
+					"text": "58 mm rolls"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-handbook",
+		"kind": "other-words",
+		"question": "When is a human available to help Lanterna customers?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Lanterna/Handbook.md",
+					"text": "from 5 am to 1 pm"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-handbook",
+		"kind": "other-language",
+		"question": "Quem lidera quando acontece um incidente no Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Lanterna/Handbook.md",
+					"text": "leads until someone else"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-timezone",
+		"kind": "contradiction",
+		"question": "Are pickup times in Lanterna's orders table stored in UTC or in local time?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna times are UTC.md",
+					"text": "stored in UTC"
+				}
+			],
+			[
+				{
+					"note": "Memory/Horários do Lanterna são locais.md",
+					"text": "no fuso da padaria"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-timezone",
+		"kind": "contradiction",
+		"question": "O horário de retirada dos pedidos do Lanterna é gravado em UTC?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna times are UTC.md",
+					"text": "stored in UTC"
+				}
+			],
+			[
+				{
+					"note": "Memory/Horários do Lanterna são locais.md",
+					"text": "no fuso da padaria"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-absent",
+		"kind": "absent",
+		"question": "What is the marketing budget of Lanterna for next year?",
+		"answers": []
+	},
+	{
+		"family": "lanterna-absent",
+		"kind": "absent",
+		"question": "Which insurance company covers the Lanterna office?",
+		"answers": []
+	},
+	{
+		"family": "lanterna-absent",
+		"kind": "absent",
+		"question": "Qual é o limite de pedidos por cliente no Lanterna?",
+		"answers": []
+	},
+	{
+		"family": "lanterna-absent",
+		"kind": "absent",
+		"question": "Which font does the Lanterna shop front use for headings?",
+		"answers": []
+	},
+	{
+		"family": "maresia-source",
+		"kind": "current",
+		"question": "Where do the tide heights in Maresia come from?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia reads tides from the harmonic model.md",
+					"text": "computed on the device from 37"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Maresia reads tides from station files.md",
+				"text": "monthly text files"
+			}
+		]
+	},
+	{
+		"family": "maresia-source",
+		"kind": "current",
+		"question": "De onde vêm hoje as alturas de maré do Maresia?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia reads tides from the harmonic model.md",
+					"text": "computed on the device from 37"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Maresia reads tides from station files.md",
+				"text": "monthly text files"
+			}
+		]
+	},
+	{
+		"family": "maresia-source",
+		"kind": "other-words",
+		"question": "How accurate is the Maresia prediction?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia reads tides from the harmonic model.md",
+					"text": "below 6 centimetres"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-source",
+		"kind": "exact",
+		"question": "How many harmonic constituents does Maresia use for each port?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia reads tides from the harmonic model.md",
+					"text": "37 harmonic constituents"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-units",
+		"kind": "exact",
+		"question": "Em que unidade o Maresia mostra o vento e a altura de onda?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Unidades no Maresia.md",
+					"text": "vento em nós"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-units",
+		"kind": "other-language",
+		"question": "Does Maresia show wind speed in knots or in kilometres per hour?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Unidades no Maresia.md",
+					"text": "vento em nós"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-units",
+		"kind": "other-words",
+		"question": "No Maresia, graus Celsius ou Fahrenheit?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Unidades no Maresia.md",
+					"text": "segue o aparelho"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-map",
+		"kind": "current",
+		"question": "What draws the coast map in Maresia?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia draws its own coast map.md",
+					"text": "from a 900 KB vector file"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Maresia uses the Atlas map kit.md",
+				"text": "with satellite tiles"
+			}
+		]
+	},
+	{
+		"family": "maresia-map",
+		"kind": "other-words",
+		"question": "Who are the people that need Maresia to work offline?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia draws its own coast map.md",
+					"text": "fishermen open the app"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-map",
+		"kind": "other-language",
+		"question": "Qual é o tamanho do arquivo do mapa da costa do Maresia?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia draws its own coast map.md",
+					"text": "900 KB vector file"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-release",
+		"kind": "exact",
+		"question": "Qual comando refaz as imagens das lojas do Maresia?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Publicar o Maresia nas lojas.md",
+					"text": "`make capturas`"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-release",
+		"kind": "other-words",
+		"question": "Quem recebe a versão nova do Maresia antes de todo mundo?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Publicar o Maresia nas lojas.md",
+					"text": "grupo Marujos"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-release",
+		"kind": "other-language",
+		"question": "What share of people gets a new Maresia version first?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Publicar o Maresia nas lojas.md",
+					"text": "10% das pessoas"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-alerts",
+		"kind": "contradiction",
+		"question": "Com que altura de onda dispara o alerta de mar grosso do Maresia?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Alerta de ondas do Maresia em 2 metros.md",
+					"text": "passa de 2 metros"
+				}
+			],
+			[
+				{
+					"note": "Memory/Alerta de ondas do Maresia em 2,5 metros.md",
+					"text": "a partir de 2,5 metros"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-alerts",
+		"kind": "contradiction",
+		"question": "At what wave height does Maresia warn about rough sea?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Alerta de ondas do Maresia em 2 metros.md",
+					"text": "passa de 2 metros"
+				}
+			],
+			[
+				{
+					"note": "Memory/Alerta de ondas do Maresia em 2,5 metros.md",
+					"text": "a partir de 2,5 metros"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-absent",
+		"kind": "absent",
+		"question": "How much does the Maresia subscription cost per year?",
+		"answers": []
+	},
+	{
+		"family": "maresia-absent",
+		"kind": "absent",
+		"question": "O Maresia tem versão para relógio?",
+		"answers": []
+	},
+	{
+		"family": "maresia-absent",
+		"kind": "absent",
+		"question": "Which company hosts the Maresia servers?",
+		"answers": []
+	},
+	{
+		"family": "quintal-stack",
+		"kind": "current",
+		"question": "Com o que é feito o site do Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Quintal é um site estático.md",
+					"text": "gerado com Zola"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Quintal roda em WordPress.md",
+				"text": "com o tema da associação"
+			}
+		]
+	},
+	{
+		"family": "quintal-stack",
+		"kind": "current",
+		"question": "What does the Quintal website run on these days?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Quintal é um site estático.md",
+					"text": "gerado com Zola"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Quintal roda em WordPress.md",
+				"text": "com o tema da associação"
+			}
+		]
+	},
+	{
+		"family": "quintal-stack",
+		"kind": "other-words",
+		"question": "Qual foi o motivo para sair do WordPress no Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Quintal é um site estático.md",
+					"text": "uma tarde por mês"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-beds",
+		"kind": "exact",
+		"question": "Em quantos dias o composto da composteira do Quintal fica pronto?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Quintal/Canteiros.md",
+					"text": "uns 90 dias"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-beds",
+		"kind": "other-words",
+		"question": "Onde plantar algo que não aguenta calor forte no Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Quintal/Canteiros.md",
+					"text": "Sombra depois das duas"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-beds",
+		"kind": "other-language",
+		"question": "Which bed at Quintal has shallow soil?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Quintal/Canteiros.md",
+					"text": "Solo raso"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-beds",
+		"kind": "other-language",
+		"question": "What must not go into the Quintal compost bin?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Quintal/Canteiros.md",
+					"text": "casca de cítrico"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-meetings",
+		"kind": "current",
+		"question": "De quanto é a mensalidade por canteiro do Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Quintal/Atas de 2026.md",
+					"text": "subiu para R$ 25"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Notes/Quintal/Atas de 2026.md",
+				"text": "ficou em R$ 20"
+			}
+		]
+	},
+	{
+		"family": "quintal-meetings",
+		"kind": "current",
+		"question": "What is the current monthly fee for a bed at Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Quintal/Atas de 2026.md",
+					"text": "subiu para R$ 25"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Notes/Quintal/Atas de 2026.md",
+				"text": "ficou em R$ 20"
+			}
+		]
+	},
+	{
+		"family": "quintal-meetings",
+		"kind": "exact",
+		"question": "Quando será a festa da colheita do Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Quintal/Atas de 2026.md",
+					"text": "segundo sábado de novembro"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-meetings",
+		"kind": "other-words",
+		"question": "Tenho duas áreas de plantio no Quintal, o valor dobra?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Quintal/Atas de 2026.md",
+					"text": "paga um só"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-seeds",
+		"kind": "exact",
+		"question": "O que se escreve no envelope de sementes do Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Troca de sementes do Quintal.md",
+					"text": "o mês da colheita"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-seeds",
+		"kind": "other-language",
+		"question": "What happens to undated seed envelopes at Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Troca de sementes do Quintal.md",
+					"text": "vai para o composto"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-absent",
+		"kind": "absent",
+		"question": "Quem é o presidente da associação do Quintal?",
+		"answers": []
+	},
+	{
+		"family": "quintal-absent",
+		"kind": "absent",
+		"question": "How many square metres does the Quintal garden have?",
+		"answers": []
+	},
+	{
+		"family": "quintal-absent",
+		"kind": "absent",
+		"question": "O Quintal aceita cachorros?",
+		"answers": []
+	},
+	{
+		"family": "prefs-commits",
+		"kind": "exact",
+		"question": "What is the maximum length for commit subjects?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Commit messages.md",
+					"text": "under 60 characters"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-commits",
+		"kind": "other-language",
+		"question": "Em que idioma escrevo o título de um commit?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Commit messages.md",
+					"text": "in English"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-commits",
+		"kind": "other-words",
+		"question": "Should I sign my git history as an assistant?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Commit messages.md",
+					"text": "Never mention the tool"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-python",
+		"kind": "current",
+		"question": "Which tool creates new Python projects?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Python projects use uv.md",
+					"text": "created with uv"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Python projects use Poetry.md",
+				"text": "created with Poetry"
+			}
+		]
+	},
+	{
+		"family": "prefs-python",
+		"kind": "current",
+		"question": "Com qual ferramenta começo um projeto novo em Python?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Python projects use uv.md",
+					"text": "created with uv"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Python projects use Poetry.md",
+				"text": "created with Poetry"
+			}
+		]
+	},
+	{
+		"family": "prefs-python",
+		"kind": "other-words",
+		"question": "Where do standalone snippets list the packages they need?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Python projects use uv.md",
+					"text": "in the header"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-review",
+		"kind": "exact",
+		"question": "How many changed lines may a pull request have?",
+		"answers": [
+			[
+				{
+					"note": "Memory/How to send work for review.md",
+					"text": "under 400 changed lines"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-review",
+		"kind": "other-words",
+		"question": "Where should pictures of the interface go when I open a PR?",
+		"answers": [
+			[
+				{
+					"note": "Memory/How to send work for review.md",
+					"text": "in the first comment"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-review",
+		"kind": "other-language",
+		"question": "O que faço com um pull request grande demais?",
+		"answers": [
+			[
+				{
+					"note": "Memory/How to send work for review.md",
+					"text": "into a stack"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-dependencies",
+		"kind": "contradiction",
+		"question": "Should I add a dependency or write the code myself?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Avoid new dependencies.md",
+					"text": "Do not add a dependency"
+				}
+			],
+			[
+				{
+					"note": "Memory/Prefer a library over own code.md",
+					"text": "add the dependency instead"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-dependencies",
+		"kind": "contradiction",
+		"question": "Devo instalar uma biblioteca ou escrever eu mesmo?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Avoid new dependencies.md",
+					"text": "Do not add a dependency"
+				}
+			],
+			[
+				{
+					"note": "Memory/Prefer a library over own code.md",
+					"text": "add the dependency instead"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-backup",
+		"kind": "exact",
+		"question": "Quando o disco preto é ligado para o backup?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Backup do computador.md",
+					"text": "todo domingo à noite"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-backup",
+		"kind": "other-language",
+		"question": "Which folder is left out of the computer backup?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Backup do computador.md",
+					"text": "menos `Downloads`"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-backup",
+		"kind": "other-words",
+		"question": "Com que frequência levo a outra unidade para longe daqui?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Backup do computador.md",
+					"text": "primeiro dia do mês"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-bike",
+		"kind": "exact",
+		"question": "How often should I wax the bicycle chain?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Bicycle.md",
+					"text": "every 300 km"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-bike",
+		"kind": "other-words",
+		"question": "How hard do I pump the back wheel?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Bicycle.md",
+					"text": "rear 4.2 bar"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-bike",
+		"kind": "other-language",
+		"question": "Onde guardei as pastilhas de freio reservas da bicicleta?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Bicycle.md",
+					"text": "in the red tin"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-boiler",
+		"kind": "exact",
+		"question": "What pressure should the boiler have when cold?",
+		"answers": [
+			[
+				{
+					"note": "Notes/House.md",
+					"text": "between 1.2 and 1.6 bar"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-boiler",
+		"kind": "exact",
+		"question": "Which paint is on the living room walls?",
+		"answers": [
+			[
+				{
+					"note": "Notes/House.md",
+					"text": "Linho 204"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-boiler",
+		"kind": "other-words",
+		"question": "The wifi is dead after the weekend, what do I do?",
+		"answers": [
+			[
+				{
+					"note": "Notes/House.md",
+					"text": "unplug the small white box"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-boiler",
+		"kind": "other-language",
+		"question": "Quando foi a última revisão da caldeira?",
+		"answers": [
+			[
+				{
+					"note": "Notes/House.md",
+					"text": "on 14 October"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-choir",
+		"kind": "exact",
+		"question": "Em que dia e hora é o ensaio do coral?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Coral.md",
+					"text": "Ensaio na quinta"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-choir",
+		"kind": "other-words",
+		"question": "Tenho que devolver algo depois da apresentação do coral?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Coral.md",
+					"text": "é emprestado e volta"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-choir",
+		"kind": "other-language",
+		"question": "Where does the choir rehearse?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Coral.md",
+					"text": "sala dos fundos da biblioteca"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-reading",
+		"kind": "exact",
+		"question": "Who picks the next book in the book club?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Book club.md",
+					"text": "Whoever hosts picks"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-reading",
+		"kind": "other-words",
+		"question": "Is anyone in the reading group allergic to something?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Book club.md",
+					"text": "cannot have nuts"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-reading",
+		"kind": "other-language",
+		"question": "Quando o clube do livro se encontra?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Book club.md",
+					"text": "last Wednesday of the month"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-absent",
+		"kind": "absent",
+		"question": "When does the passport expire?",
+		"answers": []
+	},
+	{
+		"family": "home-absent",
+		"kind": "absent",
+		"question": "Qual é o tamanho do filtro do ar-condicionado?",
+		"answers": []
+	},
+	{
+		"family": "home-absent",
+		"kind": "absent",
+		"question": "Which dentist did I go to last year?",
+		"answers": []
+	},
+	{
+		"family": "tern-backup",
+		"kind": "current",
+		"question": "At what time does the database backup of Tern run?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Tern backups run at 3 am.md",
+					"text": "runs at 3 am"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Tern backups run at midnight.md",
+				"text": "runs at midnight"
+			}
+		]
+	},
+	{
+		"family": "tern-backup",
+		"kind": "current",
+		"question": "Por quantos dias o backup do Tern é mantido?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Tern backups run at 3 am.md",
+					"text": "kept for 30 days"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Tern backups run at midnight.md",
+				"text": "kept for 7 days"
+			}
+		]
+	},
+	{
+		"family": "tern-backup",
+		"kind": "other-words",
+		"question": "How long would we be down if we had to recover Tern?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Tern backups run at 3 am.md",
+					"text": "about 40 minutes"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-colours",
+		"kind": "exact",
+		"question": "Quantas cores usam no máximo os gráficos do Tern?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Cores dos gráficos do Tern.md",
+					"text": "no máximo cinco cores"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-colours",
+		"kind": "other-language",
+		"question": "What is red reserved for in Tern charts?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Cores dos gráficos do Tern.md",
+					"text": "reservado para falha"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-colours",
+		"kind": "other-words",
+		"question": "Como diferenciar as linhas do Tern quando a página for impressa?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Cores do Tern em relatórios.md",
+					"text": "com tramas"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-import",
+		"kind": "exact",
+		"question": "Up to how many MB can files be in the Tern import?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Tern/Import format.md",
+					"text": "up to 20 MB"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-import",
+		"kind": "other-words",
+		"question": "Why was my American style calendar column rejected by Tern?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Tern/Import format.md",
+					"text": "refuses `03/31/26`"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-import",
+		"kind": "other-language",
+		"question": "O que o Tern faz com linhas repetidas na importação?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Tern/Import format.md",
+					"text": "count as one"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-absent",
+		"kind": "absent",
+		"question": "What colour is the Tern logo?",
+		"answers": []
+	},
+	{
+		"family": "tern-absent",
+		"kind": "absent",
+		"question": "Quanto custou a revisão de segurança do Tern?",
+		"answers": []
+	}
+]

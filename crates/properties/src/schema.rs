@@ -1,0 +1,199 @@
+use std::sync::Arc;
+
+use rustc_hash::FxHashSet;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value as Json, ser::PrettyFormatter};
+
+use crate::{BaseType, BuiltInType, PropertyDefinition, PropertyId, PropertyType, PropertyTypes};
+
+const VERSION: u64 = 1;
+
+#[derive(Debug, thiserror::Error)]
+pub enum SchemaError {
+    #[error("the property schema cannot be read: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("the property schema has version {0}, which this app does not know")]
+    UnknownVersion(Json),
+    #[error("two properties have the id \"{0}\"")]
+    DuplicateId(PropertyId),
+    #[error("two properties have the key \"{0}\"")]
+    DuplicateKey(String),
+    #[error("two properties have the name \"{0}\"")]
+    DuplicateName(String),
+    #[error("two options have the id \"{0}\"")]
+    DuplicateOption(String),
+    #[error("the default option \"{0}\" does not exist")]
+    UnknownDefaultOption(String),
+    #[error("only a select property can have a default option")]
+    DefaultWithoutOptions,
+    #[error("the reserved property \"author\" must use the text type")]
+    ReservedAuthor,
+    #[error("the key \"{0}\" of a property cannot change")]
+    ChangedKey(String),
+    #[error("the schema has no property with the id \"{0}\"")]
+    MissingProperty(PropertyId),
+}
+
+/// The properties that `schema/properties.json` defines for the whole vault.
+///
+/// Every definition in it is valid, and no two of them share an id, a key or a name.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct VaultSchema {
+    properties: Vec<Arc<PropertyDefinition>>,
+    /// Fields of a newer version of the app.
+    other: Map<String, Json>,
+}
+
+#[derive(Deserialize)]
+struct SchemaFile {
+    version: Json,
+    properties: Vec<PropertyDefinition>,
+    #[serde(flatten)]
+    other: Map<String, Json>,
+}
+
+#[derive(Serialize)]
+struct WrittenSchema<'a> {
+    version: u64,
+    properties: &'a [Arc<PropertyDefinition>],
+    #[serde(flatten)]
+    other: &'a Map<String, Json>,
+}
+
+impl VaultSchema {
+    /// Reads the content of the schema file.
+    pub fn parse(json: &str, types: &PropertyTypes) -> Result<Self, SchemaError> {
+        let file: SchemaFile = serde_json::from_str(json)?;
+        if file.version.as_f64() != Some(VERSION as f64) {
+            return Err(SchemaError::UnknownVersion(file.version));
+        }
+        let mut schema = Self {
+            properties: Vec::with_capacity(file.properties.len()),
+            other: file.other,
+        };
+        for property in file.properties {
+            schema.add(property, types)?;
+        }
+        Ok(schema)
+    }
+
+    /// The content of the schema file.
+    pub fn to_json(&self) -> Result<String, SchemaError> {
+        let mut output = Vec::new();
+        let formatter = PrettyFormatter::with_indent(b"\t");
+        let mut serializer = serde_json::Serializer::with_formatter(&mut output, formatter);
+        let schema = WrittenSchema {
+            version: VERSION,
+            properties: &self.properties,
+            other: &self.other,
+        };
+        schema.serialize(&mut serializer)?;
+        Ok(String::from_utf8_lossy(&output).into_owned())
+    }
+
+    pub fn properties(&self) -> &[Arc<PropertyDefinition>] {
+        &self.properties
+    }
+
+    pub fn get(&self, key: &str) -> Option<&Arc<PropertyDefinition>> {
+        self.properties
+            .iter()
+            .find(|property| property.key.as_str() == key)
+    }
+
+    pub fn by_id(&self, id: &PropertyId) -> Option<&Arc<PropertyDefinition>> {
+        self.properties.iter().find(|property| property.id == *id)
+    }
+
+    /// The first property of a type. A vault has at most one of each system type in use.
+    pub fn first_of(&self, kind: BuiltInType) -> Option<&Arc<PropertyDefinition>> {
+        self.properties
+            .iter()
+            .find(|property| property.kind == PropertyType::BuiltIn(kind))
+    }
+
+    pub fn add(
+        &mut self,
+        property: PropertyDefinition,
+        types: &PropertyTypes,
+    ) -> Result<(), SchemaError> {
+        self.check(&property, types)?;
+        if self.by_id(&property.id).is_some() {
+            return Err(SchemaError::DuplicateId(property.id));
+        }
+        self.properties.push(Arc::new(property));
+        Ok(())
+    }
+
+    /// Replaces the definition that has the same id.
+    pub fn update(
+        &mut self,
+        property: PropertyDefinition,
+        types: &PropertyTypes,
+    ) -> Result<(), SchemaError> {
+        self.check(&property, types)?;
+        let Some(current) = self
+            .properties
+            .iter_mut()
+            .find(|current| current.id == property.id)
+        else {
+            return Err(SchemaError::MissingProperty(property.id));
+        };
+        if current.key != property.key {
+            return Err(SchemaError::ChangedKey(current.key.to_string()));
+        }
+        *current = Arc::new(property);
+        Ok(())
+    }
+
+    /// Forgets a property. Notes keep their values.
+    pub fn remove(&mut self, id: &PropertyId) -> Option<Arc<PropertyDefinition>> {
+        let index = self
+            .properties
+            .iter()
+            .position(|property| property.id == *id)?;
+        Some(self.properties.remove(index))
+    }
+
+    /// Checks a definition on its own and against the others.
+    fn check(
+        &self,
+        property: &PropertyDefinition,
+        types: &PropertyTypes,
+    ) -> Result<(), SchemaError> {
+        let key = property.key.as_str().to_lowercase();
+        let name = property.name.as_str().to_lowercase();
+        for other in self
+            .properties
+            .iter()
+            .filter(|other| other.id != property.id)
+        {
+            if other.key.as_str().to_lowercase() == key {
+                return Err(SchemaError::DuplicateKey(property.key.to_string()));
+            }
+            if other.name.as_str().to_lowercase() == name {
+                return Err(SchemaError::DuplicateName(property.name.to_string()));
+            }
+        }
+        if key == "author" && property.kind != PropertyType::BuiltIn(BuiltInType::Text) {
+            return Err(SchemaError::ReservedAuthor);
+        }
+        let default = property.default_option_id.as_ref();
+        match types.base(&property.kind) {
+            Some(BaseType::Select) => {
+                let mut ids = FxHashSet::default();
+                for option in property.options() {
+                    if !ids.insert(&option.id) {
+                        return Err(SchemaError::DuplicateOption(option.id.to_string()));
+                    }
+                }
+                match default.filter(|id| !ids.contains(id)) {
+                    Some(id) => Err(SchemaError::UnknownDefaultOption(id.to_string())),
+                    None => Ok(()),
+                }
+            }
+            Some(_) if default.is_some() => Err(SchemaError::DefaultWithoutOptions),
+            _ => Ok(()),
+        }
+    }
+}

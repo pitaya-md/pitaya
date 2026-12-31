@@ -1,0 +1,375 @@
+/* What a theme for Obsidian finds below it: how the variables of its CSS reference follow each
+   other. The values at the bottom are Pitaya's, so that what a theme leaves out stays as it is. */
+@layer defaults {
+	body {
+		--color-base-00: var(--pitaya-bg-primary);
+		--color-base-05: var(--pitaya-bg-secondary);
+		--color-base-10: var(--pitaya-bg-secondary);
+		--color-base-20: var(--pitaya-sidebar-bg);
+		--color-base-25: var(--pitaya-border-subtle);
+		--color-base-30: var(--pitaya-border);
+		--color-base-35: var(--pitaya-border-strong);
+		--color-base-40: var(--pitaya-border-strong);
+		--color-base-50: var(--pitaya-text-placeholder);
+		--color-base-60: var(--pitaya-text-muted);
+		--color-base-70: var(--pitaya-text-muted);
+		--color-base-100: var(--pitaya-text-primary);
+
+		--color-accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+		--color-accent-1: hsl(var(--accent-h), var(--accent-s), calc(var(--accent-l) + 3.5%));
+		--color-accent-2: hsl(var(--accent-h), var(--accent-s), calc(var(--accent-l) + 7%));
+
+		--color-red-rgb: 233, 49, 71;
+		--color-orange-rgb: 236, 117, 0;
+		--color-yellow-rgb: 224, 172, 0;
+		--color-green-rgb: 8, 185, 78;
+		--color-cyan-rgb: 0, 191, 188;
+		--color-blue-rgb: 8, 109, 221;
+		--color-purple-rgb: 120, 82, 238;
+		--color-pink-rgb: 213, 57, 132;
+		--color-red: rgb(var(--color-red-rgb));
+		--color-orange: rgb(var(--color-orange-rgb));
+		--color-yellow: rgb(var(--color-yellow-rgb));
+		--color-green: rgb(var(--color-green-rgb));
+		--color-cyan: rgb(var(--color-cyan-rgb));
+		--color-blue: rgb(var(--color-blue-rgb));
+		--color-purple: rgb(var(--color-purple-rgb));
+		--color-pink: rgb(var(--color-pink-rgb));
+		--mono-0: white;
+		--mono-100: black;
+		--mono-rgb-0: 255, 255, 255;
+		--mono-rgb-100: 0, 0, 0;
+
+		--background-primary: var(--color-base-00);
+		--background-primary-alt: var(--color-base-10);
+		--background-secondary: var(--color-base-20);
+		--background-secondary-alt: var(--color-base-05);
+		--background-modifier-hover: rgba(var(--mono-rgb-100), 0.067);
+		--background-modifier-active-hover: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.1);
+		--background-modifier-border: var(--color-base-30);
+		--background-modifier-border-hover: var(--color-base-35);
+		--background-modifier-border-focus: var(--color-base-40);
+		--background-modifier-form-field: var(--color-base-00);
+		--background-modifier-message: rgba(0, 0, 0, 0.9);
+		--divider-color: var(--background-modifier-border);
+
+		--text-normal: var(--color-base-100);
+		--text-muted: var(--color-base-70);
+		--text-faint: var(--color-base-50);
+		--text-accent: var(--color-accent);
+		--text-accent-hover: var(--color-accent-2);
+		--text-error: var(--color-red);
+		--text-warning: var(--color-orange);
+		--text-success: var(--color-green);
+		--text-selection: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.2);
+		--text-highlight-bg-rgb: 255, 208, 0;
+		--text-highlight-bg: rgba(var(--text-highlight-bg-rgb), 0.4);
+		--interactive-normal: var(--color-base-00);
+		--interactive-hover: var(--color-base-10);
+		--interactive-accent: var(--color-accent-1);
+		--interactive-accent-hover: var(--color-accent-2);
+
+		--font-interface: var(--font-interface-override), var(--font-interface-theme), var(--font-default);
+		--font-text: var(--font-text-theme), var(--font-interface);
+		--font-monospace: var(--font-monospace-theme), var(--font-monospace-default);
+		--font-interface-override: "??";
+		--font-interface-theme: "??";
+		--font-text-theme: "??";
+		--font-monospace-theme: "??";
+		--font-default: system-ui, sans-serif;
+		--font-monospace-default: ui-monospace, monospace;
+		--font-text-size: 16px;
+		--font-ui-smaller: 12px;
+		--font-ui-small: 13px;
+		--font-ui-medium: 15px;
+		--font-ui-large: 20px;
+		--font-smallest: 0.8em;
+		--font-smaller: 0.875em;
+		--font-small: 0.933em;
+		--font-thin: 100;
+		--font-extralight: 200;
+		--font-light: 300;
+		--font-normal: 400;
+		--font-medium: 500;
+		--font-semibold: 600;
+		--font-bold: 700;
+		--font-extrabold: 800;
+		--font-black: 900;
+		--line-height-normal: 1.5;
+		--line-height-tight: 1.3;
+		--file-line-width: 700px;
+		--size-2-1: 2px;
+		--size-2-2: 4px;
+		--size-2-3: 6px;
+		--size-4-1: 4px;
+		--size-4-2: 8px;
+		--size-4-3: 12px;
+		--size-4-4: 16px;
+		--size-4-5: 20px;
+		--size-4-6: 24px;
+		--size-4-8: 32px;
+		--size-4-9: 36px;
+		--size-4-12: 48px;
+		--size-4-16: 64px;
+		--size-4-18: 72px;
+		--border-width: 1px;
+		--radius-s: 4px;
+		--radius-m: 8px;
+		--radius-l: 12px;
+		--radius-xl: 16px;
+
+		--h1-color: inherit;
+		--h2-color: inherit;
+		--h3-color: inherit;
+		--h4-color: inherit;
+		--h5-color: inherit;
+		--h6-color: inherit;
+		--h1-size: 1.4em;
+		--h2-size: 1.22em;
+		--h3-size: 1.08em;
+		--h4-size: 1em;
+		--h5-size: 0.9em;
+		--h6-size: 0.9em;
+		--h1-weight: 600;
+		--h2-weight: 600;
+		--h3-weight: 600;
+		--h4-weight: 600;
+		--h5-weight: 600;
+		--h6-weight: 600;
+
+		--link-color: var(--text-accent);
+		--link-color-hover: var(--text-accent-hover);
+		--link-unresolved-color: var(--text-accent);
+		--link-unresolved-opacity: 0.7;
+		--code-background: var(--background-primary-alt);
+		--code-normal: var(--text-normal);
+		--code-comment: var(--text-faint);
+		--code-function: var(--color-yellow);
+		--code-important: var(--color-orange);
+		--code-keyword: var(--color-pink);
+		--code-operator: var(--color-red);
+		--code-property: var(--color-cyan);
+		--code-punctuation: var(--text-muted);
+		--code-string: var(--color-green);
+		--code-tag: var(--color-red);
+		--code-value: var(--color-purple);
+		--blockquote-color: inherit;
+		--tag-color: var(--text-accent);
+		--tag-background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.1);
+		--tag-weight: inherit;
+		--tag-color-hover: var(--text-accent);
+		--tag-background-hover: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.2);
+		--table-row-background-hover: var(--table-background);
+		--table-background: transparent;
+		--callout-default: var(--color-blue-rgb);
+		--callout-info: var(--color-blue-rgb);
+		--callout-todo: var(--color-blue-rgb);
+		--callout-tip: var(--color-cyan-rgb);
+		--callout-summary: var(--color-cyan-rgb);
+		--callout-success: var(--color-green-rgb);
+		--callout-question: var(--color-orange-rgb);
+		--callout-warning: var(--color-orange-rgb);
+		--callout-fail: var(--color-red-rgb);
+		--callout-error: var(--color-red-rgb);
+		--callout-bug: var(--color-red-rgb);
+		--callout-example: var(--color-purple-rgb);
+		--callout-quote: 158, 158, 158;
+
+		--checkbox-radius: var(--radius-s);
+		--checkbox-color: var(--interactive-accent);
+		--checkbox-border-color: var(--text-faint);
+		--checkbox-border-color-hover: var(--text-muted);
+		--checkbox-marker-color: var(--background-primary);
+		--icon-color: var(--text-muted);
+		--icon-color-hover: var(--text-muted);
+		--clickable-icon-radius: var(--radius-s);
+		--input-radius: 5px;
+		--input-border-width: 1px;
+		--toggle-radius: 18px;
+		--toggle-thumb-color: white;
+		--slider-track-background: var(--background-modifier-border);
+		--slider-thumb-border-width: 1px;
+		--slider-thumb-border-color: var(--background-modifier-border-hover);
+		--ribbon-background: var(--background-secondary);
+		--search-result-background: transparent;
+		--nav-item-background-hover: var(--background-modifier-hover);
+		--nav-item-color-hover: var(--text-normal);
+		--nav-item-background-active: var(--background-modifier-hover);
+		--nav-item-color-active: var(--text-normal);
+		--nav-item-weight: inherit;
+		--nav-item-weight-active: inherit;
+		--metadata-label-text-color: var(--text-muted);
+		--metadata-label-font-weight: inherit;
+		--metadata-input-text-color: var(--text-normal);
+		--callout-radius: var(--radius-s);
+		--callout-border-width: 0px;
+		--callout-border-opacity: 0.25;
+		--callout-title-color: inherit;
+		--callout-title-weight: 600;
+		--setting-items-background: var(--background-primary-alt);
+		--setting-items-radius: var(--radius-m);
+
+		--titlebar-background: var(--background-secondary);
+		--tab-container-background: var(--background-secondary);
+		--tab-background-active: var(--background-primary);
+		--status-bar-background: var(--background-secondary);
+		--status-bar-border-color: var(--divider-color);
+		--menu-background: var(--background-secondary);
+		--menu-border-color: var(--background-modifier-border-hover);
+		--modal-background: var(--background-primary);
+		--modal-border-color: var(--background-modifier-border-focus);
+		--nav-item-color: var(--text-muted);
+		--nav-indentation-guide-color: rgba(var(--mono-rgb-100), 0.12);
+		--scrollbar-thumb-bg: rgba(var(--mono-rgb-100), 0.1);
+		--scrollbar-active-thumb-bg: rgba(var(--mono-rgb-100), 0.2);
+
+		background-color: var(--background-primary);
+		color: var(--text-normal);
+		font-family: var(--font-interface);
+		font-size: 13px;
+	}
+
+	.theme-dark {
+		--color-red-rgb: 251, 70, 76;
+		--color-orange-rgb: 233, 151, 63;
+		--color-yellow-rgb: 224, 222, 113;
+		--color-green-rgb: 68, 207, 110;
+		--color-cyan-rgb: 83, 223, 221;
+		--color-blue-rgb: 2, 122, 255;
+		--color-purple-rgb: 168, 130, 255;
+		--color-pink-rgb: 250, 153, 205;
+		--mono-0: black;
+		--mono-100: white;
+		--mono-rgb-0: 0, 0, 0;
+		--mono-rgb-100: 255, 255, 255;
+		--background-secondary-alt: var(--color-base-30);
+		--background-modifier-form-field: var(--color-base-25);
+		--interactive-normal: var(--color-base-30);
+		--interactive-hover: var(--color-base-35);
+		--interactive-accent: var(--color-accent);
+		--interactive-accent-hover: var(--color-accent-1);
+	}
+
+	.mod-left-split { background-color: var(--background-secondary) }
+	.nav-file-title, .nav-folder-title {
+		border-radius: var(--radius-s);
+		color: var(--nav-item-color);
+		font-weight: var(--nav-item-weight);
+	}
+	.nav-file-title:hover, .nav-folder-title:hover {
+		background-color: var(--nav-item-background-hover);
+		color: var(--nav-item-color-hover);
+	}
+	.nav-file-title.is-active {
+		background-color: var(--nav-item-background-active);
+		color: var(--nav-item-color-active);
+		font-weight: var(--nav-item-weight-active);
+	}
+	.mod-right-split { background-color: var(--background-secondary) }
+	.workspace-ribbon { background-color: var(--ribbon-background) }
+	.clickable-icon { border-radius: var(--clickable-icon-radius); color: var(--icon-color) }
+	.clickable-icon:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--icon-color-hover);
+	}
+	.search-result-file-match {
+		background-color: var(--search-result-background);
+		border-radius: var(--radius-s);
+		color: var(--text-muted);
+	}
+	.suggestion-item { border-radius: var(--radius-s) }
+	.suggestion-item.is-selected { background-color: var(--background-modifier-hover) }
+	.setting-items {
+		background-color: var(--setting-items-background);
+		border-radius: var(--setting-items-radius);
+	}
+	input[type="text"] {
+		background-color: var(--background-modifier-form-field);
+		border: var(--input-border-width) solid var(--background-modifier-border);
+		border-radius: var(--input-radius);
+		color: var(--text-normal);
+	}
+	input.metadata-property-key-input {
+		background-color: transparent;
+		border: none;
+		color: var(--metadata-label-text-color);
+		font-weight: var(--metadata-label-font-weight);
+	}
+	.metadata-property-value { color: var(--metadata-input-text-color) }
+	.checkbox-container {
+		background-color: var(--background-modifier-border-hover);
+		border-radius: var(--toggle-radius);
+	}
+	.checkbox-container.is-enabled { background-color: var(--interactive-accent) }
+	input[type="checkbox"] {
+		border: 1px solid var(--checkbox-border-color);
+		border-radius: var(--checkbox-radius);
+	}
+	input[type="checkbox"]:hover { border-color: var(--checkbox-border-color-hover) }
+	input[type="checkbox"]:checked {
+		background-color: var(--checkbox-color);
+		border-color: var(--checkbox-color);
+	}
+	input[type="checkbox"]:checked::after {
+		background-color: var(--checkbox-marker-color);
+		content: "";
+	}
+	.list-bullet::after { background-color: var(--text-faint); content: "" }
+	.mod-root .workspace-tab-header-container { background-color: var(--tab-container-background) }
+	.mod-root .workspace-tab-header.is-active { background-color: var(--tab-background-active) }
+	.workspace-leaf-content[data-type="markdown"] { background-color: var(--background-primary) }
+	.status-bar { background-color: var(--status-bar-background) }
+	.menu { background-color: var(--menu-background) }
+	.modal { background-color: var(--modal-background) }
+
+	.markdown-preview-view {
+		font-family: var(--font-text);
+		font-size: var(--font-text-size);
+		line-height: var(--line-height-normal);
+	}
+	h1 { color: var(--h1-color); font-size: var(--h1-size); font-weight: var(--h1-weight) }
+	h2 { color: var(--h2-color); font-size: var(--h2-size); font-weight: var(--h2-weight) }
+	h3 { color: var(--h3-color); font-size: var(--h3-size); font-weight: var(--h3-weight) }
+	h4 { color: var(--h4-color); font-size: var(--h4-size); font-weight: var(--h4-weight) }
+	h5 { color: var(--h5-color); font-size: var(--h5-size); font-weight: var(--h5-weight) }
+	h6 { color: var(--h6-color); font-size: var(--h6-size); font-weight: var(--h6-weight) }
+	a { color: var(--link-color) }
+	a.is-unresolved {
+		color: var(--link-unresolved-color);
+		opacity: var(--link-unresolved-opacity);
+	}
+	a.tag {
+		background-color: var(--tag-background);
+		color: var(--tag-color);
+		font-weight: var(--tag-weight);
+	}
+	a:hover { color: var(--link-color-hover) }
+	a.tag:hover {
+		background-color: var(--tag-background-hover);
+		color: var(--tag-color-hover);
+	}
+	tbody tr:hover { background-color: var(--table-row-background-hover) }
+	mark { background-color: var(--text-highlight-bg) }
+	blockquote { color: var(--blockquote-color) }
+	code { color: var(--code-normal); font-family: var(--font-monospace) }
+	pre { background-color: var(--code-background) }
+	.callout {
+		border: var(--callout-border-width) solid rgba(var(--callout-color), var(--callout-border-opacity));
+		border-radius: var(--callout-radius);
+		color: rgb(var(--callout-color));
+	}
+	.callout-title { color: var(--callout-title-color); font-weight: var(--callout-title-weight) }
+	.callout[data-callout="note"] { --callout-color: var(--callout-default) }
+	.callout[data-callout="abstract"] { --callout-color: var(--callout-summary) }
+	.callout[data-callout="info"] { --callout-color: var(--callout-info) }
+	.callout[data-callout="todo"] { --callout-color: var(--callout-todo) }
+	.callout[data-callout="tip"] { --callout-color: var(--callout-tip) }
+	.callout[data-callout="success"] { --callout-color: var(--callout-success) }
+	.callout[data-callout="question"] { --callout-color: var(--callout-question) }
+	.callout[data-callout="warning"] { --callout-color: var(--callout-warning) }
+	.callout[data-callout="failure"] { --callout-color: var(--callout-fail) }
+	.callout[data-callout="danger"] { --callout-color: var(--callout-error) }
+	.callout[data-callout="bug"] { --callout-color: var(--callout-bug) }
+	.callout[data-callout="example"] { --callout-color: var(--callout-example) }
+	.callout[data-callout="quote"] { --callout-color: var(--callout-quote) }
+}

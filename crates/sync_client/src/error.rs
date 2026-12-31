@@ -1,0 +1,142 @@
+use std::{io, time::Duration};
+
+use sync::{
+    CryptoError, MIN_PASSWORD_LENGTH, UnclearRule,
+    wire::{ServerError, ServerErrorKind, SubscriptionBlock, WireError},
+};
+use thiserror::Error;
+
+use crate::TransportError;
+use secrets::SecretError;
+
+pub type Result<T, E = Error> = std::result::Result<T, E>;
+
+#[derive(Debug, Error)]
+pub enum Error {
+    /// The server did not answer. A request that changes something may still have arrived.
+    #[error("could not reach the server: {0}")]
+    Offline(#[from] TransportError),
+    #[error("the server had a problem and answered {status}")]
+    Unavailable { status: u16 },
+    /// The server refused the request before it did anything.
+    #[error("the server is busy and asks to wait {} seconds", .retry_after.as_secs())]
+    Busy { retry_after: Duration },
+    /// The session has to be renewed, which does not start while the app closes.
+    #[error("the app is closing")]
+    Closing,
+    #[error("sign in to continue")]
+    SignedOut,
+    #[error("this is another account than the one that belongs here")]
+    OtherAccount,
+    #[error("the email or the password is wrong")]
+    WrongPassword,
+    #[error("the recovery key does not belong to this account")]
+    WrongRecoveryKey,
+    #[error("the password needs at least {MIN_PASSWORD_LENGTH} characters")]
+    PasswordTooShort,
+    /// The session is valid, but the key that opens the account's vaults is not on this device.
+    #[error("enter your password to open the encryption keys on this device")]
+    KeysLocked,
+    #[error("you do not have access")]
+    NoAccess(ServerError),
+    #[error("the plan of this account does not include sync or has expired")]
+    PlanLimit(SubscriptionBlock),
+    #[error("this account has as many vaults on the server as it can have")]
+    TooManyVaults,
+    #[error(
+        "this account is signed in on as many devices as it can have. Sign out on one of them first"
+    )]
+    TooManyDevices,
+    #[error("the server is too old for this version of the app")]
+    ServerTooOld,
+    #[error("this server does not offer access for agents")]
+    NoAgentAccess,
+    #[error("the file changed on the server")]
+    VersionConflict,
+    #[error("the server no longer has the changes since the last sync")]
+    CursorExpired,
+    #[error("the server does not have this")]
+    NotFound,
+    #[error("the file is larger than the server accepts")]
+    TooLarge,
+    #[error("the vault has no space left on the server")]
+    VaultFull,
+    #[error("the server sent more than this can be")]
+    AnswerTooLong,
+    #[error("a photo has to be a PNG, JPEG, GIF or WebP picture")]
+    UnknownPicture,
+    /// The browser did not come back in time, or its code no longer counts.
+    #[error("the sign-in took too long. Try again")]
+    SignInExpired,
+    #[error("the app cannot wait for the answer of the browser: {0}")]
+    Browser(io::Error),
+    #[error("this invitation is for another account")]
+    InviteForAnother,
+    #[error(transparent)]
+    Rejected(ServerError),
+    #[error("the server sent an answer this version does not understand: {0}")]
+    Unexpected(#[from] WireError),
+    #[error(transparent)]
+    Crypto(#[from] CryptoError),
+    #[error(transparent)]
+    UnclearRule(#[from] UnclearRule),
+    #[error(transparent)]
+    Secrets(#[from] SecretError),
+}
+
+impl Error {
+    pub(crate) fn from_status(error: ServerError, retry_after: Option<Duration>) -> Self {
+        const DEFAULT_WAIT: Duration = Duration::from_secs(5);
+        if let ServerErrorKind::Subscription(block) = error.kind {
+            return Self::PlanLimit(block);
+        }
+        if error.is_version_conflict() {
+            return Self::VersionConflict;
+        }
+        if error.is_cursor_expired() {
+            return Self::CursorExpired;
+        }
+        match error.code.as_deref() {
+            Some("code_invalid") => return Self::SignInExpired,
+            Some("invite_wrong_account") => return Self::InviteForAnother,
+            _ => {}
+        }
+        let is_busy = error.status == 429 || error.code.as_deref() == Some("server_busy");
+        match error.status {
+            401 => Self::SignedOut,
+            403 => Self::NoAccess(error),
+            404 => Self::NotFound,
+            413 => Self::TooLarge,
+            507 => Self::VaultFull,
+            _ if is_busy => Self::Busy {
+                retry_after: retry_after.unwrap_or(DEFAULT_WAIT),
+            },
+            400..=499 => Self::Rejected(error),
+            status => Self::Unavailable { status },
+        }
+    }
+
+    /// Says which limit it is when the server refused the request because of one.
+    pub(crate) fn at_limit(self, limit: Self) -> Self {
+        match self.code() {
+            Some("limit_reached") => limit,
+            _ => self,
+        }
+    }
+
+    /// What the server calls it.
+    pub(crate) fn code(&self) -> Option<&str> {
+        match self {
+            Self::NoAccess(error) | Self::Rejected(error) => error.code.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// Whether the same request can succeed later without anyone changing something.
+    pub fn is_temporary(&self) -> bool {
+        matches!(
+            self,
+            Self::Offline(_) | Self::Unavailable { .. } | Self::Busy { .. } | Self::Closing
+        )
+    }
+}

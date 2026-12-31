@@ -1,0 +1,43 @@
+[package]
+name = "comments_ui"
+description = "Comments in the app: marks in the note, and the threads in the right sidebar."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/comments_ui.rs"
+
+[dependencies]
+async-channel.workspace = true
+comments.workspace = true
+editor.workspace = true
+futures.workspace = true
+gpui.workspace = true
+jiff.workspace = true
+log.workspace = true
+markdown.workspace = true
+markdown_ui.workspace = true
+native_ui.workspace = true
+parking_lot.workspace = true
+rustc-hash.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sync_ui.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+history_ui.workspace = true
+pretty_assertions.workspace = true
+secrets.workspace = true
+sync_client.workspace = true
+sync.workspace = true
+sync_test_server.workspace = true
+test_window.workspace = true

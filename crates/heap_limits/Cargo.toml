@@ -1,0 +1,16 @@
+[package]
+name = "heap_limits"
+description = "Makes the allocator of Linux give memory back that the app no longer uses."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/heap_limits.rs"
+
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+libc.workspace = true

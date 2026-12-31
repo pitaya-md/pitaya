@@ -1,0 +1,78 @@
+---
+title: Pitaya CLI
+description: Create, develop, check, release, and list plugins and themes from one small CLI.
+section: Developer Tools
+sectionOrder: 5
+order: 0
+---
+
+The CLI covers the whole extension loop in five commands: `create`, `dev`, `check`, `release`, and `submit`. Each one detects whether the current folder is a plugin or a theme from `manifest.json`.
+
+## Install
+
+```sh title="Install the CLI"
+npm install -g @pitaya.md/cli
+```
+
+## Create
+
+Scaffold a plugin or theme that loads in Pitaya as-is. The template includes GitHub Actions workflows for checks and releases, a git repository, and installed dependencies.
+
+```sh title="Create a plugin or theme"
+pitaya create word-count --plugin
+pitaya create sunset --theme
+```
+
+Run `pitaya create` with no arguments for an interactive prompt. In an existing project, `pitaya create --update-ci` rewrites only the workflows.
+
+## Develop against a vault
+
+`pitaya dev` builds the project and copies it into `<vault>/.pitaya/plugins/<id>` or `<vault>/.pitaya/themes/<id>`, then rebuilds on every change. Pitaya reloads it automatically. The vault is remembered for next time.
+
+```sh title="Develop in a local vault"
+pitaya dev --vault ~/notes
+pitaya dev --once    # install once and exit
+pitaya dev --clean   # remove the development copy
+```
+
+The first time, turn on community plugins in Settings and enable your plugin. Plugin settings and `data/` in the vault are never overwritten.
+
+## Check
+
+`pitaya check` builds the plugin, loads the bundle the same way Pitaya does, and runs the checks the Marketplace registry applies: matching ids and versions, valid permissions, CommonJS output, stylesheet scoping, and release readiness. Every problem comes with a fix.
+
+```sh title="Run every check"
+pitaya check
+pitaya check --strict   # fail on warnings too, used in CI
+```
+
+## Release
+
+`pitaya release` runs the checks, bumps the version in `manifest.json` and `package.json`, commits, creates the `v<version>` tag, and pushes. The release workflow then runs `pitaya pack` and publishes the GitHub release that Pitaya installs from.
+
+```sh title="Publish a version"
+pitaya release patch
+pitaya release 1.0.0 --wait   # follow the release and offer to submit it
+```
+
+Versions are plain `MAJOR.MINOR.PATCH`. Pre-release suffixes break update checks in the app.
+
+## List on the Marketplace
+
+`pitaya submit` verifies the latest GitHub release, then opens or updates a pull request to `cortex-md/registry` from your fork. The registry entry has no version, so you only submit once, and again when the name, description, author, or cover image change. Every later release reaches users automatically.
+
+```sh title="Submit to the registry"
+pitaya login
+pitaya submit --dry-run
+pitaya submit
+```
+
+`pitaya submit` uses `PITAYA_TOKEN`, `GITHUB_TOKEN`, the token stored by `pitaya login`, or `gh auth token`, in that order. `pitaya whoami` shows which one is active.
+
+## Related docs
+
+<DocGrid>
+  <DocCard href="/docs/plugins/overview" title="Plugin Development" description="Review the API surfaces the CLI helps you build against." />
+  <DocCard href="/docs/themes/overview" title="Theme Development" description="Build vault-scoped themes with paired light and dark CSS files." />
+  <DocCard href="/docs/get-started/welcome" title="Welcome" description="Return to the product model and documentation entry point." />
+</DocGrid>

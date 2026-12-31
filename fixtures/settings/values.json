@@ -1,0 +1,1393 @@
+{
+	"values": [
+		null,
+		true,
+		false,
+		0,
+		-1,
+		1,
+		1.5,
+		2,
+		2.0001,
+		2.5,
+		7.999,
+		8,
+		8.001,
+		9.99,
+		10,
+		14.5,
+		24,
+		24.01,
+		999,
+		1000,
+		2000,
+		1000000000000000,
+		"",
+		" ",
+		"1.5",
+		"true",
+		"default",
+		"light",
+		"Dark",
+		"dark",
+		"system",
+		"full",
+		"writing",
+		"root",
+		"same",
+		"custom",
+		"stable",
+		"beta",
+		"at",
+		"5",
+		"15",
+		"60",
+		"30",
+		"00:00",
+		"09:00",
+		"9:00",
+		"23:59",
+		"24:00",
+		"12:60",
+		"12:30 ",
+		"٠٩:٠٠",
+		"yyyy-MM-dd",
+		"wide",
+		"Ação ☕",
+		[],
+		[
+			"dist",
+			"ção"
+		],
+		[
+			"dist",
+			1
+		],
+		{},
+		{
+			"light": true
+		}
+	],
+	"keys": [
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "theme",
+			"default": "default",
+			"accepted": [
+				"",
+				" ",
+				"1.5",
+				"true",
+				"default",
+				"light",
+				"Dark",
+				"dark",
+				"system",
+				"full",
+				"writing",
+				"root",
+				"same",
+				"custom",
+				"stable",
+				"beta",
+				"at",
+				"5",
+				"15",
+				"60",
+				"30",
+				"00:00",
+				"09:00",
+				"9:00",
+				"23:59",
+				"24:00",
+				"12:60",
+				"12:30 ",
+				"٠٩:٠٠",
+				"yyyy-MM-dd",
+				"wide",
+				"Ação ☕"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "themeOptions",
+			"default": {},
+			"accepted": [
+				{},
+				{
+					"light": true
+				}
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "colorscheme",
+			"default": "system",
+			"accepted": [
+				"light",
+				"dark",
+				"system"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "accentColor",
+			"default": "#fb7185",
+			"accepted": [
+				"",
+				" ",
+				"1.5",
+				"true",
+				"default",
+				"light",
+				"Dark",
+				"dark",
+				"system",
+				"full",
+				"writing",
+				"root",
+				"same",
+				"custom",
+				"stable",
+				"beta",
+				"at",
+				"5",
+				"15",
+				"60",
+				"30",
+				"00:00",
+				"09:00",
+				"9:00",
+				"23:59",
+				"24:00",
+				"12:60",
+				"12:30 ",
+				"٠٩:٠٠",
+				"yyyy-MM-dd",
+				"wide",
+				"Ação ☕"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "uiFontFamily",
+			"default": "System Default",
+			"accepted": [
+				"",
+				" ",
+				"1.5",
+				"true",
+				"default",
+				"light",
+				"Dark",
+				"dark",
+				"system",
+				"full",
+				"writing",
+				"root",
+				"same",
+				"custom",
+				"stable",
+				"beta",
+				"at",
+				"5",
+				"15",
+				"60",
+				"30",
+				"00:00",
+				"09:00",
+				"9:00",
+				"23:59",
+				"24:00",
+				"12:60",
+				"12:30 ",
+				"٠٩:٠٠",
+				"yyyy-MM-dd",
+				"wide",
+				"Ação ☕"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "uiFontSize",
+			"default": 14,
+			"accepted": [
+				10,
+				14.5,
+				24
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "sidebarViewMenu",
+			"default": false,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "editorFontFamily",
+			"default": "System Default",
+			"accepted": [
+				"",
+				" ",
+				"1.5",
+				"true",
+				"default",
+				"light",
+				"Dark",
+				"dark",
+				"system",
+				"full",
+				"writing",
+				"root",
+				"same",
+				"custom",
+				"stable",
+				"beta",
+				"at",
+				"5",
+				"15",
+				"60",
+				"30",
+				"00:00",
+				"09:00",
+				"9:00",
+				"23:59",
+				"24:00",
+				"12:60",
+				"12:30 ",
+				"٠٩:٠٠",
+				"yyyy-MM-dd",
+				"wide",
+				"Ação ☕"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "headingFontFamily",
+			"default": "System Default",
+			"accepted": [
+				"",
+				" ",
+				"1.5",
+				"true",
+				"default",
+				"light",
+				"Dark",
+				"dark",
+				"system",
+				"full",
+				"writing",
+				"root",
+				"same",
+				"custom",
+				"stable",
+				"beta",
+				"at",
+				"5",
+				"15",
+				"60",
+				"30",
+				"00:00",
+				"09:00",
+				"9:00",
+				"23:59",
+				"24:00",
+				"12:60",
+				"12:30 ",
+				"٠٩:٠٠",
+				"yyyy-MM-dd",
+				"wide",
+				"Ação ☕"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "editorFontSize",
+			"default": 16,
+			"accepted": [
+				10,
+				14.5,
+				24
+			]
+		},
+		{
+			"file": "vault",
+			"section": "appearance",
+			"key": "lineHeight",
+			"default": 1.5,
+			"accepted": [
+				1,
+				1.5,
+				2
+			]
+		},
+		{
+			"file": "vault",
+			"section": "general",
+			"key": "autoOpenLastVault",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "tabSize",
+			"default": 2,
+			"accepted": [
+				2,
+				2.0001,
+				2.5,
+				7.999,
+				8
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "useSpaces",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "textWidth",
+			"default": "comfortable",
+			"accepted": [
+				"full",
+				"wide"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "wordWrap",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "folding",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "showLineNumbers",
+			"default": false,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "vimMode",
+			"default": false,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "slashCommands",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "markdownToolbar",
+			"default": false,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "autoSave",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "autoSaveInterval",
+			"default": 2000,
+			"accepted": [
+				1000,
+				2000,
+				1000000000000000
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "imageStorageLocation",
+			"default": "same",
+			"accepted": [
+				"root",
+				"same",
+				"custom"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "editor",
+			"key": "imageStorageCustomPath",
+			"default": "",
+			"accepted": [
+				"",
+				" ",
+				"1.5",
+				"true",
+				"default",
+				"light",
+				"Dark",
+				"dark",
+				"system",
+				"full",
+				"writing",
+				"root",
+				"same",
+				"custom",
+				"stable",
+				"beta",
+				"at",
+				"5",
+				"15",
+				"60",
+				"30",
+				"00:00",
+				"09:00",
+				"9:00",
+				"23:59",
+				"24:00",
+				"12:60",
+				"12:30 ",
+				"٠٩:٠٠",
+				"yyyy-MM-dd",
+				"wide",
+				"Ação ☕"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "files",
+			"key": "excludePatterns",
+			"default": [
+				"node_modules",
+				".git",
+				"dist"
+			],
+			"accepted": [
+				[],
+				[
+					"dist",
+					"ção"
+				]
+			]
+		},
+		{
+			"file": "vault",
+			"section": "files",
+			"key": "hideHiddenFiles",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "dailyNotes",
+			"key": "folder",
+			"default": "Daily",
+			"accepted": [
+				"",
+				" ",
+				"1.5",
+				"true",
+				"default",
+				"light",
+				"Dark",
+				"dark",
+				"system",
+				"full",
+				"writing",
+				"root",
+				"same",
+				"custom",
+				"stable",
+				"beta",
+				"at",
+				"5",
+				"15",
+				"60",
+				"30",
+				"00:00",
+				"09:00",
+				"9:00",
+				"23:59",
+				"24:00",
+				"12:60",
+				"12:30 ",
+				"٠٩:٠٠",
+				"yyyy-MM-dd",
+				"wide",
+				"Ação ☕"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "dailyNotes",
+			"key": "format",
+			"default": "yyyy-MM-dd",
+			"accepted": [
+				" ",
+				"1.5",
+				"true",
+				"default",
+				"light",
+				"Dark",
+				"dark",
+				"system",
+				"full",
+				"writing",
+				"root",
+				"same",
+				"custom",
+				"stable",
+				"beta",
+				"at",
+				"5",
+				"15",
+				"60",
+				"30",
+				"00:00",
+				"09:00",
+				"9:00",
+				"23:59",
+				"24:00",
+				"12:60",
+				"12:30 ",
+				"٠٩:٠٠",
+				"yyyy-MM-dd",
+				"wide",
+				"Ação ☕"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "dailyNotes",
+			"key": "templateId",
+			"default": "",
+			"accepted": [
+				"",
+				" ",
+				"1.5",
+				"true",
+				"default",
+				"light",
+				"Dark",
+				"dark",
+				"system",
+				"full",
+				"writing",
+				"root",
+				"same",
+				"custom",
+				"stable",
+				"beta",
+				"at",
+				"5",
+				"15",
+				"60",
+				"30",
+				"00:00",
+				"09:00",
+				"9:00",
+				"23:59",
+				"24:00",
+				"12:60",
+				"12:30 ",
+				"٠٩:٠٠",
+				"yyyy-MM-dd",
+				"wide",
+				"Ação ☕"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "templates",
+			"key": "showTeam",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "templates",
+			"key": "editorHintDismissed",
+			"default": false,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "remindersEnabled",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "defaultReminder",
+			"default": "at",
+			"accepted": [
+				"at",
+				"5",
+				"15",
+				"60"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "untimedReminderTime",
+			"default": "09:00",
+			"accepted": [
+				"00:00",
+				"09:00",
+				"23:59"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "digestEnabled",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "digestTime",
+			"default": "08:30",
+			"accepted": [
+				"00:00",
+				"09:00",
+				"23:59"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "mentionsEnabled",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "quietHoursEnabled",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "quietHoursStart",
+			"default": "22:00",
+			"accepted": [
+				"00:00",
+				"09:00",
+				"23:59"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "quietHoursEnd",
+			"default": "07:00",
+			"accepted": [
+				"00:00",
+				"09:00",
+				"23:59"
+			]
+		},
+		{
+			"file": "vault",
+			"section": "tasks",
+			"key": "sound",
+			"default": false,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "device",
+			"section": "appearance",
+			"key": "nativeWindowEffects",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "device",
+			"section": "appearance",
+			"key": "workspaceMode",
+			"default": "full",
+			"accepted": [
+				"full",
+				"writing"
+			]
+		},
+		{
+			"file": "device",
+			"section": "plugins",
+			"key": "allowCommunity",
+			"default": false,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "device",
+			"section": "updates",
+			"key": "autoCheck",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		},
+		{
+			"file": "device",
+			"section": "updates",
+			"key": "channel",
+			"default": "stable",
+			"accepted": [
+				"stable",
+				"beta"
+			]
+		},
+		{
+			"file": "device",
+			"section": "updates",
+			"key": "installOnQuit",
+			"default": true,
+			"accepted": [
+				true,
+				false
+			]
+		}
+	],
+	"files": [
+		{
+			"file": "vault",
+			"stored": {},
+			"read": {
+				"appearance": {
+					"theme": "default",
+					"themeOptions": {},
+					"colorscheme": "system",
+					"accentColor": "#fb7185",
+					"uiFontFamily": "System Default",
+					"uiFontSize": 14,
+					"sidebarViewMenu": false,
+					"editorFontFamily": "System Default",
+					"headingFontFamily": "System Default",
+					"editorFontSize": 16,
+					"lineHeight": 1.5
+				},
+				"general": {
+					"autoOpenLastVault": true
+				},
+				"editor": {
+					"tabSize": 2,
+					"useSpaces": true,
+					"textWidth": "comfortable",
+					"wordWrap": true,
+					"folding": true,
+					"showLineNumbers": false,
+					"vimMode": false,
+					"slashCommands": true,
+					"markdownToolbar": false,
+					"autoSave": true,
+					"autoSaveInterval": 2000,
+					"imageStorageLocation": "same",
+					"imageStorageCustomPath": ""
+				},
+				"files": {
+					"excludePatterns": [
+						"node_modules",
+						".git",
+						"dist"
+					],
+					"hideHiddenFiles": true
+				},
+				"dailyNotes": {
+					"folder": "Daily",
+					"format": "yyyy-MM-dd",
+					"templateId": ""
+				},
+				"templates": {
+					"showTeam": true,
+					"editorHintDismissed": false
+				},
+				"tasks": {
+					"remindersEnabled": true,
+					"defaultReminder": "at",
+					"untimedReminderTime": "09:00",
+					"digestEnabled": true,
+					"digestTime": "08:30",
+					"mentionsEnabled": true,
+					"quietHoursEnabled": true,
+					"quietHoursStart": "22:00",
+					"quietHoursEnd": "07:00",
+					"sound": false
+				}
+			}
+		},
+		{
+			"file": "vault",
+			"stored": [],
+			"read": {
+				"appearance": {
+					"theme": "default",
+					"themeOptions": {},
+					"colorscheme": "system",
+					"accentColor": "#fb7185",
+					"uiFontFamily": "System Default",
+					"uiFontSize": 14,
+					"sidebarViewMenu": false,
+					"editorFontFamily": "System Default",
+					"headingFontFamily": "System Default",
+					"editorFontSize": 16,
+					"lineHeight": 1.5
+				},
+				"general": {
+					"autoOpenLastVault": true
+				},
+				"editor": {
+					"tabSize": 2,
+					"useSpaces": true,
+					"textWidth": "comfortable",
+					"wordWrap": true,
+					"folding": true,
+					"showLineNumbers": false,
+					"vimMode": false,
+					"slashCommands": true,
+					"markdownToolbar": false,
+					"autoSave": true,
+					"autoSaveInterval": 2000,
+					"imageStorageLocation": "same",
+					"imageStorageCustomPath": ""
+				},
+				"files": {
+					"excludePatterns": [
+						"node_modules",
+						".git",
+						"dist"
+					],
+					"hideHiddenFiles": true
+				},
+				"dailyNotes": {
+					"folder": "Daily",
+					"format": "yyyy-MM-dd",
+					"templateId": ""
+				},
+				"templates": {
+					"showTeam": true,
+					"editorHintDismissed": false
+				},
+				"tasks": {
+					"remindersEnabled": true,
+					"defaultReminder": "at",
+					"untimedReminderTime": "09:00",
+					"digestEnabled": true,
+					"digestTime": "08:30",
+					"mentionsEnabled": true,
+					"quietHoursEnabled": true,
+					"quietHoursStart": "22:00",
+					"quietHoursEnd": "07:00",
+					"sound": false
+				}
+			}
+		},
+		{
+			"file": "vault",
+			"stored": null,
+			"read": {
+				"appearance": {
+					"theme": "default",
+					"themeOptions": {},
+					"colorscheme": "system",
+					"accentColor": "#fb7185",
+					"uiFontFamily": "System Default",
+					"uiFontSize": 14,
+					"sidebarViewMenu": false,
+					"editorFontFamily": "System Default",
+					"headingFontFamily": "System Default",
+					"editorFontSize": 16,
+					"lineHeight": 1.5
+				},
+				"general": {
+					"autoOpenLastVault": true
+				},
+				"editor": {
+					"tabSize": 2,
+					"useSpaces": true,
+					"textWidth": "comfortable",
+					"wordWrap": true,
+					"folding": true,
+					"showLineNumbers": false,
+					"vimMode": false,
+					"slashCommands": true,
+					"markdownToolbar": false,
+					"autoSave": true,
+					"autoSaveInterval": 2000,
+					"imageStorageLocation": "same",
+					"imageStorageCustomPath": ""
+				},
+				"files": {
+					"excludePatterns": [
+						"node_modules",
+						".git",
+						"dist"
+					],
+					"hideHiddenFiles": true
+				},
+				"dailyNotes": {
+					"folder": "Daily",
+					"format": "yyyy-MM-dd",
+					"templateId": ""
+				},
+				"templates": {
+					"showTeam": true,
+					"editorHintDismissed": false
+				},
+				"tasks": {
+					"remindersEnabled": true,
+					"defaultReminder": "at",
+					"untimedReminderTime": "09:00",
+					"digestEnabled": true,
+					"digestTime": "08:30",
+					"mentionsEnabled": true,
+					"quietHoursEnabled": true,
+					"quietHoursStart": "22:00",
+					"quietHoursEnd": "07:00",
+					"sound": false
+				}
+			}
+		},
+		{
+			"file": "vault",
+			"stored": "settings",
+			"read": {
+				"appearance": {
+					"theme": "default",
+					"themeOptions": {},
+					"colorscheme": "system",
+					"accentColor": "#fb7185",
+					"uiFontFamily": "System Default",
+					"uiFontSize": 14,
+					"sidebarViewMenu": false,
+					"editorFontFamily": "System Default",
+					"headingFontFamily": "System Default",
+					"editorFontSize": 16,
+					"lineHeight": 1.5
+				},
+				"general": {
+					"autoOpenLastVault": true
+				},
+				"editor": {
+					"tabSize": 2,
+					"useSpaces": true,
+					"textWidth": "comfortable",
+					"wordWrap": true,
+					"folding": true,
+					"showLineNumbers": false,
+					"vimMode": false,
+					"slashCommands": true,
+					"markdownToolbar": false,
+					"autoSave": true,
+					"autoSaveInterval": 2000,
+					"imageStorageLocation": "same",
+					"imageStorageCustomPath": ""
+				},
+				"files": {
+					"excludePatterns": [
+						"node_modules",
+						".git",
+						"dist"
+					],
+					"hideHiddenFiles": true
+				},
+				"dailyNotes": {
+					"folder": "Daily",
+					"format": "yyyy-MM-dd",
+					"templateId": ""
+				},
+				"templates": {
+					"showTeam": true,
+					"editorHintDismissed": false
+				},
+				"tasks": {
+					"remindersEnabled": true,
+					"defaultReminder": "at",
+					"untimedReminderTime": "09:00",
+					"digestEnabled": true,
+					"digestTime": "08:30",
+					"mentionsEnabled": true,
+					"quietHoursEnabled": true,
+					"quietHoursStart": "22:00",
+					"quietHoursEnd": "07:00",
+					"sound": false
+				}
+			}
+		},
+		{
+			"file": "vault",
+			"stored": {
+				"appearance": null,
+				"editor": [],
+				"files": "x",
+				"tasks": {
+					"sound": true
+				}
+			},
+			"read": {
+				"appearance": {
+					"theme": "default",
+					"themeOptions": {},
+					"colorscheme": "system",
+					"accentColor": "#fb7185",
+					"uiFontFamily": "System Default",
+					"uiFontSize": 14,
+					"sidebarViewMenu": false,
+					"editorFontFamily": "System Default",
+					"headingFontFamily": "System Default",
+					"editorFontSize": 16,
+					"lineHeight": 1.5
+				},
+				"general": {
+					"autoOpenLastVault": true
+				},
+				"editor": {
+					"tabSize": 2,
+					"useSpaces": true,
+					"textWidth": "comfortable",
+					"wordWrap": true,
+					"folding": true,
+					"showLineNumbers": false,
+					"vimMode": false,
+					"slashCommands": true,
+					"markdownToolbar": false,
+					"autoSave": true,
+					"autoSaveInterval": 2000,
+					"imageStorageLocation": "same",
+					"imageStorageCustomPath": ""
+				},
+				"files": {
+					"excludePatterns": [
+						"node_modules",
+						".git",
+						"dist"
+					],
+					"hideHiddenFiles": true
+				},
+				"dailyNotes": {
+					"folder": "Daily",
+					"format": "yyyy-MM-dd",
+					"templateId": ""
+				},
+				"templates": {
+					"showTeam": true,
+					"editorHintDismissed": false
+				},
+				"tasks": {
+					"remindersEnabled": true,
+					"defaultReminder": "at",
+					"untimedReminderTime": "09:00",
+					"digestEnabled": true,
+					"digestTime": "08:30",
+					"mentionsEnabled": true,
+					"quietHoursEnabled": true,
+					"quietHoursStart": "22:00",
+					"quietHoursEnd": "07:00",
+					"sound": true
+				}
+			}
+		},
+		{
+			"file": "vault",
+			"stored": {
+				"appearance": {
+					"colorscheme": "dark",
+					"editorFontSize": "18",
+					"theme": "gruvbox",
+					"future": 1
+				},
+				"editor": {
+					"tabSize": 99,
+					"useSpaces": false,
+					"wordWrap": "no"
+				},
+				"files": {
+					"excludePatterns": [
+						"build",
+						3
+					],
+					"hideHiddenFiles": false
+				},
+				"future": {
+					"enabled": true
+				}
+			},
+			"read": {
+				"appearance": {
+					"theme": "gruvbox",
+					"themeOptions": {},
+					"colorscheme": "dark",
+					"accentColor": "#fb7185",
+					"uiFontFamily": "System Default",
+					"uiFontSize": 14,
+					"sidebarViewMenu": false,
+					"editorFontFamily": "System Default",
+					"headingFontFamily": "System Default",
+					"editorFontSize": 16,
+					"lineHeight": 1.5
+				},
+				"general": {
+					"autoOpenLastVault": true
+				},
+				"editor": {
+					"tabSize": 2,
+					"useSpaces": false,
+					"textWidth": "comfortable",
+					"wordWrap": true,
+					"folding": true,
+					"showLineNumbers": false,
+					"vimMode": false,
+					"slashCommands": true,
+					"markdownToolbar": false,
+					"autoSave": true,
+					"autoSaveInterval": 2000,
+					"imageStorageLocation": "same",
+					"imageStorageCustomPath": ""
+				},
+				"files": {
+					"excludePatterns": [
+						"node_modules",
+						".git",
+						"dist"
+					],
+					"hideHiddenFiles": false
+				},
+				"dailyNotes": {
+					"folder": "Daily",
+					"format": "yyyy-MM-dd",
+					"templateId": ""
+				},
+				"templates": {
+					"showTeam": true,
+					"editorHintDismissed": false
+				},
+				"tasks": {
+					"remindersEnabled": true,
+					"defaultReminder": "at",
+					"untimedReminderTime": "09:00",
+					"digestEnabled": true,
+					"digestTime": "08:30",
+					"mentionsEnabled": true,
+					"quietHoursEnabled": true,
+					"quietHoursStart": "22:00",
+					"quietHoursEnd": "07:00",
+					"sound": false
+				}
+			}
+		},
+		{
+			"file": "vault",
+			"stored": {
+				"tasks": {
+					"digestTime": "8:30",
+					"quietHoursStart": "23:15"
+				}
+			},
+			"read": {
+				"appearance": {
+					"theme": "default",
+					"themeOptions": {},
+					"colorscheme": "system",
+					"accentColor": "#fb7185",
+					"uiFontFamily": "System Default",
+					"uiFontSize": 14,
+					"sidebarViewMenu": false,
+					"editorFontFamily": "System Default",
+					"headingFontFamily": "System Default",
+					"editorFontSize": 16,
+					"lineHeight": 1.5
+				},
+				"general": {
+					"autoOpenLastVault": true
+				},
+				"editor": {
+					"tabSize": 2,
+					"useSpaces": true,
+					"textWidth": "comfortable",
+					"wordWrap": true,
+					"folding": true,
+					"showLineNumbers": false,
+					"vimMode": false,
+					"slashCommands": true,
+					"markdownToolbar": false,
+					"autoSave": true,
+					"autoSaveInterval": 2000,
+					"imageStorageLocation": "same",
+					"imageStorageCustomPath": ""
+				},
+				"files": {
+					"excludePatterns": [
+						"node_modules",
+						".git",
+						"dist"
+					],
+					"hideHiddenFiles": true
+				},
+				"dailyNotes": {
+					"folder": "Daily",
+					"format": "yyyy-MM-dd",
+					"templateId": ""
+				},
+				"templates": {
+					"showTeam": true,
+					"editorHintDismissed": false
+				},
+				"tasks": {
+					"remindersEnabled": true,
+					"defaultReminder": "at",
+					"untimedReminderTime": "09:00",
+					"digestEnabled": true,
+					"digestTime": "08:30",
+					"mentionsEnabled": true,
+					"quietHoursEnabled": true,
+					"quietHoursStart": "23:15",
+					"quietHoursEnd": "07:00",
+					"sound": false
+				}
+			}
+		},
+		{
+			"file": "device",
+			"stored": {
+				"appearance": {
+					"nativeWindowEffects": 0,
+					"workspaceMode": "writing"
+				},
+				"updates": null
+			},
+			"read": {
+				"appearance": {
+					"nativeWindowEffects": true,
+					"workspaceMode": "writing"
+				},
+				"plugins": {
+					"allowCommunity": false
+				},
+				"updates": {
+					"autoCheck": true,
+					"channel": "stable",
+					"installOnQuit": true
+				}
+			}
+		},
+		{
+			"file": "device",
+			"stored": {
+				"plugins": {
+					"allowCommunity": true
+				},
+				"updates": {
+					"channel": "nightly"
+				}
+			},
+			"read": {
+				"appearance": {
+					"nativeWindowEffects": true,
+					"workspaceMode": "full"
+				},
+				"plugins": {
+					"allowCommunity": true
+				},
+				"updates": {
+					"autoCheck": true,
+					"channel": "stable",
+					"installOnQuit": true
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,3175 @@
+[
+	{
+		"source": "Just text with #Inline and [[Target]] and a [[folder/Other|alias]].",
+		"expected": {
+			"body": "Just text with #Inline and [[Target]] and a [[folder/Other|alias]].",
+			"properties": {},
+			"tags": [
+				"inline"
+			],
+			"links": [
+				{
+					"target": "Target",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "folder/Other",
+					"alias": "alias",
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [Project, area/work]\nstatus: active\naliases: [Front]\n---\n# Title\n- [ ] Ship it #release\n- [x] Done\n```\n#not-a-tag [[NotALink]]\n```\nSee [[plain]].",
+		"expected": {
+			"body": "# Title\n- [ ] Ship it #release\n- [x] Done\n```\n#not-a-tag [[NotALink]]\n```\nSee [[plain]].",
+			"properties": {
+				"tags": [
+					"Project",
+					"area/work"
+				],
+				"status": "active",
+				"aliases": [
+					"Front"
+				]
+			},
+			"tags": [
+				"project",
+				"area/work",
+				"release"
+			],
+			"links": [
+				{
+					"target": "plain",
+					"alias": null,
+					"line": 11
+				}
+			],
+			"headings": [
+				{
+					"level": 1,
+					"text": "Title",
+					"line": 5
+				}
+			],
+			"tasks": [
+				{
+					"line": 6,
+					"raw": "- [ ] Ship it #release",
+					"status": "open",
+					"title": "Ship it #release",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				},
+				{
+					"line": 7,
+					"raw": "- [x] Done",
+					"status": "done",
+					"title": "Done",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] Call @mom 📅 2026-10-20\n  - [ ] nested #home\nNo tags here.",
+		"expected": {
+			"body": "- [ ] Call @mom 📅 2026-10-20\n  - [ ] nested #home\nNo tags here.",
+			"properties": {},
+			"tags": [
+				"home"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] Call @mom 📅 2026-10-20",
+					"status": "open",
+					"title": "Call @mom",
+					"due": "2026-10-20",
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				},
+				{
+					"line": 1,
+					"raw": "  - [ ] nested #home",
+					"status": "open",
+					"title": "nested #home",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "---\ntags: [unclosed\n---\nBody #fallback [[Link]]",
+		"expected": {
+			"body": "Body #fallback [[Link]]",
+			"properties": null,
+			"tags": [
+				"fallback"
+			],
+			"links": [
+				{
+					"target": "Link",
+					"alias": null,
+					"line": 3
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "",
+		"expected": {
+			"body": "",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "Now #project and #new, links [[front]].",
+		"expected": {
+			"body": "Now #project and #new, links [[front]].",
+			"properties": {},
+			"tags": [
+				"project",
+				"new"
+			],
+			"links": [
+				{
+					"target": "front",
+					"alias": null,
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "No more tasks, #home stays",
+		"expected": {
+			"body": "No more tasks, #home stays",
+			"properties": {},
+			"tags": [
+				"home"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [project]\n---\n- [ ] new task [[plain]]",
+		"expected": {
+			"body": "- [ ] new task [[plain]]",
+			"properties": {
+				"tags": [
+					"project"
+				]
+			},
+			"tags": [
+				"project"
+			],
+			"links": [
+				{
+					"target": "plain",
+					"alias": null,
+					"line": 3
+				}
+			],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 3,
+					"raw": "- [ ] new task [[plain]]",
+					"status": "open",
+					"title": "new task [[plain]]",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "Plan #release and #Plugins/review today.\nNot a heading: #heading-like, but # Heading is not a tag.\nSkip `#inline-code` and [anchor](#section) and https://example.com/#frag.\nWiki [[Note#Heading]] and email a#b stay plain; (#paren) counts.\n```\n#fenced\n```\nUnicode #café and numbers #2026 are different.",
+		"expected": {
+			"body": "Plan #release and #Plugins/review today.\nNot a heading: #heading-like, but # Heading is not a tag.\nSkip `#inline-code` and [anchor](#section) and https://example.com/#frag.\nWiki [[Note#Heading]] and email a#b stay plain; (#paren) counts.\n```\n#fenced\n```\nUnicode #café and numbers #2026 are different.",
+			"properties": {},
+			"tags": [
+				"release",
+				"plugins/review",
+				"heading-like",
+				"paren",
+				"café"
+			],
+			"links": [
+				{
+					"target": "Note",
+					"alias": null,
+					"line": 3
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "a #one b#two (#three) *#four* #5x",
+		"expected": {
+			"body": "a #one b#two (#three) *#four* #5x",
+			"properties": {},
+			"tags": [
+				"one",
+				"three",
+				"four"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "#nested/path/ end",
+		"expected": {
+			"body": "#nested/path/ end",
+			"properties": {},
+			"tags": [
+				"nested/path"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "[x](#anchor) /#frag",
+		"expected": {
+			"body": "[x](#anchor) /#frag",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntitle: Test\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {
+				"title": "Test"
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "Just some text",
+		"expected": {
+			"body": "Just some text",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntitle: Test",
+		"expected": {
+			"body": "---\ntitle: Test",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [react, typescript]\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {
+				"tags": [
+					"react",
+					"typescript"
+				]
+			},
+			"tags": [
+				"react",
+				"typescript"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags:\n  - react\n  - typescript\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {
+				"tags": [
+					"react",
+					"typescript"
+				]
+			},
+			"tags": [
+				"react",
+				"typescript"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ncreated: 2024-01-01T00:00:00.000Z\ntags: []\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"created": "2024-01-01T00:00:00.000Z",
+				"tags": []
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ndate: 2024-01-01\ntags: []\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"date": "2024-01-01",
+				"tags": []
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: []\n---\nHello world",
+		"expected": {
+			"body": "Hello world",
+			"properties": {
+				"tags": []
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\n \n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: []\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"tags": []
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [\"react\", 'typescript']\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"tags": [
+					"react",
+					"typescript"
+				]
+			},
+			"tags": [
+				"react",
+				"typescript"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags:\n  - \"react\"\n  - 'typescript'\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"tags": [
+					"react",
+					"typescript"
+				]
+			},
+			"tags": [
+				"react",
+				"typescript"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [ react , typescript ]\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"tags": [
+					"react",
+					"typescript"
+				]
+			},
+			"tags": [
+				"react",
+				"typescript"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [React]\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {
+				"tags": [
+					"React"
+				]
+			},
+			"tags": [
+				"react"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "Hello #react and #typescript",
+		"expected": {
+			"body": "Hello #react and #typescript",
+			"properties": {},
+			"tags": [
+				"react",
+				"typescript"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "No tags here",
+		"expected": {
+			"body": "No tags here",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "#react and #react again",
+		"expected": {
+			"body": "#react and #react again",
+			"properties": {},
+			"tags": [
+				"react"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "#React #TypeScript",
+		"expected": {
+			"body": "#React #TypeScript",
+			"properties": {},
+			"tags": [
+				"react",
+				"typescript"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "# Heading",
+		"expected": {
+			"body": "# Heading",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [
+				{
+					"level": 1,
+					"text": "Heading",
+					"line": 0
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "#project/ideas",
+		"expected": {
+			"body": "#project/ideas",
+			"properties": {},
+			"tags": [
+				"project/ideas"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [react]\n---\nBody with #typescript",
+		"expected": {
+			"body": "Body with #typescript",
+			"properties": {
+				"tags": [
+					"react"
+				]
+			},
+			"tags": [
+				"react",
+				"typescript"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [react]\n---\nBody with #react",
+		"expected": {
+			"body": "Body with #react",
+			"properties": {
+				"tags": [
+					"react"
+				]
+			},
+			"tags": [
+				"react"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [react]\n---\nNo inline tags",
+		"expected": {
+			"body": "No inline tags",
+			"properties": {
+				"tags": [
+					"react"
+				]
+			},
+			"tags": [
+				"react"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntitle: Note\ncount: 2\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {
+				"title": "Note",
+				"count": 2
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\r\n# note\r\nfirst: one\r\nnested:\r\n  enabled: true\r\nlast: three\r\n---\r\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {
+				"first": "one",
+				"nested": {
+					"enabled": true
+				},
+				"last": "three"
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\nbroken: [\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": null,
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntitle: \"A: structured value\"\ntags:\n  - markdown\n  - pitaya\n---\n\nBody",
+		"expected": {
+			"body": "\nBody",
+			"properties": {
+				"title": "A: structured value",
+				"tags": [
+					"markdown",
+					"pitaya"
+				]
+			},
+			"tags": [
+				"markdown",
+				"pitaya"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: 1\nb: 1.5\nc: -3\nd: 1e3\ne: 0x1F\nf: 0o17\ng: 007\nh: +5\ni: .5\nj: 5.\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"a": 1,
+				"b": 1.5,
+				"c": -3,
+				"d": 1000,
+				"e": 31,
+				"f": 15,
+				"g": 7,
+				"h": 5,
+				"i": 0.5,
+				"j": 5
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: true\nb: False\nc: yes\nd: no\ne: null\nf: ~\ng:\nh: ''\ni: Null\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"a": true,
+				"b": false,
+				"c": "yes",
+				"d": "no",
+				"e": null,
+				"f": null,
+				"g": null,
+				"h": "",
+				"i": null
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: [2024, 1.50, true, null, [nested], x]\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"tags": [
+					2024,
+					1.5,
+					true,
+					null,
+					[
+						"nested"
+					],
+					"x"
+				]
+			},
+			"tags": [
+				"2024",
+				"1.5",
+				"x"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: single\n---\n#body",
+		"expected": {
+			"body": "#body",
+			"properties": {
+				"tags": "single"
+			},
+			"tags": [
+				"body"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\nfold: >\n  one\n  two\n\n  three\nlit: |\n  one\n   two\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {
+				"fold": "one two\nthree\n",
+				"lit": "one\n two\n"
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: &x {k: [1, 2]}\nb: *x\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"a": {
+					"k": [
+						1,
+						2
+					]
+				},
+				"b": {
+					"k": [
+						1,
+						2
+					]
+				}
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: 1\na: 2\n---\nBody #t",
+		"expected": {
+			"body": "Body #t",
+			"properties": null,
+			"tags": [
+				"t"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\n- a\n- b\n---\nBody #t",
+		"expected": {
+			"body": "Body #t",
+			"properties": null,
+			"tags": [
+				"t"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\njust text\n---\nBody #t",
+		"expected": {
+			"body": "Body #t",
+			"properties": null,
+			"tags": [
+				"t"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\n# only a comment\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\nlink: \"[[Note]]\"\nurl: https://example.com/#x\ntime: 10:30\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"link": "[[Note]]",
+				"url": "https://example.com/#x",
+				"time": "10:30"
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntags: #hash\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {
+				"tags": null
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\nkey: value: more\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": null,
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\n1: one\ntrue: two\nnull: three\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"1": "one",
+				"true": "two",
+				"": "three"
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ntitle: {{title}}\n---\nBody #t",
+		"expected": {
+			"body": "Body #t",
+			"properties": {
+				"title": {
+					"{ title }": null
+				}
+			},
+			"tags": [
+				"t"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\ndate: {{date}}\ntags: [a]\n---\nBody #t",
+		"expected": {
+			"body": "Body #t",
+			"properties": {
+				"date": {
+					"{ date }": null
+				},
+				"tags": [
+					"a"
+				]
+			},
+			"tags": [
+				"a",
+				"t"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: @mention\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": null,
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\nemoji: 🎉 ok\nnome: João\n---\n#tag",
+		"expected": {
+			"body": "#tag",
+			"properties": {
+				"emoji": "🎉 ok",
+				"nome": "João"
+			},
+			"tags": [
+				"tag"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: 1\n...\nBody #t",
+		"expected": {
+			"body": "Body #t",
+			"properties": {
+				"a": 1
+			},
+			"tags": [
+				"t"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: 1\n---   \nBody",
+		"expected": {
+			"body": "Body",
+			"properties": {
+				"a": 1
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\n---\nBody #t",
+		"expected": {
+			"body": "Body #t",
+			"properties": {},
+			"tags": [
+				"t"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\n---",
+		"expected": {
+			"body": "",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "--- \na: 1\n---\nBody #t",
+		"expected": {
+			"body": "--- \na: 1\n---\nBody #t",
+			"properties": {},
+			"tags": [
+				"t"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "text\n---\na: 1\n---\n",
+		"expected": {
+			"body": "text\n---\na: 1\n---\n",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: \"x\\ny\\u00e9\"\nb: 'it''s'\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"a": "x\nyé",
+				"b": "it's"
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: 99999999999999999999\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"a": 100000000000000000000
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\nk: [a, b\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": null,
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\nk: v\n  bad: indent\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": null,
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\nopen: \"unterminated\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": null,
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: !!str 5\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"a": "5"
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\nlist:\n- a\n- b: 1\n  c: 2\n---\n",
+		"expected": {
+			"body": "",
+			"properties": {
+				"list": [
+					"a",
+					{
+						"b": 1,
+						"c": 2
+					}
+				]
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: *missing\n---\nBody",
+		"expected": {
+			"body": "Body",
+			"properties": null,
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "- [ ] a",
+		"expected": {
+			"body": "- [ ] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] a",
+					"status": "open",
+					"title": "a",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [x] a",
+		"expected": {
+			"body": "- [x] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [x] a",
+					"status": "done",
+					"title": "a",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [X] a",
+		"expected": {
+			"body": "- [X] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [X] a",
+					"status": "done",
+					"title": "a",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "* [ ] a",
+		"expected": {
+			"body": "* [ ] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "* [ ] a",
+					"status": "open",
+					"title": "a",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "+ [ ] a",
+		"expected": {
+			"body": "+ [ ] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "+ [ ] a",
+					"status": "open",
+					"title": "a",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "1. [ ] a",
+		"expected": {
+			"body": "1. [ ] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "1. [ ] a",
+					"status": "open",
+					"title": "a",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "12) [ ] a",
+		"expected": {
+			"body": "12) [ ] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "12) [ ] a",
+					"status": "open",
+					"title": "a",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "1234567890. [ ] a",
+		"expected": {
+			"body": "1234567890. [ ] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "-[ ] a",
+		"expected": {
+			"body": "-[ ] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "- [] a",
+		"expected": {
+			"body": "- [] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "- [ ]a",
+		"expected": {
+			"body": "- [ ]a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "- [ ]",
+		"expected": {
+			"body": "- [ ]",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "- [ ]   ",
+		"expected": {
+			"body": "- [ ]   ",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "- [-] a",
+		"expected": {
+			"body": "- [-] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "- [/] a",
+		"expected": {
+			"body": "- [/] a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "> - [ ] quoted",
+		"expected": {
+			"body": "> - [ ] quoted",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "> - [ ] quoted",
+					"status": "open",
+					"title": "quoted",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "> > - [ ] twice",
+		"expected": {
+			"body": "> > - [ ] twice",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "> > - [ ] twice",
+					"status": "open",
+					"title": "twice",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "> [!todo] T\n> - [ ] in callout 📅 2026-01-02",
+		"expected": {
+			"body": "> [!todo] T\n> - [ ] in callout 📅 2026-01-02",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 1,
+					"raw": "> - [ ] in callout 📅 2026-01-02",
+					"status": "open",
+					"title": "in callout",
+					"due": "2026-01-02",
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "\t- [ ] tab",
+		"expected": {
+			"body": "\t- [ ] tab",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "\t- [ ] tab",
+					"status": "open",
+					"title": "tab",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- a\n    - [ ] four\n        - [ ] eight",
+		"expected": {
+			"body": "- a\n    - [ ] four\n        - [ ] eight",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 1,
+					"raw": "    - [ ] four",
+					"status": "open",
+					"title": "four",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				},
+				{
+					"line": 2,
+					"raw": "        - [ ] eight",
+					"status": "open",
+					"title": "eight",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 📅 2026-02-30",
+		"expected": {
+			"body": "- [ ] t 📅 2026-02-30",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 📅 2026-02-30",
+					"status": "open",
+					"title": "t 📅 2026-02-30",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 📅 2026-02-28 09:30",
+		"expected": {
+			"body": "- [ ] t 📅 2026-02-28 09:30",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 📅 2026-02-28 09:30",
+					"status": "open",
+					"title": "t",
+					"due": "2026-02-28",
+					"time": "09:30",
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 📅 2026-02-28 25:30",
+		"expected": {
+			"body": "- [ ] t 📅 2026-02-28 25:30",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 📅 2026-02-28 25:30",
+					"status": "open",
+					"title": "t 📅 2026-02-28 25:30",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 📅️ 2026-02-28",
+		"expected": {
+			"body": "- [ ] t 📅️ 2026-02-28",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 📅️ 2026-02-28",
+					"status": "open",
+					"title": "t",
+					"due": "2026-02-28",
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 📅2026-02-28 ⏰ 08:00",
+		"expected": {
+			"body": "- [ ] t 📅2026-02-28 ⏰ 08:00",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 📅2026-02-28 ⏰ 08:00",
+					"status": "open",
+					"title": "t",
+					"due": "2026-02-28",
+					"time": null,
+					"reminder": {
+						"date": null,
+						"time": "08:00"
+					},
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t ⏰ 2026-02-27 08:00 📅 2026-02-28",
+		"expected": {
+			"body": "- [ ] t ⏰ 2026-02-27 08:00 📅 2026-02-28",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t ⏰ 2026-02-27 08:00 📅 2026-02-28",
+					"status": "open",
+					"title": "t",
+					"due": "2026-02-28",
+					"time": null,
+					"reminder": {
+						"date": "2026-02-27",
+						"time": "08:00"
+					},
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t ⏰ 2026-02-28 08:00 📅 2026-02-28",
+		"expected": {
+			"body": "- [ ] t ⏰ 2026-02-28 08:00 📅 2026-02-28",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t ⏰ 2026-02-28 08:00 📅 2026-02-28",
+					"status": "open",
+					"title": "t",
+					"due": "2026-02-28",
+					"time": null,
+					"reminder": {
+						"date": null,
+						"time": "08:00"
+					},
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t ⏰ 24:00",
+		"expected": {
+			"body": "- [ ] t ⏰ 24:00",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t ⏰ 24:00",
+					"status": "open",
+					"title": "t ⏰ 24:00",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every week",
+		"expected": {
+			"body": "- [ ] t 🔁 every week",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every week",
+					"status": "open",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": null,
+						"whenDone": false,
+						"unit": "week",
+						"interval": 1
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every 2 weeks when done",
+		"expected": {
+			"body": "- [ ] t 🔁 every 2 weeks when done",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every 2 weeks when done",
+					"status": "open",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": null,
+						"whenDone": true,
+						"unit": "week",
+						"interval": 2
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every month on the 15th",
+		"expected": {
+			"body": "- [ ] t 🔁 every month on the 15th",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every month on the 15th",
+					"status": "open",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": 15,
+						"whenDone": false,
+						"unit": "month",
+						"interval": 1
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every month on the 31st when done",
+		"expected": {
+			"body": "- [ ] t 🔁 every month on the 31st when done",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every month on the 31st when done",
+					"status": "open",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": 31,
+						"whenDone": true,
+						"unit": "month",
+						"interval": 1
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every month on the 45th",
+		"expected": {
+			"body": "- [ ] t 🔁 every month on the 45th",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every month on the 45th",
+					"status": "open",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": null,
+						"whenDone": false,
+						"unit": "month",
+						"interval": 1
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every week on the 3rd",
+		"expected": {
+			"body": "- [ ] t 🔁 every week on the 3rd",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every week on the 3rd",
+					"status": "open",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": null,
+						"whenDone": false,
+						"unit": "week",
+						"interval": 1
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 Daily",
+		"expected": {
+			"body": "- [ ] t 🔁 Daily",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 Daily",
+					"status": "open",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": null,
+						"whenDone": false,
+						"unit": "day",
+						"interval": 1
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 yearly when done ✅ 2026-01-01",
+		"expected": {
+			"body": "- [ ] t 🔁 yearly when done ✅ 2026-01-01",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 yearly when done ✅ 2026-01-01",
+					"status": "open",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": null,
+						"whenDone": true,
+						"unit": "year",
+						"interval": 1
+					},
+					"doneDate": "2026-01-01"
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every 0 days",
+		"expected": {
+			"body": "- [ ] t 🔁 every 0 days",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every 0 days",
+					"status": "open",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": null,
+						"whenDone": false,
+						"unit": "day",
+						"interval": 1
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every day when donex",
+		"expected": {
+			"body": "- [ ] t 🔁 every day when donex",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every day when donex",
+					"status": "open",
+					"title": "t when donex",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": null,
+						"whenDone": false,
+						"unit": "day",
+						"interval": 1
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every day on the 5x",
+		"expected": {
+			"body": "- [ ] t 🔁 every day on the 5x",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every day on the 5x",
+					"status": "open",
+					"title": "t on the 5x",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": {
+						"dayOfMonth": null,
+						"whenDone": false,
+						"unit": "day",
+						"interval": 1
+					},
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 every dayz",
+		"expected": {
+			"body": "- [ ] t 🔁 every dayz",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 every dayz",
+					"status": "open",
+					"title": "t 🔁 every dayz",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] t 🔁 sometimes",
+		"expected": {
+			"body": "- [ ] t 🔁 sometimes",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] t 🔁 sometimes",
+					"status": "open",
+					"title": "t 🔁 sometimes",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [x] t ✅ 2026-01-01",
+		"expected": {
+			"body": "- [x] t ✅ 2026-01-01",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [x] t ✅ 2026-01-01",
+					"status": "done",
+					"title": "t",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": "2026-01-01"
+				}
+			]
+		}
+	},
+	{
+		"source": "- [x] a  b   c ✅ 2026-01-01 d",
+		"expected": {
+			"body": "- [x] a  b   c ✅ 2026-01-01 d",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [x] a  b   c ✅ 2026-01-01 d",
+					"status": "done",
+					"title": "a b c d",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": "2026-01-01"
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] a 📅 2026-01-01 📅 2026-01-02",
+		"expected": {
+			"body": "- [ ] a 📅 2026-01-01 📅 2026-01-02",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] a 📅 2026-01-01 📅 2026-01-02",
+					"status": "open",
+					"title": "a 📅 2026-01-02",
+					"due": "2026-01-01",
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] 📅 x 📅 2026-01-02",
+		"expected": {
+			"body": "- [ ] 📅 x 📅 2026-01-02",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] 📅 x 📅 2026-01-02",
+					"status": "open",
+					"title": "📅 x",
+					"due": "2026-01-02",
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] 📅 2026-01-02",
+		"expected": {
+			"body": "- [ ] 📅 2026-01-02",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "- [ ] a ^id-1",
+		"expected": {
+			"body": "- [ ] a ^id-1",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] a ^id-1",
+					"status": "open",
+					"title": "a",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] a 📅 2026-01-02 ^id",
+		"expected": {
+			"body": "- [ ] a 📅 2026-01-02 ^id",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] a 📅 2026-01-02 ^id",
+					"status": "open",
+					"title": "a",
+					"due": "2026-01-02",
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] a^id",
+		"expected": {
+			"body": "- [ ] a^id",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] a^id",
+					"status": "open",
+					"title": "a^id",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] ^id",
+		"expected": {
+			"body": "- [ ] ^id",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] ^id",
+					"status": "open",
+					"title": "^id",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] [[Link|x]] and #tag",
+		"expected": {
+			"body": "- [ ] [[Link|x]] and #tag",
+			"properties": {},
+			"tags": [
+				"tag"
+			],
+			"links": [
+				{
+					"target": "Link",
+					"alias": "x",
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] [[Link|x]] and #tag",
+					"status": "open",
+					"title": "[[Link|x]] and #tag",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] a\r\n- [x] b\r\n",
+		"expected": {
+			"body": "- [ ] a\r\n- [x] b\r\n",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] a",
+					"status": "open",
+					"title": "a",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				},
+				{
+					"line": 1,
+					"raw": "- [x] b",
+					"status": "done",
+					"title": "b",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "```\n- [ ] no\n```\n- [ ] yes",
+		"expected": {
+			"body": "```\n- [ ] no\n```\n- [ ] yes",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 3,
+					"raw": "- [ ] yes",
+					"status": "open",
+					"title": "yes",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "~~~\n- [ ] no\n```\n- [ ] no\n~~~\n- [ ] yes",
+		"expected": {
+			"body": "~~~\n- [ ] no\n```\n- [ ] no\n~~~\n- [ ] yes",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 5,
+					"raw": "- [ ] yes",
+					"status": "open",
+					"title": "yes",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "````\n```\n- [ ] no\n````\n- [ ] yes",
+		"expected": {
+			"body": "````\n```\n- [ ] no\n````\n- [ ] yes",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 4,
+					"raw": "- [ ] yes",
+					"status": "open",
+					"title": "yes",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] a 2000-02-29 📅 1900-02-29",
+		"expected": {
+			"body": "- [ ] a 2000-02-29 📅 1900-02-29",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] a 2000-02-29 📅 1900-02-29",
+					"status": "open",
+					"title": "a 2000-02-29 📅 1900-02-29",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "- [ ] a 📅 2000-02-29",
+		"expected": {
+			"body": "- [ ] a 📅 2000-02-29",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "- [ ] a 📅 2000-02-29",
+					"status": "open",
+					"title": "a",
+					"due": "2000-02-29",
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "---\nx: 1\n---\n- [ ] after",
+		"expected": {
+			"body": "- [ ] after",
+			"properties": {
+				"x": 1
+			},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 3,
+					"raw": "- [ ] after",
+					"status": "open",
+					"title": "after",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "    - [ ] indented code",
+		"expected": {
+			"body": "    - [ ] indented code",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": [
+				{
+					"line": 0,
+					"raw": "    - [ ] indented code",
+					"status": "open",
+					"title": "indented code",
+					"due": null,
+					"time": null,
+					"reminder": null,
+					"repeat": null,
+					"doneDate": null
+				}
+			]
+		}
+	},
+	{
+		"source": "[[A]] ![[B]] @[[C]] @![[D]]",
+		"expected": {
+			"body": "[[A]] ![[B]] @[[C]] @![[D]]",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "A",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "B",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "D",
+					"alias": null,
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "[[A#H]] [[A#^b]] [[A^b]] [[#Own]] [[A|x|y]] [[A|]] [[ A | b ]]",
+		"expected": {
+			"body": "[[A#H]] [[A#^b]] [[A^b]] [[#Own]] [[A|x|y]] [[A|]] [[ A | b ]]",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "A",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "A",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "A",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "A",
+					"alias": "x|y",
+					"line": 0
+				},
+				{
+					"target": "A",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "A",
+					"alias": "b",
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "[[A\nB]]",
+		"expected": {
+			"body": "[[A\nB]]",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "[[A]b]]",
+		"expected": {
+			"body": "[[A]b]]",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "[[[A]]]",
+		"expected": {
+			"body": "[[[A]]]",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "[A",
+					"alias": null,
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "[[a[b]]",
+		"expected": {
+			"body": "[[a[b]]",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "a[b",
+					"alias": null,
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "[[]] [[ ]] [[|x]]",
+		"expected": {
+			"body": "[[]] [[ ]] [[|x]]",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "`[[code]]` still counts",
+		"expected": {
+			"body": "`[[code]]` still counts",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "code",
+					"alias": null,
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "~~~\n[[no]]\n~~~\n[[yes]]",
+		"expected": {
+			"body": "~~~\n[[no]]\n~~~\n[[yes]]",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "yes",
+					"alias": null,
+					"line": 3
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "> [[quoted]]\n> - [[item]]",
+		"expected": {
+			"body": "> [[quoted]]\n> - [[item]]",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "quoted",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "item",
+					"alias": null,
+					"line": 1
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "| [[a]] | b |\n| --- | --- |\n| [[c|d]] | e |",
+		"expected": {
+			"body": "| [[a]] | b |\n| --- | --- |\n| [[c|d]] | e |",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "a",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "c",
+					"alias": "d",
+					"line": 2
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "text [[a]][[b]] ![[img.png|200]]\n\n\n[[later#Sub#Deep|z]]",
+		"expected": {
+			"body": "text [[a]][[b]] ![[img.png|200]]\n\n\n[[later#Sub#Deep|z]]",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "a",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "b",
+					"alias": null,
+					"line": 0
+				},
+				{
+					"target": "img.png",
+					"alias": "200",
+					"line": 0
+				},
+				{
+					"target": "later",
+					"alias": "z",
+					"line": 3
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "[[João#Ação|é]]",
+		"expected": {
+			"body": "[[João#Ação|é]]",
+			"properties": {},
+			"tags": [],
+			"links": [
+				{
+					"target": "João",
+					"alias": "é",
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "<!-- [[html]] #inhtml -->",
+		"expected": {
+			"body": "<!-- [[html]] #inhtml -->",
+			"properties": {},
+			"tags": [
+				"inhtml"
+			],
+			"links": [
+				{
+					"target": "html",
+					"alias": null,
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "%%[[comment]] #incomment%%",
+		"expected": {
+			"body": "%%[[comment]] #incomment%%",
+			"properties": {},
+			"tags": [
+				"incomment"
+			],
+			"links": [
+				{
+					"target": "comment",
+					"alias": null,
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "a [[x #y]] b",
+		"expected": {
+			"body": "a [[x #y]] b",
+			"properties": {},
+			"tags": [
+				"y"
+			],
+			"links": [
+				{
+					"target": "x",
+					"alias": null,
+					"line": 0
+				}
+			],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "[a #inlink](u)",
+		"expected": {
+			"body": "[a #inlink](u)",
+			"properties": {},
+			"tags": [
+				"inlink"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "$x #inmath$ $$ #m2 $$",
+		"expected": {
+			"body": "$x #inmath$ $$ #m2 $$",
+			"properties": {},
+			"tags": [
+				"inmath",
+				"m2"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "# A\n\n## B ##\n### C *em* `x`\n####### no\n#nospace\n#  spaced  \n",
+		"expected": {
+			"body": "# A\n\n## B ##\n### C *em* `x`\n####### no\n#nospace\n#  spaced  \n",
+			"properties": {},
+			"tags": [
+				"nospace"
+			],
+			"links": [],
+			"headings": [
+				{
+					"level": 1,
+					"text": "A",
+					"line": 0
+				},
+				{
+					"level": 2,
+					"text": "B",
+					"line": 2
+				},
+				{
+					"level": 3,
+					"text": "C *em* `x`",
+					"line": 3
+				},
+				{
+					"level": 1,
+					"text": "spaced",
+					"line": 6
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "> # quoted\n- # item\n\n# real",
+		"expected": {
+			"body": "> # quoted\n- # item\n\n# real",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [
+				{
+					"level": 1,
+					"text": "real",
+					"line": 3
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "```\n# no\n```\n# yes",
+		"expected": {
+			"body": "```\n# no\n```\n# yes",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [
+				{
+					"level": 1,
+					"text": "yes",
+					"line": 3
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "# A\r\n## B\r\n",
+		"expected": {
+			"body": "# A\r\n## B\r\n",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [
+				{
+					"level": 1,
+					"text": "A",
+					"line": 0
+				},
+				{
+					"level": 2,
+					"text": "B",
+					"line": 1
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "# a #tag [[l]]",
+		"expected": {
+			"body": "# a #tag [[l]]",
+			"properties": {},
+			"tags": [
+				"tag"
+			],
+			"links": [
+				{
+					"target": "l",
+					"alias": null,
+					"line": 0
+				}
+			],
+			"headings": [
+				{
+					"level": 1,
+					"text": "a #tag [[l]]",
+					"line": 0
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "# foo#",
+		"expected": {
+			"body": "# foo#",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [
+				{
+					"level": 1,
+					"text": "foo",
+					"line": 0
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "# a # #",
+		"expected": {
+			"body": "# a # #",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [
+				{
+					"level": 1,
+					"text": "a #",
+					"line": 0
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "Setext\n===\n\n  # indented",
+		"expected": {
+			"body": "Setext\n===\n\n  # indented",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "#\n# \n# x",
+		"expected": {
+			"body": "#\n# \n# x",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [
+				{
+					"level": 1,
+					"text": "x",
+					"line": 2
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "---\na: 1\n---\n# After\ntext\n## Sub",
+		"expected": {
+			"body": "# After\ntext\n## Sub",
+			"properties": {
+				"a": 1
+			},
+			"tags": [],
+			"links": [],
+			"headings": [
+				{
+					"level": 1,
+					"text": "After",
+					"line": 3
+				},
+				{
+					"level": 2,
+					"text": "Sub",
+					"line": 5
+				}
+			],
+			"tasks": []
+		}
+	},
+	{
+		"source": "_#a_ ~~#b~~ ==#c== \"#d\" '#e' [#f] {#g} #h,#i /#j -#k",
+		"expected": {
+			"body": "_#a_ ~~#b~~ ==#c== \"#d\" '#e' [#f] {#g} #h,#i /#j -#k",
+			"properties": {},
+			"tags": [
+				"b",
+				"d",
+				"e",
+				"h"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "#a-b_c/d.e #_x #é #日本 #a🎉 #1a #-a",
+		"expected": {
+			"body": "#a-b_c/d.e #_x #é #日本 #a🎉 #1a #-a",
+			"properties": {},
+			"tags": [
+				"a-b_c/d",
+				"_x",
+				"é",
+				"日本",
+				"a"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "#a\n#b\r\n#c",
+		"expected": {
+			"body": "#a\n#b\r\n#c",
+			"properties": {},
+			"tags": [
+				"a",
+				"b",
+				"c"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "\\#a",
+		"expected": {
+			"body": "\\#a",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "&#35; &#x23;",
+		"expected": {
+			"body": "&#35; &#x23;",
+			"properties": {},
+			"tags": [],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "`a` #b `c",
+		"expected": {
+			"body": "`a` #b `c",
+			"properties": {},
+			"tags": [
+				"b"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "``#a`` #b ```#c``` #d",
+		"expected": {
+			"body": "``#a`` #b ```#c``` #d",
+			"properties": {},
+			"tags": [
+				"b",
+				"d"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "para `one\ntwo #x` three #y",
+		"expected": {
+			"body": "para `one\ntwo #x` three #y",
+			"properties": {},
+			"tags": [
+				"y"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	},
+	{
+		"source": "<a href=\"#anchor\">x</a>",
+		"expected": {
+			"body": "<a href=\"#anchor\">x</a>",
+			"properties": {},
+			"tags": [
+				"anchor"
+			],
+			"links": [],
+			"headings": [],
+			"tasks": []
+		}
+	}
+]

@@ -1,0 +1,20 @@
+[package]
+name = "emoji_picker"
+description = "A popover in which the user picks an emoji, and the list of all emoji."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/emoji_picker.rs"
+
+[dependencies]
+gpui.workspace = true
+rand.workspace = true
+ui.workspace = true
+unicode-properties.workspace = true
+unicode-segmentation.workspace = true

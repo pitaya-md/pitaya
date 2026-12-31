@@ -1,0 +1,42 @@
+[package]
+name = "database_ui"
+description = "Databases: the notes of a folder as a table, a board, a calendar or a gallery."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/database_ui.rs"
+
+[dependencies]
+anyhow.workspace = true
+date_picker.workspace = true
+gpui.workspace = true
+jiff.workspace = true
+live_index.workspace = true
+log.workspace = true
+markdown.workspace = true
+markdown_ui.workspace = true
+note_edit.workspace = true
+notes_index.workspace = true
+properties.workspace = true
+properties_panel.workspace = true
+property_ui.workspace = true
+serde_json.workspace = true
+templates.workspace = true
+templates_ui.workspace = true
+thiserror.workspace = true
+thumbnails.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+link_rename.workspace = true
+pretty_assertions.workspace = true
+test_window.workspace = true

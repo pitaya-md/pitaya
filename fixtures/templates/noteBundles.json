@@ -1,0 +1,220 @@
+[
+	{
+		"input": {
+			"bundle": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "{\"name\":\"Meeting\",\"description\":\"Every week\",\"targetFolderPattern\":\"Meetings/{{ date.year }}\",\"fileNamePattern\":\"{{ note.title | slug }}\",\"askName\":false,\"customPlaceholders\":{\"Project\":\"vault.name\",\"Again\":\"note.title | default(\\\"Ação\\\")\"}}"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		},
+		"expected": {
+			"fields": {
+				"name": "Meeting",
+				"description": "Every week",
+				"targetFolderPattern": "Meetings/{{ date.year }}",
+				"fileNamePattern": "{{ note.title | slug }}",
+				"askName": false,
+				"customPlaceholders": {
+					"Project": "vault.name",
+					"Again": "note.title | default(\"Ação\")"
+				}
+			},
+			"body": "---\nstatus: open\n---\n# {{ note.title }}\n",
+			"written": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "{\n  \"name\": \"Meeting\",\n  \"description\": \"Every week\",\n  \"targetFolderPattern\": \"Meetings/{{ date.year }}\",\n  \"fileNamePattern\": \"{{ note.title | slug }}\",\n  \"askName\": false,\n  \"customPlaceholders\": {\n    \"Project\": \"vault.name\",\n    \"Again\": \"note.title | default(\\\"Ação\\\")\"\n  }\n}"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"bundle": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "{ \"name\": \" Only a name \" }"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		},
+		"expected": {
+			"fields": {
+				"name": " Only a name ",
+				"description": "",
+				"targetFolderPattern": "",
+				"fileNamePattern": "{{ note.title }}",
+				"askName": true,
+				"customPlaceholders": {}
+			},
+			"body": "---\nstatus: open\n---\n# {{ note.title }}\n",
+			"written": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "{\n  \"name\": \" Only a name \",\n  \"description\": \"\",\n  \"targetFolderPattern\": \"\",\n  \"fileNamePattern\": \"{{ note.title }}\",\n  \"askName\": true,\n  \"customPlaceholders\": {}\n}"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"bundle": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "{ \"name\": \"A\", \"description\": 1, \"askName\": \"no\", \"fileNamePattern\": null }"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		},
+		"expected": {
+			"fields": {
+				"name": "A",
+				"description": "",
+				"targetFolderPattern": "",
+				"fileNamePattern": "{{ note.title }}",
+				"askName": true,
+				"customPlaceholders": {}
+			},
+			"body": "---\nstatus: open\n---\n# {{ note.title }}\n",
+			"written": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "{\n  \"name\": \"A\",\n  \"description\": \"\",\n  \"targetFolderPattern\": \"\",\n  \"fileNamePattern\": \"{{ note.title }}\",\n  \"askName\": true,\n  \"customPlaceholders\": {}\n}"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		}
+	},
+	{
+		"input": {
+			"bundle": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "{ \"name\": \"A\", \"customPlaceholders\": { \"a\": 1 } }"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"bundle": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "{ \"name\": \"A\", \"customPlaceholders\": { \" \": \"now\" } }"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"bundle": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "{ \"name\": \" \" }"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"bundle": {
+				"format": 1,
+				"kind": "note",
+				"files": [
+					{
+						"path": "template.json",
+						"content": "not JSON"
+					},
+					{
+						"path": "template.md",
+						"content": "---\nstatus: open\n---\n# {{ note.title }}\n"
+					}
+				]
+			}
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"bundle": {
+				"format": 1,
+				"kind": "note",
+				"files": []
+			}
+		},
+		"expected": null
+	}
+]

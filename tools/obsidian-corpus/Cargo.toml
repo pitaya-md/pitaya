@@ -1,0 +1,18 @@
+[package]
+name = "obsidian_corpus"
+description = "Runs the most downloaded Obsidian plugins on plugin_host and reports what works."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+markdown.workspace = true
+plugin_host = { workspace = true, features = ["test-support"] }
+plugin_notes.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

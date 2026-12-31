@@ -1,0 +1,199 @@
+[
+	{
+		"input": {
+			"custom": {
+				"Meeting": "note.title | upper | default(\"none\")",
+				"Greeting": "Hi {{ vault.name }}, {{ Meeting }}",
+				"Loop": "Other",
+				"Other": "Loop",
+				"Again": "{{ Again }}"
+			},
+			"labels": [
+				"date.today",
+				"now|date(\"HH:mm\")",
+				"now  |  date(\"HH:mm\")",
+				"now",
+				"note.fileName",
+				"template.name",
+				"note.title | slug",
+				"Meeting"
+			],
+			"names": [
+				"Meeting",
+				"a-b_1",
+				"1a",
+				"a b",
+				"now",
+				"date.today",
+				"",
+				"ç"
+			]
+		},
+		"expected": {
+			"groups": [
+				{
+					"label": "Dates",
+					"options": [
+						{
+							"expression": "date.today",
+							"label": "Today",
+							"example": "2026-10-05"
+						},
+						{
+							"expression": "date.week",
+							"label": "Week number",
+							"example": "41"
+						},
+						{
+							"expression": "date.year",
+							"label": "Year",
+							"example": "2026"
+						},
+						{
+							"expression": "now | date(\"HH:mm\")",
+							"label": "Time now",
+							"example": "09:07"
+						}
+					]
+				},
+				{
+					"label": "The new note",
+					"options": [
+						{
+							"expression": "note.title",
+							"label": "Note name",
+							"example": "Ação plan  a,b"
+						},
+						{
+							"expression": "note.folder",
+							"label": "Folder",
+							"example": "Work"
+						}
+					]
+				},
+				{
+					"label": "Vault",
+					"options": [
+						{
+							"expression": "vault.name",
+							"label": "Vault name",
+							"example": "My vault"
+						}
+					]
+				},
+				{
+					"label": "Custom",
+					"options": [
+						{
+							"expression": "Meeting",
+							"label": "Meeting",
+							"example": "AÇÃO PLAN  A,B"
+						},
+						{
+							"expression": "Greeting",
+							"label": "Greeting",
+							"example": "Hi My vault, AÇÃO PLAN  A,B"
+						},
+						{
+							"expression": "Loop",
+							"label": "Loop",
+							"example": ""
+						},
+						{
+							"expression": "Other",
+							"label": "Other",
+							"example": ""
+						},
+						{
+							"expression": "Again",
+							"label": "Again",
+							"example": ""
+						}
+					]
+				}
+			],
+			"labels": [
+				"Today",
+				"Time now",
+				"Time now",
+				"Now",
+				"File name",
+				"Template name",
+				"note.title | slug",
+				"Meeting"
+			],
+			"names": [
+				true,
+				true,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false
+			]
+		}
+	},
+	{
+		"input": {
+			"labels": [],
+			"names": []
+		},
+		"expected": {
+			"groups": [
+				{
+					"label": "Dates",
+					"options": [
+						{
+							"expression": "date.today",
+							"label": "Today",
+							"example": "2026-10-05"
+						},
+						{
+							"expression": "date.week",
+							"label": "Week number",
+							"example": "41"
+						},
+						{
+							"expression": "date.year",
+							"label": "Year",
+							"example": "2026"
+						},
+						{
+							"expression": "now | date(\"HH:mm\")",
+							"label": "Time now",
+							"example": "09:07"
+						}
+					]
+				},
+				{
+					"label": "The new note",
+					"options": [
+						{
+							"expression": "note.title",
+							"label": "Note name",
+							"example": "Ação plan  a,b"
+						},
+						{
+							"expression": "note.folder",
+							"label": "Folder",
+							"example": "Work"
+						}
+					]
+				},
+				{
+					"label": "Vault",
+					"options": [
+						{
+							"expression": "vault.name",
+							"label": "Vault name",
+							"example": "My vault"
+						}
+					]
+				}
+			],
+			"labels": [],
+			"names": []
+		}
+	}
+]

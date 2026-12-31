@@ -1,0 +1,22 @@
+name: Labels
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+  issues:
+    types: [opened]
+
+permissions: {}
+
+concurrency:
+  group: labels-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number }}
+
+jobs:
+  labels:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: pitaya-md/.github/.github/workflows/labels.yml@main
+    with:
+      areas: true

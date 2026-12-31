@@ -1,0 +1,37 @@
+[
+	{
+		"input": {
+			"now": "2026-10-05T09:07:03.000Z",
+			"pattern": "yyyy yy MM M dd d HH H mm m ss s ww w"
+		},
+		"expected": "2026 26 10 10 05 5 09 9 07 7 03 3 41 41"
+	},
+	{
+		"input": {
+			"now": "2027-01-01T00:00:00.000Z",
+			"pattern": "yyyy-'W'ww"
+		},
+		"expected": "2027-'W'53"
+	},
+	{
+		"input": {
+			"now": "2024-12-30T23:59:59.000Z",
+			"pattern": "ww/yyyy MMMM ddd yyy"
+		},
+		"expected": "01/2024 1212 3030 24y"
+	},
+	{
+		"input": {
+			"now": "2026-10-05T09:07:03.000Z",
+			"pattern": "Weekday of summer, Ação"
+		},
+		"expected": "Week5ay of 3u07er, Ação"
+	},
+	{
+		"input": {
+			"now": "2026-10-05T09:07:03.000Z",
+			"pattern": ""
+		},
+		"expected": ""
+	}
+]

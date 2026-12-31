@@ -1,0 +1,14 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"outDir": "dist",
+		"lib": ["ES2023", "ESNext.Disposable"],
+		"types": []
+	},
+	"include": ["src"],
+	"references": [
+		{
+			"path": "../plugin-api"
+		}
+	]
+}

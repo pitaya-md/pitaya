@@ -1,0 +1,63 @@
+[package]
+name = "plugin_ui"
+description = "Runs the plugins of an open vault in the desktop app and shows what they draw."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/plugin_ui.rs"
+
+[dependencies]
+anyhow.workspace = true
+async-channel.workspace = true
+css.workspace = true
+dom_view.workspace = true
+editor.workspace = true
+export.workspace = true
+futures.workspace = true
+gpui.workspace = true
+indexmap.workspace = true
+jiff.workspace = true
+live_index.workspace = true
+log.workspace = true
+markdown.workspace = true
+markdown_ui.workspace = true
+native_ui.workspace = true
+notes_index.workspace = true
+parking_lot.workspace = true
+percent-encoding.workspace = true
+picture_limits.workspace = true
+plugin_host.workspace = true
+plugin_notes.workspace = true
+properties.workspace = true
+property_ui.workspace = true
+rustc-hash.workspace = true
+rustls.workspace = true
+secrets.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+settings.workspace = true
+settings_ui.workspace = true
+similar.workspace = true
+theme.workspace = true
+thiserror.workspace = true
+ui.workspace = true
+ureq.workspace = true
+url.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform = { workspace = true, features = ["test-support"] }
+link_rename.workspace = true
+pretty_assertions.workspace = true
+tempfile.workspace = true
+test_window.workspace = true
+vault = { workspace = true, features = ["test-support"] }
+zeroize.workspace = true

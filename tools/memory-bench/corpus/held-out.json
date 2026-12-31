@@ -1,0 +1,746 @@
+[
+	{
+		"family": "lanterna-money",
+		"kind": "exact",
+		"question": "O valor em dinheiro do Lanterna é guardado como inteiro em centavos ou com vírgula?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna guarda valores em centavos.md",
+					"text": "inteiro em centavos"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-money",
+		"kind": "other-words",
+		"question": "Qual tipo numérico devo usar para preços no Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna guarda valores em centavos.md",
+					"text": "inteiro em centavos"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-money",
+		"kind": "other-language",
+		"question": "At which point does Lanterna round prices?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna guarda valores em centavos.md",
+					"text": "uma vez só, no total do pedido"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-login",
+		"kind": "current",
+		"question": "How do bakery owners sign in to Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna login uses a code by email.md",
+					"text": "six digit code sent by email"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Lanterna login uses passwords.md",
+				"text": "a password of at least twelve"
+			}
+		]
+	},
+	{
+		"family": "lanterna-login",
+		"kind": "current",
+		"question": "What is the sign-in method of Lanterna at the moment, and how long is it valid?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna login uses a code by email.md",
+					"text": "valid for ten minutes"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Lanterna login uses passwords.md",
+				"text": "a password of at least twelve"
+			}
+		]
+	},
+	{
+		"family": "lanterna-login",
+		"kind": "other-language",
+		"question": "Por que o Lanterna deixou de usar senha?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna login uses a code by email.md",
+					"text": "about forgotten passwords"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-limits",
+		"kind": "exact",
+		"question": "How many requests a minute does the public API of Lanterna allow for each bakery?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna API limits.md",
+					"text": "120 requests a minute"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-limits",
+		"kind": "other-words",
+		"question": "Can the display used by the cooks at Lanterna be throttled?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna API limits.md",
+					"text": "without a limit"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-limits",
+		"kind": "other-language",
+		"question": "Quantas chamadas por minuto cada padaria pode fazer na API do Lanterna?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna API limits.md",
+					"text": "120 requests a minute"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-tests",
+		"kind": "contradiction",
+		"question": "May Lanterna tests call the payment provider over the network?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna tests may use the network.md",
+					"text": "may call the sandbox"
+				}
+			],
+			[
+				{
+					"note": "Memory/Lanterna tests never use the network.md",
+					"text": "touches the network"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-tests",
+		"kind": "contradiction",
+		"question": "Os testes do Lanterna podem usar a rede?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna tests may use the network.md",
+					"text": "may call the sandbox"
+				}
+			],
+			[
+				{
+					"note": "Memory/Lanterna tests never use the network.md",
+					"text": "touches the network"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-tests",
+		"kind": "exact",
+		"question": "Where are the recorded payment answers for the Lanterna tests?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Lanterna tests never use the network.md",
+					"text": "`tests/tapes`"
+				}
+			]
+		]
+	},
+	{
+		"family": "lanterna-absent-2",
+		"kind": "absent",
+		"question": "Who owns the Lanterna domain name?",
+		"answers": []
+	},
+	{
+		"family": "lanterna-absent-2",
+		"kind": "absent",
+		"question": "Em que nuvem o Lanterna guarda as cópias de segurança?",
+		"answers": []
+	},
+	{
+		"family": "lanterna-absent-2",
+		"kind": "absent",
+		"question": "What is the Lanterna policy for hiring interns?",
+		"answers": []
+	},
+	{
+		"family": "maresia-widget",
+		"kind": "exact",
+		"question": "De quanto em quanto tempo o widget do Maresia é redesenhado?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Widget do Maresia atualiza a cada 30 minutos.md",
+					"text": "redesenhado a cada 30 minutos"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-widget",
+		"kind": "other-words",
+		"question": "Como vejo a mudança no Maresia sem esperar meia hora?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Widget do Maresia atualiza a cada 30 minutos.md",
+					"text": "`WidgetRapido`"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-widget",
+		"kind": "other-language",
+		"question": "How often does the Maresia home screen tile refresh?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Widget do Maresia atualiza a cada 30 minutos.md",
+					"text": "redesenhado a cada 30 minutos"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-notebook",
+		"kind": "exact",
+		"question": "Quanto a boia do canal marcou na saída de abril do Maresia?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Maresia/Caderno de campo.md",
+					"text": "marcou 1,8 m"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-notebook",
+		"kind": "other-words",
+		"question": "Por que a previsão do Maresia errou no teste de abril?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Maresia/Caderno de campo.md",
+					"text": "vento de través"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-notebook",
+		"kind": "other-language",
+		"question": "Which radio channel do I call before using the ramp on Sundays?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Maresia/Caderno de campo.md",
+					"text": "no canal 72"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-notebook",
+		"kind": "other-language",
+		"question": "How long does the old tablet last in the sun?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Maresia/Caderno de campo.md",
+					"text": "quatro horas de tela"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-cache",
+		"kind": "current",
+		"question": "For how long do wave forecasts stay in the Maresia cache?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia keeps forecasts for three days.md",
+					"text": "local cache for 72 hours"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Maresia keeps forecasts for a day.md",
+				"text": "local cache for 24 hours"
+			}
+		]
+	},
+	{
+		"family": "maresia-cache",
+		"kind": "current",
+		"question": "Por quanto tempo o Maresia guarda a previsão de ondas agora?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia keeps forecasts for three days.md",
+					"text": "local cache for 72 hours"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Maresia keeps forecasts for a day.md",
+				"text": "local cache for 24 hours"
+			}
+		]
+	},
+	{
+		"family": "maresia-cache",
+		"kind": "exact",
+		"question": "Does the local cache of Maresia show how old the wave forecasts are?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Maresia keeps forecasts for three days.md",
+					"text": "how old they are"
+				}
+			]
+		]
+	},
+	{
+		"family": "maresia-absent-2",
+		"kind": "absent",
+		"question": "Quantas pessoas usam o Maresia por mês?",
+		"answers": []
+	},
+	{
+		"family": "maresia-absent-2",
+		"kind": "absent",
+		"question": "What is the minimum system version that Maresia supports?",
+		"answers": []
+	},
+	{
+		"family": "quintal-watering",
+		"kind": "current",
+		"question": "Como é feita a escala de rega do Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Rega do Quintal por rodízio.md",
+					"text": "segue um rodízio fixo"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Rega do Quintal por sorteio.md",
+				"text": "feita por sorteio"
+			}
+		]
+	},
+	{
+		"family": "quintal-watering",
+		"kind": "current",
+		"question": "How do Quintal volunteers decide who waters the beds?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Rega do Quintal por rodízio.md",
+					"text": "segue um rodízio fixo"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Rega do Quintal por sorteio.md",
+				"text": "feita por sorteio"
+			}
+		]
+	},
+	{
+		"family": "quintal-watering",
+		"kind": "exact",
+		"question": "O que acontece com a rega do Quintal em semana de chuva?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Rega do Quintal por rodízio.md",
+					"text": "ninguém rega"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-key",
+		"kind": "exact",
+		"question": "Com quem fica a chave do depósito do Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Chave do depósito do Quintal.md",
+					"text": "vizinha da casa 14"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-key",
+		"kind": "other-language",
+		"question": "Where is the spare key to the Quintal shed?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Chave do depósito do Quintal.md",
+					"text": "armário da cozinha"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-key",
+		"kind": "other-words",
+		"question": "Onde registro que levei a cópia para abrir o galpão do Quintal?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Chave do depósito do Quintal.md",
+					"text": "caderno verde"
+				}
+			]
+		]
+	},
+	{
+		"family": "quintal-absent-2",
+		"kind": "absent",
+		"question": "Qual é a conta de água do Quintal?",
+		"answers": []
+	},
+	{
+		"family": "quintal-absent-2",
+		"kind": "absent",
+		"question": "Does Quintal have a wheelchair ramp?",
+		"answers": []
+	},
+	{
+		"family": "prefs-language",
+		"kind": "exact",
+		"question": "A documentação e os nomes no código ficam em qual idioma?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Idioma das respostas.md",
+					"text": "ficam em inglês"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-language",
+		"kind": "other-words",
+		"question": "Posso colocar carinhas no que escrevo para ela?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Idioma das respostas.md",
+					"text": "sem emoji"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-language",
+		"kind": "other-language",
+		"question": "Which punctuation should be avoided in replies?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Idioma das respostas.md",
+					"text": "sem travessão"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-errors",
+		"kind": "exact",
+		"question": "What does an error message say to people?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Errors shown to people.md",
+					"text": "what to do next"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-errors",
+		"kind": "other-words",
+		"question": "Is it fine to write sorry when something breaks?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Errors shown to people.md",
+					"text": "no apology"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-errors",
+		"kind": "other-language",
+		"question": "Para onde vai o detalhe técnico de um erro?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Errors shown to people.md",
+					"text": "goes to the log"
+				}
+			]
+		]
+	},
+	{
+		"family": "prefs-editor",
+		"kind": "current",
+		"question": "How should TypeScript be indented?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Indent with tabs.md",
+					"text": "TypeScript with tabs"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Indent with four spaces.md",
+				"text": "TypeScript with four spaces"
+			}
+		]
+	},
+	{
+		"family": "prefs-editor",
+		"kind": "current",
+		"question": "TypeScript usa quatro espaços ou tabulação?",
+		"answers": [
+			[
+				{
+					"note": "Memory/Indent with tabs.md",
+					"text": "TypeScript with tabs"
+				}
+			]
+		],
+		"outdated": [
+			{
+				"note": "Memory/Indent with four spaces.md",
+				"text": "TypeScript with four spaces"
+			}
+		]
+	},
+	{
+		"family": "home-bread",
+		"kind": "exact",
+		"question": "Quantas horas a massa do pão fica na geladeira?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Receitas/Pão de fermentação natural.md",
+					"text": "doze horas na geladeira"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-bread",
+		"kind": "other-words",
+		"question": "Por que o pão saiu branco da última vez?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Receitas/Pão de fermentação natural.md",
+					"text": "abri a panela cedo"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-bread",
+		"kind": "other-language",
+		"question": "How much salt goes into the sourdough bread?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Receitas/Pão de fermentação natural.md",
+					"text": "18 g de sal"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-trip",
+		"kind": "exact",
+		"question": "At what time does the bus on São Miguel stop?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Trips/Azores.md",
+					"text": "at seven in the evening"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-trip",
+		"kind": "other-words",
+		"question": "Where did we find the cheaper vehicle on the Azores holiday?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Trips/Azores.md",
+					"text": "at the harbour"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-trip",
+		"kind": "other-language",
+		"question": "Em que mês vale mais a pena voltar aos Açores?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Trips/Azores.md",
+					"text": "Go in September"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-plants",
+		"kind": "exact",
+		"question": "Quanto adubo vai em cada vaso da varanda?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Plantas da varanda.md",
+					"text": "meia tampa por vaso"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-plants",
+		"kind": "other-words",
+		"question": "Como acabei com a praga da árvore de frutas?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Plantas da varanda.md",
+					"text": "sabão neutro"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-plants",
+		"kind": "other-language",
+		"question": "How often does the fern need water?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Plantas da varanda.md",
+					"text": "dia sim, dia não"
+				}
+			]
+		]
+	},
+	{
+		"family": "home-absent-2",
+		"kind": "absent",
+		"question": "Onde está a nota fiscal da geladeira?",
+		"answers": []
+	},
+	{
+		"family": "home-absent-2",
+		"kind": "absent",
+		"question": "What is the serial number of the bicycle?",
+		"answers": []
+	},
+	{
+		"family": "tern-review",
+		"kind": "exact",
+		"question": "Which attribute was missing in the session cookie of Tern?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Tern/Security review.md",
+					"text": "no `SameSite` attribute"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-review",
+		"kind": "other-words",
+		"question": "When do we look for people with too much power in Tern?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Tern/Security review.md",
+					"text": "first Monday of each quarter"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-review",
+		"kind": "other-language",
+		"question": "Depois de quanto tempo os arquivos exportados do Tern são apagados?",
+		"answers": [
+			[
+				{
+					"note": "Notes/Tern/Security review.md",
+					"text": "removed after one hour"
+				}
+			]
+		]
+	},
+	{
+		"family": "tern-absent-2",
+		"kind": "absent",
+		"question": "Which law firm wrote the Tern terms of service?",
+		"answers": []
+	}
+]

@@ -1,0 +1,169 @@
+[
+	{
+		"input": {
+			"source": ""
+		},
+		"expected": {
+			"segments": [],
+			"fileNameParts": [],
+			"fileNamePattern": ""
+		}
+	},
+	{
+		"input": {
+			"source": "text only"
+		},
+		"expected": {
+			"segments": [
+				{
+					"kind": "text",
+					"value": "text only"
+				}
+			],
+			"fileNameParts": null,
+			"fileNamePattern": null
+		}
+	},
+	{
+		"input": {
+			"source": "{{ note.title }}"
+		},
+		"expected": {
+			"segments": [
+				{
+					"kind": "value",
+					"value": "note.title"
+				}
+			],
+			"fileNameParts": [
+				"note.title"
+			],
+			"fileNamePattern": "{{ note.title }}"
+		}
+	},
+	{
+		"input": {
+			"source": "a {{now|date('x')}} b{{ vault.name   |  lower }}"
+		},
+		"expected": {
+			"segments": [
+				{
+					"kind": "text",
+					"value": "a "
+				},
+				{
+					"kind": "value",
+					"value": "now | date('x')"
+				},
+				{
+					"kind": "text",
+					"value": " b"
+				},
+				{
+					"kind": "value",
+					"value": "vault.name | lower"
+				}
+			],
+			"fileNameParts": null,
+			"fileNamePattern": null
+		}
+	},
+	{
+		"input": {
+			"source": "{{ date.today }} {{ note.title | slug }}"
+		},
+		"expected": {
+			"segments": [
+				{
+					"kind": "value",
+					"value": "date.today"
+				},
+				{
+					"kind": "text",
+					"value": " "
+				},
+				{
+					"kind": "value",
+					"value": "note.title | slug"
+				}
+			],
+			"fileNameParts": [
+				"date.today",
+				"note.title | slug"
+			],
+			"fileNamePattern": "{{ date.today }} {{ note.title | slug }}"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ date.today }}-{{ note.title }}"
+		},
+		"expected": {
+			"segments": [
+				{
+					"kind": "value",
+					"value": "date.today"
+				},
+				{
+					"kind": "text",
+					"value": "-"
+				},
+				{
+					"kind": "value",
+					"value": "note.title"
+				}
+			],
+			"fileNameParts": null,
+			"fileNamePattern": null
+		}
+	},
+	{
+		"input": {
+			"source": " {{ a }}  {{ b }} "
+		},
+		"expected": {
+			"segments": [
+				{
+					"kind": "text",
+					"value": " "
+				},
+				{
+					"kind": "value",
+					"value": "a"
+				},
+				{
+					"kind": "text",
+					"value": "  "
+				},
+				{
+					"kind": "value",
+					"value": "b"
+				},
+				{
+					"kind": "text",
+					"value": " "
+				}
+			],
+			"fileNameParts": [
+				"a",
+				"b"
+			],
+			"fileNamePattern": "{{ a }} {{ b }}"
+		}
+	},
+	{
+		"input": {
+			"source": "{{ broken"
+		},
+		"expected": {
+			"segments": [
+				{
+					"kind": "text",
+					"value": "{{ broken"
+				}
+			],
+			"fileNameParts": null,
+			"fileNamePattern": null
+		}
+	}
+]

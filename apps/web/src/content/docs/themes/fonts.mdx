@@ -1,0 +1,85 @@
+---
+title: Fonts
+description: Bring font files with your theme.
+section: Theme Development
+sectionOrder: 4
+order: 10
+---
+
+A theme can bring its own fonts, so that it looks the same on every computer. The desktop app uses
+them in the interface and in notes. The mobile app, exported pages, and PDFs do not.
+
+## Add the Files
+
+Put the fonts in the folder of the theme. We suggest `fonts/`:
+
+```text
+warm-notes/
+  manifest.json
+  light.css
+  dark.css
+  fonts/
+    warm-regular.ttf
+    warm-bold.ttf
+    warm-italic.ttf
+```
+
+Declare each file with `@font-face` in every stylesheet that uses it, and name the family in a
+variable. The path starts at the folder of the stylesheet:
+
+```css
+@font-face {
+	font-family: "Warm";
+	src: url("fonts/warm-regular.ttf");
+}
+
+@font-face {
+	font-family: "Warm";
+	src: url("fonts/warm-bold.ttf");
+	font-weight: 700;
+}
+
+@font-face {
+	font-family: "Warm";
+	src: url("fonts/warm-italic.ttf");
+	font-style: italic;
+}
+
+body.theme-warm-notes-light {
+	--font-ui: "Warm", system-ui, sans-serif;
+	--font-editor: "Warm", system-ui, sans-serif;
+}
+```
+
+Always end the list with a generic family, such as `system-ui` or `monospace`.
+
+## What Works
+
+- **Formats:** TrueType and OpenType, in `.ttf` and `.otf` files. Convert WOFF and WOFF2 files first.
+- **Places:** files inside the folder of the theme. Pitaya ignores fonts from the internet, `data:`
+  addresses, `local()`, and files that a path or a link leads to outside of the theme.
+- **Letters:** a font needs all of `a` to `z`, `A` to `Z`, and `0` to `9`. Pitaya ignores icon fonts and
+  files with only the letters of another script. Split fonts with `unicode-range` do not work: use one
+  file with every script that you need.
+- **Size:** up to 32 MB for one font, and up to 64 files with 64 MB in all for one theme. Keep it well
+  below 1 MB: people download the fonts with every update, and a vault shows the fonts of the computer
+  for a moment while it opens and reads large ones.
+
+A font that does not fit these rules is left out, and the next family in the list is used.
+
+## Weights and Italics
+
+- Give a font with many weights its range, such as `font-weight: 100 900`. This works for TrueType
+  outlines. Pitaya draws text with the weights 300, 400, 500, 600, and 700 of it.
+- Without an italic file, Pitaya leans the letters of a `.ttf` font. A real italic looks better.
+- Without a bold file, bold text looks like the rest. Always bring one, or a font with many weights.
+
+## What People Choose
+
+A font that a person chooses on the Appearance page replaces the one of the theme. Your fonts are
+gone from the app as soon as another theme is on, and two themes can use the same family name.
+
+## Licenses
+
+You publish the font files with your theme. Check that their license allows it, and add its text to
+your repository.

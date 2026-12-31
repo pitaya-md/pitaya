@@ -1,0 +1,16 @@
+[package]
+name = "system_fonts"
+description = "Finds the fonts of the system for words in SVG."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/system_fonts.rs"
+
+[dependencies]
+usvg.workspace = true

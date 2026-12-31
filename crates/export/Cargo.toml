@@ -1,0 +1,38 @@
+[package]
+name = "export"
+description = "Writes notes as HTML and PDF and tables as CSV, for programs outside Pitaya."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/export.rs"
+
+[dependencies]
+base64ct.workspace = true
+css.workspace = true
+drawing.workspace = true
+formula.workspace = true
+html-escape.workspace = true
+image = { workspace = true, features = ["bmp", "gif", "jpeg", "png", "webp"] }
+krilla.workspace = true
+krilla-svg.workspace = true
+log.workspace = true
+markdown.workspace = true
+mermaid.workspace = true
+parley.workspace = true
+percent-encoding.workspace = true
+properties.workspace = true
+regex.workspace = true
+system_fonts.workspace = true
+theme.workspace = true
+thiserror.workspace = true
+usvg.workspace = true
+
+[dev-dependencies]
+jiff.workspace = true
+pretty_assertions.workspace = true

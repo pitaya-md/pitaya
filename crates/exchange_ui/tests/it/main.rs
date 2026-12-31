@@ -1,0 +1,277 @@
+#![allow(
+    clippy::unwrap_used,
+    reason = "helpers outside #[test] functions unwrap too"
+)]
+
+mod plugins;
+
+use std::{fs, path::Path, sync::Arc};
+
+use gpui::{App, TestAppContext};
+use plugin_ui::SecretKeeper;
+use pretty_assertions::assert_eq;
+use secrets::MemorySecrets;
+use settings::ColorScheme;
+use sync_client::{DeviceInfo, SystemClock};
+use sync_test_server::TestServer;
+use sync_ui::SyncServices;
+use tempfile::TempDir;
+use test_window::TestWindow;
+use workspace::Commands;
+
+fn init(cx: &mut App) {
+    cx.set_global(SecretKeeper(Arc::new(MemorySecrets::default())));
+    cx.set_global(SyncServices {
+        official: None,
+        plans: None,
+        device: DeviceInfo {
+            name: "Computer".to_owned(),
+            kind: "linux".to_owned(),
+        },
+        transport: Arc::new(TestServer::new(Arc::new(SystemClock))),
+        secrets: Arc::new(MemorySecrets::default()),
+        clock: Arc::new(SystemClock),
+    });
+    live_index::init(cx);
+    link_rename::init(cx).unwrap();
+    database_ui::init(cx).unwrap();
+    sync_ui::init(cx).unwrap();
+    exchange_ui::init(cx).unwrap();
+}
+
+/// Runs a command that asks for a file, and names one in the dialog. Returns what the command
+/// wrote.
+fn export(id: &str, name: &str, window: &TestWindow, cx: &mut TestAppContext) -> Option<String> {
+    let bytes = export_bytes(id, name, window, cx)?;
+    Some(String::from_utf8(bytes).unwrap())
+}
+
+fn export_bytes(
+    id: &str,
+    name: &str,
+    window: &TestWindow,
+    cx: &mut TestAppContext,
+) -> Option<Vec<u8>> {
+    let folder = tempfile::tempdir().unwrap();
+    export_into(folder.path(), id, name, window, cx);
+    let mut files = fs::read_dir(folder.path()).unwrap();
+    let file = files.next()?.unwrap().path();
+    assert!(files.next().is_none(), "nothing else is left in the folder");
+    Some(fs::read(file).unwrap())
+}
+
+fn run(id: &str, window: &TestWindow, cx: &mut TestAppContext) {
+    let action = cx.update(|cx| Commands::get(id, cx).unwrap().action().boxed_clone());
+    window.update(cx, |_, window, cx| window.dispatch_action(action, cx));
+    cx.run_until_parked();
+}
+
+fn export_into(folder: &Path, id: &str, name: &str, window: &TestWindow, cx: &mut TestAppContext) {
+    run(id, window, cx);
+    let path = folder.join(name);
+    cx.simulate_new_path_selection(|_| Some(path));
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn a_note_goes_out_with_the_last_words_and_its_pictures(cx: &mut TestAppContext) {
+    let svg = "<svg xmlns='http://www.w3.org/2000/svg'/>";
+    let files = [("Trip.md", "Sea ![[sea.svg]]"), ("Pictures/sea.svg", svg)];
+    let window = TestWindow::new(&files, init, cx);
+    window.open_note("Trip.md", cx);
+    window.keys("cmd-down", cx);
+    window.typed(" at night", cx);
+
+    let html = export("export.active-html", "Trip.html", &window, cx).unwrap();
+    assert!(html.contains("data:image/svg+xml;base64,"));
+    assert!(html.contains(" at night</p>"));
+}
+
+#[gpui::test]
+fn a_note_goes_out_as_a_pdf(cx: &mut TestAppContext) {
+    let window = TestWindow::new(&[("Trip.md", "Sea")], init, cx);
+    window.open_note("Trip.md", cx);
+    let pdf = export_bytes("export.active-pdf", "Trip.pdf", &window, cx).unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
+}
+
+#[gpui::test]
+fn a_name_without_an_extension_replaces_no_file(cx: &mut TestAppContext) {
+    let window = TestWindow::new(&[("Trip.md", "Sea")], init, cx);
+    window.open_note("Trip.md", cx);
+    let folder = TempDir::new().unwrap();
+    let mine = folder.path().join("Trip.html");
+    fs::write(&mine, "mine").unwrap();
+
+    export_into(folder.path(), "export.active-html", "Trip", &window, cx);
+    assert_eq!(fs::read_to_string(&mine).unwrap(), "mine");
+    export_into(
+        folder.path(),
+        "export.active-html",
+        "Trip.html",
+        &window,
+        cx,
+    );
+    assert!(fs::read_to_string(&mine).unwrap().contains("Sea"));
+}
+
+#[gpui::test]
+fn csv_has_the_rows_of_a_database_or_the_table_of_a_note(cx: &mut TestAppContext) {
+    let books = "---\ndatabase:\n  version: 1\n  views:\n    \
+        - {id: a, type: table, columns: [pages], sort: [{key: pages, dir: desc}]}\n---\n";
+    let files = [
+        ("Books/Books.md", books),
+        ("Books/Dune.md", "---\npages: 600\n---\n"),
+        ("Books/Emma.md", "---\npages: 900\n---\n"),
+        ("Table.md", "|a|b|\n|-|-|\n|*1*|=2|"),
+        ("Plain.md", "no table"),
+    ];
+    let window = TestWindow::new(&files, init, cx);
+    let mut csv = |note: &str| {
+        window.open_note(note, cx);
+        cx.run_until_parked();
+        export("export.active-csv", "out.csv", &window, cx)
+    };
+    let books = csv("Books/Books.md").unwrap();
+    assert_eq!(books, "\u{feff}Name,Pages\r\nEmma,900\r\nDune,600\r\n");
+    assert_eq!(csv("Table.md").unwrap(), "\u{feff}a,b\r\n1,'=2\r\n");
+    assert_eq!(csv("Plain.md"), None);
+}
+
+const STYLE_SETTINGS: &str = r#"["obsidian-style-settings"]"#;
+const CHOICE: &str = r#"{"dusk@@plain": true}"#;
+const THEME_WITH_OPTION: &str = "/* @settings
+name: Dusk
+id: dusk
+settings:
+    - id: plain
+      title: Plain
+      type: class-toggle
+*/
+.theme-dark { --background-primary: #101820 }
+.plain.theme-dark { --background-primary: #202020 }";
+
+#[gpui::test]
+fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
+    let theirs = TempDir::new().unwrap();
+    let folder = theirs.path().join("Notes");
+    for (path, text) in [
+        ("Home.md", "[[Plan]]"),
+        ("Plan.md", "theirs"),
+        ("Models/Day.md", "# {{title}}"),
+        (
+            ".obsidian/app.json",
+            r#"{"attachmentFolderPath": "Files", "userIgnoreFilters": ["Models/"]}"#,
+        ),
+        (
+            ".obsidian/daily-notes.json",
+            r#"{"folder": "Days", "template": "Models/Day"}"#,
+        ),
+        (
+            ".obsidian/bookmarks.json",
+            r#"{"items": [{"type": "file", "path": "Home.md"}]}"#,
+        ),
+        (".obsidian/types.json", r#"{"types": {"pages": "number"}}"#),
+        (
+            ".obsidian/appearance.json",
+            r#"{"cssTheme": "Dusk", "theme": "obsidian", "baseFontSize": 18}"#,
+        ),
+        (".obsidian/themes/Dusk/theme.css", THEME_WITH_OPTION),
+        (".obsidian/community-plugins.json", STYLE_SETTINGS),
+        (
+            ".obsidian/plugins/obsidian-style-settings/data.json",
+            CHOICE,
+        ),
+    ] {
+        let location = folder.join(path);
+        fs::create_dir_all(location.parent().unwrap()).unwrap();
+        fs::write(location, text).unwrap();
+    }
+    let window = TestWindow::new(&[("Plan.md", "mine"), ("Notes/a.md", "mine")], init, cx);
+
+    run("import.obsidian", &window, cx);
+    cx.simulate_path_prompt_response(|_| Some(vec![folder.clone()]));
+    cx.run_until_parked();
+    window.click("obsidian.settings", cx);
+    window.click("obsidian.start", cx);
+    cx.run_until_parked();
+    assert!(window.shows("obsidian.done", cx));
+
+    assert_eq!(
+        window.on_disk("Notes 2/Home.md").unwrap(),
+        "[[Notes 2/Plan]]"
+    );
+    assert_eq!(window.on_disk("Plan.md").unwrap(), "mine");
+    let bookmarks = window.on_disk(".pitaya/bookmarks.json").unwrap();
+    assert!(bookmarks.contains("Notes 2/Home.md"));
+    assert!(
+        window
+            .on_disk(".pitaya/schema/properties.json")
+            .unwrap()
+            .contains("pages")
+    );
+    let vault = window.vault(cx);
+    vault.read_with(cx, |vault, cx| {
+        let settings = vault.settings(cx);
+        assert_eq!(&*settings.editor.image_folder, "Notes 2/Files");
+        assert_eq!(&*settings.daily_notes.folder, "Notes 2/Days");
+        assert!(!settings.daily_notes.template.is_empty());
+        assert_eq!(settings.files.exclude_patterns.len(), 3);
+        assert_eq!(&*settings.appearance.theme, "obsidian-dusk");
+        let options = &settings.appearance.theme_options["obsidian-dusk"];
+        assert_eq!(options, &serde_json::json!({ "plain": true }));
+        assert_eq!(settings.appearance.color_scheme, ColorScheme::Dark);
+        assert_eq!(settings.appearance.editor_font_size.get(), 18.);
+        let themes = vault.config().read(cx).themes();
+        assert_eq!(&*themes[0].manifest.display_name, "Dusk (Obsidian)");
+    });
+}
+
+#[gpui::test]
+fn themes_of_obsidian_leave_the_look_of_a_shared_vault(cx: &mut TestAppContext) {
+    let link = r#"{
+        "config": {"enabled": false, "remoteVaultId": "3b241101-e2bb-4255-8caf-4136c566a900"},
+        "preferences": {"syncSettings": true}
+    }"#;
+    let files = [
+        (".pitaya/sync.json", link),
+        (".obsidian/appearance.json", r#"{"cssTheme": "Dusk-Dawn"}"#),
+        (
+            ".obsidian/themes/Dusk Dawn/theme.css",
+            "body { --background-primary: #101820 }",
+        ),
+        (".obsidian/themes/Dusk-Dawn/theme.css", THEME_WITH_OPTION),
+        (".obsidian/community-plugins.json", STYLE_SETTINGS),
+        (
+            ".obsidian/plugins/obsidian-style-settings/data.json",
+            CHOICE,
+        ),
+    ];
+    let window = TestWindow::new(&files, init, cx);
+    cx.run_until_parked();
+    for _ in 0..2 {
+        run("import.obsidian-settings", &window, cx);
+        window.click("obsidian.start", cx);
+        cx.run_until_parked();
+        assert!(window.shows("obsidian.done", cx));
+        window.keys("escape", cx);
+    }
+
+    window.vault(cx).read_with(cx, |vault, cx| {
+        assert_eq!(&*vault.settings(cx).appearance.theme, "default");
+        assert!(vault.settings(cx).appearance.theme_options.is_empty());
+        let themes = vault.config().read(cx).themes();
+        let mut names: Vec<_> = themes
+            .iter()
+            .map(|theme| (&*theme.manifest.name, &*theme.manifest.display_name))
+            .collect();
+        names.sort_unstable();
+        assert_eq!(
+            names,
+            [
+                ("obsidian-dusk-dawn", "Dusk Dawn (Obsidian)"),
+                ("obsidian-dusk-dawn-2", "Dusk-Dawn (Obsidian)"),
+            ]
+        );
+    });
+}

@@ -1,0 +1,19 @@
+[package]
+name = "date_picker"
+description = "A month in which the user picks a day, and the weeks of a month for other calendars."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/date_picker.rs"
+
+[dependencies]
+gpui.workspace = true
+jiff.workspace = true
+markdown.workspace = true
+ui.workspace = true

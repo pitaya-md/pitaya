@@ -1,0 +1,71 @@
+{
+	"files": [],
+	"references": [
+		{
+			"path": "packages/commands"
+		},
+		{
+			"path": "packages/comments"
+		},
+		{
+			"path": "packages/tasks"
+		},
+		{
+			"path": "packages/platform"
+		},
+		{
+			"path": "packages/collab"
+		},
+		{
+			"path": "packages/properties"
+		},
+		{
+			"path": "packages/settings"
+		},
+		{
+			"path": "packages/core"
+		},
+		{
+			"path": "packages/renderer"
+		},
+		{
+			"path": "packages/import-export"
+		},
+		{
+			"path": "packages/editor"
+		},
+		{
+			"path": "packages/ui"
+		},
+		{
+			"path": "packages/theme"
+		},
+		{
+			"path": "packages/search"
+		},
+		{
+			"path": "packages/plugin-api"
+		},
+		{
+			"path": "packages/plugin-host-core"
+		},
+		{
+			"path": "packages/plugin-guest"
+		},
+		{
+			"path": "packages/marketplace"
+		},
+		{
+			"path": "packages/sync-api"
+		},
+		{
+			"path": "packages/sync-engine"
+		},
+		{
+			"path": "apps/mobile"
+		},
+		{
+			"path": "apps/web"
+		}
+	]
+}

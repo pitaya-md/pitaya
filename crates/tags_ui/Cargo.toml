@@ -1,0 +1,36 @@
+[package]
+name = "tags_ui"
+description = "The tags of the vault in the left sidebar, and a page for the notes of each."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/tags_ui.rs"
+
+[dependencies]
+anyhow.workspace = true
+gpui.workspace = true
+jiff.workspace = true
+live_index.workspace = true
+log.workspace = true
+markdown.workspace = true
+note_edit.workspace = true
+notes_index.workspace = true
+row_list.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+theme.workspace = true
+thiserror.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+test_window.workspace = true

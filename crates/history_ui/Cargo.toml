@@ -1,0 +1,34 @@
+[package]
+name = "history_ui"
+description = "Earlier texts of the notes and deleted notes: what is in them, and how they come back."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/history_ui.rs"
+
+[dependencies]
+anyhow.workspace = true
+editor.workspace = true
+gpui.workspace = true
+jiff.workspace = true
+log.workspace = true
+markdown.workspace = true
+markdown_ui.workspace = true
+note_edit.workspace = true
+row_list.workspace = true
+similar = { workspace = true, features = ["inline"] }
+theme.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+pretty_assertions.workspace = true
+test_window.workspace = true

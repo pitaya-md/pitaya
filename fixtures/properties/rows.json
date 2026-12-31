@@ -1,0 +1,158 @@
+[
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": ""
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "",
+			"preview": "# A note",
+			"cover": null
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "# Heading\n\nFirst **bold** line with [a link](https://a.co) and [[Note|alias]] `code`.\nSecond\n\n\n\nThird"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "First bold line with a link and alias code. Second Third",
+			"preview": "# A note\n\n# Heading\n\nFirst **bold** line with [a link](https://a.co)…\nSecond",
+			"cover": null
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "---\nstatus: x\n---\n- [ ] task one\n- [x] task two\n* item\n1. first\n2) second\n> quote\n-nospace\n"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {
+				"status": "x"
+			},
+			"excerpt": "task one task two item first second quote -nospace",
+			"preview": "# A note\n\n- [ ] task one\n- [x] task two\n* item\n1. first\n2) second",
+			"cover": null
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "---\nstatus: [\n---\nStill has a body"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "Still has a body",
+			"preview": "# A note\n\nStill has a body",
+			"cover": null
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "```js\nhidden\n```\nshown\n~~~\nhidden\n~~~\n![alt](image.png)\nafter ![inline](<b c.png>) and ![[photo.JPG|200]]"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "shown after !inline and 200",
+			"preview": "# A note\n\n```js\nhidden\n```\nshown\n~~~",
+			"cover": "image.png"
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "![[doc.pdf]] ![[pic.webp#x]]\n![[Not an image]]"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "",
+			"preview": "# A note",
+			"cover": "pic.webp"
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…",
+			"preview": "# A note\n\nword word word word word word word word word wo…\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+			"cover": null
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééab"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…",
+			"preview": "# A note\n\nééééééééééééééééééééééééééééééééééééééééééééééé…",
+			"cover": null
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "- [ ]\n- [ ] \n>\n*  \n[[a]] ![[b]] [[c|]] [d]() [[[e]] [x [y](z) [w]"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "[ ] [ ] > a b [[c|]] d e [x [y [w]",
+			"preview": "# A note\n\n- [ ]\n- [ ]\n>\n*\n[[a]] ![[b]] [[c|]] [d]() [[[e]] [x [y](z) [w]",
+			"cover": null
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "\r\nWindows\r\nlines  \r\n\r\n\r\nend\r\n"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "Windows lines end",
+			"preview": "# A note\n\nWindows\nlines\n\nend",
+			"cover": null
+		}
+	},
+	{
+		"input": {
+			"path": "Work/A note.md",
+			"source": "text ![a\nb]( pic.png 'title') end"
+		},
+		"expected": {
+			"path": "Work/A note.md",
+			"title": "A note",
+			"meta": {},
+			"excerpt": "text ![a b]( pic.png 'title') end",
+			"preview": "# A note\n\ntext ![a\nb]( pic.png 'title') end",
+			"cover": "pic.png"
+		}
+	}
+]

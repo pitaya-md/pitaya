@@ -1,0 +1,18 @@
+[package]
+name = "font_files"
+description = "Checks and unpacks the fonts that themes bring."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/font_files.rs"
+
+[dependencies]
+thiserror.workspace = true
+ttf-parser.workspace = true
+wuff.workspace = true

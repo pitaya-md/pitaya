@@ -1,0 +1,282 @@
+//! The page of the settings window that turns plugins on and off.
+
+use gpui::{
+    App, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled,
+    Subscription, WeakEntity, Window, div, prelude::FluentBuilder,
+};
+use plugin_host::PluginId;
+use settings::{Entry, Field, Page};
+use settings_ui::{
+    DeviceConfig, PageGroup, SettingsPage, SettingsPages, SettingsRow, SettingsSection,
+    VaultConfig, active_vault, has_command, run_command,
+};
+use ui::{
+    Alert, AlertButton, Button, ButtonRole, ButtonVariant, IconName, Switch, rems_from_px,
+    show_alert,
+};
+
+use crate::{
+    installed::{InstalledPlugin, Unaccepted, are_allowed, list},
+    plugins::{PluginState, Plugins},
+};
+
+const WARNING: &str = "Community plugins are made by other people. Pitaya cannot check what they \
+                       do. Only turn on plugins that you trust.";
+
+const OPEN_MARKETPLACE: &str = "marketplace.open";
+
+struct PluginsPage {
+    plugins: Option<WeakEntity<Plugins>>,
+    _subscriptions: Vec<Subscription>,
+}
+
+pub(crate) fn register(cx: &mut App) {
+    let page = SettingsPage::for_vault(
+        Page::Plugins.id(),
+        Page::Plugins.label(),
+        IconName::Puzzle,
+        |config, _, cx| cx.new(|cx| PluginsPage::new(config, cx)),
+    );
+    let page = page.entries(entries).group(PageGroup::Extensions, 0);
+    SettingsPages::register([page], cx);
+}
+
+fn entries(cx: &App) -> Vec<Entry> {
+    let plugins = active_vault(cx).and_then(|config| Plugins::of_config(&config, cx));
+    let installed = plugins.iter().flat_map(|plugins| {
+        let installed = plugins.read(cx).installed().iter();
+        installed.map(|plugin| Entry {
+            id: row_id(&plugin.manifest.id).as_ref().into(),
+            section: Field::CommunityPlugins.info().section.into(),
+            label: plugin.manifest.name.as_str().into(),
+            description: plugin.manifest.description.as_str().into(),
+            keywords: vec!["plugin".into()],
+        })
+    });
+    let own = Entry::from(Field::AllowCommunityPlugins);
+    std::iter::once(own).chain(installed).collect()
+}
+
+fn row_id(id: &PluginId) -> SharedString {
+    format!("plugins.installed.{id}").into()
+}
+
+fn question(title: String, message: String) -> Alert {
+    Alert {
+        title: title.into(),
+        message: message.into(),
+        buttons: vec![
+            AlertButton {
+                label: "Turn On".into(),
+                role: ButtonRole::Default,
+            },
+            AlertButton {
+                label: "Cancel".into(),
+                role: ButtonRole::Cancel,
+            },
+        ],
+    }
+}
+
+/// Runs `action` when the user agrees.
+fn ask(alert: &Alert, action: impl FnOnce(&mut App) + 'static, window: &mut Window, cx: &mut App) {
+    let answer = show_alert(alert, window, cx);
+    cx.spawn(async move |cx| {
+        if answer.await == Some(0) {
+            cx.update(action);
+        }
+    })
+    .detach();
+}
+
+pub(crate) fn allow(are_allowed: bool, cx: &mut App) {
+    let settings = DeviceConfig::store(cx).clone();
+    settings.update(cx, |settings, cx| {
+        settings.update(
+            move |settings| settings.plugins.allow_community = are_allowed,
+            cx,
+        );
+    });
+}
+
+/// Asks about what the plugin gets, and turns it on or lets it do more when the user agrees.
+pub fn ask_to_turn_on(
+    plugins: &Entity<Plugins>,
+    plugin: &InstalledPlugin,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let name = &plugin.manifest.name;
+    let is_on = plugins.read(cx).is_on(&plugin.manifest.id);
+    let unaccepted = plugins.read(cx).unaccepted(plugin).filter(|_| is_on);
+    let (title, words) = match unaccepted {
+        Some(Unaccepted::More(permissions)) => (
+            format!("Let {name} do more?"),
+            format!("It now also asks for:{}", list(permissions)),
+        ),
+        _ => (format!("Turn on {name}?"), plugin.permission_words()),
+    };
+    let alert = question(
+        title,
+        format!("{words}\n\nOnly turn on plugins that you trust."),
+    );
+    let (plugins, id, accepted) = (
+        plugins.clone(),
+        plugin.manifest.id.clone(),
+        plugin.permissions(),
+    );
+    let turn_on = move |cx: &mut App| {
+        plugins.update(cx, |plugins, cx| plugins.turn_on(&id, accepted, cx));
+    };
+    ask(&alert, turn_on, window, cx);
+}
+
+impl PluginsPage {
+    fn new(config: &Entity<VaultConfig>, cx: &mut Context<Self>) -> Self {
+        let settings = DeviceConfig::store(cx).clone();
+        let mut subscriptions = vec![cx.observe(&settings, |_, _, cx| cx.notify())];
+        let plugins = Plugins::of_config(config, cx);
+        if let Some(plugins) = &plugins {
+            subscriptions.push(cx.observe(plugins, |_, _, cx| cx.notify()));
+            plugins.update(cx, Plugins::look_for_plugins);
+        }
+        Self {
+            plugins: plugins.map(|plugins| plugins.downgrade()),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn restricted_mode(cx: &App) -> SettingsSection {
+        let info = Field::AllowCommunityPlugins.info();
+        let switch = Switch::new("allow-plugins", info.label, are_allowed(cx))
+            .hide_label()
+            .on_toggle(|is_on, window, cx| {
+                if !is_on {
+                    return allow(false, cx);
+                }
+                let message = format!("{WARNING} Each one stays off until you turn it on.");
+                let alert = question("Turn on community plugins?".to_owned(), message);
+                ask(&alert, |cx| allow(true, cx), window, cx);
+            });
+        let row = SettingsRow::new(info.id, info.label).description(WARNING);
+        SettingsSection::new(info.section).child(row.child(switch))
+    }
+
+    fn row(plugins: &Entity<Plugins>, plugin: &InstalledPlugin, cx: &App) -> SettingsRow {
+        let (id, manifest) = (plugin.manifest.id.clone(), &plugin.manifest);
+        let all = plugins.read(cx);
+        let is_waiting = are_allowed(cx) && all.is_on(&id);
+        let waiting = all.unaccepted(plugin).filter(|_| is_waiting);
+        let (problem, remedy) = match (waiting, all.state(&id)) {
+            (Some(Unaccepted::Everything), _) => {
+                let problem = "It starts after you agree to what it can do.".to_owned();
+                (Some(problem), Some("Review"))
+            }
+            (Some(Unaccepted::More(permissions)), _) => {
+                let problem = format!(
+                    "It waits, because it now also asks for:{}",
+                    list(permissions)
+                );
+                (Some(problem), Some("Review"))
+            }
+            (None, Some(PluginState::Failed(reason))) => {
+                (Some(format!("It stopped: {reason}")), Some("Start Again"))
+            }
+            (None, _) => (None, None),
+        };
+        let remedy = remedy.map(|label| {
+            let (plugins, plugin) = (plugins.clone(), plugin.clone());
+            Button::new(format!("remedy-{id}"), label)
+                .variant(ButtonVariant::Secondary)
+                .on_click(move |_, window, cx| {
+                    if plugins.read(cx).unaccepted(&plugin).is_some() {
+                        ask_to_turn_on(&plugins, &plugin, window, cx);
+                    } else {
+                        let id = &plugin.manifest.id;
+                        plugins.update(cx, |plugins, cx| plugins.start_installed(id, cx));
+                    }
+                })
+        });
+        let switch = Switch::new(
+            format!("plugin-{id}"),
+            manifest.name.clone(),
+            all.is_on(&id),
+        )
+        .hide_label()
+        .disabled(!are_allowed(cx))
+        .on_toggle({
+            let (plugins, plugin) = (plugins.clone(), plugin.clone());
+            move |is_on, window, cx| {
+                if is_on {
+                    ask_to_turn_on(&plugins, &plugin, window, cx);
+                } else {
+                    let id = &plugin.manifest.id;
+                    plugins.update(cx, |plugins, cx| plugins.turn_off(id, cx));
+                }
+            }
+        });
+        let mut about = format!("Version {}", manifest.version);
+        let author = manifest.author.split('<').next().unwrap_or_default().trim();
+        if !author.is_empty() {
+            about = format!("{about} by {author}");
+        }
+        let row = SettingsRow::new(row_id(&id), manifest.name.clone())
+            .icon(IconName::Puzzle)
+            .tooltip(about);
+        let row = if manifest.description.is_empty() {
+            row
+        } else {
+            row.description(manifest.description.clone())
+        };
+        row.problem(problem).children(remedy).child(switch)
+    }
+
+    fn installed(&self, cx: &App) -> SettingsSection {
+        let section = SettingsSection::new(Field::CommunityPlugins.info().section);
+        let plugins = self.plugins.as_ref().and_then(WeakEntity::upgrade);
+        let Some(plugins) = plugins else {
+            return section;
+        };
+        let all = plugins.read(cx);
+        let rows = all.installed().iter();
+        let rows = rows.map(|plugin| Self::row(&plugins, plugin, cx));
+        let broken = all.broken().iter().map(|broken| {
+            let name = broken.folder.name().to_owned();
+            SettingsRow::new(format!("plugins.broken.{}", broken.folder.as_str()), name)
+                .problem(Some(broken.reason.clone()))
+        });
+        let rows: Vec<_> = rows.chain(broken).collect();
+        let look_again = {
+            let plugins = plugins.clone();
+            Button::new("look-again", "Look Again")
+                .variant(ButtonVariant::Secondary)
+                .on_click(move |_, _, cx| plugins.update(cx, Plugins::look_for_plugins))
+        };
+        let count = match rows.len() {
+            0 => "This vault has no plugins".to_owned(),
+            1 => "1 plugin in this vault".to_owned(),
+            count => format!("{count} plugins in this vault"),
+        };
+        let folders = SettingsRow::new("plugins.folders", count)
+            .description("Pitaya looks in the folders .pitaya/plugins and .obsidian/plugins.")
+            .child(look_again);
+        section.children(rows).child(folders)
+    }
+}
+
+impl Render for PluginsPage {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(rems_from_px(20.))
+            .child(Self::restricted_mode(cx))
+            .child(self.installed(cx))
+            .when(has_command(OPEN_MARKETPLACE, cx), |page| {
+                let open = Button::new("open-marketplace", "Open Marketplace")
+                    .variant(ButtonVariant::Secondary)
+                    .on_click(|_, _, cx| run_command(OPEN_MARKETPLACE, cx));
+                page.child(div().flex().child(open))
+            })
+    }
+}

@@ -1,0 +1,294 @@
+[
+	{
+		"input": {
+			"source": ""
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\ntitle: x\n---\n"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\ndatabase:\n---\n"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table"
+					}
+				]
+			},
+			"hasError": false
+		}
+	},
+	{
+		"input": {
+			"source": "---\ndatabase: yes please\n---\n"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table"
+					}
+				]
+			},
+			"hasError": true
+		}
+	},
+	{
+		"input": {
+			"source": "---\ndatabase: [1]\n---\n"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table"
+					}
+				]
+			},
+			"hasError": true
+		}
+	},
+	{
+		"input": {
+			"source": "---\ndatabase:\n  views: [\n---\nBody"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table"
+					}
+				]
+			},
+			"hasError": true
+		}
+	},
+	{
+		"input": {
+			"source": "---\nother: [\n---\nBody"
+		},
+		"expected": null
+	},
+	{
+		"input": {
+			"source": "---\ntitle: a: b\ndatabase : 1\n---\nBody"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table"
+					}
+				]
+			},
+			"hasError": true
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: x\ndatabase:\n  version: 1\n  views: []\n---\nBody\n"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table"
+					}
+				]
+			},
+			"hasError": false
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: x\ndatabase:\n  version: 2\n  views:\n    - {id: t, type: table}\n---\nBody\n"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "t",
+						"type": "table",
+						"name": "Table"
+					}
+				]
+			},
+			"hasError": true
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: x\ndatabase:\n  views:\n    - id: ' a '\n      type: table\n      group: status\n      columns: [a, a, ' ', 3, b]\n      filters:\n        - {key: a, op: is}\n        - {key: b, op: gte, value: [1, 2]}\n        - {key: c, op: is, value: null}\n      sort:\n        - {key: a}\n        - {key: b, dir: desc}\n        - {key: c, dir: sideways}\n      order: [One, Two]\n    - {id: cal, type: calendar, name: Days, date: due, cover: art}\n---\nBody\n"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "a",
+						"type": "table",
+						"name": "Table",
+						"group": "status",
+						"columns": [
+							"a",
+							"b"
+						],
+						"filters": [
+							{
+								"key": "a",
+								"op": "is"
+							},
+							{
+								"key": "b",
+								"op": "gte",
+								"value": [
+									1,
+									2
+								]
+							},
+							{
+								"key": "c",
+								"op": "is"
+							}
+						],
+						"sort": [
+							{
+								"key": "a",
+								"dir": "asc"
+							},
+							{
+								"key": "b",
+								"dir": "desc"
+							},
+							{
+								"key": "c",
+								"dir": "asc"
+							}
+						],
+						"order": [
+							"One",
+							"Two"
+						]
+					},
+					{
+						"id": "cal",
+						"type": "calendar",
+						"name": "Days",
+						"date": "due",
+						"cover": "art"
+					}
+				]
+			},
+			"hasError": false
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: x\ndatabase:\n  views:\n    - {id: table, type: table, order: [A, B]}\n    - {id: table-2, type: board, order: [B, A]}\n  templates:\n    - {id: t, name: T, properties: {a: 1, b: [x]}, body: 'Hello'}\n    - {id: u, name: U}\n---\nBody\n",
+			"rename": [
+				"A",
+				"C"
+			],
+			"add": "table"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "table",
+						"type": "table",
+						"name": "Table",
+						"order": [
+							"C",
+							"B"
+						]
+					},
+					{
+						"id": "table-2",
+						"type": "board",
+						"name": "Board",
+						"order": [
+							"B",
+							"C"
+						]
+					},
+					{
+						"id": "table-3",
+						"type": "table",
+						"name": "Table"
+					}
+				],
+				"templates": [
+					{
+						"id": "t",
+						"name": "T",
+						"properties": {
+							"a": 1,
+							"b": [
+								"x"
+							]
+						},
+						"body": "Hello"
+					},
+					{
+						"id": "u",
+						"name": "U"
+					}
+				]
+			},
+			"hasError": false
+		}
+	},
+	{
+		"input": {
+			"source": "---\ntitle: x\ndatabase:\n  views:\n    - {id: board, type: board}\n---\nBody\n",
+			"add": "calendar"
+		},
+		"expected": {
+			"value": {
+				"version": 1,
+				"views": [
+					{
+						"id": "board",
+						"type": "board",
+						"name": "Board"
+					},
+					{
+						"id": "calendar",
+						"type": "calendar",
+						"name": "Calendar"
+					}
+				]
+			},
+			"hasError": false
+		}
+	}
+]

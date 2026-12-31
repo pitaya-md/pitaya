@@ -1,0 +1,16 @@
+--accent-hover: var(--accent);
+--accent-active: var(--accent);
+--accent-subtle: color-mix(in srgb, var(--accent) 15%, transparent);
+--accent-border: color-mix(in srgb, var(--accent) 40%, transparent);
+--accent-text: var(--accent);
+--text-on-accent: color-mix(in srgb, var(--accent) 0%, #101010);
+--caret-color: var(--accent);
+--border-focus: var(--accent);
+--input-focus-ring: color-mix(in srgb, var(--accent) 50%, transparent);
+--tab-accent: var(--accent);
+--btn-primary-bg: var(--accent);
+--btn-primary-hover: var(--accent-hover);
+--btn-primary-text: var(--text-on-accent);
+--markdown-link-mark-color: color-mix(in srgb, var(--accent) 35%, transparent);
+--markdown-highlight-color: color-mix(in srgb, var(--accent) 24%, transparent);
+--link: color-mix(in srgb, var(--accent) 60%, var(--text-primary));

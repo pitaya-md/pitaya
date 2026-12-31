@@ -1,0 +1,371 @@
+[
+	{
+		"input": {
+			"query": "",
+			"recent": true,
+			"team": true,
+			"templates": [
+				{
+					"id": "a",
+					"name": "Plan",
+					"bodyPath": "a.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "b",
+					"name": "Week plan",
+					"bodyPath": "b.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "c",
+					"name": "Meeting",
+					"bodyPath": "c.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-03T00:00:00.000Z"
+				},
+				{
+					"id": "d",
+					"name": "Team plan",
+					"bodyPath": "d.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "d",
+						"version": 1,
+						"group": "Design"
+					},
+					"lastUsedAt": "2026-10-02T00:00:00.000Z"
+				},
+				{
+					"id": "e",
+					"name": "Retro",
+					"bodyPath": "e.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "e",
+						"version": 1
+					}
+				}
+			]
+		},
+		"expected": [
+			{
+				"id": "recent",
+				"label": "Recent",
+				"templates": [
+					"c",
+					"d"
+				]
+			},
+			{
+				"id": "vault",
+				"label": "Your templates",
+				"templates": [
+					"a",
+					"b"
+				]
+			},
+			{
+				"id": "team",
+				"label": "From Design",
+				"templates": [
+					"e"
+				]
+			}
+		]
+	},
+	{
+		"input": {
+			"query": "",
+			"recent": false,
+			"team": true,
+			"templates": [
+				{
+					"id": "a",
+					"name": "Plan",
+					"bodyPath": "a.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "b",
+					"name": "Week plan",
+					"bodyPath": "b.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "c",
+					"name": "Meeting",
+					"bodyPath": "c.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-03T00:00:00.000Z"
+				},
+				{
+					"id": "d",
+					"name": "Team plan",
+					"bodyPath": "d.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "d",
+						"version": 1,
+						"group": "Design"
+					},
+					"lastUsedAt": "2026-10-02T00:00:00.000Z"
+				},
+				{
+					"id": "e",
+					"name": "Retro",
+					"bodyPath": "e.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "e",
+						"version": 1
+					}
+				}
+			]
+		},
+		"expected": [
+			{
+				"id": "vault",
+				"label": "In this vault",
+				"templates": [
+					"a",
+					"b",
+					"c"
+				]
+			},
+			{
+				"id": "team",
+				"label": "From Design",
+				"templates": [
+					"d",
+					"e"
+				]
+			}
+		]
+	},
+	{
+		"input": {
+			"query": "",
+			"recent": true,
+			"team": false,
+			"templates": [
+				{
+					"id": "a",
+					"name": "Plan",
+					"bodyPath": "a.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "b",
+					"name": "Week plan",
+					"bodyPath": "b.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "c",
+					"name": "Meeting",
+					"bodyPath": "c.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-03T00:00:00.000Z"
+				},
+				{
+					"id": "d",
+					"name": "Team plan",
+					"bodyPath": "d.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "d",
+						"version": 1,
+						"group": "Design"
+					},
+					"lastUsedAt": "2026-10-02T00:00:00.000Z"
+				},
+				{
+					"id": "e",
+					"name": "Retro",
+					"bodyPath": "e.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "e",
+						"version": 1
+					}
+				}
+			]
+		},
+		"expected": [
+			{
+				"id": "recent",
+				"label": "Recent",
+				"templates": [
+					"c",
+					"a"
+				]
+			},
+			{
+				"id": "vault",
+				"label": "Your templates",
+				"templates": [
+					"b"
+				]
+			}
+		]
+	},
+	{
+		"input": {
+			"query": " PLAN ",
+			"recent": true,
+			"team": true,
+			"templates": [
+				{
+					"id": "a",
+					"name": "Plan",
+					"bodyPath": "a.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "b",
+					"name": "Week plan",
+					"bodyPath": "b.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "c",
+					"name": "Meeting",
+					"bodyPath": "c.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-03T00:00:00.000Z"
+				},
+				{
+					"id": "d",
+					"name": "Team plan",
+					"bodyPath": "d.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "d",
+						"version": 1,
+						"group": "Design"
+					},
+					"lastUsedAt": "2026-10-02T00:00:00.000Z"
+				},
+				{
+					"id": "e",
+					"name": "Retro",
+					"bodyPath": "e.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "e",
+						"version": 1
+					}
+				}
+			]
+		},
+		"expected": [
+			{
+				"id": "vault",
+				"label": "Your templates",
+				"templates": [
+					"a",
+					"b"
+				]
+			},
+			{
+				"id": "team",
+				"label": "From Design",
+				"templates": [
+					"d"
+				]
+			}
+		]
+	},
+	{
+		"input": {
+			"query": "nothing",
+			"recent": true,
+			"team": true,
+			"templates": [
+				{
+					"id": "a",
+					"name": "Plan",
+					"bodyPath": "a.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "b",
+					"name": "Week plan",
+					"bodyPath": "b.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z"
+				},
+				{
+					"id": "c",
+					"name": "Meeting",
+					"bodyPath": "c.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"lastUsedAt": "2026-10-03T00:00:00.000Z"
+				},
+				{
+					"id": "d",
+					"name": "Team plan",
+					"bodyPath": "d.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "d",
+						"version": 1,
+						"group": "Design"
+					},
+					"lastUsedAt": "2026-10-02T00:00:00.000Z"
+				},
+				{
+					"id": "e",
+					"name": "Retro",
+					"bodyPath": "e.md",
+					"createdAt": "2026-10-01T00:00:00.000Z",
+					"updatedAt": "2026-10-01T00:00:00.000Z",
+					"source": "team",
+					"remote": {
+						"id": "e",
+						"version": 1
+					}
+				}
+			]
+		},
+		"expected": []
+	}
+]

@@ -1,0 +1,42 @@
+[
+	{
+		"input": {
+			"content": "- [ ] a\n- [ ] b\n",
+			"line": 1,
+			"raw": "- [ ] b"
+		},
+		"expected": 1
+	},
+	{
+		"input": {
+			"content": "x\n- [ ] b\ny\n- [ ] b\n",
+			"line": 4,
+			"raw": "- [ ] b"
+		},
+		"expected": 3
+	},
+	{
+		"input": {
+			"content": "- [x] b ✅ 2026-10-01\n- [ ] c\n",
+			"line": 5,
+			"raw": "- [ ] b 📅 2026-10-01"
+		},
+		"expected": 0
+	},
+	{
+		"input": {
+			"content": "- [ ] b now\n",
+			"line": 0,
+			"raw": "- [ ] b"
+		},
+		"expected": -1
+	},
+	{
+		"input": {
+			"content": "- [ ] c\n- [x] c\n",
+			"line": 0,
+			"raw": "- [x] c"
+		},
+		"expected": 1
+	}
+]

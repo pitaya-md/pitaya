@@ -1,0 +1,32 @@
+//! Fuzzy matching for names and commands, and the full-text index over notes.
+
+mod cancel;
+mod codec;
+mod distance;
+mod document;
+mod fold;
+mod fuzzy;
+mod index;
+mod matches;
+mod phrase;
+mod plain_text;
+mod query;
+mod segment;
+mod snapshot;
+mod store;
+mod tokens;
+
+pub use cancel::{CancelToken, Cancelled};
+pub use document::{Document, Note};
+pub use fuzzy::{Candidate, FuzzyMatch, FuzzySet};
+pub use index::Index;
+pub use matches::{Matches, Snippet, excerpt, passage_near};
+pub use query::{FilterKey, Query, QueryToken, TokenKind, remove_token};
+pub use snapshot::{Hit, SearchResults, Snapshot};
+pub use store::{LoadError, SaveError};
+pub use tokens::for_each_token as for_each_word;
+
+/// The text that a reader of the note sees, without most marks of Markdown.
+pub fn plain_text(body: &str) -> String {
+    plain_text::PlainText::parse(body).text
+}
