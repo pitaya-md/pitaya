@@ -3,29 +3,26 @@ use std::sync::LazyLock;
 use regex::{Captures, Regex};
 use url::Url;
 
-use crate::{Repository, Web, WebError};
+use crate::{Listing, Repository, Web, WebError};
 
 const MAX_README: u64 = 2 * 1024 * 1024;
-const BRANCHES: [&str; 2] = ["main", "master"];
 
-/// The README of a repository. Its links lead to the web, because its files are not here. `None`
-/// when it has none.
-pub fn fetch_readme(web: &dyn Web, repository: &Repository) -> Result<Option<String>, WebError> {
-    for branch in BRANCHES {
-        let address = format!("https://raw.githubusercontent.com/{repository}/{branch}/README.md");
-        let Ok(address) = Url::parse(&address) else {
-            return Ok(None);
-        };
-        match web.get(&address, MAX_README) {
-            Ok(text) => {
-                let text = String::from_utf8_lossy(&text);
-                return Ok(Some(with_whole_links(&text, repository, branch)));
-            }
-            Err(WebError::NotFound(_)) => {}
-            Err(error) => return Err(error),
+/// The README of the version in the list. Its links lead to the web, because its files are not here.
+/// `None` when it has none.
+pub fn fetch_readme(web: &dyn Web, listing: &Listing) -> Result<Option<String>, WebError> {
+    let (repository, tag) = (&listing.repository, &listing.tag);
+    let address = format!("https://raw.githubusercontent.com/{repository}/{tag}/README.md");
+    let Ok(address) = Url::parse(&address) else {
+        return Ok(None);
+    };
+    match web.get(&address, MAX_README) {
+        Ok(text) => {
+            let text = String::from_utf8_lossy(&text);
+            Ok(Some(with_whole_links(&text, repository, tag)))
         }
+        Err(WebError::NotFound(_)) => Ok(None),
+        Err(error) => Err(error),
     }
-    Ok(None)
 }
 
 #[expect(clippy::unwrap_used, reason = "a pattern that is part of the code")]
@@ -33,7 +30,7 @@ fn pattern(pattern: &str) -> Regex {
     Regex::new(pattern).unwrap()
 }
 
-fn with_whole_links(text: &str, repository: &Repository, branch: &str) -> String {
+fn with_whole_links(text: &str, repository: &Repository, tag: &str) -> String {
     static INLINE: LazyLock<Regex> =
         LazyLock::new(|| pattern(r#"(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(\s+"[^"]*")?\s*\)"#));
     static REFERENCE: LazyLock<Regex> =
@@ -50,9 +47,9 @@ fn with_whole_links(text: &str, repository: &Repository, branch: &str) -> String
         }
         let path = target.trim_start_matches("./").trim_start_matches('/');
         if is_picture || PICTURE_FILE.is_match(path) {
-            format!("https://raw.githubusercontent.com/{repository}/{branch}/{path}")
+            format!("https://raw.githubusercontent.com/{repository}/{tag}/{path}")
         } else {
-            format!("https://github.com/{repository}/blob/{branch}/{path}")
+            format!("https://github.com/{repository}/blob/{tag}/{path}")
         }
     };
     let text = INLINE.replace_all(text, |found: &Captures<'_>| {
@@ -78,16 +75,16 @@ mod tests {
     #[test]
     fn links_to_files_of_the_repository_lead_to_the_web() {
         let repository = Repository::parse("ana/calendar").unwrap();
-        let whole = |text| with_whole_links(text, &repository, "main");
+        let whole = |text| with_whole_links(text, &repository, "v1.0.0");
         assert_eq!(
             whole("![A](./a.png \"A\") [b](docs/b.md) [c](#c) [d](https://d.dev)"),
-            "![A](https://raw.githubusercontent.com/ana/calendar/main/a.png \"A\") \
-             [b](https://github.com/ana/calendar/blob/main/docs/b.md) [c](#c) [d](https://d.dev)"
+            "![A](https://raw.githubusercontent.com/ana/calendar/v1.0.0/a.png \"A\") \
+             [b](https://github.com/ana/calendar/blob/v1.0.0/docs/b.md) [c](#c) [d](https://d.dev)"
         );
         assert_eq!(
             whole("[a]: a.svg\n<img width=2 src='b'>"),
-            "[a]: https://raw.githubusercontent.com/ana/calendar/main/a.svg\n\
-             <img width=2 src='https://raw.githubusercontent.com/ana/calendar/main/b'>"
+            "[a]: https://raw.githubusercontent.com/ana/calendar/v1.0.0/a.svg\n\
+             <img width=2 src='https://raw.githubusercontent.com/ana/calendar/v1.0.0/b'>"
         );
     }
 }

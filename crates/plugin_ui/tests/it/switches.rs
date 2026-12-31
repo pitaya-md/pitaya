@@ -86,7 +86,7 @@ fn a_plugin_runs_only_after_the_user_turns_it_on(cx: &mut TestAppContext) {
         assert_eq!(all.state(&good), None);
     });
 
-    press("Allow community plugins", settings);
+    press("Allow plugins from other people", settings);
     settings.simulate_prompt_answer("Turn On");
     settings.run_until_parked();
     assert_eq!(
@@ -161,7 +161,7 @@ fn an_update_that_asks_for_more_waits_for_the_user(cx: &mut TestAppContext) {
     let state = |cx: &mut TestAppContext| all.read_with(cx, |all, _| all.state(&id).cloned());
 
     let settings = open_settings("plugins", cx);
-    press("Allow community plugins", settings);
+    press("Allow plugins from other people", settings);
     settings.simulate_prompt_answer("Turn On");
     settings.run_until_parked();
     press("Weather", settings);

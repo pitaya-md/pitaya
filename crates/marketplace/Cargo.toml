@@ -1,6 +1,6 @@
 [package]
 name = "marketplace"
-description = "The registry of community plugins and themes, and what installs, updates and removes them."
+description = "The marketplace of plugins and themes, and what installs, updates and removes them."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -32,7 +32,7 @@ sha2.workspace = true
 theme.workspace = true
 thiserror.workspace = true
 ureq.workspace = true
-url = { workspace = true, features = ["serde"] }
+url.workspace = true
 vault.workspace = true
 
 [dev-dependencies]

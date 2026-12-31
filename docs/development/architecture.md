@@ -56,7 +56,7 @@ the library root. The binary crate is `pitaya`.
 | `dom_view` | draws the DOM of a plugin: boxes, text, tables, controls and events, and the page that plugins expect | GPUI, `css`, `editor`, `plugin_host`, `theme`, `ui` |
 | `plugin_notes` | what plugins read of a note: its metadata and its blocks as HTML | `markdown`, `plugin_host` |
 | `plugin_ui` | runs the plugins of each open vault: the real `Host`, their switches, blocks, tabs, panels and commands | GPUI, `dom_view`, `export`, `live_index`, `native_ui`, `plugin_host`, `plugin_notes`, `properties`, `property_ui`, `settings_ui`, `workspace` |
-| `marketplace` | the registry of community plugins and themes: what is in it, what is blocked, and downloading, checking, installing, updating and removing | `css`, `font_files`, `icon_files`, `picture_files`, `plugin_host`, `theme`, `vault` |
+| `marketplace` | the list of plugins and themes that other people made: what is in it, what is blocked, and downloading, checking, installing, updating and removing | `css`, `font_files`, `icon_files`, `picture_files`, `plugin_host`, `theme`, `vault` |
 | `marketplace_ui` | the Marketplace tab: finding, installing, updating and removing plugins and themes, and the templates that everyone can use | GPUI, `markdown_ui`, `marketplace`, `plugin_ui`, `settings_ui`, `sync_client`, `sync_ui`, `templates`, `templates_ui`, `workspace` |
 | `editor` | text buffer, selections, history, text layout, decorations | GPUI |
 | `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `theme`, `theme_settings`, `vault` |
@@ -771,14 +771,22 @@ In the desktop app, `plugin_ui` has one `Plugins` for each open vault:
 - `contributions.rs` adds commands, tabs, panels and settings pages to the lists of the app, which all
   vaults share, and takes them back when the last vault stops the plugin.
 
-`marketplace` reads the registry and the last release of a repository from GitHub. Without a readable
-block list nothing is installed. A release is downloaded into memory and checked before the vault
-changes: its id, its paths, the digests that GitHub gives, and the block list again for its version.
+`marketplace` reads two lists from the branch `catalog` of
+[pitaya-md/marketplace](https://github.com/pitaya-md/marketplace): `catalog.json`, with the checked
+version of each item and the SHA-256 of its files, and `blocks.json`. The last ones that it read stay
+in the folder of the app, `marketplace/`, so the page opens at once and works without a connection. An
+installation reads the blocks again, and without them nothing is installed. The files come from the
+release of the author into memory, and are checked before the vault changes: each digest against the
+list, then the id and the paths.
 The files go into `.install-<name>` next to the plugins, the earlier version moves to
 `.previous-<name>`, and the new one takes its place. An update keeps every file that is not code
 of the earlier version, and is refused when the folder holds something else or a link. `clean_up` runs when a vault opens and ends what a crash interrupted. `marketplace_ui`
 lets one installation at a time change files, through `Plugins::change_files`, which keeps the plugin
 from running meanwhile. A new plugin stays off until the user turns it on.
+
+A blocked plugin does not run, also when it is on: `marketplace_ui` sets `BlockedPlugins` from the last
+blocks that it kept before the first vault opens, and reads them again at the start and every six hours
+while plugins are allowed. Its switch stays as the user left it, so it runs again when the block ends.
 
 The limit for one turn counts the processor time of the plugin's thread, so a busy machine does not
 stop a healthy plugin.

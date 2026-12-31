@@ -4,31 +4,20 @@ use crate::{Catalog, Entry, EntryId, Kind};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Sort {
-    /// As the registry has them.
     #[default]
-    Curated,
-    Votes,
     Downloads,
-    Newest,
-    Oldest,
+    Recent,
+    Name,
 }
 
 impl Sort {
-    pub const ALL: [Self; 5] = [
-        Self::Curated,
-        Self::Votes,
-        Self::Downloads,
-        Self::Newest,
-        Self::Oldest,
-    ];
+    pub const ALL: [Self; 3] = [Self::Downloads, Self::Recent, Self::Name];
 
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Curated => "Curated",
-            Self::Votes => "Most Voted",
             Self::Downloads => "Most Downloaded",
-            Self::Newest => "Newest First",
-            Self::Oldest => "Oldest First",
+            Self::Recent => "Recently Updated",
+            Self::Name => "Name",
         }
     }
 }
@@ -39,6 +28,8 @@ pub struct Browse<'a> {
     pub kind: Kind,
     pub query: &'a str,
     pub sort: Sort,
+    /// What the vault has. It shows also when the marketplace does not have it.
+    pub installed: &'a [Entry],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,26 +47,29 @@ pub struct Group<'a> {
 
 impl Catalog {
     /// The entries that a person can see, without empty groups. `installed` returns the version of
-    /// what is installed. What the registry removed shows only where it is installed.
+    /// what is installed. What the marketplace removed shows only where it is installed.
     pub fn browse<'a>(
         &'a self,
-        browse: &Browse<'_>,
+        browse: &Browse<'a>,
         installed: impl Fn(&EntryId) -> Option<String>,
     ) -> Vec<Group<'a>> {
         let mut entries: Vec<_> = self
             .entries(browse.kind)
+            .chain(browse.installed.iter().filter(|entry| {
+                entry.kind == browse.kind && self.entry(entry.kind, &entry.id).is_none()
+            }))
             .filter(|entry| entry.matches(browse.query))
             .collect();
-        let stats = |entry: &Entry| self.stats(entry).cloned().unwrap_or_default();
+        entries.sort_by_cached_key(|entry| entry.name.to_lowercase());
         match browse.sort {
-            Sort::Curated => {}
-            Sort::Votes => entries.sort_by_cached_key(|entry| Reverse(stats(entry).votes)),
-            Sort::Downloads => entries.sort_by_cached_key(|entry| Reverse(stats(entry).downloads)),
-            Sort::Newest => entries.sort_by_cached_key(|entry| Reverse(stats(entry).released_at)),
-            Sort::Oldest => entries.sort_by_cached_key(|entry| {
-                let released = stats(entry).released_at;
-                (released.is_none(), released)
-            }),
+            Sort::Name => {}
+            Sort::Downloads => {
+                entries.sort_by_key(|entry| Reverse(entry.listing.as_ref().map(|it| it.downloads)));
+            }
+            Sort::Recent => {
+                entries
+                    .sort_by_key(|entry| Reverse(entry.listing.as_ref().map(|it| it.published_at)));
+            }
         }
         let mut groups = [
             GroupKind::Updates,

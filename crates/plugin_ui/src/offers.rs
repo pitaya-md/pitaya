@@ -19,7 +19,7 @@ const WARNING: &str = "Plugins are code written by other people, and Pitaya did 
                        plugin that is on could read, change and delete everything in this vault, \
                        use the network and the clipboard, and open other apps. Only turn on \
                        plugins that you trust.";
-const NOT_ALLOWED_YET: &str = "This also allows community plugins on this device.";
+const NOT_ALLOWED_YET: &str = "This also allows plugins from other people on this device.";
 
 pub struct PluginOffer {
     pub id: PluginId,

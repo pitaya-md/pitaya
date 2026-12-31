@@ -1,13 +1,13 @@
+use std::path::Path;
+
 use css::ColorScheme;
 use font_files::{MOST_BYTES, MOST_BYTES_OF_THEME};
-use plugin_host::Permission;
-use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 use url::Url;
 use vault::{PathError, VaultPath};
 
-use crate::{Catalog, Entry, EntryId, Kind, Refusal, Repository, Web, WebError};
+use crate::{Blocks, Entry, EntryId, Kind, Listing, Refusal, Web, WebError, entry::ReleaseFile};
 
 pub(crate) const MANIFEST: &str = theme::Manifest::FILE;
 const MAX_MANIFEST: u64 = 1024 * 1024;
@@ -19,11 +19,11 @@ pub enum PackageError {
     Refused(#[from] Refusal),
     #[error(transparent)]
     Web(#[from] WebError),
-    #[error("the answer of GitHub is not valid: {0}")]
-    Release(serde_json::Error),
     #[error("the release has no {0}")]
     Missing(String),
-    #[error("{0} is not the file that was released")]
+    #[error("the author took down the files of this version")]
+    Gone,
+    #[error("{0} is not the file that the marketplace checked, so nothing was installed")]
     Changed(String),
     #[error("its manifest is not valid: {0}")]
     Plugin(serde_json::Error),
@@ -35,42 +35,17 @@ pub enum PackageError {
     OtherId(String),
 }
 
-/// What the last release says about itself.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Details {
-    pub version: String,
-    pub requires: Option<String>,
-    /// What a plugin asks for.
-    pub permissions: Vec<Permission>,
-}
-
 /// The files of one release, checked and ready to install.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Package {
     pub kind: Kind,
     pub id: EntryId,
-    pub details: Details,
     /// Their paths start at the folder of the plugin or theme.
     pub(crate) files: Vec<(VaultPath, Vec<u8>)>,
 }
 
-#[derive(Deserialize)]
-struct Release {
-    tag_name: String,
-    assets: Vec<Asset>,
-}
-
-#[derive(Deserialize)]
-struct Asset {
-    name: String,
-    browser_download_url: Url,
-    /// Releases from before GitHub had it are without one.
-    digest: Option<String>,
-}
-
 pub(crate) struct Manifest {
     pub id: String,
-    details: Details,
     /// What it cannot do without, besides itself.
     pub needs: Vec<VaultPath>,
 }
@@ -90,31 +65,17 @@ impl Manifest {
             Kind::Plugin => {
                 let manifest: plugin_host::Manifest =
                     serde_json::from_slice(source).map_err(PackageError::Plugin)?;
-                let details = Details {
-                    version: manifest.version.clone(),
-                    requires: manifest
-                        .requires
-                        .clone()
-                        .filter(|version| !version.is_empty()),
-                    permissions: manifest.permissions.clone(),
-                };
                 let mut needs = vec![VaultPath::parse(manifest.main_file())?];
                 if let Some(styles) = &manifest.styles {
                     needs.push(VaultPath::parse(styles)?);
                 }
                 Self {
                     id: manifest.id.to_string(),
-                    details,
                     needs,
                 }
             }
             Kind::Theme => {
                 let manifest = theme::Manifest::parse(&String::from_utf8_lossy(source))?;
-                let details = Details {
-                    version: manifest.version.to_string(),
-                    requires: manifest.requires.as_deref().map(str::to_owned),
-                    permissions: Vec::new(),
-                };
                 let sheets = &manifest.colorschemes;
                 let mut needs = vec![VaultPath::parse(sheets.dark.as_str())?];
                 let light = VaultPath::parse(sheets.light.as_str())?;
@@ -123,7 +84,6 @@ impl Manifest {
                 }
                 Self {
                     id: manifest.id.to_string(),
-                    details,
                     needs,
                 }
             }
@@ -131,83 +91,70 @@ impl Manifest {
     }
 }
 
-impl Release {
-    fn fetch_last(web: &dyn Web, repository: &Repository) -> Result<Self, PackageError> {
-        let address = format!("https://api.github.com/repos/{repository}/releases/latest");
-        let release = match web.get(&address_of(&address), MAX_MANIFEST) {
-            Err(WebError::NotFound(_)) => {
-                return Err(PackageError::Missing("files yet".to_owned()));
-            }
-            release => release?,
-        };
-        serde_json::from_slice(&release).map_err(PackageError::Release)
-    }
-
-    fn asset(&self, name: &str) -> Option<&Asset> {
-        self.assets.iter().find(|asset| asset.name == name)
-    }
-
-    /// Assets have no folders, so a file in one is there under its name alone.
-    fn file(&self, path: &VaultPath) -> Result<&Asset, PackageError> {
-        let found = self.asset(path.as_str());
-        let found = found.or_else(|| self.asset(path.name()));
+impl Listing {
+    /// A release has no folders, so a file in one is there under its name alone.
+    fn file(&self, path: &VaultPath) -> Result<&ReleaseFile, PackageError> {
+        let mut files = self.files.iter();
+        let found = files.find(|file| file.name == path.name());
         found.ok_or_else(|| PackageError::Missing(path.as_str().to_owned()))
     }
-}
 
-impl Asset {
-    fn download(&self, web: &dyn Web, limit: u64) -> Result<Vec<u8>, PackageError> {
-        let bytes = web.get(&self.browser_download_url, limit)?;
-        let digest = self.digest.as_deref();
-        if let Some(expected) = digest.and_then(|digest| digest.strip_prefix("sha256:")) {
-            let actual: String = Sha256::digest(&bytes)
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect();
-            if !actual.eq_ignore_ascii_case(expected) {
-                return Err(PackageError::Changed(self.name.clone()));
-            }
+    /// Takes a file only as it was when the marketplace checked it.
+    fn download(
+        &self,
+        web: &dyn Web,
+        file: &ReleaseFile,
+        limit: u64,
+    ) -> Result<Vec<u8>, PackageError> {
+        let changed = || PackageError::Changed(file.name.clone());
+        let (repository, tag, name) = (&self.repository, &self.tag, &file.name);
+        let address = format!("https://github.com/{repository}/releases/download/{tag}/{name}");
+        let address = Url::parse(&address).map_err(|_| PackageError::Missing(name.clone()))?;
+        let bytes = web
+            .get(&address, file.size.min(limit))
+            .map_err(|error| match error {
+                WebError::NotFound(_) => PackageError::Gone,
+                WebError::TooLarge(_) => changed(),
+                error => error.into(),
+            })?;
+        let digest: String = Sha256::digest(&bytes)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        if digest == file.sha256 {
+            Ok(bytes)
+        } else {
+            Err(changed())
         }
-        Ok(bytes)
-    }
-}
-
-impl Details {
-    /// Reads only the manifest, for a person who has not decided yet.
-    pub fn fetch(web: &dyn Web, entry: &Entry) -> Result<Self, PackageError> {
-        let repository = &entry.repository;
-        let address =
-            format!("https://github.com/{repository}/releases/latest/download/{MANIFEST}");
-        let source = web.get(&address_of(&address), MAX_MANIFEST)?;
-        Ok(Manifest::of(entry, &source)?.details)
     }
 }
 
 impl Package {
-    /// Downloads the last release into memory. Nothing is refused later, so whatever is wrong with
-    /// it leaves the vault as it is.
-    pub fn fetch(web: &dyn Web, entry: &Entry, catalog: &Catalog) -> Result<Self, PackageError> {
-        catalog.check(entry, None)?;
-        let release = Release::fetch_last(web, &entry.repository)?;
-        catalog.check(entry, Some(&release.tag_name))?;
+    /// Downloads the version in the list into memory, after another look at what is blocked. Nothing
+    /// is refused later, so whatever is wrong with it leaves the vault as it is.
+    pub fn fetch(web: &dyn Web, entry: &Entry, lists: &Path) -> Result<Self, PackageError> {
+        let blocks = Blocks::fetch(web, lists).map_err(|error| {
+            log::warn!("the blocks of the marketplace: {error}");
+            Refusal::NoBlockList
+        })?;
+        let listing = entry.available()?;
+        blocks.check(entry, &listing.version)?;
         let manifest_path = VaultPath::parse(MANIFEST)?;
-        let source = release.file(&manifest_path)?.download(web, MAX_MANIFEST)?;
-        let Manifest { details, needs, .. } = Manifest::of(entry, &source)?;
-        catalog.check(entry, Some(&details.version))?;
+        let source = listing.download(web, listing.file(&manifest_path)?, MAX_MANIFEST)?;
+        let Manifest { needs, .. } = Manifest::of(entry, &source)?;
 
         let mut files = vec![(manifest_path, source)];
         for path in needs {
-            let bytes = release.file(&path)?.download(web, MAX_FILE)?;
+            let bytes = listing.download(web, listing.file(&path)?, MAX_FILE)?;
             files.push((path, bytes));
         }
         if entry.kind == Kind::Theme {
-            let named = download_named(web, &release, &files)?;
+            let named = download_named(web, listing, &files)?;
             files.extend(named);
         }
         Ok(Self {
             kind: entry.kind,
             id: entry.id.clone(),
-            details,
             files,
         })
     }
@@ -221,7 +168,7 @@ const MOST_NAMED: usize =
 /// lacks is left out.
 fn download_named(
     web: &dyn Web,
-    release: &Release,
+    listing: &Listing,
     files: &[(VaultPath, Vec<u8>)],
 ) -> Result<Vec<(VaultPath, Vec<u8>)>, PackageError> {
     let paths = named_files(|name| {
@@ -230,11 +177,11 @@ fn download_named(
     })?;
     let (mut named, mut size) = (Vec::new(), 0);
     for path in paths.into_iter().take(MOST_NAMED) {
-        let Ok(asset) = release.file(&path) else {
+        let Ok(file) = listing.file(&path) else {
             log::warn!("the release has no {}", path.as_str());
             continue;
         };
-        let bytes = asset.download(web, MOST_BYTES as u64)?;
+        let bytes = listing.download(web, file, MOST_BYTES as u64)?;
         size += bytes.len();
         if size > MOST_BYTES_OF_THEME {
             log::warn!("the files of the theme are too large");
@@ -265,8 +212,4 @@ pub(crate) fn named_files(
         }
     }
     Ok(paths)
-}
-
-fn address_of(address: &str) -> Url {
-    Url::parse(address).unwrap_or_else(|error| unreachable!("{address} is an address: {error}"))
 }
