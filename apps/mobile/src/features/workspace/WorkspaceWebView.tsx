@@ -455,7 +455,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 			setEditorViewRef(null)
 			setMobileEditorCommandView(null)
 		}
-	}, [])
+	}, [commits])
 
 	useEffect(() => {
 		const view = viewRef.current
