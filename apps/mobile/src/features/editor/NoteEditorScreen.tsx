@@ -5,7 +5,6 @@ import {
 	openNoteDocumentSession,
 	useVaultStore,
 } from "@pitaya/core"
-import { mergeMarkdown } from "@pitaya/sync-engine"
 import { type NativeStackNavigationProp, useFocusEffect, useNavigation } from "expo-router"
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import {
@@ -23,6 +22,7 @@ import { discardUntouchedCapture, requestCursor, takeCursorRequest } from "@/fea
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import type { WorkspaceDocument } from "@/features/workspace/workspaceProtocol"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { joinTypedText } from "@/platform/typedText"
 
 type StackNavigation = NativeStackNavigationProp<Record<string, object | undefined>>
 
@@ -58,12 +58,6 @@ function toWorkspaceDocument(snapshot: NoteDocumentSnapshot): WorkspaceDocument 
 		frontmatterMeta: snapshot.projection.meta,
 		frontmatterError: snapshot.projection.frontmatterError,
 	}
-}
-
-/** Keeps both texts. Where they changed the same lines, the other one stays in the local history. */
-function mergeBodies(base: string, typed: string, current: string): string {
-	const merged = mergeMarkdown(base, typed, current)
-	return merged.kind === "clean" ? merged.content : merged.keepingLocal
 }
 
 export function NoteEditorScreen({
@@ -123,7 +117,7 @@ export function NoteEditorScreen({
 		if (!filePath) return
 
 		const session = openNoteDocumentSession(filePath, {
-			mergeBodies,
+			mergeBodies: joinTypedText,
 			onChange: (snapshot) => {
 				setScreenState({
 					error: null,

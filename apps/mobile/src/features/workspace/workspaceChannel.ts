@@ -136,10 +136,11 @@ function handleReady(): void {
 	for (const message of queued) handle.receive(message)
 }
 
-function commitDocument(filePath: string, body: string, revision: number): void {
+async function commitDocument(filePath: string, body: string, revision: number): Promise<void> {
 	const session = sessions.get(filePath)?.at(-1)
 	if (!session?.getSnapshot()) throw new Error("No note is open")
-	if (!session.updateBody(body, { baseRevision: revision })) throw new Error(STALE_COMMIT_ERROR)
+	if (session.updateBody(body, { baseRevision: revision })) return
+	if (!(await session.joinBody(body, revision))) throw new Error(STALE_COMMIT_ERROR)
 }
 
 function callPlatform(domain: string, method: string, args: unknown[]): unknown {

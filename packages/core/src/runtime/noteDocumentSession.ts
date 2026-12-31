@@ -13,11 +13,8 @@ export interface NoteDocumentSnapshot {
 export interface NoteDocumentSessionOptions {
 	onChange: (snapshot: NoteDocumentSnapshot) => void
 	onError?: (error: unknown) => void
-	/**
-	 * Joins what a person typed over a body that something else replaced meanwhile. Without it such
-	 * an update is refused.
-	 */
-	mergeBodies?: (base: string, typed: string, current: string) => string
+	/** Makes one body of what a person typed over `base` and what something else made of it. */
+	mergeBodies?: (base: string, typed: string, current: string) => Promise<string>
 }
 
 const REPLACED_BODIES = 8
@@ -31,6 +28,8 @@ export interface NoteDocumentSession {
 	getSnapshot: () => NoteDocumentSnapshot | null
 	getRawContent: () => string | null
 	updateBody: (body: string, options?: NoteBodyUpdateOptions) => boolean
+	/** For a body that `updateBody` refused, because something else had replaced its base. */
+	joinBody: (body: string, baseRevision: number) => Promise<boolean>
 	dispose: () => void
 }
 
@@ -59,17 +58,24 @@ export function openNoteDocumentSession(
 	let frontmatterPrefix = ""
 	let snapshot: NoteDocumentSnapshot | null = null
 	let tabsMarkedDirty = false
+	let joins: Promise<unknown> = Promise.resolve()
 	const replacedBodies = new Map<number, string>()
 
-	const joinTypedBody = (typed: string, baseRevision: number, current: NoteDocumentSnapshot) => {
-		const base = replacedBodies.get(baseRevision)
-		if (!options.mergeBodies || base === undefined || rawContent === null) return false
-		if (noteCache.hasLiveDocument(filePath)) return false
-		const merged = options.mergeBodies(base, typed, current.body)
-		if (merged === current.body) return true
-		void captureLocalVersion(filePath, rawContent, "external")
-		noteCache.writeExternal(filePath, `${frontmatterPrefix}${merged}`)
-		return true
+	const join = async (typed: string, baseRevision: number): Promise<boolean> => {
+		while (options.mergeBodies && !noteCache.hasLiveDocument(filePath)) {
+			const current = snapshot
+			const replaced = rawContent
+			const base = replacedBodies.get(baseRevision)
+			if (!current || replaced === null || base === undefined) return false
+			const merged = await options.mergeBodies(base, typed, current.body)
+			if (snapshot !== current || rawContent !== replaced) continue
+			replacedBodies.set(baseRevision, typed)
+			if (merged === current.body) return true
+			void captureLocalVersion(filePath, replaced, "external")
+			noteCache.writeExternal(filePath, `${frontmatterPrefix}${merged}`)
+			return true
+		}
+		return false
 	}
 
 	const applyRawContent = (nextRawContent: string) => {
@@ -88,7 +94,7 @@ export function openNoteDocumentSession(
 		rawContent = nextRawContent
 		frontmatterPrefix = nextPrefix
 		snapshot = { filePath, body, projection, revision }
-		options.onChange(snapshot)
+		if (!disposed) options.onChange(snapshot)
 	}
 
 	const cachedEntry = noteCache.getEntry(filePath)
@@ -106,7 +112,7 @@ export function openNoteDocumentSession(
 	}
 
 	const unsubscribe = noteCache.onContentChange(filePath, (_path, content) => {
-		if (!disposed) applyRawContent(content)
+		applyRawContent(content)
 	})
 
 	return {
@@ -116,9 +122,7 @@ export function openNoteDocumentSession(
 		updateBody: (body, updateOptions) => {
 			if (disposed || rawContent === null || !snapshot) return false
 			const baseRevision = updateOptions?.baseRevision
-			if (baseRevision !== undefined && baseRevision < snapshot.revision) {
-				return joinTypedBody(body, baseRevision, snapshot)
-			}
+			if (baseRevision !== undefined && baseRevision < snapshot.revision) return false
 			if (body === snapshot.body) return true
 			rawContent = `${frontmatterPrefix}${body}`
 			snapshot = { ...snapshot, body }
@@ -130,9 +134,14 @@ export function openNoteDocumentSession(
 			}
 			return true
 		},
+		joinBody: (body, baseRevision) => {
+			const joined = joins.then(() => join(body, baseRevision))
+			joins = joined.catch(() => undefined)
+			return joined
+		},
 		dispose: () => {
 			disposed = true
-			unsubscribe()
+			void joins.finally(unsubscribe)
 		},
 	}
 }

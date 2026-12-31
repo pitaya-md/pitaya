@@ -5589,6 +5589,7 @@ dependencies = [
  "jni",
  "log",
  "markdown",
+ "merge",
  "parking_lot 0.13.0",
  "pretty_assertions",
  "rusqlite",
