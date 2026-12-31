@@ -19,7 +19,6 @@ export type PropertyRouteName =
 	| "option"
 	| "person"
 	| "date"
-	| "auto"
 
 export const AUTOMATIC_TYPES = new Set([
 	"created_time",
@@ -97,7 +96,7 @@ export function getBaseType(definition: PropertyDefinition): string {
 }
 
 export function routeForDefinition(definition: PropertyDefinition): PropertyRouteName | null {
-	if (AUTOMATIC_TYPES.has(definition.type)) return "auto"
+	if (AUTOMATIC_TYPES.has(definition.type)) return null
 	switch (getBaseType(definition)) {
 		case "select":
 			return "select"

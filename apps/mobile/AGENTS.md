@@ -131,6 +131,10 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - Vaults use logical paths (`/mobile-vaults/<uuid>`); the adapter owns the map to native `file://` or
   Android `content://` URIs. Shared code never treats provider URIs as vault paths, and app-storage
   paths are classified before vault paths.
+- The Rust core reads and writes the vaults whose folder has a path. `routeStoragePath` sends them to
+  `askVault` in `coreVaults.ts`; `content://` folders and the TypeScript sync engine still use
+  `expo-file-system`. The core puts what the person deletes in `.pitaya/trash` and keeps the earlier
+  texts of a note, so nothing in TypeScript captures a version of a note that the core writes.
 - `listDirectoryEntries` is the only place that reads names from a vault folder. It returns NFC names
   with the real entry, so never build a vault path from `entry.name`. Android disks keep both
   spellings of a name: the NFC file wins and the other one is skipped with a warning.
