@@ -1,4 +1,4 @@
-import { getPropertyValueList } from "@pitaya/properties"
+import { getPropertyValueList, type PropertyDefinition } from "@pitaya/properties"
 import {
 	DATABASE_NO_VALUE_GROUP,
 	type DatabaseGroup,
@@ -32,10 +32,8 @@ const HEADER_HEIGHT = 36
 
 export interface DatabaseCollectionProps {
 	collapsed: ReadonlySet<string>
-	highlighted: ReadonlySet<string>
 	model: DatabaseViewModel
 	onCreate: (group: DatabaseGroup | null) => void
-	onOpenRow: (row: DatabaseRow) => void
 	onToggleGroup: (key: string) => void
 }
 
@@ -58,7 +56,13 @@ export function GroupLabel({ group, model }: { group: DatabaseGroup; model: Data
 	const { colors } = useMobileColors()
 	const groupKey = model.activeView?.group
 	const definition = groupKey ? model.resolved.byKey.get(groupKey) : undefined
-	if (group.option) return <OptionPill option={group.option} />
+	if (group.option) {
+		return (
+			<View>
+				<OptionPill option={group.option} />
+			</View>
+		)
+	}
 	if (definition && getPropertyBaseType(definition) === "person" && group.value !== undefined) {
 		const name = resolvePersonName(group.value, model.authorConfig)
 		return (
@@ -73,28 +77,75 @@ export function GroupLabel({ group, model }: { group: DatabaseGroup; model: Data
 	)
 }
 
+function TableRow({
+	columns,
+	model,
+	row,
+	scrollX,
+	widths,
+}: {
+	columns: PropertyDefinition[]
+	model: DatabaseViewModel
+	row: DatabaseRow
+	scrollX: Animated.Value
+	widths: number[]
+}) {
+	const { colors } = useMobileColors()
+	return (
+		<DatabaseRowMenu model={model} row={row}>
+			{(handlers) => (
+				<Pressable
+					accessibilityRole="button"
+					android_ripple={{ color: colors.hover }}
+					onLongPress={handlers.onLongPress}
+					onPress={handlers.onPress}
+					style={[
+						styles.row,
+						{ backgroundColor: colors.background, borderBottomColor: colors.separator },
+					]}
+				>
+					<Animated.View
+						style={[
+							styles.nameCell,
+							{ backgroundColor: colors.background, transform: [{ translateX: scrollX }] },
+						]}
+					>
+						<Text numberOfLines={1} style={[styles.nameText, { color: colors.label }]}>
+							{row.title}
+						</Text>
+					</Animated.View>
+					{columns.map((definition, index) => (
+						<View key={definition.key} style={[styles.cell, { width: widths[index] }]}>
+							<DatabaseCellValue definition={definition} model={model} row={row} />
+						</View>
+					))}
+				</Pressable>
+			)}
+		</DatabaseRowMenu>
+	)
+}
+
 export function DatabaseTableView({
 	collapsed,
-	highlighted,
 	model,
 	onCreate,
-	onOpenRow,
 	onToggleGroup,
 }: DatabaseCollectionProps) {
 	const { colors } = useMobileColors()
 	const { width: windowWidth } = useWindowDimensions()
 	const [scrollX] = useState(() => new Animated.Value(0))
-	const columns = model.columns
+	const groupKey = model.activeView?.group
+	const grouped = groupKey !== undefined && model.resolved.byKey.has(groupKey)
+	const columns = model.columns.filter((definition) => !grouped || definition.key !== groupKey)
 	const widths = columns.map((definition) => columnWidth(definition, model.roles))
 	const tableWidth = Math.max(
 		windowWidth,
 		NAME_WIDTH + widths.reduce((sum, width) => sum + width, 0),
 	)
 	const sort = model.activeView?.sort?.[0]
-	const grouped = Boolean(
-		model.activeView?.group && model.resolved.byKey.has(model.activeView.group),
-	)
-	const groups = visibleGroups(model)
+	const groups = grouped
+		? visibleGroups(model).filter((group) => group.rows.length > 0)
+		: visibleGroups(model)
 	const sticky = { transform: [{ translateX: scrollX }] }
 	const stickyWidth = { width: windowWidth }
 
@@ -157,7 +208,14 @@ export function DatabaseTableView({
 					return (
 						<View key={group.key}>
 							{grouped ? (
-								<Animated.View style={[sticky, stickyWidth]}>
+								<Animated.View
+									style={[
+										sticky,
+										stickyWidth,
+										styles.groupHeader,
+										{ backgroundColor: colors.background },
+									]}
+								>
 									<Pressable
 										accessibilityRole="button"
 										accessibilityState={{ expanded: !isCollapsed }}
@@ -165,88 +223,53 @@ export function DatabaseTableView({
 											triggerSelectionHaptic()
 											onToggleGroup(group.key)
 										}}
-										style={[styles.groupHeader, { backgroundColor: colors.background }]}
+										style={styles.groupToggle}
 									>
 										<SymbolIcon
 											color={colors.secondaryLabel}
-											name={
-												isCollapsed
-													? "chevron-right"
-													: "chevron-down"
-											}
-											size={13}
+											name={isCollapsed ? "chevron-right" : "chevron-down"}
+											size={16}
 										/>
 										<GroupLabel group={group} model={model} />
 										<Text style={[styles.groupCount, { color: colors.secondaryLabel }]}>
 											{group.rows.length}
 										</Text>
 									</Pressable>
+									<Pressable
+										accessibilityLabel={`New note in ${group.label || "this group"}`}
+										accessibilityRole="button"
+										onPress={() => onCreate(group)}
+										style={({ pressed }) => [styles.groupAdd, { opacity: pressed ? 0.5 : 1 }]}
+									>
+										<SymbolIcon color={colors.secondaryLabel} name="plus" size={18} />
+									</Pressable>
 								</Animated.View>
 							) : null}
 							{isCollapsed
 								? null
-								: group.rows.map((row) => {
-										const rowBackground = highlighted.has(row.path)
-											? colors.accentSubtle
-											: colors.background
-										return (
-											<DatabaseRowMenu key={row.path} onOpenRow={onOpenRow} row={row}>
-												{(handlers) => (
-													<Pressable
-														accessibilityRole="button"
-														android_ripple={{ color: colors.hover }}
-														onLongPress={handlers.onLongPress}
-														onPress={handlers.onPress}
-														style={[
-															styles.row,
-															{
-																backgroundColor: rowBackground,
-																borderBottomColor: colors.separator,
-															},
-														]}
-													>
-														<Animated.View
-															style={[styles.nameCell, sticky, { backgroundColor: rowBackground }]}
-														>
-															<Text
-																numberOfLines={1}
-																style={[styles.nameText, { color: colors.label }]}
-															>
-																{row.title}
-															</Text>
-														</Animated.View>
-														{columns.map((definition, index) => (
-															<View
-																key={definition.key}
-																style={[styles.cell, { width: widths[index] }]}
-															>
-																<DatabaseCellValue
-																	definition={definition}
-																	model={model}
-																	row={row}
-																/>
-															</View>
-														))}
-													</Pressable>
-												)}
-											</DatabaseRowMenu>
-										)
-									})}
-							<Animated.View style={[sticky, stickyWidth]}>
-								<Pressable
-									accessibilityLabel={`New note${group.label ? ` in ${group.label}` : ""}`}
-									accessibilityRole="button"
-									onPress={() => onCreate(grouped ? group : null)}
-									style={({ pressed }) => [styles.addRow, { opacity: pressed ? 0.5 : 1 }]}
-								>
-									<SymbolIcon
-										color={colors.secondaryLabel}
-										name="plus"
-										size={16}
-									/>
-									<Text style={[styles.addLabel, { color: colors.secondaryLabel }]}>New</Text>
-								</Pressable>
-							</Animated.View>
+								: group.rows.map((row) => (
+										<TableRow
+											columns={columns}
+											key={row.path}
+											model={model}
+											row={row}
+											scrollX={scrollX}
+											widths={widths}
+										/>
+									))}
+							{grouped ? null : (
+								<Animated.View style={[sticky, stickyWidth]}>
+									<Pressable
+										accessibilityLabel="New note"
+										accessibilityRole="button"
+										onPress={() => onCreate(null)}
+										style={({ pressed }) => [styles.addRow, { opacity: pressed ? 0.5 : 1 }]}
+									>
+										<SymbolIcon color={colors.secondaryLabel} name="plus" size={16} />
+										<Text style={[styles.addLabel, { color: colors.secondaryLabel }]}>New</Text>
+									</Pressable>
+								</Animated.View>
+							)}
 						</View>
 					)
 				})}
@@ -277,12 +300,23 @@ const styles = StyleSheet.create({
 		fontVariant: ["tabular-nums"],
 		lineHeight: 18,
 	},
-	groupHeader: {
+	groupAdd: {
 		alignItems: "center",
+		height: 48,
+		justifyContent: "center",
+		width: 56,
+	},
+	groupHeader: {
+		flexDirection: "row",
+		height: 48,
+		marginTop: 8,
+	},
+	groupToggle: {
+		alignItems: "center",
+		flex: 1,
 		flexDirection: "row",
 		gap: 8,
-		height: 44,
-		paddingHorizontal: 20,
+		paddingLeft: 20,
 	},
 	groupLabel: {
 		fontSize: IS_IOS ? 15 : 14,
