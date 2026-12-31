@@ -6,6 +6,7 @@ import type { SearchBarCommands } from "react-native-screens"
 
 import { EmptyState } from "@/components/ui/EmptyState"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
+import { SearchBar } from "@/components/ui/SearchBar"
 import { toast } from "@/features/feedback/useToast"
 import { dismissSheet } from "@/features/navigation/routes"
 import { NoteMatchRow } from "@/features/search/NoteMatchRow"
@@ -64,7 +65,7 @@ export function FindNoteSheet() {
 					title: "Find note",
 				}}
 			/>
-			<Stack.SearchBar
+			<SearchBar
 				autoCapitalize="none"
 				autoFocus
 				hideNavigationBar={false}
