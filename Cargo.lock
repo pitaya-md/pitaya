@@ -5585,6 +5585,7 @@ version = "0.1.0"
 dependencies = [
  "jni",
  "markdown",
+ "parking_lot 0.13.0",
  "pretty_assertions",
  "rustls-platform-verifier",
  "search",

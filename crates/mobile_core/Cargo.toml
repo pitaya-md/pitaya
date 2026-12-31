@@ -23,6 +23,7 @@ bindgen = ["uniffi/cli"]
 
 [dependencies]
 markdown.workspace = true
+parking_lot.workspace = true
 search.workspace = true
 secrets.workspace = true
 sync.workspace = true
