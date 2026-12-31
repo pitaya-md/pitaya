@@ -51,7 +51,7 @@ export interface SearchBackend {
 	addDocuments(documents: SearchIndexDocument[]): Promise<number>
 	removePaths(ids: string[]): Promise<number>
 	search(query: string, options?: SearchOptions): Promise<SearchResult[]>
-	searchTitles(query: string): Promise<SearchResult[]>
+	searchTitles(query: string, options?: SearchOptions): Promise<SearchResult[]>
 	matchNotes(
 		query: string,
 		notes: NoteContentRequest[],
@@ -206,7 +206,7 @@ export function createLocalSearchBackend(): SearchBackend {
 
 		search: async (query, options) => engine.search(query, options),
 
-		searchTitles: async (query) => engine.searchTitles(query),
+		searchTitles: async (query, options) => engine.searchTitles(query, options),
 
 		matchNotes: async (query, notes, options) => {
 			const requiredText = options?.requiredText?.trim().toLowerCase()
