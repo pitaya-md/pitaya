@@ -8,7 +8,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react"
-import { type LayoutChangeEvent, StyleSheet, View, type ViewInstance } from "react-native"
+import { type LayoutChangeEvent, Platform, StyleSheet, View, type ViewInstance } from "react-native"
 import WorkspaceWebView from "@/features/workspace/WorkspaceWebView"
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import type { WorkspaceViewHandle } from "@/features/workspace/workspaceProtocol"
@@ -22,7 +22,7 @@ const domProps: DOMProps = {
 	keyboardDisplayRequiresUserAction: false,
 	overScrollMode: "never",
 	scrollEnabled: false,
-	useExpoDOMWebView: false,
+	useExpoDOMWebView: Platform.OS === "android",
 }
 
 const WorkspaceWebViewFrame = memo(function WorkspaceWebViewFrame({
