@@ -1,4 +1,5 @@
 use sync_client::{Error as ServerError, InvalidInviteLink, InvalidServerUrl};
+use vault::PathError;
 
 /// What went wrong, for the app to choose what it shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
@@ -17,6 +18,9 @@ pub enum Problem {
     TooManyDevices,
     ServerTooOld,
     NotFound,
+    /// The folder of a vault, or a file in it, is not there.
+    Missing,
+    AlreadyExists,
     Vault,
     Other,
 }
@@ -38,6 +42,17 @@ impl CoreError {
 
 impl From<vault::Error> for CoreError {
     fn from(error: vault::Error) -> Self {
+        let problem = match &error {
+            vault::Error::NotFound(_) | vault::Error::RootLost(_) => Problem::Missing,
+            vault::Error::AlreadyExists(_) => Problem::AlreadyExists,
+            _ => Problem::Vault,
+        };
+        Self::new(problem, &error)
+    }
+}
+
+impl From<PathError> for CoreError {
+    fn from(error: PathError) -> Self {
         Self::new(Problem::Vault, &error)
     }
 }

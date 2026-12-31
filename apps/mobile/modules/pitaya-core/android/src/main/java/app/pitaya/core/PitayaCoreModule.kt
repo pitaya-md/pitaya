@@ -1,12 +1,18 @@
 package app.pitaya.core
 
 import app.pitaya.core.rust.Account
+import app.pitaya.core.rust.ChangeReason
 import app.pitaya.core.rust.CoreException
 import app.pitaya.core.rust.InviteRole
+import app.pitaya.core.rust.KeptVersion
 import app.pitaya.core.rust.NoteSummary
+import app.pitaya.core.rust.OpenVault
 import app.pitaya.core.rust.Protection
 import app.pitaya.core.rust.Server
 import app.pitaya.core.rust.ServerVault
+import app.pitaya.core.rust.TextFile
+import app.pitaya.core.rust.VaultEntry
+import app.pitaya.core.rust.VaultIdentity
 import app.pitaya.core.rust.recentNotes
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
@@ -21,12 +27,80 @@ class PitayaCoreModule : Module() {
     Servers(appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost())
   }
 
+  private val openVaults = OpenVaults()
+
   override fun definition() = ModuleDefinition {
     Name("PitayaCore")
 
     AsyncFunction("recentNotes") Coroutine { vault: String, limit: Int ->
       core { recentNotes(vault, limit.toUInt()).map { it.fields() } }
     }
+
+    AsyncFunction("vaultIdentity") Coroutine { vault: String ->
+      within(vault) { it.identity().fields() }
+    }
+
+    AsyncFunction("setVaultName") Coroutine { vault: String, name: String? ->
+      within(vault) { it.setName(name) }
+    }
+
+    AsyncFunction("vaultEntries") Coroutine { vault: String ->
+      within(vault) { open -> open.entries().map { it.fields() } }
+    }
+
+    AsyncFunction("listFolder") Coroutine { vault: String, folder: String ->
+      within(vault) { open -> open.list(folder).map { it.fields() } }
+    }
+
+    AsyncFunction("statEntry") Coroutine { vault: String, path: String ->
+      within(vault) { it.stat(path).fields() }
+    }
+
+    AsyncFunction("readText") Coroutine { vault: String, path: String ->
+      within(vault) { it.readText(path).fields() }
+    }
+
+    AsyncFunction("readTexts") Coroutine { vault: String, paths: List<String> ->
+      within(vault) { open -> open.readTexts(paths).map { it?.fields() } }
+    }
+
+    AsyncFunction("readBytes") Coroutine { vault: String, path: String ->
+      within(vault) { it.readBytes(path) }
+    }
+
+    AsyncFunction("writeText") Coroutine
+      { vault: String, path: String, text: String, isTyping: Boolean ->
+        within(vault) { it.writeText(path, text, isTyping).fields() }
+      }
+
+    AsyncFunction("writeBytes") Coroutine { vault: String, path: String, bytes: ByteArray ->
+      within(vault) { it.writeBytes(path, bytes) }
+    }
+
+    AsyncFunction("createFolder") Coroutine { vault: String, path: String ->
+      within(vault) { it.createFolder(path) }
+    }
+
+    AsyncFunction("renameEntry") Coroutine { vault: String, from: String, to: String ->
+      within(vault) { it.rename(from, to) }
+    }
+
+    AsyncFunction("deleteEntry") Coroutine { vault: String, path: String ->
+      within(vault) { it.delete(path) }
+    }
+
+    AsyncFunction("noteVersions") Coroutine { vault: String, note: String ->
+      within(vault) { open -> open.versions(note).map { it.fields() } }
+    }
+
+    AsyncFunction("readNoteVersion") Coroutine { vault: String, note: String, id: String ->
+      within(vault) { it.readVersion(note, id) }
+    }
+
+    AsyncFunction("keepNoteVersion") Coroutine
+      { vault: String, note: String, text: String, reason: String ->
+        within(vault) { it.keepVersion(note, text, ChangeReason.valueOf(reason.uppercase())) }
+      }
 
     AsyncFunction("checkServer") Coroutine { server: String ->
       on(server) {
@@ -108,6 +182,9 @@ class PitayaCoreModule : Module() {
 
   private suspend fun <T> on(address: String, ask: (Server) -> T): T =
     core { ask(servers.at(address)) }
+
+  private suspend fun <T> within(location: String, ask: (OpenVault) -> T): T =
+    core { ask(openVaults.at(location)) }
 }
 
 /** JavaScript gets the problem as the code of the error. */
@@ -122,6 +199,33 @@ private suspend fun <T> core(call: () -> T): T = withContext(Dispatchers.IO) {
 /** `KEYS_LOCKED` as `keysLocked`. */
 private fun Enum<*>.inScript(): String =
   name.lowercase().replace(Regex("_(.)")) { it.groupValues[1].uppercase() }
+
+private fun VaultIdentity.fields() = mapOf("id" to id, "name" to name)
+
+private fun VaultEntry.fields() = mapOf(
+  "path" to path,
+  "diskPath" to diskPath,
+  "isFolder" to isFolder,
+  "size" to size,
+  "modified" to modified,
+  "created" to created,
+)
+
+private fun TextFile.fields() = mapOf(
+  "text" to text,
+  "revision" to revision,
+  "size" to size,
+  "modified" to modified,
+  "created" to created,
+)
+
+private fun KeptVersion.fields() = mapOf(
+  "id" to id,
+  "saved" to saved,
+  "reason" to reason.inScript(),
+  "size" to size,
+  "hash" to hash,
+)
 
 private fun NoteSummary.fields() = mapOf(
   "path" to path,

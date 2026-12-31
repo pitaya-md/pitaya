@@ -39,6 +39,44 @@ export interface ServerVault {
 	noteCount: number | null
 }
 
+export interface VaultIdentity {
+	id: string
+	/** `null` when the vault is called like its folder. */
+	name: string | null
+}
+
+/** A file or folder. Paths are relative to the vault, and times in milliseconds since 1970. */
+export interface VaultEntry {
+	path: string
+	/** The path as the disk spells it, when that is not `path`. Only `vaultEntries` tells. */
+	diskPath: string | null
+	isFolder: boolean
+	size: number
+	modified: number
+	created: number
+}
+
+/** `revision` is the BLAKE3 hash of the bytes on the disk. */
+export interface TextFile {
+	text: string
+	revision: string
+	size: number
+	modified: number
+	created: number
+}
+
+/** Why a note got another text. */
+export type ChangeReason = "edit" | "external" | "restore"
+
+/** A text that a note had until `saved`. `hash` is the start of its revision. */
+export interface KeptVersion {
+	id: string
+	saved: number
+	reason: ChangeReason
+	size: number
+	hash: string
+}
+
 /** The `code` of the errors of the core. */
 export type Problem =
 	| "badAddress"
@@ -55,16 +93,49 @@ export type Problem =
 	| "tooManyDevices"
 	| "serverTooOld"
 	| "notFound"
+	| "missing"
+	| "alreadyExists"
 	| "vault"
 	| "other"
 
 /** What someone can do in a vault that they are invited to. */
 export type InviteRole = "admin" | "editor" | "viewer" | "guest"
 
-/** Every `server` is an address, and each keeps its own account. */
+/**
+ * Every `server` is an address, and each keeps its own account. Every `vault` is where its folder is
+ * on the disk, not a URI, and stays open after the first call.
+ */
 export interface PitayaCoreModule {
-	/** The notes that changed last, the newest first. `vault` is a path on the disk, not a URI. */
+	/** The notes that changed last, the newest first. */
 	recentNotes(vault: string, limit: number): Promise<NoteSummary[]>
+
+	vaultIdentity(vault: string): Promise<VaultIdentity>
+	setVaultName(vault: string, name: string | null): Promise<void>
+	/** Every file and folder that the app shows, each folder before what is in it. */
+	vaultEntries(vault: string): Promise<VaultEntry[]>
+	/** What is directly in a folder, hidden or not. */
+	listFolder(vault: string, folder: string): Promise<VaultEntry[]>
+	statEntry(vault: string, path: string): Promise<VaultEntry>
+	readText(vault: string, path: string): Promise<TextFile>
+	/** `null` for a file that cannot be read. */
+	readTexts(vault: string, paths: string[]): Promise<(TextFile | null)[]>
+	readBytes(vault: string, path: string): Promise<Uint8Array>
+	/**
+	 * Writes whatever the file had, and creates it with its folders. The history of a note keeps the
+	 * text that it had, or only some of these texts when a person `isTyping`.
+	 */
+	writeText(vault: string, path: string, text: string, isTyping: boolean): Promise<TextFile>
+	writeBytes(vault: string, path: string, bytes: Uint8Array): Promise<void>
+	createFolder(vault: string, path: string): Promise<void>
+	/** Never replaces what is at `to`. */
+	renameEntry(vault: string, from: string, to: string): Promise<string>
+	/** Moves to the trash of the vault. What the app keeps in `.pitaya` goes for good. */
+	deleteEntry(vault: string, path: string): Promise<void>
+	/** The latest first. */
+	noteVersions(vault: string, note: string): Promise<KeptVersion[]>
+	readNoteVersion(vault: string, note: string, id: string): Promise<string>
+	/** For a text that is not on the disk. A write already keeps the one that it replaces. */
+	keepNoteVersion(vault: string, note: string, text: string, reason: ChangeReason): Promise<void>
 
 	/** Whether this app can use what answers there. Returns the address as it is stored. */
 	checkServer(server: string): Promise<string>

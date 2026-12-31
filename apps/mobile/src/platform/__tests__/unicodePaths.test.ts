@@ -22,6 +22,7 @@ vi.mock("expo-crypto", () => ({
 }))
 vi.mock("react-native", () => ({ Platform: { OS: "android" } }))
 vi.mock("../../../modules/pitaya-native", () => ({ PitayaNative: null }))
+vi.mock("../../../modules/pitaya-core", () => ({ PitayaCore: null }))
 vi.mock("expo-sqlite", async () => {
 	const { DatabaseSync } = await vi.importActual<{
 		DatabaseSync: new (path: string) => TestDatabase

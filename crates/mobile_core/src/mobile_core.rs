@@ -5,11 +5,13 @@
 #[cfg(target_os = "android")]
 mod android;
 mod error;
+mod open_vault;
 mod phone_keychain;
 mod recent_notes;
 mod server;
 
 pub use error::{CoreError, Problem};
+pub use open_vault::{ChangeReason, KeptVersion, OpenVault, TextFile, VaultEntry, VaultIdentity};
 pub use phone_keychain::{KeychainFailure, PhoneKeychain};
 pub use recent_notes::{NoteSummary, recent_notes};
 pub use server::{Account, InviteRole, Protection, Server, ServerVault, VaultAccess};

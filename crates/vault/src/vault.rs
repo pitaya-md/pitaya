@@ -198,9 +198,8 @@ impl Vault {
         Ok((vault, receiver))
     }
 
-    /// Opens a vault that does not hear from the operating system, so a test decides itself when
-    /// the vault notices the changes of other programs, with [`Vault::rescan`].
-    #[cfg(any(test, feature = "test-support"))]
+    /// Opens a vault that does not hear from the operating system, so its caller decides when the
+    /// vault notices the changes of other programs, with [`Vault::rescan`].
     pub fn open_unwatched(root: impl AsRef<Path>) -> Result<(Self, Receiver<VaultEvent>)> {
         let (events, receiver) = async_channel::unbounded();
         let inner = Arc::new(Inner::prepare(root.as_ref(), Role::Owner, events)?);

@@ -1,4 +1,9 @@
-import { getPlatform } from "@pitaya/platform"
+import {
+	getPlatform,
+	type NoteHistory,
+	type NoteVersion,
+	type NoteVersionReason,
+} from "@pitaya/platform"
 import { hashBytes } from "@pitaya/platform/hash"
 import {
 	getVaultFilePath,
@@ -12,15 +17,9 @@ import {
 } from "@pitaya/platform/utils"
 import { getCurrentVaultPath } from "../stores/vaultRuntime"
 
-export type LocalVersionReason = "edit" | "external" | "restore"
+export type LocalVersionReason = NoteVersionReason
 
-export interface LocalVersion {
-	id: string
-	timestamp: number
-	reason: LocalVersionReason
-	size: number
-	hash: string
-}
+export type LocalVersion = NoteVersion
 
 type StoredVersion = LocalVersion
 
@@ -64,6 +63,10 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
 	const next = queue.catch(() => undefined).then(task)
 	queue = next
 	return next
+}
+
+async function getNoteHistory(vaultPath: string): Promise<NoteHistory | null> {
+	return (await getPlatform().fs.getNoteHistory?.(vaultPath)) ?? null
 }
 
 function isConfigPath(relativePath: string): boolean {
@@ -295,8 +298,11 @@ export function captureLocalVersion(
 		lastEditCaptures.set(filePath, requestedAt)
 	}
 	return enqueue(async () => {
+		const kept = await getNoteHistory(vaultPath)
+		if (kept && reason === "edit") return
 		const text = typeof content === "string" ? content : await content()
 		if (!text.trim()) return
+		if (kept) return kept.keep(filePath, text, reason)
 		const history = await loadHistory(vaultPath)
 		const noteId = await ensureNoteId(history, relativePath)
 		const versions = await loadVersions(history, noteId)
@@ -324,6 +330,8 @@ export function listLocalVersions(filePath: string): Promise<LocalVersion[]> {
 	const relativePath = resolveRelativePath(filePath, vaultPath)
 	if (!vaultPath || !relativePath) return Promise.resolve([])
 	return enqueue(async () => {
+		const kept = await getNoteHistory(vaultPath)
+		if (kept) return kept.list(filePath)
 		const history = await loadHistory(vaultPath)
 		const noteId = history.index.get(relativePath)
 		if (!noteId) return []
@@ -339,6 +347,8 @@ export function readLocalVersion(filePath: string, versionId: string): Promise<s
 		return Promise.reject(new Error("This version is not available."))
 	}
 	return enqueue(async () => {
+		const kept = await getNoteHistory(vaultPath)
+		if (kept) return kept.read(filePath, versionId)
 		const history = await loadHistory(vaultPath)
 		const noteId = history.index.get(relativePath)
 		if (!noteId) throw new Error("This version is not available.")
@@ -366,6 +376,7 @@ export function moveLocalHistory(
 		lastEditCaptures.set(nextPath, timestamp)
 	}
 	return enqueue(async () => {
+		if (await getNoteHistory(vaultPath)) return
 		const history = await loadHistory(vaultPath)
 		const moves: [string, string, string][] = []
 		for (const [path, noteId] of history.index) {
