@@ -79,7 +79,17 @@ impl VersionReason {
     }
 }
 
+impl VersionId {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 impl VersionHash {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
     /// `None` when `hash` is not the hexadecimal hash of a text.
     pub fn parse(hash: &str) -> Option<Self> {
         let start = hash.get(..HASH_DIGITS)?;

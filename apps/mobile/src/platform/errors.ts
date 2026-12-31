@@ -1,3 +1,5 @@
+import { CoreProblem } from "./core"
+
 export class MobilePathNotFoundError extends Error {}
 
 export class MobileReauthorizationRequiredError extends Error {
@@ -12,7 +14,10 @@ export class MobileReauthorizationRequiredError extends Error {
 }
 
 export function isNotFoundError(error: unknown): boolean {
-	return error instanceof MobilePathNotFoundError
+	return (
+		error instanceof MobilePathNotFoundError ||
+		(error instanceof CoreProblem && error.kind === "missing")
+	)
 }
 
 export function isReauthorizationRequiredError(

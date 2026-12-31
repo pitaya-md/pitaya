@@ -1,4 +1,4 @@
-import type { Platform, WatchEvent } from "@pitaya/platform"
+import type { FileEntry, Platform, WatchEvent } from "@pitaya/platform"
 import { getBaseName, isPathOrDescendant, toVaultRelativePath } from "@pitaya/platform/utils"
 import { isHiddenVaultPath } from "@pitaya/platform/vault"
 import type { Directory, WatchEvent as ExpoFileSystemWatchEvent, File } from "expo-file-system"
@@ -36,12 +36,16 @@ interface WatchRegistration {
 
 const registrations = new Set<WatchRegistration>()
 
-export function emitSyntheticWatchEvent(path: string, kind: WatchEvent["kind"]): void {
+export function emitSyntheticWatchEvent(
+	path: string,
+	kind: WatchEvent["kind"],
+	entry?: FileEntry,
+): void {
 	for (const registration of registrations) {
 		if (!isPathOrDescendant(path, registration.path)) continue
 		const relativePath = getWatchRelativePath(path, registration.path)
 		if (isHiddenVaultPath(relativePath, { includeHidden: registration.includeHidden })) continue
-		registration.callback({ kind, path, watcherId: path })
+		registration.callback({ entry, kind, path, watcherId: path })
 	}
 }
 

@@ -1,4 +1,13 @@
-import { requireOptionalNativeModule } from "expo"
+import type {
+	ConflictTexts,
+	DeletedFileInfo,
+	NoteSyncMetadata,
+	SyncActivity,
+	SyncPreferences,
+	SyncStatus,
+	VersionInfo,
+} from "@pitaya/platform"
+import { type EventSubscription, requireOptionalNativeModule } from "expo"
 
 export interface NoteSummary {
 	path: string
@@ -39,6 +48,44 @@ export interface ServerVault {
 	noteCount: number | null
 }
 
+export interface VaultIdentity {
+	id: string
+	/** `null` when the vault is called like its folder. */
+	name: string | null
+}
+
+/** A file or folder. Paths are relative to the vault, and times in milliseconds since 1970. */
+export interface VaultEntry {
+	path: string
+	/** The path as the disk spells it, when that is not `path`. Only `vaultEntries` tells. */
+	diskPath: string | null
+	isFolder: boolean
+	size: number
+	modified: number
+	created: number
+}
+
+/** `revision` is the BLAKE3 hash of the bytes on the disk. */
+export interface TextFile {
+	text: string
+	revision: string
+	size: number
+	modified: number
+	created: number
+}
+
+/** Why a note got another text. */
+export type ChangeReason = "edit" | "external" | "restore"
+
+/** A text that a note had until `saved`. `hash` is the start of its revision. */
+export interface KeptVersion {
+	id: string
+	saved: number
+	reason: ChangeReason
+	size: number
+	hash: string
+}
+
 /** The `code` of the errors of the core. */
 export type Problem =
 	| "badAddress"
@@ -55,8 +102,26 @@ export type Problem =
 	| "tooManyDevices"
 	| "serverTooOld"
 	| "notFound"
+	| "missing"
+	| "alreadyExists"
 	| "vault"
 	| "other"
+
+/** Something that this app or sync changed in the vault. */
+export type CoreFileChange =
+	| { kind: "created" | "deleted"; path: string }
+	| { kind: "modified"; path: string; entry: VaultEntry | null }
+	| { kind: "renamed"; from: string; path: string }
+
+export type SyncEvent =
+	| ({ type: "status" } & SyncStatus)
+	/** `activities` are the new ones, the oldest first. */
+	| { type: "details"; conflicts: string[]; activities: SyncActivity[] }
+	| { type: "files"; changes: CoreFileChange[] }
+	/** Sync waits until the app has saved this note and said so with `setUnsavedNotes`. */
+	| { type: "save"; note: string }
+	/** A rename changed what is excluded. The app has to store it. */
+	| { type: "preferences"; preferences: SyncPreferences }
 
 /** What someone can do in a vault that they are invited to. */
 export type InviteRole = "admin" | "editor" | "viewer" | "guest"
@@ -73,10 +138,82 @@ export interface ThemeManifest {
 	dark: string
 }
 
-/** Every `server` is an address, and each keeps its own account. */
+/**
+ * Every `server` is an address, and each keeps its own account. Every `vault` is where its folder is
+ * on the disk, not a URI, and stays open after the first call.
+ */
 export interface PitayaCoreModule {
-	/** The notes that changed last, the newest first. `vault` is a path on the disk, not a URI. */
+	/** The notes that changed last, the newest first. */
 	recentNotes(vault: string, limit: number): Promise<NoteSummary[]>
+
+	vaultIdentity(vault: string): Promise<VaultIdentity>
+	setVaultName(vault: string, name: string | null): Promise<void>
+	/** Every file and folder that the app shows, each folder before what is in it. */
+	vaultEntries(vault: string): Promise<VaultEntry[]>
+	/** What is directly in a folder, hidden or not. */
+	listFolder(vault: string, folder: string): Promise<VaultEntry[]>
+	statEntry(vault: string, path: string): Promise<VaultEntry>
+	readText(vault: string, path: string): Promise<TextFile>
+	/** `null` for a file that cannot be read. */
+	readTexts(vault: string, paths: string[]): Promise<(TextFile | null)[]>
+	readBytes(vault: string, path: string): Promise<Uint8Array>
+	/**
+	 * Writes whatever the file had, and creates it with its folders. The history of a note keeps the
+	 * text that it had, or only some of these texts when a person `isTyping`.
+	 */
+	writeText(vault: string, path: string, text: string, isTyping: boolean): Promise<TextFile>
+	writeBytes(vault: string, path: string, bytes: Uint8Array): Promise<void>
+	createFolder(vault: string, path: string): Promise<void>
+	/** Never replaces what is at `to`. */
+	renameEntry(vault: string, from: string, to: string): Promise<string>
+	/** Moves to the trash of the vault. What the app keeps in `.pitaya` goes for good. */
+	deleteEntry(vault: string, path: string): Promise<void>
+	/** The latest first. */
+	noteVersions(vault: string, note: string): Promise<KeptVersion[]>
+	readNoteVersion(vault: string, note: string, id: string): Promise<string>
+	/** For a text that is not on the disk. A write already keeps the one that it replaces. */
+	keepNoteVersion(vault: string, note: string, text: string, reason: ChangeReason): Promise<void>
+
+	/** `event` is a `SyncEvent` as JSON. */
+	addListener(
+		name: "sync",
+		listener: (sent: { vault: string; event: string }) => void,
+	): EventSubscription
+	/**
+	 * Syncs with the vault `id` of a server until `stopSync`. `oldState` is where the app kept its
+	 * sync state before the core did.
+	 */
+	startSync(vault: string, server: string, id: string, oldState: string | null): Promise<void>
+	/** `isUnlinked` says that the vault leaves the server. */
+	stopSync(vault: string, isUnlinked: boolean): Promise<void>
+	/** For the time that the app is in the background. */
+	pauseSync(vault: string, isPaused: boolean): Promise<void>
+	/** Asks the server at once, also when an earlier try did not work. */
+	syncNow(vault: string): Promise<void>
+	/** Every note with text that is not on the disk yet. Sync leaves its file alone. */
+	setUnsavedNotes(vault: string, notes: string[]): Promise<void>
+	/** Who sends a note that others edit at the same time. `null` syncs it like any other. */
+	setLiveRole(vault: string, note: string, role: "leader" | "follower" | null): Promise<void>
+	/** The live connection of a note that this phone leads brought something just now. */
+	connectionHeard(vault: string, note: string): Promise<void>
+	/** Takes `SyncPreferences` as JSON, and writes them to `.pitaya/sync.json`. */
+	setSyncPreferences(vault: string, preferences: string): Promise<void>
+	conflictTexts(vault: string, note: string): Promise<ConflictTexts>
+	/** `text` is what the person made of both sides. */
+	resolveConflict(
+		vault: string,
+		note: string,
+		side: "local" | "remote" | "text",
+		text: string | null,
+	): Promise<void>
+	/** The versions of a file on the server. These calls need a sync that has started. */
+	syncedVersions(vault: string, path: string): Promise<VersionInfo[]>
+	readSyncedVersion(vault: string, path: string, version: number): Promise<string>
+	/** Without a version, a deleted file comes back with its last content. */
+	restoreSyncedVersion(vault: string, path: string, version: number | null): Promise<void>
+	deletedFiles(vault: string): Promise<DeletedFileInfo[]>
+	/** `null` for a file that the server does not have. */
+	fileOrigin(vault: string, path: string): Promise<NoteSyncMetadata | null>
 
 	/** Whether this app can use what answers there. Returns the address as it is stored. */
 	checkServer(server: string): Promise<string>

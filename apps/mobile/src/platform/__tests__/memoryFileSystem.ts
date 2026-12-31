@@ -175,10 +175,6 @@ export function writeDisk(path: string, content: string): void {
 	put(path, encoder.encode(content))
 }
 
-export function removeFromDisk(path: string): void {
-	removeTree(path)
-}
-
 export function readDisk(directory: string): Record<string, string> {
 	const prefix = `${directory}/`
 	return Object.fromEntries(

@@ -1,6 +1,6 @@
 // The diff of diff-match-patch (Copyright 2018 The diff-match-patch Authors, Apache License 2.0),
-// reduced to sequences of line numbers. packages/sync-engine/src/lineDiff.ts is the same algorithm.
-// A merge depends on which of several equally short diffs is chosen, so change both files together.
+// reduced to sequences of line numbers. A merge depends on which of several equally short diffs is
+// chosen, and every version of the app has to choose the same one.
 // Edits are kept as lengths because their texts are always contiguous in `old` or `new`.
 
 use Edit::{Delete, Equal, Insert};

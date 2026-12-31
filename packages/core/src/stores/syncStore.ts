@@ -1,13 +1,9 @@
 import type {
-	ConflictInfo,
 	ConflictResolution,
-	DeletedFileInfo,
-	InitialSyncProgressEvent,
-	KeyTrustIssue,
+	SyncActivity,
 	SyncEngineState,
-	SyncFileEvent,
 	SyncPreferences,
-	VersionInfo,
+	SyncStatus,
 } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 import {
@@ -21,11 +17,13 @@ import { notifyVaultSchemaChanged } from "@pitaya/properties"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
+import { noteCache } from "../noteCache"
+import { changesFileHere } from "../sync/activity"
 import { getVaultSyncState } from "../vault/vaultStateFiles"
 import { useAccessStore } from "./accessStore"
 import { useSubscriptionStore } from "./subscriptionStore"
 import { useSyncLogStore } from "./syncLogStore"
-import { getCurrentVaultPath, refreshCurrentVaultFiles } from "./vaultRuntime"
+import { getCurrentVaultPath } from "./vaultRuntime"
 
 export { isSyncImagePath } from "@pitaya/platform/sync-rules"
 export {
@@ -37,17 +35,17 @@ export {
 
 export interface SyncState {
 	engineState: SyncEngineState
-	syncingFiles: Record<string, string>
+	/** How many files still have to go up or come down. */
+	pendingFiles: number
 	lastSyncedAt: number | null
 	error: string | null
-	unlisteners: Array<() => void>
-	conflicts: Record<string, ConflictInfo>
-	initialSyncProgress: InitialSyncProgressEvent | null
+	/** The notes that wait for a decision, relative to the vault. */
+	conflicts: string[]
+	initialSyncProgress: { total: number; completed: number } | null
 	initialSyncComplete: boolean
+	/** Whether the vault is private and this device cannot open it yet. */
 	vekRequired: boolean
-	keyTrustIssues: KeyTrustIssue[]
 	syncPreferences: SyncPreferences
-	noteMetadataRevisions: Record<string, number>
 
 	loadSyncPreferences: (vaultPath: string) => Promise<void>
 	saveSyncPreferences: (vaultPath: string, preferences: SyncPreferences) => Promise<void>
@@ -57,50 +55,14 @@ export interface SyncState {
 	) => Promise<void>
 	toggleExcludedPath: (relativePath: string, excluded: boolean) => Promise<void>
 	isPathExcluded: (relativePath: string) => boolean
-	startSync: (
-		vaultId: string,
-		vaultPath: string,
-		serverUrl: string,
-		requiresEntitlement: boolean,
-	) => Promise<void>
-	stopSync: () => Promise<void>
-	restartSync: () => Promise<void>
-	forceSyncFile: (path: string) => Promise<void>
+	startSync: (vaultId: string, vaultPath: string, serverUrl: string) => Promise<void>
+	stopSync: (options?: { isUnlinked: boolean }) => Promise<void>
+	/** Asks the server at once, also for the key of a vault that waits for one. */
+	syncNow: () => Promise<void>
 	resolveConflict: (path: string, resolution: ConflictResolution) => Promise<void>
-	loadConflicts: (vaultId: string, vaultPath: string) => Promise<void>
-	getVersionHistory: (
-		vaultId: string,
-		vaultPath: string,
-		filePath: string,
-	) => Promise<VersionInfo[]>
-	downloadVersion: (
-		vaultId: string,
-		vaultPath: string,
-		filePath: string,
-		version: string,
-	) => Promise<string>
-	restoreVersion: (
-		vaultId: string,
-		vaultPath: string,
-		filePath: string,
-		version: string,
-	) => Promise<void>
-	listDeletedFiles: (vaultId: string, vaultPath: string) => Promise<DeletedFileInfo[]>
-	restoreDeletedFile: (vaultId: string, vaultPath: string, filePath: string) => Promise<void>
-	/** Asks again for the key of the vault that waits for one, and syncs once it is there. */
-	retryVaultKey: () => Promise<void>
-	loadKeyTrustIssues: (vaultId: string) => Promise<void>
-	trustMemberKey: (vaultId: string, userId: string, fingerprint: string) => Promise<void>
-	subscribeEvents: () => Promise<void>
-	unsubscribeEvents: () => void
 }
 
-let lastSyncStart: {
-	vaultId: string
-	vaultPath: string
-	serverUrl: string
-	requiresEntitlement: boolean
-} | null = null
+const FULL_VAULT = "The vault has no space left on the server."
 
 export function writeSyncPreferences(
 	vaultPath: string,
@@ -112,419 +74,234 @@ export function writeSyncPreferences(
 	)
 }
 
-const VAULT_KEY_RETRY_MS = 15_000
-const FILE_EVENT_BATCH_MS = 50
-let vaultKeyRetryTimer: ReturnType<typeof setTimeout> | null = null
-
-function clearVaultKeyRetry(): void {
-	if (vaultKeyRetryTimer) clearTimeout(vaultKeyRetryTimer)
-	vaultKeyRetryTimer = null
+async function storePreferences(vaultPath: string | null, next: SyncPreferences): Promise<void> {
+	await getPlatform().sync.setPreferences(next)
+	if (vaultPath) await writeSyncPreferences(vaultPath, next)
 }
 
-function upsertKeyTrustIssue(issues: KeyTrustIssue[], issue: KeyTrustIssue): void {
-	const index = issues.findIndex(
-		(candidate) => candidate.vaultId === issue.vaultId && candidate.userId === issue.userId,
-	)
-	if (index === -1) issues.push(issue)
-	else issues[index] = issue
+function stateOfProblem(problem: NonNullable<SyncStatus["problem"]>): SyncEngineState {
+	switch (problem.kind) {
+		case "keysLocked":
+		case "waitingForKey":
+			return "idle"
+		case "noAccess":
+		case "planRequired":
+		case "planExpired":
+		case "keyLost":
+		case "vaultLost":
+			return "denied"
+		default:
+			return "offline"
+	}
 }
+
+function engineStateOf(status: SyncStatus, current: SyncEngineState): SyncEngineState {
+	switch (status.phase) {
+		case "starting":
+			return "connecting"
+		case "syncing":
+			return "syncing"
+		case "upToDate":
+			return "live"
+		case "paused":
+			return current
+		case "interrupted":
+			return status.problem ? stateOfProblem(status.problem) : "offline"
+	}
+}
+
+function errorOf({ isFull, problem }: SyncStatus): string | null {
+	switch (problem?.kind) {
+		case undefined:
+			return isFull ? FULL_VAULT : null
+		case "offline":
+		case "busy":
+		case "keysLocked":
+		case "waitingForKey":
+			return null
+		default:
+			return problem?.reason ?? null
+	}
+}
+
+function blockPlan(problem: SyncStatus["problem"]): void {
+	if (problem?.kind !== "planRequired" && problem?.kind !== "planExpired") return
+	const code = problem.kind === "planRequired" ? "subscription_required" : "subscription_expired"
+	useSubscriptionStore.setState({ block: { code, message: problem.reason } })
+}
+
+let knownAccess = ""
+
+function applyAccess(access: SyncStatus["access"]): void {
+	const described = JSON.stringify(access)
+	if (described === knownAccess) return
+	knownAccess = described
+	useAccessStore.getState().setAccess(access)
+}
+
+function logActivity(activity: SyncActivity): void {
+	if (activity.kind === "interrupted") return
+	useSyncLogStore.getState().log(activity.isProblem ? "warn" : "info", activity.text, {
+		kind: activity.kind,
+		...(activity.path ? { path: activity.path } : {}),
+	})
+	if (activity.path === VAULT_FILES.propertySchema && changesFileHere(activity)) {
+		const vaultPath = getCurrentVaultPath()
+		if (vaultPath) notifyVaultSchemaChanged(vaultPath)
+	}
+}
+
+let unsubscribes: Array<() => void> = []
+
+function unsubscribe(): void {
+	for (const stop of unsubscribes) stop()
+	unsubscribes = []
+}
+
+const STOPPED = {
+	engineState: "idle",
+	pendingFiles: 0,
+	error: null,
+	conflicts: [],
+	initialSyncProgress: null,
+	initialSyncComplete: false,
+	vekRequired: false,
+} satisfies Partial<SyncState>
 
 export const useSyncStore = create<SyncState>()(
 	devtools(
-		immer((set, get) => ({
-			engineState: "idle" as SyncEngineState,
-			syncingFiles: {},
-			lastSyncedAt: null,
-			error: null,
-			unlisteners: [],
-			conflicts: {},
-			initialSyncProgress: null,
-			initialSyncComplete: false,
-			vekRequired: false,
-			keyTrustIssues: [],
-			syncPreferences: createDefaultSyncPreferences(),
-			noteMetadataRevisions: {},
-
-			loadSyncPreferences: async (vaultPath) => {
-				const platform = getPlatform()
-				const { preferences } = await getVaultSyncState(vaultPath).read()
-				const prefs = preferences
-					? normalizeSyncPreferences(preferences as Partial<SyncPreferences>)
-					: createDefaultSyncPreferences()
+		immer((set, get) => {
+			const applyStatus = (status: SyncStatus) => {
+				const { engineState: before, initialSyncComplete } = get()
+				const engineState = engineStateOf(status, before)
+				const isComplete = initialSyncComplete || status.phase === "upToDate"
+				const kind = status.problem?.kind
 				set((state) => {
-					state.syncPreferences = prefs
+					state.engineState = engineState
+					state.pendingFiles = status.pending
+					state.error = errorOf(status)
+					state.lastSyncedAt = status.lastSynced ?? state.lastSyncedAt
+					state.initialSyncComplete = isComplete
+					state.initialSyncProgress =
+						!isComplete && status.phase === "syncing"
+							? { total: status.pending + status.done, completed: status.done }
+							: null
+					state.vekRequired = kind === "keysLocked" || kind === "waitingForKey"
 				})
-				await platform.sync.updateSyncPreferences(prefs)
-			},
-
-			saveSyncPreferences: async (vaultPath, preferences) => {
-				const platform = getPlatform()
-				const prefs = normalizeSyncPreferences(preferences)
-				await writeSyncPreferences(vaultPath, prefs)
-				set((state) => {
-					state.syncPreferences = prefs
-				})
-				await platform.sync.updateSyncPreferences(prefs)
-			},
-
-			updateSyncPreference: async (key, value) => {
-				const platform = getPlatform()
-				set((state) => {
-					;(state.syncPreferences as Record<string, unknown>)[key] = value
-				})
-				const prefs = get().syncPreferences
-				const vaultPath = getCurrentVaultPath()
-				if (vaultPath) await writeSyncPreferences(vaultPath, prefs)
-				await platform.sync.updateSyncPreferences(prefs)
-			},
-
-			toggleExcludedPath: async (relativePath, excluded) => {
-				const pattern = normalizeSyncPathPattern(relativePath)
-				if (!pattern) return
-				const platform = getPlatform()
-				set((state) => {
-					const paths = state.syncPreferences.excludedPaths
-					if (excluded) {
-						if (!paths.includes(pattern)) {
-							paths.push(pattern)
-						}
-					} else {
-						state.syncPreferences.excludedPaths = paths.filter((p) => p !== pattern)
-					}
-				})
-				const prefs = get().syncPreferences
-				const vaultPath = getCurrentVaultPath()
-				if (vaultPath) await writeSyncPreferences(vaultPath, prefs)
-				await platform.sync.updateSyncPreferences(prefs)
-			},
-
-			isPathExcluded: (relativePath) => {
-				return shouldIgnoreSyncPath(relativePath, get().syncPreferences)
-			},
-
-			startSync: async (vaultId, vaultPath, serverUrl, requiresEntitlement) => {
-				lastSyncStart = { vaultId, vaultPath, serverUrl, requiresEntitlement }
-				try {
-					get().unsubscribeEvents()
-					set((state) => {
-						state.syncingFiles = {}
-						state.initialSyncProgress = null
-						state.initialSyncComplete = false
-						state.noteMetadataRevisions = {}
-						state.error = null
-					})
-					const platform = getPlatform()
-					await Promise.all([get().loadSyncPreferences(vaultPath), get().subscribeEvents()])
-					await platform.sync.start(vaultId, vaultPath, serverUrl, requiresEntitlement)
-					await Promise.all([
-						useAccessStore.getState().loadAccess(),
-						get().loadKeyTrustIssues(vaultId),
-					])
-				} catch (e) {
-					set((state) => {
-						state.error = String(e)
-					})
+				applyAccess(status.access)
+				blockPlan(status.problem)
+				if (engineState !== before) {
+					const error = errorOf(status)
+					useSyncLogStore
+						.getState()
+						.log(
+							error ? "error" : "info",
+							`Sync state: ${engineState}`,
+							error ? { error } : undefined,
+						)
 				}
-			},
+			}
 
-			restartSync: async () => {
-				const start = lastSyncStart
-				if (!start) return
-				await get().stopSync()
-				await get().startSync(
-					start.vaultId,
-					start.vaultPath,
-					start.serverUrl,
-					start.requiresEntitlement,
-				)
-			},
-
-			stopSync: async () => {
-				lastSyncStart = null
-				clearVaultKeyRetry()
-				useAccessStore.getState().setAccess(null)
-				try {
-					get().unsubscribeEvents()
-					const platform = getPlatform()
-					await platform.sync.stop()
-					set((state) => {
-						state.engineState = "idle"
-						state.syncingFiles = {}
-						state.conflicts = {}
-						state.initialSyncProgress = null
-						state.initialSyncComplete = false
-						state.vekRequired = false
-						state.keyTrustIssues = []
-						state.noteMetadataRevisions = {}
-					})
-				} catch (e) {
-					set((state) => {
-						state.error = String(e)
-					})
-				}
-			},
-
-			forceSyncFile: async (path) => {
-				try {
-					const platform = getPlatform()
-					await platform.sync.forceSyncFile(path)
-				} catch (e) {
-					set((state) => {
-						state.error = String(e)
-					})
-				}
-			},
-
-			resolveConflict: async (path, resolution) => {
-				try {
-					const platform = getPlatform()
-					await platform.sync.resolveConflict(path, resolution)
-					set((state) => {
-						delete state.conflicts[path]
-					})
-				} catch (e) {
-					set((state) => {
-						state.error = String(e)
-					})
-				}
-			},
-
-			loadConflicts: async (vaultId, vaultPath) => {
-				try {
-					const platform = getPlatform()
-					const conflictList = await platform.sync.getConflicts(vaultId, vaultPath)
-					set((state) => {
-						state.conflicts = {}
-						for (const conflict of conflictList) {
-							state.conflicts[conflict.filePath] = conflict
-						}
-					})
-				} catch (e) {
-					set((state) => {
-						state.error = String(e)
-					})
-				}
-			},
-
-			getVersionHistory: async (vaultId, vaultPath, filePath) => {
-				const platform = getPlatform()
-				return platform.sync.getVersionHistory(vaultId, vaultPath, filePath)
-			},
-
-			downloadVersion: async (vaultId, vaultPath, filePath, version) => {
-				const platform = getPlatform()
-				return platform.sync.downloadVersion(vaultId, vaultPath, filePath, version)
-			},
-
-			restoreVersion: async (vaultId, vaultPath, filePath, version) => {
-				try {
-					const platform = getPlatform()
-					await platform.sync.restoreVersion(vaultId, vaultPath, filePath, version)
-				} catch (e) {
-					set((state) => {
-						state.error = String(e)
-					})
-				}
-			},
-
-			listDeletedFiles: async (vaultId, vaultPath) => {
-				const platform = getPlatform()
-				return platform.sync.listDeletedFiles(vaultId, vaultPath)
-			},
-
-			restoreDeletedFile: async (vaultId, vaultPath, filePath) => {
-				const platform = getPlatform()
-				await platform.sync.restoreDeletedFile(vaultId, vaultPath, filePath)
-				await refreshCurrentVaultFiles()
-			},
-
-			retryVaultKey: async () => {
-				const start = lastSyncStart
-				if (!start || !get().vekRequired) return
-				if (!(await getPlatform().sync.isVaultOpen(start.vaultId))) return
-				if (lastSyncStart !== start) return
-				clearVaultKeyRetry()
-				set((state) => {
-					state.vekRequired = false
-				})
-				await get().restartSync()
-			},
-
-			loadKeyTrustIssues: async (vaultId) => {
-				try {
-					const issues = await getPlatform().sync.getKeyTrustIssues(vaultId)
-					set((state) => {
-						state.keyTrustIssues = issues
-					})
-				} catch {}
-			},
-
-			trustMemberKey: async (vaultId, userId, fingerprint) => {
-				await getPlatform().sync.trustMemberKey(vaultId, userId, fingerprint)
-				set((state) => {
-					state.keyTrustIssues = state.keyTrustIssues.filter(
-						(issue) => issue.vaultId !== vaultId || issue.userId !== userId,
-					)
-				})
-			},
-
-			subscribeEvents: async () => {
-				const platform = getPlatform()
-				let pendingFileEvents: SyncFileEvent[] = []
-				let fileEventTimer: ReturnType<typeof setTimeout> | null = null
-				const flushFileEvents = () => {
-					fileEventTimer = null
-					const events = pendingFileEvents
-					pendingFileEvents = []
-					if (events.length === 0) return
-					set((state) => {
-						let synced = false
-						for (const event of events) {
-							if (
-								event.status === "synced" ||
-								event.status === "merged" ||
-								event.status === "deleted"
-							) {
-								delete state.syncingFiles[event.path]
-								synced = true
-								if (event.status !== "deleted") {
-									state.noteMetadataRevisions[event.path] =
-										(state.noteMetadataRevisions[event.path] ?? 0) + 1
-								}
-							} else if (event.status.startsWith("error:") || event.status === "conflict") {
-								delete state.syncingFiles[event.path]
-							} else {
-								state.syncingFiles[event.path] = event.status
-							}
-						}
-						if (synced) state.lastSyncedAt = Date.now()
-					})
-				}
-				const queueFileEvent = (event: SyncFileEvent) => {
-					pendingFileEvents.push(event)
-					fileEventTimer ??= setTimeout(flushFileEvents, FILE_EVENT_BATCH_MS)
-				}
-				const scheduleVaultKeyRetry = () => {
-					clearVaultKeyRetry()
-					vaultKeyRetryTimer = setTimeout(() => {
-						vaultKeyRetryTimer = null
-						void get()
-							.retryVaultKey()
-							.catch((error) => console.warn("[Vault key could not be checked]", error))
-							.finally(() => {
-								if (lastSyncStart && get().vekRequired) scheduleVaultKeyRetry()
-							})
-					}, VAULT_KEY_RETRY_MS)
-				}
-
-				const unlisteners = [
-					() => {
-						if (fileEventTimer) clearTimeout(fileEventTimer)
-						fileEventTimer = null
-						pendingFileEvents = []
-					},
-					platform.sync.onStateChanged((event) => {
+			const subscribe = (vaultPath: string) => {
+				const { sync } = getPlatform()
+				const report = (error: unknown) => console.warn("[Sync could not be told]", error)
+				unsubscribe()
+				unsubscribes = [
+					sync.onStatus(applyStatus),
+					sync.onConflicts((paths) => {
 						set((state) => {
-							state.engineState = event.state
-							if (event.state === "live") {
-								state.lastSyncedAt = Date.now()
-								state.error = null
-								state.vekRequired = false
-							}
+							state.conflicts = paths
 						})
 					}),
-					platform.sync.onFileEvent((event) => {
-						queueFileEvent(event)
-
-						if (
-							event.path === VAULT_FILES.propertySchema &&
-							(event.status === "synced" || event.status === "merged")
-						) {
-							const vaultPath = getCurrentVaultPath()
-							if (vaultPath) notifyVaultSchemaChanged(vaultPath)
-						}
-					}),
-					platform.sync.onInitialSyncProgress((event) => {
+					sync.onActivity(logActivity),
+					sync.onPreferences((preferences) => {
 						set((state) => {
-							state.initialSyncProgress = event
+							state.syncPreferences = preferences
 						})
+						writeSyncPreferences(vaultPath, preferences).catch(report)
 					}),
-					platform.sync.onConflict((event) => {
-						set((state) => {
-							state.conflicts[event.path] = {
-								filePath: event.path,
-								localHash: "",
-								remoteHash: "",
-								ancestorHash: null,
-								localContent: null,
-								remoteContent: null,
-							}
-						})
+					sync.onSaveRequest((path) => {
+						noteCache.flush(path).catch(report)
 					}),
-					platform.sync.onInitialSyncComplete(() => {
-						set((state) => {
-							state.initialSyncComplete = true
-							state.initialSyncProgress = null
-						})
-					}),
-					platform.sync.onVekRequired(() => {
-						set((state) => {
-							state.vekRequired = true
-						})
-						scheduleVaultKeyRetry()
-					}),
-					platform.sync.onAccessChanged((access) => {
-						useAccessStore.getState().setAccess(access)
-					}),
-					platform.sync.onKeyTrustIssue((issue) => {
-						set((state) => {
-							upsertKeyTrustIssue(state.keyTrustIssues, issue)
-						})
-					}),
-					platform.sync.onSyncLog((event) => {
-						const level =
-							event.level === "error" ? "error" : event.level === "warn" ? "warn" : "info"
-						useSyncLogStore.getState().log(level, event.message)
-						if (level === "error") {
-							set((state) => {
-								state.error = event.message
-							})
-						}
-					}),
-					platform.sync.onVaultAccessDenied((event) => {
-						set((state) => {
-							state.engineState = "denied"
-							state.error = event.reason
-						})
-						const logPrefix =
-							event.kind === "subscription" ? "Sync plan validation failed" : "Vault access denied"
-						useSyncLogStore.getState().log("error", `${logPrefix}: ${event.reason}`)
-						if (event.kind === "subscription") {
-							useSubscriptionStore.setState({
-								block: {
-									code: event.code ?? "subscription_required",
-									message: event.reason,
-								},
-							})
-						}
+					noteCache.onUnsavedNotes((paths) => {
+						sync.setUnsavedNotes(paths).catch(report)
 					}),
 				]
+			}
 
-				set((state) => {
-					state.unlisteners = unlisteners
-				})
-			},
+			return {
+				...STOPPED,
+				lastSyncedAt: null,
+				syncPreferences: createDefaultSyncPreferences(),
 
-			unsubscribeEvents: () => {
-				const { unlisteners } = get()
-				for (const unlisten of unlisteners) {
-					unlisten()
-				}
-				set((state) => {
-					state.unlisteners = []
-				})
-			},
-		})),
+				loadSyncPreferences: async (vaultPath) => {
+					const { preferences } = await getVaultSyncState(vaultPath).read()
+					set((state) => {
+						state.syncPreferences = preferences
+							? normalizeSyncPreferences(preferences as Partial<SyncPreferences>)
+							: createDefaultSyncPreferences()
+					})
+				},
+
+				saveSyncPreferences: async (vaultPath, preferences) => {
+					const next = normalizeSyncPreferences(preferences)
+					await storePreferences(vaultPath, next)
+					set((state) => {
+						state.syncPreferences = next
+					})
+				},
+
+				updateSyncPreference: async (key, value) => {
+					set((state) => {
+						state.syncPreferences[key] = value
+					})
+					await storePreferences(getCurrentVaultPath(), get().syncPreferences)
+				},
+
+				toggleExcludedPath: async (relativePath, excluded) => {
+					const pattern = normalizeSyncPathPattern(relativePath)
+					if (!pattern) return
+					set((state) => {
+						const others = state.syncPreferences.excludedPaths.filter((path) => path !== pattern)
+						state.syncPreferences.excludedPaths = excluded ? [...others, pattern] : others
+					})
+					await storePreferences(getCurrentVaultPath(), get().syncPreferences)
+				},
+
+				isPathExcluded: (relativePath) => shouldIgnoreSyncPath(relativePath, get().syncPreferences),
+
+				startSync: async (vaultId, vaultPath, serverUrl) => {
+					set(STOPPED)
+					try {
+						await get().loadSyncPreferences(vaultPath)
+						subscribe(vaultPath)
+						await getPlatform().sync.start(vaultId, vaultPath, serverUrl)
+					} catch (error) {
+						set({
+							engineState: "offline",
+							error: error instanceof Error ? error.message : String(error),
+						})
+					}
+				},
+
+				stopSync: async (options) => {
+					unsubscribe()
+					set(STOPPED)
+					knownAccess = ""
+					useAccessStore.getState().setAccess(null)
+					await getPlatform().sync.stop(options)
+				},
+
+				syncNow: () => getPlatform().sync.syncNow(),
+
+				resolveConflict: async (path, resolution) => {
+					await getPlatform().sync.resolveConflict(path, resolution)
+					set((state) => {
+						state.conflicts = state.conflicts.filter((conflict) => conflict !== path)
+					})
+				},
+			}
+		}),
 		{ name: "syncStore" },
 	),
 )

@@ -59,5 +59,4 @@ link_rename.workspace = true
 pretty_assertions.workspace = true
 tempfile.workspace = true
 test_window.workspace = true
-vault = { workspace = true, features = ["test-support"] }
 zeroize.workspace = true

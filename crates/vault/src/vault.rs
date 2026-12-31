@@ -198,9 +198,12 @@ impl Vault {
         Ok((vault, receiver))
     }
 
-    /// Opens a vault that does not hear from the operating system, so a test decides itself when
-    /// the vault notices the changes of other programs, with [`Vault::rescan`].
-    #[cfg(any(test, feature = "test-support"))]
+    /// Opens a vault that does not hear from the operating system, so it notices what other programs
+    /// change only when its caller asks, with [`Vault::rescan`].
+    ///
+    /// Only for phones, where watching takes an open file for every note. The desktop app must use
+    /// [`Vault::open`]: there other programs write to the vault while it is open, and without a
+    /// watcher the app shows old notes and an old index until a rescan.
     pub fn open_unwatched(root: impl AsRef<Path>) -> Result<(Self, Receiver<VaultEvent>)> {
         let (events, receiver) = async_channel::unbounded();
         let inner = Arc::new(Inner::prepare(root.as_ref(), Role::Owner, events)?);

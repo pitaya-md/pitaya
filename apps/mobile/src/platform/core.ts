@@ -15,6 +15,8 @@ const problems: ReadonlySet<string> = new Set<Problem>([
 	"tooManyDevices",
 	"serverTooOld",
 	"notFound",
+	"missing",
+	"alreadyExists",
 	"vault",
 	"other",
 ])

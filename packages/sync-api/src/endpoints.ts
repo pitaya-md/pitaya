@@ -71,15 +71,6 @@ export interface RegisterKeyMaterial {
 	recoveryWrappedPrivateKey: string | null
 }
 
-export interface PendingVaultKeyMember {
-	userId: string
-	role: string
-	publicKey: string | null
-	displayName: string | null
-	email: string | null
-	avatarUrl: string | null
-}
-
 const DEFAULT_KDF: KdfParameters = {
 	algorithm: "argon2id",
 	memoryKib: 65536,
@@ -292,39 +283,6 @@ export async function setAccessRule(
 	if (!text.trim()) return null
 	const raw = toRecord(JSON.parse(text))
 	return typeof raw.path === "string" ? mapAccessRule(raw) : null
-}
-
-export async function listPendingVaultKeys(
-	api: ApiClient,
-	vaultId: string,
-): Promise<PendingVaultKeyMember[]> {
-	const raw = await api.json<unknown>(
-		"GET",
-		vaultPath(vaultId, "/keys/pending"),
-		"List pending vault keys",
-	)
-	return toItems(raw, "pending").map((item) => {
-		const entry = toRecord(item)
-		return {
-			userId: String(entry.user_id ?? ""),
-			role: optionalString(entry.role) ?? "unknown",
-			publicKey: optionalString(entry.public_key),
-			displayName: optionalString(entry.display_name),
-			email: optionalString(entry.email),
-			avatarUrl: optionalString(entry.avatar_url),
-		}
-	})
-}
-
-export async function grantVaultKey(
-	api: ApiClient,
-	vaultId: string,
-	userId: string,
-	encryptedKey: string,
-): Promise<void> {
-	await api.send("PUT", vaultPath(vaultId, `/keys/${segment(userId)}`), "Grant vault key", {
-		json: { encrypted_key: encryptedKey },
-	})
 }
 
 export async function listMembers(api: ApiClient, vaultId: string): Promise<VaultMember[]> {

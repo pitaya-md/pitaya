@@ -5583,11 +5583,16 @@ dependencies = [
 name = "mobile_core"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
  "css",
  "indexmap",
  "jni",
+ "log",
  "markdown",
+ "parking_lot 0.13.0",
  "pretty_assertions",
+ "rusqlite",
+ "rustc-hash 2.1.5",
  "rustls-platform-verifier",
  "search",
  "secrets",
@@ -5596,6 +5601,7 @@ dependencies = [
  "settings",
  "sync",
  "sync_client",
+ "sync_engine",
  "sync_test_server",
  "tempfile",
  "theme",

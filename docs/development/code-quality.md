@@ -49,7 +49,7 @@ process. Narrow it with `--project` while iterating:
 ```bash
 bun run test -- --project desktop
 bun run test -- --project core
-bun run test -- --project sync-engine
+bun run test -- --project sync-api
 bun run test:watch -- --project editor
 ```
 

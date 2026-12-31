@@ -5,14 +5,14 @@ import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
 
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
-import { getKnownActualUri } from "./vaultRoots"
+import { getActualUri } from "./vaultRoots"
 
 export function getCurrentAppVersion(): Promise<string> {
 	return Promise.resolve(Constants.expoConfig?.version ?? "0.0.0")
 }
 
 function resolveFileAssetUrl(path: string): string {
-	const actualUri = getKnownActualUri(normalizePath(path))
+	const actualUri = getActualUri(normalizePath(path))
 	if (actualUri) return actualUri
 
 	if (/^(asset|content|data|file|https?):/u.test(path)) {

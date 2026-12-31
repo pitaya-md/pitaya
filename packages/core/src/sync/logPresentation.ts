@@ -1,3 +1,4 @@
+import type { SyncActivityKind } from "@pitaya/platform"
 import type { SyncLogEntry, SyncLogLevel } from "../stores/syncLogStore"
 
 export type SyncLogKind =
@@ -6,7 +7,6 @@ export type SyncLogKind =
 	| "merge"
 	| "delete"
 	| "conflict"
-	| "retry"
 	| "connection"
 	| "event"
 
@@ -35,24 +35,21 @@ export interface SyncLogGroup {
 const AGGREGATE_WINDOW_MS = 15_000
 const JUST_NOW_MS = 5 * 60_000
 
-const TRANSFER_PATTERNS: readonly {
-	pattern: RegExp
-	kind: SyncLogKind
-	tone: SyncLogTone
-	verb: string
-}[] = [
-	{ pattern: /^Pushed: (.+)$/, kind: "upload", tone: "ok", verb: "Uploaded" },
-	{ pattern: /^Pulled: (.+)$/, kind: "download", tone: "neutral", verb: "Downloaded" },
-	{ pattern: /^Merged: (.+)$/, kind: "merge", tone: "ok", verb: "Merged" },
-	{ pattern: /^Deleted: (.+)$/, kind: "delete", tone: "neutral", verb: "Deleted" },
-]
+const ACTIVITY_PRESENTATIONS: Partial<
+	Record<SyncActivityKind, Pick<SyncLogPresentation, "kind" | "tone" | "title">>
+> = {
+	uploaded: { kind: "upload", tone: "ok", title: "Uploaded" },
+	downloaded: { kind: "download", tone: "neutral", title: "Downloaded" },
+	merged: { kind: "merge", tone: "ok", title: "Merged" },
+	deletedThere: { kind: "delete", tone: "neutral", title: "Deleted" },
+	trashedHere: { kind: "delete", tone: "neutral", title: "Deleted" },
+	finished: { kind: "connection", tone: "ok", title: "Everything is in sync" },
+}
 
 const CONNECTION_STATES: Record<string, { title: string; tone: SyncLogTone; kind: SyncLogKind }> = {
 	live: { title: "Connected", tone: "ok", kind: "connection" },
 	connecting: { title: "Connecting", tone: "neutral", kind: "connection" },
-	authenticating: { title: "Authenticating", tone: "neutral", kind: "connection" },
 	syncing: { title: "Syncing changes", tone: "neutral", kind: "connection" },
-	recovering: { title: "Reconnecting", tone: "warn", kind: "retry" },
 	offline: { title: "Offline", tone: "warn", kind: "connection" },
 	denied: { title: "Access denied", tone: "error", kind: "connection" },
 	idle: { title: "Sync stopped", tone: "neutral", kind: "connection" },
@@ -70,85 +67,28 @@ function noteName(path: string): string {
 
 export function describeSyncLogEntry(entry: SyncLogEntry): SyncLogPresentation {
 	const message = entry.message.trim()
-	for (const transfer of TRANSFER_PATTERNS) {
-		const match = transfer.pattern.exec(message)
-		if (match?.[1]) {
-			return { kind: transfer.kind, tone: transfer.tone, title: transfer.verb, paths: [match[1]] }
-		}
-	}
-
-	let match = /^Conflict detected: (.+)$/.exec(message)
-	if (match?.[1]) {
+	const { error, kind, path } = entry.metadata ?? {}
+	const paths = path ? [path] : []
+	if (path && kind === "conflicted") {
 		return {
 			kind: "conflict",
 			tone: "error",
-			title: `Conflict in ${noteName(match[1])}`,
-			paths: [match[1]],
-			detail: "Local and remote both changed since the last common version.",
+			title: `Conflict in ${noteName(path)}`,
+			paths,
+			detail: "It changed here and on another device.",
 		}
 	}
-	match = /^Merge conflict on (.+): kept live version$/.exec(message)
-	if (match?.[1]) {
-		return {
-			kind: "conflict",
-			tone: "warn",
-			title: `Merged live edits in ${noteName(match[1])}`,
-			paths: [match[1]],
-			detail: "Both versions changed; the live version was kept.",
-		}
-	}
-	match = /^Sync failed: (.+?) — (.+)$/.exec(message)
-	if (match?.[1] && match[2]) {
-		return {
-			kind: "event",
-			tone: "error",
-			title: `Couldn't sync ${noteName(match[1])}`,
-			paths: [match[1]],
-			detail: match[2],
-		}
-	}
-	match = /^Sync state: (\w+)$/.exec(message)
-	if (match?.[1]) {
-		const state = CONNECTION_STATES[match[1]]
-		if (state) return { ...state, paths: [] }
-	}
-	match = /^(.+) skipped: no access on the server$/.exec(message)
-	if (match?.[1]) {
-		return { kind: "event", tone: "warn", title: "Skipped without access", paths: [match[1]] }
-	}
-	match = /^Discarded local changes to read-only (.+)$/.exec(message)
-	if (match?.[1]) {
-		return {
-			kind: "event",
-			tone: "warn",
-			title: "Discarded read-only changes",
-			paths: [match[1]],
-		}
-	}
-	if (/^Initial sync completed/.test(message)) {
-		return { kind: "connection", tone: "ok", title: "Initial sync complete", paths: [] }
-	}
-	if (/^Initial sync starting/.test(message)) {
-		return { kind: "connection", tone: "neutral", title: "Initial sync started", paths: [] }
-	}
+	const activity = ACTIVITY_PRESENTATIONS[kind as SyncActivityKind]
+	if (activity) return { ...activity, paths }
 
-	const metadataPath = entry.metadata?.path
+	const state = CONNECTION_STATES[/^Sync state: (\w+)$/.exec(message)?.[1] ?? ""]
+	if (state) return { ...state, paths, detail: error }
+
 	const errorSplit = /^(.+?):\s(.+)$/.exec(message)
 	if (entry.level === "error" && errorSplit?.[1] && errorSplit[2]) {
-		return {
-			kind: "event",
-			tone: "error",
-			title: errorSplit[1],
-			paths: metadataPath ? [metadataPath] : [],
-			detail: errorSplit[2],
-		}
+		return { kind: "event", tone: "error", title: errorSplit[1], paths, detail: errorSplit[2] }
 	}
-	return {
-		kind: /retry|retrying/i.test(message) ? "retry" : "event",
-		tone: LEVEL_TONES[entry.level],
-		title: message,
-		paths: metadataPath ? [metadataPath] : [],
-	}
+	return { kind: "event", tone: LEVEL_TONES[entry.level], title: message, paths }
 }
 
 function pluralizeNotes(count: number): string {

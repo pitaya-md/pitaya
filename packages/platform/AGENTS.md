@@ -44,8 +44,7 @@
   random link key with the VEK, encrypt the `SharedNoteBundle`, and return `link` with the key in
   the `#k=` fragment; `open(shareId, key)` fetches and decrypts a link. `SharedNoteBundle` carries
   optional `author` (display name) and `tags` that the server viewer shows; they stay inside the
-  encrypted bundle so the server never learns them. Mobile rejects until its
-  sync engine exists. The `config` section of `.pitaya/sync.json`
+  encrypted bundle so the server never learns them. The `config` section of `.pitaya/sync.json`
   belongs to `@pitaya/core` (`sync/syncConfig.ts`), and vault config paths come from
   `getVaultFilePath`/`VAULT_CONFIG_DIR` in `@pitaya/platform/utils` (no `Storage.getVaultConfigDir`).
 - Runtime desktop deep-link callbacks belong on `App.onDeepLinkOpen(...)`. Keep this contract
