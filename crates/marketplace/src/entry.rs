@@ -1,12 +1,11 @@
 use std::fmt;
 
+use jiff::Timestamp;
+use plugin_host::Permission;
 use serde::Deserialize;
 use serde_json::Value;
 use thiserror::Error;
-use url::Url;
 use vault::VaultPath;
-
-const MAX_SCREENSHOTS: usize = 6;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -96,80 +95,128 @@ impl fmt::Display for Repository {
     }
 }
 
-/// A plugin or theme of the registry.
+/// A plugin or theme of the marketplace, or one that is only in the vault.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
     pub kind: Kind,
     pub id: EntryId,
     pub name: String,
     pub author: String,
-    pub author_url: Option<Url>,
     pub description: String,
-    pub cover: Option<Url>,
-    pub screenshots: Vec<Url>,
+    /// `None` for one that the marketplace does not have.
+    pub listing: Option<Listing>,
+}
+
+/// The version of an entry that the marketplace checked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Listing {
     pub repository: Repository,
+    pub version: String,
+    pub(crate) tag: String,
+    /// The version of Pitaya that it needs.
+    pub requires: String,
+    /// What a plugin asks for.
+    pub permissions: Vec<Permission>,
+    pub(crate) files: Vec<ReleaseFile>,
+    pub published_at: Timestamp,
+    pub downloads: u64,
+    /// Whether the author still has the files that were checked.
+    pub is_available: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub(crate) struct ReleaseFile {
+    pub name: String,
+    pub size: u64,
+    pub sha256: String,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Written {
+    kind: Kind,
     id: String,
     name: String,
-    repo: String,
-    #[serde(default)]
     author: String,
-    #[serde(default)]
-    author_url: String,
-    #[serde(default)]
     description: String,
-    #[serde(default)]
-    cover_image_url: String,
-    #[serde(default)]
-    screenshots: Vec<Value>,
+    repository: String,
+    version: String,
+    tag: String,
+    requires: String,
+    permissions: Vec<Permission>,
+    files: Vec<ReleaseFile>,
+    published_at: Timestamp,
+    downloads: u64,
+    available: bool,
 }
 
 impl Entry {
-    /// `None` when something is missing that it cannot do without.
-    pub(crate) fn read(kind: Kind, value: &Value) -> Option<Self> {
+    /// One that is in the vault and that the marketplace may not have.
+    pub fn installed(
+        kind: Kind,
+        id: EntryId,
+        name: String,
+        author: String,
+        description: String,
+    ) -> Self {
+        Self {
+            kind,
+            id,
+            name,
+            author,
+            description,
+            listing: None,
+        }
+    }
+
+    /// `None` when this version of the app cannot use it.
+    pub(crate) fn read(value: &Value) -> Option<Self> {
+        // The app takes templates from the server of the vault.
+        if value.get("kind").and_then(Value::as_str) == Some("template") {
+            return None;
+        }
         let written = Written::deserialize(value)
-            .inspect_err(|error| log::warn!("an entry of the registry is not valid: {error}"))
+            .inspect_err(|error| log::warn!("an item of the marketplace is not valid: {error}"))
             .ok()?;
         let id = EntryId::parse(&written.id)
-            .inspect_err(|error| log::warn!("an entry of the registry is left out: {error}"))
+            .inspect_err(|error| log::warn!("an item of the marketplace is left out: {error}"))
             .ok()?;
-        let mut screenshots = Vec::new();
-        for address in written.screenshots.iter().filter_map(Value::as_str) {
-            screenshots.extend(web_address(address).filter(|url| !screenshots.contains(url)));
-        }
-        screenshots.truncate(MAX_SCREENSHOTS);
+        let is_tag = |tag: &str| {
+            let is_allowed = |letter: char| letter.is_ascii_alphanumeric() || letter == '.';
+            !tag.starts_with('.') && !tag.is_empty() && tag.chars().all(is_allowed)
+        };
+        let listing = Listing {
+            repository: Repository::parse(&written.repository)?,
+            tag: is_tag(&written.tag).then_some(written.tag)?,
+            version: written.version,
+            requires: written.requires,
+            permissions: written.permissions,
+            files: written.files,
+            published_at: written.published_at,
+            downloads: written.downloads,
+            is_available: written.available,
+        };
         Some(Self {
-            kind,
+            kind: written.kind,
             id,
             name: written.name,
             author: written.author,
-            author_url: web_address(&written.author_url),
             description: written.description,
-            cover: web_address(&written.cover_image_url),
-            screenshots,
-            repository: Repository::parse(&written.repo)?,
+            listing: Some(listing),
         })
     }
 
     /// Whether a search for `query` finds it.
     pub fn matches(&self, query: &str) -> bool {
         let query = query.trim().to_lowercase();
+        let repository = self.listing.as_ref();
         let texts = [
-            &self.name,
+            self.name.as_str(),
             &self.author,
             &self.description,
-            self.repository.as_str(),
+            repository.map_or("", |listing| listing.repository.as_str()),
         ];
         let mut texts = texts.into_iter();
         texts.any(|text| text.to_lowercase().contains(&query))
     }
-}
-
-fn web_address(address: &str) -> Option<Url> {
-    let url = Url::parse(address.trim()).ok()?;
-    (url.scheme() == "https").then_some(url)
 }
