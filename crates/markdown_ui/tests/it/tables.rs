@@ -1,8 +1,9 @@
 use crate::window::PreviewTest;
-use editor::actions::PasteAsPlainText;
+use editor::{Bias, Selection, actions::PasteAsPlainText};
 use gpui::{ClipboardItem, EntityInputHandler, TestAppContext};
 use markdown::{BlockKind, Document};
 use pretty_assertions::assert_eq;
+use std::{cell::RefCell, rc::Rc};
 
 const NOTE: &str =
     "before\n\n| a | [[b|c]] |\n|:--|-|\n| d\\|e |  |\n|crooked\n| 1 | 2 | 3 |\n\nafter";
@@ -380,4 +381,58 @@ fn backspace_deletes_only_what_is_selected_whole(cx: &mut TestAppContext) {
             assert_eq!(test.text(), before, "{keys} in {note}");
         }
     }
+}
+
+#[gpui::test]
+fn a_large_table_settles_without_moving_the_text(cx: &mut TestAppContext) {
+    // The estimate takes accents for letters without a width, and this font gives them one.
+    let widest = format!("| a{} | end |\n", "\u{301}".repeat(24));
+    let row = "| short | a cell with a few more words than there is space for |\n";
+    let head = format!("{}| a | b |\n|-|-|\n", "above\n\n".repeat(60));
+    let shown = head.len() + row.len() * 200 + row.find("short").unwrap();
+    let small = format!("| a | b |\n|-|-|\n{row}{widest}");
+    let large = format!("{head}{}{widest}{}", row.repeat(300), row.repeat(100));
+
+    let left_of_second = |test: &PreviewTest, row_start: usize| {
+        test.position(row_start + row.find("a cell").unwrap()).x
+    };
+    let expected = {
+        let test = PreviewTest::new(&small, cx);
+        left_of_second(&test, small.find(row).unwrap())
+    };
+
+    let test = PreviewTest::new(&large, cx);
+    let frames = Rc::new(RefCell::new(Vec::new()));
+    let seen = frames.clone();
+    test.cx.update(|_, cx| {
+        cx.observe(&test.editor, move |editor, cx| {
+            let editor = editor.read(cx);
+            let top = editor.visible_range().unwrap().start;
+            let second = top + row.find("a cell").unwrap();
+            let place = editor.caret_bounds(second, Bias::Right).unwrap();
+            seen.borrow_mut().push((top, place.origin));
+        })
+        .detach();
+    });
+    test.editor.update(test.cx, |editor, cx| {
+        editor.set_selections(Selection::caret(shown), cx);
+        editor.scroll_to_offset(shown, cx);
+    });
+    test.cx.run_until_parked();
+
+    let frames = frames.borrow();
+    let frames = &frames[frames
+        .iter()
+        .position(|(top, _)| *top > head.len())
+        .unwrap()..];
+    let (top, first) = frames[0];
+    assert!(first.x < expected);
+    assert_eq!(left_of_second(&test, top), expected);
+    assert!(
+        frames
+            .iter()
+            .all(|frame| (frame.0, frame.1.y) == (top, first.y))
+    );
+    let caret = test.read(|editor| editor.selections().primary().head);
+    assert_eq!(caret, shown);
 }
