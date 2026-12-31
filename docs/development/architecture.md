@@ -22,7 +22,7 @@ the library root. The binary crate is `pitaya`.
 | `properties` | typed properties, the vault schema, databases | `markdown` |
 | `updates` | new versions of the app: the signed manifest, channels, the download, and the way into the place of the version that runs | `settings` |
 | `updates_ui` | the updates on the General page of the settings, the item in the status bar while something happens, the tab with what is new after an update, and the command that looks for a version | GPUI, `markdown_ui`, `settings_ui`, `updates`, `workspace` |
-| `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk | |
+| `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk | `file_lock` |
 | `comments` | comment threads on parts of a note, in the format of `@pitaya/comments`: anchors, mentions, files | `vault` |
 | `collab` | one note that several people edit at once: the shared text, who is there, and the protocol between them, without network or threads | `merge`, `sync` |
 | `agent_tools` | what an agent can do in a vault: the tools, their schemas and whether they read, write memories or only suggest. It knows no protocol and no model | `memory`, `vault` |
@@ -50,6 +50,7 @@ the library root. The binary crate is `pitaya`.
 | `end_signals` | tells the app on Linux that the system wants it to end, so that it can save first | |
 | `heap_limits` | makes the allocator of Linux give memory back that the app no longer uses | |
 | `image_base` | where the running program begins in memory, so that an address in the error log fits the symbols of its release | |
+| `file_lock` | locks on a file between processes and threads, also on the storage that Android apps share | |
 | `thread_clock` | the processor time that another thread has used | |
 | `plugin_host` | Hermes, plugin DOM, Pitaya and Obsidian APIs, permissions | `css`, `thread_clock` |
 | `dom_view` | draws the DOM of a plugin: boxes, text, tables, controls and events, and the page that plugins expect | GPUI, `css`, `editor`, `plugin_host`, `theme`, `ui` |
