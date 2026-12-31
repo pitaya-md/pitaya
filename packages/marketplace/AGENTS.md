@@ -4,7 +4,7 @@
 
 - `@pitaya/marketplace` owns registry, README, install, uninstall, update, compatibility, and
   release-date state.
-- Marketplace manifest metadata comes from `manifest.json` in the latest release asset first, then
+- Marketplace manifest metadata comes from `pitaya.json` in the latest release asset first, then
   raw GitHub fallback. Keep plugin version, minimum app version, and capabilities cached in the
   shared marketplace store so desktop can render details without duplicating GitHub fetch logic.
 - Desktop owns the Marketplace workspace surface, catalog/detail layout, commands, and browse entry

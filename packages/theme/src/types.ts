@@ -10,9 +10,9 @@ export interface CommunityThemeManifest {
 	name: string
 	displayName: string
 	author: string
-	authorUrl?: string
+	website?: string
 	version: string
-	minAppVersion?: string
+	requires?: string
 	colorschemes: {
 		dark: string
 		light: string

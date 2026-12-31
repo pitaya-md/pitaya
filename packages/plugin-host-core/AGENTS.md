@@ -84,7 +84,7 @@ plugin code (mobile native) mirrors the host's plugin UI over one JSON channel:
 ## Community Plugins
 
 - `communityPlugins.ts` reads a plugin directory (`readCommunityPluginFiles`: validated
-  `manifest.json` with an `id` and safe relative `main`, the bundle, and `styles.css` scoped with
+  `pitaya.json` with an `id` and safe relative `main`, the bundle, and `styles.css` scoped with
   `scopePluginMarkdownStyles`, imported dynamically so `css-tree` stays out of the startup bundle)
   and evaluates it in the host realm (`evaluateCommunityPlugin`: CJS bundles with
   `require("@pitaya.md/api")` or ESM `data:` imports, a validated default `definePlugin` export

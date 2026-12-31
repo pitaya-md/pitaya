@@ -5,7 +5,7 @@ import { compareVersions } from "./versionUtils"
 
 export async function readInstalledVersion(id: string, dir: string): Promise<string | null> {
 	try {
-		const raw = await getPlatform().fs.readFile(`${dir}/${id}/manifest.json`)
+		const raw = await getPlatform().fs.readFile(`${dir}/${id}/pitaya.json`)
 		const manifest = JSON.parse(raw) as { version?: string }
 		return manifest.version ?? null
 	} catch {

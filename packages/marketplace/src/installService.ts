@@ -11,6 +11,12 @@ import type {
 interface PluginManifestFile {
 	id?: unknown
 	main?: unknown
+	styles?: unknown
+}
+
+interface PluginPaths {
+	main: string
+	styles: string | null
 }
 
 class MissingReleaseAssetsError extends Error {}
@@ -60,12 +66,12 @@ function normalizeRelativePath(path: string, description = "plugin main"): strin
 	return segments.join("/")
 }
 
-function parsePluginManifest(raw: string, entry: RegistryEntry): string {
+function parsePluginManifest(raw: string, entry: RegistryEntry): PluginPaths {
 	let manifest: PluginManifestFile
 	try {
 		manifest = JSON.parse(raw) as PluginManifestFile
 	} catch {
-		throw new Error(`Release for ${entry.id} contains invalid manifest.json`)
+		throw new Error(`Release for ${entry.id} contains invalid pitaya.json`)
 	}
 
 	if (manifest.id !== entry.id) {
@@ -75,14 +81,24 @@ function parsePluginManifest(raw: string, entry: RegistryEntry): string {
 		throw new Error(`Release manifest for ${entry.id} is missing a valid main field`)
 	}
 
-	return normalizeRelativePath(manifest.main)
+	if (manifest.styles !== undefined && typeof manifest.styles !== "string") {
+		throw new Error(`Release manifest for ${entry.id} has an invalid styles field`)
+	}
+
+	return {
+		main: normalizeRelativePath(manifest.main),
+		styles:
+			manifest.styles === undefined
+				? null
+				: normalizeRelativePath(manifest.styles, "plugin stylesheet"),
+	}
 }
 
-function findMainAsset(
+function findAssetOfPath(
 	assets: GitHubReleaseAsset[],
-	mainPath: string,
+	path: string,
 ): GitHubReleaseAsset | undefined {
-	return findAsset(assets, mainPath) ?? findAsset(assets, getPathBasename(mainPath))
+	return findAsset(assets, path) ?? findAsset(assets, getPathBasename(path))
 }
 
 async function safeDelete(path: string): Promise<void> {
@@ -117,7 +133,7 @@ function assertCommunityPluginLoaded(pluginHost: MarketplacePluginHost, pluginId
 	throw new Error(
 		loadError
 			? `Plugin ${pluginId} was downloaded but could not be loaded: ${loadError}`
-			: `Plugin ${pluginId} was downloaded but could not be loaded. Check manifest.main and the bundle format.`,
+			: `Plugin ${pluginId} was downloaded but could not be loaded. Check main in pitaya.json and the bundle format.`,
 	)
 }
 
@@ -162,25 +178,28 @@ async function installPluginFromReleaseAssets(
 	release: GitHubRelease,
 	stagingDir: string,
 ): Promise<void> {
-	const manifestAsset = findAsset(release.assets, "manifest.json")
+	const manifestAsset = findAsset(release.assets, "pitaya.json")
 	if (!manifestAsset) {
-		throw new MissingReleaseAssetsError(`Release for ${entry.id} is missing manifest.json`)
+		throw new MissingReleaseAssetsError(`Release for ${entry.id} is missing pitaya.json`)
 	}
 
-	await downloadAsset(manifestAsset, `${stagingDir}/manifest.json`)
-	const manifestContent = await getPlatform().fs.readFile(`${stagingDir}/manifest.json`)
-	const main = parsePluginManifest(manifestContent, entry)
+	await downloadAsset(manifestAsset, `${stagingDir}/pitaya.json`)
+	const manifestContent = await getPlatform().fs.readFile(`${stagingDir}/pitaya.json`)
+	const { main, styles } = parsePluginManifest(manifestContent, entry)
 
-	const mainAsset = findMainAsset(release.assets, main)
+	const mainAsset = findAssetOfPath(release.assets, main)
 	if (!mainAsset) {
 		throw new MissingReleaseAssetsError(`Release for ${entry.id} is missing ${main}`)
 	}
 
 	await downloadAsset(mainAsset, joinPath(stagingDir, main))
 
-	const stylesAsset = findAsset(release.assets, "styles.css")
-	if (stylesAsset) {
-		await downloadAsset(stylesAsset, `${stagingDir}/styles.css`)
+	if (styles) {
+		const stylesAsset = findAssetOfPath(release.assets, styles)
+		if (!stylesAsset) {
+			throw new MissingReleaseAssetsError(`Release for ${entry.id} is missing ${styles}`)
+		}
+		await downloadAsset(stylesAsset, joinPath(stagingDir, styles))
 	}
 }
 
@@ -196,13 +215,13 @@ async function installPluginFromSourceArchive(
 
 	await getPlatform().fs.downloadAndExtract(release.zipball_url, sourceDir)
 
-	const manifestPath = await findFileByName(sourceDir, "manifest.json")
+	const manifestPath = await findFileByName(sourceDir, "pitaya.json")
 	if (!manifestPath) {
-		throw new Error(`Source archive for ${entry.id} is missing manifest.json`)
+		throw new Error(`Source archive for ${entry.id} is missing pitaya.json`)
 	}
 
 	const manifestContent = await getPlatform().fs.readFile(manifestPath)
-	const main = parsePluginManifest(manifestContent, entry)
+	const { main, styles } = parsePluginManifest(manifestContent, entry)
 	const manifestDir = getPathDirname(manifestPath)
 	const mainFile = await readFirstExisting([joinPath(manifestDir, main), joinPath(sourceDir, main)])
 	const fallbackMainPath = mainFile ? null : await findFileByName(sourceDir, getPathBasename(main))
@@ -214,21 +233,16 @@ async function installPluginFromSourceArchive(
 		throw new Error(`Source archive for ${entry.id} is missing ${main}`)
 	}
 
-	await getPlatform().fs.writeFile(`${stagingDir}/manifest.json`, manifestContent)
+	await getPlatform().fs.writeFile(`${stagingDir}/pitaya.json`, manifestContent)
 	await getPlatform().fs.writeFile(joinPath(stagingDir, main), resolvedMain.content)
 
-	let stylesFile = await readFirstExisting([
-		joinPath(manifestDir, "styles.css"),
-		joinPath(sourceDir, "styles.css"),
-	])
-	if (!stylesFile) {
-		const stylesPath = await findFileByName(sourceDir, "styles.css")
-		if (stylesPath) {
-			stylesFile = await readFirstExisting([stylesPath])
-		}
-	}
-	if (stylesFile) {
-		await getPlatform().fs.writeFile(`${stagingDir}/styles.css`, stylesFile.content)
+	if (styles) {
+		const stylesFile = await readFirstExisting([
+			joinPath(manifestDir, styles),
+			joinPath(sourceDir, styles),
+		])
+		if (!stylesFile) throw new Error(`Source archive for ${entry.id} is missing ${styles}`)
+		await getPlatform().fs.writeFile(joinPath(stagingDir, styles), stylesFile.content)
 	}
 }
 
@@ -314,13 +328,13 @@ export async function installTheme(
 	await safeDelete(workspaceDir)
 	await getPlatform().fs.createDir(stagingDir)
 	try {
-		const manifestAsset = findAsset(release.assets, "manifest.json")
+		const manifestAsset = findAsset(release.assets, "pitaya.json")
 		if (!manifestAsset) {
-			throw new Error(`Release for ${entry.id} is missing manifest.json`)
+			throw new Error(`Release for ${entry.id} is missing pitaya.json`)
 		}
-		await downloadAsset(manifestAsset, `${stagingDir}/manifest.json`)
+		await downloadAsset(manifestAsset, `${stagingDir}/pitaya.json`)
 
-		const manifestContent = await getPlatform().fs.readFile(`${stagingDir}/manifest.json`)
+		const manifestContent = await getPlatform().fs.readFile(`${stagingDir}/pitaya.json`)
 		const manifest = parseCommunityThemeManifest(manifestContent)
 		if (manifest.id !== entry.id) {
 			throw new Error(`Release manifest id must be "${entry.id}"`)

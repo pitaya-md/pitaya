@@ -115,7 +115,7 @@ async function readInstalledThemes(themesDir: string): Promise<LocalExtension[]>
 			.map(async (entry) => {
 				try {
 					const manifest = parseCommunityThemeManifest(
-						await platform.fs.readFile(`${themesDir}/${entry.name}/manifest.json`),
+						await platform.fs.readFile(`${themesDir}/${entry.name}/pitaya.json`),
 					)
 					const theme: LocalExtension = {
 						id: manifest.id,

@@ -18,9 +18,9 @@ const communityThemeManifestSchema = z.object({
 	name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
 	displayName: z.string().min(1),
 	author: z.string().min(1),
-	authorUrl: z.string().url().optional(),
+	website: z.string().url().optional(),
 	version: z.string().min(1),
-	minAppVersion: z.string().min(1).optional(),
+	requires: z.string().min(1).optional(),
 	colorschemes: z.object({
 		dark: z.string().refine(isSafeRelativePath, "Dark theme path must be relative and safe"),
 		light: z.string().refine(isSafeRelativePath, "Light theme path must be relative and safe"),

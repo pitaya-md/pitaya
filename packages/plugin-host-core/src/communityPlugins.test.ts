@@ -49,7 +49,7 @@ function definitionSource(pluginId: string, body = "") {
 	return [
 		'const { definePlugin } = require("@pitaya.md/api")',
 		"module.exports = definePlugin({",
-		`	manifest: { id: "${pluginId}", name: "${pluginId}", version: "0.1.0", minAppVersion: "0.1.0", author: "Tester", description: "Test", icon: "puzzle" },`,
+		`	manifest: { id: "${pluginId}", name: "${pluginId}", version: "0.1.0", requires: "0.1.0", author: "Tester", description: "Test", icon: "puzzle" },`,
 		body,
 		"})",
 	].join("\n")
@@ -63,8 +63,8 @@ function registerPluginFiles(pluginId: string, main: string, styles?: string) {
 	const pluginDir = `${pluginsDir}/${pluginId}`
 	testState.dirs.set(pluginsDir, [{ path: pluginDir, name: pluginId, isDir: true }])
 	testState.files.set(
-		`${pluginDir}/manifest.json`,
-		JSON.stringify({ id: pluginId, main: "main.js" }),
+		`${pluginDir}/pitaya.json`,
+		JSON.stringify({ id: pluginId, main: "main.js", ...(styles && { styles: "styles.css" }) }),
 	)
 	testState.files.set(`${pluginDir}/main.js`, main)
 	if (styles) testState.files.set(`${pluginDir}/styles.css`, styles)
@@ -94,7 +94,7 @@ describe("community plugins", () => {
 	it("loads self-contained ESM community bundles", async () => {
 		registerPluginFiles(
 			"esm-plugin",
-			'export default { manifest: { id: "esm-plugin", name: "ESM", version: "0.1.0", minAppVersion: "0.1.0", author: "Tester", description: "Test", icon: "puzzle" } }',
+			'export default { manifest: { id: "esm-plugin", name: "ESM", version: "0.1.0", requires: "0.1.0", author: "Tester", description: "Test", icon: "puzzle" } }',
 		)
 
 		await host.discoverCommunityPlugins(pluginsDir)
@@ -150,7 +150,7 @@ describe("community plugins", () => {
 				id: "bad-bundled-plugin",
 				name: "Bad Bundled Plugin",
 				version: "0.1.0",
-				minAppVersion: "0.1.0",
+				requires: "0.1.0",
 				author: "Tester",
 				description: "Test plugin",
 				icon: "puzzle",
@@ -233,7 +233,7 @@ describe("community plugins", () => {
 
 		expect(usePluginStore.getState().plugins["unscoped-plugin"]).toBeUndefined()
 		expect(host.getCommunityPluginLoadError("unscoped-plugin")).toContain(
-			"styles.css requires markdown contributions",
+			"A stylesheet requires markdown contributions",
 		)
 	})
 

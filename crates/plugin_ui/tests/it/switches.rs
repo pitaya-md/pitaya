@@ -5,7 +5,7 @@ use plugin_host::{Permission, PluginId};
 use plugin_ui::PluginState;
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
-use settings_ui::SettingsWindow;
+use settings_ui::{DeviceConfig, SettingsWindow};
 use test_window::TestWindow;
 
 use crate::{
@@ -16,7 +16,7 @@ use crate::{
 const DRAWS: &str = "module.exports = class extends require('obsidian').Plugin {
     onload() {
         this.registerMarkdownCodeBlockProcessor('good', (source, element) => {
-            element.createEl('p', { text: 'drawn ' + source })
+            element.createEl('p', { text: 'drawn ' + source + this.manifest.minAppVersion })
         })
     }
 }";
@@ -45,13 +45,18 @@ const FILES: &[(&str, &str)] = &[
     ("Note.md", "Start\n\n```good\none\n```\n"),
     (
         ".obsidian/plugins/good/manifest.json",
-        r#"{"id": "good", "name": "Good Blocks", "version": "1.2.0", "author": "Ada", "main": "src/main.ts"}"#,
+        r#"{"id": "good", "name": "Good Blocks", "version": "1.2.0", "author": "Ada", "main": "src/main.ts", "minAppVersion": "1.4.0"}"#,
     ),
     (".obsidian/plugins/good/main.js", DRAWS),
     (
         ".obsidian/plugins/empty/manifest.json",
         r#"{"id": "empty", "name": "Empty", "version": "1.0.0"}"#,
     ),
+    (
+        ".pitaya/plugins/old/manifest.json",
+        r#"{"id": "old", "name": "Old", "version": "1.0.0"}"#,
+    ),
+    (".pitaya/plugins/old/main.js", ""),
     (
         ".pitaya/local.json",
         r#"{"agentMemory": {"enabled": false}}"#,
@@ -73,7 +78,11 @@ fn a_plugin_runs_only_after_the_user_turns_it_on(cx: &mut TestAppContext) {
             .map(|plugin| &plugin.manifest.name)
             .collect();
         assert_eq!(found, ["Good Blocks"]);
-        assert_eq!(all.broken()[0].reason, "main.js is missing");
+        let [old, empty] = all.broken() else {
+            panic!("{:?}", all.broken())
+        };
+        assert!(old.reason.contains("earlier version of Pitaya"));
+        assert_eq!(empty.reason, "main.js is missing");
         assert_eq!(all.state(&good), None);
     });
 
@@ -93,7 +102,7 @@ fn a_plugin_runs_only_after_the_user_turns_it_on(cx: &mut TestAppContext) {
     wait_until(
         "the plugin draws",
         cx,
-        |cx| matches!(&*drawn(&window, cx), [block] if block.contains("drawn one")),
+        |cx| matches!(&*drawn(&window, cx), [block] if block.contains("drawn one1.4.0")),
     );
     let stored: Value =
         serde_json::from_str(&window.on_disk(".pitaya/local.json").unwrap()).unwrap();
@@ -143,7 +152,7 @@ fn an_update_that_asks_for_more_waits_for_the_user(cx: &mut TestAppContext) {
     let first = weather(&["vault:read"]);
     let files = [
         ("Note.md", "Start\n"),
-        (".pitaya/plugins/weather/manifest.json", &*first),
+        (".pitaya/plugins/weather/pitaya.json", &*first),
         (".pitaya/plugins/weather/main.js", WEATHER),
     ];
     let window = TestWindow::new(&files, init, cx);
@@ -162,7 +171,7 @@ fn an_update_that_asks_for_more_waits_for_the_user(cx: &mut TestAppContext) {
     });
 
     let manifest = weather(&["vault:read", "network"]);
-    window.write_outside(".pitaya/plugins/weather/manifest.json", &manifest, settings);
+    window.write_outside(".pitaya/plugins/weather/pitaya.json", &manifest, settings);
     wait_until("the plugin is stopped", settings, |cx| state(cx).is_none());
 
     press("Review", settings);
@@ -174,4 +183,29 @@ fn an_update_that_asks_for_more_waits_for_the_user(cx: &mut TestAppContext) {
     wait_until("the plugin runs again", settings, |cx| {
         state(cx) == Some(PluginState::Running)
     });
+}
+
+#[gpui::test]
+fn a_plugin_that_is_on_and_can_no_longer_run_is_not_silent(cx: &mut TestAppContext) {
+    let files = [
+        ("Note.md", "Start\n"),
+        (".pitaya/local.json", r#"{"enabledPlugins": ["weather"]}"#),
+    ];
+    let window = TestWindow::new(&files, init, cx);
+    let all = plugins(&window, cx);
+    cx.update(|cx| {
+        let store = DeviceConfig::store(cx).clone();
+        store.update(cx, |store, cx| {
+            store.update(|settings| settings.plugins.allow_community = true, cx);
+        });
+    });
+    cx.run_until_parked();
+    assert!(!window.shows("toast", cx));
+
+    let earlier = ".pitaya/plugins/weather/manifest.json";
+    window.write_outside(earlier, &weather(&[]), cx);
+    wait_until("the plugin is found", cx, |cx| {
+        all.read_with(cx, |all, _| !all.broken().is_empty())
+    });
+    assert!(window.shows("toast", cx));
 }

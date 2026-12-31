@@ -15,11 +15,22 @@ interface CommunityTheme {
 	sheetPaths: BySchemes<string>
 }
 
+const manifestFile = "pitaya.json"
+/** What themes had before. Vaults have some that were made of themes of Obsidian. */
+const earlierManifestFile = "manifest.json"
+
+function readThemeManifest(root: string): Promise<string> {
+	const { fs } = getPlatform()
+	return fs
+		.readFile(`${root}/${manifestFile}`)
+		.catch((error: unknown) =>
+			fs.readFile(`${root}/${earlierManifestFile}`).catch(() => Promise.reject(error)),
+		)
+}
+
 async function readCommunityTheme(root: string): Promise<CommunityTheme | null> {
 	try {
-		const manifest = parseCommunityThemeManifest(
-			await getPlatform().fs.readFile(`${root}/manifest.json`),
-		)
+		const manifest = parseCommunityThemeManifest(await readThemeManifest(root))
 		if (manifest.name === DEFAULT_THEME_FAMILY) {
 			throw new Error(`"${DEFAULT_THEME_FAMILY}" is the name of the built-in theme`)
 		}

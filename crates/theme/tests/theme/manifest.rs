@@ -27,15 +27,15 @@ fn assert_rejected(changes: Value, expected: &str) {
 #[test]
 fn reads_a_manifest() {
     let source = manifest(json!({
-        "authorUrl": "https://example.com/themes",
-        "minAppVersion": "0.2.0",
+        "website": "https://example.com/themes",
+        "requires": "0.2.0",
         "unknown": 1,
     }));
     let manifest = Manifest::parse(&source).expect("the manifest is valid");
     assert_eq!(&*manifest.display_name, "Quiet Theme");
-    assert_eq!(manifest.min_app_version.as_deref(), Some("0.2.0"));
+    assert_eq!(manifest.requires.as_deref(), Some("0.2.0"));
     assert_eq!(
-        manifest.author_url.as_ref().and_then(|url| url.host_str()),
+        manifest.website.as_ref().and_then(|url| url.host_str()),
         Some("example.com")
     );
     assert_eq!(manifest.stylesheet(ColorScheme::Dark).as_str(), "dark.css");
@@ -53,13 +53,10 @@ fn rejects_invalid_fields() {
         "`id` must be a non-empty string; `author` must be a non-empty string; \
          Light theme path must be relative and safe",
     );
+    assert_rejected(json!({ "website": "nowhere" }), "`website` must be a URL");
     assert_rejected(
-        json!({ "authorUrl": "nowhere" }),
-        "`authorUrl` must be a URL",
-    );
-    assert_rejected(
-        json!({ "minAppVersion": null }),
-        "`minAppVersion` must be a non-empty string",
+        json!({ "requires": null }),
+        "`requires` must be a non-empty string",
     );
     assert_rejected(
         json!({ "colorschemes": "dark.css" }),
