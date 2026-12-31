@@ -11,7 +11,7 @@ use std::sync::Arc;
 use gpui::{App, AppContext, Context, Global, Window};
 use marketplace::{EntryId, HttpWeb, Kind, Web};
 use serde_json::Value;
-use settings_ui::{BROWSE_THEMES, run_command};
+use settings_ui::{BROWSE_THEMES, DeviceConfig, run_command};
 use workspace::{
     AppLink, AppLinkKind, AppLinkKinds, Command, Commands, IdTaken, ItemKinds, Location, MenuName,
     Workspace,
@@ -74,14 +74,15 @@ fn open(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Workspa
 }
 
 /// Adds the tab, and ends what a crash interrupted in every vault that opens.
-/// Call it after
+/// Call it after `DeviceConfig::init`,
 /// `plugin_ui::init`, `templates_ui::init`, `database_ui::init` and `sync_ui::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     if !cx.has_global::<MarketplaceWeb>() {
         cx.set_global(MarketplaceWeb(Arc::new(HttpWeb::new())));
     }
     let web = cx.global::<MarketplaceWeb>().0.clone();
-    let store = cx.new(|_| Marketplace::new(web));
+    let folder = DeviceConfig::folder(cx).join("marketplace");
+    let store = cx.new(|cx| Marketplace::new(web, folder.into(), cx));
     ItemKinds::add(MarketplacePage::kind(store.clone()), cx)?;
     let browse_themes =
         Command::in_workspace(BROWSE_THEMES, "Browse Themes", |workspace, window, cx| {

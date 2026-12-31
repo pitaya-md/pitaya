@@ -21,5 +21,5 @@ export const HOSTED_SYNC_PLAN: HostedSyncPlan = {
 	tagline: "Hosted sync for the workspace you already own.",
 	cta: "Upgrade hosted Sync",
 	selfHostingNote: "Self-hosting remains available. The paid plan is for hosted Pitaya Sync.",
-	purchaseNote: "Checkout opens on pitaya.md. Your plan updates here as soon as you come back.",
+	purchaseNote: "Checkout opens on pitaya.software. Your plan updates here as soon as you come back.",
 }

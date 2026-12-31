@@ -15,6 +15,7 @@ import { Alert, Platform, SectionList, StyleSheet, Text } from "react-native"
 import { EmptyState } from "@/components/ui/EmptyState"
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { NativeMenu } from "@/components/ui/NativeMenu"
+import { SearchBar } from "@/components/ui/SearchBar"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import { toast } from "@/features/feedback/useToast"
 import { InsetListRow, InsetSectionHeader } from "@/features/history/InsetListRow"
@@ -176,7 +177,7 @@ export function SyncLogsScreen() {
 							),
 				}}
 			/>
-			<Stack.SearchBar
+			<SearchBar
 				autoCapitalize="none"
 				onCancelButtonPress={() => setQuery("")}
 				onChangeText={(event) => setQuery(event.nativeEvent.text)}

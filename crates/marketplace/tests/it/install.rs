@@ -1,8 +1,8 @@
-use marketplace::{InstallError, Kind, PackageError, clean_up, uninstall};
+use marketplace::{InstallError, Kind, Package, PackageError, clean_up, uninstall};
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
-use crate::support::{FakeWeb, TestVault, plugin_manifest};
+use crate::support::{FakeWeb, TestVault, calendar, plugin_manifest};
 
 fn owned<const N: usize>(files: [(&str, &str); N]) -> Vec<(String, String)> {
     let files = files.map(|(path, content)| (path.to_owned(), content.to_owned()));
@@ -13,13 +13,12 @@ fn owned<const N: usize>(files: [(&str, &str); N]) -> Vec<(String, String)> {
 fn an_update_replaces_the_code_and_keeps_what_the_plugin_stored() {
     let mut web = FakeWeb::new();
     let first = plugin_manifest("1.0.0", "dist/old.js").replace('}', r#","styles":"look.css"}"#);
-    let digest = "sha256:dffd6021bb2bd5b0af676290809ec3a53191dd81c7f70a4b28688a362182986f";
     let files = [
-        ("pitaya.json", &*first, None),
-        ("old.js", "Hello, World!", Some(digest)),
-        ("look.css", "a {}", None),
+        ("pitaya.json", &*first),
+        ("old.js", "Hello, World!"),
+        ("look.css", "a {}"),
     ];
-    web.release("v1.0.0", &files);
+    web.release(Kind::Plugin, "1.0.0", &files);
     let test = TestVault::new(&[]);
     let package = web.package(Kind::Plugin).unwrap();
     let folder = package.id.folder(Kind::Plugin).unwrap();
@@ -36,8 +35,8 @@ fn an_update_replaces_the_code_and_keeps_what_the_plugin_stored() {
         test.vault.create(&path, content).unwrap();
     }
     let second = plugin_manifest("1.1.0", "index.js");
-    let files = [("pitaya.json", &*second, None), ("index.js", "new", None)];
-    web.release("v1.1.0", &files);
+    let files = [("pitaya.json", &*second), ("index.js", "new")];
+    web.release(Kind::Plugin, "1.1.0", &files);
     let package = web.package(Kind::Plugin).unwrap();
     package.install(&test.vault, &folder).unwrap();
     let all = [
@@ -56,37 +55,36 @@ fn an_update_replaces_the_code_and_keeps_what_the_plugin_stored() {
 fn a_release_that_is_not_right_is_not_installed() {
     let mut web = FakeWeb::new();
     let good = plugin_manifest("1.0.0", "main.js");
-    let wrong = format!("sha256:{}", "0".repeat(64));
-    let files = [
-        ("pitaya.json", &*good, None),
-        ("main.js", "x", Some(&*wrong)),
-    ];
-    web.release("v1.0.0", &files);
-    let error = web.package(Kind::Plugin).unwrap_err();
-    assert!(matches!(error, PackageError::Changed(_)), "{error}");
+    let files = [("pitaya.json", &*good), ("main.js", "x")];
+    web.release(Kind::Plugin, "1.0.0", &files);
+    for changed in ["y", "longer"] {
+        web.replace("1.0.0", "main.js", changed);
+        let error = web.package(Kind::Plugin).unwrap_err();
+        assert!(matches!(error, PackageError::Changed(_)), "{error}");
+    }
 
-    web.release("v1.0.0", &[("pitaya.json", &good, None)]);
+    web.release(Kind::Plugin, "1.0.0", &[("pitaya.json", &good)]);
     let error = web.package(Kind::Plugin).unwrap_err();
     assert!(matches!(error, PackageError::Missing(_)), "{error}");
 
     let outside = plugin_manifest("1.0.0", "../../../main.js");
-    let files = [("pitaya.json", &*outside, None), ("main.js", "x", None)];
-    web.release("v1.0.0", &files);
+    let files = [("pitaya.json", &*outside), ("main.js", "x")];
+    web.release(Kind::Plugin, "1.0.0", &files);
     let error = web.package(Kind::Plugin).unwrap_err();
     assert!(matches!(error, PackageError::Path(_)), "{error}");
 
     let other = good.replace("\"calendar\"", "\"other\"");
-    let files = [("pitaya.json", &*other, None), ("main.js", "x", None)];
-    web.release("v1.0.0", &files);
+    let files = [("pitaya.json", &*other), ("main.js", "x")];
+    web.release(Kind::Plugin, "1.0.0", &files);
     let error = web.package(Kind::Plugin).unwrap_err();
     assert!(matches!(error, PackageError::OtherId(_)), "{error}");
 
-    let files = [("pitaya.json", &*good, None), ("main.js", "x", None)];
-    web.release("v1.0.0", &files);
-    let blocked =
-        json!([{ "kind": "plugin", "id": "calendar", "reason": "", "versions": ["1.0.0"] }]);
-    web.registry("main/blocked.json", &blocked);
-    let error = web.package(Kind::Plugin).unwrap_err();
+    let files = [("pitaya.json", &*good), ("main.js", "x")];
+    web.release(Kind::Plugin, "1.0.0", &files);
+    let catalog = web.catalog();
+    web.blocks(&json!([{ "id": "calendar", "reason": "", "versions": ["1.0.0"] }]));
+    let entry = calendar(&catalog, Kind::Plugin);
+    let error = Package::fetch(&web, entry, web.lists.path()).unwrap_err();
     assert!(matches!(error, PackageError::Refused(_)), "{error}");
 }
 
@@ -102,13 +100,13 @@ fn an_update_of_a_theme_brings_what_its_stylesheets_name_and_takes_the_old_ones(
     });
     let manifest = manifest.to_string();
     let files = [
-        ("pitaya.json", &*manifest, None),
-        ("dark.css", DARK, None),
-        ("light.css", "light", None),
-        ("New.ttf", "new font", None),
-        ("dot.svg", "new icon", None),
+        ("pitaya.json", &*manifest),
+        ("dark.css", DARK),
+        ("light.css", "light"),
+        ("New.ttf", "new font"),
+        ("dot.svg", "new icon"),
     ];
-    web.release("v1.0.0", &files);
+    web.release(Kind::Theme, "1.0.0", &files);
     let old = "@font-face { font-family: Old; src: url(fonts/old.ttf) }";
     let test = TestVault::new(&[
         (".pitaya/themes/calendar/pitaya.json", &manifest),
@@ -135,8 +133,8 @@ fn an_update_of_a_theme_brings_what_its_stylesheets_name_and_takes_the_old_ones(
 fn a_folder_that_holds_something_else_is_left_alone() {
     let mut web = FakeWeb::new();
     let manifest = plugin_manifest("1.0.0", "main.js");
-    let files = [("pitaya.json", &*manifest, None), ("main.js", "new", None)];
-    web.release("v1.0.0", &files);
+    let files = [("pitaya.json", &*manifest), ("main.js", "new")];
+    web.release(Kind::Plugin, "1.0.0", &files);
     let package = web.package(Kind::Plugin).unwrap();
     let folder = package.id.folder(Kind::Plugin).unwrap();
     let other = manifest.replace("\"calendar\"", "\"mine\"");
@@ -156,8 +154,8 @@ fn a_folder_that_holds_something_else_is_left_alone() {
 fn an_update_does_not_lose_what_it_cannot_keep() {
     let mut web = FakeWeb::new();
     let manifest = plugin_manifest("1.0.0", "main.js");
-    let files = [("pitaya.json", &*manifest, None), ("main.js", "new", None)];
-    web.release("v1.0.0", &files);
+    let files = [("pitaya.json", &*manifest), ("main.js", "new")];
+    web.release(Kind::Plugin, "1.0.0", &files);
     let test = TestVault::new(&[
         (".pitaya/plugins/calendar/pitaya.json", &manifest),
         (".pitaya/plugins/calendar/main.js", "old"),
@@ -178,8 +176,8 @@ fn an_update_does_not_lose_what_it_cannot_keep() {
 fn an_update_starts_from_the_version_that_a_failed_one_left_aside() {
     let mut web = FakeWeb::new();
     let manifest = plugin_manifest("1.0.0", "main.js");
-    let files = [("pitaya.json", &*manifest, None), ("main.js", "new", None)];
-    web.release("v1.0.0", &files);
+    let files = [("pitaya.json", &*manifest), ("main.js", "new")];
+    web.release(Kind::Plugin, "1.0.0", &files);
     let test = TestVault::new(&[
         (".pitaya/plugins/.previous-calendar/pitaya.json", &manifest),
         (".pitaya/plugins/.previous-calendar/main.js", "old"),

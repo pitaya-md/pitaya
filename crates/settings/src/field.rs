@@ -482,11 +482,11 @@ fields! {
         }
     }
     Plugins {
-        "Restricted Mode" {
+        "Plugins From Other People" {
             AllowCommunityPlugins "plugins.allow-community" {
-                label: "Allow community plugins",
+                label: "Allow plugins from other people",
                 description: "",
-                keywords: ["restricted mode", "third-party", "extensions"],
+                keywords: ["third-party", "extensions", "allow", "safety"],
                 keys: ["plugins.allowCommunity"],
             }
         }
@@ -498,10 +498,10 @@ fields! {
                 keys: [],
             }
         }
-        "Community Plugins" {
+        "Installed Plugins" {
             CommunityPlugins "plugins.community" {
-                label: "Community plugins",
-                description: "Vault-scoped plugins installed in this workspace.",
+                label: "Installed plugins",
+                description: "The plugins in this vault.",
                 keywords: ["extensions", "marketplace", "install"],
                 keys: [],
             }

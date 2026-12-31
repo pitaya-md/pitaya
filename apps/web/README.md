@@ -16,15 +16,15 @@ The development server runs at `http://localhost:3000`.
 ## Environment
 
 ```bash
-SITE_URL=https://cortex-md.tech
-PITAYA_SYNC_URL=https://api.cortex-md.tech
-PITAYA_BILLING_RETURN_URL=https://cortex-md.tech/billing/cancelled
-PITAYA_BILLING_COMPLETION_URL=https://cortex-md.tech/billing/success
+SITE_URL=https://pitaya.software
+PITAYA_SYNC_URL=https://api.pitaya.software
+PITAYA_BILLING_RETURN_URL=https://pitaya.software/billing/cancelled
+PITAYA_BILLING_COMPLETION_URL=https://pitaya.software/billing/success
 CLOUDFLARE_WEB_ANALYTICS_TOKEN=
 GITHUB_TOKEN=
 ```
 
-`SITE_URL` defaults to `https://cortex-md.tech`. Checkout started on the website returns to
+`SITE_URL` defaults to `https://pitaya.software`. Checkout started on the website returns to
 `<SITE_URL>/billing/success` unless `PITAYA_BILLING_COMPLETION_URL` is set; checkout started from the
 desktop app (the `/billing#token=…` handoff) keeps returning to `pitaya://sync/checkout-complete`.
 `GITHUB_TOKEN` is optional; a fine-grained token with public read access lifts the GitHub API rate
@@ -57,7 +57,7 @@ Create the Vercel project from the monorepo root and set the project Root Direct
 - Framework preset: TanStack Start
 - Install command: `cd ../.. && bun install --frozen-lockfile`
 - Build command: `bun run build`
-- Production domain: `https://cortex-md.tech`
+- Production domain: `https://pitaya.software`
 
 Preview deployments are the default. Promote to production only after explicit approval.
 

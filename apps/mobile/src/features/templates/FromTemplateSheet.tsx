@@ -3,6 +3,7 @@ import { type Href, router, Stack, useLocalSearchParams } from "expo-router"
 import { useMemo, useState } from "react"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
+import { SearchBar } from "@/components/ui/SearchBar"
 import {
 	CLOSE_ICON,
 	HeaderActions,
@@ -99,7 +100,7 @@ export function FromTemplateScreen() {
 	return (
 		<>
 			<Stack.Screen options={{ title: "New from template" }} />
-			<Stack.SearchBar
+			<SearchBar
 				hideWhenScrolling={false}
 				onChangeText={(event) => setQuery(event.nativeEvent.text)}
 				placeholder="Search templates"

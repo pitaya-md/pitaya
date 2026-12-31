@@ -3,10 +3,11 @@
 use std::{
     collections::{BTreeMap, HashSet},
     mem,
+    rc::Rc,
 };
 
 use futures::{FutureExt, future::Shared};
-use gpui::{App, AppContext, Context, Task};
+use gpui::{App, AppContext, Context, Global, Task};
 use plugin_host::{Manifest, Permission, Permissions, PluginId, PluginKind};
 use serde::{Deserialize, Serialize};
 use settings_ui::DeviceConfig;
@@ -41,6 +42,30 @@ pub struct BrokenPlugin {
     pub reason: String,
 }
 
+/// Says why a version of a plugin was taken back, if it was. One that is set later holds at once in
+/// every open vault.
+pub struct BlockedPlugins(Rc<ReasonOf>);
+
+type ReasonOf = dyn Fn(&PluginId, &str) -> Option<String>;
+
+impl BlockedPlugins {
+    /// `reason` gets the id and the version of a plugin.
+    pub fn new(reason: impl Fn(&PluginId, &str) -> Option<String> + 'static) -> Self {
+        Self(Rc::new(reason))
+    }
+}
+
+impl Global for BlockedPlugins {}
+
+/// Why a plugin may not run, whatever the user wants. The marketplace has no plugins of Obsidian.
+pub fn blocked_reason(plugin: &InstalledPlugin, cx: &App) -> Option<String> {
+    let blocked = cx.try_global::<BlockedPlugins>()?;
+    let manifest = &plugin.manifest;
+    (plugin.kind == PluginKind::Pitaya)
+        .then(|| (blocked.0)(&manifest.id, &manifest.version))
+        .flatten()
+}
+
 /// What is known about the folders of plugins.
 pub(crate) struct Installed {
     plugins: Vec<InstalledPlugin>,
@@ -53,6 +78,8 @@ pub(crate) struct Installed {
     pub(crate) opening: HashSet<PluginId>,
     /// The plugins whose files change now. They do not start meanwhile.
     changing: Vec<PluginId>,
+    /// The plugins that the user knows are blocked.
+    told_blocked: HashSet<PluginId>,
     /// Everyone who reads the switches waits for it, and so does the end of the app.
     pub(crate) saving: Shared<Task<()>>,
 }
@@ -68,6 +95,7 @@ impl Default for Installed {
             has_looked: false,
             opening: HashSet::new(),
             changing: Vec::new(),
+            told_blocked: HashSet::new(),
             saving: Task::ready(()).shared(),
         }
     }
@@ -412,7 +440,10 @@ impl Plugins {
     /// The names of the plugins that are on but wait for the user to agree.
     fn waiting(&self, cx: &App) -> Vec<String> {
         let plugins = self.installed.plugins.iter().filter(|plugin| {
-            are_allowed(cx) && self.is_on(&plugin.manifest.id) && self.unaccepted(plugin).is_some()
+            are_allowed(cx)
+                && self.is_on(&plugin.manifest.id)
+                && self.unaccepted(plugin).is_some()
+                && blocked_reason(plugin, cx).is_none()
         });
         plugins.map(|plugin| plugin.manifest.name.clone()).collect()
     }
@@ -428,12 +459,26 @@ impl Plugins {
         for plugin in self.installed.plugins.clone() {
             let id = plugin.manifest.id.clone();
             let is_accepted = self.unaccepted(&plugin).is_none();
-            if !are_allowed || !self.is_on(&id) || !is_accepted {
+            let is_wanted = are_allowed && self.is_on(&id);
+            let blocked = blocked_reason(&plugin, cx);
+            if !is_wanted || !is_accepted || blocked.is_some() {
                 self.stop(&id, cx);
+                if let Some(reason) = blocked.filter(|_| is_wanted) {
+                    self.tell_blocked(&plugin, reason, cx);
+                }
             } else if self.state(&id).is_none() && !self.installed.changing.contains(&id) {
                 self.start_installed(&id, cx);
             }
         }
+    }
+
+    fn tell_blocked(&mut self, plugin: &InstalledPlugin, reason: String, cx: &mut Context<Self>) {
+        let id = plugin.manifest.id.clone();
+        if self.workspace.is_none() || !self.installed.told_blocked.insert(id) {
+            return;
+        }
+        let title = format!("{} was blocked and does not run", plugin.manifest.name);
+        self.show_toast(Toast::new(ToastKind::Error, title).description(reason), cx);
     }
 
     /// Reads a plugin and starts it, or starts it again after it failed.
@@ -454,7 +499,9 @@ impl Plugins {
             this.update(cx, |this, cx| {
                 let is_accepted = this.unaccepted(&plugin).is_none();
                 let is_changing = this.installed.changing.contains(&id);
-                if !are_allowed(cx) || !this.is_on(&id) || !is_accepted || is_changing {
+                let is_blocked = blocked_reason(&plugin, cx).is_some();
+                let is_wanted = are_allowed(cx) && this.is_on(&id);
+                if !is_wanted || !is_accepted || is_changing || is_blocked {
                     return;
                 }
                 match package {
