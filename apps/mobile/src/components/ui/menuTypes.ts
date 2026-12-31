@@ -1,4 +1,5 @@
 import type { SFSymbol as ExpoSFSymbol } from "expo-symbols"
+import type { ReactNode } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
 
@@ -26,4 +27,13 @@ export interface NativeMenuProps {
 	icon?: MenuIcon
 	title?: string
 	anchorStyle?: "glass" | "plain"
+}
+
+export interface ValueMenuProps {
+	accessibilityLabel: string
+	/** How Android shows the value. iOS shows the title as text, like its own menus. */
+	children: ReactNode
+	empty: boolean
+	groups: MenuGroup[]
+	title: string
 }
