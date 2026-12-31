@@ -35,6 +35,7 @@ import {
 	findBlockContainingRange,
 	findBlocksInRange,
 	type MarkdownBlock,
+	parsedFurther,
 	selectionOverlapsBlock,
 } from "./model"
 import type { CodeBlockChromeAction, createLivePreviewWidgets } from "./widgets"
@@ -743,6 +744,7 @@ export function createVisibleDecorationsPlugin(
 
 				if (
 					update.docChanged ||
+					parsedFurther(runtime, update.startState, update.state) ||
 					update.selectionSet ||
 					update.viewportChanged ||
 					hoveredEffect ||
