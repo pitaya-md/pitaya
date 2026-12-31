@@ -1,5 +1,12 @@
 import { Children, type ReactNode } from "react"
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
+import {
+	type GestureResponderEvent,
+	Platform,
+	Pressable,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native"
 
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { useMobileColors } from "@/hooks/useMobileColors"
@@ -79,7 +86,7 @@ export function GroupedRow({
 	disabled?: boolean
 	leading?: ReactNode
 	multiline?: boolean
-	onLongPress?: () => void
+	onLongPress?: (event: GestureResponderEvent) => void
 	onPress?: () => void
 	subtitle?: string
 	tint?: boolean

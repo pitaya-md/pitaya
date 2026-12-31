@@ -54,7 +54,7 @@ interface SearchState {
 	setQuery: (query: string) => Promise<void>
 	search: (query: string, options?: SearchOptions) => Promise<void>
 	runQuery: (rawQuery: string) => Promise<void>
-	searchTitles: (query: string) => Promise<SearchResult[]>
+	searchTitles: (query: string, options?: SearchOptions) => Promise<SearchResult[]>
 	findNotes: (query: string, options?: SearchOptions) => Promise<SearchResult[]>
 	loadMatches: (results: SearchResult[], query: string) => Promise<SearchResult[]>
 	findPhrase: (
@@ -241,7 +241,7 @@ export const useSearchStore = create<SearchState>()(
 					return runSearch(request.text, request.options, rawQuery)
 				},
 
-				searchTitles: async (query) => (await getBackend()).searchTitles(query),
+				searchTitles: async (query, options) => (await getBackend()).searchTitles(query, options),
 
 				findNotes: async (query, options) => (await getBackend()).search(query, options),
 

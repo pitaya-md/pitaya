@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/EmptyState"
 import { GroupedList, GroupedRow, GroupedSectionHeader } from "@/components/ui/GroupedList"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
-import type { SearchMode } from "@/features/search/searchQuery"
+import type { SearchFilter, SearchMode } from "@/features/search/searchQuery"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 const ICON_SIZE = Platform.OS === "ios" ? 18 : 22
@@ -23,7 +23,7 @@ export function FilterValues({
 }: {
 	folders: readonly FolderNoteCount[]
 	mode: Extract<SearchMode, { kind: "values" }>
-	onChoose: (filter: string) => void
+	onChoose: (filter: SearchFilter) => void
 	tags: readonly TagEntry[]
 }) {
 	const { colors } = useMobileColors()
@@ -55,7 +55,7 @@ export function FilterValues({
 									size={ICON_SIZE}
 								/>
 							}
-							onPress={() => onChoose(`${mode.key}:${value} `)}
+							onPress={() => onChoose({ key: mode.key, value })}
 							title={label}
 							value={countNotes(count)}
 						/>

@@ -1,4 +1,3 @@
-import type { DatabaseRow } from "@pitaya/properties/database"
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
 
 import {
@@ -14,15 +13,7 @@ import { useMobileColors } from "@/hooks/useMobileColors"
 
 const IS_IOS = Platform.OS === "ios"
 
-export function DatabaseGalleryView({
-	highlighted,
-	model,
-	onOpenRow,
-}: {
-	highlighted: ReadonlySet<string>
-	model: DatabaseViewModel
-	onOpenRow: (row: DatabaseRow) => void
-}) {
+export function DatabaseGalleryView({ model }: { model: DatabaseViewModel }) {
 	const { colors } = useMobileColors()
 	const rows = model.result?.rows ?? []
 
@@ -32,7 +23,7 @@ export function DatabaseGalleryView({
 				const option = rowStatusOption(row, model)
 				const owner = rowOwnerName(row, model)
 				return (
-					<DatabaseRowMenu key={row.path} onOpenRow={onOpenRow} row={row}>
+					<DatabaseRowMenu key={row.path} model={model} row={row}>
 						{(handlers) => (
 							<Pressable
 								accessibilityRole="button"
@@ -41,10 +32,7 @@ export function DatabaseGalleryView({
 								onPress={handlers.onPress}
 								style={[
 									styles.card,
-									{
-										backgroundColor: highlighted.has(row.path) ? colors.accentSubtle : colors.cell,
-										borderColor: colors.borderSubtle,
-									},
+									{ backgroundColor: colors.cell, borderColor: colors.borderSubtle },
 								]}
 							>
 								<View style={[styles.cover, { backgroundColor: colors.secondaryBackground }]}>
