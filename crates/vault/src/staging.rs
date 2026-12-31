@@ -204,6 +204,9 @@ impl Staged {
     }
 }
 
+/// On Android a crash can leave an empty note whose text is only here, so that text is kept.
+const PLACING_CAN_STOP_HALFWAY: bool = cfg!(target_os = "android");
+
 fn clear(folder: &Path, recovered: &Recovered) -> io::Result<()> {
     create_config_folder(folder)?;
     for entry in fs::read_dir(folder)? {
@@ -219,10 +222,10 @@ fn clear_leftover(location: &Path, recovered: &Recovered) -> io::Result<()> {
         .to_string_lossy()
         .into_owned();
     let revision = Revision::of(&fs::read(location)?).to_string();
-    if name
+    let never_placed = name
         .split_once('-')
-        .is_some_and(|(_, created_for)| created_for == revision)
-    {
+        .is_some_and(|(_, created_for)| created_for == revision);
+    if never_placed && !PLACING_CAN_STOP_HALFWAY {
         return fs::remove_file(location);
     }
     let kept = recovered.keep(location, &name)?;
