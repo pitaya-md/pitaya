@@ -1,10 +1,7 @@
-use crate::{
-    change::{Bias, ChangeSet},
-    selection::{Selection, Selections},
-    view::Editor,
-};
+use crate::view::Editor;
 use gpui::{Context, MouseDownEvent, Pixels, Point, Task, Window};
 use std::{ops::Range, time::Duration};
+use text::{Bias, ChangeSet, Selection, Selections};
 
 const AUTOSCROLL_INTERVAL: Duration = Duration::from_millis(16);
 const AUTOSCROLL_SPEED: f32 = 0.3;

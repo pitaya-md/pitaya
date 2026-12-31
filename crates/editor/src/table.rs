@@ -1,18 +1,17 @@
 //! Lines that are drawn as the rows of a table, and edits that leave the table whole.
 
 use crate::{
-    change::{Bias, ChangeSet, EditError},
     decoration::{DecorationKind, MarkStyle, Replacement, TableStyle},
     display::{Display, LayerId, WidgetId, WidgetSizes},
     height_map::HeightMap,
     line_layout::{measure_cells, table_space},
-    selection::{Selection, Selections},
     view::Editor,
 };
 use gpui::{Context, Pixels, Refineable, Size, TextStyle, WindowTextSystem, px};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::{ops::Range, rc::Rc, sync::Arc};
+use text::{Bias, ChangeSet, EditError, Selection, Selections};
 
 /// Rows beyond this many have no say in how wide the columns are.
 const MAX_MEASURED_ROWS: usize = 1000;

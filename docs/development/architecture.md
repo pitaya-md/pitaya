@@ -58,7 +58,8 @@ the library root. The binary crate is `pitaya`.
 | `plugin_ui` | runs the plugins of each open vault: the real `Host`, their switches, blocks, tabs, panels and commands | GPUI, `dom_view`, `export`, `live_index`, `native_ui`, `plugin_host`, `plugin_notes`, `properties`, `property_ui`, `settings_ui`, `workspace` |
 | `marketplace` | the list of plugins and themes that other people made: what is in it, what is blocked, and downloading, checking, installing, updating and removing | `css`, `font_files`, `icon_files`, `picture_files`, `plugin_host`, `theme`, `vault` |
 | `marketplace_ui` | the Marketplace tab: finding, installing, updating and removing plugins and themes, and the templates that everyone can use | GPUI, `markdown_ui`, `marketplace`, `plugin_ui`, `settings_ui`, `sync_client`, `sync_ui`, `templates`, `templates_ui`, `workspace` |
-| `editor` | text buffer, selections, history, text layout, decorations | GPUI |
+| `text` | the text of a document: snapshots, changes, selections, undo history and search, for any app that edits notes | |
+| `editor` | the text editor of the desktop: a `text` buffer that tells its views about changes, input, text layout, decorations | GPUI, `text` |
 | `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `theme`, `theme_settings`, `vault` |
 | `note_style` | how the parts of a note look under a theme, in plain colors and pixels: headings, callouts, code, lists, tables and inline marks | `css`, `markdown`, `theme` |
 | `markdown_ui` | Markdown as interface: Live Preview for the editor, editing commands, find and replace, the list of suggestions at the caret, code colors, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `theme`, `ui` |

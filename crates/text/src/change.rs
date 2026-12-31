@@ -162,21 +162,21 @@ impl ChangeSet {
     }
 
     /// Whether an edit replaces the text right before `offset`.
-    pub(crate) fn joins_at(&self, offset: usize) -> bool {
+    pub fn joins_at(&self, offset: usize) -> bool {
         self.edits
             .get(self.first_ending_from(offset))
             .is_some_and(|edit| edit.range.start < offset)
     }
 
     /// Whether an edit replaces the text on both sides of `offset`.
-    pub(crate) fn surrounds(&self, offset: usize) -> bool {
+    pub fn surrounds(&self, offset: usize) -> bool {
         self.edits
             .get(self.first_ending_from(offset + 1))
             .is_some_and(|edit| edit.range.start < offset)
     }
 
     /// Whether an edit changes what is inside `range`. An edit next to it does not count.
-    pub(crate) fn changes_inside(&self, range: &Range<usize>) -> bool {
+    pub fn changes_inside(&self, range: &Range<usize>) -> bool {
         self.edits
             .get(self.first_ending_from(range.start + 1))
             .is_some_and(|edit| edit.range.start < range.end)

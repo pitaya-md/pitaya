@@ -68,6 +68,7 @@ impl Snapshot {
         self.version
     }
 
+    #[inline]
     pub fn len(&self) -> usize {
         self.rope.len_bytes()
     }
@@ -76,16 +77,19 @@ impl Snapshot {
         self.len() == 0
     }
 
+    #[inline]
     pub fn line_count(&self) -> usize {
         self.rope.len_lines()
     }
 
     /// The row that contains `offset`.
+    #[inline]
     pub fn row_at(&self, offset: usize) -> usize {
         self.rope.byte_to_line(offset)
     }
 
     /// The bytes of a line without its line break.
+    #[inline]
     pub fn line_range(&self, row: usize) -> Range<usize> {
         let start = self.rope.line_to_byte(row);
         if row + 1 >= self.line_count() {
@@ -100,16 +104,17 @@ impl Snapshot {
     }
 
     /// The start of the line that contains `offset`.
-    pub(crate) fn line_start_before(&self, offset: usize) -> usize {
+    pub fn line_start_before(&self, offset: usize) -> usize {
         self.line_start(self.row_at(offset))
     }
 
-    pub(crate) fn line_start(&self, row: usize) -> usize {
+    #[inline]
+    pub fn line_start(&self, row: usize) -> usize {
         self.rope.line_to_byte(row)
     }
 
     /// The byte length of every line, line break included.
-    pub(crate) fn line_lengths(&self, rows: Range<usize>) -> impl Iterator<Item = usize> + '_ {
+    pub fn line_lengths(&self, rows: Range<usize>) -> impl Iterator<Item = usize> + '_ {
         self.rope
             .lines_at(rows.start)
             .take(rows.len())
@@ -124,11 +129,11 @@ impl Snapshot {
         self.rope.byte_slice(range).into()
     }
 
-    pub(crate) fn rope_slice(&self, range: Range<usize>) -> RopeSlice<'_> {
+    pub fn rope_slice(&self, range: Range<usize>) -> RopeSlice<'_> {
         self.rope.byte_slice(range)
     }
 
-    pub(crate) fn bytes_at(&self, offset: usize) -> Bytes<'_> {
+    pub fn bytes_at(&self, offset: usize) -> Bytes<'_> {
         self.rope.bytes_at(offset)
     }
 
@@ -140,7 +145,7 @@ impl Snapshot {
         chunk.is_char_boundary(offset - chunk_start)
     }
 
-    pub(crate) fn check_range(&self, range: &Range<usize>) -> Result<(), EditError> {
+    pub fn check_range(&self, range: &Range<usize>) -> Result<(), EditError> {
         if range.start > range.end || range.end > self.len() {
             return Err(EditError::OutOfBounds {
                 range: range.clone(),
@@ -163,11 +168,11 @@ impl Snapshot {
         self.rope.char_to_byte(self.rope.utf16_cu_to_char(offset))
     }
 
-    pub(crate) fn range_to_utf16(&self, range: &Range<usize>) -> Range<usize> {
+    pub fn range_to_utf16(&self, range: &Range<usize>) -> Range<usize> {
         self.offset_to_utf16(range.start)..self.offset_to_utf16(range.end)
     }
 
-    pub(crate) fn range_from_utf16(&self, range: &Range<usize>) -> Range<usize> {
+    pub fn range_from_utf16(&self, range: &Range<usize>) -> Range<usize> {
         let start = self.offset_from_utf16(range.start);
         start..self.offset_from_utf16(range.end).max(start)
     }

@@ -84,6 +84,7 @@ icon_files = { path = "crates/icon_files" }
 icons = { path = "crates/icons" }
 templates_ui = { path = "crates/templates_ui" }
 test_window = { path = "crates/test_window" }
+text = { path = "crates/text" }
 theme = { path = "crates/theme" }
 theme_settings = { path = "crates/theme_settings" }
 thumbnails = { path = "crates/thumbnails" }
