@@ -1,4 +1,4 @@
-import MiniSearch, { type Options } from "minisearch"
+import MiniSearch, { type SearchResult as MiniSearchResult, type Options } from "minisearch"
 import { prepareSearchContent } from "./preprocessor"
 import type { SearchDocument, SearchOptions, SearchResult } from "./types"
 
@@ -40,6 +40,35 @@ function toSearchResult(
 		matchedFields: Object.values(hit.match).flat(),
 		matchCount: 0,
 		snippets: [],
+	}
+}
+
+type ResultFilter = (result: MiniSearchResult) => boolean
+
+function isInFolder(folder: string, scope: string): boolean {
+	return folder === scope || folder.startsWith(`${scope}/`)
+}
+
+function createResultFilter(options?: SearchOptions): { filter?: ResultFilter } {
+	const folders = [options?.folder, ...(options?.folders ?? [])].filter(
+		(candidate): candidate is string => Boolean(candidate),
+	)
+	const tags = options?.tags?.map((tag) => tag.toLowerCase()) ?? []
+	const files = options?.files?.map((file) => file.toLowerCase()) ?? []
+	if (folders.length === 0 && tags.length === 0 && files.length === 0) return {}
+	return {
+		filter: (hit) => {
+			const result = hit as unknown as StoredSearchFields
+			if (folders.length > 0 && !folders.some((folder) => isInFolder(result.folder, folder))) {
+				return false
+			}
+			const resultTags = result.tags?.map((tag) => tag.toLowerCase()) ?? []
+			if (tags.length > 0 && !tags.some((tag) => resultTags.some((other) => other.includes(tag)))) {
+				return false
+			}
+			const title = result.title?.toLowerCase() ?? ""
+			return files.length === 0 || files.some((file) => title.includes(file))
+		},
 	}
 }
 
@@ -90,46 +119,19 @@ export class SearchEngine {
 		if (!query.trim()) return []
 
 		const limit = options?.limit ?? DEFAULT_SEARCH_LIMIT
-		const folders = [options?.folder, ...(options?.folders ?? [])].filter(
-			(candidate): candidate is string => Boolean(candidate),
-		)
-		const tagFilters = options?.tags?.map((tag) => tag.toLowerCase()) ?? []
-		const fileFilters = options?.files?.map((file) => file.toLowerCase()) ?? []
-		const filter =
-			folders.length > 0 || tagFilters.length > 0 || fileFilters.length > 0
-				? (result: StoredSearchFields) => {
-						if (folders.length > 0 && !folders.some((folder) => result.folder.startsWith(folder))) {
-							return false
-						}
-						if (tagFilters.length > 0) {
-							const documentTags = result.tags?.map((tag) => tag.toLowerCase()) ?? []
-							const matchesTag = tagFilters.some((filterTag) =>
-								documentTags.some((documentTag) => documentTag.includes(filterTag)),
-							)
-							if (!matchesTag) return false
-						}
-						if (fileFilters.length > 0) {
-							const title = result.title?.toLowerCase() ?? ""
-							if (!fileFilters.some((file) => title.includes(file))) return false
-						}
-						return true
-					}
-				: undefined
 
 		return this.miniSearch
-			.search(
-				query,
-				filter ? { filter: (result) => filter(result as unknown as StoredSearchFields) } : {},
-			)
+			.search(query, createResultFilter(options))
 			.slice(0, limit)
 			.map((hit) => toSearchResult(hit, hit as unknown as StoredSearchFields))
 	}
 
-	searchTitles(query: string): SearchResult[] {
+	searchTitles(query: string, options?: SearchOptions): SearchResult[] {
 		if (!query.trim()) return []
 
 		return this.miniSearch
 			.search(query, {
+				...createResultFilter(options),
 				fields: ["title", "aliases"],
 				combineWith: "AND",
 				fuzzy: (term) => (term.length >= MIN_FUZZY_TERM_LENGTH ? 0.2 : false),

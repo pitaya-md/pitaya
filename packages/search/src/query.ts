@@ -12,7 +12,17 @@ export interface SearchRequest {
 	options: SearchOptions
 }
 
-const SEARCH_FILTER_PATTERN = /(tag|path|file):(\S+)/gi
+/** A value with spaces stands in quotes, as in `path:"Work notes"`. */
+const SEARCH_FILTER_PATTERN = /(tag|path|file):(?:"([^"]+)"|([^\s"]\S*))/gi
+const ACTIVE_WORD_PATTERN = /(?:(?:tag|path|file):"[^"]*|\S*)$/i
+
+export function formatSearchFilter(key: SearchFilterKey, value: string): string {
+	return /\s/.test(value) ? `${key}:"${value}"` : `${key}:${value}`
+}
+
+export function getActiveSearchWord(raw: string): string {
+	return raw.slice(raw.search(ACTIVE_WORD_PATTERN))
+}
 
 export function parseSearchQuery(raw: string): ParsedSearchQuery {
 	const result: ParsedSearchQuery = { text: "", tags: [], paths: [], files: [] }
@@ -22,9 +32,10 @@ export function parseSearchQuery(raw: string): ParsedSearchQuery {
 		const matchIndex = match.index ?? 0
 		if (matchIndex > lastIndex) textParts.push(raw.slice(lastIndex, matchIndex))
 		const prefix = match[1].toLowerCase()
-		if (prefix === "tag") result.tags.push(match[2])
-		else if (prefix === "path") result.paths.push(match[2])
-		else result.files.push(match[2])
+		const value = match[2] ?? match[3]
+		if (prefix === "tag") result.tags.push(value)
+		else if (prefix === "path") result.paths.push(value)
+		else result.files.push(value)
 		lastIndex = matchIndex + match[0].length
 	}
 	if (lastIndex < raw.length) textParts.push(raw.slice(lastIndex))
@@ -38,9 +49,9 @@ export function hasSearchFilters(parsed: ParsedSearchQuery): boolean {
 
 export function formatSearchFilterSummary(parsed: ParsedSearchQuery): string {
 	return [
-		...parsed.tags.map((tag) => `tag:${tag}`),
-		...parsed.paths.map((path) => `path:${path}`),
-		...parsed.files.map((file) => `file:${file}`),
+		...parsed.tags.map((tag) => formatSearchFilter("tag", tag)),
+		...parsed.paths.map((path) => formatSearchFilter("path", path)),
+		...parsed.files.map((file) => formatSearchFilter("file", file)),
 	].join(" ")
 }
 
@@ -86,7 +97,7 @@ export function tokenizeSearchQuery(raw: string): SearchQueryToken[] {
 		tokens.push({
 			kind: "filter",
 			key: match[1].toLowerCase() as SearchFilterKey,
-			value: match[2],
+			value: match[2] ?? match[3],
 			start,
 			end: start + match[0].length,
 		})
@@ -118,11 +129,6 @@ export interface SearchSuggestionSources {
 
 const DEFAULT_SUGGESTION_LIMIT = 8
 
-function getActiveWord(raw: string): { word: string; start: number } {
-	const start = raw.search(/\S*$/)
-	return { word: raw.slice(start), start }
-}
-
 function replaceActiveWord(raw: string, start: number, replacement: string): string {
 	return `${raw.slice(0, start)}${replacement}`
 }
@@ -132,8 +138,9 @@ export function getSearchSuggestions(
 	sources: SearchSuggestionSources,
 ): SearchSuggestion[] {
 	const limit = sources.limit ?? DEFAULT_SUGGESTION_LIMIT
-	const { word, start } = getActiveWord(raw)
-	const filterMatch = /^(tag|path|file):(.*)$/i.exec(word)
+	const word = getActiveSearchWord(raw)
+	const start = raw.length - word.length
+	const filterMatch = /^(tag|path|file):"?(.*)$/i.exec(word)
 	if (filterMatch) {
 		const key = filterMatch[1].toLowerCase() as SearchFilterKey
 		const value = filterMatch[2].toLowerCase()
@@ -145,7 +152,7 @@ export function getSearchSuggestions(
 					kind: "value",
 					label: folder.path,
 					detail: `${folder.noteCount} ${folder.noteCount === 1 ? "note" : "notes"}`,
-					insert: replaceActiveWord(raw, start, `path:${folder.path} `),
+					insert: replaceActiveWord(raw, start, `${formatSearchFilter("path", folder.path)} `),
 					count: folder.noteCount,
 				}))
 		}
@@ -157,7 +164,7 @@ export function getSearchSuggestions(
 					kind: "value",
 					label: `#${entry.tag}`,
 					detail: `${entry.count} ${entry.count === 1 ? "note" : "notes"}`,
-					insert: replaceActiveWord(raw, start, `tag:${entry.tag} `),
+					insert: replaceActiveWord(raw, start, `${formatSearchFilter("tag", entry.tag)} `),
 					count: entry.count,
 				}))
 		}
