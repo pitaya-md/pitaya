@@ -55,7 +55,6 @@ export interface WorkspaceChrome {
 export const EDITOR_FRAME_ID = "workspace-editor"
 
 const FOCUS_COMMAND = "mobile.focus"
-const BLUR_COMMAND = "mobile.blur"
 const STALE_COMMIT_ERROR = "The note changed before this mobile editor commit could be applied."
 
 const coreServices = createCoreServices()
@@ -343,7 +342,6 @@ function setLayout(next: WorkspaceLayout): void {
 	layout = next
 	for (const listener of layoutListeners) listener()
 	if (!visibilityChanged) return
-	if (!next.visible) sendCommand(BLUR_COMMAND)
 	setNativeFocus(next.visible ? "allowed" : "blocked")
 	post({ type: "showEditor", visible: next.visible })
 }
