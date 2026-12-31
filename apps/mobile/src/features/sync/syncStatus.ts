@@ -3,7 +3,7 @@ import { getBaseName, joinPath } from "@pitaya/platform/utils"
 import { useMemo } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 const SYNCED_ICON: SymbolName = { name: "cloud-check", sf: "checkmark.icloud" }
 

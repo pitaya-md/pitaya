@@ -71,7 +71,7 @@ macro_rules! token_groups {
 }
 pub(crate) use token_groups;
 
-/// Every design token, named as in `packages/theme`. Serializes to the same JSON shape.
+/// Every design token.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tokens {

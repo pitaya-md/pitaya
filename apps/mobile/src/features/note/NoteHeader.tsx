@@ -15,7 +15,7 @@ import {
 } from "@/features/note/FindBar"
 import { NOTE_MENU_ICON, NOTE_MENU_LABEL } from "@/features/note/noteMenu"
 import type { FindInNote } from "@/features/note/useFindInNote"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 export interface ModePresentation {
 	label: string

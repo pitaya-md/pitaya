@@ -1,10 +1,10 @@
 import { type FileEntry, getPlatform } from "@pitaya/platform"
-import { parseCommunityThemeManifest } from "@pitaya/theme"
 import { fetchReleaseForVersion } from "./registryService"
 import type {
 	GitHubRelease,
 	GitHubReleaseAsset,
 	MarketplacePluginHost,
+	ReadThemeManifest,
 	RegistryEntry,
 } from "./types"
 
@@ -45,7 +45,7 @@ function getPathDirname(path: string): string {
 	return index === -1 ? "" : normalized.slice(0, index)
 }
 
-function normalizeRelativePath(path: string, description = "plugin main"): string {
+function normalizeRelativePath(path: string): string {
 	const normalized = path.replaceAll("\\", "/").trim()
 	const segments = normalized.split("/").filter((segment) => segment && segment !== ".")
 	if (
@@ -55,7 +55,7 @@ function normalizeRelativePath(path: string, description = "plugin main"): strin
 		segments.length === 0 ||
 		segments.some((segment) => segment === "..")
 	) {
-		throw new Error(`Invalid ${description} path: ${path}`)
+		throw new Error(`Invalid plugin main path: ${path}`)
 	}
 	return segments.join("/")
 }
@@ -297,10 +297,15 @@ export async function uninstallPlugin(
 	pluginHost.unregisterCommunityPlugin(id)
 }
 
+export interface ThemeHost {
+	readThemeManifest: ReadThemeManifest
+	reloadThemes: (dir: string) => Promise<void>
+}
+
 export async function installTheme(
 	entry: RegistryEntry,
 	themesDir: string,
-	reloadCommunityThemes: (dir: string) => Promise<void>,
+	{ readThemeManifest, reloadThemes }: ThemeHost,
 	options: InstallOptions = {},
 ): Promise<void> {
 	const release = await fetchReleaseForVersion(entry.repo, options.version)
@@ -321,24 +326,24 @@ export async function installTheme(
 		await downloadAsset(manifestAsset, `${stagingDir}/manifest.json`)
 
 		const manifestContent = await getPlatform().fs.readFile(`${stagingDir}/manifest.json`)
-		const manifest = parseCommunityThemeManifest(manifestContent)
+		const manifest = await readThemeManifest(manifestContent)
 		if (manifest.id !== entry.id) {
 			throw new Error(`Release manifest id must be "${entry.id}"`)
 		}
 
 		await Promise.all(
-			Object.entries(manifest.colorschemes).map(async ([colorScheme, cssFile]) => {
-				const normalizedCssFile = normalizeRelativePath(cssFile, "theme stylesheet")
+			(["dark", "light"] as const).map(async (colorScheme) => {
+				const cssFile = manifest[colorScheme]
 				const cssAsset =
-					findAsset(release.assets, normalizedCssFile) ??
-					findAsset(release.assets, getPathBasename(normalizedCssFile)) ??
+					findAsset(release.assets, cssFile) ??
+					findAsset(release.assets, getPathBasename(cssFile)) ??
 					findAsset(release.assets, `${colorScheme}.css`)
 				if (!cssAsset) {
 					throw new Error(
 						`Release for ${entry.id} is missing colorscheme asset: ${colorScheme}.css`,
 					)
 				}
-				const destination = joinPath(stagingDir, normalizedCssFile)
+				const destination = joinPath(stagingDir, cssFile)
 				await downloadAsset(cssAsset, destination)
 			}),
 		)
@@ -351,14 +356,14 @@ export async function installTheme(
 
 		await getPlatform().fs.renameFile(stagingDir, destDir)
 		stagedThemePromoted = true
-		await reloadCommunityThemes(themesDir)
+		await reloadThemes(themesDir)
 		await safeDelete(workspaceDir)
 	} catch (error) {
 		if (stagedThemePromoted) await safeDelete(destDir)
 		if (previousThemeMoved) {
 			await getPlatform().fs.renameFile(backupDir, destDir)
 			try {
-				await reloadCommunityThemes(themesDir)
+				await reloadThemes(themesDir)
 			} catch {}
 		}
 		await safeDelete(workspaceDir)

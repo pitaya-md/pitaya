@@ -10,8 +10,6 @@ import type {
 import type { DOMImperativeFactory } from "expo/dom"
 
 import type { MobileEditorConfig } from "@/features/editor/editorContract"
-import type { ResolvedColors } from "@/features/themes/themeDom"
-import type { BySchemes, ThemeSource } from "@/features/themes/themeModel"
 import type { ThemeSheet } from "@/features/themes/themeSheet"
 
 /** Core state the workspace WebView reads synchronously. Native sends it once, then changed keys. */
@@ -24,8 +22,6 @@ export interface WorkspaceState {
 	tags: TagEntry[]
 	editorConfig: MobileEditorConfig
 	themeSheet: ThemeSheet
-	/** The community theme whose colors native is waiting for or already shows. */
-	themeSource: ThemeSource | null
 	hotkeyOverrides: HotkeyOverrides
 	capabilities: Capabilities[]
 	allowCommunityPlugins: boolean
@@ -120,7 +116,6 @@ export type WorkspaceOutboundMessage =
 	| { type: "serviceCall"; id: number; call: WorkspaceServiceCall }
 	| { type: "command"; commandId: string; payload: JsonValue }
 	| { type: "communityStyles"; css: string }
-	| { type: "themeColors"; revision: number; colors: BySchemes<ResolvedColors> }
 	| WorkspaceReply
 
 /** The WebView's `useDOMImperativeHandle`: fire-and-forget, JSON arguments only. */

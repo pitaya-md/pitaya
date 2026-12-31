@@ -7,6 +7,10 @@ import app.pitaya.core.rust.NoteSummary
 import app.pitaya.core.rust.Protection
 import app.pitaya.core.rust.Server
 import app.pitaya.core.rust.ServerVault
+import app.pitaya.core.rust.ThemeManifest
+import app.pitaya.core.rust.builtinThemes
+import app.pitaya.core.rust.communityThemes
+import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
@@ -104,6 +108,19 @@ class PitayaCoreModule : Module() {
     AsyncFunction("vaultKey") Coroutine { server: String, id: String ->
       on(server) { it.vaultKey(id) }
     }
+
+    AsyncFunction("readThemeManifest") Coroutine { source: String ->
+      core { readThemeManifest(source).fields() }
+    }
+
+    AsyncFunction("builtinThemes") Coroutine { appearance: String ->
+      core { builtinThemes(appearance) }
+    }
+
+    AsyncFunction("communityThemes") Coroutine
+      { appearance: String, manifest: String, light: String, dark: String ->
+        core { communityThemes(appearance, manifest, light, dark) }
+      }
   }
 
   private suspend fun <T> on(address: String, ask: (Server) -> T): T =
@@ -129,6 +146,15 @@ private fun NoteSummary.fields() = mapOf(
   "folder" to folder,
   "modified" to modified,
   "firstLine" to firstLine,
+)
+
+private fun ThemeManifest.fields() = mapOf(
+  "id" to id,
+  "name" to name,
+  "displayName" to displayName,
+  "version" to version,
+  "light" to light,
+  "dark" to dark,
 )
 
 private fun Account.fields() = mapOf(

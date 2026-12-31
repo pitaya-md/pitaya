@@ -15,7 +15,7 @@ import {
 } from "@pitaya/plugin-host-core"
 import type { BookmarkEntry, BookmarkToggleResult } from "@pitaya.md/api"
 
-import { applyThemeSheet, resolveThemeColors } from "@/features/themes/themeDom"
+import { applyThemeSheet } from "@/features/themes/themeDom"
 import {
 	answerWorkspaceRequest,
 	type CollabBridgeMessage,
@@ -351,11 +351,6 @@ export function createWorkspaceRealm() {
 		pluginAllowCommunity = state.allowCommunityPlugins
 		if (vaultChanged) scheduleVaultPluginLoad()
 		else if (accessChanged && !pluginLoadDeferred) queuePluginLoad(() => host.syncCommunityAccess())
-		if (patch.themeSource) {
-			const { revision } = patch.themeSource
-			const colors = resolveThemeColors(document, patch.themeSource)
-			send({ type: "themeColors", revision, colors })
-		}
 	}
 
 	return {

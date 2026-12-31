@@ -1,5 +1,4 @@
-import { useSettingsStore } from "@pitaya/settings"
-import { useMemo } from "react"
+import { DEFAULT_APPEARANCE_SETTINGS, useSettingsStore } from "@pitaya/settings"
 import { Platform } from "react-native"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
@@ -12,10 +11,9 @@ import {
 import { SettingsPicker, SettingsSlider } from "@/features/settings/SettingsControls"
 import type { SettingsOption } from "@/features/settings/settingsControlTypes"
 import { updateSetting } from "@/features/settings/settingsPages"
-import { useActiveTheme } from "@/hooks/useActiveTheme"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { useThemeFamilies, useThemeProblem } from "@/hooks/useThemeFamilies"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 const CUSTOM_ACCENT = "custom"
 const TEXT_SIZE_FOOTER =
@@ -28,28 +26,24 @@ interface AccentSwatch {
 	color: string
 }
 
-function buildSwatches(colors: MobileColors, graphite: string): AccentSwatch[] {
+function buildSwatches(colors: MobileColors): AccentSwatch[] {
 	return [
-		{ label: "Default", color: colors.tintFill },
+		{ label: "Default", color: DEFAULT_APPEARANCE_SETTINGS.accentColor },
 		{ label: "Blue", color: colors.blue },
 		{ label: "Green", color: colors.swatchGreen },
 		{ label: "Yellow", color: colors.swatchYellow },
 		{ label: "Violet", color: colors.violet },
 		{ label: "Red", color: colors.swatchRed },
-		{ label: "Graphite", color: graphite },
+		{ label: "Graphite", color: colors.swatchGraphite },
 	]
 }
 
 export function AppearanceSettingsScreen() {
 	const { colors } = useMobileColors()
-	const theme = useActiveTheme()
 	const appearance = useSettingsStore((state) => state.settings.appearance)
 	const families = useThemeFamilies()
 	const themeProblem = useThemeProblem()
-	const swatches = useMemo(
-		() => buildSwatches(colors, theme.tokens.primitive.mist?.["700"] ?? colors.tertiaryLabel),
-		[colors, theme],
-	)
+	const swatches = buildSwatches(colors)
 	const accent =
 		swatches.find((swatch) => swatch.color.toLowerCase() === appearance.accentColor.toLowerCase())
 			?.label ?? CUSTOM_ACCENT

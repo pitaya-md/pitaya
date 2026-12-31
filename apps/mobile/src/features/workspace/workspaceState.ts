@@ -63,13 +63,9 @@ const readers: { [Key in keyof WorkspaceState]: () => WorkspaceState[Key] } = {
 		() => createMobileEditorConfig(getSettings(), useEditorStore.getState().mode),
 	),
 	themeSheet: memoize(
-		() => [themeStore.getState(), getSettings().appearance],
-		() => createThemeSheet(themeStore.getState(), getSettings().appearance),
+		() => [themeStore.getState()],
+		() => createThemeSheet(themeStore.getState()),
 	),
-	themeSource: () => {
-		const { selection } = themeStore.getState()
-		return selection.kind === "community" ? selection.source : null
-	},
 	hotkeyOverrides: () => useHotkeysStore.getState().overrides,
 	capabilities: () => getPlatform().capabilities,
 	allowCommunityPlugins: () => getSettings().plugins.allowCommunity,

@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
 
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 const IS_IOS = Platform.OS === "ios"
 const TASK_PATTERN = /^(\s*)[-*+]\s+\[( |x|X)\]\s?(.*)$/u

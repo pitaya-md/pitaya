@@ -10,6 +10,7 @@ import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import { toast } from "@/features/feedback/useToast"
 import { themeStore } from "@/features/themes/themeStore"
 import { getCommunityThemesDir, reloadCommunityThemes } from "@/features/themes/themeSync"
+import { readThemeManifest } from "@/platform/themes"
 
 async function notifyMarketplaceEvent(event: MarketplaceNotificationEvent): Promise<void> {
 	if (event.level === "error") {
@@ -38,6 +39,7 @@ export function registerMobileMarketplace(): void {
 		getPluginsDir: mobilePluginHost.getCommunityPluginsDir,
 		getThemesDir: getCommunityThemesDir,
 		pluginHost: mobilePluginHost,
+		readThemeManifest,
 		reloadThemes: reloadCommunityThemes,
 		isThemeInstalled: (id) =>
 			findThemeFamily({ id, name: id }, themeStore.getState().families) !== null,

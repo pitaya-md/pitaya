@@ -18,7 +18,7 @@ import {
 import { presentPropertyRoute } from "@/features/properties/propertyRoutes"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"
