@@ -2,7 +2,8 @@ import { expectOk } from "./errors"
 
 export interface TokenProvider {
 	getAccessToken(serverUrl: string): Promise<string | null>
-	refreshAccessToken(serverUrl: string): Promise<string | null>
+	/** `refused` is the token that the server did not take. */
+	refreshAccessToken(serverUrl: string, refused: string | null): Promise<string | null>
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
@@ -71,9 +72,10 @@ export class ApiClient {
 		}
 
 		const tokens = this.options.tokens
-		const response = await send((await tokens?.getAccessToken(this.serverUrl)) ?? null)
+		const token = (await tokens?.getAccessToken(this.serverUrl)) ?? null
+		const response = await send(token)
 		if (response.status !== 401 || !tokens) return response
-		const refreshed = await tokens.refreshAccessToken(this.serverUrl)
+		const refreshed = await tokens.refreshAccessToken(this.serverUrl, token)
 		if (!refreshed) return response
 		await response.body?.cancel().catch(() => undefined)
 		return await send(refreshed)

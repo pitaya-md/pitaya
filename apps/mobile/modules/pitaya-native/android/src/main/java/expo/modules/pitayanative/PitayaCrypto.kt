@@ -5,8 +5,6 @@ import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import org.bouncycastle.crypto.generators.Argon2BytesGenerator
-import org.bouncycastle.crypto.params.Argon2Parameters
 import org.bouncycastle.math.ec.rfc7748.X25519
 
 object PitayaCrypto {
@@ -61,26 +59,4 @@ object PitayaCrypto {
   }
 
   fun sha256(data: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(data)
-
-  fun argon2id(
-    password: String,
-    salt: ByteArray,
-    memoryCost: Int,
-    timeCost: Int,
-    parallelism: Int,
-    hashLength: Int
-  ): ByteArray {
-    val parameters = Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
-      .withVersion(Argon2Parameters.ARGON2_VERSION_13)
-      .withIterations(timeCost)
-      .withMemoryAsKB(memoryCost)
-      .withParallelism(parallelism)
-      .withSalt(salt)
-      .build()
-    val generator = Argon2BytesGenerator()
-    generator.init(parameters)
-    val hash = ByteArray(hashLength)
-    generator.generateBytes(password.toByteArray(Charsets.UTF_8), hash)
-    return hash
-  }
 }

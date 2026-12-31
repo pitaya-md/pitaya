@@ -2,7 +2,6 @@ import type { Account } from "./interfaces/Account"
 import type { App } from "./interfaces/App"
 import type { Appearance } from "./interfaces/Appearance"
 import type { AppUpdates } from "./interfaces/AppUpdates"
-import type { Auth } from "./interfaces/Auth"
 import type { Capabilities } from "./interfaces/Capabilities"
 import type { Clipboard } from "./interfaces/Clipboard"
 import type { Collab } from "./interfaces/Collab"
@@ -14,12 +13,10 @@ import type { DocumentImport } from "./interfaces/DocumentImport"
 import type { FileSystem } from "./interfaces/FileSystem"
 import type { Font } from "./interfaces/Font"
 import type { Http } from "./interfaces/Http"
-import type { Keychain } from "./interfaces/Keychain"
 import type { Members } from "./interfaces/Members"
 import type { NativeMenu } from "./interfaces/NativeMenu"
 import type { NativeWindow } from "./interfaces/NativeWindow"
 import type { Notifications } from "./interfaces/Notifications"
-import type { RemoteVault } from "./interfaces/RemoteVault"
 import type { Shares } from "./interfaces/Shares"
 import type { Storage } from "./interfaces/Storage"
 import type { Subscription } from "./interfaces/Subscription"
@@ -29,14 +26,7 @@ import type { Vault } from "./interfaces/Vault"
 
 export type {
 	Account,
-	AccountDevice,
-	AccountOverview,
-	AccountProfile,
-	DeviceVaultCursor,
-	EmailChangeResult,
-	KeySetupResult,
-	KeyStatus,
-	ProfileUpdate,
+	CurrentUser,
 	ServerCapabilities,
 	ServerFeatures,
 	ServerLimits,
@@ -63,7 +53,6 @@ export type {
 	AppUpdateStatus,
 	AppUpdates,
 } from "./interfaces/AppUpdates"
-export type { Auth, AuthStatus, CurrentUser, LoginResult, RegisterResult } from "./interfaces/Auth"
 export type { Capabilities } from "./interfaces/Capabilities"
 export type { Clipboard } from "./interfaces/Clipboard"
 export type {
@@ -77,7 +66,7 @@ export type {
 	CollabPeer,
 	CollabWelcome,
 } from "./interfaces/Collab"
-export type { Argon2idOptions, CryptoPrimitives, X25519KeyPairBytes } from "./interfaces/Crypto"
+export type { CryptoPrimitives, X25519KeyPairBytes } from "./interfaces/Crypto"
 export type { Device, DeviceInfo } from "./interfaces/Device"
 export type { DeviceEntry, Devices } from "./interfaces/Devices"
 export type {
@@ -116,7 +105,6 @@ export type {
 } from "./interfaces/FileSystem"
 export type { Font, FontInfo } from "./interfaces/Font"
 export type { Http } from "./interfaces/Http"
-export type { Keychain } from "./interfaces/Keychain"
 export type {
 	AcceptInviteResult,
 	AccessEntry,
@@ -127,7 +115,6 @@ export type {
 	EffectiveAccessLevel,
 	EffectiveAccessRule,
 	GroupUpdate,
-	InviteOptions,
 	InvitePreview,
 	MemberDevice,
 	Members,
@@ -164,9 +151,7 @@ export type {
 	ScheduledNotificationRequest,
 } from "./interfaces/Notifications"
 export type {
-	RemoteVault,
 	RemoteVaultInfo,
-	RemoteVaultSettings,
 	SyncConfig,
 } from "./interfaces/RemoteVault"
 export type {
@@ -198,8 +183,6 @@ export type {
 	SyncFileEvent,
 	SyncPreferences,
 	SyncStateEvent,
-	VaultEncryptionStatus,
-	VaultKeyRequestResult,
 	VersionInfo,
 } from "./interfaces/Sync"
 export type {
@@ -236,13 +219,10 @@ export interface Platform {
 	appUpdates: AppUpdates
 	font: Font
 	http: Http
-	keychain: Keychain
 	device: Device
-	auth: Auth
 	account: Account
 	subscription: Subscription
 	sync: Sync
-	remoteVault: RemoteVault
 	members: Members
 	shares: Shares
 	templateShares?: TemplateShares

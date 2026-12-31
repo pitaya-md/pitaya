@@ -1,10 +1,10 @@
-import { ChangePasswordScreen } from "@/features/account/ChangePasswordScreen"
+import { KeysScreen } from "@/features/account/KeysScreen"
 import { RequireAccount } from "@/features/account/RequireAccount"
 
 export default function Route() {
 	return (
 		<RequireAccount>
-			<ChangePasswordScreen />
+			<KeysScreen />
 		</RequireAccount>
 	)
 }

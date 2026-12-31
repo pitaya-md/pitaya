@@ -1,8 +1,3 @@
-import type { DeviceEntry } from "./Devices"
-import type { VaultInvite } from "./Members"
-import type { RemoteVaultInfo } from "./RemoteVault"
-import type { SubscriptionStatus } from "./Subscription"
-
 export type TenancyMode = "single" | "multi"
 
 export interface ServerFeatures {
@@ -34,68 +29,14 @@ export interface ServerCapabilities {
 	limits: ServerLimits
 }
 
-export interface AccountProfile {
+export interface CurrentUser {
 	userId: string
 	email: string
-	displayName: string
-	locale: string
-	avatarUrl: string | null
-	emailVerified: boolean
-	hasPublicKey: boolean
-	isInstanceAdmin: boolean
-	createdAt: string
-}
-
-export interface KeyStatus {
-	kdfVersion: number
-	hasPublicKey: boolean
-	hasLocalIdentity: boolean
-	hasRecoveryKey: boolean
-	fingerprint: string | null
-}
-
-export interface KeySetupResult {
-	recoveryKey: string | null
-}
-
-export interface ProfileUpdate {
-	displayName?: string
-	locale?: string
-}
-
-export interface EmailChangeResult {
-	applied: boolean
-}
-
-export interface DeviceVaultCursor {
-	vaultId: string
-	lastEventId: number
-	syncedAt: string
-}
-
-export interface AccountDevice extends DeviceEntry {
-	vaultCursors: DeviceVaultCursor[]
-}
-
-export interface AccountOverview {
-	account: AccountProfile
-	devices: AccountDevice[]
-	vaults: RemoteVaultInfo[]
-	invites: VaultInvite[]
-	subscription: SubscriptionStatus | null
+	displayName: string | null
 }
 
 export interface Account {
-	getCapabilities(serverUrl?: string): Promise<ServerCapabilities>
-	getProfile(): Promise<AccountProfile>
-	getOverview(): Promise<AccountOverview>
-	updateProfile(update: ProfileUpdate): Promise<AccountProfile>
-	changePassword(currentPassword: string, newPassword: string): Promise<void>
-	requestEmailChange(password: string, newEmail: string): Promise<EmailChangeResult>
-	resendEmailVerification(): Promise<void>
-	setAvatar(image: Uint8Array, contentType: string): Promise<AccountProfile>
-	deleteAvatar(): Promise<void>
-	getKeyStatus(): Promise<KeyStatus>
-	setupKeys(password: string): Promise<KeySetupResult>
-	regenerateRecoveryKey(): Promise<string>
+	/** Who is signed in on this server. */
+	getUser(serverUrl: string): Promise<CurrentUser | null>
+	getCapabilities(serverUrl: string): Promise<ServerCapabilities>
 }

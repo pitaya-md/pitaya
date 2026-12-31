@@ -1,19 +1,20 @@
 import {
 	getPlatform,
-	type RemoteVaultInfo,
 	type SyncConfig,
 	type SyncPreferences,
 	type VaultRegistryEntry,
 } from "@pitaya/platform"
 import { normalizeSyncPreferences } from "@pitaya/platform/sync-rules"
-import { useAuthStore } from "../stores/authStore"
 import { useRemoteVaultStore } from "../stores/remoteVaultStore"
 import { useSubscriptionStore } from "../stores/subscriptionStore"
 import { writeSyncPreferences } from "../stores/syncStore"
 import { useVaultStore } from "../stores/vaultStore"
-import { requiresCloudEntitlement, resolveSyncServerUrl } from "../sync/serverConfig"
+import {
+	requiresCloudEntitlement,
+	resolveSyncServerUrl,
+	syncServerConfig,
+} from "../sync/serverConfig"
 import { readSyncConfig, unlinkRemoteVault, updateSyncConfig } from "../sync/syncConfig"
-import { getVaultDisplayPath } from "./vaultDisplay"
 
 export const VAULT_COLORS = [
 	"#fb7185",
@@ -114,27 +115,19 @@ export async function registerVaultFolder(
 	)
 }
 
-export async function linkVaultFolder(folderPath: string, remoteVaultId: string): Promise<void> {
-	const remoteStore = useRemoteVaultStore.getState()
-	const current = useVaultStore.getState().vault?.path ?? null
-	if (current === folderPath) {
-		await remoteStore.linkVault(folderPath, remoteVaultId)
-		await remoteStore.setSyncEnabled(folderPath, true)
-		return
+export async function linkVaultFolder(
+	folderPath: string,
+	remoteVaultId: string,
+	serverUrl: string,
+): Promise<void> {
+	const server = syncServerConfig(serverUrl)
+	if (requiresCloudEntitlement(server)) {
+		await useSubscriptionStore.getState().ensureCloudEntitlement(resolveSyncServerUrl(server))
 	}
-	const { selfHosted, serverUrl, selfHostedEnvironment } = remoteStore.syncConfig
-	if (requiresCloudEntitlement({ selfHosted })) {
-		await useSubscriptionStore
-			.getState()
-			.ensureCloudEntitlement(resolveSyncServerUrl({ selfHosted, serverUrl }))
+	await updateSyncConfig(folderPath, { ...server, enabled: true, remoteVaultId })
+	if (useVaultStore.getState().vault?.path === folderPath) {
+		await useRemoteVaultStore.getState().loadLink(folderPath)
 	}
-	await updateSyncConfig(folderPath, {
-		enabled: true,
-		remoteVaultId,
-		selfHosted,
-		serverUrl,
-		selfHostedEnvironment,
-	})
 }
 
 export async function unlinkVaultFolder(folderPath: string): Promise<void> {
@@ -143,45 +136,4 @@ export async function unlinkVaultFolder(folderPath: string): Promise<void> {
 		return
 	}
 	await unlinkRemoteVault(folderPath)
-}
-
-export async function leaveRemoteVault(remoteVaultId: string): Promise<void> {
-	const userId = useAuthStore.getState().user?.userId
-	if (!userId) throw new Error("Sign in to leave this vault.")
-	await getPlatform().members.removeMember(remoteVaultId, userId)
-	await useRemoteVaultStore.getState().fetchRemoteVaults()
-}
-
-export interface RemoteVaultOption {
-	remote: RemoteVaultInfo
-	description: string
-	takenBy: VaultListItem | null
-}
-
-function capitalize(value: string): string {
-	return value ? value[0]?.toUpperCase() + value.slice(1) : value
-}
-
-export function describeRemoteVault(remote: RemoteVaultInfo): string {
-	const members = remote.memberCount ?? 1
-	const memberLabel = members === 1 ? "only you" : `${members} members`
-	if (remote.role === "owner") return members === 1 ? "Yours · only you" : `Yours · ${memberLabel}`
-	return `Shared with you · ${capitalize(remote.role)} · ${memberLabel}`
-}
-
-export function buildRemoteVaultOptions(
-	remoteVaults: readonly RemoteVaultInfo[],
-	localItems: readonly VaultListItem[],
-	deviceLabel: string,
-): RemoteVaultOption[] {
-	return remoteVaults.map((remote) => {
-		const takenBy = localItems.find((item) => item.remoteVaultId === remote.id) ?? null
-		return {
-			remote,
-			takenBy,
-			description: takenBy
-				? `Already on this ${deviceLabel} at ${getVaultDisplayPath(takenBy.entry)}`
-				: describeRemoteVault(remote),
-		}
-	})
 }

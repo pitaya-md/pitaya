@@ -1,10 +1,13 @@
-import type { AddVaultPath } from "@pitaya/core"
 import { Stack, useGlobalSearchParams } from "expo-router"
 import { useMemo, useState } from "react"
 
 import { useStackScreenOptions } from "@/features/navigation/useStackScreenOptions"
 import { AddVaultContext } from "@/features/vault/addVaultContext"
-import { type AddVaultState, createAddVaultState } from "@/features/vault/addVaultState"
+import {
+	type AddVaultPath,
+	type AddVaultState,
+	createAddVaultState,
+} from "@/features/vault/addVaultState"
 
 const START_VALUES = new Set<string>(["choose", "create", "open", "download"])
 
@@ -37,7 +40,7 @@ export function AddVaultLayout() {
 				<Stack.Screen name="name" options={{ title: "New vault" }} />
 				<Stack.Screen name="sync" options={{ title: "Sync" }} />
 				<Stack.Screen name="remote" options={{ title: "Remote vault" }} />
-				<Stack.Screen name="password" options={{ title: "Password" }} />
+				<Stack.Screen name="keys" options={{ title: "Private vaults" }} />
 				<Stack.Screen
 					name="done"
 					options={{ gestureEnabled: false, headerBackVisible: false, title: "Ready" }}

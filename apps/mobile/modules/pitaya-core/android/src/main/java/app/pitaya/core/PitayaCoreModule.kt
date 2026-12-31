@@ -2,6 +2,7 @@ package app.pitaya.core
 
 import app.pitaya.core.rust.Account
 import app.pitaya.core.rust.CoreException
+import app.pitaya.core.rust.InviteRole
 import app.pitaya.core.rust.NoteSummary
 import app.pitaya.core.rust.Protection
 import app.pitaya.core.rust.Server
@@ -81,6 +82,15 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("vaultAccess") Coroutine { server: String, id: String ->
       on(server) { it.vaultAccess(id).inScript() }
+    }
+
+    AsyncFunction("invite") Coroutine
+      { server: String, vault: String, id: String, email: String, role: String, note: String? ->
+        on(server) { it.invite(vault, id, email, InviteRole.valueOf(role.uppercase()), note) }
+      }
+
+    AsyncFunction("acceptInvite") Coroutine { server: String, token: String, key: String? ->
+      on(server) { it.acceptInvite(token, key).fields() }
     }
 
     AsyncFunction("deviceId") Coroutine { server: String ->

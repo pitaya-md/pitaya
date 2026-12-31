@@ -82,10 +82,6 @@ class PitayaNativeModule : Module() {
       PitayaCrypto.sha256(data)
     }
 
-    AsyncFunction("argon2id") { password: String, salt: ByteArray, memoryCost: Int, timeCost: Int, parallelism: Int, hashLength: Int ->
-      PitayaCrypto.argon2id(password, salt, memoryCost, timeCost, parallelism, hashLength)
-    }
-
     AsyncFunction("extractPdfText") { uri: String ->
       val context = appContext.reactContext
         ?: throw CodedException("ERR_NO_CONTEXT", "The app is not ready to read PDFs.", null)

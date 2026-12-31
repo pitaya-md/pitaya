@@ -1,28 +1,20 @@
-import {
-	buildRemoteVaultOptions,
-	describeRemoteVault,
-	NEW_REMOTE,
-	type RemoteVaultOption,
-} from "@pitaya/core"
 import { Stack } from "expo-router"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
-import { accountServerLabel, useAccountServer } from "@/features/account/accountServer"
+import { isCloudServer, serverLabel, useAccountServer } from "@/features/account/accountServer"
+import { describeProblem } from "@/features/account/problems"
 import { useHostedSyncEntitlement } from "@/features/billing/billingAdapter"
 import { openSettings } from "@/features/navigation/routes"
 import { FormButton, FormCheckRow, FormTextField } from "@/features/onboarding/FormControls"
 import { AddVaultCancelButton } from "@/features/vault/AddVaultCancelButton"
-import { finishLocalVault } from "@/features/vault/addVaultActions"
+import { finishLocalVault, finishSyncedVault } from "@/features/vault/addVaultActions"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep, useCloseAddVault } from "@/features/vault/addVaultNavigation"
-import { isNewRemote, localVaultName } from "@/features/vault/addVaultState"
+import { isNewRemote, localVaultName, NEW_REMOTE } from "@/features/vault/addVaultState"
+import { ProtectionSection } from "@/features/vault/ProtectionSection"
+import { type ServerVault, useServerVaults } from "@/features/vault/serverVaults"
 import { DEVICE_LABEL, useVaultListItems } from "@/features/vault/useVaultListItems"
-import { useRemoteVaultChoices } from "@/features/vault/vaultSyncAdapter"
-
-function describeOption(option: RemoteVaultOption): string {
-	if (option.takenBy) return `Already on this ${DEVICE_LABEL} as “${option.takenBy.entry.name}”`
-	return describeRemoteVault(option.remote)
-}
+import { canLinkVault, describeServerVault } from "@/features/vault/vaultStatus"
 
 export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 	const { patch, state } = useAddVault()
@@ -30,16 +22,27 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 	const { locked: planLocked } = useHostedSyncEntitlement()
 	const { items } = useVaultListItems()
 	const server = useAccountServer()
-	const choices = useRemoteVaultChoices()
+	const { isLoading, problem, vaults } = useServerVaults()
 	const isDownload = state.path === "download"
-	const locked = planLocked && !server.selfHosted
-	const serverName = accountServerLabel(server)
-	const options = buildRemoteVaultOptions(choices, items, DEVICE_LABEL)
+	const locked = planLocked && isCloudServer(server)
+	const serverName = serverLabel(server)
 	const isNew = isNewRemote(state)
 	const name = localVaultName(state)
+	const picked = vaults.find((vault) => vault.id === state.remoteId) ?? null
 
 	async function keepLocal() {
 		if (await finishLocalVault(state, patch)) pushAddVaultStep("done")
+	}
+
+	async function startSync() {
+		const result = await finishSyncedVault({ ...state, remote: picked }, patch)
+		if (result !== "failed") pushAddVaultStep(result)
+	}
+
+	function describe(vault: ServerVault): string {
+		const takenBy = items.find((item) => item.remoteVaultId === vault.id)
+		if (takenBy) return `Already on this ${DEVICE_LABEL} as “${takenBy.entry.name}”`
+		return describeServerVault(vault)
 	}
 
 	return (
@@ -60,15 +63,23 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 						/>
 					</FormSection>
 				) : null}
-				<FormSection title={`Vaults on ${serverName}`}>
-					{options.map((option) => (
+				<FormSection
+					footer={problem ? describeProblem(problem) : undefined}
+					title={`Vaults on ${serverName}`}
+				>
+					{isLoading && vaults.length === 0 ? <FormRow disabled title="Loading…" /> : null}
+					{vaults.map((vault) => (
 						<FormCheckRow
-							checked={state.remoteId === option.remote.id}
-							disabled={locked || option.takenBy !== null}
-							key={option.remote.id}
-							onPress={() => patch({ remoteId: option.remote.id, remoteName: option.remote.name })}
-							subtitle={describeOption(option)}
-							title={option.remote.name}
+							checked={state.remoteId === vault.id}
+							disabled={
+								locked ||
+								!canLinkVault(vault) ||
+								items.some((item) => item.remoteVaultId === vault.id)
+							}
+							key={vault.id}
+							onPress={() => patch({ remoteId: vault.id })}
+							subtitle={describe(vault)}
+							title={vault.name}
 						/>
 					))}
 					{isDownload ? null : (
@@ -79,7 +90,6 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 								patch({
 									newRemoteName: state.newRemoteName || name,
 									remoteId: NEW_REMOTE,
-									remoteName: "",
 								})
 							}
 							subtitle={`Upload this vault to ${serverName}`}
@@ -97,11 +107,18 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 						/>
 					</FormSection>
 				) : null}
+				{isNew ? (
+					<ProtectionSection
+						disabled={locked}
+						onChange={(protection) => patch({ protection })}
+						value={state.protection}
+					/>
+				) : null}
 				<FormSection>
 					<FormButton
-						disabled={locked || !state.remoteId || (isNew && !state.newRemoteName.trim())}
-						label="Next"
-						onPress={() => pushAddVaultStep("password")}
+						disabled={locked || state.busy || !(isNew ? state.newRemoteName.trim() : picked)}
+						label={isDownload ? "Download" : isNew ? "Create and sync" : "Sync"}
+						onPress={() => void startSync()}
 					/>
 					{isDownload ? null : (
 						<FormButton

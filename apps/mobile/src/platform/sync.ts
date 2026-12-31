@@ -5,30 +5,26 @@ import type {
 	SyncPreferences,
 } from "@pitaya/platform"
 import { isPathOrDescendant } from "@pitaya/platform/utils"
-import type { AccountIdentity } from "@pitaya/sync-api"
 import {
-	createVaultKey,
 	decodeVek,
-	ensureOwnVaultKey,
-	loadVaultKey as loadVaultKeyWithDeps,
-	requestVaultKey,
 	type SyncCommand,
 	SyncEngine,
 	syncDbPath,
 	syncRuntime,
-	unlockVaultKey,
 	type VaultRef,
 	type WorkerMethods,
 } from "@pitaya/sync-engine"
 import { AppState, type AppStateStatus } from "react-native"
 
-import { getDeviceId } from "./device"
-import { secrets } from "./keychain"
-import { serverApi } from "./serverApi"
+import { activeServerUrl } from "./activeServer"
+import { accountApi } from "./serverApi"
+import { getServerDeviceId, loadVaultKey, sessionTokens } from "./session"
 import { onLocalFileChange } from "./syncSignals"
 
 type SyncEvents = Parameters<ConstructorParameters<typeof SyncEngine>[0]["emit"]>
 type StartCommand = Extract<SyncCommand, { type: "start" }>
+const RESTART_MS = 30_000
+
 type Listener = (payload: never) => void
 
 const listeners = new Map<string, Set<Listener>>()
@@ -36,6 +32,8 @@ let access: EffectiveAccess | null = null
 let preferences: SyncPreferences | null = null
 let activeStart: StartCommand | null = null
 let suspended = false
+let deviceId = ""
+let restartTimer: ReturnType<typeof setTimeout> | undefined
 const collabRoles = new Map<string, CollabFileSyncRole>()
 
 function on<T>(event: SyncEvents[0], listener: (payload: T) => void): () => void {
@@ -48,28 +46,31 @@ function on<T>(event: SyncEvents[0], listener: (payload: T) => void): () => void
 	return () => set.delete(listener as Listener)
 }
 
-function loadVaultKey(vaultId: string): Promise<string | null> {
-	return loadVaultKeyWithDeps(vaultId, {
-		secrets,
-		currentIdentity: () => serverApi.currentIdentity(),
-		client: () => serverApi.client(),
-	})
+/** The key comes from the server, and the engine gives up without it, such as in an app that opens offline. */
+function startAgainLater(): void {
+	clearTimeout(restartTimer)
+	const start = activeStart
+	restartTimer = setTimeout(() => {
+		if (start && start === activeStart && !suspended) engine.dispatch(start)
+	}, RESTART_MS)
 }
 
 const engine = new SyncEngine({
-	deviceId: getDeviceId,
+	deviceId: () => deviceId,
 	emit: (name, payload) => {
 		if (name === "sync-access-changed") access = payload as EffectiveAccess | null
 		for (const listener of listeners.get(name) ?? [])
 			(listener as (value: unknown) => void)(payload)
 	},
-	tokens: {
-		getAccessToken: (serverUrl) => serverApi.session.getAccessToken(serverUrl),
-		refreshAccessToken: (serverUrl) => serverApi.session.refreshAccessToken(serverUrl),
-	},
+	tokens: sessionTokens,
 	loadVek: async (vaultId) => {
-		const encoded = await loadVaultKey(vaultId)
-		return encoded ? decodeVek(encoded) : null
+		try {
+			const encoded = await loadVaultKey(activeServerUrl(), vaultId)
+			return encoded ? decodeVek(encoded) : null
+		} catch (error) {
+			startAgainLater()
+			throw error
+		}
 	},
 })
 
@@ -82,15 +83,9 @@ function request<K extends keyof WorkerMethods & string>(
 	>[0]) as Promise<WorkerMethods[K]["result"]>
 }
 
-async function requireIdentity(): Promise<AccountIdentity> {
-	const identity = await serverApi.currentIdentity()
-	if (!identity) throw new Error("Set up your encryption keys on this device first.")
-	return identity
-}
-
 async function vaultRef(vaultId: string, vaultPath: string): Promise<VaultRef> {
-	const serverUrl = await serverApi.selectServerUrl()
-	if (!serverUrl) throw new Error("No sync server configured")
+	const serverUrl = activeServerUrl()
+	deviceId = await getServerDeviceId(serverUrl)
 	return { vaultId, vaultPath, serverUrl }
 }
 
@@ -121,21 +116,7 @@ export function setCollabFileRole(path: string, role: CollabFileSyncRole | null)
 }
 
 export const syncApi = {
-	checkVaultEncryption: serverApi.checkVaultEncryption,
-	createVaultKey: async (vaultId) =>
-		await createVaultKey(await serverApi.client(), secrets, vaultId, await requireIdentity()),
-	requestVaultKey: async (vaultId) =>
-		await requestVaultKey(await serverApi.client(), secrets, vaultId, await requireIdentity()),
-	unlockVaultKey: async (vaultId, password) => {
-		const api = await serverApi.client()
-		await unlockVaultKey(api, secrets, vaultId, password)
-		const identity = await serverApi.currentIdentity()
-		if (identity) {
-			await ensureOwnVaultKey(api, secrets, vaultId, identity).catch((error) =>
-				console.warn("[sync] vault key self-registration failed:", error),
-			)
-		}
-	},
+	isVaultOpen: async (vaultId) => (await loadVaultKey(activeServerUrl(), vaultId)) !== null,
 	downloadVersion: async (vaultId, vaultPath, filePath, version) =>
 		await request("downloadVersion", {
 			vault: await vaultRef(vaultId, vaultPath),
@@ -177,8 +158,12 @@ export const syncApi = {
 		})
 	},
 	start: async (vaultId, vaultPath, serverUrl, requiresEntitlement) => {
-		await serverApi.selectServerUrl(serverUrl)
-		const userId = (await serverApi.currentUserId(serverUrl)) ?? null
+		const [user, id] = await Promise.all([
+			accountApi.getUser(serverUrl),
+			getServerDeviceId(serverUrl),
+		])
+		deviceId = id
+		const userId = user?.userId ?? null
 		activeStart = { type: "start", vaultId, vaultPath, serverUrl, requiresEntitlement, userId }
 		suspended = false
 		if (preferences) engine.dispatch({ type: "updateSyncPreferences", preferences })

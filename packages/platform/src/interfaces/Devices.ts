@@ -10,7 +10,4 @@ export interface DeviceEntry {
 
 export interface Devices {
 	list(): Promise<DeviceEntry[]>
-	get(deviceId: string): Promise<DeviceEntry>
-	rename(deviceId: string, deviceName: string): Promise<DeviceEntry>
-	revoke(deviceId: string): Promise<void>
 }

@@ -4,8 +4,6 @@ export type {
 	SubscriptionStatus,
 	SubscriptionStatusKind,
 } from "@pitaya/platform"
-export * from "./account"
-export * from "./accountKeys"
 export {
 	ApiClient,
 	type ApiClientOptions,
@@ -51,19 +49,6 @@ export {
 	type ShareKeyMaterial,
 	type ShareServiceDeps,
 } from "./noteSharesService"
-export {
-	createCachedSecretStore,
-	identitySecretKey,
-	type SecretStore,
-	vekSecretKey,
-} from "./secrets"
-export {
-	createServerApiServices,
-	type InviteKeyLink,
-	type ServerApiOptions,
-	type ServerApiServices,
-} from "./services"
-export { AuthSession, type AuthSessionOptions, type StoredUser, scopedKey } from "./session"
 export * from "./shares"
 export { createTemplateSharesService } from "./templateSharesService"
 export * from "./templates"

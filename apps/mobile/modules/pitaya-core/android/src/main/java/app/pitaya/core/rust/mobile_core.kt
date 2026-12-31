@@ -775,6 +775,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_remove(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_server_accept_invite(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_server_access_token(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_account(
@@ -794,6 +796,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_server_device_id(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_finish_sign_in(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_invite(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_removed_from(
     ): Int
@@ -849,6 +853,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_server_new(`address`: RustBuffer.ByValue,`deviceName`: RustBuffer.ByValue,`system`: RustBuffer.ByValue,`keychain`: Long,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_server_accept_invite(`ptr`: Long,`token`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_access_token(`ptr`: Long,`refused`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_account(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -868,6 +874,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_server_device_id(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_finish_sign_in(`ptr`: Long,`link`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_invite(`ptr`: Long,`vault`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,`role`: RustBuffer.ByValue,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_removed_from(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1014,6 +1022,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_remove() and 0xFFFF) != 59246) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_server_accept_invite() and 0xFFFF) != 24840) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_server_access_token() and 0xFFFF) != 10847) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1042,6 +1053,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_finish_sign_in() and 0xFFFF) != 25254) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_invite() and 0xFFFF) != 688) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_removed_from() and 0xFFFF) != 41719) {
@@ -1914,6 +1928,12 @@ public object FfiConverterTypePhoneKeychain: FfiConverter<PhoneKeychain, Long> {
 public interface ServerInterface {
     
     /**
+     * Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
+     * member has to share the key of a private vault first.
+     */
+    fun `acceptInvite`(`token`: kotlin.String, `key`: kotlin.String?): ServerVault
+    
+    /**
      * The token for the requests that TypeScript still makes. It gives back the one that the server
      * `refused`, so that only this side renews the session.
      */
@@ -1964,6 +1984,13 @@ public interface ServerInterface {
      * not belong to this sign-in is an error and the sign-in goes on.
      */
     fun `finishSignIn`(`link`: kotlin.String): Account
+    
+    /**
+     * The app chooses the `id`, a UUID, and uses it again after a lost answer, so that nobody is
+     * invited twice. `note` is the one that a guest may edit. Returns the link to send, which opens
+     * the vault, so it goes into no log. A server that sends the invitation itself may give none.
+     */
+    fun `invite`(`vault`: kotlin.String, `id`: kotlin.String, `email`: kotlin.String, `role`: InviteRole, `note`: kotlin.String?): kotlin.String?
     
     /**
      * The email of the account that someone removed this phone from, until the next sign-in.
@@ -2122,6 +2149,26 @@ open class Server: Disposable, AutoCloseable, ServerInterface
             }
         }
     }
+
+    
+    /**
+     * Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
+     * member has to share the key of a private vault first.
+     */
+    @Throws(CoreException::class)override fun `acceptInvite`(`token`: kotlin.String, `key`: kotlin.String?): ServerVault {
+            return FfiConverterTypeServerVault.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_accept_invite(
+        it,
+        
+        FfiConverterString.lower(`token`),
+        FfiConverterOptionalString.lower(`key`),_status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -2293,6 +2340,30 @@ open class Server: Disposable, AutoCloseable, ServerInterface
         it,
         
         FfiConverterString.lower(`link`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The app chooses the `id`, a UUID, and uses it again after a lost answer, so that nobody is
+     * invited twice. `note` is the one that a guest may edit. Returns the link to send, which opens
+     * the vault, so it goes into no log. A server that sends the invitation itself may give none.
+     */
+    @Throws(CoreException::class)override fun `invite`(`vault`: kotlin.String, `id`: kotlin.String, `email`: kotlin.String, `role`: InviteRole, `note`: kotlin.String?): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_invite(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`email`),
+        FfiConverterTypeInviteRole.lower(`role`),
+        FfiConverterOptionalString.lower(`note`),_status)
 }
     }
     )
@@ -2700,6 +2771,45 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
     }
 
 }
+
+
+
+/**
+ * What someone can do in a vault that they are invited to.
+ */
+
+enum class InviteRole {
+    
+    ADMIN,
+    EDITOR,
+    VIEWER,
+    GUEST;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInviteRole: FfiConverterRustBuffer<InviteRole> {
+    override fun read(buf: ByteBuffer) = try {
+        InviteRole.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: InviteRole) = 4UL
+
+    override fun write(value: InviteRole, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 

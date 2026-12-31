@@ -16,7 +16,7 @@ vi.mock("../../sync/syncConfig", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../../sync/syncConfig")>()),
 	updateSyncConfig,
 }))
-const getStatus = vi.fn()
+const getUser = vi.fn()
 const getSubscriptionStatus = vi.fn()
 
 beforeEach(() => {
@@ -25,16 +25,11 @@ beforeEach(() => {
 	useAuthStore.setState({
 		authenticated: false,
 		user: null,
-		loading: false,
-		error: null,
 		serverUrl: DEFAULT_SYNC_SERVER_URL,
 	})
 	useRemoteVaultStore.setState({
-		remoteVaults: [],
 		linkedVaultId: null,
 		syncConfig: createDefaultSyncConfig(),
-		loading: false,
-		error: null,
 	})
 	useSubscriptionStore.setState({
 		statusByServer: {},
@@ -43,8 +38,8 @@ beforeEach(() => {
 		block: null,
 	})
 	vi.mocked(getPlatform).mockReturnValue({
-		auth: {
-			getStatus,
+		account: {
+			getUser,
 		},
 		subscription: {
 			getStatus: getSubscriptionStatus,
@@ -78,12 +73,7 @@ describe("remoteVaultStore sync config", () => {
 	})
 
 	it("rejects enabling sync without an authenticated account", async () => {
-		getStatus.mockResolvedValue({
-			authenticated: false,
-			userId: null,
-			email: null,
-			displayName: null,
-		})
+		getUser.mockResolvedValue(null)
 
 		await expect(useRemoteVaultStore.getState().setSyncEnabled("/vault", true)).rejects.toThrow(
 			"Sign in before enabling sync",
@@ -94,8 +84,7 @@ describe("remoteVaultStore sync config", () => {
 	})
 
 	it("persists enabling sync after authentication is confirmed", async () => {
-		getStatus.mockResolvedValue({
-			authenticated: true,
+		getUser.mockResolvedValue({
 			userId: "user-id",
 			email: "jane@example.com",
 			displayName: "Jane Doe",
@@ -108,8 +97,7 @@ describe("remoteVaultStore sync config", () => {
 	})
 
 	it("blocks enabling Pitaya Cloud sync without an active plan", async () => {
-		getStatus.mockResolvedValue({
-			authenticated: true,
+		getUser.mockResolvedValue({
 			userId: "user-id",
 			email: "jane@example.com",
 			displayName: "Jane Doe",

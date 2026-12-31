@@ -7,17 +7,16 @@ import {
 	useSyncLogStore,
 	useSyncStore,
 } from "@pitaya/core"
-import type { DeviceEntry, FileEntry, RemoteVaultInfo, SyncConfig } from "@pitaya/platform"
+import type { DeviceEntry, FileEntry, SyncConfig } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 
 import {
 	CURRENT_DEVICE_NAME,
 	type ExcludedPathEntry,
 	type LinkedRemoteVault,
-	NEW_REMOTE_VAULT_OPTION,
-	type RemoteVaultLinkOption,
 	type SyncDevice,
 } from "@/features/sync/syncTypes"
+import type { ServerVault } from "@/features/vault/serverVaults"
 
 export interface SyncMenuHeader {
 	lastSynced: string
@@ -41,7 +40,7 @@ function capitalize(value: string): string {
 	return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
-function toLinkedRemoteVault(remote: RemoteVaultInfo, config: SyncConfig): LinkedRemoteVault {
+function toLinkedRemoteVault(remote: ServerVault, config: SyncConfig): LinkedRemoteVault {
 	return {
 		id: remote.id,
 		name: remote.name,
@@ -52,7 +51,7 @@ function toLinkedRemoteVault(remote: RemoteVaultInfo, config: SyncConfig): Linke
 }
 
 export function resolveLinkedRemoteVault(
-	remoteVaults: readonly RemoteVaultInfo[],
+	remoteVaults: readonly ServerVault[],
 	linkedVaultId: string | null,
 	config: SyncConfig,
 ): LinkedRemoteVault | null {
@@ -66,26 +65,6 @@ export function resolveLinkedRemoteVault(
 		role: "Member",
 		memberCount: 1,
 	}
-}
-
-export function getRemoteVaultLinkOptions(
-	remoteVaults: readonly RemoteVaultInfo[],
-	linkedVaultId: string | null,
-): RemoteVaultLinkOption[] {
-	const options = remoteVaults.map((remote): RemoteVaultLinkOption => {
-		const members = remote.memberCount ?? 1
-		const taken = remote.id === linkedVaultId
-		const base = `${members} ${members === 1 ? "member" : "members"} · ${capitalize(remote.role)}`
-		return {
-			id: remote.id,
-			name: remote.name,
-			description: taken ? `${base} · linked to this vault` : base,
-			encrypted: remote.hasKey,
-			taken,
-			isNew: false,
-		}
-	})
-	return [...options, NEW_REMOTE_VAULT_OPTION]
 }
 
 export async function unlinkRemoteVault(vaultPath: string): Promise<void> {

@@ -74,10 +74,6 @@ export interface VaultInvite {
 	createdAt: string
 }
 
-export interface InviteOptions {
-	grants?: PathGrant[]
-}
-
 export interface InvitePreview {
 	vaultName: string
 	inviterName: string
@@ -133,17 +129,6 @@ export interface Members {
 	deleteGroup(vaultId: string, groupId: string): Promise<void>
 	listAccessRules(vaultId: string): Promise<AccessRule[]>
 	setAccessRule(vaultId: string, rule: AccessRule): Promise<AccessRule | null>
-	createInvite(
-		vaultId: string,
-		inviteeEmail: string,
-		role: string,
-		encryptedVaultKey: string,
-		options?: InviteOptions,
-	): Promise<VaultInvite>
 	listInvites(vaultId: string): Promise<VaultInvite[]>
 	deleteInvite(vaultId: string, inviteId: string): Promise<void>
-	myInvites(): Promise<VaultInvite[]>
-	acceptInvite(inviteId: string): Promise<AcceptInviteResult>
-	previewInvite(token: string): Promise<InvitePreview>
-	acceptInviteLink(token: string, linkKey: string | null): Promise<AcceptInviteResult>
 }

@@ -12,6 +12,6 @@ mod server;
 pub use error::{CoreError, Problem};
 pub use phone_keychain::{KeychainFailure, PhoneKeychain};
 pub use recent_notes::{NoteSummary, recent_notes};
-pub use server::{Account, Protection, Server, ServerVault, VaultAccess};
+pub use server::{Account, InviteRole, Protection, Server, ServerVault, VaultAccess};
 
 uniffi::setup_scaffolding!();

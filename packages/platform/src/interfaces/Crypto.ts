@@ -3,14 +3,6 @@ export interface X25519KeyPairBytes {
 	privateKey: Uint8Array
 }
 
-export interface Argon2idOptions {
-	salt: Uint8Array
-	memoryCost: number
-	timeCost: number
-	parallelism: number
-	hashLength: number
-}
-
 export interface CryptoPrimitives {
 	randomBytes(length: number): Uint8Array
 	aes256GcmEncrypt(
@@ -29,7 +21,6 @@ export interface CryptoPrimitives {
 	x25519PublicKey(privateKey: Uint8Array): Uint8Array
 	x25519SharedSecret(privateKey: Uint8Array, publicKey: Uint8Array): Uint8Array
 	sha256(data: Uint8Array): Uint8Array
-	argon2id(password: string, options: Argon2idOptions): Promise<Uint8Array>
 	gzip(data: Uint8Array): Promise<Uint8Array>
 	gunzip(data: Uint8Array): Promise<Uint8Array>
 }
