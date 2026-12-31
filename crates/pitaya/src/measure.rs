@@ -18,8 +18,8 @@ use std::{
 use anyhow::{Context as _, bail, ensure};
 use editor::Selection;
 use gpui::{
-    Action, AnyWindowHandle, App, AsyncApp, Context, Entity, Focusable, Keystroke, Window,
-    WindowHandle,
+    Action, AnyWindowHandle, App, AsyncApp, Context, Entity, Focusable, Keystroke, Pixels, Window,
+    WindowHandle, px,
 };
 use live_index::LiveIndex;
 use secrets::{MemorySecrets, Password};
@@ -53,6 +53,9 @@ const REST: Duration = Duration::from_secs(3);
 const MEMORY_TIME: Duration = Duration::from_secs(5);
 const TYPED: &str = "the quick brown fox jumps over the lazy dog and the cat sleeps on ";
 const TYPED_TIMES: usize = 3;
+/// About what one step of a wheel or a quick finger on a trackpad moves the text.
+const SCROLL_STEP: Pixels = px(120.);
+const SCROLLED_FRAMES: usize = 120;
 const SYNCED: &str = "Synced";
 
 /// What to do with a generated vault. No folder of a person has the file, so none is ever measured.
@@ -104,6 +107,7 @@ pub struct Measurement {
     pub peak_memory: usize,
     pub open_note: Vec<f64>,
     pub search: Vec<f64>,
+    pub scroll: Vec<f64>,
     pub keystroke: Vec<f64>,
 }
 
@@ -235,6 +239,7 @@ async fn drive(
 
     let idle_memory = mean_memory(cx).await?;
     let open_note = app.open_notes(&plan.notes, cx).await?;
+    let scroll = app.scroll(cx).await?;
     let search = app.search(&plan.queries, cx).await?;
     let keystroke = app.write(cx).await?;
     app.wait_until_ready(is_synced, cx).await?;
@@ -252,6 +257,7 @@ async fn drive(
         peak_memory: peak.load(Ordering::Relaxed),
         open_note,
         search,
+        scroll,
         keystroke,
     };
     println!("{}", serde_json::to_string(&measurement)?);
@@ -339,6 +345,11 @@ impl OpenApp {
         })
     }
 
+    /// Like a frame of the window, which keeps the views that did not change.
+    fn draw_changes(&self, cx: &mut AsyncApp) -> anyhow::Result<()> {
+        AnyWindowHandle::from(self.window).update(cx, |_, window, cx| window.draw(cx).clear(cx))
+    }
+
     /// An action reaches what has the focus only after that was drawn.
     fn act(&self, action: impl Action, cx: &mut AsyncApp) -> anyhow::Result<()> {
         self.draw(cx)?;
@@ -415,6 +426,28 @@ impl OpenApp {
                 search.read(cx).matches().is_empty().then_some(())
             })
             .await?;
+        }
+        Ok(times)
+    }
+
+    /// The time of each frame while the open note scrolls down and back up again.
+    async fn scroll(&self, cx: &mut AsyncApp) -> anyhow::Result<Vec<f64>> {
+        let editor = self.update(cx, |workspace, _, cx| {
+            let note = workspace.pane().read(cx).active_note();
+            let note = note.context("no note is open")?;
+            anyhow::Ok(note.read(cx).editor().clone())
+        })??;
+        let mut times = Vec::new();
+        for step in [SCROLL_STEP, -SCROLL_STEP] {
+            for _ in 0..SCROLLED_FRAMES {
+                let started = Instant::now();
+                cx.update(|cx| editor.update(cx, |editor, cx| editor.scroll_by(step, cx)));
+                self.draw_changes(cx)?;
+                times.push(milliseconds(started));
+                cx.background_executor()
+                    .timer(Duration::from_millis(5))
+                    .await;
+            }
         }
         Ok(times)
     }

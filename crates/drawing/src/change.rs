@@ -3,7 +3,7 @@ use crate::{
     elbow::{can_change, follow_points, is_elbowed, set_elbowed},
     outline::{Outline, Point},
     picture::Picture,
-    scene::{Element, File, FillStyle, Line, Shape, StrokeStyle},
+    scene::{Element, File, FillStyle, Line, SCHEMA, Shape, StrokeStyle},
     sheet::around,
     svg::font_family,
 };
@@ -165,7 +165,7 @@ pub struct TextAt {
 /// The JSON of a drawing without elements.
 pub fn new_drawing(id: &str, title: &str, updated_at: &str) -> String {
     json!({
-        "schema": "cortex.drawing",
+        "schema": SCHEMA,
         "version": 1,
         "engine": "excalidraw",
         "id": id,
@@ -174,7 +174,7 @@ pub fn new_drawing(id: &str, title: &str, updated_at: &str) -> String {
         "scene": {
             "type": "excalidraw",
             "version": 2,
-            "source": "cortex",
+            "source": "pitaya",
             "elements": [],
             "appState": { "viewBackgroundColor": "#ffffff" },
             "files": {},

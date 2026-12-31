@@ -87,15 +87,21 @@ fn code_over_two_lines_or_with_a_pipe_in_a_table_stays_whole() {
 
 #[test]
 fn diagrams_and_drawings_are_pictures_and_no_drawing_shows_its_source() {
-    let drawing = r##"{"schema":"cortex.drawing","version":1,"engine":"excalidraw","id":"a","title":"Plan","updatedAt":"","scene":{"elements":[{"id":"r","type":"rectangle","x":0,"y":0,"width":200,"height":60}],"appState":{},"files":{}}}"##;
+    let drawing = r##"{"schema":"pitaya.drawing","version":1,"engine":"excalidraw","id":"a","title":"Plan","updatedAt":"","scene":{"elements":[{"id":"r","type":"rectangle","x":0,"y":0,"width":200,"height":60}],"appState":{},"files":{}}}"##;
     let page = body(&format!(
-        "```mermaid\nflowchart TD\nA --> B\n```\n\n> ```cortex-draw\n> {drawing}\n> ```"
+        "```mermaid\nflowchart TD\nA --> B\n```\n\n> ```pitaya-draw\n> {drawing}\n> ```"
     ));
     assert_eq!(page.matches("<img src=\"data:image/svg+xml;").count(), 2);
     assert!(page.contains("alt=\"Mermaid diagram\"") && page.contains("alt=\"Plan\""));
     assert_eq!(
-        body("```mermaid\nflowchart TD\nA[[\n```\n\n```cortex-draw\n{\"secret\": 1}\n```"),
+        body("```mermaid\nflowchart TD\nA[[\n```\n\n```pitaya-draw\n{\"secret\": 1}\n```"),
         "<pre><code>flowchart TD\nA[[</code></pre>\n<p><span class=\"embed\">Drawing</span></p>\n"
+    );
+    let old = include_str!("../../../drawing/tests/files/right-angles.json").trim();
+    let page = body(&format!("```cortex-draw\n{old}\n```"));
+    assert!(
+        page.contains("alt=\"Arrows\"") && !page.contains("cortex"),
+        "{page}"
     );
 }
 
@@ -142,9 +148,9 @@ fn a_page_shows_replacements_where_the_note_has_plain_text() {
 
 #[test]
 fn a_diagram_and_a_drawing_lead_only_to_the_web() {
-    let drawing = r##"{"schema":"cortex.drawing","version":1,"engine":"excalidraw","id":"a","title":"Plan","updatedAt":"","scene":{"elements":[{"id":"r","type":"rectangle","x":0,"y":0,"width":200,"height":60,"link":"https://example.org/?a=\"><script>"},{"id":"s","type":"rectangle","x":0,"y":90,"width":200,"height":60,"link":"[[Secret]]"},{"id":"t","type":"rectangle","x":0,"y":200,"width":200,"height":60,"link":"javascript:alert(1)"}],"appState":{},"files":{}}}"##;
+    let drawing = r##"{"schema":"pitaya.drawing","version":1,"engine":"excalidraw","id":"a","title":"Plan","updatedAt":"","scene":{"elements":[{"id":"r","type":"rectangle","x":0,"y":0,"width":200,"height":60,"link":"https://example.org/?a=\"><script>"},{"id":"s","type":"rectangle","x":0,"y":90,"width":200,"height":60,"link":"[[Secret]]"},{"id":"t","type":"rectangle","x":0,"y":200,"width":200,"height":60,"link":"javascript:alert(1)"}],"appState":{},"files":{}}}"##;
     let page = body(&format!(
-        "```mermaid\nflowchart TD\nA --> B\nclick A \"https://example.org/a\"\nclick B \"file:///etc/passwd\"\n```\n\n```cortex-draw\n{drawing}\n```"
+        "```mermaid\nflowchart TD\nA --> B\nclick A \"https://example.org/a\"\nclick B \"file:///etc/passwd\"\n```\n\n```pitaya-draw\n{drawing}\n```"
     ));
     let links: Vec<_> = page.split("<a href=\"").skip(1).collect();
     let links = links.iter().map(|link| link.split_once('"').unwrap().0);

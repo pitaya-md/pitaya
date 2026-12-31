@@ -63,12 +63,13 @@ cargo run --release -p app_benchmarks -- generate large ~/Large
 | --- | --- |
 | First start until ready | the start that reads every note, before there is a cache |
 | Idle, mean | resident memory over 5 seconds, 3 seconds after the app is ready |
-| After use, mean | the same after opening 20 notes, searching and typing, with the last note open |
+| After use, mean | the same after opening 20 notes, scrolling, searching and typing, with the last note open |
 | Peak | the most resident memory that a look every 50 ms saw |
 | Open the vault | from the start of the app to its first frame with the vault |
 | Ready | from the start of the app until both indexes and sync are up to date |
 | Open a note | from the request to the complete frame, with one tab at a time |
 | Search | from the query to the frame with its results |
+| Scroll | each complete frame while the last note scrolls down and back up |
 | Keystroke | from the key in the middle of a note to the complete frame |
 
 - Frames are laid out and painted into a scene. What the GPU does with them is left out, and on Linux
