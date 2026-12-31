@@ -194,7 +194,6 @@ fn colors(theme: &Theme) -> Vec<(&'static str, Color)> {
         ("swatchGreen", shade(&primitive.green, "400")),
         ("swatchYellow", shade(&primitive.yellow, "400")),
         ("swatchRed", shade(&primitive.red, "400")),
-        ("swatchGraphite", shade(&primitive.mist, "700")),
     ];
     colors.extend(glass(theme));
     colors
