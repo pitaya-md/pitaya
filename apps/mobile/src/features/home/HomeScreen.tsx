@@ -1,4 +1,4 @@
-import { consumePendingOnboardingNote, useFolderEntries, useVaultStore } from "@pitaya/core"
+import { consumePendingOnboardingNote, useVaultStore } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
 import {
@@ -23,13 +23,14 @@ import { toolbarMenuGroups } from "@/components/ui/toolbarMenuGroups"
 import { promptNewFolder } from "@/features/file-explorer/entryActions"
 import { useVaultDisplayName } from "@/features/file-explorer/vaultDisplayName"
 import { FilesItemRow } from "@/features/files/FilesItemRow"
-import { createNoteIn, refreshVaultFiles } from "@/features/files/filesActions"
+import { refreshVaultFiles } from "@/features/files/filesActions"
 import { buildCreateMenuGroups } from "@/features/files/filesMenus"
 import { AllFilesRow } from "@/features/home/AllFilesRow"
 import { HomeTop } from "@/features/home/HomeTop"
 import { PluginViewRow } from "@/features/home/PluginViewRow"
 import { type HomeItem, useHomeSections } from "@/features/home/useHomeSections"
 import { openBookmarks, openNote, openSettings } from "@/features/navigation/routes"
+import { captureNote } from "@/features/note/noteCapture"
 import { useMinute } from "@/hooks/useMinute"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { useMobileColors } from "@/hooks/useMobileColors"
@@ -104,7 +105,6 @@ export function HomeScreen() {
 	const vaultName = useVaultDisplayName()
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? "")
 	const pendingOnboardingNotePath = useVaultStore((state) => state.pendingOnboardingNotePath)
-	const rootEntries = useFolderEntries(vaultPath)
 	const now = useMinute()
 	const sections = useHomeSections(now)
 	const { onScroll, scrolledAway } = useTitleScrolledAway()
@@ -114,13 +114,14 @@ export function HomeScreen() {
 		if (pendingOnboardingNotePath) consumePendingOnboardingNote(openNote)
 	}, [pendingOnboardingNotePath])
 
-	const createGroups = useMemo(() => {
-		const siblingNames = new Set(rootEntries.map((entry) => entry.name.toLocaleLowerCase()))
-		return buildCreateMenuGroups({
-			onNewFolder: () => promptNewFolder(vaultPath),
-			onNewNote: () => void createNoteIn(vaultPath, siblingNames),
-		})
-	}, [rootEntries, vaultPath])
+	const createGroups = useMemo(
+		() =>
+			buildCreateMenuGroups({
+				onNewFolder: () => promptNewFolder(vaultPath),
+				onNewNote: () => void captureNote(vaultPath),
+			}),
+		[vaultPath],
+	)
 
 	return (
 		<>

@@ -50,6 +50,7 @@ import type {
 	WorkspaceOutboundMessage,
 	WorkspaceViewHandle,
 } from "@/features/workspace/workspaceProtocol"
+import { createNoteCommits } from "@/features/workspace/noteCommits"
 import { createWorkspaceRealm } from "@/features/workspace/workspaceRealm"
 
 import "@/features/editor/mobile-code-mirror-editor.css"
@@ -58,12 +59,6 @@ interface WorkspaceWebViewProps {
 	send: (message: WorkspaceOutboundMessage) => Promise<void>
 	ref?: Parameters<typeof useDOMImperativeHandle<WorkspaceViewHandle>>[0]
 	dom?: DOMProps
-}
-
-interface PendingCommit {
-	filePath: string
-	body: string
-	revision: number
 }
 
 const COMMIT_DEBOUNCE_MS = 750
@@ -185,6 +180,15 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 	const [slashCommandState, setSlashCommandState] = useState<SlashCommandMenuState | null>(null)
 	const [assetVersion, setAssetVersion] = useState(0)
 	const [commitError, setCommitError] = useState<string | null>(null)
+	const [commits] = useState(() =>
+		createNoteCommits(
+			({ body, filePath, revision }) => realm.commit(filePath, body, revision),
+			(error) => {
+				setCommitError(error ? (error instanceof Error ? error.message : String(error)) : null)
+				if (error) console.error("[Mobile editor commit failed]", error)
+			},
+		),
+	)
 	const [bottomInset, setBottomInset] = useState(0)
 	const [viewReady, setViewReady] = useState(false)
 	const firstOpenAtRef = useRef<number | null>(null)
@@ -193,9 +197,9 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 	const [assetLoads] = useState(() => new Set<string>())
 	const sendRef = useRef(send)
 	const viewRef = useRef<EditorRuntimeView | null>(null)
+	const focusWhenReadyRef = useRef(false)
 	const documentRef = useRef<WorkspaceDocument | null>(null)
 	const closedFilePathsRef = useRef(new Set<string>())
-	const pendingCommitRef = useRef<PendingCommit | null>(null)
 	const pendingCursorRef = useRef<WorkspaceCursor | null>(null)
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const flushPendingCommitRef = useRef<() => Promise<void>>(async () => {})
@@ -249,7 +253,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 		if (readOnlyRef.current || !current) return
 		if (collabMirror.getState()?.filePath === current.filePath) return
 		setCommitError(null)
-		pendingCommitRef.current = { filePath: current.filePath, body, revision: current.revision }
+		commits.hold({ filePath: current.filePath, body, revision: current.revision })
 		if (timerRef.current) clearTimeout(timerRef.current)
 		timerRef.current = setTimeout(() => void flushPendingCommitRef.current(), COMMIT_DEBOUNCE_MS)
 	}
@@ -293,6 +297,10 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 		realm.markEditorReady()
 		setMobileEditorCommandView(view)
 		setEditorViewRef(view as never)
+		if (focusWhenReadyRef.current) {
+			focusWhenReadyRef.current = false
+			view.focus()
+		}
 		const current = documentRef.current
 		if (current) {
 			void updateFrontmatterEditorState(view, current.frontmatterMeta, current.frontmatterError)
@@ -328,16 +336,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 			const cursor = pendingCursorRef.current
 			pendingCursorRef.current = null
 			if (cursor) realm.reportCursor(cursor)
-			const pendingCommit = pendingCommitRef.current
-			if (!pendingCommit) return
-			pendingCommitRef.current = null
-			try {
-				await realm.commit(pendingCommit.filePath, pendingCommit.body, pendingCommit.revision)
-				setCommitError(null)
-			} catch (error) {
-				setCommitError(error instanceof Error ? error.message : String(error))
-				console.error("[Mobile editor commit failed]", error)
-			}
+			await commits.flush()
 		}
 
 		void loadEditorRuntime()
@@ -379,6 +378,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 					} else if (view) {
 						evictEditorDocument(view, filePath)
 					}
+					await commits.finish(filePath)
 				},
 				showEditor(visible) {
 					if (visible) return
@@ -394,7 +394,10 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 				getFilePath: () => documentRef.current?.filePath ?? null,
 				runCommand(commandId, payload) {
 					const view = viewRef.current
-					if (!view) return
+					if (!view) {
+						focusWhenReadyRef.current = commandId === MOBILE_FOCUS_COMMAND
+						return
+					}
 					switch (commandId) {
 						case MOBILE_BLUR_COMMAND:
 							view.contentDOM.blur()
@@ -452,7 +455,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 			setEditorViewRef(null)
 			setMobileEditorCommandView(null)
 		}
-	}, [])
+	}, [commits])
 
 	useEffect(() => {
 		const view = viewRef.current
