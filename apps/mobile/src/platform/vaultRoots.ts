@@ -40,8 +40,14 @@ const internalVaultsDirectoryName = "Vaults"
 let mobileVaultRootsCache: MobileVaultRootRecord[] | null = null
 const logicalPathToActualUri = new Map<string, string>()
 
-export function getKnownActualUri(logicalPath: string): string | undefined {
-	return logicalPathToActualUri.get(logicalPath)
+export function getActualUri(logicalPath: string): string | undefined {
+	const known = logicalPathToActualUri.get(logicalPath)
+	if (known) return known
+	const parts = getMobileVaultPathParts(logicalPath)
+	const root = mobileVaultRootsCache?.find((record) => record.uuid === parts?.rootId)
+	if (!parts || !root?.directoryUri.startsWith("file://")) return undefined
+	const segments = parts.relativePath.split("/").filter(Boolean).map(encodeURIComponent)
+	return [root.directoryUri, ...segments].join("/")
 }
 
 export function rememberActualUri(logicalPath: string, actualUri: string): void {

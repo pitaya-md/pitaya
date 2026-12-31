@@ -775,6 +775,40 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_read_theme_manifest(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_create_folder(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_delete(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_entries(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_identity(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_is_present(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_keep_version(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_list(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_read_bytes(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_read_text(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_read_texts(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_read_version(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_rename(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_set_name(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_stat(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_versions(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_write_bytes(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_write_text(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_read(
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_write(
@@ -817,6 +851,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_vaults(
     ): Int
+    external fun uniffi_mobile_core_checksum_constructor_openvault_new(
+    ): Int
     external fun uniffi_mobile_core_checksum_constructor_server_new(
     ): Int
     external fun ffi_mobile_core_uniffi_contract_version(
@@ -841,6 +877,46 @@ internal object UniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_mobile_core_fn_clone_openvault(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_openvault(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_constructor_openvault_new(`location`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_method_openvault_create_folder(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_delete(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_entries(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_identity(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_is_present(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_mobile_core_fn_method_openvault_keep_version(`ptr`: Long,`note`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`reason`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_list(`ptr`: Long,`folder`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_read_bytes(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_read_text(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_read_texts(`ptr`: Long,`paths`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_read_version(`ptr`: Long,`note`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_rename(`ptr`: Long,`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_set_name(`ptr`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_stat(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_versions(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_write_bytes(`ptr`: Long,`path`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_write_text(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`isTyping`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_clone_phonekeychain(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_free_phonekeychain(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1034,6 +1110,57 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_func_read_theme_manifest() and 0xFFFF) != 2726) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_create_folder() and 0xFFFF) != 20877) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_delete() and 0xFFFF) != 26671) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_entries() and 0xFFFF) != 23722) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_identity() and 0xFFFF) != 5107) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_is_present() and 0xFFFF) != 51417) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_keep_version() and 0xFFFF) != 19094) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_list() and 0xFFFF) != 24459) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_read_bytes() and 0xFFFF) != 19804) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_read_text() and 0xFFFF) != 20914) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_read_texts() and 0xFFFF) != 7091) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_read_version() and 0xFFFF) != 44126) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_rename() and 0xFFFF) != 54692) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_set_name() and 0xFFFF) != 36595) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_stat() and 0xFFFF) != 64329) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_versions() and 0xFFFF) != 35749) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_write_bytes() and 0xFFFF) != 28104) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_write_text() and 0xFFFF) != 32723) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_read() and 0xFFFF) != 28063) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1095,6 +1222,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_vaults() and 0xFFFF) != 40960) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_constructor_openvault_new() and 0xFFFF) != 33112) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_server_new() and 0xFFFF) != 6410) {
@@ -1430,6 +1560,629 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
     override fun write(value: ByteArray, buf: ByteBuffer) {
         buf.putInt(value.size)
         buf.put(value)
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * A vault in a folder of this phone. Paths are relative to it.
+ *
+ * It does not follow what other programs write, because on iOS that takes an open file for every
+ * note. [`OpenVault::entries`] looks at the disk again.
+ */
+public interface OpenVaultInterface {
+    
+    /**
+     * Does nothing when the folder exists.
+     */
+    fun `createFolder`(`path`: kotlin.String)
+    
+    /**
+     * Moves a file or folder to the trash of the vault. What the app keeps in `.pitaya` goes for
+     * good.
+     */
+    fun `delete`(`path`: kotlin.String)
+    
+    /**
+     * Every file and folder that the app shows, each folder before what is in it.
+     */
+    fun `entries`(): List<VaultEntry>
+    
+    fun `identity`(): VaultIdentity
+    
+    /**
+     * Whether the folder that was opened is still where it was.
+     */
+    fun `isPresent`(): kotlin.Boolean
+    
+    /**
+     * Keeps a text that the note does not have any more, or will not have in a moment. A write
+     * already does this for the text on the disk.
+     */
+    fun `keepVersion`(`note`: kotlin.String, `text`: kotlin.String, `reason`: ChangeReason)
+    
+    /**
+     * What is directly in a folder, hidden or not.
+     */
+    fun `list`(`folder`: kotlin.String): List<VaultEntry>
+    
+    fun `readBytes`(`path`: kotlin.String): kotlin.ByteArray
+    
+    fun `readText`(`path`: kotlin.String): TextFile
+    
+    /**
+     * The same for many files. A file that cannot be read is `None`.
+     */
+    fun `readTexts`(`paths`: List<kotlin.String>): List<TextFile?>
+    
+    fun `readVersion`(`note`: kotlin.String, `id`: kotlin.String): kotlin.String
+    
+    /**
+     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     */
+    fun `rename`(`from`: kotlin.String, `to`: kotlin.String): kotlin.String
+    
+    fun `setName`(`name`: kotlin.String?)
+    
+    fun `stat`(`path`: kotlin.String): VaultEntry
+    
+    /**
+     * The earlier texts of a note, the latest first.
+     */
+    fun `versions`(`note`: kotlin.String): List<KeptVersion>
+    
+    fun `writeBytes`(`path`: kotlin.String, `bytes`: kotlin.ByteArray)
+    
+    /**
+     * Writes a text whatever the file had. A note keeps its line endings, and its history the text
+     * that it had. When a person `is_typing`, it keeps only some of the texts typed here, but always
+     * one that came from elsewhere. Creates the file, and the folders on the way to it.
+     */
+    fun `writeText`(`path`: kotlin.String, `text`: kotlin.String, `isTyping`: kotlin.Boolean): TextFile
+    
+    companion object
+}
+
+/**
+ * A vault in a folder of this phone. Paths are relative to it.
+ *
+ * It does not follow what other programs write, because on iOS that takes an open file for every
+ * note. [`OpenVault::entries`] looks at the disk again.
+ */
+open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+    /**
+     * Makes the folder a vault when it is not one yet. It can be open only once at a time.
+     */
+    constructor(`location`: kotlin.String) :
+        this(UniffiWithHandle, 
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_constructor_openvault_new(
+    
+        
+        FfiConverterString.lower(`location`),_status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_openvault(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_openvault(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    
+    /**
+     * Does nothing when the folder exists.
+     */
+    @Throws(CoreException::class)override fun `createFolder`(`path`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_create_folder(
+        it,
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Moves a file or folder to the trash of the vault. What the app keeps in `.pitaya` goes for
+     * good.
+     */
+    @Throws(CoreException::class)override fun `delete`(`path`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_delete(
+        it,
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Every file and folder that the app shows, each folder before what is in it.
+     */
+    @Throws(CoreException::class)override fun `entries`(): List<VaultEntry> {
+            return FfiConverterSequenceTypeVaultEntry.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_entries(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `identity`(): VaultIdentity {
+            return FfiConverterTypeVaultIdentity.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_identity(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Whether the folder that was opened is still where it was.
+     */override fun `isPresent`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_is_present(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Keeps a text that the note does not have any more, or will not have in a moment. A write
+     * already does this for the text on the disk.
+     */
+    @Throws(CoreException::class)override fun `keepVersion`(`note`: kotlin.String, `text`: kotlin.String, `reason`: ChangeReason)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_keep_version(
+        it,
+        
+        FfiConverterString.lower(`note`),
+        FfiConverterString.lower(`text`),
+        FfiConverterTypeChangeReason.lower(`reason`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * What is directly in a folder, hidden or not.
+     */
+    @Throws(CoreException::class)override fun `list`(`folder`: kotlin.String): List<VaultEntry> {
+            return FfiConverterSequenceTypeVaultEntry.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_list(
+        it,
+        
+        FfiConverterString.lower(`folder`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `readBytes`(`path`: kotlin.String): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_read_bytes(
+        it,
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `readText`(`path`: kotlin.String): TextFile {
+            return FfiConverterTypeTextFile.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_read_text(
+        it,
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The same for many files. A file that cannot be read is `None`.
+     */override fun `readTexts`(`paths`: List<kotlin.String>): List<TextFile?> {
+            return FfiConverterSequenceOptionalTypeTextFile.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_read_texts(
+        it,
+        
+        FfiConverterSequenceString.lower(`paths`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `readVersion`(`note`: kotlin.String, `id`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_read_version(
+        it,
+        
+        FfiConverterString.lower(`note`),
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     */
+    @Throws(CoreException::class)override fun `rename`(`from`: kotlin.String, `to`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_rename(
+        it,
+        
+        FfiConverterString.lower(`from`),
+        FfiConverterString.lower(`to`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `setName`(`name`: kotlin.String?)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_set_name(
+        it,
+        
+        FfiConverterOptionalString.lower(`name`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `stat`(`path`: kotlin.String): VaultEntry {
+            return FfiConverterTypeVaultEntry.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_stat(
+        it,
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The earlier texts of a note, the latest first.
+     */
+    @Throws(CoreException::class)override fun `versions`(`note`: kotlin.String): List<KeptVersion> {
+            return FfiConverterSequenceTypeKeptVersion.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_versions(
+        it,
+        
+        FfiConverterString.lower(`note`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `writeBytes`(`path`: kotlin.String, `bytes`: kotlin.ByteArray)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_write_bytes(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterByteArray.lower(`bytes`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Writes a text whatever the file had. A note keeps its line endings, and its history the text
+     * that it had. When a person `is_typing`, it keeps only some of the texts typed here, but always
+     * one that came from elsewhere. Creates the file, and the folders on the way to it.
+     */
+    @Throws(CoreException::class)override fun `writeText`(`path`: kotlin.String, `text`: kotlin.String, `isTyping`: kotlin.Boolean): TextFile {
+            return FfiConverterTypeTextFile.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_write_text(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`text`),
+        FfiConverterBoolean.lower(`isTyping`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOpenVault: FfiConverter<OpenVault, Long> {
+    override fun lower(value: OpenVault): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): OpenVault {
+        return OpenVault(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): OpenVault {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: OpenVault) = 8UL
+
+    override fun write(value: OpenVault, buf: ByteBuffer) {
+        buf.putLong(lower(value))
     }
 }
 
@@ -2590,6 +3343,65 @@ public object FfiConverterTypeAccount: FfiConverterRustBuffer<Account> {
 
 
 /**
+ * A text that a note had until `saved`, in milliseconds since 1970.
+ */
+data class KeptVersion (
+    var `id`: kotlin.String
+    , 
+    var `saved`: kotlin.Double
+    , 
+    var `reason`: ChangeReason
+    , 
+    var `size`: kotlin.Double
+    , 
+    /**
+     * The start of its revision.
+     */
+    var `hash`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeKeptVersion: FfiConverterRustBuffer<KeptVersion> {
+    override fun read(buf: ByteBuffer): KeptVersion {
+        return KeptVersion(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterTypeChangeReason.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: KeptVersion) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterDouble.allocationSize(value.`saved`) +
+            FfiConverterTypeChangeReason.allocationSize(value.`reason`) +
+            FfiConverterDouble.allocationSize(value.`size`) +
+            FfiConverterString.allocationSize(value.`hash`)
+    )
+
+    override fun write(value: KeptVersion, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterDouble.write(value.`saved`, buf)
+            FfiConverterTypeChangeReason.write(value.`reason`, buf)
+            FfiConverterDouble.write(value.`size`, buf)
+            FfiConverterString.write(value.`hash`, buf)
+    }
+}
+
+
+
+/**
  * What a list shows of a note.
  */
 data class NoteSummary (
@@ -2729,6 +3541,62 @@ public object FfiConverterTypeServerVault: FfiConverterRustBuffer<ServerVault> {
 
 
 /**
+ * `revision` is the BLAKE3 hash of the bytes on the disk.
+ */
+data class TextFile (
+    var `text`: kotlin.String
+    , 
+    var `revision`: kotlin.String
+    , 
+    var `size`: kotlin.Double
+    , 
+    var `modified`: kotlin.Double
+    , 
+    var `created`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTextFile: FfiConverterRustBuffer<TextFile> {
+    override fun read(buf: ByteBuffer): TextFile {
+        return TextFile(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TextFile) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterString.allocationSize(value.`revision`) +
+            FfiConverterDouble.allocationSize(value.`size`) +
+            FfiConverterDouble.allocationSize(value.`modified`) +
+            FfiConverterDouble.allocationSize(value.`created`)
+    )
+
+    override fun write(value: TextFile, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterString.write(value.`revision`, buf)
+            FfiConverterDouble.write(value.`size`, buf)
+            FfiConverterDouble.write(value.`modified`, buf)
+            FfiConverterDouble.write(value.`created`, buf)
+    }
+}
+
+
+
+/**
  * What the manifest of a community theme says.
  */
 data class ThemeManifest (
@@ -2792,6 +3660,149 @@ public object FfiConverterTypeThemeManifest: FfiConverterRustBuffer<ThemeManifes
             FfiConverterString.write(value.`dark`, buf)
     }
 }
+
+
+
+/**
+ * A file or folder. Times are in milliseconds since 1970, as JavaScript counts.
+ */
+data class VaultEntry (
+    var `path`: kotlin.String
+    , 
+    /**
+     * The path as the disk spells it, when that is not `path`. Only [`OpenVault::entries`] tells.
+     */
+    var `diskPath`: kotlin.String?
+    , 
+    var `isFolder`: kotlin.Boolean
+    , 
+    var `size`: kotlin.Double
+    , 
+    var `modified`: kotlin.Double
+    , 
+    var `created`: kotlin.Double
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVaultEntry: FfiConverterRustBuffer<VaultEntry> {
+    override fun read(buf: ByteBuffer): VaultEntry {
+        return VaultEntry(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VaultEntry) = (
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterOptionalString.allocationSize(value.`diskPath`) +
+            FfiConverterBoolean.allocationSize(value.`isFolder`) +
+            FfiConverterDouble.allocationSize(value.`size`) +
+            FfiConverterDouble.allocationSize(value.`modified`) +
+            FfiConverterDouble.allocationSize(value.`created`)
+    )
+
+    override fun write(value: VaultEntry, buf: ByteBuffer) {
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterOptionalString.write(value.`diskPath`, buf)
+            FfiConverterBoolean.write(value.`isFolder`, buf)
+            FfiConverterDouble.write(value.`size`, buf)
+            FfiConverterDouble.write(value.`modified`, buf)
+            FfiConverterDouble.write(value.`created`, buf)
+    }
+}
+
+
+
+data class VaultIdentity (
+    var `id`: kotlin.String
+    , 
+    /**
+     * `None` when the vault is called like its folder.
+     */
+    var `name`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVaultIdentity: FfiConverterRustBuffer<VaultIdentity> {
+    override fun read(buf: ByteBuffer): VaultIdentity {
+        return VaultIdentity(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VaultIdentity) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterOptionalString.allocationSize(value.`name`)
+    )
+
+    override fun write(value: VaultIdentity, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterOptionalString.write(value.`name`, buf)
+    }
+}
+
+
+
+/**
+ * Why a note got another text.
+ */
+
+enum class ChangeReason {
+    
+    EDIT,
+    EXTERNAL,
+    RESTORE;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeChangeReason: FfiConverterRustBuffer<ChangeReason> {
+    override fun read(buf: ByteBuffer) = try {
+        ChangeReason.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ChangeReason) = 4UL
+
+    override fun write(value: ChangeReason, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -2983,6 +3994,11 @@ enum class Problem {
     TOO_MANY_DEVICES,
     SERVER_TOO_OLD,
     NOT_FOUND,
+    /**
+     * The folder of a vault, or a file in it, is not there.
+     */
+    MISSING,
+    ALREADY_EXISTS,
     VAULT,
     OTHER;
 
@@ -3237,6 +4253,94 @@ public object FfiConverterOptionalTypeAccount: FfiConverterRustBuffer<Account?> 
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeTextFile: FfiConverterRustBuffer<TextFile?> {
+    override fun read(buf: ByteBuffer): TextFile? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeTextFile.read(buf)
+    }
+
+    override fun allocationSize(value: TextFile?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeTextFile.allocationSize(value)
+        }
+    }
+
+    override fun write(value: TextFile?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeTextFile.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
+    override fun read(buf: ByteBuffer): List<kotlin.String> {
+        val len = buf.getInt()
+        return List<kotlin.String>(len) {
+            FfiConverterString.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.String>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterString.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeKeptVersion: FfiConverterRustBuffer<List<KeptVersion>> {
+    override fun read(buf: ByteBuffer): List<KeptVersion> {
+        val len = buf.getInt()
+        return List<KeptVersion>(len) {
+            FfiConverterTypeKeptVersion.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<KeptVersion>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeKeptVersion.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<KeptVersion>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeKeptVersion.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer<List<NoteSummary>> {
     override fun read(buf: ByteBuffer): List<NoteSummary> {
         val len = buf.getInt()
@@ -3283,6 +4387,62 @@ public object FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer<List<S
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeServerVault.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVaultEntry: FfiConverterRustBuffer<List<VaultEntry>> {
+    override fun read(buf: ByteBuffer): List<VaultEntry> {
+        val len = buf.getInt()
+        return List<VaultEntry>(len) {
+            FfiConverterTypeVaultEntry.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VaultEntry>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVaultEntry.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VaultEntry>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVaultEntry.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceOptionalTypeTextFile: FfiConverterRustBuffer<List<TextFile?>> {
+    override fun read(buf: ByteBuffer): List<TextFile?> {
+        val len = buf.getInt()
+        return List<TextFile?>(len) {
+            FfiConverterOptionalTypeTextFile.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TextFile?>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterOptionalTypeTextFile.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TextFile?>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterOptionalTypeTextFile.write(it, buf)
         }
     }
 }

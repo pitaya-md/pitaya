@@ -4,12 +4,13 @@ import {
 	compareFileEntries,
 	isHiddenVaultPath,
 	readOrCreateVaultFile,
-	resolveVaultName,
 	type VaultTextIo,
 } from "@pitaya/platform/vault"
 import { Directory, Paths } from "expo-file-system"
 
+import type { VaultIdentity } from "../../modules/pitaya-core"
 import { normalizeUri } from "./appStorage"
+import { askVault, type CorePath, scanCoreVault } from "./coreVaults"
 import { isNotFoundError } from "./errors"
 import { readTextFile, writeTextFile } from "./fs"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
@@ -64,6 +65,7 @@ function scanAppStorageDirectory(directory: Directory, files: FileEntry[]): void
 
 function scanVault(path: string): Promise<FileEntry[]> {
 	return routeStoragePath(path, "vault.scanVault", {
+		core: async (vault) => (await scanCoreVault(vault)).sort(compareFileEntries),
 		vault: async (logicalPath) => {
 			const root = await findMobileVaultRootByPath(logicalPath)
 			const directory = await resolveLogicalDirectory(root.logicalPath)
@@ -84,47 +86,51 @@ async function countVaultFiles(vaultPath: string): Promise<number> {
 }
 
 interface VaultLocation {
-	displayPath: string
 	folderName: string
+	identity: Pick<VaultIdentity, "id" | "name">
 	vaultPath: string
 }
 
+async function describeCoreVault(vault: CorePath): Promise<VaultLocation> {
+	return {
+		folderName: getRootFolderName(vault.root),
+		identity: await askVault(vault, (core, location) => core.vaultIdentity(location)),
+		vaultPath: vault.root.logicalPath,
+	}
+}
+
 async function describeVault(path: string, countFiles: boolean): Promise<VaultMetadata> {
-	const { displayPath, folderName, vaultPath } = await routeStoragePath<VaultLocation>(
+	const { folderName, identity, vaultPath } = await routeStoragePath<VaultLocation>(
 		path,
 		"vault.getVaultMetadata",
 		{
+			core: describeCoreVault,
 			vault: async (logicalPath) => {
 				const root = await findMobileVaultRootByPath(logicalPath)
-				const folderName = getRootFolderName(root)
 				return {
-					displayPath: folderName,
-					folderName,
+					folderName: getRootFolderName(root),
+					identity: await readOrCreateVaultFile(root.logicalPath, mobileVaultTextIo),
 					vaultPath: root.logicalPath,
 				}
 			},
-			appStorage: (appStoragePath) => {
+			appStorage: async (appStoragePath) => {
 				const info = Paths.info(appStoragePath)
 				if (!info.exists || !info.isDirectory) {
 					throw new Error(`Vault path does not exist or is not a directory: ${path}`)
 				}
-				const folderName = getDirectoryName(appStoragePath)
 				return {
-					displayPath: folderName,
-					folderName,
+					folderName: getDirectoryName(appStoragePath),
+					identity: await readOrCreateVaultFile(appStoragePath, mobileVaultTextIo),
 					vaultPath: appStoragePath,
 				}
 			},
 		},
 	)
 
-	const [vaultFile, fileCount] = await Promise.all([
-		readOrCreateVaultFile(vaultPath, mobileVaultTextIo),
-		countFiles ? countVaultFiles(vaultPath) : 0,
-	])
-	const storedName = resolveVaultName(vaultFile, folderName)
-	const name = storedName === vaultFile.id ? folderName : storedName
-	return { displayPath, fileCount, name, path: vaultPath, uuid: vaultFile.id }
+	const fileCount = countFiles ? await countVaultFiles(vaultPath) : 0
+	const storedName = identity.name || folderName
+	const name = storedName === identity.id ? folderName : storedName
+	return { displayPath: folderName, fileCount, name, path: vaultPath, uuid: identity.id }
 }
 
 async function createVaultFolder(parentPath: string | null, name: string): Promise<string> {

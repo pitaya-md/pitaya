@@ -40,4 +40,3 @@ comments.workspace = true
 pretty_assertions.workspace = true
 sync_test_server.workspace = true
 tempfile.workspace = true
-vault = { workspace = true, features = ["test-support"] }

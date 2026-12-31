@@ -614,6 +614,407 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 
 /**
+ * A vault in a folder of this phone. Paths are relative to it.
+ *
+ * It does not follow what other programs write, because on iOS that takes an open file for every
+ * note. [`OpenVault::entries`] looks at the disk again.
+ */
+public protocol OpenVaultProtocol: AnyObject, Sendable {
+    
+    /**
+     * Does nothing when the folder exists.
+     */
+    func createFolder(path: String) throws 
+    
+    /**
+     * Moves a file or folder to the trash of the vault. What the app keeps in `.pitaya` goes for
+     * good.
+     */
+    func delete(path: String) throws 
+    
+    /**
+     * Every file and folder that the app shows, each folder before what is in it.
+     */
+    func entries() throws  -> [VaultEntry]
+    
+    func identity() throws  -> VaultIdentity
+    
+    /**
+     * Whether the folder that was opened is still where it was.
+     */
+    func isPresent()  -> Bool
+    
+    /**
+     * Keeps a text that the note does not have any more, or will not have in a moment. A write
+     * already does this for the text on the disk.
+     */
+    func keepVersion(note: String, text: String, reason: ChangeReason) throws 
+    
+    /**
+     * What is directly in a folder, hidden or not.
+     */
+    func list(folder: String) throws  -> [VaultEntry]
+    
+    func readBytes(path: String) throws  -> Data
+    
+    func readText(path: String) throws  -> TextFile
+    
+    /**
+     * The same for many files. A file that cannot be read is `None`.
+     */
+    func readTexts(paths: [String])  -> [TextFile?]
+    
+    func readVersion(note: String, id: String) throws  -> String
+    
+    /**
+     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     */
+    func rename(from: String, to: String) throws  -> String
+    
+    func setName(name: String?) throws 
+    
+    func stat(path: String) throws  -> VaultEntry
+    
+    /**
+     * The earlier texts of a note, the latest first.
+     */
+    func versions(note: String) throws  -> [KeptVersion]
+    
+    func writeBytes(path: String, bytes: Data) throws 
+    
+    /**
+     * Writes a text whatever the file had. A note keeps its line endings, and its history the text
+     * that it had. When a person `is_typing`, it keeps only some of the texts typed here, but always
+     * one that came from elsewhere. Creates the file, and the folders on the way to it.
+     */
+    func writeText(path: String, text: String, isTyping: Bool) throws  -> TextFile
+    
+}
+/**
+ * A vault in a folder of this phone. Paths are relative to it.
+ *
+ * It does not follow what other programs write, because on iOS that takes an open file for every
+ * note. [`OpenVault::entries`] looks at the disk again.
+ */
+open class OpenVault: OpenVaultProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_openvault(self.handle, $0) }
+    }
+    /**
+     * Makes the folder a vault when it is not one yet. It can be open only once at a time.
+     */
+public convenience init(location: String)throws  {
+    let handle =
+        try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_constructor_openvault_new(
+        FfiConverterString.lower(location),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_openvault(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Does nothing when the folder exists.
+     */
+open func createFolder(path: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_create_folder(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Moves a file or folder to the trash of the vault. What the app keeps in `.pitaya` goes for
+     * good.
+     */
+open func delete(path: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_delete(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Every file and folder that the app shows, each folder before what is in it.
+     */
+open func entries()throws  -> [VaultEntry]  {
+    return try  FfiConverterSequenceTypeVaultEntry.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_entries(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func identity()throws  -> VaultIdentity  {
+    return try  FfiConverterTypeVaultIdentity_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_identity(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Whether the folder that was opened is still where it was.
+     */
+open func isPresent() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_is_present(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Keeps a text that the note does not have any more, or will not have in a moment. A write
+     * already does this for the text on the disk.
+     */
+open func keepVersion(note: String, text: String, reason: ChangeReason)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_keep_version(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterString.lower(text),
+        FfiConverterTypeChangeReason_lower(reason),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * What is directly in a folder, hidden or not.
+     */
+open func list(folder: String)throws  -> [VaultEntry]  {
+    return try  FfiConverterSequenceTypeVaultEntry.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_list(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(folder),uniffiCallStatus
+    )
+})
+}
+    
+open func readBytes(path: String)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_read_bytes(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+open func readText(path: String)throws  -> TextFile  {
+    return try  FfiConverterTypeTextFile_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_read_text(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The same for many files. A file that cannot be read is `None`.
+     */
+open func readTexts(paths: [String]) -> [TextFile?]  {
+    return try!  FfiConverterSequenceOptionTypeTextFile.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_read_texts(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceString.lower(paths),uniffiCallStatus
+    )
+})
+}
+    
+open func readVersion(note: String, id: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_read_version(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     */
+open func rename(from: String, to: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_rename(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(from),
+        FfiConverterString.lower(to),uniffiCallStatus
+    )
+})
+}
+    
+open func setName(name: String?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_set_name(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(name),uniffiCallStatus
+    )
+}
+}
+    
+open func stat(path: String)throws  -> VaultEntry  {
+    return try  FfiConverterTypeVaultEntry_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_stat(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The earlier texts of a note, the latest first.
+     */
+open func versions(note: String)throws  -> [KeptVersion]  {
+    return try  FfiConverterSequenceTypeKeptVersion.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_versions(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),uniffiCallStatus
+    )
+})
+}
+    
+open func writeBytes(path: String, bytes: Data)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_write_bytes(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterData.lower(bytes),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Writes a text whatever the file had. A note keeps its line endings, and its history the text
+     * that it had. When a person `is_typing`, it keeps only some of the texts typed here, but always
+     * one that came from elsewhere. Creates the file, and the folders on the way to it.
+     */
+open func writeText(path: String, text: String, isTyping: Bool)throws  -> TextFile  {
+    return try  FfiConverterTypeTextFile_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_write_text(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(text),
+        FfiConverterBool.lower(isTyping),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOpenVault: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = OpenVault
+
+    public static func lift(_ handle: UInt64) throws -> OpenVault {
+        return OpenVault(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: OpenVault) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OpenVault {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: OpenVault, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOpenVault_lift(_ handle: UInt64) throws -> OpenVault {
+    return try FfiConverterTypeOpenVault.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeOpenVault_lower(_ value: OpenVault) -> UInt64 {
+    return FfiConverterTypeOpenVault.lower(value)
+}
+
+
+
+
+
+
+/**
  * The secure storage of the phone, which Swift and Kotlin write. It holds the session and the keys
  * of the account.
  */
@@ -1444,6 +1845,81 @@ public func FfiConverterTypeAccount_lift(_ buf: RustBuffer) throws -> Account {
 
 
 /**
+ * A text that a note had until `saved`, in milliseconds since 1970.
+ */
+public struct KeptVersion: Equatable, Hashable {
+    public var id: String
+    public var saved: Double
+    public var reason: ChangeReason
+    public var size: Double
+    /**
+     * The start of its revision.
+     */
+    public var hash: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, saved: Double, reason: ChangeReason, size: Double, 
+        /**
+         * The start of its revision.
+         */hash: String) {
+        self.id = id
+        self.saved = saved
+        self.reason = reason
+        self.size = size
+        self.hash = hash
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension KeptVersion: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeKeptVersion: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> KeptVersion {
+        return
+            try KeptVersion(
+                id: FfiConverterString.read(from: &buf), 
+                saved: FfiConverterDouble.read(from: &buf), 
+                reason: FfiConverterTypeChangeReason.read(from: &buf), 
+                size: FfiConverterDouble.read(from: &buf), 
+                hash: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: KeptVersion, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterDouble.write(value.saved, into: &buf)
+        FfiConverterTypeChangeReason.write(value.reason, into: &buf)
+        FfiConverterDouble.write(value.size, into: &buf)
+        FfiConverterString.write(value.hash, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeKeptVersion_lift(_ buf: RustBuffer) throws -> KeptVersion {
+    return try FfiConverterTypeKeptVersion.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeKeptVersion_lower(_ value: KeptVersion) -> RustBuffer {
+    return FfiConverterTypeKeptVersion.lower(value)
+}
+
+
+/**
  * What a list shows of a note.
  */
 public struct NoteSummary: Equatable, Hashable {
@@ -1618,6 +2094,75 @@ public func FfiConverterTypeServerVault_lift(_ buf: RustBuffer) throws -> Server
 
 
 /**
+ * `revision` is the BLAKE3 hash of the bytes on the disk.
+ */
+public struct TextFile: Equatable, Hashable {
+    public var text: String
+    public var revision: String
+    public var size: Double
+    public var modified: Double
+    public var created: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, revision: String, size: Double, modified: Double, created: Double) {
+        self.text = text
+        self.revision = revision
+        self.size = size
+        self.modified = modified
+        self.created = created
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TextFile: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTextFile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TextFile {
+        return
+            try TextFile(
+                text: FfiConverterString.read(from: &buf), 
+                revision: FfiConverterString.read(from: &buf), 
+                size: FfiConverterDouble.read(from: &buf), 
+                modified: FfiConverterDouble.read(from: &buf), 
+                created: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TextFile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterString.write(value.revision, into: &buf)
+        FfiConverterDouble.write(value.size, into: &buf)
+        FfiConverterDouble.write(value.modified, into: &buf)
+        FfiConverterDouble.write(value.created, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTextFile_lift(_ buf: RustBuffer) throws -> TextFile {
+    return try FfiConverterTypeTextFile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTextFile_lower(_ value: TextFile) -> RustBuffer {
+    return FfiConverterTypeTextFile.lower(value)
+}
+
+
+/**
  * What the manifest of a community theme says.
  */
 public struct ThemeManifest: Equatable, Hashable {
@@ -1700,6 +2245,221 @@ public func FfiConverterTypeThemeManifest_lift(_ buf: RustBuffer) throws -> Them
 @Sendable public func FfiConverterTypeThemeManifest_lower(_ value: ThemeManifest) -> RustBuffer {
     return FfiConverterTypeThemeManifest.lower(value)
 }
+
+
+/**
+ * A file or folder. Times are in milliseconds since 1970, as JavaScript counts.
+ */
+public struct VaultEntry: Equatable, Hashable {
+    public var path: String
+    /**
+     * The path as the disk spells it, when that is not `path`. Only [`OpenVault::entries`] tells.
+     */
+    public var diskPath: String?
+    public var isFolder: Bool
+    public var size: Double
+    public var modified: Double
+    public var created: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, 
+        /**
+         * The path as the disk spells it, when that is not `path`. Only [`OpenVault::entries`] tells.
+         */diskPath: String?, isFolder: Bool, size: Double, modified: Double, created: Double) {
+        self.path = path
+        self.diskPath = diskPath
+        self.isFolder = isFolder
+        self.size = size
+        self.modified = modified
+        self.created = created
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension VaultEntry: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVaultEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VaultEntry {
+        return
+            try VaultEntry(
+                path: FfiConverterString.read(from: &buf), 
+                diskPath: FfiConverterOptionString.read(from: &buf), 
+                isFolder: FfiConverterBool.read(from: &buf), 
+                size: FfiConverterDouble.read(from: &buf), 
+                modified: FfiConverterDouble.read(from: &buf), 
+                created: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VaultEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterOptionString.write(value.diskPath, into: &buf)
+        FfiConverterBool.write(value.isFolder, into: &buf)
+        FfiConverterDouble.write(value.size, into: &buf)
+        FfiConverterDouble.write(value.modified, into: &buf)
+        FfiConverterDouble.write(value.created, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVaultEntry_lift(_ buf: RustBuffer) throws -> VaultEntry {
+    return try FfiConverterTypeVaultEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeVaultEntry_lower(_ value: VaultEntry) -> RustBuffer {
+    return FfiConverterTypeVaultEntry.lower(value)
+}
+
+
+public struct VaultIdentity: Equatable, Hashable {
+    public var id: String
+    /**
+     * `None` when the vault is called like its folder.
+     */
+    public var name: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * `None` when the vault is called like its folder.
+         */name: String?) {
+        self.id = id
+        self.name = name
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension VaultIdentity: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVaultIdentity: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VaultIdentity {
+        return
+            try VaultIdentity(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VaultIdentity, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterOptionString.write(value.name, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVaultIdentity_lift(_ buf: RustBuffer) throws -> VaultIdentity {
+    return try FfiConverterTypeVaultIdentity.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeVaultIdentity_lower(_ value: VaultIdentity) -> RustBuffer {
+    return FfiConverterTypeVaultIdentity.lower(value)
+}
+
+
+/**
+ * Why a note got another text.
+ */
+
+public enum ChangeReason: Equatable, Hashable {
+    
+    case edit
+    case external
+    case restore
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ChangeReason: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChangeReason: FfiConverterRustBuffer {
+    typealias SwiftType = ChangeReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChangeReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .edit
+        
+        case 2: return .external
+        
+        case 3: return .restore
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ChangeReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .edit:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .external:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .restore:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChangeReason_lift(_ buf: RustBuffer) throws -> ChangeReason {
+    return try FfiConverterTypeChangeReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeChangeReason_lower(_ value: ChangeReason) -> RustBuffer {
+    return FfiConverterTypeChangeReason.lower(value)
+}
+
 
 
 public 
@@ -1957,6 +2717,11 @@ public enum Problem: Equatable, Hashable {
     case tooManyDevices
     case serverTooOld
     case notFound
+    /**
+     * The folder of a vault, or a file in it, is not there.
+     */
+    case missing
+    case alreadyExists
     case vault
     case other
 
@@ -2008,9 +2773,13 @@ public struct FfiConverterTypeProblem: FfiConverterRustBuffer {
         
         case 14: return .notFound
         
-        case 15: return .vault
+        case 15: return .missing
         
-        case 16: return .other
+        case 16: return .alreadyExists
+        
+        case 17: return .vault
+        
+        case 18: return .other
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -2076,12 +2845,20 @@ public struct FfiConverterTypeProblem: FfiConverterRustBuffer {
             writeInt(&buf, Int32(14))
         
         
-        case .vault:
+        case .missing:
             writeInt(&buf, Int32(15))
         
         
-        case .other:
+        case .alreadyExists:
             writeInt(&buf, Int32(16))
+        
+        
+        case .vault:
+            writeInt(&buf, Int32(17))
+        
+        
+        case .other:
+            writeInt(&buf, Int32(18))
         
         }
     }
@@ -2369,6 +3146,80 @@ fileprivate struct FfiConverterOptionTypeAccount: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeTextFile: FfiConverterRustBuffer {
+    typealias SwiftType = TextFile?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTextFile.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTextFile.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeKeptVersion: FfiConverterRustBuffer {
+    typealias SwiftType = [KeptVersion]
+
+    public static func write(_ value: [KeptVersion], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeKeptVersion.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [KeptVersion] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [KeptVersion]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeKeptVersion.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer {
     typealias SwiftType = [NoteSummary]
 
@@ -2411,6 +3262,56 @@ fileprivate struct FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeServerVault.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeVaultEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [VaultEntry]
+
+    public static func write(_ value: [VaultEntry], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVaultEntry.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VaultEntry] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VaultEntry]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVaultEntry.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceOptionTypeTextFile: FfiConverterRustBuffer {
+    typealias SwiftType = [TextFile?]
+
+    public static func write(_ value: [TextFile?], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterOptionTypeTextFile.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TextFile?] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TextFile?]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterOptionTypeTextFile.read(from: &buf))
         }
         return seq
     }
@@ -2491,6 +3392,57 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_func_read_theme_manifest() != 2726) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_openvault_create_folder() != 20877) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_delete() != 26671) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_entries() != 23722) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_identity() != 5107) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_is_present() != 51417) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_keep_version() != 19094) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_list() != 24459) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_read_bytes() != 19804) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_read_text() != 20914) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_read_texts() != 7091) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_read_version() != 44126) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_rename() != 54692) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_set_name() != 36595) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_stat() != 64329) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_versions() != 35749) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_write_bytes() != 28104) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_write_text() != 32723) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_phonekeychain_read() != 28063) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2552,6 +3504,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_vaults() != 40960) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_constructor_openvault_new() != 33112) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_server_new() != 6410) {
