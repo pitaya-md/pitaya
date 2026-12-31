@@ -1,4 +1,5 @@
 import { getErrorMessage } from "@pitaya/core"
+import { readInstalledManifest } from "@pitaya/marketplace"
 import { getPlatform } from "@pitaya/platform"
 import { type AppearanceSettings, DEFAULT_APPEARANCE_SETTINGS } from "@pitaya/settings"
 
@@ -23,7 +24,7 @@ interface ThemeRequest {
 
 async function readInstalledTheme(root: string): Promise<InstalledTheme | null> {
 	try {
-		const manifest = await getPlatform().fs.readFile(`${root}/manifest.json`)
+		const manifest = await readInstalledManifest(root, (path) => getPlatform().fs.readFile(path))
 		const { dark, displayName, light, name } = await readThemeManifest(manifest)
 		if (name === DEFAULT_THEME_FAMILY) {
 			throw new Error(`"${DEFAULT_THEME_FAMILY}" is the name of the built-in theme`)

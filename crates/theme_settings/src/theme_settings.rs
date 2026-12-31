@@ -189,9 +189,9 @@ fn builtin_manifest() -> Option<Manifest> {
         name: "default".into(),
         display_name: "Default".into(),
         author: "Pitaya".into(),
-        author_url: None,
+        website: None,
         version: "0".into(),
-        min_app_version: None,
+        requires: None,
         colorschemes: Colorschemes {
             dark: path.clone(),
             light: path,

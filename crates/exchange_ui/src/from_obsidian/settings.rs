@@ -335,7 +335,7 @@ fn place_of(theme: &ObsidianTheme, vault: &Vault) -> (String, bool) {
         if fs::symlink_metadata(&folder).is_err() {
             return (id, false);
         }
-        let manifest = fs::read_to_string(folder.join("manifest.json")).ok();
+        let manifest = Manifest::read_in(&folder).ok();
         let manifest = manifest.and_then(|text| Manifest::parse(&text).ok());
         if manifest.is_some_and(|manifest| *manifest.display_name == theme.display_name()) {
             return (id, true);

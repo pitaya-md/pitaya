@@ -37,7 +37,7 @@ vi.mock("@/platform/themes", async () => {
 
 function installTheme(name: string, css = { light: "#fff1c7", dark: "#1d2021" }): void {
 	const manifest = { name, displayName: name.toUpperCase(), light: "light.css", dark: "dark.css" }
-	files.set(`${themesDir}/${name}/manifest.json`, JSON.stringify(manifest))
+	files.set(`${themesDir}/${name}/pitaya.json`, JSON.stringify(manifest))
 	files.set(`${themesDir}/${name}/light.css`, css.light)
 	files.set(`${themesDir}/${name}/dark.css`, css.dark)
 }

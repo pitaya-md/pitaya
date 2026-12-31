@@ -582,7 +582,7 @@ impl Render for Dialog {
 }
 
 fn community_themes(directory: &Path) -> anyhow::Result<Vec<Arc<Theme>>> {
-    let manifest = std::fs::read_to_string(directory.join("manifest.json"))?;
+    let manifest = std::fs::read_to_string(directory.join("pitaya.json"))?;
     let manifest = Manifest::parse(&manifest).map_err(|error| anyhow!("{error:?}"))?;
     [ColorScheme::Light, ColorScheme::Dark]
         .into_iter()

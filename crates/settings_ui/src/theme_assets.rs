@@ -340,7 +340,7 @@ mod tests {
                 r#"{{"id": "{name}", "name": "{name}", "displayName": "{name}", "author": "A",
                     "version": "1.0.0", "colorschemes": {{"dark": "a.css", "light": "a.css"}}}}"#
             );
-            std::fs::write(theme.join("manifest.json"), manifest).unwrap();
+            std::fs::write(theme.join("pitaya.json"), manifest).unwrap();
             let css = "@font-face { font-family: Boxes; src: url(fonts/boxes.ttf) }
                 @font-face { font-family: Secret; src: url(fonts/secret.ttf) }
                 @font-face { font-family: Damaged; src: url(a.ttf) }

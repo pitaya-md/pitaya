@@ -57,11 +57,12 @@ function createManifest(partial: Record<string, unknown> = {}) {
 		id: "test-plugin",
 		name: "Test Plugin",
 		version: "1.0.0",
-		minAppVersion: "0.1.0",
+		requires: "0.1.0",
 		author: "Tester",
 		description: "A plugin",
 		icon: "package",
 		main: "main.js",
+		styles: "styles.css",
 		...partial,
 	})
 }
@@ -248,7 +249,7 @@ function createPluginHost(
 
 function createReloadPluginHost() {
 	return vi.fn(async () => {
-		const manifestPath = `${pluginsDir}/test-plugin/manifest.json`
+		const manifestPath = `${pluginsDir}/test-plugin/pitaya.json`
 		const manifest = testState.files.get(manifestPath)
 		if (!manifest) return
 		testState.pluginState.plugins["test-plugin"] = {
@@ -288,14 +289,14 @@ beforeEach(() => {
 	testState.disablePlugin.mockResolvedValue(undefined)
 	testState.platform = createPlatform()
 	testState.release = createRelease([
-		createAsset("manifest.json"),
+		createAsset("pitaya.json"),
 		createAsset("main.js"),
 		createAsset("styles.css"),
 	])
 	ensureDir(pluginsDir)
 	ensureDir(themesDir)
 	registerDownloads({
-		"manifest.json": createManifest(),
+		"pitaya.json": createManifest(),
 		"main.js": "module.exports = class TestPlugin {}",
 		"styles.css": ".test-plugin {}",
 	})
@@ -307,7 +308,7 @@ describe("installPlugin", () => {
 
 		await installPlugin(entry, pluginsDir, createPluginHost(reloadPluginHost))
 
-		expect(hasInstalledPath("manifest.json")).toBe(true)
+		expect(hasInstalledPath("pitaya.json")).toBe(true)
 		expect(hasInstalledPath("main.js")).toBe(true)
 		expect(hasInstalledPath("styles.css")).toBe(true)
 		expect(reloadPluginHost).toHaveBeenCalledWith(pluginsDir)
@@ -315,14 +316,14 @@ describe("installPlugin", () => {
 		expect(hasPartialInstallWorkspace()).toBe(false)
 	})
 
-	it("installs release assets without optional styles.css", async () => {
-		testState.release = createRelease([createAsset("manifest.json"), createAsset("main.js")])
-		testState.downloads.delete("styles.css-url")
+	it("installs release assets without a stylesheet when the manifest names none", async () => {
+		testState.release = createRelease([createAsset("pitaya.json"), createAsset("main.js")])
+		registerDownloads({ "pitaya.json": createManifest({ styles: undefined }) })
 		const reloadPluginHost = createReloadPluginHost()
 
 		await installPlugin(entry, pluginsDir, createPluginHost(reloadPluginHost))
 
-		expect(hasInstalledPath("manifest.json")).toBe(true)
+		expect(hasInstalledPath("pitaya.json")).toBe(true)
 		expect(hasInstalledPath("main.js")).toBe(true)
 		expect(hasInstalledPath("styles.css")).toBe(false)
 		expect(testState.pluginState.plugins["test-plugin"]).toBeDefined()
@@ -330,14 +331,14 @@ describe("installPlugin", () => {
 
 	it("falls back to the source zipball when required release assets are missing", async () => {
 		testState.release = createRelease([])
-		testState.archiveFiles.set("package/manifest.json", createManifest())
+		testState.archiveFiles.set("package/pitaya.json", createManifest())
 		testState.archiveFiles.set("package/main.js", "module.exports = class TestPlugin {}")
 		testState.archiveFiles.set("package/styles.css", ".test-plugin {}")
 		const reloadPluginHost = createReloadPluginHost()
 
 		await installPlugin(entry, pluginsDir, createPluginHost(reloadPluginHost))
 
-		expect(hasInstalledPath("manifest.json")).toBe(true)
+		expect(hasInstalledPath("pitaya.json")).toBe(true)
 		expect(hasInstalledPath("main.js")).toBe(true)
 		expect(hasInstalledPath("styles.css")).toBe(true)
 		expect(testState.pluginState.plugins["test-plugin"]).toBeDefined()
@@ -345,7 +346,7 @@ describe("installPlugin", () => {
 
 	it("fails when manifest id does not match the registry entry", async () => {
 		registerDownloads({
-			"manifest.json": createManifest({ id: "other-plugin" }),
+			"pitaya.json": createManifest({ id: "other-plugin" }),
 			"main.js": "module.exports = class TestPlugin {}",
 		})
 
@@ -353,13 +354,13 @@ describe("installPlugin", () => {
 			installPlugin(entry, pluginsDir, createPluginHost(createReloadPluginHost())),
 		).rejects.toThrow('Release manifest id must be "test-plugin"')
 
-		expect(hasInstalledPath("manifest.json")).toBe(false)
+		expect(hasInstalledPath("pitaya.json")).toBe(false)
 		expect(hasPartialInstallWorkspace()).toBe(false)
 	})
 
 	it("fails when manifest main is not a safe relative path", async () => {
 		registerDownloads({
-			"manifest.json": createManifest({ main: "../main.js" }),
+			"pitaya.json": createManifest({ main: "../main.js" }),
 			"main.js": "module.exports = class TestPlugin {}",
 		})
 
@@ -367,7 +368,7 @@ describe("installPlugin", () => {
 			installPlugin(entry, pluginsDir, createPluginHost(createReloadPluginHost())),
 		).rejects.toThrow("Invalid plugin main path")
 
-		expect(hasInstalledPath("manifest.json")).toBe(false)
+		expect(hasInstalledPath("pitaya.json")).toBe(false)
 		expect(hasPartialInstallWorkspace()).toBe(false)
 	})
 
@@ -378,19 +379,19 @@ describe("installPlugin", () => {
 			installPlugin(entry, pluginsDir, createPluginHost(reloadPluginHost)),
 		).rejects.toThrow("could not be loaded")
 
-		expect(hasInstalledPath("manifest.json")).toBe(false)
+		expect(hasInstalledPath("pitaya.json")).toBe(false)
 		expect(testState.pluginState.plugins["test-plugin"]).toBeUndefined()
 	})
 
 	it("restores the previous plugin when reload fails after promotion", async () => {
 		ensureDir(`${pluginsDir}/test-plugin`)
 		testState.files.set(
-			`${pluginsDir}/test-plugin/manifest.json`,
+			`${pluginsDir}/test-plugin/pitaya.json`,
 			createManifest({ version: "1.0.0" }),
 		)
 		testState.files.set(`${pluginsDir}/test-plugin/main.js`, "module.exports = class OldPlugin {}")
 		registerDownloads({
-			"manifest.json": createManifest({ version: "2.0.0" }),
+			"pitaya.json": createManifest({ version: "2.0.0" }),
 			"main.js": "module.exports = class NewPlugin {}",
 		})
 		const reloadPluginHost = vi.fn(async () => {
@@ -401,7 +402,7 @@ describe("installPlugin", () => {
 			installPlugin(entry, pluginsDir, createPluginHost(reloadPluginHost)),
 		).rejects.toThrow("reload failed")
 
-		expect(testState.files.get(`${pluginsDir}/test-plugin/manifest.json`)).toContain('"1.0.0"')
+		expect(testState.files.get(`${pluginsDir}/test-plugin/pitaya.json`)).toContain('"1.0.0"')
 		expect(testState.files.get(`${pluginsDir}/test-plugin/main.js`)).toContain("OldPlugin")
 		expect(testState.unregisterCommunityPlugin).not.toHaveBeenCalledWith("test-plugin")
 		expect(hasPartialInstallWorkspace()).toBe(false)
@@ -410,7 +411,7 @@ describe("installPlugin", () => {
 
 	it("disables and unregisters installed plugins during uninstall", async () => {
 		ensureDir(`${pluginsDir}/test-plugin`)
-		testState.files.set(`${pluginsDir}/test-plugin/manifest.json`, createManifest())
+		testState.files.set(`${pluginsDir}/test-plugin/pitaya.json`, createManifest())
 		testState.pluginState.plugins["test-plugin"] = {
 			manifest: JSON.parse(createManifest()),
 			status: "enabled",
@@ -430,12 +431,12 @@ describe("installPlugin", () => {
 describe("installTheme", () => {
 	it("downloads colorscheme assets when manifest paths start with dot slash", async () => {
 		testState.release = createRelease([
-			createAsset("manifest.json"),
+			createAsset("pitaya.json"),
 			createAsset("theme-dark.css"),
 			createAsset("theme-light.css"),
 		])
 		registerDownloads({
-			"manifest.json": createThemeManifest(),
+			"pitaya.json": createThemeManifest(),
 			"theme-dark.css": createThemeStylesheet("dark"),
 			"theme-light.css": createThemeStylesheet("light"),
 		})
@@ -443,16 +444,16 @@ describe("installTheme", () => {
 
 		await installTheme(themeEntry, themesDir, { readThemeManifest, reloadThemes })
 
-		expect(hasInstalledThemePath("manifest.json")).toBe(true)
+		expect(hasInstalledThemePath("pitaya.json")).toBe(true)
 		expect(hasInstalledThemePath("theme-dark.css")).toBe(true)
 		expect(hasInstalledThemePath("theme-light.css")).toBe(true)
 		expect(reloadThemes).toHaveBeenCalledWith(themesDir)
 	})
 
 	it("rejects missing colorscheme assets without leaving staging files", async () => {
-		testState.release = createRelease([createAsset("manifest.json"), createAsset("theme-dark.css")])
+		testState.release = createRelease([createAsset("pitaya.json"), createAsset("theme-dark.css")])
 		registerDownloads({
-			"manifest.json": createThemeManifest(),
+			"pitaya.json": createThemeManifest(),
 			"theme-dark.css": createThemeStylesheet("dark"),
 		})
 
@@ -460,7 +461,7 @@ describe("installTheme", () => {
 			installTheme(themeEntry, themesDir, { readThemeManifest, reloadThemes: vi.fn() }),
 		).rejects.toThrow("missing colorscheme asset: light.css")
 
-		expect(hasInstalledThemePath("manifest.json")).toBe(false)
+		expect(hasInstalledThemePath("pitaya.json")).toBe(false)
 		expect(
 			[...testState.files.keys(), ...testState.dirs.keys()].some((path) =>
 				path.includes(".test-theme-install-"),
@@ -470,18 +471,18 @@ describe("installTheme", () => {
 
 	it("restores the previous theme when reload fails after promotion", async () => {
 		testState.release = createRelease([
-			createAsset("manifest.json"),
+			createAsset("pitaya.json"),
 			createAsset("theme-dark.css"),
 			createAsset("theme-light.css"),
 		])
 		registerDownloads({
-			"manifest.json": createThemeManifest({ version: "2.0.0" }),
+			"pitaya.json": createThemeManifest({ version: "2.0.0" }),
 			"theme-dark.css": createThemeStylesheet("dark"),
 			"theme-light.css": createThemeStylesheet("light"),
 		})
 		ensureDir(`${themesDir}/test-theme`)
 		testState.files.set(
-			`${themesDir}/test-theme/manifest.json`,
+			`${themesDir}/test-theme/pitaya.json`,
 			createThemeManifest({ version: "1.0.0" }),
 		)
 		const reloadThemes = vi.fn(async () => {
@@ -492,7 +493,7 @@ describe("installTheme", () => {
 			installTheme(themeEntry, themesDir, { readThemeManifest, reloadThemes }),
 		).rejects.toThrow("reload failed")
 
-		expect(testState.files.get(`${themesDir}/test-theme/manifest.json`)).toContain('"1.0.0"')
+		expect(testState.files.get(`${themesDir}/test-theme/pitaya.json`)).toContain('"1.0.0"')
 		expect(
 			[...testState.files.keys(), ...testState.dirs.keys()].some((path) =>
 				path.includes(".test-theme-install-"),
@@ -504,12 +505,12 @@ describe("installTheme", () => {
 describe("uninstallTheme", () => {
 	it("deletes the theme before the installed themes are read again", async () => {
 		ensureDir(`${themesDir}/test-theme`)
-		testState.files.set(`${themesDir}/test-theme/manifest.json`, createThemeManifest())
+		testState.files.set(`${themesDir}/test-theme/pitaya.json`, createThemeManifest())
 		let presentAtReload: boolean | null = null
 
 		await uninstallTheme("test-theme", themesDir, async (dir) => {
 			expect(dir).toBe(themesDir)
-			presentAtReload = hasInstalledThemePath("manifest.json")
+			presentAtReload = hasInstalledThemePath("pitaya.json")
 		})
 
 		expect(presentAtReload).toBe(false)

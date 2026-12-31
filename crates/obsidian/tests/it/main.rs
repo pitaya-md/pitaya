@@ -308,7 +308,7 @@ fn dark_with(theme: &obsidian::ConvertedTheme, choices: &theme::OptionChoices) -
         let mut files = theme.files.iter();
         &files.find(|(own, _)| *own == name).unwrap().1
     };
-    let manifest = theme::Manifest::parse(file("manifest.json")).unwrap();
+    let manifest = theme::Manifest::parse(file("pitaya.json")).unwrap();
     let environment = css::Environment {
         viewport_width: 1280.,
         viewport_height: 800.,
