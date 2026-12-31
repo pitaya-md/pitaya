@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/EmptyState"
 import { FloatingActionButton } from "@/components/ui/FloatingActionButton"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
-import { MARKDOWN_BLOCK_DOM } from "@/components/ui/markdownBlockDom"
+import { MARKDOWN_BLOCK_DOM, openMarkdownLink } from "@/components/ui/markdownBlockDom"
 import { toast } from "@/features/feedback/useToast"
 import {
 	copyDeletedNoteText,
@@ -92,6 +92,7 @@ export function DeletedNoteDetailScreen() {
 					<MarkdownBlock
 						content={body ?? "Loading…"}
 						dom={MARKDOWN_BLOCK_DOM}
+						onLinkPress={openMarkdownLink}
 						themeSheet={themeSheet}
 					/>
 				</View>

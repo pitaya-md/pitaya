@@ -103,6 +103,8 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - A `"use dom"` component runs in the WebView of Expo. `react-native-webview` is only for the workspace
   on iOS, for its keyboard options: on Android it gives a page its props after the first script ran,
   so the page stays blank, and on both systems it breaks props with a line break or a backtick.
+- No WebView of ours stops a page from going to another address, and any page in it can call the app.
+  Every `"use dom"` page that shows links calls `openLinksOutside`.
 - `workspaceState.ts` publishes only changed keys. `workspaceRealm.ts` is web-realm only; never
   import native modules there.
 - Commits are debounced (750 ms) and flushed before native calls, document switches, hide, and
