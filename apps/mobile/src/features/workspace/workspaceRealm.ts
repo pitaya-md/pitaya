@@ -439,6 +439,9 @@ export function createWorkspaceRealm() {
 		reportWritingContext(context: WritingContext): void {
 			send({ type: "writingContext", context })
 		},
+		reportReadyToWrite(): void {
+			send({ type: "readyToWrite" })
+		},
 		resolveAssetUrl(path: string): Promise<string> {
 			return requestNative((id) => ({
 				type: "platformCall",
