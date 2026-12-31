@@ -17,19 +17,17 @@ const IS_IOS = Platform.OS === "ios"
 
 function CalendarRow({
 	model,
-	onOpenRow,
 	row,
 	showOwner,
 }: {
 	model: DatabaseViewModel
-	onOpenRow: (row: DatabaseRow) => void
 	row: DatabaseRow
 	showOwner: boolean
 }) {
 	const option = rowStatusOption(row, model)
 	const owner = showOwner ? rowOwnerName(row, model) : null
 	return (
-		<DatabaseRowMenu onOpenRow={onOpenRow} row={row}>
+		<DatabaseRowMenu model={model} row={row}>
 			{(handlers) => (
 				<GroupedRow
 					onLongPress={handlers.onLongPress}
@@ -43,13 +41,7 @@ function CalendarRow({
 	)
 }
 
-export function DatabaseCalendarView({
-	model,
-	onOpenRow,
-}: {
-	model: DatabaseViewModel
-	onOpenRow: (row: DatabaseRow) => void
-}) {
+export function DatabaseCalendarView({ model }: { model: DatabaseViewModel }) {
 	const { colors } = useMobileColors()
 	const today = model.queryContext.today
 	const [month, setMonth] = useState(today)
@@ -134,7 +126,7 @@ export function DatabaseCalendarView({
 			<GroupedList>
 				{dayRows.length > 0 ? (
 					dayRows.map((row) => (
-						<CalendarRow key={row.path} model={model} onOpenRow={onOpenRow} row={row} showOwner />
+						<CalendarRow key={row.path} model={model} row={row} showOwner />
 					))
 				) : (
 					<GroupedRow title="Nothing due this day" />
@@ -145,13 +137,7 @@ export function DatabaseCalendarView({
 					<GroupedSectionHeader>{`No due date · ${buckets.undated.length}`}</GroupedSectionHeader>
 					<GroupedList>
 						{buckets.undated.map((row) => (
-							<CalendarRow
-								key={row.path}
-								model={model}
-								onOpenRow={onOpenRow}
-								row={row}
-								showOwner={false}
-							/>
+							<CalendarRow key={row.path} model={model} row={row} showOwner={false} />
 						))}
 					</GroupedList>
 				</>
