@@ -24,8 +24,8 @@ import { useMembersStore } from "../stores/membersStore"
 import { useUIStore } from "../stores/uiStore"
 import { useVaultStore } from "../stores/vaultStore"
 import { useWorkspaceStore } from "../stores/workspaceStore"
+import { changesFileHere } from "../sync/activity"
 
-const SYNC_APPLIED_STATUSES = new Set(["synced", "merged"])
 const COMMENT_NOTIFICATION_KIND = "comment"
 const NOTIFICATION_PREVIEW_LENGTH = 140
 const SIDECAR_RELOAD_DELAY_MS = 120
@@ -193,10 +193,10 @@ export function startCommentsRuntime(): () => void {
 		)
 	}
 
-	const unsubscribeSyncEvents = platform.sync?.onFileEvent?.((event) => {
+	const unsubscribeSyncEvents = platform.sync?.onActivity?.((activity) => {
 		const vault = useVaultStore.getState().vault
-		if (!vault || !SYNC_APPLIED_STATUSES.has(event.status) || !event.path) return
-		const relativePath = toVaultRelative(vault.path, event.path)
+		if (!vault || !changesFileHere(activity)) return
+		const relativePath = activity.path
 		if (notePathFromSidecar(relativePath)) {
 			scheduleSidecarReload(vault.path, relativePath)
 			return

@@ -74,7 +74,9 @@ safe to import statically.
   with 1–30 s exponential backoff and jitter on `normal`, `network`, `too-slow`, `buffer-full`,
   `server-shutdown`, and `access-changed`; any other close reason ends in `unavailable`. `dispose`
   flushes, compacts when it is the last writing leader (skipped above 1.4 MiB), clears awareness,
-  closes the channel, and sets the role to `null`. Snapshots (`status`, `reason`, `role`,
+  closes the channel, and sets the role to `null`. After 75 s without a word of the server (it pings
+  every 30 s) the session reconnects. While it leads, it tells `connectionHeard` that something came
+  in: the sync engine sends the file of a live note only after that. Snapshots (`status`, `reason`, `role`,
   `canWrite`, `ready`, `peers`) change only on those fields, never on cursor movement.
 - `registry.ts`: `createCollabRegistry` keeps one document and session per note path. `retain`
   returns the entry, `release(entry)` closes it after a 30 s grace period, `rename` keeps the

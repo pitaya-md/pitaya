@@ -118,7 +118,7 @@ export async function unlockKeys(typed: string): Promise<{ recoveryKey: string |
 	await loadAccount()
 	void useSyncStore
 		.getState()
-		.retryVaultKey()
+		.syncNow()
 		.catch((error: unknown) => console.warn("[Vault could not be opened]", error))
 	return { recoveryKey }
 }

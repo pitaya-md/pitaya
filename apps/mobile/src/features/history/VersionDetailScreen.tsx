@@ -3,7 +3,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from "react-native"
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
-import { MARKDOWN_BLOCK_DOM } from "@/components/ui/markdownBlockDom"
+import { MARKDOWN_BLOCK_DOM, openMarkdownLink } from "@/components/ui/markdownBlockDom"
 import { NativeMenu } from "@/components/ui/NativeMenu"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { toast } from "@/features/feedback/useToast"
@@ -204,6 +204,7 @@ export function VersionDetailScreen() {
 								<MarkdownBlock
 									content={version.content}
 									dom={MARKDOWN_BLOCK_DOM}
+									onLinkPress={openMarkdownLink}
 									themeSheet={themeSheet}
 								/>
 							</View>

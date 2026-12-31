@@ -14,6 +14,7 @@ import { useAuthStore } from "../stores/authStore"
 import { useDevicesStore } from "../stores/devicesStore"
 import { useMembersStore } from "../stores/membersStore"
 import { useRemoteVaultStore } from "../stores/remoteVaultStore"
+import { useSyncStore } from "../stores/syncStore"
 import { useVaultStore } from "../stores/vaultStore"
 import { getLocalVaultState } from "../vault/vaultStateFiles"
 
@@ -68,18 +69,18 @@ export function createPropertiesRuntime(options: PropertiesRuntimeOptions): Prop
 		return devicesLoad
 	}
 
-	const loadRemoteNoteMetadata = (
-		vaultPath: string,
-		relativePath: string,
-		remoteVaultId: string,
-	) => {
+	platform.sync?.onActivity?.(({ path }) => {
+		const { remoteVaultId } = useRemoteVaultStore.getState().syncConfig
+		noteMetadataLoads.delete(`${remoteVaultId}:${path}`)
+	})
+
+	const loadRemoteNoteMetadata = (relativePath: string, remoteVaultId: string) => {
 		const cacheKey = `${remoteVaultId}:${relativePath}`
 		let load = noteMetadataLoads.get(cacheKey)
 		if (!load) {
-			load = platform.sync
-				.getNoteMetadata(vaultPath, relativePath)
-				.finally(() => noteMetadataLoads.delete(cacheKey))
+			load = platform.sync.getNoteMetadata(relativePath)
 			noteMetadataLoads.set(cacheKey, load)
+			load.catch(() => noteMetadataLoads.delete(cacheKey))
 		}
 		return load.catch(() => null)
 	}
@@ -147,23 +148,24 @@ export function createPropertiesRuntime(options: PropertiesRuntimeOptions): Prop
 		if (!vaultPath || !relativePath || !config.enabled || !config.remoteVaultId) {
 			return localMetadata
 		}
-		const remote = await loadRemoteNoteMetadata(vaultPath, relativePath, config.remoteVaultId)
+		const { engineState, pendingFiles } = useSyncStore.getState()
+		if (engineState !== "live" && engineState !== "syncing") return localMetadata
+		const remote = await loadRemoteNoteMetadata(relativePath, config.remoteVaultId)
 		if (!remote) return localMetadata
 		const remoteUpdatedAt = Math.max(
-			getMetadataTimestamp(remote.lastEditedAt),
+			getMetadataTimestamp(remote.editedAt),
 			getMetadataTimestamp(remote.createdAt),
 		)
 		const localCreatedAt = entry?.localCreatedAt ?? 0
 		if (localCreatedAt > 0 && remoteUpdatedAt < localCreatedAt) return localMetadata
 		return {
 			source: "remote",
-			synced: remote.synced,
+			synced: pendingFiles === 0,
 			dirty,
 			createdAt: remote.createdAt,
 			createdBy: remote.createdBy,
-			lastEditedAt: remote.lastEditedAt,
-			lastEditedBy:
-				remote.lastEditedBy ?? (remote.lastDeviceId ? `device:${remote.lastDeviceId}` : null),
+			lastEditedAt: remote.editedAt,
+			lastEditedBy: remote.editedBy ?? (remote.deviceId ? `device:${remote.deviceId}` : null),
 		}
 	}
 

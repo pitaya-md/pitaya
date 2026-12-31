@@ -1,31 +1,70 @@
 import type { EffectiveAccess } from "./Members"
 
-export type SyncEngineState =
-	| "idle"
-	| "authenticating"
-	| "connecting"
-	| "syncing"
-	| "live"
+export type SyncEngineState = "idle" | "connecting" | "syncing" | "live" | "offline" | "denied"
+
+/** Why sync does not go on. `waitingForKey` and `keyLost` are about the key of a private vault. */
+export type SyncProblem =
 	| "offline"
-	| "recovering"
-	| "denied"
+	| "server"
+	| "busy"
+	| "signedOut"
+	| "keysLocked"
+	| "noAccess"
+	| "planRequired"
+	| "planExpired"
+	| "serverTooOld"
+	| "wrongKey"
+	| "waitingForKey"
+	| "keyLost"
+	| "vaultLost"
+	| "device"
 
-export type SyncAccessDeniedKind = "vault" | "subscription"
-export type SyncAccessDeniedCode = "subscription_required" | "subscription_expired"
-
-export interface SyncStateEvent {
-	state: SyncEngineState
+export interface SyncStatus {
+	phase: "starting" | "syncing" | "upToDate" | "paused" | "interrupted"
+	/** Only when interrupted. Sync goes on by itself after a problem that can pass. */
+	problem: { kind: SyncProblem; reason: string } | null
+	pending: number
+	/** Files done since everything was last in sync. With `pending` it makes the progress. */
+	done: number
+	/** Whether files wait because the vault has no space left on the server. */
+	isFull: boolean
+	/** Files that cannot sync until something changes. */
+	waiting: { path: string; reason: string }[]
+	lastSynced: number | null
+	/** What this account may do, once the server said it. */
+	access: EffectiveAccess | null
 }
 
-export interface SyncAccessDeniedEvent {
-	reason: string
-	kind: SyncAccessDeniedKind
-	code?: SyncAccessDeniedCode
-}
+export type SyncActivityKind =
+	| "uploaded"
+	| "downloaded"
+	| "merged"
+	| "conflicted"
+	| "resolved"
+	| "keptBoth"
+	| "keptVersion"
+	| "trashedHere"
+	| "deletedThere"
+	| "erased"
+	| "closed"
+	| "leftOpen"
+	| "closedTrade"
+	| "renamedHere"
+	| "renamedThere"
+	| "restored"
+	| "replaced"
+	| "lost"
+	| "waiting"
+	| "interrupted"
+	| "finished"
 
-export interface SyncFileEvent {
+/** Something that sync did. `text` is a sentence for the person, and `path` can be empty. */
+export interface SyncActivity {
+	at: number
+	kind: SyncActivityKind
 	path: string
-	status: string
+	isProblem: boolean
+	text: string
 }
 
 export type ConflictResolution =
@@ -33,33 +72,15 @@ export type ConflictResolution =
 	| { type: "keep_remote" }
 	| { type: "merged"; content: string }
 
-export interface ConflictInfo {
-	filePath: string
-	localHash: string
-	remoteHash: string
-	ancestorHash: string | null
-	localContent: string | null
-	remoteContent: string | null
+export interface ConflictTexts {
+	local: string
+	remote: string
 }
 
-export interface InitialSyncProgressEvent {
-	total: number
-	completed: number
-	phase: string
-}
-
-export interface SyncConflictEvent {
-	path: string
-}
-
+/** A version of a file on the server. */
 export interface VersionInfo {
-	snapshotId: string
 	version: number
-	sizeBytes: number | null
-	checksum: string | null
-	authorId: string | null
 	authorName: string | null
-	authorAvatarUrl: string | null
 	deviceId: string | null
 	deviceName: string | null
 	createdAt: string | null
@@ -68,28 +89,15 @@ export interface VersionInfo {
 export interface NoteSyncMetadata {
 	createdAt: string | null
 	createdBy: string | null
-	lastEditedAt: string | null
-	lastEditedBy: string | null
-	lastDeviceId: string | null
-	synced: boolean
+	editedAt: string | null
+	editedBy: string | null
+	deviceId: string | null
 }
 
 export interface DeletedFileInfo {
-	filePath: string
+	path: string
 	version: number
-	sizeBytes: number | null
-	checksum: string | null
-	contentType: string | null
 	deletedAt: string | null
-	lastModifiedBy: string | null
-	lastDeviceId: string | null
-}
-
-export interface KeyTrustIssue {
-	vaultId: string
-	userId: string
-	fingerprint: string
-	previousFingerprint: string
 }
 
 export interface SyncPreferences {
@@ -103,47 +111,32 @@ export interface SyncPreferences {
 	excludedPaths: string[]
 }
 
+/** One vault syncs at a time. Every path is relative to it. */
 export interface Sync {
-	updateSyncPreferences(preferences: SyncPreferences): Promise<void>
-	/** Whether this device holds the key that reads the vault. */
-	isVaultOpen(vaultId: string): Promise<boolean>
-	getAccess(): Promise<EffectiveAccess | null>
-	getKeyTrustIssues(vaultId: string): Promise<KeyTrustIssue[]>
-	trustMemberKey(vaultId: string, userId: string, fingerprint: string): Promise<void>
-	start(
-		vaultId: string,
-		vaultPath: string,
-		serverUrl: string,
-		requiresEntitlement: boolean,
-	): Promise<void>
-	stop(): Promise<void>
-	forceSyncFile(path: string): Promise<void>
+	/** Reads the preferences that the vault keeps, so write them first. */
+	start(vaultId: string, vaultPath: string, serverUrl: string): Promise<void>
+	/** `isUnlinked` says that the vault leaves the server. */
+	stop(options?: { isUnlinked: boolean }): Promise<void>
+	/** Asks the server at once, also when an earlier try did not work. */
+	syncNow(): Promise<void>
+	setPreferences(preferences: SyncPreferences): Promise<void>
+	/** Every note, as an absolute path, with text that is not on the disk. Sync leaves it alone. */
+	setUnsavedNotes(paths: readonly string[]): Promise<void>
+	getConflict(path: string): Promise<ConflictTexts>
 	resolveConflict(path: string, resolution: ConflictResolution): Promise<void>
-	getConflicts(vaultId: string, vaultPath: string): Promise<ConflictInfo[]>
-	getVersionHistory(vaultId: string, vaultPath: string, filePath: string): Promise<VersionInfo[]>
-	getNoteMetadata(vaultPath: string, filePath: string): Promise<NoteSyncMetadata | null>
-	downloadVersion(
-		vaultId: string,
-		vaultPath: string,
-		filePath: string,
-		version: string,
-	): Promise<string>
-	restoreVersion(
-		vaultId: string,
-		vaultPath: string,
-		filePath: string,
-		version: string,
-	): Promise<void>
-	listDeletedFiles(vaultId: string, vaultPath: string): Promise<DeletedFileInfo[]>
-	restoreDeletedFile(vaultId: string, vaultPath: string, filePath: string): Promise<void>
-	onStateChanged(callback: (event: SyncStateEvent) => void): () => void
-	onFileEvent(callback: (event: SyncFileEvent) => void): () => void
-	onInitialSyncProgress(callback: (event: InitialSyncProgressEvent) => void): () => void
-	onConflict(callback: (event: SyncConflictEvent) => void): () => void
-	onInitialSyncComplete(callback: () => void): () => void
-	onVekRequired(callback: () => void): () => void
-	onAccessChanged(callback: (access: EffectiveAccess | null) => void): () => void
-	onKeyTrustIssue(callback: (issue: KeyTrustIssue) => void): () => void
-	onVaultAccessDenied(callback: (event: SyncAccessDeniedEvent) => void): () => void
-	onSyncLog(callback: (event: { level: string; message: string }) => void): () => void
+	getVersionHistory(path: string): Promise<VersionInfo[]>
+	downloadVersion(path: string, version: number): Promise<string>
+	restoreVersion(path: string, version: number): Promise<void>
+	listDeletedFiles(): Promise<DeletedFileInfo[]>
+	restoreDeletedFile(path: string): Promise<void>
+	/** `null` for a file that the server does not have, or while nothing syncs. */
+	getNoteMetadata(path: string): Promise<NoteSyncMetadata | null>
+	onStatus(callback: (status: SyncStatus) => void): () => void
+	/** Every path that waits for a decision. */
+	onConflicts(callback: (paths: string[]) => void): () => void
+	onActivity(callback: (activity: SyncActivity) => void): () => void
+	/** Sync waits for this note, an absolute path, to be written. */
+	onSaveRequest(callback: (path: string) => void): () => void
+	/** A rename changed what is excluded. */
+	onPreferences(callback: (preferences: SyncPreferences) => void): () => void
 }

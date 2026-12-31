@@ -19,7 +19,7 @@ import {
 	type ViewInstance,
 } from "react-native"
 
-import { discardUntouchedCapture, takeCursorRequest } from "@/features/note/noteCapture"
+import { discardUntouchedCapture, requestCursor, takeCursorRequest } from "@/features/note/noteCapture"
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import type { WorkspaceDocument } from "@/features/workspace/workspaceProtocol"
 import { useMobileColors } from "@/hooks/useMobileColors"
@@ -84,6 +84,7 @@ export function NoteEditorScreen({
 	const keyboardTopRef = useRef<number | null>(null)
 	const sessionRef = useRef<NoteDocumentSession | null>(null)
 	const focusedRef = useRef(false)
+	const cursorGivenRef = useRef(false)
 	const transitioningRef = useRef(true)
 	const transitionFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -94,7 +95,9 @@ export function NoteEditorScreen({
 			if (!focusedRef.current || transitioningRef.current) return
 			const bottom = Math.min(y + height, keyboardTopRef.current ?? Number.POSITIVE_INFINITY)
 			workspaceChannel.showEditor(editorOwner, { x, y, width, height: Math.max(bottom - y, 0) })
-			if (takeCursorRequest(snapshot.filePath)) workspaceChannel.focusEditor()
+			if (!takeCursorRequest(snapshot.filePath)) return
+			cursorGivenRef.current = true
+			workspaceChannel.focusEditor()
 		})
 	}, [editorOwner])
 
@@ -162,7 +165,11 @@ export function NoteEditorScreen({
 				current.addListener("transitionStart", () => {
 					transitioningRef.current = true
 					workspaceChannel.hideEditor(editorOwner)
-					if (focusedRef.current) armTransitionFallback()
+					if (!focusedRef.current) return
+					// The fallback showed the editor before a slow phone began to move the screen.
+					if (cursorGivenRef.current && filePath) requestCursor(filePath)
+					cursorGivenRef.current = false
+					armTransitionFallback()
 				}),
 				current.addListener("transitionEnd", (event) => {
 					if (event.data.closing) return
@@ -173,7 +180,7 @@ export function NoteEditorScreen({
 		return () => {
 			for (const unsubscribe of unsubscribers) unsubscribe()
 		}
-	}, [armTransitionFallback, editorOwner, finishTransition, navigation])
+	}, [armTransitionFallback, editorOwner, filePath, finishTransition, navigation])
 
 	useEffect(() => {
 		const update = (top: number | null) => {
@@ -211,6 +218,7 @@ export function NoteEditorScreen({
 			armTransitionFallback()
 			return () => {
 				focusedRef.current = false
+				cursorGivenRef.current = false
 				clearTransitionFallback()
 				workspaceChannel.hideEditor(editorOwner)
 			}

@@ -22,7 +22,6 @@ export function SyncOverviewScreen() {
 	const vault = useVaultStore((state) => state.vault)
 	const lastSyncedAt = useSyncStore((state) => state.lastSyncedAt)
 	const vekRequired = useSyncStore((state) => state.vekRequired)
-	const retryVaultKey = useSyncStore((state) => state.retryVaultKey)
 	const { vaults } = useLinkedServerVaults()
 	const linkedVaultId = useRemoteVaultStore((state) => state.linkedVaultId)
 	const syncConfig = useRemoteVaultStore((state) => state.syncConfig)
@@ -97,7 +96,7 @@ export function SyncOverviewScreen() {
 					{access === "waiting" ? (
 						<FormRow
 							icon={{ name: "lock", sf: "lock" }}
-							onPress={() => void retryVaultKey()}
+							onPress={() => handleSyncNow()}
 							title="Check now"
 						/>
 					) : (

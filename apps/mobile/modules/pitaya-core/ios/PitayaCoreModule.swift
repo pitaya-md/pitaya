@@ -3,6 +3,7 @@ import Foundation
 
 public final class PitayaCoreModule: Module {
 	private let servers = Servers()
+	private let openVaults = OpenVaults()
 	/// The default queue of Expo runs one call at a time for all modules, and these wait for a server.
 	private let work = DispatchQueue(
 		label: "app.pitaya.core", qos: .userInitiated, attributes: .concurrent)
@@ -10,8 +11,142 @@ public final class PitayaCoreModule: Module {
 	public func definition() -> ModuleDefinition {
 		Name("PitayaCore")
 
+		Events("sync")
+
 		AsyncFunction("recentNotes") { (vault: String, limit: UInt32) in
 			try core { try recentNotes(vault: vault, limit: limit).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("vaultIdentity") { (vault: String) in
+			try within(vault) { try $0.identity().fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("setVaultName") { (vault: String, name: String?) in
+			try within(vault) { try $0.setName(name: name) }
+		}.runOnQueue(work)
+
+		AsyncFunction("vaultEntries") { (vault: String) in
+			try within(vault) { try $0.entries().map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("listFolder") { (vault: String, folder: String) in
+			try within(vault) { try $0.list(folder: folder).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("statEntry") { (vault: String, path: String) in
+			try within(vault) { try $0.stat(path: path).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("readText") { (vault: String, path: String) in
+			try within(vault) { try $0.readText(path: path).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("readTexts") { (vault: String, paths: [String]) in
+			try within(vault) { $0.readTexts(paths: paths).map { $0?.fields } }
+		}.runOnQueue(work)
+
+		AsyncFunction("readBytes") { (vault: String, path: String) in
+			try within(vault) { try $0.readBytes(path: path) }
+		}.runOnQueue(work)
+
+		AsyncFunction("writeText") { (vault: String, path: String, text: String, isTyping: Bool) in
+			try within(vault) { try $0.writeText(path: path, text: text, isTyping: isTyping).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("writeBytes") { (vault: String, path: String, bytes: Data) in
+			try within(vault) { try $0.writeBytes(path: path, bytes: bytes) }
+		}.runOnQueue(work)
+
+		AsyncFunction("createFolder") { (vault: String, path: String) in
+			try within(vault) { try $0.createFolder(path: path) }
+		}.runOnQueue(work)
+
+		AsyncFunction("renameEntry") { (vault: String, from: String, to: String) in
+			try within(vault) { try $0.rename(from: from, to: to) }
+		}.runOnQueue(work)
+
+		AsyncFunction("deleteEntry") { (vault: String, path: String) in
+			try within(vault) { try $0.delete(path: path) }
+		}.runOnQueue(work)
+
+		AsyncFunction("noteVersions") { (vault: String, note: String) in
+			try within(vault) { try $0.versions(note: note).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("readNoteVersion") { (vault: String, note: String, id: String) in
+			try within(vault) { try $0.readVersion(note: note, id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("keepNoteVersion") { (vault: String, note: String, text: String, reason: KeptReason) in
+			try within(vault) { try $0.keepVersion(note: note, text: text, reason: reason.inCore) }
+		}.runOnQueue(work)
+
+		AsyncFunction("startSync") {
+			(vault: String, server: String, id: String, oldState: String?) in
+			try self.on(server) { server in
+				let listener = SyncEvents { [weak self] event in
+					self?.sendEvent("sync", ["vault": vault, "event": event])
+				}
+				try openVaults.at(vault).startSync(
+					server: server, id: id, oldState: oldState, listener: listener)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("stopSync") { (vault: String, isUnlinked: Bool) in
+			try within(vault) { try $0.stopSync(isUnlinked: isUnlinked) }
+		}.runOnQueue(work)
+
+		AsyncFunction("pauseSync") { (vault: String, isPaused: Bool) in
+			try within(vault) { $0.pauseSync(isPaused: isPaused) }
+		}.runOnQueue(work)
+
+		AsyncFunction("syncNow") { (vault: String) in
+			try within(vault) { $0.syncNow() }
+		}.runOnQueue(work)
+
+		AsyncFunction("setUnsavedNotes") { (vault: String, notes: [String]) in
+			try within(vault) { try $0.setUnsavedNotes(notes: notes) }
+		}.runOnQueue(work)
+
+		AsyncFunction("setLiveRole") { (vault: String, note: String, role: SharedRole?) in
+			try within(vault) { try $0.setLiveRole(note: note, role: role?.inCore) }
+		}.runOnQueue(work)
+
+		AsyncFunction("connectionHeard") { (vault: String, note: String) in
+			try within(vault) { try $0.connectionHeard(note: note) }
+		}.runOnQueue(work)
+
+		AsyncFunction("setSyncPreferences") { (vault: String, preferences: String) in
+			try within(vault) { try $0.setSyncPreferences(preferences: preferences) }
+		}.runOnQueue(work)
+
+		AsyncFunction("conflictTexts") { (vault: String, note: String) in
+			try within(vault) { try $0.conflictTexts(note: note).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("resolveConflict") {
+			(vault: String, note: String, side: DecidedSide, text: String?) in
+			try within(vault) { try $0.resolveConflict(note: note, kept: side.inCore(text)) }
+		}.runOnQueue(work)
+
+		AsyncFunction("syncedVersions") { (vault: String, path: String) in
+			try within(vault) { try $0.syncedVersions(path: path).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("readSyncedVersion") { (vault: String, path: String, version: UInt32) in
+			try within(vault) { try $0.readSyncedVersion(path: path, version: version) }
+		}.runOnQueue(work)
+
+		AsyncFunction("restoreSyncedVersion") { (vault: String, path: String, version: UInt32?) in
+			try within(vault) { try $0.restoreSyncedVersion(path: path, version: version) }
+		}.runOnQueue(work)
+
+		AsyncFunction("deletedFiles") { (vault: String) in
+			try within(vault) { try $0.deletedFiles().map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("fileOrigin") { (vault: String, path: String) in
+			try within(vault) { try $0.fileOrigin(path: path)?.fields }
 		}.runOnQueue(work)
 
 		AsyncFunction("checkServer") { (server: String) in
@@ -111,6 +246,10 @@ public final class PitayaCoreModule: Module {
 	private func on<T>(_ address: String, _ ask: (Server) throws -> T) throws -> T {
 		try core { try ask(servers.at(address)) }
 	}
+
+	private func within<T>(_ location: String, _ ask: (OpenVault) throws -> T) throws -> T {
+		try core { try ask(openVaults.at(location)) }
+	}
 }
 
 /// JavaScript gets the problem as the code of the error.
@@ -132,6 +271,127 @@ private enum InvitedRole: String, Enumerable {
 		case .viewer: .viewer
 		case .guest: .guest
 		}
+	}
+}
+
+private enum KeptReason: String, Enumerable {
+	case edit, external, restore
+
+	var inCore: ChangeReason {
+		switch self {
+		case .edit: .edit
+		case .external: .external
+		case .restore: .restore
+		}
+	}
+}
+
+private enum SharedRole: String, Enumerable {
+	case leader, follower
+
+	var inCore: LiveRole {
+		switch self {
+		case .leader: .leader
+		case .follower: .follower
+		}
+	}
+}
+
+private enum DecidedSide: String, Enumerable {
+	case local, remote, text
+
+	func inCore(_ text: String?) -> KeptSide {
+		switch self {
+		case .local: .local
+		case .remote: .remote
+		case .text: .text(text: text ?? "")
+		}
+	}
+}
+
+/// Rust calls it from its own threads.
+private final class SyncEvents: SyncListener, @unchecked Sendable {
+	private let send: (String) -> Void
+
+	init(_ send: @escaping (String) -> Void) {
+		self.send = send
+	}
+
+	func tell(event: String) {
+		send(event)
+	}
+}
+
+extension ConflictTexts {
+	fileprivate var fields: [String: Any] {
+		["local": local, "remote": remote]
+	}
+}
+
+extension SyncedVersion {
+	fileprivate var fields: [String: Any?] {
+		[
+			"version": version,
+			"authorName": authorName,
+			"deviceId": deviceId,
+			"deviceName": deviceName,
+			"createdAt": createdAt,
+		]
+	}
+}
+
+extension DeletedFile {
+	fileprivate var fields: [String: Any?] {
+		["path": path, "version": version, "deletedAt": deletedAt]
+	}
+}
+
+extension FileOrigin {
+	fileprivate var fields: [String: Any?] {
+		[
+			"createdAt": createdAt,
+			"createdBy": createdBy,
+			"editedAt": editedAt,
+			"editedBy": editedBy,
+			"deviceId": deviceId,
+		]
+	}
+}
+
+extension VaultIdentity {
+	fileprivate var fields: [String: Any?] {
+		["id": id, "name": name]
+	}
+}
+
+extension VaultEntry {
+	fileprivate var fields: [String: Any?] {
+		[
+			"path": path,
+			"diskPath": diskPath,
+			"isFolder": isFolder,
+			"size": size,
+			"modified": modified,
+			"created": created,
+		]
+	}
+}
+
+extension TextFile {
+	fileprivate var fields: [String: Any] {
+		[
+			"text": text,
+			"revision": revision,
+			"size": size,
+			"modified": modified,
+			"created": created,
+		]
+	}
+}
+
+extension KeptVersion {
+	fileprivate var fields: [String: Any] {
+		["id": id, "saved": saved, "reason": "\(reason)", "size": size, "hash": hash]
 	}
 }
 

@@ -16,6 +16,7 @@ import {
 	readAppStorageText,
 	writeAppStorageJson,
 } from "./appStorage"
+import { askVault, findCorePath } from "./coreVaults"
 import { readOptionalTextFile, writeTextFile } from "./fs"
 import { getMobileVaultPathParts } from "./mobile-vault-paths"
 import {
@@ -122,6 +123,11 @@ export const vaultRegistryApi = {
 			upsertRegistryEntry(entries, { displayPath, icon, name, path: vaultPath, uuid }, now),
 		)
 
+		const vault = root ? await findCorePath(vaultPath) : null
+		if (vault) {
+			await askVault(vault, (core, location) => core.setVaultName(location, name))
+			return
+		}
 		const vaultFilePath = getVaultFilePath(vaultPath, VAULT_FILES.vault)
 		const vaultFile = parseVaultFile(await readOptionalTextFile(vaultFilePath))
 		const nextVaultFile = vaultFile && renameVaultFile(vaultFile, name)

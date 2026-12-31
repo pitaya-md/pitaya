@@ -66,7 +66,6 @@ export type {
 	CollabPeer,
 	CollabWelcome,
 } from "./interfaces/Collab"
-export type { CryptoPrimitives, X25519KeyPairBytes } from "./interfaces/Crypto"
 export type { Device, DeviceInfo } from "./interfaces/Device"
 export type { DeviceEntry, Devices } from "./interfaces/Devices"
 export type {
@@ -99,6 +98,9 @@ export type {
 	FileMetadata,
 	FileSnapshot,
 	FileSystem,
+	NoteHistory,
+	NoteVersion,
+	NoteVersionReason,
 	TextFileRead,
 	WatchEvent,
 	WatchOptions,
@@ -168,21 +170,17 @@ export type {
 	SubscriptionStatusKind,
 } from "./interfaces/Subscription"
 export type {
-	ConflictInfo,
 	ConflictResolution,
+	ConflictTexts,
 	DeletedFileInfo,
-	InitialSyncProgressEvent,
-	KeyTrustIssue,
 	NoteSyncMetadata,
 	Sync,
-	SyncAccessDeniedCode,
-	SyncAccessDeniedEvent,
-	SyncAccessDeniedKind,
-	SyncConflictEvent,
+	SyncActivity,
+	SyncActivityKind,
 	SyncEngineState,
-	SyncFileEvent,
 	SyncPreferences,
-	SyncStateEvent,
+	SyncProblem,
+	SyncStatus,
 	VersionInfo,
 } from "./interfaces/Sync"
 export type {

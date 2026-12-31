@@ -8,7 +8,7 @@ publishes anything.
 | `keys.ts` | the key pair that signs updates, once for the life of the app |
 | `licenses.ts` | the licences of everything in the app, as one file |
 | `mac.sh` | `Pitaya-mac-arm64.dmg` to install from, and the `.zip` that installed apps update from |
-| `linux.sh` | `Pitaya-linux-x64.AppImage`, which updates itself, and `Pitaya-linux-x64.deb`, which does not |
+| `linux.sh` | `Pitaya-linux-x64.AppImage`, which updates itself, and `Pitaya-linux-x64.deb` and `Pitaya-linux-x64.rpm`, which do not |
 | `windows.sh` | `Pitaya-windows-x64.exe`, the installer, which installed apps also update with |
 | `frames.ts` | an error log with the names of the functions, from the symbols of its version |
 | `manifest.ts` | `pitaya-update.json` and its signature |
@@ -131,7 +131,7 @@ are not in the package.
 ## Linux
 
 ```bash
-apt-get install dpkg-dev binutils squashfs-tools \
+apt-get install dpkg-dev binutils squashfs-tools rpm \
 	libfontconfig-dev libfreetype-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
 bun install --frozen-lockfile
 scripts/packaging/linux.sh <folder>
@@ -159,8 +159,9 @@ The program in it has no names of functions, which makes it about 70 MB smaller.
 build the `preview` binary of the same commit again, on the same system and in the same folder as the
 workflow, and give that binary to `scripts/packaging/frames.ts` as the symbols.
 
-The `.deb` adds the app to the menu of the desktop and opens `pitaya://` links with it. An AppImage is
-only a file, so its links open after the person adds it to the desktop, for instance with Gear Lever.
+The `.deb` and the `.rpm`, which is for Fedora, add the app to the menu of the desktop and open
+`pitaya://` links with it. The `.rpm` has no signature. An AppImage is only a file, so its links open
+after the person adds it to the desktop, for instance with Gear Lever.
 
 An AppImage is a small program with the app behind it. The script downloads that program from
 [type2-runtime](https://github.com/AppImage/type2-runtime) in the version whose digest it names.

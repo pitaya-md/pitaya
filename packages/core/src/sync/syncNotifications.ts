@@ -20,8 +20,7 @@ export function startNativeNotifications(): () => void {
 	let vekNotificationSent = false
 
 	const notifyConflicts = (conflicts: SyncState["conflicts"]) => {
-		const paths = Object.keys(conflicts)
-		for (const path of paths) {
+		for (const path of conflicts) {
 			if (knownConflictPaths.has(path)) continue
 			void sendCoreNotification({
 				id: `sync-conflict:${path}`,
@@ -32,7 +31,7 @@ export function startNativeNotifications(): () => void {
 				urgency: "high",
 			})
 		}
-		knownConflictPaths = new Set(paths)
+		knownConflictPaths = new Set(conflicts)
 	}
 
 	const notifyAccessDenied = (state: SyncState) => {
