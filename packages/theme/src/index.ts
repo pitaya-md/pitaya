@@ -10,7 +10,7 @@ export {
 	type ThemeColorVariable,
 	withThemeColors,
 } from "./colorTokens"
-export { parseCommunityThemeManifest } from "./communityTheme"
+export { parseCommunityThemeManifest, readInstalledManifest } from "./communityTheme"
 export { generateCSSVariables } from "./cssGenerator"
 export { inkTheme } from "./themes/ink"
 export { paperTheme } from "./themes/paper"

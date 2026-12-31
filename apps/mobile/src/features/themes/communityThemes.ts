@@ -1,6 +1,6 @@
 import { getErrorMessage } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { parseCommunityThemeManifest, type ThemeFamily } from "@pitaya/theme"
+import { parseCommunityThemeManifest, readInstalledManifest, type ThemeFamily } from "@pitaya/theme"
 
 import {
 	type BySchemes,
@@ -18,7 +18,7 @@ interface CommunityTheme {
 async function readCommunityTheme(root: string): Promise<CommunityTheme | null> {
 	try {
 		const manifest = parseCommunityThemeManifest(
-			await getPlatform().fs.readFile(`${root}/manifest.json`),
+			await readInstalledManifest(root, (path) => getPlatform().fs.readFile(path)),
 		)
 		if (manifest.name === DEFAULT_THEME_FAMILY) {
 			throw new Error(`"${DEFAULT_THEME_FAMILY}" is the name of the built-in theme`)

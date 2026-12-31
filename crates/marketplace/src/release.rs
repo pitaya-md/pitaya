@@ -9,8 +9,7 @@ use vault::{PathError, VaultPath};
 
 use crate::{Catalog, Entry, EntryId, Kind, Refusal, Repository, Web, WebError};
 
-pub(crate) const MANIFEST: &str = "manifest.json";
-pub(crate) const STYLES: &str = "styles.css";
+pub(crate) const MANIFEST: &str = theme::Manifest::FILE;
 const MAX_MANIFEST: u64 = 1024 * 1024;
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 
@@ -40,7 +39,7 @@ pub enum PackageError {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Details {
     pub version: String,
-    pub min_app_version: Option<String>,
+    pub requires: Option<String>,
     /// What a plugin asks for.
     pub permissions: Vec<Permission>,
 }
@@ -93,11 +92,16 @@ impl Manifest {
                     serde_json::from_slice(source).map_err(PackageError::Plugin)?;
                 let details = Details {
                     version: manifest.version.clone(),
-                    min_app_version: Some(manifest.min_app_version.clone())
+                    requires: manifest
+                        .requires
+                        .clone()
                         .filter(|version| !version.is_empty()),
                     permissions: manifest.permissions.clone(),
                 };
-                let needs = vec![VaultPath::parse(manifest.main_file())?];
+                let mut needs = vec![VaultPath::parse(manifest.main_file())?];
+                if let Some(styles) = &manifest.styles {
+                    needs.push(VaultPath::parse(styles)?);
+                }
                 Self {
                     id: manifest.id.to_string(),
                     details,
@@ -108,7 +112,7 @@ impl Manifest {
                 let manifest = theme::Manifest::parse(&String::from_utf8_lossy(source))?;
                 let details = Details {
                     version: manifest.version.to_string(),
-                    min_app_version: manifest.min_app_version.as_deref().map(str::to_owned),
+                    requires: manifest.requires.as_deref().map(str::to_owned),
                     permissions: Vec::new(),
                 };
                 let sheets = &manifest.colorschemes;
@@ -199,11 +203,6 @@ impl Package {
         if entry.kind == Kind::Theme {
             let named = download_named(web, &release, &files)?;
             files.extend(named);
-        }
-        if entry.kind == Kind::Plugin
-            && let Some(styles) = release.asset(STYLES)
-        {
-            files.push((VaultPath::parse(STYLES)?, styles.download(web, MAX_FILE)?));
         }
         Ok(Self {
             kind: entry.kind,

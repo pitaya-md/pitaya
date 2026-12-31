@@ -20,7 +20,7 @@ function installTheme(name: string, css = { light: "/* light */", dark: "/* dark
 		version: "1.0.0",
 		colorschemes: { light: "light.css", dark: "dark.css" },
 	}
-	files.set(`${themesDir}/${name}/manifest.json`, JSON.stringify(manifest))
+	files.set(`${themesDir}/${name}/pitaya.json`, JSON.stringify(manifest))
 	files.set(`${themesDir}/${name}/light.css`, css.light)
 	files.set(`${themesDir}/${name}/dark.css`, css.dark)
 }

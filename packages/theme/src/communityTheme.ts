@@ -18,14 +18,28 @@ const communityThemeManifestSchema = z.object({
 	name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
 	displayName: z.string().min(1),
 	author: z.string().min(1),
-	authorUrl: z.string().url().optional(),
+	website: z.string().url().optional(),
 	version: z.string().min(1),
-	minAppVersion: z.string().min(1).optional(),
+	requires: z.string().min(1).optional(),
 	colorschemes: z.object({
 		dark: z.string().refine(isSafeRelativePath, "Dark theme path must be relative and safe"),
 		light: z.string().refine(isSafeRelativePath, "Light theme path must be relative and safe"),
 	}),
 })
+
+const manifestFile = "pitaya.json"
+/** What themes had before. Vaults have some that were made of themes of Obsidian. */
+const earlierManifestFile = "manifest.json"
+
+/** The text of the manifest of an installed extension. */
+export function readInstalledManifest(
+	root: string,
+	readFile: (path: string) => Promise<string>,
+): Promise<string> {
+	return readFile(`${root}/${manifestFile}`).catch((error: unknown) =>
+		readFile(`${root}/${earlierManifestFile}`).catch(() => Promise.reject(error)),
+	)
+}
 
 export function parseCommunityThemeManifest(source: string): CommunityThemeManifest {
 	let manifest: unknown

@@ -29,6 +29,8 @@ pub use pictures::PictureReason;
 const FOLDER: &str = "themes";
 const PLUGINS: &str = "plugins";
 const MANIFEST: &str = "manifest.json";
+/// What Pitaya reads.
+const CONVERTED_MANIFEST: &str = "pitaya.json";
 const STYLESHEET: &str = "theme.css";
 /// The largest of the hundred most downloaded themes has 5.5 MB, most of it fonts and pictures.
 const MOST_BYTES: u64 = 16 * 1024 * 1024;
@@ -167,7 +169,7 @@ impl ObsidianTheme {
             files: [
                 ("light.css", light),
                 ("dark.css", dark),
-                (MANIFEST, format!("{manifest:#}\n")),
+                (CONVERTED_MANIFEST, format!("{manifest:#}\n")),
             ],
             id: id.to_owned(),
         })

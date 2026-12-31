@@ -1,4 +1,4 @@
-import { parseCommunityThemeManifest } from "@pitaya/theme"
+import { parseCommunityThemeManifest, readInstalledManifest } from "@pitaya/theme"
 import { describe, expect, it } from "vitest"
 
 function createManifest(partial: Record<string, unknown> = {}): string {
@@ -43,5 +43,17 @@ describe("community theme manifest", () => {
 				}),
 			),
 		).toThrow("Dark theme path must be relative and safe")
+	})
+
+	it("still reads a theme that was installed with the earlier manifest", async () => {
+		const files: Record<string, string> = {
+			"/new/pitaya.json": "new",
+			"/new/manifest.json": "earlier",
+			"/old/manifest.json": "earlier",
+		}
+		const readFile = async (path: string) => files[path] ?? Promise.reject(new Error(path))
+		expect(await readInstalledManifest("/new", readFile)).toBe("new")
+		expect(await readInstalledManifest("/old", readFile)).toBe("earlier")
+		await expect(readInstalledManifest("/none", readFile)).rejects.toThrow("/none/pitaya.json")
 	})
 })

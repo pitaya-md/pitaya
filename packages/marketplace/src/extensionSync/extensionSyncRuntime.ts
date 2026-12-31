@@ -2,7 +2,7 @@ import { getPlatform } from "@pitaya/platform"
 import { getStateFile, type StateFile } from "@pitaya/platform/state-file"
 import { getVaultFilePath, VAULT_FILES } from "@pitaya/platform/utils"
 import { type ExtensionSyncMemory, getLocalVaultState } from "@pitaya/platform/vault-state"
-import { parseCommunityThemeManifest } from "@pitaya/theme"
+import { parseCommunityThemeManifest, readInstalledManifest } from "@pitaya/theme"
 import {
 	getMarketplaceCallbacks,
 	subscribeInstalledExtensions,
@@ -115,7 +115,9 @@ async function readInstalledThemes(themesDir: string): Promise<LocalExtension[]>
 			.map(async (entry) => {
 				try {
 					const manifest = parseCommunityThemeManifest(
-						await platform.fs.readFile(`${themesDir}/${entry.name}/manifest.json`),
+						await readInstalledManifest(`${themesDir}/${entry.name}`, (path) =>
+							platform.fs.readFile(path),
+						),
 					)
 					const theme: LocalExtension = {
 						id: manifest.id,

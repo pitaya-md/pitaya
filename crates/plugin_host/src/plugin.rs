@@ -43,24 +43,29 @@ pub enum PluginKind {
     Pitaya,
 }
 
-/// A plugin's `manifest.json`.
+/// What a plugin says about itself: `pitaya.json`, or the `manifest.json` of one for Obsidian. What
+/// only Obsidian knows stays in `other`, so that the plugin finds it there.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Manifest {
     pub id: PluginId,
     pub name: String,
     pub version: String,
-    #[serde(default)]
-    pub min_app_version: String,
+    /// The oldest version of Pitaya that can run it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requires: Option<String>,
     #[serde(default)]
     pub author: String,
     #[serde(default)]
     pub description: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub author_url: Option<String>,
+    pub website: Option<String>,
     /// The file with the code. Obsidian plugins do not say it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub main: Option<String>,
+    /// The file with the stylesheet. Obsidian plugins do not say it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub styles: Option<String>,
     #[serde(default)]
     pub is_desktop_only: bool,
     /// Only Pitaya plugins declare permissions.
@@ -71,6 +76,8 @@ pub struct Manifest {
 }
 
 impl Manifest {
+    pub const FILE: &str = "pitaya.json";
+
     /// The path of the code in the folder of the plugin.
     pub fn main_file(&self) -> &str {
         self.main.as_deref().unwrap_or("main.js")
@@ -120,7 +127,7 @@ pub struct PluginSpec {
     pub manifest: Manifest,
     /// The bundle, a CommonJS script.
     pub source: String,
-    /// The text of the plugin's `styles.css`. It is a sheet of its document while it is enabled.
+    /// The text of the plugin's stylesheet. It is a sheet of its document while it is enabled.
     pub styles: Option<String>,
     pub granted: Permissions,
     pub limits: Limits,
