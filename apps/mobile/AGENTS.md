@@ -153,7 +153,8 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - On Android the system picker gives a `content://` address. `deviceFolders.ts` turns it into a place on
   the disk and refuses a folder that has none, such as one of Google Drive. Folders outside the app
   need the permission to manage all files: ask only when the person opens such a folder, say why, and
-  keep the vaults inside the app working without it.
+  keep the vaults inside the app working without it. Without the permission Android hides some of the
+  files instead of refusing, so `toCorePath` refuses such a vault.
 - Watching is not recursive: vaults outside the app refresh on foreground (no polling), and writes emit
   synthetic watch events.
 - The account, its keys, the server vaults and the invitations belong to the Rust core. Screens use

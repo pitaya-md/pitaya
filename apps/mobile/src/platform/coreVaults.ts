@@ -4,6 +4,7 @@ import { toFileEntry } from "@pitaya/platform/vault"
 
 import type { PitayaCoreModule, VaultEntry } from "../../modules/pitaya-core"
 import { askCore, CoreProblem } from "./core"
+import { hasFolderAccess } from "./deviceFolders"
 import { MobileReauthorizationRequiredError } from "./errors"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import {
@@ -22,10 +23,14 @@ export interface CorePath {
 	root: MobileVaultRootRecord
 }
 
+/**
+ * Without the permission, Android shows a folder outside the app with only some of its files. They
+ * must not look deleted, so such a vault does not open at all.
+ */
 export async function toCorePath(logicalPath: string): Promise<CorePath> {
 	const root = await findMobileVaultRootByPath(logicalPath)
 	const location = getDiskLocation(root.directoryUri)
-	if (location === null) {
+	if (location === null || (root.location === "external" && !hasFolderAccess())) {
 		throw new MobileReauthorizationRequiredError(root.logicalPath, getRootFolderName(root))
 	}
 	const path = toVaultRelativePath(normalizePath(logicalPath), root.logicalPath)
