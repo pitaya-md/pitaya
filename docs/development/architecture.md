@@ -773,7 +773,7 @@ block list nothing is installed. A release is downloaded into memory and checked
 changes: its id, its paths, the digests that GitHub gives, and the block list again for its version.
 The files go into `.install-<name>` next to the plugins, the earlier version moves to
 `.previous-<name>`, and the new one takes its place. An update keeps every file that is not code
-of the earlier version, and is refused when the folder holds something else or a link. `clean_up` runs when a vault opens and ends what a crash interrupted. `marketplace_ui`
+of the earlier version, and is refused when the folder holds something else or a link. `clean_up` runs when a vault opens and ends what a crash interrupted. What is installed and not in the registry shows too, so that it can be used and removed. `marketplace_ui`
 lets one installation at a time change files, through `Plugins::change_files`, which keeps the plugin
 from running meanwhile. A new plugin stays off until the user turns it on.
 

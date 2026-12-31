@@ -166,7 +166,10 @@ impl MarketplacePage {
     fn chosen_entry(&self, cx: &Context<Self>) -> Option<Entry> {
         let (kind, id) = self.chosen.as_ref()?;
         let catalog = self.store.read(cx).catalog.ready()?;
-        catalog.entry(*kind, id).cloned()
+        catalog.entry(*kind, id).cloned().or_else(|| {
+            let mut entries = self.place.as_ref()?.entries(*kind, cx).into_iter();
+            entries.find(|entry| entry.id == *id)
+        })
     }
 
     fn choose(&mut self, entry: &Entry, cx: &mut Context<Self>) {
@@ -265,13 +268,16 @@ impl MarketplacePage {
 
     fn render_groups(&self, catalog: &Catalog, cx: &Context<Self>) -> Vec<AnyElement> {
         let query = self.search.read(cx).text(cx);
+        let place = self.place.as_ref();
+        let entries = place.map(|place| place.entries(self.kind, cx));
         let browse = Browse {
             kind: self.kind,
             query: &query,
             sort: self.sort,
+            installed: entries.as_deref().unwrap_or_default(),
         };
         let installed = |id: &_| {
-            let installed = self.place.as_ref()?.installed(self.kind, id, cx)?;
+            let installed = place?.installed(self.kind, id, cx)?;
             Some(installed.version.to_string())
         };
         let groups = catalog.browse(&browse, installed);

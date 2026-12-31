@@ -27,7 +27,7 @@ use test_window::TestWindow;
 use url::Url;
 
 const SERVER: &str = "https://sync.invalid";
-const REGISTRY: &str = "https://raw.githubusercontent.com/cortex-md/registry";
+const REGISTRY: &str = "https://raw.githubusercontent.com/pitaya-md/registry";
 const CODE: &str = "const { definePlugin } = require('@pitaya.md/api');
 module.exports.default = definePlugin({
     manifest: { id: 'calendar', name: 'Calendar', version: '1.0.0', permissions: ['vault:read'] },
@@ -266,10 +266,10 @@ fn a_plugin_is_installed_updated_and_removed(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_theme_is_used_until_it_is_removed(cx: &mut TestAppContext) {
+fn a_theme_that_left_the_registry_is_used_until_it_is_removed(cx: &mut TestAppContext) {
     let web = Arc::new(FakeWeb::default());
     web.publish("1.0.0");
-    let window = TestWindow::new(&[("Note.md", "Start\n")], init(web), cx);
+    let window = TestWindow::new(&[("Note.md", "Start\n")], init(web.clone()), cx);
     let vault = window.vault(cx);
     let config = vault.read_with(cx, |vault, _| vault.config().clone());
     let theme = |cx: &mut VisualTestContext| {
@@ -285,7 +285,13 @@ fn a_theme_is_used_until_it_is_removed(cx: &mut TestAppContext) {
     press("Install", page);
     press("Use Theme", page);
     assert_eq!(theme(page), "sepia");
-    uninstall("Sepia", 1, page);
+    for file in ["plugins", "themes"] {
+        web.put(&format!("{REGISTRY}/main/{file}.json"), "[]");
+    }
+    press("Refresh", page);
+    press("Sepia", page);
+    assert_eq!(theme(page), "sepia");
+    uninstall("Sepia", 0, page);
     wait_until("the theme is gone", page, |cx| {
         config.read_with(cx, |config, _| config.themes().is_empty())
     });

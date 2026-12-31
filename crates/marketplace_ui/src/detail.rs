@@ -123,6 +123,9 @@ impl MarketplacePage {
         if catalog.is_verified(entry) {
             about.push("Verified".to_owned());
         }
+        if entry.repository.is_none() {
+            about.push("Not in the marketplace".to_owned());
+        }
         let header = detail_header(
             entry.name.clone(),
             about.join(" · "),
@@ -188,7 +191,11 @@ impl MarketplacePage {
         catalog: &Catalog,
         place: &Place,
     ) -> AnyElement {
-        let mut links = vec![("Show Source", entry.repository.page())];
+        let source = entry.repository.as_ref();
+        let mut links: Vec<_> = source
+            .map(|it| ("Show Source", it.page()))
+            .into_iter()
+            .collect();
         if let Some(address) = &entry.author_url {
             links.push(("Show Author", address.to_string()));
         }
@@ -215,7 +222,12 @@ impl MarketplacePage {
             let uninstall = move |window: &mut Window, cx: &mut App| {
                 confirm_uninstall(&store, &place, &entry, window, cx);
             };
-            menu.separator().item(
+            let menu = if links.is_empty() {
+                menu
+            } else {
+                menu.separator()
+            };
+            menu.item(
                 MenuItem::new("Uninstall", uninstall)
                     .icon(IconName::Trash)
                     .destructive(),
@@ -420,7 +432,10 @@ impl MarketplacePage {
             ];
             rows.push(row("marketplace.stats", "Numbers", numbers.join(" · ")));
         }
-        let source = entry.repository.page();
+        let Some(repository) = &entry.repository else {
+            return rows;
+        };
+        let source = repository.page();
         let open = {
             let source = source.clone();
             move |_: &mut Window, cx: &mut App| cx.open_url(&source)

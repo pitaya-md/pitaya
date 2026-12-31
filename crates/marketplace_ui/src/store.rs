@@ -72,6 +72,41 @@ impl Place {
         self.plugins.entity_id()
     }
 
+    /// Everything of a kind that is installed here, whether or not the registry has it.
+    pub(crate) fn entries(&self, kind: Kind, cx: &gpui::App) -> Vec<Entry> {
+        let entry = |id: &str, name: &str, author: &str| {
+            let id = EntryId::parse(id).ok()?;
+            Some(Entry::installed(kind, id, name.into(), author.into()))
+        };
+        match kind {
+            Kind::Plugin => {
+                let own = kind.folder();
+                let plugins = self.plugins();
+                let plugins = plugins.iter().flat_map(|it| it.read(cx).installed());
+                let plugins = plugins.filter(|plugin| plugin.folder.is_within(&own));
+                let manifests = plugins.map(|plugin| &plugin.manifest);
+                manifests
+                    .filter_map(|it| {
+                        let description = it.description.clone();
+                        let entry = entry(it.id.as_str(), &it.name, &it.author)?;
+                        Some(Entry {
+                            description,
+                            ..entry
+                        })
+                    })
+                    .collect()
+            }
+            Kind::Theme => {
+                let config = self.config();
+                let themes = config.iter().flat_map(|it| it.read(cx).themes());
+                let manifests = themes.map(|theme| &theme.manifest);
+                manifests
+                    .filter_map(|it| entry(&it.id, &it.display_name, &it.author))
+                    .collect()
+            }
+        }
+    }
+
     pub(crate) fn installed(&self, kind: Kind, id: &EntryId, cx: &gpui::App) -> Option<Installed> {
         match kind {
             Kind::Plugin => {
@@ -186,6 +221,9 @@ impl Marketplace {
 
     /// Reads what the page of an entry shows, unless it is there already.
     pub(crate) fn look_into(&mut self, entry: &Entry, cx: &mut Context<Self>) {
+        let Some(repository) = entry.repository.clone() else {
+            return;
+        };
         let key = key(entry);
         if !self.details.contains_key(&key) {
             self.details.insert(key.clone(), Loaded::Loading);
@@ -203,7 +241,7 @@ impl Marketplace {
         }
         if !self.readmes.contains_key(&key) {
             self.readmes.insert(key.clone(), Loaded::Loading);
-            let (web, repository) = (self.web.clone(), entry.repository.clone());
+            let web = self.web.clone();
             let read = cx.background_spawn(async move {
                 let readme = marketplace::fetch_readme(&*web, &repository)?;
                 Ok::<_, marketplace::WebError>(readme.map(SharedString::from))

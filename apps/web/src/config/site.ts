@@ -11,6 +11,6 @@ export const siteConfig = {
 	ogImage: `${siteUrl}/og-image.png`,
 	githubUrl: "https://github.com/pitaya-md",
 	appRepoUrl: "https://github.com/pitaya-md/pitaya",
-	registryRepoUrl: "https://github.com/cortex-md/registry",
+	registryRepoUrl: "https://github.com/pitaya-md/registry",
 	locale: "en_US",
 } as const

@@ -8,7 +8,7 @@ use url::Url;
 
 use crate::{Entry, EntryId, Kind, Web, WebError, is_newer, version::plain};
 
-const REGISTRY: &str = "https://raw.githubusercontent.com/cortex-md/registry";
+const REGISTRY: &str = "https://raw.githubusercontent.com/pitaya-md/registry";
 const MAX_LIST: u64 = 16 * 1024 * 1024;
 
 /// Everything that the registry says, as of one moment.

@@ -268,7 +268,7 @@ export const cliPage = {
 				parts: [
 					{ tone: "ok", text: "✓" },
 					{ tone: "plain", text: " Pull request opened on " },
-					{ tone: "accent", text: "cortex-md/registry" },
+					{ tone: "accent", text: "pitaya-md/registry" },
 				],
 			},
 		],

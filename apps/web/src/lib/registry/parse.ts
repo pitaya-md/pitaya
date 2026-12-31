@@ -9,7 +9,7 @@ import type {
 	VerifiedEntry,
 } from "./types"
 
-export const defaultRegistryRepo = "cortex-md/registry"
+export const defaultRegistryRepo = "pitaya-md/registry"
 
 const repoPattern = /^[\w.-]+\/[\w.-]+$/u
 const colorPattern = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([\d\s.,%/-]+\))$/iu

@@ -34,6 +34,8 @@ pub enum PackageError {
     Path(#[from] PathError),
     #[error("the release is of \"{0}\"")]
     OtherId(String),
+    #[error("the marketplace does not have it")]
+    NotListed,
 }
 
 /// What the last release says about itself.
@@ -171,7 +173,8 @@ impl Asset {
 impl Details {
     /// Reads only the manifest, for a person who has not decided yet.
     pub fn fetch(web: &dyn Web, entry: &Entry) -> Result<Self, PackageError> {
-        let repository = &entry.repository;
+        let repository = entry.repository.as_ref();
+        let repository = repository.ok_or(PackageError::NotListed)?;
         let address =
             format!("https://github.com/{repository}/releases/latest/download/{MANIFEST}");
         let source = web.get(&address_of(&address), MAX_MANIFEST)?;
@@ -184,7 +187,9 @@ impl Package {
     /// it leaves the vault as it is.
     pub fn fetch(web: &dyn Web, entry: &Entry, catalog: &Catalog) -> Result<Self, PackageError> {
         catalog.check(entry, None)?;
-        let release = Release::fetch_last(web, &entry.repository)?;
+        let repository = entry.repository.as_ref();
+        let repository = repository.ok_or(PackageError::NotListed)?;
+        let release = Release::fetch_last(web, repository)?;
         catalog.check(entry, Some(&release.tag_name))?;
         let manifest_path = VaultPath::parse(MANIFEST)?;
         let source = release.file(&manifest_path)?.download(web, MAX_MANIFEST)?;

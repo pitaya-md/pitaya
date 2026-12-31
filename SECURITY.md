@@ -41,7 +41,7 @@ In scope:
 Out of scope:
 
 - Third-party community plugins and themes. Report those to their authors, or to the
-  [registry](https://github.com/cortex-md/registry/issues) if a listed extension is malicious.
+  [registry](https://github.com/pitaya-md/registry/issues) if a listed extension is malicious.
 - Issues that need a compromised device, a malicious plugin the user explicitly installed with the
   requested permissions, or physical access.
 - Missing hardening headers or best practices without a demonstrated impact.

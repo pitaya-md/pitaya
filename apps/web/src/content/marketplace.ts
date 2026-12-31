@@ -94,9 +94,9 @@ export const marketplaceKindLabels: Record<MarketplaceKind, { singular: string; 
 	}
 
 export const publishingGuideUrl = "/docs/plugins/publishing-and-review"
-export const registryDiscussionsUrl = "https://github.com/cortex-md/registry/discussions"
+export const registryDiscussionsUrl = "https://github.com/pitaya-md/registry/discussions"
 export const reportProblemUrl =
-	"https://github.com/cortex-md/registry/issues/new?template=report-extension.yml"
+	"https://github.com/pitaya-md/registry/issues/new?template=report-extension.yml"
 
 const capabilityLabels: Record<string, string> = {
 	"vault:read": "Read vault files",

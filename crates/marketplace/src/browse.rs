@@ -39,6 +39,8 @@ pub struct Browse<'a> {
     pub kind: Kind,
     pub query: &'a str,
     pub sort: Sort,
+    /// What the vault has. It shows also when the registry does not have it.
+    pub installed: &'a [Entry],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,11 +61,14 @@ impl Catalog {
     /// what is installed. What the registry removed shows only where it is installed.
     pub fn browse<'a>(
         &'a self,
-        browse: &Browse<'_>,
+        browse: &Browse<'a>,
         installed: impl Fn(&EntryId) -> Option<String>,
     ) -> Vec<Group<'a>> {
         let mut entries: Vec<_> = self
             .entries(browse.kind)
+            .chain(browse.installed.iter().filter(|entry| {
+                entry.kind == browse.kind && self.entry(entry.kind, &entry.id).is_none()
+            }))
             .filter(|entry| entry.matches(browse.query))
             .collect();
         let stats = |entry: &Entry| self.stats(entry).cloned().unwrap_or_default();

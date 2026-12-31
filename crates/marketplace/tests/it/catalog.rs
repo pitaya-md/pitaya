@@ -9,6 +9,7 @@ fn groups(catalog: &Catalog, installed: Option<&str>) -> Vec<GroupKind> {
         kind: Kind::Plugin,
         query: "cal",
         sort: Sort::Votes,
+        installed: &[],
     };
     let groups = catalog.browse(&browse, |_| installed.map(str::to_owned));
     groups.iter().map(|group| group.kind).collect()
@@ -88,6 +89,8 @@ fn entries_that_name_other_places_are_left_out() {
     web.registry("main/plugins.json", &list);
     let catalog = web.catalog();
     let known = catalog.entries(Kind::Plugin);
-    let known: Vec<_> = known.map(|entry| entry.repository.page()).collect();
+    let known: Vec<_> = known
+        .filter_map(|entry| Some(entry.repository.as_ref()?.page()))
+        .collect();
     assert_eq!(known, ["https://github.com/ana/good"]);
 }

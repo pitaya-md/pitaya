@@ -173,7 +173,7 @@ support; state files are written through the platform state-file engine (atomic,
   (`plugins.allowCommunity`, off by default), declared permissions, review, and scanning.
 - Plugins and themes are vault-scoped (`.pitaya/plugins`, `.pitaya/themes`). Theme CSS is opaque
   browser CSS; only manifests are parsed.
-- The CLI (pitaya-md/cli) and registry (cortex-md/registry) mirror the plugin permission list,
+- The CLI (pitaya-md/cli) and registry (pitaya-md/registry) mirror the plugin permission list,
   community loader, and theme manifest schema; change them together.
 
 ## Performance

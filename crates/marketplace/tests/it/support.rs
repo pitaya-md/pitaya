@@ -6,7 +6,7 @@ use tempfile::TempDir;
 use url::Url;
 use vault::Vault;
 
-const REGISTRY: &str = "https://raw.githubusercontent.com/cortex-md/registry";
+const REGISTRY: &str = "https://raw.githubusercontent.com/pitaya-md/registry";
 const RELEASE: &str = "https://api.github.com/repos/ana/calendar/releases/latest";
 
 /// A web that holds a registry with the plugin and the theme "calendar", and one release for both.

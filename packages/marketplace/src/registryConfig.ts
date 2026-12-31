@@ -2,7 +2,7 @@ declare global {
 	var __PITAYA_REGISTRY_REPO__: string | undefined
 }
 
-const DEFAULT_REGISTRY_REPO = "cortex-md/registry"
+const DEFAULT_REGISTRY_REPO = "pitaya-md/registry"
 
 export function getRegistryRepo(): string {
 	return globalThis.__PITAYA_REGISTRY_REPO__ || DEFAULT_REGISTRY_REPO

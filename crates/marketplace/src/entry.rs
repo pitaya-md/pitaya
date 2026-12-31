@@ -96,7 +96,7 @@ impl fmt::Display for Repository {
     }
 }
 
-/// A plugin or theme of the registry.
+/// A plugin or theme of the registry, or one that is only in the vault.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
     pub kind: Kind,
@@ -107,7 +107,8 @@ pub struct Entry {
     pub description: String,
     pub cover: Option<Url>,
     pub screenshots: Vec<Url>,
-    pub repository: Repository,
+    /// `None` for one that the registry does not have.
+    pub repository: Option<Repository>,
 }
 
 #[derive(Deserialize)]
@@ -129,6 +130,21 @@ struct Written {
 }
 
 impl Entry {
+    /// One that is installed and that the registry may not have.
+    pub fn installed(kind: Kind, id: EntryId, name: String, author: String) -> Self {
+        Self {
+            kind,
+            id,
+            name,
+            author,
+            author_url: None,
+            description: String::new(),
+            cover: None,
+            screenshots: Vec::new(),
+            repository: None,
+        }
+    }
+
     /// `None` when something is missing that it cannot do without.
     pub(crate) fn read(kind: Kind, value: &Value) -> Option<Self> {
         let written = Written::deserialize(value)
@@ -151,7 +167,7 @@ impl Entry {
             description: written.description,
             cover: web_address(&written.cover_image_url),
             screenshots,
-            repository: Repository::parse(&written.repo)?,
+            repository: Some(Repository::parse(&written.repo)?),
         })
     }
 
@@ -159,10 +175,10 @@ impl Entry {
     pub fn matches(&self, query: &str) -> bool {
         let query = query.trim().to_lowercase();
         let texts = [
-            &self.name,
+            self.name.as_str(),
             &self.author,
             &self.description,
-            self.repository.as_str(),
+            self.repository.as_ref().map_or("", Repository::as_str),
         ];
         let mut texts = texts.into_iter();
         texts.any(|text| text.to_lowercase().contains(&query))
