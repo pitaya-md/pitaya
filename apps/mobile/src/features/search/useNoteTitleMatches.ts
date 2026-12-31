@@ -12,7 +12,7 @@ import {
 import { type SearchResult, useSearchStore } from "@pitaya/search"
 import { useEffect, useMemo, useState } from "react"
 
-import type { SearchFilter } from "@/features/search/searchQuery"
+import { buildRawQuery, type SearchFilter } from "@/features/search/searchQuery"
 
 export interface NoteMatch {
 	filePath: string
@@ -23,12 +23,16 @@ export interface NoteMatch {
 }
 
 interface TitleBatch {
-	query: string
+	request: string
 	results: SearchResult[]
 }
 
-const EMPTY_BATCH: TitleBatch = { query: "", results: [] }
+const EMPTY_BATCH: TitleBatch = { request: "", results: [] }
 const NO_FILTERS: readonly SearchFilter[] = []
+
+function filterValues(filters: readonly SearchFilter[], key: SearchFilter["key"]): string[] {
+	return filters.filter((filter) => filter.key === key).map(({ value }) => value)
+}
 
 function isInFolder(folder: string, scope: string): boolean {
 	return folder === scope || folder.startsWith(`${scope}/`)
@@ -55,24 +59,29 @@ export function useNoteTitleMatches(
 	const indexing = useSearchStore((state) => state.indexing)
 	const [batch, setBatch] = useState(EMPTY_BATCH)
 	const trimmed = query.trim()
+	const request = buildRawQuery({ filters, text: trimmed })
 
 	useEffect(() => {
 		if (!trimmed || indexing) return
 		let cancelled = false
 		void useSearchStore
 			.getState()
-			.searchTitles(trimmed)
+			.searchTitles(trimmed, {
+				files: filterValues(filters, "file"),
+				folders: filterValues(filters, "path"),
+				tags: filterValues(filters, "tag"),
+			})
 			.then((results) => {
-				if (!cancelled) setBatch({ query: trimmed, results })
+				if (!cancelled) setBatch({ request, results })
 			})
 		return () => {
 			cancelled = true
 		}
-	}, [indexing, trimmed])
+	}, [filters, indexing, request, trimmed])
 
 	const notes = useMemo(() => {
 		const candidates = trimmed
-			? batch.query === trimmed
+			? batch.request === request
 				? batch.results.map(({ folder, id, title }) => ({
 						filePath: joinPath(vaultPath, id),
 						folder,
@@ -96,7 +105,7 @@ export function useNoteTitleMatches(
 			)
 			.slice(0, limit)
 			.map((note) => ({ ...note, modifiedAt: modifiedTimes.get(note.filePath) ?? null }))
-	}, [batch, filters, limit, modifiedTimes, panes, recentlyClosed, tagIndex, trimmed, vaultPath])
+	}, [batch, filters, limit, modifiedTimes, panes, recentlyClosed, request, tagIndex, trimmed, vaultPath])
 
-	return { notes, pending: Boolean(trimmed) && batch.query !== trimmed }
+	return { notes, pending: Boolean(trimmed) && batch.request !== request }
 }
