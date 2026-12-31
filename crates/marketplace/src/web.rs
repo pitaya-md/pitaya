@@ -67,9 +67,7 @@ impl Web for HttpWeb {
         match answer.status().as_u16() {
             200 => {}
             404 => return Err(WebError::NotFound(address.clone())),
-            403 | 429 if address.host_str() == Some("api.github.com") => {
-                return Err(WebError::TooManyRequests);
-            }
+            429 => return Err(WebError::TooManyRequests),
             status => return Err(WebError::Status(address.clone(), status)),
         }
         let mut bytes = Vec::new();

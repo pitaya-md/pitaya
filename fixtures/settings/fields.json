@@ -574,12 +574,13 @@
 		{
 			"id": "plugins.allow-community",
 			"pageKey": "plugins",
-			"section": "Restricted Mode",
-			"label": "Allow community plugins",
+			"section": "Plugins From Other People",
+			"label": "Allow plugins from other people",
 			"keywords": [
-				"restricted mode",
 				"third-party",
-				"extensions"
+				"extensions",
+				"allow",
+				"safety"
 			]
 		},
 		{
@@ -596,9 +597,9 @@
 		{
 			"id": "plugins.community",
 			"pageKey": "plugins",
-			"section": "Community Plugins",
-			"label": "Community plugins",
-			"description": "Vault-scoped plugins installed in this workspace.",
+			"section": "Installed Plugins",
+			"label": "Installed plugins",
+			"description": "The plugins in this vault.",
 			"keywords": [
 				"extensions",
 				"marketplace",
@@ -1300,7 +1301,21 @@
 					]
 				},
 				{
+					"id": "plugins.allow-community",
+					"score": 50,
+					"marked": [
+						"e"
+					]
+				},
+				{
 					"id": "plugins.core",
+					"score": 50,
+					"marked": [
+						"e"
+					]
+				},
+				{
+					"id": "plugins.community",
 					"score": 50,
 					"marked": [
 						"e"
@@ -1442,16 +1457,6 @@
 				},
 				{
 					"id": "sync-self-host.server-url",
-					"score": 35,
-					"marked": []
-				},
-				{
-					"id": "plugins.allow-community",
-					"score": 35,
-					"marked": []
-				},
-				{
-					"id": "plugins.community",
 					"score": 35,
 					"marked": []
 				},

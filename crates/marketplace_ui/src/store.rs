@@ -1,21 +1,25 @@
-use std::{io::Cursor, sync::Arc};
+use std::{path::Path, sync::Arc, time::Duration};
 
 use futures::lock::Mutex;
-use gpui::{
-    AppContext, Context, Entity, EntityId, Image, ImageFormat, SharedString, Task, WeakEntity,
-};
-use marketplace::{Catalog, Details, Entry, EntryId, Kind, Package, Web, clean_up, uninstall};
-use picture_limits::{PictureLimits, measure};
+use gpui::{App, AppContext, Context, Entity, EntityId, SharedString, Task, WeakEntity};
+use jiff::{SignedDuration, Timestamp};
+use marketplace::{Blocks, Catalog, Entry, EntryId, Kind, Package, Web, clean_up, uninstall};
 use plugin_host::PluginId;
-use plugin_ui::Plugins;
+use plugin_ui::{BlockedPlugins, Plugins, are_allowed};
 use rustc_hash::FxHashMap;
 use settings::AppearanceSettings;
 use settings_ui::VaultConfig;
-use url::Url;
 use vault::VaultPath;
 use workspace::OpenVault;
 
-const MAX_PICTURE: u64 = 16 * 1024 * 1024;
+const BLOCKS_STAY_FRESH: SignedDuration = SignedDuration::from_hours(6);
+const BETWEEN_LOOKS: Duration = Duration::from_mins(10);
+
+fn block_plugins(blocks: Blocks, cx: &mut App) {
+    cx.set_global(BlockedPlugins::new(move |id, version| {
+        blocks.reason(id.as_str(), version).map(str::to_owned)
+    }));
+}
 
 pub(crate) enum Loaded<T> {
     Loading,
@@ -72,7 +76,42 @@ impl Place {
         self.plugins.entity_id()
     }
 
-    pub(crate) fn installed(&self, kind: Kind, id: &EntryId, cx: &gpui::App) -> Option<Installed> {
+    /// Everything of a kind that is installed here, whether or not the marketplace has it.
+    pub(crate) fn entries(&self, kind: Kind, cx: &App) -> Vec<Entry> {
+        let entry = |id: &str, name: &str, author: &str, description: &str| {
+            let id = EntryId::parse(id).ok()?;
+            let (name, author) = (name.to_owned(), author.to_owned());
+            Some(Entry::installed(
+                kind,
+                id,
+                name,
+                author,
+                description.to_owned(),
+            ))
+        };
+        match kind {
+            Kind::Plugin => {
+                let own = kind.folder();
+                let plugins = self.plugins();
+                let plugins = plugins.iter().flat_map(|it| it.read(cx).installed());
+                let plugins = plugins.filter(|plugin| plugin.folder.is_within(&own));
+                plugins
+                    .map(|plugin| &plugin.manifest)
+                    .filter_map(|it| entry(it.id.as_str(), &it.name, &it.author, &it.description))
+                    .collect()
+            }
+            Kind::Theme => {
+                let config = self.config();
+                let themes = config.iter().flat_map(|it| it.read(cx).themes());
+                themes
+                    .map(|theme| &theme.manifest)
+                    .filter_map(|it| entry(&it.id, &it.display_name, &it.author, ""))
+                    .collect()
+            }
+        }
+    }
+
+    pub(crate) fn installed(&self, kind: Kind, id: &EntryId, cx: &App) -> Option<Installed> {
         match kind {
             Kind::Plugin => {
                 let plugins = self.plugins()?;
@@ -100,7 +139,7 @@ impl Place {
 }
 
 impl Place {
-    pub(crate) fn uses_theme(&self, entry: &Entry, cx: &gpui::App) -> bool {
+    pub(crate) fn uses_theme(&self, entry: &Entry, cx: &App) -> bool {
         let Some(config) = self.config() else {
             return false;
         };
@@ -115,12 +154,16 @@ impl Place {
 /// The marketplace, for every window and vault of the app. Its work goes on when the page closes.
 pub(crate) struct Marketplace {
     web: Arc<dyn Web>,
+    /// Where the last lists are kept.
+    folder: Arc<Path>,
     pub catalog: Loaded<Arc<Catalog>>,
     pub is_refreshing: bool,
+    /// Why the list is not the newest one.
+    pub stale: Option<SharedString>,
     refreshing: Task<()>,
-    details: FxHashMap<Key, Loaded<Details>>,
+    blocks_read: Option<Timestamp>,
+    _watching_blocks: Task<()>,
     readmes: FxHashMap<Key, Loaded<Option<SharedString>>>,
-    pictures: FxHashMap<Url, Loaded<Arc<Image>>>,
     working: Vec<(EntityId, Key)>,
     problems: FxHashMap<(EntityId, Key), SharedString>,
     /// Held while the files of a vault change.
@@ -128,123 +171,136 @@ pub(crate) struct Marketplace {
 }
 
 impl Marketplace {
-    pub(crate) fn new(web: Arc<dyn Web>) -> Self {
+    /// What was blocked the last time holds before the first plugin starts.
+    pub(crate) fn new(web: Arc<dyn Web>, folder: Arc<Path>, cx: &mut Context<Self>) -> Self {
+        if let Ok(blocks) = Blocks::saved(&folder) {
+            block_plugins(blocks, cx);
+        }
         Self {
             web,
+            folder,
             catalog: Loaded::Loading,
             is_refreshing: false,
+            stale: None,
             refreshing: Task::ready(()),
-            details: FxHashMap::default(),
+            blocks_read: None,
+            _watching_blocks: Self::watch_blocks(cx),
             readmes: FxHashMap::default(),
-            pictures: FxHashMap::default(),
             working: Vec::new(),
             problems: FxHashMap::default(),
             turn: Arc::default(),
         }
     }
 
-    /// Reads the registry again. What is there stays until the answer comes.
+    /// Reads the lists again. What is there stays until the answer comes, and also without one.
     pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
         self.is_refreshing = true;
         if self.catalog.ready().is_none() {
             self.catalog = Loaded::Loading;
         }
         cx.notify();
-        let web = self.web.clone();
+        let (web, folder) = (self.web.clone(), self.folder.clone());
+        let needs_saved = self.catalog.ready().is_none();
         self.refreshing = cx.spawn(async move |this, cx| {
-            let catalog = cx
-                .background_spawn(async move { Catalog::fetch(&*web) })
-                .await;
+            if needs_saved {
+                let folder = folder.clone();
+                let saved = cx.background_spawn(async move { Catalog::saved(&folder) });
+                if let Ok(saved) = saved.await {
+                    this.update(cx, |this, cx| {
+                        this.catalog = Loaded::Ready(Arc::new(saved));
+                        cx.notify();
+                    })
+                    .ok();
+                }
+            }
+            let catalog = cx.background_spawn(async move { Catalog::fetch(&*web, &folder) });
+            let catalog = catalog.await;
             this.update(cx, |this, cx| {
                 this.is_refreshing = false;
-                this.catalog = match catalog {
+                this.stale = None;
+                match catalog {
                     Ok(catalog) => {
-                        this.details.clear();
                         this.readmes.clear();
-                        this.pictures.retain(|_, picture| picture.ready().is_some());
-                        Loaded::Ready(Arc::new(catalog))
+                        if let Some(blocks) = catalog.blocks() {
+                            this.follow_blocks(blocks.clone(), cx);
+                        }
+                        this.catalog = Loaded::Ready(Arc::new(catalog));
                     }
-                    Err(error) => Loaded::Failed(error.to_string().into()),
-                };
+                    Err(error) => {
+                        let problem = SharedString::from(error.to_string());
+                        if this.catalog.ready().is_some() {
+                            this.stale = Some(problem);
+                        } else {
+                            this.catalog = Loaded::Failed(problem);
+                        }
+                    }
+                }
                 cx.notify();
             })
             .ok();
         });
     }
 
-    pub(crate) fn details(&self, key: &Key) -> Option<&Loaded<Details>> {
-        self.details.get(key)
+    fn follow_blocks(&mut self, blocks: Blocks, cx: &mut Context<Self>) {
+        self.blocks_read = Some(Timestamp::now());
+        block_plugins(blocks, cx);
+    }
+
+    /// Learns what is blocked at the start and every few hours, while plugins may run.
+    fn watch_blocks(cx: &Context<Self>) -> Task<()> {
+        cx.spawn(async move |this, cx| {
+            loop {
+                let read = this.update(cx, |this, cx| {
+                    let age = this
+                        .blocks_read
+                        .map(|read| Timestamp::now().duration_since(read));
+                    let is_fresh = age.is_some_and(|age| age < BLOCKS_STAY_FRESH);
+                    if is_fresh || !are_allowed(cx) {
+                        return None;
+                    }
+                    let (web, folder) = (this.web.clone(), this.folder.clone());
+                    Some(cx.background_spawn(async move { Blocks::fetch(&*web, &folder) }))
+                });
+                let Ok(read) = read else {
+                    return;
+                };
+                if let Some(read) = read {
+                    match read.await {
+                        Ok(blocks) => {
+                            this.update(cx, |this, cx| this.follow_blocks(blocks, cx))
+                                .ok();
+                        }
+                        Err(error) => log::warn!("the blocks of the marketplace: {error}"),
+                    }
+                }
+                cx.background_executor().timer(BETWEEN_LOOKS).await;
+            }
+        })
     }
 
     pub(crate) fn readme(&self, key: &Key) -> Option<&Loaded<Option<SharedString>>> {
         self.readmes.get(key)
     }
 
-    pub(crate) fn picture(&self, address: &Url) -> Option<&Loaded<Arc<Image>>> {
-        self.pictures.get(address)
-    }
-
     /// Reads what the page of an entry shows, unless it is there already.
     pub(crate) fn look_into(&mut self, entry: &Entry, cx: &mut Context<Self>) {
         let key = key(entry);
-        if !self.details.contains_key(&key) {
-            self.details.insert(key.clone(), Loaded::Loading);
-            let (web, entry, key) = (self.web.clone(), entry.clone(), key.clone());
-            let read = cx.background_spawn(async move { Details::fetch(&*web, &entry) });
-            cx.spawn(async move |this, cx| {
-                let read = loaded(read.await);
-                this.update(cx, |this, cx| {
-                    this.details.insert(key, read);
-                    cx.notify();
-                })
-                .ok();
-            })
-            .detach();
-        }
-        if !self.readmes.contains_key(&key) {
-            self.readmes.insert(key.clone(), Loaded::Loading);
-            let (web, repository) = (self.web.clone(), entry.repository.clone());
-            let read = cx.background_spawn(async move {
-                let readme = marketplace::fetch_readme(&*web, &repository)?;
-                Ok::<_, marketplace::WebError>(readme.map(SharedString::from))
-            });
-            cx.spawn(async move |this, cx| {
-                let read = loaded(read.await);
-                this.update(cx, |this, cx| {
-                    this.readmes.insert(key, read);
-                    cx.notify();
-                })
-                .ok();
-            })
-            .detach();
-        }
-        for address in &entry.screenshots {
-            self.load_picture(address, cx);
-        }
-    }
-
-    fn load_picture(&mut self, address: &Url, cx: &mut Context<Self>) {
-        if self.pictures.contains_key(address) {
+        let Some(listing) = entry.listing.clone() else {
+            return;
+        };
+        if self.readmes.contains_key(&key) {
             return;
         }
-        self.pictures.insert(address.clone(), Loaded::Loading);
-        let (web, address) = (self.web.clone(), address.clone());
+        self.readmes.insert(key.clone(), Loaded::Loading);
+        let web = self.web.clone();
+        let read = cx.background_spawn(async move {
+            let readme = marketplace::fetch_readme(&*web, &listing)?;
+            Ok::<_, marketplace::WebError>(readme.map(SharedString::from))
+        });
         cx.spawn(async move |this, cx| {
-            let read = cx.background_spawn({
-                let address = address.clone();
-                async move {
-                    let bytes = web
-                        .get(&address, MAX_PICTURE)
-                        .map_err(|it| it.to_string())?;
-                    let format = format_of(&bytes).ok_or("this kind of picture is not known")?;
-                    measure(Cursor::new(&bytes), PictureLimits::FROM_THE_WEB)
-                        .map_err(|it| it.to_string())?;
-                    Ok::<_, String>(Arc::new(Image::from_bytes(format, bytes)))
-                }
-            });
             let read = loaded(read.await);
             this.update(cx, |this, cx| {
-                this.pictures.insert(address, read);
+                this.readmes.insert(key, read);
                 cx.notify();
             })
             .ok();
@@ -262,15 +318,12 @@ impl Marketplace {
         self.problems.get(&(place.id(), key(entry)))
     }
 
-    /// Installs the last release of an entry, or updates to it.
+    /// Installs the version of an entry that is in the list, or updates to it.
     pub(crate) fn install(&mut self, place: &Place, entry: &Entry, cx: &mut Context<Self>) {
-        let Some(catalog) = self.catalog.ready().cloned() else {
-            return;
-        };
         let installed = place.installed(entry.kind, &entry.id, cx);
-        let (web, entry_read) = (self.web.clone(), entry.clone());
+        let (web, folder, entry_read) = (self.web.clone(), self.folder.clone(), entry.clone());
         let package = cx.background_spawn(async move {
-            Package::fetch(&*web, &entry_read, &catalog).map_err(|error| error.to_string())
+            Package::fetch(&*web, &entry_read, &folder).map_err(|error| error.to_string())
         });
         let place_of_work = place.clone();
         let entry_changed = entry.clone();
@@ -450,29 +503,5 @@ fn loaded<T, E: ToString>(result: Result<T, E>) -> Loaded<T> {
     match result {
         Ok(value) => Loaded::Ready(value),
         Err(error) => Loaded::Failed(error.to_string().into()),
-    }
-}
-
-fn format_of(bytes: &[u8]) -> Option<ImageFormat> {
-    match bytes {
-        [0x89, b'P', b'N', b'G', ..] => Some(ImageFormat::Png),
-        [0xff, 0xd8, 0xff, ..] => Some(ImageFormat::Jpeg),
-        [b'G', b'I', b'F', b'8', ..] => Some(ImageFormat::Gif),
-        [
-            b'R',
-            b'I',
-            b'F',
-            b'F',
-            _,
-            _,
-            _,
-            _,
-            b'W',
-            b'E',
-            b'B',
-            b'P',
-            ..,
-        ] => Some(ImageFormat::Webp),
-        _ => None,
     }
 }
