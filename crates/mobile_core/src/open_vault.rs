@@ -1,8 +1,10 @@
 use std::{
+    collections::HashMap,
     path::Path,
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use parking_lot::Mutex;
 use vault::{
     Entry, Error, FileStamp, NoteVersion, Revision, Saved, Vault, VaultPath, VersionReason,
 };
@@ -19,6 +21,8 @@ const ATTEMPTS: usize = 8;
 #[derive(uniffi::Object)]
 pub struct OpenVault {
     vault: Vault,
+    /// The notes that a person types in, with what the last of these writes put on the disk.
+    typed: Mutex<HashMap<VaultPath, Revision>>,
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -75,7 +79,10 @@ impl OpenVault {
     #[uniffi::constructor]
     pub fn new(location: &str) -> Result<Self, CoreError> {
         let (vault, _) = Vault::open_unwatched(location)?;
-        Ok(Self { vault })
+        Ok(Self {
+            vault,
+            typed: Mutex::default(),
+        })
     }
 
     /// Whether the folder that was opened is still where it was.
@@ -140,8 +147,8 @@ impl OpenVault {
     }
 
     /// Writes a text whatever the file had. A note keeps its line endings, and its history the text
-    /// that it had, or only some of these texts when a person `is_typing`. Creates the file, and the
-    /// folders on the way to it.
+    /// that it had. When a person `is_typing`, it keeps only some of the texts typed here, but always
+    /// one that came from elsewhere. Creates the file, and the folders on the way to it.
     pub fn write_text(
         &self,
         path: &str,
@@ -149,13 +156,17 @@ impl OpenVault {
         is_typing: bool,
     ) -> Result<TextFile, CoreError> {
         let path = parse(path)?;
+        let typed = self.typed.lock().get(&path).copied();
         let revision = self.write(&path, text.as_bytes(), |base| {
-            if is_typing {
+            if is_typing && typed == Some(base) {
                 self.vault.save_typing(&path, base, text)
             } else {
                 self.vault.edit(&path, base, text)
             }
         })?;
+        if is_typing {
+            self.typed.lock().insert(path.clone(), revision);
+        }
         let entry = self.vault.stat(&path)?;
         let stamp = entry.stamp().ok_or(Error::IsFolder(path))?;
         Ok(TextFile::new(text.to_owned(), revision, stamp))
@@ -361,5 +372,29 @@ mod tests {
         let trash = vault.vault.trash().unwrap();
         assert_eq!(trash.len(), 1);
         assert_eq!(trash[0].path.as_str(), "Plans");
+    }
+
+    #[test]
+    fn typing_never_loses_a_text_from_elsewhere() {
+        let folder = tempfile::tempdir().unwrap();
+        let vault = OpenVault::new(folder.path().to_str().unwrap()).unwrap();
+        let on_disk = folder.path().join("Note.md");
+        let type_text = |text: &str| vault.write_text("Note.md", text, true).unwrap();
+        std::fs::write(&on_disk, "first").unwrap();
+
+        type_text("first a");
+        type_text("first ab");
+        std::fs::write(&on_disk, "from another app").unwrap();
+        type_text("first abc");
+        type_text("first abcd");
+
+        let versions = vault.versions("Note.md").unwrap();
+        let kept = versions.iter();
+        let kept: Vec<_> = kept
+            .map(|version| vault.read_version("Note.md", &version.id).unwrap())
+            .collect();
+        assert!(kept.contains(&"from another app".to_owned()), "{kept:?}");
+        assert!(kept.contains(&"first".to_owned()), "{kept:?}");
+        assert!(!kept.contains(&"first abc".to_owned()), "{kept:?}");
     }
 }
