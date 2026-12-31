@@ -7,9 +7,7 @@ let cachedRuntime: PropertiesRuntime | null = null
 
 function isMissingFileError(error: unknown): boolean {
 	const message = error instanceof Error ? error.message : String(error)
-	return /not found|no such file|os error 2|does not exist/i.test(
-		message,
-	)
+	return /not found|no such file|os error 2|does not exist/i.test(message)
 }
 
 export function getVaultSchemaPath(vaultPath: string): string {
