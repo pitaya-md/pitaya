@@ -25,7 +25,7 @@ export default definePlugin({
 		id: "greeting",
 		name: "Greeting",
 		version: "0.1.0",
-		minAppVersion: "0.1.0",
+		requires: "0.1.0",
 		author: "Your Name",
 		description: "Inserts a greeting.",
 		icon: "sparkles",
@@ -141,9 +141,9 @@ Inline rules accept `when: "<booleanSetting>"` to toggle with a setting.
 
 ```text
 <vault>/.pitaya/plugins/<plugin-id>/
-  manifest.json   # { "id": "<plugin-id>", "main": "dist/index.js" }
+  pitaya.json     # { "id": "<plugin-id>", "main": "dist/index.js", "styles": "styles.css" }
   dist/index.js   # default export: definePlugin({...})
-  styles.css      # optional; requires contributes.markdown; scoped to .markdown-surface
+  styles.css      # optional, named by `styles`; needs contributes.markdown; scoped to .markdown-surface
 ```
 
 Emit one browser-targeted CommonJS bundle with `@pitaya.md/api` external; the host's `require`
@@ -155,7 +155,7 @@ or Node.js types; bundle any third-party runtime dependencies.
 ## Publishing Checklist
 
 1. Import only from `@pitaya.md/api` and your own bundled code.
-2. Keep the bundle's `manifest.id` equal to `manifest.json`.
+2. Keep the bundle's `manifest.id` equal to `pitaya.json`.
 3. Request only the runtime permissions your handlers call.
 4. Keep vault paths relative with forward slashes.
 5. Use declarative views instead of React or DOM APIs.

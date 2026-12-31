@@ -3,7 +3,7 @@ import { Appearance } from "react-native"
 
 import { themeStore } from "@/features/themes/themeStore"
 
-const getColorschemeChoice = () => themeStore.getState().choice.colorscheme
+const getColorschemeChoice = () => themeStore.getState().colorscheme
 
 export function useThemeColorScheme(): void {
 	const colorscheme = useSyncExternalStore(themeStore.subscribe, getColorschemeChoice)

@@ -156,6 +156,21 @@ public final class PitayaCoreModule: Module {
 		AsyncFunction("vaultKey") { (server: String, id: String) in
 			try self.on(server) { try $0.vaultKey(id: id) }
 		}.runOnQueue(work)
+
+		AsyncFunction("readThemeManifest") { (source: String) in
+			try core { try readThemeManifest(source: source).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("builtinThemes") { (appearance: String) in
+			try core { try builtinThemes(appearance: appearance) }
+		}.runOnQueue(work)
+
+		AsyncFunction("communityThemes") {
+			(appearance: String, manifest: String, light: String, dark: String) in
+			try core {
+				try communityThemes(appearance: appearance, manifest: manifest, light: light, dark: dark)
+			}
+		}.runOnQueue(work)
 	}
 
 	private func on<T>(_ address: String, _ ask: (Server) throws -> T) throws -> T {
@@ -246,6 +261,19 @@ extension NoteSummary {
 			"folder": folder,
 			"modified": modified,
 			"firstLine": firstLine,
+		]
+	}
+}
+
+extension ThemeManifest {
+	fileprivate var fields: [String: Any] {
+		[
+			"id": id,
+			"name": name,
+			"displayName": displayName,
+			"version": version,
+			"light": light,
+			"dark": dark,
 		]
 	}
 }

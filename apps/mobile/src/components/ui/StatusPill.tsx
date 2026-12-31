@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native"
 
 import { useMobileColors } from "@/hooks/useMobileColors"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 export type StatusTone = "default" | "progress" | "done" | "review" | "backlog" | "error"
 

@@ -1,5 +1,4 @@
-import { useSettingsStore } from "@pitaya/settings"
-import { useMemo } from "react"
+import { DEFAULT_APPEARANCE_SETTINGS, useSettingsStore } from "@pitaya/settings"
 import { Platform } from "react-native"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
@@ -12,10 +11,7 @@ import {
 import { SettingsPicker, SettingsSlider } from "@/features/settings/SettingsControls"
 import type { SettingsOption } from "@/features/settings/settingsControlTypes"
 import { updateSetting } from "@/features/settings/settingsPages"
-import { useActiveTheme } from "@/hooks/useActiveTheme"
-import { useMobileColors } from "@/hooks/useMobileColors"
 import { useThemeFamilies, useThemeProblem } from "@/hooks/useThemeFamilies"
-import type { MobileColors } from "@/theme/colors"
 
 const CUSTOM_ACCENT = "custom"
 const TEXT_SIZE_FOOTER =
@@ -28,33 +24,24 @@ interface AccentSwatch {
 	color: string
 }
 
-function buildSwatches(colors: MobileColors, graphite: string): AccentSwatch[] {
-	return [
-		{ label: "Default", color: colors.tintFill },
-		{ label: "Blue", color: colors.blue },
-		{ label: "Green", color: colors.swatchGreen },
-		{ label: "Yellow", color: colors.swatchYellow },
-		{ label: "Violet", color: colors.violet },
-		{ label: "Red", color: colors.swatchRed },
-		{ label: "Graphite", color: graphite },
-	]
-}
+/** The accents that the desktop offers. */
+const SWATCHES: AccentSwatch[] = [
+	{ label: "Default", color: DEFAULT_APPEARANCE_SETTINGS.accentColor },
+	{ label: "Pink", color: "#ef476f" },
+	{ label: "Amber", color: "#dda23b" },
+	{ label: "Blue", color: "#6f98bc" },
+	{ label: "Lilac", color: "#a98bc4" },
+]
 
 export function AppearanceSettingsScreen() {
-	const { colors } = useMobileColors()
-	const theme = useActiveTheme()
 	const appearance = useSettingsStore((state) => state.settings.appearance)
 	const families = useThemeFamilies()
 	const themeProblem = useThemeProblem()
-	const swatches = useMemo(
-		() => buildSwatches(colors, theme.tokens.primitive.mist?.["700"] ?? colors.tertiaryLabel),
-		[colors, theme],
-	)
 	const accent =
-		swatches.find((swatch) => swatch.color.toLowerCase() === appearance.accentColor.toLowerCase())
+		SWATCHES.find((swatch) => swatch.color.toLowerCase() === appearance.accentColor.toLowerCase())
 			?.label ?? CUSTOM_ACCENT
 	const accentOptions: SettingsOption<string>[] = [
-		...swatches.map((swatch) => ({ label: swatch.label, value: swatch.label })),
+		...SWATCHES.map((swatch) => ({ label: swatch.label, value: swatch.label })),
 		...(accent === CUSTOM_ACCENT ? [{ label: "Custom", value: CUSTOM_ACCENT }] : []),
 	]
 
@@ -83,7 +70,7 @@ export function AppearanceSettingsScreen() {
 			<FormSection footer={TEXT_SIZE_FOOTER} title="Interface">
 				<SettingsPicker
 					onChange={(label) => {
-						const swatch = swatches.find((item) => item.label === label)
+						const swatch = SWATCHES.find((item) => item.label === label)
 						if (swatch) updateSetting("appearance", "accentColor", swatch.color)
 					}}
 					options={accentOptions}

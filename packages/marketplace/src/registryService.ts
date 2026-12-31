@@ -122,14 +122,14 @@ function parseManifestMetadata(value: unknown): MarketplaceManifestMetadata {
 
 	const manifest = value as {
 		version?: unknown
-		minAppVersion?: unknown
-		capabilities?: unknown
+		requires?: unknown
+		permissions?: unknown
 	}
 
 	return {
 		version: typeof manifest.version === "string" ? manifest.version : null,
-		minAppVersion: typeof manifest.minAppVersion === "string" ? manifest.minAppVersion : null,
-		capabilities: normalizeCapabilities(manifest.capabilities),
+		minAppVersion: typeof manifest.requires === "string" ? manifest.requires : null,
+		capabilities: normalizeCapabilities(manifest.permissions),
 	}
 }
 
@@ -145,7 +145,7 @@ async function fetchReleaseManifestMetadata(repo: string): Promise<ReleaseManife
 	let manifestAsset: GitHubRelease["assets"][number] | undefined
 	try {
 		const release = await fetchLatestRelease(repo)
-		manifestAsset = release.assets.find((asset) => asset.name === "manifest.json")
+		manifestAsset = release.assets.find((asset) => asset.name === "pitaya.json")
 	} catch {
 		return { found: false, metadata: createEmptyManifestMetadata() }
 	}
@@ -171,7 +171,7 @@ export async function fetchManifestMetadata(repo: string): Promise<MarketplaceMa
 		return releaseManifest.metadata
 	}
 
-	const found = await fetchGitHubRaw(repo, "manifest.json")
+	const found = await fetchGitHubRaw(repo, "pitaya.json")
 	if (found) {
 		try {
 			const metadata = parseManifestMetadata(await found.response.json())

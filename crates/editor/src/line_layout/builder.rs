@@ -5,7 +5,7 @@ use super::{
 use crate::{
     decoration::{DecorationKind, LineStyle, MarkStyle, Replacement},
     display::{Display, LayerId, LineSpan, Replaced, WidgetSizes},
-    table::TableRow,
+    table::{CellWidths, TableRow},
     widget::Widget,
 };
 use gpui::{
@@ -313,14 +313,12 @@ impl CellsBuilder<'_> {
     }
 }
 
-/// How much space the cells of a row ask for.
-pub(crate) struct MeasuredCells {
-    /// The widths of the text when it does not wrap.
-    pub widths: Arc<[Pixels]>,
-    /// The width that there is for the whole table.
-    pub available: Pixels,
-    /// Whether the widths stay as they are while the text and its decorations do.
-    pub is_final: bool,
+/// The width that there is for the whole table of a row.
+pub(crate) fn table_space(display: &Display, row: &TableRow) -> Pixels {
+    let composition = composition_style();
+    let looks = Looks::new(display, &row.line, &composition);
+    let place = Column::new(display, &looks.line_styles);
+    (place.right - place.left - place.hanging_indent).max(px(1.))
 }
 
 pub(crate) fn measure_cells(
@@ -328,16 +326,16 @@ pub(crate) fn measure_cells(
     row: &TableRow,
     sizes: &WidgetSizes,
     text_system: &WindowTextSystem,
-) -> MeasuredCells {
+) -> CellWidths {
     let composition = composition_style();
     let looks = Looks::new(display, &row.line, &composition);
     let base_style = display.line_text_style(&looks.line_styles);
-    let place = Column::new(display, &looks.line_styles);
-    let mut is_final = true;
+    let mut widgets = Vec::new();
     let mut measure = |request: WidgetRequest| {
-        is_final = false;
-        let known = sizes.get(&(request.layer, request.widget.key().clone()));
-        known.copied().unwrap_or_else(|| request.widget.estimate())
+        let id = (request.layer, request.widget.key().clone());
+        let known = sizes.get(&id).copied();
+        widgets.push((id, known));
+        known.unwrap_or_else(|| request.widget.estimate())
     };
     let widths = row.cells.iter().map(|cell| {
         if cell.text.is_empty() {
@@ -355,10 +353,10 @@ pub(crate) fn measure_cells(
         builder.collect_runs(&base_style, &looks.marks, &looks.inline, &looks.replaced);
         builder.unwrapped_width()
     });
-    MeasuredCells {
+    CellWidths {
         widths: widths.collect(),
-        available: (place.right - place.left - place.hanging_indent).max(px(1.)),
-        is_final,
+        widgets,
+        is_widest: false,
     }
 }
 

@@ -8,7 +8,6 @@ import { NativeMenu } from "@/components/ui/NativeMenu"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { SEARCH_PLACEHOLDER, type SearchHeaderProps } from "@/features/search/searchHeaderTypes"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import { GLASS } from "@/theme/glass"
 
 const FOCUS_DELAY_MS = 100
 
@@ -54,7 +53,7 @@ function buildFilterGroups({
 
 export function SearchHeader(props: SearchHeaderProps) {
 	const { onChangeText, onClear, onSubmit, request, text } = props
-	const { colors } = useMobileColors()
+	const { colors, glass } = useMobileColors()
 	const insets = useSafeAreaInsets()
 	const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
 	const emptyRef = useRef(true)
@@ -86,7 +85,7 @@ export function SearchHeader(props: SearchHeaderProps) {
 					{ backgroundColor: colors.groupedBackground, paddingTop: insets.top + 8 },
 				]}
 			>
-				<View style={[styles.field, GLASS[colors.scheme].header]}>
+				<View style={[styles.field, glass.header]}>
 					<SymbolIcon color={colors.secondaryLabel} name="search" size={20} />
 					<TextInput
 						accessibilityLabel="Search"

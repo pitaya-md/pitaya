@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 
 import type { SegmentedControlProps } from "@/components/ui/segmentedTypes"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import { GLASS } from "@/theme/glass"
 
 export function SegmentedControl<T extends string>({
 	accessibilityLabel,
@@ -11,7 +10,7 @@ export function SegmentedControl<T extends string>({
 	style,
 	value,
 }: SegmentedControlProps<T>) {
-	const { colors } = useMobileColors()
+	const { colors, glass } = useMobileColors()
 	return (
 		<View
 			accessibilityLabel={accessibilityLabel}
@@ -26,7 +25,7 @@ export function SegmentedControl<T extends string>({
 						accessibilityState={{ selected }}
 						key={option.value}
 						onPress={() => onChange(option.value)}
-						style={[styles.segment, selected ? GLASS[colors.scheme].segment : null]}
+						style={[styles.segment, selected ? glass.segment : null]}
 					>
 						<Text
 							numberOfLines={1}

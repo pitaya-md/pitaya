@@ -15,9 +15,10 @@ initializeMobileHost()
 
 export default function RootLayout() {
 	useThemeColorScheme()
-	const { colors, scheme } = useMobileColors()
+	const palette = useMobileColors()
+	const { colors, scheme } = palette
 	useSystemNavigationBar(scheme)
-	const navigationTheme = useMemo(() => createNavigationTheme(colors), [colors])
+	const navigationTheme = useMemo(() => createNavigationTheme(palette), [palette])
 
 	return (
 		<ThemeProvider value={navigationTheme}>

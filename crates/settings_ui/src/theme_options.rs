@@ -9,7 +9,7 @@ use gpui::{
     Styled, Subscription, WeakEntity, Window, div, prelude::FluentBuilder,
 };
 use serde_json::Value;
-use settings::{AppearanceSettings, Entry, VaultSettings};
+use settings::{Entry, VaultSettings};
 use theme::{
     NumberOption, OptionChoices, OptionKind, OptionName, OptionValue, ThemeOption,
     parse_option_color,
@@ -29,15 +29,6 @@ use crate::{
 const MOST_OPEN: usize = 12;
 /// Holds the options without a group when they are many.
 const OTHERS: &str = "Other options";
-
-/// What the person chose for the options of the theme that is on.
-pub(crate) fn option_choices(appearance: &AppearanceSettings) -> OptionChoices {
-    let choices = appearance.theme_options.get(&*appearance.theme);
-    choices
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default()
-}
 
 /// Lets the search of the settings find the options of the theme that is on.
 pub(crate) fn entries(cx: &App) -> Vec<Entry> {

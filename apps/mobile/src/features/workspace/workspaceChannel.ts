@@ -12,7 +12,6 @@ import type { ReactNode, RefObject } from "react"
 import { openMobileNote } from "@/bootstrap/appCommands"
 import { saveNoteImage } from "@/features/note/noteImageFiles"
 import { openPluginView } from "@/features/plugins/openPluginView"
-import { themeStore } from "@/features/themes/themeStore"
 import { receiveCollabBridgeMessage } from "@/features/workspace/collabBridge"
 import {
 	answerWorkspaceRequest,
@@ -26,11 +25,13 @@ import {
 	type WorkspaceOutboundMessage,
 	type WorkspaceServiceCall,
 	type WorkspaceViewHandle,
+	type WritingContext,
 } from "@/features/workspace/workspaceProtocol"
 import {
 	startWorkspaceStatePublisher,
 	type WorkspaceStatePublisher,
 } from "@/features/workspace/workspaceState"
+import { PitayaNative } from "../../../modules/pitaya-native"
 
 export interface WorkspaceRect {
 	x: number
@@ -50,6 +51,7 @@ export interface WorkspaceChrome {
 	node: ReactNode
 }
 
+const FOCUS_COMMAND = "mobile.focus"
 const STALE_COMMIT_ERROR = "The note changed before this mobile editor commit could be applied."
 
 const coreServices = createCoreServices()
@@ -59,6 +61,7 @@ const watchers = new Map<number, () => void>()
 const layoutListeners = new Set<() => void>()
 const styleListeners = new Set<() => void>()
 const chromeListeners = new Set<() => void>()
+const writingContextListeners = new Set<() => void>()
 
 let viewRef: RefObject<WorkspaceViewHandle | null> | null = null
 let publisher: WorkspaceStatePublisher | null = null
@@ -68,6 +71,7 @@ let shownDocument: WorkspaceDocument | null = null
 let layout: WorkspaceLayout = { owner: null, rect: null, visible: false }
 let chrome: WorkspaceChrome = { owner: null, node: null }
 let bottomInset = 0
+let writingContext: WritingContext = "text"
 let communityStyles = ""
 
 const pluginUiMirror = createPluginUiMirror({
@@ -75,15 +79,18 @@ const pluginUiMirror = createPluginUiMirror({
 	getVaultPath: coreServices.getVaultPath,
 })
 
+function waitsForConnection(message: WorkspaceInboundMessage): boolean {
+	if (message.type === "command") return message.commandId === FOCUS_COMMAND
+	return message.type === "plugin" || message.type === "closeDocument" || message.type === "collab"
+}
+
 function post(message: WorkspaceInboundMessage): void {
 	const handle = viewRef?.current
 	if (connected && handle) {
 		handle.receive(message)
 		return
 	}
-	if (message.type === "plugin" || message.type === "closeDocument" || message.type === "collab") {
-		queue.push(message)
-	}
+	if (waitsForConnection(message)) queue.push(message)
 }
 
 function stopWatchers(): void {
@@ -105,7 +112,14 @@ function resetConnection(reason: string): void {
 	queue = []
 }
 
+function setWritingContext(next: WritingContext): void {
+	if (next === writingContext) return
+	writingContext = next
+	for (const listener of writingContextListeners) listener()
+}
+
 function handleReady(): void {
+	setWritingContext("text")
 	if (connected) resetConnection("The workspace WebView reloaded")
 	connected = true
 	const handle = viewRef?.current
@@ -220,6 +234,9 @@ async function receive(message: WorkspaceOutboundMessage): Promise<void> {
 				offset: message.cursor.offset,
 			})
 			return
+		case "writingContext":
+			setWritingContext(message.context)
+			return
 		case "platformCall":
 			answerWorkspaceRequest(
 				message.id,
@@ -236,13 +253,6 @@ async function receive(message: WorkspaceOutboundMessage): Promise<void> {
 		case "communityStyles":
 			setCommunityStyles(message.css)
 			return
-		case "themeColors":
-			themeStore.dispatch({
-				type: "colorsResolved",
-				revision: message.revision,
-				colors: message.colors,
-			})
-			return
 		case "reply":
 			requests.settle(message)
 	}
@@ -254,6 +264,13 @@ function sendCollab(message: CollabBridgeMessage): void {
 
 function sendCommand(commandId: string, payload?: JsonValue): void {
 	post({ type: "command", commandId, payload })
+}
+
+/** Android opens the keyboard for a page only while its WebView holds the focus of the window. */
+function focusEditor(): void {
+	void Promise.resolve(PitayaNative?.focusWebView?.())
+		.catch((error: unknown) => console.error("[Pitaya Mobile] editor focus failed", error))
+		.then(() => sendCommand(FOCUS_COMMAND))
 }
 
 function find(query: string, direction?: "next" | "prev"): Promise<WorkspaceFindResult> {
@@ -275,11 +292,14 @@ function attach(ref: RefObject<WorkspaceViewHandle | null>): () => void {
 	}
 }
 
-/** Keeps a note session as the commit target; release flushes the WebView before disposing it. */
-function registerDocument(session: NoteDocumentSession): () => void {
+/**
+ * Keeps a note session as the commit target. Release flushes the WebView before disposing it, and
+ * tells whether that was the last session of the note and its text was handed over.
+ */
+function registerDocument(session: NoteDocumentSession): () => Promise<boolean> {
 	const { filePath } = session
 	sessions.set(filePath, [...(sessions.get(filePath) ?? []), session])
-	return () => {
+	return async () => {
 		const remove = () => {
 			const remaining = (sessions.get(filePath) ?? []).filter((entry) => entry !== session)
 			if (remaining.length > 0) sessions.set(filePath, remaining)
@@ -288,13 +308,15 @@ function registerDocument(session: NoteDocumentSession): () => void {
 		}
 		if ((sessions.get(filePath)?.length ?? 0) > 1) {
 			remove()
-			return
+			return false
 		}
 		if (shownDocument?.filePath === filePath) shownDocument = null
-		requests
+		const flushed = await requests
 			.request((id) => post({ type: "closeDocument", id, filePath }))
-			.catch(() => {})
-			.finally(remove)
+			.then(() => true)
+			.catch(() => false)
+		remove()
+		return flushed && !sessions.has(filePath)
 	}
 }
 
@@ -356,6 +378,7 @@ export const workspaceChannel = {
 	clearChrome,
 	setBottomInset,
 	flush,
+	focusEditor,
 	sendCommand,
 	sendCollab,
 	find,
@@ -364,6 +387,13 @@ export const workspaceChannel = {
 		layoutListeners.add(listener)
 		return () => {
 			layoutListeners.delete(listener)
+		}
+	},
+	getWritingContext: () => writingContext,
+	subscribeWritingContext(listener: () => void) {
+		writingContextListeners.add(listener)
+		return () => {
+			writingContextListeners.delete(listener)
 		}
 	},
 	getChrome: () => chrome,

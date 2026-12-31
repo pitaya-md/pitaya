@@ -131,10 +131,5 @@ export function useFilesScreenModel(folderPath: string | null, now: number) {
 		return result
 	}, [databases, folderEntries, noteCounts, now, sortOrder])
 
-	const siblingNames = useMemo(
-		() => new Set(folderEntries.map((entry) => entry.name.toLocaleLowerCase())),
-		[folderEntries],
-	)
-
-	return { currentPath, isRoot, sections, siblingNames, sortOrder, title, vault }
+	return { currentPath, isRoot, sections, sortOrder, title, vault }
 }

@@ -10,7 +10,8 @@ import { NativeMenu } from "@/components/ui/NativeMenu"
 import { toolbarMenuGroups } from "@/components/ui/toolbarMenuGroups"
 import { promptNewFolder } from "@/features/file-explorer/entryActions"
 import { FilesItemRow } from "@/features/files/FilesItemRow"
-import { createNoteIn, refreshVaultFiles } from "@/features/files/filesActions"
+import { refreshVaultFiles } from "@/features/files/filesActions"
+import { captureNote } from "@/features/note/noteCapture"
 import { buildCreateMenuGroups, buildFilesMoreMenuGroups } from "@/features/files/filesMenus"
 import { useFilesScreenModel } from "@/features/files/useFilesScreenModel"
 import { useMinute } from "@/hooks/useMinute"
@@ -71,7 +72,7 @@ export function FilesScreen() {
 
 	const createGroups = buildCreateMenuGroups({
 		onNewFolder: () => promptNewFolder(model.currentPath),
-		onNewNote: () => void createNoteIn(model.currentPath, model.siblingNames),
+		onNewNote: () => void captureNote(model.currentPath),
 	})
 	const moreGroups = buildFilesMoreMenuGroups(model.sortOrder, model.isRoot)
 

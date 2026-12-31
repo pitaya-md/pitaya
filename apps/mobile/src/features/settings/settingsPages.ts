@@ -9,6 +9,8 @@ export interface SettingsLink {
 	title: string
 	icon: SymbolName
 	page: SettingsPage
+	/** The page that leads to this one. Only a search shows it in the first screen. */
+	within?: string
 }
 
 export const PITAYA_SETTINGS_LINKS: SettingsLink[] = [
@@ -31,6 +33,7 @@ export const PITAYA_SETTINGS_LINKS: SettingsLink[] = [
 		title: "Keyboard shortcuts",
 		icon: { name: "keyboard", sf: "keyboard" },
 		page: "hotkeys",
+		within: "Editor",
 	},
 	{
 		key: "templates",
@@ -54,29 +57,38 @@ export const PITAYA_SETTINGS_LINKS: SettingsLink[] = [
 
 export const SYNC_SETTINGS_LINKS: SettingsLink[] = [
 	{
-		key: "overview",
-		title: "Overview",
+		key: "sync",
+		title: "Sync",
 		icon: { name: "reload", sf: "arrow.triangle.2.circlepath" },
 		page: "sync",
 	},
 	{
 		key: "prefs",
-		title: "Preferences",
+		title: "Sync preferences",
 		icon: { name: "slider-3", sf: "slider.horizontal.3" },
 		page: "sync/prefs",
+		within: "Sync",
 	},
-	{ key: "members", title: "Members", icon: { name: "users", sf: "person.2" }, page: "sync/members" },
+	{
+		key: "members",
+		title: "Members",
+		icon: { name: "users", sf: "person.2" },
+		page: "sync/members",
+		within: "Sync",
+	},
 	{
 		key: "sync-logs",
 		title: "Sync logs",
 		icon: { name: "clipboard-list", sf: "list.bullet.rectangle" },
 		page: "sync-logs",
+		within: "Sync",
 	},
 	{
 		key: "deleted-notes",
 		title: "Deleted notes",
 		icon: { name: "trash", sf: "trash" },
 		page: "deleted-notes",
+		within: "Sync",
 	},
 ]
 
@@ -93,12 +105,6 @@ export const EXTENSION_SETTINGS_LINKS: SettingsLink[] = [
 		icon: { name: "shopping-cart", sf: "storefront" },
 		page: "marketplace",
 	},
-]
-
-export const ALL_SETTINGS_LINKS = [
-	...PITAYA_SETTINGS_LINKS,
-	...SYNC_SETTINGS_LINKS,
-	...EXTENSION_SETTINGS_LINKS,
 ]
 
 export function updateSetting<K extends keyof AppSettings>(

@@ -21,7 +21,7 @@ import { useFormTheme } from "@/components/ui/formTheme"
 function keyboardFor(keyboard: PropertyKeyboard) {
 	switch (keyboard) {
 		case "number":
-			return keyboardType("decimal-pad")
+			return keyboardType("numbers-and-punctuation")
 		case "email":
 			return keyboardType("email-address")
 		case "url":

@@ -19,7 +19,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/properties": [],
 	"@pitaya/renderer": ["@pitaya/properties"],
 	"@pitaya/tasks": [],
-	"@pitaya/theme": [],
 	"@pitaya/settings": ["@pitaya/platform"],
 	"@pitaya/sync-api": ["@pitaya/platform"],
 	"@pitaya/collab": ["@pitaya/platform"],
@@ -54,7 +53,7 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/ui": [],
 	"@pitaya/search": ["@pitaya/platform", "@pitaya/properties"],
 	"@pitaya/import-export": ["@pitaya/platform", "@pitaya/renderer"],
-	"@pitaya/marketplace": ["@pitaya/platform", "@pitaya/theme"],
+	"@pitaya/marketplace": ["@pitaya/platform"],
 	"@pitaya/web": ["@pitaya/marketplace", "@pitaya/sync-api", "@pitaya/ui"],
 	"@pitaya/mobile": [
 		"@pitaya.md/api",
@@ -73,7 +72,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/sync-api",
 		"@pitaya/sync-engine",
 		"@pitaya/tasks",
-		"@pitaya/theme",
 	],
 }
 
@@ -121,10 +119,6 @@ const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},
 	"@pitaya/renderer": {
-		forbiddenImports: portableForbiddenImports,
-		forbiddenIdentifiers: portableForbiddenIdentifiers,
-	},
-	"@pitaya/theme": {
 		forbiddenImports: portableForbiddenImports,
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},

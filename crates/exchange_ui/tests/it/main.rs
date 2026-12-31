@@ -255,6 +255,15 @@ fn themes_of_obsidian_leave_the_look_of_a_shared_vault(cx: &mut TestAppContext) 
         cx.run_until_parked();
         assert!(window.shows("obsidian.done", cx));
         window.keys("escape", cx);
+        let made = window.on_disk(".pitaya/themes/obsidian-dusk-dawn/pitaya.json");
+        if let Some(made) = made {
+            let folder = window
+                .folder
+                .path()
+                .join(".pitaya/themes/obsidian-dusk-dawn");
+            fs::write(folder.join("manifest.json"), made).unwrap();
+            fs::remove_file(folder.join("pitaya.json")).unwrap();
+        }
     }
 
     window.vault(cx).read_with(cx, |vault, cx| {

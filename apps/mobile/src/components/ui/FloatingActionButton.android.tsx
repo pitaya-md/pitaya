@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text } from "react-native"
 import type { FloatingActionButtonProps } from "@/components/ui/fabTypes"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import { GLASS } from "@/theme/glass"
 
 export function FloatingActionButton({
 	accessibilityLabel,
@@ -11,7 +10,7 @@ export function FloatingActionButton({
 	label,
 	onPress,
 }: FloatingActionButtonProps) {
-	const { colors } = useMobileColors()
+	const { colors, glass } = useMobileColors()
 	return (
 		<Pressable
 			accessibilityLabel={accessibilityLabel ?? label}
@@ -19,7 +18,7 @@ export function FloatingActionButton({
 			onPress={onPress}
 			style={({ pressed }) => [
 				styles.button,
-				GLASS[colors.scheme].control,
+				glass.control,
 				{ opacity: pressed ? 0.7 : 1 },
 			]}
 		>

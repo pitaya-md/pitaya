@@ -32,7 +32,7 @@ pub enum CoreError {
 }
 
 impl CoreError {
-    fn new(problem: Problem, error: &dyn std::error::Error) -> Self {
+    pub(crate) fn new(problem: Problem, error: &dyn std::error::Error) -> Self {
         Self::Failed {
             problem,
             reason: error.to_string(),

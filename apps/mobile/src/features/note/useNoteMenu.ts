@@ -1,5 +1,5 @@
 import { executeCommand } from "@pitaya/commands"
-import { useBookmarksStore, useSyncStore, useVaultStore } from "@pitaya/core"
+import { type EditorMode, useBookmarksStore, useSyncStore, useVaultStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
 import { selectVisibleStatusBarItems, usePluginStore } from "@pitaya/plugin-host-core"
 
@@ -11,7 +11,9 @@ import { buildNoteMenuGroups } from "@/features/note/noteMenu"
 
 export function useNoteMenu({
 	filePath,
+	mode,
 	onAddProperty,
+	onChangeMode,
 	onDialog,
 	onFind,
 	onRename,
@@ -19,7 +21,9 @@ export function useNoteMenu({
 	title,
 }: {
 	filePath: string | null
+	mode: EditorMode
 	onAddProperty?: () => void
+	onChangeMode: (mode: EditorMode) => void
 	onDialog: (dialog: NoteDialog) => void
 	onFind: () => void
 	onRename: () => void
@@ -42,12 +46,14 @@ export function useNoteMenu({
 	return buildNoteMenuGroups({
 		bookmarked,
 		excluded,
+		mode,
 		pluginItems: selectVisibleStatusBarItems({ settingsValues, statusBarItems }).map((item) => ({
 			key: item.key,
 			label: item.text ?? item.tooltip ?? item.id,
 			onPress: item.onClick,
 		})),
 		onAddProperty,
+		onChangeMode,
 		onFind,
 		onToggleBookmark: () => {
 			if (!vaultPath || !filePath) return

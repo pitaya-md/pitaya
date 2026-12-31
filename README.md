@@ -77,7 +77,6 @@ packages/
   plugin-api/       Public plugin API, published as @pitaya.md/api (MIT)
   plugin-host-core/ Plugin host, permissions and contributions
   marketplace/      Plugin and theme install, update and config sync
-  theme/            Theme tokens and community theme contract
   ui/               Shared React primitives
   ...               commands, settings, tasks, comments, collab, import-export
 tools/              Benchmarks and development tooling
