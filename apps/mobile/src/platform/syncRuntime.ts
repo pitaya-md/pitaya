@@ -1,4 +1,4 @@
-import { toVaultRelativePath } from "@pitaya/platform/utils"
+import { getBaseName, toVaultRelativePath } from "@pitaya/platform/utils"
 import type {
 	SqlDatabase,
 	SqlValue,
@@ -13,11 +13,20 @@ import { openDatabaseSync } from "expo-sqlite"
 
 import { ensureDirectory, getAppDirectory } from "./appStorage"
 import { isNotFoundError } from "./errors"
-import { renameFile, writeLogicalFile } from "./fs"
 import { getMobileVaultPathParts } from "./mobile-vault-paths"
-import { resolveEntry, resolveLogicalDirectory } from "./pathResolver"
+import {
+	getMobileParentPath,
+	resolveEntry,
+	resolveLogicalDirectory,
+	resolveLogicalFile,
+} from "./pathResolver"
 import { mobileCrypto } from "./syncCrypto"
-import { findMobileVaultRootByPath, listDirectoryEntries } from "./vaultRoots"
+import {
+	findEntry,
+	findMobileVaultRootByPath,
+	forgetActualUri,
+	listDirectoryEntries,
+} from "./vaultRoots"
 import { emitSyntheticWatchEvent } from "./watcher"
 
 const SYNC_DB_RELATIVE_PATH = ".pitaya/sync.db"
@@ -78,7 +87,6 @@ async function withNotFound<T>(path: string, run: () => Promise<T>): Promise<T> 
 
 async function directEntry(path: string): Promise<File | Directory | null> {
 	const root = await findMobileVaultRootByPath(path)
-	if (!root.directoryUri.startsWith("file://")) return null
 	const relativePath = toVaultRelativePath(path, root.logicalPath)
 	if (relativePath === null) return null
 	if (!relativePath) return new Directory(root.directoryUri)
@@ -159,10 +167,26 @@ function openDatabase(path: string): SqlDatabase {
 	}
 }
 
+async function writeFile(path: string, content: string | Uint8Array): Promise<void> {
+	const { file } = await resolveLogicalFile(path, { create: true })
+	await file.write(content)
+}
+
+async function renameFile(oldPath: string, newPath: string): Promise<void> {
+	const { entry, isDir } = await resolveEntry(oldPath)
+	const parent = await resolveLogicalDirectory(getMobileParentPath(newPath), { create: true })
+	const name = getBaseName(newPath)
+	const root = await findMobileVaultRootByPath(newPath)
+	if (oldPath !== newPath) findEntry(parent.directory, name, root)?.delete()
+	const target = isDir ? new Directory(parent.directory, name) : new File(parent.directory, name)
+	await entry.move(target, { overwrite: false })
+	forgetActualUri(oldPath)
+}
+
 const mobileSyncFs: SyncFs = {
 	readFile: async (path) => (await readFileEntry(path)).bytes(),
 	writeFile: async (path, content) => {
-		await writeLogicalFile(path, content)
+		await writeFile(path, content)
 		emitSyntheticWatchEvent(path, "created")
 	},
 	stat: statEntry,
@@ -189,7 +213,7 @@ const mobileSyncFs: SyncFs = {
 	},
 	mkdirSync: () => {},
 	rename: async (oldPath, newPath) => {
-		await renameFile(oldPath, newPath, { overwrite: true })
+		await renameFile(oldPath, newPath)
 		emitSyntheticWatchEvent(oldPath, "deleted")
 		emitSyntheticWatchEvent(newPath, "created")
 	},

@@ -1,7 +1,8 @@
 import type { NativePlatform } from "@pitaya/platform"
-import { getBaseName, joinPath, normalizeUnicode, VAULT_CONFIG_DIR } from "@pitaya/platform/utils"
-import { readOrCreateVaultFile, sanitizeVaultFolderName } from "@pitaya/platform/vault"
+import { getBaseName, joinPath, normalizeUnicode } from "@pitaya/platform/utils"
+import { sanitizeVaultFolderName } from "@pitaya/platform/vault"
 import { Directory, File, Paths } from "expo-file-system"
+import { Platform } from "react-native"
 import { PitayaNative } from "../../modules/pitaya-native"
 import {
 	appDirectoryName,
@@ -10,12 +11,9 @@ import {
 	readAppStorageJson,
 	writeAppStorageJson,
 } from "./appStorage"
-import {
-	isNotFoundError,
-	isReauthorizationRequiredError,
-	MobilePathNotFoundError,
-	MobileReauthorizationRequiredError,
-} from "./errors"
+import { askCore } from "./core"
+import { askFolderAccess, hasFolderAccess, toDiskUri } from "./deviceFolders"
+import { FolderNotOnDeviceError, MobileReauthorizationRequiredError } from "./errors"
 import { createMobileVaultLogicalPath, getMobileVaultPathParts } from "./mobile-vault-paths"
 import { getNativePlatform } from "./nativePlatform"
 
@@ -96,7 +94,6 @@ function isInternalRoot(record: MobileVaultRootRecord): boolean {
 function persistAccess(directoryUri: string): string | undefined {
 	if (!PitayaNative) return undefined
 	try {
-		PitayaNative.takePersistablePermission(directoryUri)
 		return PitayaNative.createBookmark(directoryUri) ?? undefined
 	} catch {
 		return undefined
@@ -104,7 +101,9 @@ function persistAccess(directoryUri: string): string | undefined {
 }
 
 function restoreExternalAccess(record: MobileVaultRootRecord): MobileVaultRootRecord {
-	if (!PitayaNative || !record.bookmark) return record
+	if (!PitayaNative || !record.bookmark) {
+		return { ...record, directoryUri: toDiskUri(record.directoryUri) ?? record.directoryUri }
+	}
 	try {
 		const resolved = PitayaNative.resolveBookmark(record.bookmark)
 		if (!resolved) return record
@@ -270,31 +269,20 @@ export async function mapActualUriToLogicalPath(uri: string): Promise<string | n
 	)
 }
 
-async function readDirectoryVaultId(
-	directory: Directory,
-	record: MobileVaultRootRecord,
-): Promise<string> {
-	const findConfigDirectory = () => findDirectory(directory, VAULT_CONFIG_DIR, record)
-	const findConfigFile = (path: string) => {
-		const configDirectory = findConfigDirectory()
-		return configDirectory ? findFile(configDirectory, getBaseName(path), record) : null
+/** Where the folder is on the disk. `null` for one that only a provider of Android reaches. */
+export function getDiskLocation(directoryUri: string): string | null {
+	if (!directoryUri.startsWith("file://")) return null
+	return decodeURIComponent(directoryUri.slice("file://".length)).replace(/(?<=.)\/+$/u, "")
+}
+
+async function readVaultId({ directoryUri, displayPath }: MobileVaultRootRecord): Promise<string> {
+	const location = getDiskLocation(directoryUri)
+	if (location === null) throw new FolderNotOnDeviceError(displayPath)
+	try {
+		return (await askCore((core) => core.vaultIdentity(location))).id
+	} catch (error) {
+		throw new Error(`Pitaya could not read “${displayPath}”.`, { cause: error })
 	}
-	const file = await readOrCreateVaultFile("", {
-		createId: () => crypto.randomUUID(),
-		isNotFound: isNotFoundError,
-		readText: async (path) => {
-			const configFile = findConfigFile(path)
-			if (!configFile) throw new MobilePathNotFoundError(`Missing ${path}`)
-			return configFile.text()
-		},
-		writeText: async (path, text) => {
-			const configDirectory = findConfigDirectory() ?? directory.createDirectory(VAULT_CONFIG_DIR)
-			const existing = findFile(configDirectory, getBaseName(path), record)
-			const target = existing ?? configDirectory.createFile(getBaseName(path), "application/json")
-			await target.write(text)
-		},
-	})
-	return file.id
 }
 
 async function saveRoot(
@@ -320,15 +308,7 @@ async function saveRoot(
 	}
 	if (documentPath !== null) base.displayPath = getBaseName(documentPath) || "Vault"
 
-	let uuid: string
-	try {
-		uuid = await readDirectoryVaultId(directory, base)
-	} catch (error) {
-		if (isReauthorizationRequiredError(error)) {
-			throw new Error(`Pitaya could not read “${base.displayPath}”.`, { cause: error })
-		}
-		throw error
-	}
+	const uuid = await readVaultId(base)
 
 	const roots = await readMobileVaultRoots()
 	const logicalPath = createMobileVaultLogicalPath(uuid)
@@ -343,9 +323,14 @@ async function saveRoot(
 	return logicalPath
 }
 
-export async function registerPickedDirectory(directory: Directory): Promise<string> {
+/** `null` when the person does not give the access that the folder needs. */
+async function registerPickedDirectory(picked: Directory): Promise<string | null> {
+	const diskUri = toDiskUri(picked.uri)
+	if (diskUri === null) throw new FolderNotOnDeviceError(decodeSegment(picked.name))
+	const directory = new Directory(diskUri)
 	const directoryUri = normalizeUri(directory.uri)
 	const documentPath = toDocumentPath(directoryUri)
+	if (documentPath === null && !(await askFolderAccess())) return null
 	const roots = await readMobileVaultRoots()
 	const existingRoot = roots.find((root) => normalizeUri(root.directoryUri) === directoryUri)
 
@@ -414,6 +399,8 @@ export async function getMobileVaultAccess(path: string): Promise<MobileVaultAcc
 	if (!root) return getMobileVaultPathParts(path) ? "missing" : "available"
 	const directory = new Directory(root.directoryUri)
 	if (isInternalRoot(root)) return directory.exists ? "available" : "missing"
+	if (getDiskLocation(root.directoryUri) === null || !hasFolderAccess()) return "needsAccess"
+	if (Platform.OS === "android") return directory.exists ? "available" : "missing"
 	try {
 		directory.list()
 		return "available"
@@ -422,16 +409,22 @@ export async function getMobileVaultAccess(path: string): Promise<MobileVaultAcc
 	}
 }
 
-export async function reauthorizeMobileVault(path: string): Promise<boolean> {
-	const root = await findMobileVaultRootByPath(path)
+export async function pickVaultFolder(initialUri?: string): Promise<string | null> {
 	let directory: Directory
 	try {
-		directory = await Directory.pickDirectoryAsync(root.directoryUri)
+		directory = await Directory.pickDirectoryAsync(initialUri)
 	} catch (error) {
-		if (error instanceof Error && /cancel|dismiss|abort/iu.test(error.message)) return false
+		if (error instanceof Error && /cancel|dismiss|abort/iu.test(error.message)) return null
 		throw error
 	}
-	const logicalPath = await registerPickedDirectory(directory)
+	return registerPickedDirectory(directory)
+}
+
+export async function reauthorizeMobileVault(path: string): Promise<boolean> {
+	const root = await findMobileVaultRootByPath(path)
+	if (!hasFolderAccess() && getDiskLocation(root.directoryUri) !== null) return askFolderAccess()
+	const logicalPath = await pickVaultFolder(root.directoryUri)
+	if (logicalPath === null) return false
 	if (logicalPath !== root.logicalPath) {
 		throw new Error(
 			`That folder is not “${getRootFolderName(root)}”. Choose the same folder again.`,

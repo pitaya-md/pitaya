@@ -3,17 +3,17 @@ import { joinPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/u
 import { toFileEntry } from "@pitaya/platform/vault"
 
 import type { PitayaCoreModule, VaultEntry } from "../../modules/pitaya-core"
-import { askCore, CoreProblem, hasCore } from "./core"
+import { askCore, CoreProblem } from "./core"
 import { MobileReauthorizationRequiredError } from "./errors"
+import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import {
 	findMobileVaultRootByPath,
+	getDiskLocation,
 	getMobileVaultAccess,
 	getRootFolderName,
 	type MobileVaultRootRecord,
 	rememberActualUri,
 } from "./vaultRoots"
-
-const fileScheme = "file://"
 
 /** A file or folder of a vault that the core reads and writes. `path` is relative to the vault. */
 export interface CorePath {
@@ -22,17 +22,12 @@ export interface CorePath {
 	root: MobileVaultRootRecord
 }
 
-/** Where the folder is on the disk. `null` for one that only a provider of Android reaches. */
-export function getDiskLocation(directoryUri: string): string | null {
-	if (!directoryUri.startsWith(fileScheme)) return null
-	return decodeURIComponent(directoryUri.slice(fileScheme.length)).replace(/(?<=.)\/+$/u, "")
-}
-
-export async function findCorePath(logicalPath: string): Promise<CorePath | null> {
-	if (!hasCore) return null
+export async function toCorePath(logicalPath: string): Promise<CorePath> {
 	const root = await findMobileVaultRootByPath(logicalPath)
 	const location = getDiskLocation(root.directoryUri)
-	if (location === null) return null
+	if (location === null) {
+		throw new MobileReauthorizationRequiredError(root.logicalPath, getRootFolderName(root))
+	}
 	const path = toVaultRelativePath(normalizePath(logicalPath), root.logicalPath)
 	if (path === null) throw new Error(`${logicalPath} is not inside ${root.logicalPath}`)
 	return { location, path, root }
@@ -84,8 +79,8 @@ export async function scanCoreVault(vault: CorePath): Promise<FileEntry[]> {
 }
 
 export async function getNoteHistory(vaultPath: string): Promise<NoteHistory | null> {
-	const vault = await findCorePath(vaultPath)
-	if (!vault) return null
+	if (!isMobileVaultLogicalPath(vaultPath)) return null
+	const vault = await toCorePath(vaultPath)
 	const noteOf = (path: string) => {
 		const note = toVaultRelativePath(path, vault.root.logicalPath)
 		if (!note) throw new Error(`${path} is not a note of ${vault.root.logicalPath}`)

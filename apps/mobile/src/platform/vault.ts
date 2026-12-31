@@ -1,5 +1,4 @@
 import type { FileEntry, Platform, VaultMetadata } from "@pitaya/platform"
-import { joinPath } from "@pitaya/platform/utils"
 import {
 	compareFileEntries,
 	isHiddenVaultPath,
@@ -14,17 +13,13 @@ import { askVault, type CorePath, scanCoreVault } from "./coreVaults"
 import { isNotFoundError } from "./errors"
 import { readTextFile, writeTextFile } from "./fs"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
-import { normalizeFileEntry, resolveLogicalDirectory, routeStoragePath } from "./pathResolver"
+import { normalizeFileEntry, routeStoragePath } from "./pathResolver"
 import { vaultRegistryApi } from "./registry"
 import {
 	createInternalVaultRoot,
-	findMobileVaultRootByPath,
 	getDirectoryName,
 	getMobileVaultAccess,
 	getRootFolderName,
-	listDirectoryEntries,
-	type MobileVaultRootRecord,
-	rememberActualUri,
 } from "./vaultRoots"
 
 const mobileVaultTextIo: VaultTextIo = {
@@ -32,24 +27,6 @@ const mobileVaultTextIo: VaultTextIo = {
 	isNotFound: isNotFoundError,
 	readText: readTextFile,
 	writeText: writeTextFile,
-}
-
-function scanDirectory(
-	directory: Directory,
-	logicalDirectoryPath: string,
-	files: FileEntry[],
-	record: MobileVaultRootRecord,
-): void {
-	for (const { name, entry } of listDirectoryEntries(directory, record)) {
-		if (isHiddenVaultPath(name)) continue
-		const logicalPath = joinPath(logicalDirectoryPath, name)
-		const fileEntry = normalizeFileEntry(entry, logicalPath)
-		files.push(fileEntry)
-		rememberActualUri(logicalPath, entry.uri)
-		if (fileEntry.isDir) {
-			scanDirectory(entry as Directory, logicalPath, files, record)
-		}
-	}
 }
 
 function scanAppStorageDirectory(directory: Directory, files: FileEntry[]): void {
@@ -66,13 +43,6 @@ function scanAppStorageDirectory(directory: Directory, files: FileEntry[]): void
 function scanVault(path: string): Promise<FileEntry[]> {
 	return routeStoragePath(path, "vault.scanVault", {
 		core: async (vault) => (await scanCoreVault(vault)).sort(compareFileEntries),
-		vault: async (logicalPath) => {
-			const root = await findMobileVaultRootByPath(logicalPath)
-			const directory = await resolveLogicalDirectory(root.logicalPath)
-			const files: FileEntry[] = []
-			scanDirectory(directory.directory, root.logicalPath, files, root)
-			return files.sort(compareFileEntries)
-		},
 		appStorage: (appStoragePath) => {
 			const files: FileEntry[] = []
 			scanAppStorageDirectory(new Directory(appStoragePath), files)
@@ -105,14 +75,6 @@ async function describeVault(path: string, countFiles: boolean): Promise<VaultMe
 		"vault.getVaultMetadata",
 		{
 			core: describeCoreVault,
-			vault: async (logicalPath) => {
-				const root = await findMobileVaultRootByPath(logicalPath)
-				return {
-					folderName: getRootFolderName(root),
-					identity: await readOrCreateVaultFile(root.logicalPath, mobileVaultTextIo),
-					vaultPath: root.logicalPath,
-				}
-			},
 			appStorage: async (appStoragePath) => {
 				const info = Paths.info(appStoragePath)
 				if (!info.exists || !info.isDirectory) {

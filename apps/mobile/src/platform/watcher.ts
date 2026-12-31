@@ -60,9 +60,6 @@ export const watcherApi = {
 			path,
 		})
 		const entry = await resolveEntry(path)
-		if (normalizeUri(entry.entry.uri).startsWith("content://")) {
-			return unregister
-		}
 
 		let subscription: { remove: () => void }
 		try {

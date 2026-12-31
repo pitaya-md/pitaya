@@ -1,6 +1,6 @@
 import type { FileEntry, FileSnapshot, Platform, TextFileRead } from "@pitaya/platform"
 import { hashBytes } from "@pitaya/platform/hash"
-import { getBaseName, joinPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/utils"
+import { joinPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/utils"
 import {
 	archiveEntrySegments,
 	compareFileEntries,
@@ -22,53 +22,32 @@ import {
 import {
 	askVault,
 	type CorePath,
-	findCorePath,
 	getNoteHistory,
 	toCoreFileEntry,
 	toCoreFileMetadata,
+	toCorePath,
 } from "./coreVaults"
 import { isNotFoundError } from "./errors"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import {
 	getActualEntryMetadata,
 	getEntryMetadata,
-	getMobileParentPath,
 	normalizeFileEntry,
 	resolveEntry,
-	resolveLogicalDirectory,
-	resolveLogicalFile,
 	routeStoragePath,
 } from "./pathResolver"
 import { notifyLocalFileChange } from "./syncSignals"
 import {
-	findEntry,
-	findMobileVaultRootByPath,
 	forgetActualUri,
-	listDirectoryEntries,
-	rememberActualUri,
 } from "./vaultRoots"
 import { watcherApi } from "./watcher"
 
 type FileContent = string | Uint8Array
 
-function getProviderMimeType(path: string): string {
-	return path.toLowerCase().endsWith(".md") ? "text/markdown" : "application/octet-stream"
-}
-
-export async function writeLogicalFile(path: string, content: FileContent): Promise<File> {
-	const { file } = await resolveLogicalFile(path, {
-		create: true,
-		mimeType: getProviderMimeType(path),
-	})
-	await file.write(content)
-	return file
-}
-
 function readText(path: string, operation: string): Promise<string> {
 	return routeStoragePath(path, operation, {
 		core: async (file) =>
 			(await askVault(file, (core, vault) => core.readText(vault, file.path))).text,
-		vault: async (logicalPath) => (await resolveLogicalFile(logicalPath)).file.text(),
 		appStorage: (appStoragePath) => getExistingAppStorageFile(appStoragePath, operation).text(),
 	})
 }
@@ -76,7 +55,6 @@ function readText(path: string, operation: string): Promise<string> {
 function readBytes(path: string, operation: string): Promise<Uint8Array> {
 	return routeStoragePath<Uint8Array>(path, operation, {
 		core: (file) => askVault(file, (core, vault) => core.readBytes(vault, file.path)),
-		vault: async (logicalPath) => (await resolveLogicalFile(logicalPath)).file.bytes(),
 		appStorage: (appStoragePath) => getExistingAppStorageFile(appStoragePath, operation).bytes(),
 	})
 }
@@ -92,9 +70,6 @@ async function writeCoreFile(file: CorePath, content: FileContent): Promise<void
 function writeContent(path: string, content: FileContent, operation: string): Promise<void> {
 	return routeStoragePath(path, operation, {
 		core: (file) => writeCoreFile(file, content),
-		vault: async (logicalPath) => {
-			await writeLogicalFile(logicalPath, content)
-		},
 		appStorage: async (appStoragePath) => {
 			await writeAppStorageFile(appStoragePath, content)
 		},
@@ -139,120 +114,35 @@ async function downloadAndExtract(url: string, destDir: string): Promise<void> {
 function createDir(path: string): Promise<void> {
 	return routeStoragePath(path, "fs.createDir", {
 		core: (folder) => askVault(folder, (core, vault) => core.createFolder(vault, folder.path)),
-		vault: async (logicalPath) => {
-			await resolveLogicalDirectory(logicalPath, { create: true })
-		},
 		appStorage: (appStoragePath) => {
 			ensureDirectory(new Directory(appStoragePath))
 		},
 	})
 }
 
-async function moveProviderEntry(
-	entry: File | Directory,
-	parentDirectory: Directory,
-	name: string,
-): Promise<void> {
-	if (entry.name === name) {
-		await entry.move(parentDirectory, { overwrite: false })
-		return
-	}
-	if (entry instanceof Directory) {
-		const target = parentDirectory.createDirectory(name)
-		for (const child of entry.list()) await child.move(target, { overwrite: false })
-		entry.delete()
-		return
-	}
-	const bytes = await entry.bytes()
-	const target = parentDirectory.createFile(name, getProviderMimeType(name))
-	await target.write(bytes)
-	if (target.size !== bytes.byteLength) {
-		target.delete()
-		throw new Error(`Could not copy ${entry.name} to ${name}`)
-	}
-	entry.delete()
-}
-
-function createDestinationEntry(
-	parentDirectory: Directory,
-	path: string,
-	isDir: boolean,
-): Directory | File {
-	const name = getBaseName(path)
-	return isDir ? new Directory(parentDirectory, name) : new File(parentDirectory, name)
-}
-
-export async function renameFile(
-	oldPath: string,
-	newPath: string,
-	options?: { overwrite?: boolean },
-): Promise<void> {
-	const source = await resolveEntry(oldPath)
-	const supportedOldPath = assertSupportedPath(oldPath, "fs.renameFile")
-	const supportedNewPath = assertSupportedPath(newPath, "fs.renameFile")
-	if (isMobileVaultLogicalPath(supportedOldPath) !== isMobileVaultLogicalPath(supportedNewPath)) {
-		throw new Error("Cannot move files between mobile vault roots and app storage")
-	}
-
-	if (isMobileVaultLogicalPath(supportedNewPath)) {
-		const destinationParent = await resolveLogicalDirectory(getMobileParentPath(supportedNewPath), {
-			create: true,
-		})
-		const destinationEntry = findEntry(
-			destinationParent.directory,
-			getBaseName(supportedNewPath),
-			await findMobileVaultRootByPath(supportedNewPath),
-		)
-		if (destinationEntry && supportedOldPath !== supportedNewPath) {
-			if (!options?.overwrite) throw new Error("Destination already exists")
-			destinationEntry.delete()
-		}
-
-		if (source.entry.uri.startsWith("content://")) {
-			await moveProviderEntry(
-				source.entry,
-				destinationParent.directory,
-				getBaseName(supportedNewPath),
-			)
-		} else {
-			await source.entry.move(
-				createDestinationEntry(destinationParent.directory, supportedNewPath, source.isDir),
-				{ overwrite: false },
-			)
-		}
-		forgetActualUri(supportedOldPath)
-		return
-	}
-
-	const sourceInfo = Paths.info(supportedOldPath)
-	const destinationInfo = Paths.info(supportedNewPath)
-
-	if (!sourceInfo.exists) {
-		throw new Error(`Source path does not exist: ${oldPath}`)
-	}
-	if (destinationInfo.exists && supportedOldPath !== supportedNewPath) {
+async function renameInAppStorage(oldPath: string, newPath: string): Promise<void> {
+	const source = Paths.info(oldPath)
+	if (!source.exists) throw new Error(`Source path does not exist: ${oldPath}`)
+	if (Paths.info(newPath).exists && oldPath !== newPath) {
 		throw new Error("Destination already exists")
 	}
-
-	ensureParentDirectory(supportedNewPath)
-	if (sourceInfo.isDirectory) {
-		await new Directory(supportedOldPath).move(new Directory(supportedNewPath), {
-			overwrite: false,
-		})
-		return
-	}
-
-	await new File(supportedOldPath).move(new File(supportedNewPath), { overwrite: false })
+	ensureParentDirectory(newPath)
+	const options = { overwrite: false }
+	if (source.isDirectory) await new Directory(oldPath).move(new Directory(newPath), options)
+	else await new File(oldPath).move(new File(newPath), options)
 }
 
 async function renameEntry(oldPath: string, newPath: string): Promise<void> {
-	const [from, to] = await Promise.all(
-		[oldPath, newPath].map((path) => {
-			const supportedPath = assertSupportedPath(path, "fs.renameFile")
-			return isMobileVaultLogicalPath(supportedPath) ? findCorePath(supportedPath) : null
-		}),
+	const [supportedOldPath, supportedNewPath] = [oldPath, newPath].map((path) =>
+		assertSupportedPath(path, "fs.renameFile"),
 	)
-	if (!from || !to) return renameFile(oldPath, newPath)
+	if (isMobileVaultLogicalPath(supportedOldPath) !== isMobileVaultLogicalPath(supportedNewPath)) {
+		throw new Error("Cannot move files between mobile vault roots and app storage")
+	}
+	if (!isMobileVaultLogicalPath(supportedOldPath)) {
+		return renameInAppStorage(supportedOldPath, supportedNewPath)
+	}
+	const [from, to] = await Promise.all([toCorePath(supportedOldPath), toCorePath(supportedNewPath)])
 	if (from.location !== to.location) throw new Error("Cannot move files between vaults")
 	await askVault(from, (core, vault) => core.renameEntry(vault, from.path, to.path))
 	forgetActualUri(oldPath)
@@ -267,18 +157,6 @@ function listDir(path: string): Promise<FileEntry[]> {
 				.filter((entry) => !isHiddenVaultPath(entry.name))
 				.sort(compareFileEntries)
 		},
-		vault: async (logicalPath) => {
-			const root = await findMobileVaultRootByPath(logicalPath)
-			const directory = await resolveLogicalDirectory(logicalPath)
-			const entries: FileEntry[] = []
-			for (const { name, entry } of listDirectoryEntries(directory.directory, root)) {
-				if (isHiddenVaultPath(name)) continue
-				const entryPath = joinPath(directory.logicalPath ?? root.logicalPath, name)
-				entries.push(normalizeFileEntry(entry, entryPath))
-				rememberActualUri(entryPath, entry.uri)
-			}
-			return entries.sort(compareFileEntries)
-		},
 		appStorage: (appStoragePath) => {
 			const entries: FileEntry[] = []
 			for (const entry of new Directory(appStoragePath).list()) {
@@ -289,11 +167,6 @@ function listDir(path: string): Promise<FileEntry[]> {
 			return entries.sort(compareFileEntries)
 		},
 	})
-}
-
-async function deleteResolvedEntry(path: string): Promise<void> {
-	const { entry } = await resolveEntry(path)
-	entry.delete()
 }
 
 async function readTextFileOrNull(path: string): Promise<TextFileRead | null> {
@@ -313,7 +186,7 @@ async function readTextFileOrNull(path: string): Promise<TextFileRead | null> {
 
 async function readTextFiles(paths: readonly string[]): Promise<(TextFileRead | null)[]> {
 	const vault =
-		paths.length > 0 && isMobileVaultLogicalPath(paths[0]) ? await findCorePath(paths[0]) : null
+		paths.length > 0 && isMobileVaultLogicalPath(paths[0]) ? await toCorePath(paths[0]) : null
 	if (!vault) return Promise.all(paths.map(readTextFileOrNull))
 	const relativePaths = paths.map(
 		(path) => toVaultRelativePath(normalizePath(path), vault.root.logicalPath) ?? "",
@@ -331,18 +204,16 @@ export const fsApi = {
 				await writeCoreFile(file, content)
 				notifyLocalFileChange(path)
 			},
-			vault: async (logicalPath) => {
-				await writeLogicalFile(logicalPath, content)
-				notifyLocalFileChange(logicalPath)
-			},
 			appStorage: (appStoragePath) => atomicWriteAppStorageFile(appStoragePath, content),
 		}),
 	createDir,
 	deleteFile: async (path) => {
 		await routeStoragePath(path, "fs.deleteFile", {
 			core: (entry) => askVault(entry, (core, vault) => core.deleteEntry(vault, entry.path)),
-			vault: deleteResolvedEntry,
-			appStorage: deleteResolvedEntry,
+			appStorage: async (appStoragePath) => {
+				const { entry } = await resolveEntry(appStoragePath)
+				entry.delete()
+			},
 		})
 		forgetActualUri(path)
 		notifyLocalFileChange(path, true)
@@ -357,7 +228,6 @@ export const fsApi = {
 				toCoreFileMetadata(
 					await askVault(entry, (core, vault) => core.statEntry(vault, entry.path)),
 				),
-			vault: async (logicalPath) => getEntryMetadata((await resolveEntry(logicalPath)).entry),
 			appStorage: getActualEntryMetadata,
 		}),
 	getNoteHistory,
@@ -371,10 +241,6 @@ export const fsApi = {
 			core: async (note) => {
 				const file = await askVault(note, (core, vault) => core.readText(vault, note.path))
 				return { content: file.text, hash: file.revision, metadata: toCoreFileMetadata(file) }
-			},
-			vault: async (logicalPath) => {
-				const { file } = await resolveLogicalFile(logicalPath)
-				return snapshotFromContent(await file.text(), getEntryMetadata(file))
 			},
 			appStorage: async (appStoragePath) => {
 				const file = getExistingAppStorageFile(appStoragePath, "fs.readFileSnapshot")
@@ -399,11 +265,6 @@ export const fsApi = {
 				)
 				return { content, hash: file.revision, metadata: toCoreFileMetadata(file) }
 			},
-			vault: async (logicalPath) =>
-				snapshotFromContent(
-					content,
-					getEntryMetadata(await writeLogicalFile(logicalPath, content)),
-				),
 			appStorage: async (appStoragePath) =>
 				snapshotFromContent(
 					content,

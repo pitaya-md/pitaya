@@ -10,7 +10,7 @@ import { toFileEntry, toFileMetadata } from "@pitaya/platform/vault"
 import { Directory, File } from "expo-file-system"
 
 import { assertSupportedPath, isActualDirectoryPath } from "./appStorage"
-import { type CorePath, findCorePath } from "./coreVaults"
+import { type CorePath, toCorePath } from "./coreVaults"
 import { MobilePathNotFoundError } from "./errors"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import {
@@ -45,8 +45,6 @@ export type ResolvedEntry =
 
 interface StoragePathRoutes<T> {
 	core: (path: CorePath) => T | Promise<T>
-	/** A folder that only a provider of Android reaches. */
-	vault: (logicalPath: string) => T | Promise<T>
 	appStorage: (appStoragePath: string) => T | Promise<T>
 }
 
@@ -57,8 +55,7 @@ export async function routeStoragePath<T>(
 ): Promise<T> {
 	const supportedPath = assertSupportedPath(path, operation)
 	if (!isMobileVaultLogicalPath(supportedPath)) return routes.appStorage(supportedPath)
-	const corePath = await findCorePath(supportedPath)
-	return corePath ? routes.core(corePath) : routes.vault(supportedPath)
+	return routes.core(await toCorePath(supportedPath))
 }
 
 export function getMobileParentPath(path: string): string {
