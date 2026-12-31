@@ -25,7 +25,7 @@ use sync_engine::{
 use vault::{Change, Revision, VaultEvent, VaultPath, WeakVault};
 
 use crate::{
-    CoreError, OpenVault, Problem, Server, old_sync_state,
+    CoreError, OpenVault, Problem, Server, VaultEntry, old_sync_state,
     open_vault::{milliseconds, parse},
 };
 
@@ -183,10 +183,20 @@ struct ActivityLine {
     rename_all_fields = "camelCase"
 )]
 enum FileChange {
-    Created { path: String },
-    Modified { path: String },
-    Deleted { path: String },
-    Renamed { from: String, path: String },
+    Created {
+        path: String,
+    },
+    Modified {
+        path: String,
+        entry: Option<VaultEntry>,
+    },
+    Deleted {
+        path: String,
+    },
+    Renamed {
+        from: String,
+        path: String,
+    },
 }
 
 /// Nothing here holds a lock while it calls the app or waits for the engine.
@@ -509,6 +519,7 @@ fn changes_in(event: &VaultEvent) -> Vec<FileChange> {
                 },
                 Change::Modified { entry, .. } => FileChange::Modified {
                     path: path(entry.path()),
+                    entry: Some(VaultEntry::from(entry)),
                 },
                 Change::Removed(entry) => FileChange::Deleted {
                     path: path(entry.path()),
@@ -523,6 +534,7 @@ fn changes_in(event: &VaultEvent) -> Vec<FileChange> {
             .iter()
             .map(|changed| FileChange::Modified {
                 path: path(changed),
+                entry: None,
             })
             .collect(),
         VaultEvent::Replaced { .. } | VaultEvent::Skipped(_) | VaultEvent::RootLost => Vec::new(),
@@ -1228,6 +1240,9 @@ mod tests {
             .unwrap();
         wait_until("the decision arrives", || {
             ada.text("Plans/Trip.md").as_deref() == Some("three\n")
+        });
+        wait_until("the app hears of the new size", || {
+            ada.heard.last("files")["changes"][0]["entry"]["size"] == 6.
         });
         let versions = ada.vault.synced_versions("Plans/Trip.md").unwrap();
         assert!(versions.len() >= 3);

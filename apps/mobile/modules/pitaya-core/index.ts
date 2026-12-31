@@ -109,7 +109,8 @@ export type Problem =
 
 /** Something that this app or sync changed in the vault. */
 export type CoreFileChange =
-	| { kind: "created" | "modified" | "deleted"; path: string }
+	| { kind: "created" | "deleted"; path: string }
+	| { kind: "modified"; path: string; entry: VaultEntry | null }
 	| { kind: "renamed"; from: string; path: string }
 
 export type SyncEvent =

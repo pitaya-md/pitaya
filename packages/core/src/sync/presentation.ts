@@ -92,7 +92,7 @@ export function resolveSyncIndicatorStatus(input: SyncIndicatorInput): SyncIndic
 			busy: true,
 		}
 	}
-	if (input.activeSyncCount > 0) {
+	if (input.activeSyncCount > 0 && input.engineState !== "offline") {
 		return {
 			kind: "transfers",
 			label: `Syncing ${input.activeSyncCount} file(s)...`,
@@ -100,7 +100,8 @@ export function resolveSyncIndicatorStatus(input: SyncIndicatorInput): SyncIndic
 			busy: true,
 		}
 	}
-	if (input.engineState === "offline" && input.lastSyncedAt !== null) {
+	const isWaiting = input.activeSyncCount > 0
+	if (input.engineState === "offline" && input.lastSyncedAt !== null && !isWaiting) {
 		return {
 			kind: "synced",
 			label: SYNC_STATUS_PRESENTATION.live.label,

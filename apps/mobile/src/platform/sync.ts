@@ -17,7 +17,7 @@ import {
 } from "../../modules/pitaya-core"
 import { getAppDirectory } from "./appStorage"
 import { CoreProblem } from "./core"
-import { askVault, type CorePath, findCorePath, getDiskLocation } from "./coreVaults"
+import { askVault, type CorePath, findCorePath, getDiskLocation, toCoreFileEntry } from "./coreVaults"
 import { getMobileVaultPathParts } from "./mobile-vault-paths"
 import { sessionTokens } from "./session"
 import { emitSyntheticWatchEvent } from "./watcher"
@@ -89,13 +89,16 @@ function report(error: unknown): void {
 	console.warn("[Sync could not be told]", error)
 }
 
-function announceChange(root: string, change: CoreFileChange): void {
+function announceChange(vault: CorePath, change: CoreFileChange): void {
+	const root = vault.root.logicalPath
 	if (change.kind === "renamed") {
 		emitSyntheticWatchEvent(joinPath(root, change.from), "deleted")
 		emitSyntheticWatchEvent(joinPath(root, change.path), "created")
 		return
 	}
-	emitSyntheticWatchEvent(joinPath(root, change.path), change.kind)
+	const entry =
+		change.kind === "modified" && change.entry ? toCoreFileEntry(vault, change.entry) : undefined
+	emitSyntheticWatchEvent(joinPath(root, change.path), change.kind, entry)
 }
 
 /** The core renews the session by itself, and the app hears here that it ended. */
@@ -105,7 +108,8 @@ function followSession(status: SyncStatus, serverUrl: string): void {
 	if (isSignedOut && !wasSignedOut) sessionTokens.getAccessToken(serverUrl).catch(report)
 }
 
-function hear(event: SyncEvent, root: string, serverUrl: string): void {
+function hear(event: SyncEvent, vault: CorePath, serverUrl: string): void {
+	const root = vault.root.logicalPath
 	switch (event.type) {
 		case "status":
 			followSession(event, serverUrl)
@@ -121,7 +125,7 @@ function hear(event: SyncEvent, root: string, serverUrl: string): void {
 			}
 			return
 		case "files":
-			for (const change of event.changes) announceChange(root, change)
+			for (const change of event.changes) announceChange(vault, change)
 			return
 		case "save":
 			send("save", joinPath(root, event.note))
@@ -133,7 +137,7 @@ function hear(event: SyncEvent, root: string, serverUrl: string): void {
 
 PitayaCore?.addListener("sync", ({ vault, event }) => {
 	if (active?.vault.location !== vault) return
-	hear(JSON.parse(event) as SyncEvent, active.vault.root.logicalPath, active.serverUrl)
+	hear(JSON.parse(event) as SyncEvent, active.vault, active.serverUrl)
 })
 
 AppState.addEventListener("change", (state) => {

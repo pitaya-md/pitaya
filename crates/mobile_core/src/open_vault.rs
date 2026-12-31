@@ -6,6 +6,7 @@ use std::{
 };
 
 use parking_lot::Mutex;
+use serde::Serialize;
 use vault::{
     Entry, Error, FileStamp, NoteVersion, Revision, Saved, Vault, VaultPath, VersionReason,
 };
@@ -38,7 +39,8 @@ pub struct VaultIdentity {
 }
 
 /// A file or folder. Times are in milliseconds since 1970, as JavaScript counts.
-#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+#[derive(Clone, Debug, PartialEq, Serialize, uniffi::Record)]
+#[serde(rename_all = "camelCase")]
 pub struct VaultEntry {
     pub path: String,
     /// The path as the disk spells it, when that is not `path`. Only [`OpenVault::entries`] tells.

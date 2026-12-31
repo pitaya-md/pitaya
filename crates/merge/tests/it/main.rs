@@ -3,11 +3,7 @@
     reason = "helpers outside #[test] functions unwrap too"
 )]
 
-use std::{
-    fs,
-    path::PathBuf,
-    str,
-};
+use std::{fs, path::PathBuf, str};
 
 use pretty_assertions::assert_eq;
 use proptest::{prelude::*, sample::Index};
