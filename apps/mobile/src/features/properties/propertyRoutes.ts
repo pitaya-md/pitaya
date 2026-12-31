@@ -23,10 +23,9 @@ export function popPropertyRoute(): void {
 
 export function presentPropertyRoute(
 	filePath: string,
-	name: PropertyRouteName,
+	name?: PropertyRouteName,
 	params?: PropertyRouteParams,
 ): void {
-	router.push({ params: { ...params, filePath }, pathname: `/properties/${name}` } as Href, {
-		withAnchor: true,
-	})
+	const pathname = name ? `/properties/${name}` : "/properties"
+	router.push({ params: { ...params, filePath }, pathname } as Href)
 }

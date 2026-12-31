@@ -5,7 +5,7 @@ import {
 } from "@pitaya/properties"
 import { useState } from "react"
 
-import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
+import { FormRow, FormSection } from "@/components/ui/Form"
 import { useProperties } from "@/features/properties/PropertiesContext"
 import { PropertyTextField } from "@/features/properties/PropertyControls"
 import {
@@ -18,6 +18,7 @@ import {
 	routeForDefinition,
 } from "@/features/properties/propertyPresentation"
 import { popPropertyRoute, replacePropertyRoute } from "@/features/properties/propertyRoutes"
+import { PropertyScreen } from "@/features/properties/PropertyScreen"
 
 export function PropertyAddScreen() {
 	const properties = useProperties()
@@ -40,7 +41,7 @@ export function PropertyAddScreen() {
 
 	function openDefinition(definition: PropertyDefinition) {
 		const route = routeForDefinition(definition)
-		if (!route || route === "auto") popPropertyRoute()
+		if (!route) popPropertyRoute()
 		else replacePropertyRoute(route, { key: definition.key })
 	}
 
@@ -72,7 +73,7 @@ export function PropertyAddScreen() {
 	}
 
 	return (
-		<NativeForm>
+		<PropertyScreen title="Add property">
 			<FormSection>
 				<PropertyTextField autoFocus onChangeText={setQuery} placeholder="Property name" />
 			</FormSection>
@@ -100,6 +101,6 @@ export function PropertyAddScreen() {
 				{typeRows(CREATABLE_TYPES)}
 			</FormSection>
 			<FormSection title="Automatic">{typeRows(AUTOMATIC_CREATABLE)}</FormSection>
-		</NativeForm>
+		</PropertyScreen>
 	)
 }
