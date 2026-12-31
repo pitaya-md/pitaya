@@ -36,7 +36,6 @@ export function PropertiesLayout() {
 				<Stack.Screen name="add" options={{ title: "Add property" }} />
 				<Stack.Screen name="edit" options={{ title: "Edit property" }} />
 				<Stack.Screen name="option" options={{ title: "Edit option" }} />
-				<Stack.Screen name="auto" options={{ title: "Automatic properties" }} />
 				<Stack.Screen name="value" />
 				<Stack.Screen name="select" />
 				<Stack.Screen name="tags" />
