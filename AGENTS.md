@@ -27,7 +27,7 @@ packages/plugin-host-core  portable plugin host and contribution store
 packages/marketplace  install/update/uninstall, staging, extension sync
 packages/sync-engine  sync worker (desktop utilityProcess, mobile JS thread)
 packages/sync-api     fetch-only server client shared by desktop main, mobile, web
-packages/…        search, settings, theme, tasks, comments, collab, import-export
+packages/…        search, settings, tasks, comments, collab, import-export
 tools/benchmarks  micro benchmarks of the TypeScript packages
 docs/             contributor and community (plugin/theme author) docs
 ```

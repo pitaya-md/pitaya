@@ -1,5 +1,5 @@
 import { getPlatform } from "@pitaya/platform"
-import { readInstalledManifest } from "@pitaya/theme"
+import { readInstalledManifest } from "./installedManifest"
 import { fetchLatestRelease } from "./registryService"
 import type { RegistryEntry } from "./types"
 import { compareVersions } from "./versionUtils"

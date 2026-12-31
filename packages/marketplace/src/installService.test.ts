@@ -5,6 +5,7 @@ import type {
 	GitHubRelease,
 	GitHubReleaseAsset,
 	MarketplacePluginHost,
+	ReadThemeManifest,
 	RegistryEntry,
 } from "./types"
 
@@ -79,6 +80,17 @@ function createThemeManifest(partial: Record<string, unknown> = {}) {
 		},
 		...partial,
 	})
+}
+
+const readThemeManifest: ReadThemeManifest = async (source) => {
+	const { colorschemes, id, version } = JSON.parse(source)
+	const withoutDot = (path: string) => path.replace("./", "")
+	return {
+		id,
+		version,
+		light: withoutDot(colorschemes.light),
+		dark: withoutDot(colorschemes.dark),
+	}
 }
 
 function createThemeStylesheet(colorScheme: "light" | "dark") {
@@ -430,7 +442,7 @@ describe("installTheme", () => {
 		})
 		const reloadThemes = vi.fn(async () => {})
 
-		await installTheme(themeEntry, themesDir, reloadThemes)
+		await installTheme(themeEntry, themesDir, { readThemeManifest, reloadThemes })
 
 		expect(hasInstalledThemePath("pitaya.json")).toBe(true)
 		expect(hasInstalledThemePath("theme-dark.css")).toBe(true)
@@ -445,9 +457,9 @@ describe("installTheme", () => {
 			"theme-dark.css": createThemeStylesheet("dark"),
 		})
 
-		await expect(installTheme(themeEntry, themesDir, vi.fn())).rejects.toThrow(
-			"missing colorscheme asset: light.css",
-		)
+		await expect(
+			installTheme(themeEntry, themesDir, { readThemeManifest, reloadThemes: vi.fn() }),
+		).rejects.toThrow("missing colorscheme asset: light.css")
 
 		expect(hasInstalledThemePath("pitaya.json")).toBe(false)
 		expect(
@@ -477,7 +489,9 @@ describe("installTheme", () => {
 			throw new Error("reload failed")
 		})
 
-		await expect(installTheme(themeEntry, themesDir, reloadThemes)).rejects.toThrow("reload failed")
+		await expect(
+			installTheme(themeEntry, themesDir, { readThemeManifest, reloadThemes }),
+		).rejects.toThrow("reload failed")
 
 		expect(testState.files.get(`${themesDir}/test-theme/pitaya.json`)).toContain('"1.0.0"')
 		expect(

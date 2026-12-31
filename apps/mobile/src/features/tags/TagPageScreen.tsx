@@ -33,7 +33,7 @@ import {
 import { getTagColorOptions } from "@/features/tags/tagColors"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 const IS_IOS = Platform.OS === "ios"
 

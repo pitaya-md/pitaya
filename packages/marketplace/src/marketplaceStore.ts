@@ -23,6 +23,7 @@ import type {
 	MarketplaceManifestMetadata,
 	MarketplacePluginHost,
 	MarketplaceStats,
+	ReadThemeManifest,
 	RegistryEntry,
 	VerifiedEntry,
 } from "./types"
@@ -32,6 +33,7 @@ export interface MarketplaceCallbacks {
 	getPluginsDir: () => string | null
 	getThemesDir: () => string | null
 	pluginHost: MarketplacePluginHost
+	readThemeManifest: ReadThemeManifest
 	reloadThemes: (dir: string) => Promise<void>
 	isThemeInstalled: (id: string) => boolean
 	notify?: (event: MarketplaceNotificationEvent) => void | Promise<void>
@@ -282,7 +284,7 @@ export const useMarketplaceStore = create<MarketplaceState>()(
 					} else {
 						const dir = callbacks.getThemesDir()
 						if (!dir) throw new Error("Open a vault before installing themes.")
-						await installTheme(entry, dir, callbacks.reloadThemes, options)
+						await installTheme(entry, dir, callbacks, options)
 					}
 					set((s) => {
 						delete s.availableUpdates[entry.id]

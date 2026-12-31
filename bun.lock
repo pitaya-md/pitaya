@@ -46,7 +46,6 @@
         "@pitaya/sync-api": "workspace:*",
         "@pitaya/sync-engine": "workspace:*",
         "@pitaya/tasks": "workspace:*",
-        "@pitaya/theme": "workspace:*",
         "expo": "~58.1.5",
         "expo-build-properties": "~58.0.12",
         "expo-clipboard": "~58.0.4",
@@ -260,7 +259,6 @@
       "version": "0.1.0",
       "dependencies": {
         "@pitaya/platform": "workspace:*",
-        "@pitaya/theme": "workspace:*",
         "immer": "^10.1.1",
         "zustand": "^5.0.11",
       },
@@ -415,13 +413,6 @@
     "packages/tasks": {
       "name": "@pitaya/tasks",
       "version": "0.1.0",
-    },
-    "packages/theme": {
-      "name": "@pitaya/theme",
-      "version": "0.1.0",
-      "dependencies": {
-        "zod": "^3.24.1",
-      },
     },
     "packages/ui": {
       "name": "@pitaya/ui",
@@ -1095,8 +1086,6 @@
     "@pitaya/sync-engine": ["@pitaya/sync-engine@workspace:packages/sync-engine"],
 
     "@pitaya/tasks": ["@pitaya/tasks@workspace:packages/tasks"],
-
-    "@pitaya/theme": ["@pitaya/theme@workspace:packages/theme"],
 
     "@pitaya/ui": ["@pitaya/ui@workspace:packages/ui"],
 

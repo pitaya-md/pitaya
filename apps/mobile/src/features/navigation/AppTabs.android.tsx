@@ -8,7 +8,6 @@ import { useTabBarHidden } from "@/features/navigation/tabBarVisibility"
 import { useTodayBadge } from "@/features/navigation/useTodayBadge"
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import { GLASS } from "@/theme/glass"
 
 const TAB_ITEMS: readonly { icon: IconName; label: string; route: string }[] = [
 	{ icon: "note", label: "Notes", route: "(notes)" },
@@ -18,13 +17,12 @@ const TAB_ITEMS: readonly { icon: IconName; label: string; route: string }[] = [
 const SEARCH_ROUTE = "(search)"
 
 function TabBar({ emitter, navigateToTab, state }: BottomTabBarProps) {
-	const { colors } = useMobileColors()
+	const { colors, glass } = useMobileColors()
 	const insets = useSafeAreaInsets()
 	const hidden = useTabBarHidden()
 	const keyboardVisible = useKeyboardVisible()
 	const badge = useTodayBadge()
 	const focusedRoute = state.routes[state.index].name
-	const glass = GLASS[colors.scheme].control
 
 	function select(name: string): void {
 		const route = state.routes.find((candidate) => candidate.name === name)
@@ -45,7 +43,7 @@ function TabBar({ emitter, navigateToTab, state }: BottomTabBarProps) {
 				},
 			]}
 		>
-			<View accessibilityRole="tablist" style={[styles.tabs, glass]}>
+			<View accessibilityRole="tablist" style={[styles.tabs, glass.control]}>
 				{TAB_ITEMS.map((item) => {
 					const selected = item.route === focusedRoute
 					const color = selected ? colors.tint : colors.label
@@ -80,7 +78,7 @@ function TabBar({ emitter, navigateToTab, state }: BottomTabBarProps) {
 				accessibilityRole="tab"
 				accessibilityState={{ selected: focusedRoute === SEARCH_ROUTE }}
 				onPress={() => select(SEARCH_ROUTE)}
-				style={[styles.search, glass]}
+				style={[styles.search, glass.control]}
 			>
 				<SymbolIcon
 					color={focusedRoute === SEARCH_ROUTE ? colors.tint : colors.label}
