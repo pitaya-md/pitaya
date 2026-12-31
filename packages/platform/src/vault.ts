@@ -51,13 +51,6 @@ export interface VaultFile {
 
 export const VAULT_FILE_VERSION = 1
 
-export interface DeviceIdStore {
-	get(key: string): string | null
-	set(key: string, value: string): void
-}
-
-export const DEVICE_ID_KEY = "device_id"
-
 const SYSTEM_IGNORED_NAMES = new Set([
 	".DS_Store",
 	"Thumbs.db",
@@ -300,12 +293,4 @@ export function sortRecentVaults(entries: readonly VaultRegistryEntry[]): VaultR
 	return [...entries].sort(
 		(left, right) => toLastOpenedMs(right.lastOpened) - toLastOpenedMs(left.lastOpened),
 	)
-}
-
-export function getOrCreateDeviceId(store: DeviceIdStore, createId: () => string): string {
-	const existing = store.get(DEVICE_ID_KEY)
-	if (existing) return existing
-	const deviceId = createId()
-	store.set(DEVICE_ID_KEY, deviceId)
-	return deviceId
 }

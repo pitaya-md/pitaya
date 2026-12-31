@@ -2,12 +2,12 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool};
 
 use secrets::Secret;
 use sync::{
-    Role, VaultId,
+    Grant, Role, VaultId,
     wire::{Capabilities, EncryptionMode, RemoteVault},
 };
 use sync_client::{
-    BrowserPage, BrowserSignIn, Client, ClientOptions, DeviceInfo, Error, HttpTransport, NewVault,
-    SystemClock, Transport, VaultKeyAccess,
+    BrowserPage, BrowserSignIn, Client, ClientOptions, DeviceInfo, Error, HttpTransport,
+    InviteSecrets, NewInvite, NewVault, SystemClock, Transport, VaultKeyAccess,
 };
 use url::Url;
 
@@ -101,6 +101,26 @@ impl ServerVault {
             note_count: vault
                 .summary
                 .map(|summary| u32::try_from(summary.note_count).unwrap_or(u32::MAX)),
+        }
+    }
+}
+
+/// What someone can do in a vault that they are invited to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum InviteRole {
+    Admin,
+    Editor,
+    Viewer,
+    Guest,
+}
+
+impl From<InviteRole> for Role {
+    fn from(role: InviteRole) -> Self {
+        match role {
+            InviteRole::Admin => Self::Admin,
+            InviteRole::Editor => Self::Editor,
+            InviteRole::Viewer => Self::Viewer,
+            InviteRole::Guest => Self::Guest,
         }
     }
 }
@@ -260,6 +280,54 @@ impl Server {
             }
             access => Ok(describe(access)?),
         }
+    }
+
+    /// The app chooses the `id`, a UUID, and uses it again after a lost answer, so that nobody is
+    /// invited twice. `note` is the one that a guest may edit. Returns the link to send, which opens
+    /// the vault, so it goes into no log. A server that sends the invitation itself may give none.
+    pub fn invite(
+        &self,
+        vault: String,
+        id: String,
+        email: String,
+        role: InviteRole,
+        note: Option<String>,
+    ) -> Result<Option<String>, CoreError> {
+        let vault = VaultId::new(vault);
+        let VaultKeyAccess::Open(key) = self.client.vault_key(&vault)? else {
+            return Err(Error::KeysLocked.into());
+        };
+        let grants = note.map(|path| Grant {
+            path,
+            can_write: true,
+        });
+        let invite = NewInvite {
+            id,
+            email,
+            role: role.into(),
+            grants: grants.into_iter().collect(),
+        };
+        let link = self.client.invite(&vault, &key, &invite)?.link;
+        Ok(link.map(|link| link.expose().to_owned()))
+    }
+
+    /// Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
+    /// member has to share the key of a private vault first.
+    pub fn accept_invite(
+        &self,
+        token: &str,
+        key: Option<String>,
+    ) -> Result<ServerVault, CoreError> {
+        let has_keys = self.signed_in()?.has_keys();
+        let fragment = key.map(|key| format!("k={key}"));
+        let joined = self
+            .client
+            .accept_invite_link(&InviteSecrets::parse(token, fragment.as_deref())?)?;
+        let access = match joined.key {
+            Some(Ok(())) => VaultAccess::Open,
+            _ => self.listed_access(&joined.vault, has_keys)?,
+        };
+        Ok(ServerVault::new(joined.vault, access))
     }
 
     /// Which device the server sees, for the requests that TypeScript still makes.
@@ -443,6 +511,22 @@ mod tests {
         assert_eq!(access(&second), VaultAccess::Open);
         let key = phone.vault_key(VAULT.to_owned()).unwrap();
         assert!(key.is_some());
+
+        let guest = "bob@example.org".to_owned();
+        let invite =
+            |role| phone.invite(VAULT.to_owned(), "i".to_owned(), guest.clone(), role, None);
+        let link = invite(InviteRole::Editor).unwrap().unwrap();
+        let (address, link_key) = link.split_once("#k=").unwrap();
+        let token = address.rsplit('/').next().unwrap();
+        let friend = connect(&server, &Arc::default());
+        let page = friend.begin_sign_in(true).unwrap();
+        let link = server.browse(&page, &guest, PASSWORD).unwrap();
+        friend.finish_sign_in(&link).unwrap();
+        let join = || friend.accept_invite(token, Some(link_key.to_owned()));
+        assert_eq!(problem(join()), Problem::KeysLocked);
+        friend.unlock_keys(PASSWORD.to_owned()).unwrap();
+        assert_eq!(join().unwrap().access, VaultAccess::Open);
+        assert_eq!(friend.vault_key(VAULT.to_owned()).unwrap(), key);
 
         let restarted = connect(&server, &keychain);
         assert!(restarted.account().unwrap().unwrap().has_keys);

@@ -26,6 +26,12 @@ export function resolveSyncServerUrl(config: Pick<SyncConfig, "selfHosted" | "se
 	return DEFAULT_CLOUD_SYNC_SERVER_URL
 }
 
+/** What the settings of a vault say to sync with the server at an address. */
+export function syncServerConfig(serverUrl: string): Pick<SyncConfig, "selfHosted" | "serverUrl"> {
+	const url = normalizeServerUrl(serverUrl)
+	return { selfHosted: url !== DEFAULT_CLOUD_SYNC_SERVER_URL, serverUrl: url }
+}
+
 export function requiresCloudEntitlement(config: Pick<SyncConfig, "selfHosted">): boolean {
 	return !config.selfHosted
 }

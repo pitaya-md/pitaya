@@ -1,13 +1,12 @@
-import type { CryptoPrimitives } from "@pitaya/platform"
 import { gcm } from "@noble/ciphers/aes.js"
 import { x25519 } from "@noble/curves/ed25519"
 import { hkdf } from "@noble/hashes/hkdf"
 import { sha256 } from "@noble/hashes/sha2"
+import type { CryptoPrimitives } from "@pitaya/platform"
 import * as ExpoCrypto from "expo-crypto"
 import { gunzipSync, gzipSync } from "fflate"
 
 import { PitayaNative } from "../../modules/pitaya-native"
-import { deriveArgon2id } from "./kdfBridge"
 
 const GCM_TAG_LENGTH = 16
 
@@ -38,8 +37,6 @@ const jsCrypto: CryptoPrimitives = {
 	x25519PublicKey: (privateKey) => x25519.getPublicKey(privateKey),
 	x25519SharedSecret: (privateKey, publicKey) => x25519.getSharedSecret(privateKey, publicKey),
 	sha256: (data) => sha256(data),
-	argon2id: (password, { salt, memoryCost, timeCost, parallelism, hashLength }) =>
-		deriveArgon2id(password, salt, { hashLength, memoryCost, parallelism, timeCost }),
 	gzip: async (data) => gzipSync(data),
 	gunzip: async (data) => gunzipSync(data),
 }
@@ -62,12 +59,8 @@ function createNativeCrypto(native: NativeCrypto): CryptoPrimitives {
 		x25519PublicKey: (privateKey) => native.x25519PublicKey(privateKey),
 		x25519SharedSecret: (privateKey, publicKey) => native.x25519SharedSecret(privateKey, publicKey),
 		sha256: (data) => native.sha256(data),
-		argon2id: (password, { salt, memoryCost, timeCost, parallelism, hashLength }) =>
-			native.argon2id(password, salt, memoryCost, timeCost, parallelism, hashLength),
 	}
 }
-
-export const hasNativeCrypto = PitayaNative !== null
 
 export const mobileCrypto: CryptoPrimitives = PitayaNative
 	? createNativeCrypto(PitayaNative)

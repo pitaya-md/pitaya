@@ -3,27 +3,31 @@ import {
 	forgetImpact,
 	getErrorMessage,
 	leaveImpact,
-	leaveRemoteVault,
 	linkVaultFolder,
+	resolveSyncServerUrl,
 	unlinkImpact,
 	unlinkVaultFolder,
-	useRemoteVaultStore,
 	useVaultStore,
 	type VaultImpact,
 	type VaultListItem,
 } from "@pitaya/core"
-import type { RemoteVaultInfo } from "@pitaya/platform"
 import { useCallback, useRef, useState } from "react"
 
 import type { ImpactCell } from "@/components/ui/dialogTypes"
 import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
+import { describeProblem } from "@/features/account/problems"
 import { toast, toastWithUndo } from "@/features/feedback/useToast"
 import { openSettings, presentSheet } from "@/features/navigation/routes"
+import {
+	deleteServerVault,
+	leaveServerVault,
+	type ServerVault,
+} from "@/features/vault/serverVaults"
 import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
 import { useVaultSwitcher } from "@/features/vault/useVaultSwitcher"
-import { vaultServerLabel } from "@/features/vault/vaultStatus"
 import type { MobileVaultAccess } from "@/features/vault/vaultAccess"
 import { showVaultError } from "@/features/vault/vaultErrors"
+import { vaultServerLabel } from "@/features/vault/vaultStatus"
 import { locateVaultFolder } from "@/features/vault/vaultSyncAdapter"
 import { reauthorizeMobileVault } from "@/platform/vaultAccess"
 
@@ -49,7 +53,6 @@ function item(
 export function useVaultActions(refresh: () => void, server: string) {
 	const currentUuid = useVaultStore((state) => state.vault?.uuid ?? null)
 	const removeRecentVault = useVaultStore((state) => state.removeRecentVault)
-	const deleteRemoteVault = useRemoteVaultStore((state) => state.deleteRemoteVault)
 	const { openVault, openingUuid } = useVaultSwitcher()
 	const [pending, setPending] = useState<PendingConfirm | null>(null)
 	const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set())
@@ -67,7 +70,7 @@ export function useVaultActions(refresh: () => void, server: string) {
 		try {
 			await action.run()
 		} catch (error) {
-			toast(getErrorMessage(error))
+			toast(describeProblem(error))
 		}
 	}
 
@@ -97,16 +100,17 @@ export function useVaultActions(refresh: () => void, server: string) {
 	}
 
 	const unlink = async (vaultItem: VaultListItem) => {
-		const remoteVaultId = vaultItem.remoteVaultId
+		const { remoteVaultId, syncConfig } = vaultItem
 		await unlinkVaultFolder(vaultItem.entry.path)
 		refresh()
 		const message = `${vaultItem.entry.name} is now only on this ${DEVICE_LABEL}`
-		if (!remoteVaultId) {
+		if (!remoteVaultId || !syncConfig) {
 			toast(message)
 			return
 		}
+		const server = resolveSyncServerUrl(syncConfig)
 		toastWithUndo(message, () => {
-			void linkVaultFolder(vaultItem.entry.path, remoteVaultId)
+			void linkVaultFolder(vaultItem.entry.path, remoteVaultId, server)
 				.then(refresh)
 				.catch((error) => toast(getErrorMessage(error)))
 		})
@@ -130,7 +134,7 @@ export function useVaultActions(refresh: () => void, server: string) {
 
 	const localMenu = (
 		vaultItem: VaultListItem,
-		remote: RemoteVaultInfo | null,
+		remote: ServerVault | null,
 		access?: MobileVaultAccess,
 	): MenuGroup[] => {
 		const isCurrent = vaultItem.entry.uuid === currentUuid
@@ -219,7 +223,7 @@ export function useVaultActions(refresh: () => void, server: string) {
 		]
 	}
 
-	const remoteMenu = (remote: RemoteVaultInfo): MenuGroup[] => {
+	const remoteMenu = (remote: ServerVault): MenuGroup[] => {
 		const download = item(
 			"download",
 			"Download…",
@@ -235,9 +239,7 @@ export function useVaultActions(refresh: () => void, server: string) {
 						() =>
 							confirm(
 								deleteImpact(remote.name, server, remote.memberCount ?? 1, DEVICE_LABEL),
-								async () => {
-									await deleteRemoteVault(remote.id)
-								},
+								() => deleteServerVault(remote.id),
 							),
 						true,
 					)
@@ -247,7 +249,7 @@ export function useVaultActions(refresh: () => void, server: string) {
 						{ name: "arrow-right", sf: "rectangle.portrait.and.arrow.right" },
 						() =>
 							confirm(leaveImpact(remote.name, server, DEVICE_LABEL), async () => {
-								await leaveRemoteVault(remote.id)
+								await leaveServerVault(remote.id)
 								toast(`You left ${remote.name}`)
 							}),
 						true,

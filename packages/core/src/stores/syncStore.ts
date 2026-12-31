@@ -7,8 +7,6 @@ import type {
 	SyncEngineState,
 	SyncFileEvent,
 	SyncPreferences,
-	VaultEncryptionStatus,
-	VaultKeyRequestResult,
 	VersionInfo,
 } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
@@ -89,10 +87,8 @@ export interface SyncState {
 	) => Promise<void>
 	listDeletedFiles: (vaultId: string, vaultPath: string) => Promise<DeletedFileInfo[]>
 	restoreDeletedFile: (vaultId: string, vaultPath: string, filePath: string) => Promise<void>
-	checkVaultEncryption: (vaultId: string) => Promise<VaultEncryptionStatus>
-	createVaultKey: (vaultId: string) => Promise<void>
-	requestVaultKey: (vaultId: string) => Promise<VaultKeyRequestResult>
-	unlockVaultKey: (vaultId: string, password: string) => Promise<void>
+	/** Asks again for the key of the vault that waits for one, and syncs once it is there. */
+	retryVaultKey: () => Promise<void>
 	loadKeyTrustIssues: (vaultId: string) => Promise<void>
 	trustMemberKey: (vaultId: string, userId: string, fingerprint: string) => Promise<void>
 	subscribeEvents: () => Promise<void>
@@ -342,34 +338,16 @@ export const useSyncStore = create<SyncState>()(
 				await refreshCurrentVaultFiles()
 			},
 
-			checkVaultEncryption: async (vaultId) => {
-				const platform = getPlatform()
-				return platform.sync.checkVaultEncryption(vaultId)
-			},
-
-			createVaultKey: async (vaultId) => {
-				await getPlatform().sync.createVaultKey(vaultId)
-			},
-
-			requestVaultKey: async (vaultId) => {
-				const result = await getPlatform().sync.requestVaultKey(vaultId)
-				if (result === "granted" && get().vekRequired) {
-					clearVaultKeyRetry()
-					set((state) => {
-						state.vekRequired = false
-					})
-					if (lastSyncStart?.vaultId === vaultId) await get().restartSync()
-				}
-				return result
-			},
-
-			unlockVaultKey: async (vaultId, password) => {
-				const platform = getPlatform()
-				await platform.sync.unlockVaultKey(vaultId, password)
+			retryVaultKey: async () => {
+				const start = lastSyncStart
+				if (!start || !get().vekRequired) return
+				if (!(await getPlatform().sync.isVaultOpen(start.vaultId))) return
+				if (lastSyncStart !== start) return
 				clearVaultKeyRetry()
 				set((state) => {
 					state.vekRequired = false
 				})
+				await get().restartSync()
 			},
 
 			loadKeyTrustIssues: async (vaultId) => {
@@ -430,14 +408,12 @@ export const useSyncStore = create<SyncState>()(
 					clearVaultKeyRetry()
 					vaultKeyRetryTimer = setTimeout(() => {
 						vaultKeyRetryTimer = null
-						const vaultId = lastSyncStart?.vaultId
-						if (!vaultId || !get().vekRequired) return
 						void get()
-							.requestVaultKey(vaultId)
-							.then((result) => {
-								if (result === "pending") scheduleVaultKeyRetry()
+							.retryVaultKey()
+							.catch((error) => console.warn("[Vault key could not be checked]", error))
+							.finally(() => {
+								if (lastSyncStart && get().vekRequired) scheduleVaultKeyRetry()
 							})
-							.catch(scheduleVaultKeyRetry)
 					}, VAULT_KEY_RETRY_MS)
 				}
 

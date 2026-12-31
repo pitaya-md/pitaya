@@ -4,18 +4,24 @@ import {
 	linkVaultFolder,
 	registerVaultFolder,
 	resolvePickedFolder,
-	useRemoteVaultStore,
 } from "@pitaya/core"
 import { getPlatform, type VaultRegistryEntry } from "@pitaya/platform"
+import { Alert } from "react-native"
 
+import { getAccountServer } from "@/features/account/accountServer"
+import { describeProblem } from "@/features/account/problems"
 import {
 	type AddVaultState,
 	isNewRemote,
 	localVaultName,
 	type PickedVaultFolder,
 } from "@/features/vault/addVaultState"
+import {
+	openNewServerVault,
+	openServerVault,
+	type ServerVault,
+} from "@/features/vault/serverVaults"
 import { showVaultError } from "@/features/vault/vaultErrors"
-import { protectRemoteVault, unlockRemoteVault } from "@/features/vault/vaultSyncAdapter"
 import { getMobileVaultFolderName } from "@/platform/vaultAccess"
 
 export type AddVaultPatch = (patch: Partial<AddVaultState>) => void
@@ -77,31 +83,31 @@ export async function finishLocalVault(
 	}
 }
 
+export type SyncedVaultResult = "done" | "keys" | "failed"
+
+/** Gives `keys` when this device has to unlock the private vaults first. Call it again after that. */
 export async function finishSyncedVault(
 	state: AddVaultState,
 	patch: AddVaultPatch,
-): Promise<boolean> {
+): Promise<SyncedVaultResult> {
 	patch({ busy: true })
 	try {
-		const entry = await ensureEntry(state, patch)
-		let remoteVaultId = state.remoteId
-		if (!remoteVaultId) return false
-		if (isNewRemote(state)) {
-			const name = state.newRemoteName.trim() || localVaultName(state)
-			const created = await useRemoteVaultStore.getState().createRemoteVault(name, null)
-			remoteVaultId = created.id
-			patch({ remoteId: created.id, remoteName: created.name })
-			await protectRemoteVault(remoteVaultId, state.password)
-		} else {
-			await unlockRemoteVault(remoteVaultId, state.password)
-		}
-		await linkVaultFolder(entry.path, remoteVaultId)
-		patch({ confirm: "", password: "" })
-		return true
+		const remote = await openRemote(state)
+		if (!remote) return "keys"
+		patch({ remote, remoteId: remote.id })
+		const entry = await ensureEntry({ ...state, remote }, patch)
+		await linkVaultFolder(entry.path, remote.id, getAccountServer())
+		return "done"
 	} catch (error) {
-		showVaultError("Couldn't set up sync", error)
-		return false
+		Alert.alert("Couldn't set up sync", describeProblem(error))
+		return "failed"
 	} finally {
 		patch({ busy: false })
 	}
+}
+
+async function openRemote(state: AddVaultState): Promise<ServerVault | null> {
+	if (!isNewRemote(state)) return state.remote && (await openServerVault(state.remote))
+	const name = state.newRemoteName.trim() || localVaultName(state)
+	return await openNewServerVault({ name, protection: state.protection })
 }

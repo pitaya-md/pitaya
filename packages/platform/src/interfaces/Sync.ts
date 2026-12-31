@@ -85,14 +85,6 @@ export interface DeletedFileInfo {
 	lastDeviceId: string | null
 }
 
-export interface VaultEncryptionStatus {
-	hasKey: boolean
-	hasPasswordKey: boolean
-	hasLocalKey: boolean
-}
-
-export type VaultKeyRequestResult = "granted" | "pending"
-
 export interface KeyTrustIssue {
 	vaultId: string
 	userId: string
@@ -113,10 +105,8 @@ export interface SyncPreferences {
 
 export interface Sync {
 	updateSyncPreferences(preferences: SyncPreferences): Promise<void>
-	checkVaultEncryption(vaultId: string): Promise<VaultEncryptionStatus>
-	createVaultKey(vaultId: string): Promise<void>
-	requestVaultKey(vaultId: string): Promise<VaultKeyRequestResult>
-	unlockVaultKey(vaultId: string, password: string): Promise<void>
+	/** Whether this device holds the key that reads the vault. */
+	isVaultOpen(vaultId: string): Promise<boolean>
 	getAccess(): Promise<EffectiveAccess | null>
 	getKeyTrustIssues(vaultId: string): Promise<KeyTrustIssue[]>
 	trustMemberKey(vaultId: string, userId: string, fingerprint: string): Promise<void>

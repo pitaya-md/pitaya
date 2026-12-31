@@ -1,7 +1,8 @@
 # AGENTS.md
 
-`@pitaya/sync-api` is the single fetch-only client for the Pitaya server, shared by desktop main,
-the desktop sync worker (through `@pitaya/sync-engine`), mobile, and web.
+`@pitaya/sync-api` is the fetch-only client for the parts of the Pitaya server that are not in Rust yet:
+files, members, links, templates and live editing. Sign-in, account keys and vaults belong to
+`crates/mobile_core`; the caller brings the access token through a `TokenProvider`.
 
 ## Ownership
 
@@ -15,15 +16,10 @@ the desktop sync worker (through `@pitaya/sync-engine`), mobile, and web.
   `access_rules`, and member `public_key`. An access level, or a role without `my_access`, that this
   version does not know throws a `SyncError` with code `unknown_access`: reading it as "none" would
   make the sync engine remove local files
-- `endpoints.ts`: auth (`requestPrelogin`/`requestLogin`/`requestRegister`/`requestRefresh`/
-  `requestLogout` return data without storing it; `login`/`register`/`logout` store through
-  `AuthSession`; login responses carry `kdfVersion`/`publicKey`/`encryptedPrivateKey`), remote
-  vaults, members/invites, groups (`listGroups`/`createGroup`/`updateGroup`/`deleteGroup`), path
-  access rules (`listAccessRules`/`setAccessRule`; `null` when a rule was deleted), sealed vault keys
-  (`getMyVaultKey` returns `null` on 404, `putMyVaultKey`, `listPendingVaultKeys`, `grantVaultKey`),
-  devices, subscription status and checkout, legacy password-wrapped vault encryption records
-  (`wrappedVaultKey`, `getVaultEncryption` with `hasMemberKeys`, `storeVaultEncryption`). Guest
-  grant endpoints are gone; invite `grants[]` become user access entries server-side
+- `endpoints.ts`: sign-in requests that only `apps/web` uses, capabilities, account overview, vault overview and settings, members, groups
+  (`listGroups`/`createGroup`/`updateGroup`/`deleteGroup`), path access rules
+  (`listAccessRules`/`setAccessRule`; `null` when a rule was deleted), sealed vault keys, devices,
+  and subscription status
 - `files.ts`: sync file, history, and change-feed endpoints used by the sync engine.
   `listFileIndex` returns files plus `X-Latest-Event-ID` (seed the event cursor from it, never from
   `/changes`); `downloadBatch` streams `application/vnd.pitaya.batch` frames
@@ -34,16 +30,6 @@ the desktop sync worker (through `@pitaya/sync-engine`), mobile, and web.
   `version` resolves to the content in effect at that version; `uploadFile` and `deleteFile` accept
   a base version and fail with `isVersionConflict` on `409 conflict`; `fileInfo` reads the current
   remote state
-- `account.ts`: capabilities, profile, email/password, avatar, account overview, identity key
-  endpoints (`getAccountKeys`, `updateAccountKeys`, `updateAccountRecovery`) and password reset
-  (`preparePasswordReset`, `resetAccountPassword`)
-- `accountKeys.ts`: the account key model without crypto primitives. `AccountKeyCrypto` is injected
-  (desktop passes `nodeAccountKeyCrypto` from `@pitaya/sync-engine`); `AccountKeyStore` keeps the
-  X25519 identity private key only in the secret store as `identity_<userId>` (cleared on logout)
-  and implements key status, `setupKeys`, recovery regeneration, KDF-aware password change and
-  password reset. KDF v1 accounts send the derived `authKey` instead of the password; v0 accounts
-  log in with the raw password and are upgraded with `PUT /account/v1/me/keys`, returning the
-  recovery key to the UI. New passwords need at least 8 characters before deriving
 - `collab.ts`: `createCollabTicket(api, vaultId, filePath)` (`POST
   /sync/v1/vaults/{id}/collab/tickets` with `{ file_path }`, returns `{ ticket, expiresAt }`; tickets
   live one minute, so request one per connection attempt) and `collabSocketUrl(serverUrl, vaultId,
@@ -51,29 +37,12 @@ the desktop sync worker (through `@pitaya/sync-engine`), mobile, and web.
   and crypto live in `@pitaya/collab/wire`
 - `shares.ts`: public note link endpoints (list/create/publish ciphertext/expiry/revoke) and the
   public `fetchSharedContent`; it never sees link keys or plaintext
-- `session.ts`: `AuthSession` (scoped token keys hashed with `@pitaya/platform/hash`, single-flight
-  refresh, `onSessionExpired` on 401/403)
-- `secrets.ts`: synchronous `SecretStore` and `createCachedSecretStore(keychain)` (lazy `preload`,
-  write-behind) for async keychains such as mobile SecureStore; secret key names `vekSecretKey`
-  and `identitySecretKey`
-- `services.ts`: `createServerApiServices({ secrets, getDeviceInfo, onSessionExpired, ... })` returns
-  the platform `Auth`, `Account`, `Devices`, `Members`, `Subscription`, `RemoteVault`
-  implementations plus `checkVaultEncryption`, `session`, `keys`, `currentUserId`,
-  `currentIdentity`, `selectServerUrl`, and `client`. Without `keyCrypto` (mobile) KDF v1 accounts
-  cannot sign in and key methods reject.
-  Optional hooks: `resetDeviceId` (login retries once with a fresh device id on
-  `409 device_conflict`), `createInviteKeyLink`/`storeInviteKey` (invite links carry the vault key
-  wrapped with a random link key in the `#k=` fragment, which never reaches the server). Clients
-  without the hooks fall back to the password-wrapped vault key.
 
 ## Boundaries
 
 - Only `fetch`, Web APIs, and `@pitaya/platform`. No `node:`, Electron, argon2, SQLite, React, or DOM
   globals (enforced by `check-workspace-boundaries.ts`).
-- Desktop instantiates the services in the main process so tokens never reach the renderer. Web keeps
-  tokens in cookies and builds its own `TokenProvider`; it uses the `request*` functions.
-- Argon2, X25519, and HKDF stay in `@pitaya/sync-engine` (desktop) or the web app's browser code;
-  this package only orchestrates them through `AccountKeyCrypto`.
+- Cryptography stays in the Rust core and in `@pitaya/sync-engine`.
 
 ## Validation
 

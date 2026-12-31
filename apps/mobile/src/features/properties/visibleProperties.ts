@@ -1,5 +1,6 @@
 import {
 	getVisiblePropertyDefinitions,
+	isEmptyPropertyValue,
 	type PropertyDefinition,
 	TAGS_PROPERTY_DEFINITION,
 } from "@pitaya/properties"
@@ -9,26 +10,31 @@ import type { NoteProperties } from "@/features/properties/useNoteProperties"
 
 type VisibilitySource = Pick<
 	NoteProperties,
-	"persistedMeta" | "resolvedMeta" | "revealedKeys" | "schema"
+	"persistedMeta" | "resolvedMeta" | "revealedKeys" | "schema" | "sharedDefinitions"
 >
 
+/** The notes of one database keep the same rows in the same order, also those without a value. */
 export function visiblePropertyDefinitions(properties: VisibilitySource): PropertyDefinition[] {
-	const idsByKey = new Map(
-		properties.schema.properties.map((definition) => [definition.key, definition.id]),
-	)
-	if (!idsByKey.has(TAGS_PROPERTY_DEFINITION.key)) {
-		idsByKey.set(TAGS_PROPERTY_DEFINITION.key, TAGS_PROPERTY_DEFINITION.id)
-	}
+	const { persistedMeta, resolvedMeta, revealedKeys, schema, sharedDefinitions } = properties
 	const revealedIds = new Set(
-		[...properties.revealedKeys].flatMap((key) => {
-			const id = idsByKey.get(key)
-			return id ? [id] : []
-		}),
+		[TAGS_PROPERTY_DEFINITION, ...schema.properties]
+			.filter((definition) => revealedKeys.has(definition.key))
+			.map((definition) => definition.id),
 	)
-	return getVisiblePropertyDefinitions({
-		properties: properties.schema.properties,
-		persistedMeta: properties.persistedMeta,
-		resolvedMeta: properties.resolvedMeta,
+	const own = getVisiblePropertyDefinitions({
+		properties: schema.properties,
+		persistedMeta,
+		resolvedMeta,
 		revealedDefinitionIds: revealedIds,
-	}).filter((definition) => !AUTOMATIC_TYPES.has(definition.type))
+	})
+	const shared = sharedDefinitions.filter(
+		(definition) =>
+			!definition.hideWhenEmpty ||
+			revealedKeys.has(definition.key) ||
+			!isEmptyPropertyValue(persistedMeta[definition.key]),
+	)
+	const sharedKeys = new Set(shared.map((definition) => definition.key))
+	return [...shared, ...own.filter((definition) => !sharedKeys.has(definition.key))].filter(
+		(definition) => !AUTOMATIC_TYPES.has(definition.type),
+	)
 }

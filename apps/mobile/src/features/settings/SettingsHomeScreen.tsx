@@ -1,4 +1,4 @@
-import { useAuthStore, useRemoteVaultStore, useVaultStore } from "@pitaya/core"
+import { useRemoteVaultStore, useVaultStore } from "@pitaya/core"
 import { useMarketplaceStore } from "@pitaya/marketplace"
 import { useSettingsStore } from "@pitaya/settings"
 import { Stack } from "expo-router"
@@ -7,17 +7,19 @@ import { Platform, SectionList, StyleSheet, Text, View } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
-import { accountServerLabel, useAccountServer } from "@/features/account/accountServer"
+import { useAccount } from "@/features/account/account"
+import { isCloudServer, serverLabel } from "@/features/account/accountServer"
 import { useHostedSyncEntitlement } from "@/features/billing/billingAdapter"
 import { openSettings, presentSheet, type SettingsPage } from "@/features/navigation/routes"
 import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
 import { COLOR_SCHEME_LABELS } from "@/features/settings/appearanceOptions"
 import {
-	PITAYA_SETTINGS_LINKS,
 	EXTENSION_SETTINGS_LINKS,
+	PITAYA_SETTINGS_LINKS,
 	type SettingsLink,
 	SYNC_SETTINGS_LINKS,
 } from "@/features/settings/settingsPages"
+import { useLinkedServerVaults } from "@/features/vault/serverVaults"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 const IS_IOS = Platform.OS === "ios"
@@ -27,10 +29,10 @@ function useSettingsValues(): Record<string, string | undefined> {
 	const colorscheme = useSettingsStore((state) => state.settings.appearance.colorscheme)
 	const linkedVaultId = useRemoteVaultStore((state) => state.linkedVaultId)
 	const syncConfig = useRemoteVaultStore((state) => state.syncConfig)
-	const remoteVaults = useRemoteVaultStore((state) => state.remoteVaults)
+	const { vaults } = useLinkedServerVaults()
 	const availableUpdates = useMarketplaceStore((state) => state.availableUpdates)
 	return useMemo(() => {
-		const linked = remoteVaults.find((remote) => remote.id === linkedVaultId)
+		const linked = vaults.find((remote) => remote.id === linkedVaultId)
 		const updates = Object.keys(availableUpdates).length
 		return {
 			appearance: COLOR_SCHEME_LABELS[colorscheme],
@@ -39,7 +41,7 @@ function useSettingsValues(): Record<string, string | undefined> {
 			overview: !linkedVaultId ? "Off" : syncConfig.enabled ? "On" : "Paused",
 			vaults: vaultName,
 		}
-	}, [availableUpdates, colorscheme, linkedVaultId, remoteVaults, syncConfig.enabled, vaultName])
+	}, [availableUpdates, colorscheme, linkedVaultId, vaults, syncConfig.enabled, vaultName])
 }
 
 interface SettingsItem {
@@ -131,25 +133,18 @@ function SettingsItemRow({
 					{item.value}
 				</Text>
 			) : null}
-			{IS_IOS ? (
-				<SymbolIcon
-					color={colors.tertiaryLabel}
-					name="chevron-right"
-					size={13}
-				/>
-			) : null}
+			{IS_IOS ? <SymbolIcon color={colors.tertiaryLabel} name="chevron-right" size={13} /> : null}
 		</ListCell>
 	)
 }
 
 export function SettingsHomeScreen() {
 	const { colors } = useMobileColors()
-	const user = useAuthStore((state) => (state.authenticated ? state.user : null))
-	const server = useAccountServer()
+	const { account: user, server } = useAccount()
 	const { planLabel } = useHostedSyncEntitlement()
 	const values = useSettingsValues()
 	const accountSubtitle = user
-		? `${user.email} · ${server.selfHosted ? accountServerLabel(server) : planLabel}`
+		? `${user.email} · ${isCloudServer(server) ? planLabel : serverLabel(server)}`
 		: "Sync your vaults across devices"
 
 	const [query, setQuery] = useState("")

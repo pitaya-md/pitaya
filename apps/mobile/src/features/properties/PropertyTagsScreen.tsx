@@ -1,13 +1,13 @@
 import { getErrorMessage, selectSortedTags, useTagsStore } from "@pitaya/core"
 import type { PropertyDefinition } from "@pitaya/properties"
-import { Stack } from "expo-router"
 import { useState } from "react"
 
-import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
+import { FormRow, FormSection } from "@/components/ui/Form"
 import type { SymbolName } from "@/components/ui/Symbol"
 import { toast } from "@/features/feedback/useToast"
 import { useRouteDefinition } from "@/features/properties/PropertiesContext"
 import { PropertyTextField } from "@/features/properties/PropertyControls"
+import { PropertyScreen } from "@/features/properties/PropertyScreen"
 import { PropertyFooterSection } from "@/features/properties/PropertyValueScreens"
 import { getPropertyTags } from "@/features/properties/propertyPresentation"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
@@ -103,7 +103,7 @@ function TagsForm({
 	}
 
 	return (
-		<NativeForm>
+		<>
 			<FormSection>
 				<PropertyTextField
 					key={fieldVersion}
@@ -137,20 +137,17 @@ function TagsForm({
 				) : null}
 			</FormSection>
 			<PropertyFooterSection definition={definition} properties={properties} />
-		</NativeForm>
+		</>
 	)
 }
 
 export function PropertyTagsScreen() {
 	const { definition, properties } = useRouteDefinition()
 	return (
-		<>
-			<Stack.Screen options={{ title: definition?.name ?? "Tags" }} />
+		<PropertyScreen title={definition?.name ?? "Tags"}>
 			{definition ? (
 				<TagsForm definition={definition} key={definition.id} properties={properties} />
-			) : (
-				<NativeForm>{null}</NativeForm>
-			)}
-		</>
+			) : null}
+		</PropertyScreen>
 	)
 }
