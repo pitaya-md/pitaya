@@ -289,7 +289,7 @@ function attach(ref: RefObject<WorkspaceViewHandle | null>): () => void {
 
 /**
  * Keeps a note session as the commit target. Release flushes the WebView before disposing it, and
- * tells whether that was the last session of the note.
+ * tells whether that was the last session of the note and its text was handed over.
  */
 function registerDocument(session: NoteDocumentSession): () => Promise<boolean> {
 	const { filePath } = session
@@ -306,11 +306,12 @@ function registerDocument(session: NoteDocumentSession): () => Promise<boolean> 
 			return false
 		}
 		if (shownDocument?.filePath === filePath) shownDocument = null
-		await requests
+		const flushed = await requests
 			.request((id) => post({ type: "closeDocument", id, filePath }))
-			.catch(() => undefined)
+			.then(() => true)
+			.catch(() => false)
 		remove()
-		return !sessions.has(filePath)
+		return flushed && !sessions.has(filePath)
 	}
 }
 
