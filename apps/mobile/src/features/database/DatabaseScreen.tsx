@@ -10,6 +10,7 @@ import { HeaderActions } from "@/components/ui/HeaderActions"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { NativeMenu } from "@/components/ui/NativeMenu"
+import { SearchBar } from "@/components/ui/SearchBar"
 import { TextPromptDialog } from "@/components/ui/TextPromptDialog"
 import { toolbarMenuGroups } from "@/components/ui/toolbarMenuGroups"
 import {
@@ -211,7 +212,7 @@ export function DatabaseScreen() {
 					title: name,
 				}}
 			/>
-			<Stack.SearchBar
+			<SearchBar
 				hideWhenScrolling={false}
 				onChangeText={(event) => setSearch(event.nativeEvent.text)}
 				placeholder={`Search ${name}`}

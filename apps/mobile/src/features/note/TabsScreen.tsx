@@ -9,6 +9,7 @@ import { HeaderActions } from "@/components/ui/HeaderActions"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { NativeMenu } from "@/components/ui/NativeMenu"
+import { SearchBar } from "@/components/ui/SearchBar"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import {
 	dismissSheet,
@@ -336,7 +337,7 @@ export function TabsScreen() {
 				</>
 			) : null}
 			{tabs.length > 5 ? (
-				<Stack.SearchBar
+				<SearchBar
 					autoCapitalize="none"
 					hideWhenScrolling={false}
 					onCancelButtonPress={() => setQuery("")}

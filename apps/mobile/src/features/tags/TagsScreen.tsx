@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/EmptyState"
 import { HeaderActions } from "@/components/ui/HeaderActions"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import { NativeMenu } from "@/components/ui/NativeMenu"
+import { SearchBar } from "@/components/ui/SearchBar"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { openSearch, openTagPage } from "@/features/navigation/routes"
 import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
@@ -158,7 +159,7 @@ export function TagsScreen() {
 			/>
 			{IS_IOS ? (
 				<>
-					<Stack.SearchBar
+					<SearchBar
 						autoCapitalize="none"
 						onCancelButtonPress={() => setFilter("")}
 						onChangeText={(event) => setFilter(event.nativeEvent.text)}
