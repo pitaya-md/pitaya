@@ -26,6 +26,7 @@ import {
 	type WorkspaceOutboundMessage,
 	type WorkspaceServiceCall,
 	type WorkspaceViewHandle,
+	type WritingContext,
 } from "@/features/workspace/workspaceProtocol"
 import {
 	startWorkspaceStatePublisher,
@@ -61,6 +62,7 @@ const watchers = new Map<number, () => void>()
 const layoutListeners = new Set<() => void>()
 const styleListeners = new Set<() => void>()
 const chromeListeners = new Set<() => void>()
+const writingContextListeners = new Set<() => void>()
 
 let viewRef: RefObject<WorkspaceViewHandle | null> | null = null
 let publisher: WorkspaceStatePublisher | null = null
@@ -70,6 +72,7 @@ let shownDocument: WorkspaceDocument | null = null
 let layout: WorkspaceLayout = { owner: null, rect: null, visible: false }
 let chrome: WorkspaceChrome = { owner: null, node: null }
 let bottomInset = 0
+let writingContext: WritingContext = "text"
 let communityStyles = ""
 
 const pluginUiMirror = createPluginUiMirror({
@@ -110,7 +113,14 @@ function resetConnection(reason: string): void {
 	queue = []
 }
 
+function setWritingContext(next: WritingContext): void {
+	if (next === writingContext) return
+	writingContext = next
+	for (const listener of writingContextListeners) listener()
+}
+
 function handleReady(): void {
+	setWritingContext("text")
 	if (connected) resetConnection("The workspace WebView reloaded")
 	connected = true
 	const handle = viewRef?.current
@@ -224,6 +234,9 @@ async function receive(message: WorkspaceOutboundMessage): Promise<void> {
 				line: message.cursor.line,
 				offset: message.cursor.offset,
 			})
+			return
+		case "writingContext":
+			setWritingContext(message.context)
 			return
 		case "platformCall":
 			answerWorkspaceRequest(
@@ -382,6 +395,13 @@ export const workspaceChannel = {
 		layoutListeners.add(listener)
 		return () => {
 			layoutListeners.delete(listener)
+		}
+	},
+	getWritingContext: () => writingContext,
+	subscribeWritingContext(listener: () => void) {
+		writingContextListeners.add(listener)
+		return () => {
+			writingContextListeners.delete(listener)
 		}
 	},
 	getChrome: () => chrome,

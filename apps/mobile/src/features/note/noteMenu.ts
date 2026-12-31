@@ -1,3 +1,4 @@
+import type { EditorMode } from "@pitaya/core"
 import { Platform } from "react-native"
 
 import type { MenuGroup } from "@/components/ui/menuTypes"
@@ -6,9 +7,11 @@ import type { SymbolName } from "@/components/ui/Symbol"
 export interface NoteMenuHandlers {
 	bookmarked: boolean
 	excluded: boolean
+	mode: EditorMode
 	pluginItems: { key: string; label: string; onPress?: () => void }[]
 	onFind: () => void
 	onAddProperty?: () => void
+	onChangeMode: (mode: EditorMode) => void
 	onToggleBookmark: () => void
 	onShare: () => void
 	onComments: () => void
@@ -24,6 +27,8 @@ export interface NoteMenuHandlers {
 }
 
 export function buildNoteMenuGroups(handlers: NoteMenuHandlers): MenuGroup[] {
+	const toggleMode = (mode: EditorMode) =>
+		handlers.onChangeMode(handlers.mode === mode ? "live-preview" : mode)
 	const groups: MenuGroup[] = [
 		[
 			{
@@ -56,6 +61,22 @@ export function buildNoteMenuGroups(handlers: NoteMenuHandlers): MenuGroup[] {
 						},
 					]
 				: []),
+		],
+		[
+			{
+				key: "reading",
+				label: "Reading view",
+				icon: { name: "book-open", sf: "book" },
+				checked: handlers.mode === "reading",
+				onPress: () => toggleMode("reading"),
+			},
+			{
+				key: "source",
+				label: "Markdown source",
+				icon: { name: "code", sf: "chevron.left.forwardslash.chevron.right" },
+				checked: handlers.mode === "source",
+				onPress: () => toggleMode("source"),
+			},
 		],
 		[
 			{

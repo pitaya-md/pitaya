@@ -1,4 +1,5 @@
 import {
+	type EditorMode,
 	getNotePathPresentation,
 	useEditorStore,
 	useVaultStore,
@@ -7,7 +8,7 @@ import {
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { selectContextMenuItems, usePluginStore } from "@pitaya/plugin-host-core"
 import { Stack, useLocalSearchParams } from "expo-router"
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { Keyboard, Platform, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -24,7 +25,6 @@ import { NoteBottomMenu } from "@/features/note/NoteBottomMenu"
 import { type NoteDialog, NoteDialogs } from "@/features/note/NoteDialogs"
 import {
 	buildNoteScreenOptions,
-	getModePresentation,
 	type NoteHeaderState,
 	NoteToolbarIos,
 } from "@/features/note/NoteHeader"
@@ -81,6 +81,10 @@ function NoteBottomBar({
 	const tabCount = useWorkspaceStore((state) => state.panes[state.activePaneId]?.tabs.length ?? 0)
 	const editorContextMenuItems = usePluginStore((state) => state.contextMenuItems)
 	const insets = useSafeAreaInsets()
+	const writingContext = useSyncExternalStore(
+		workspaceChannel.subscribeWritingContext,
+		workspaceChannel.getWritingContext,
+	)
 	if (find.open) {
 		if (!IS_IOS) return null
 		return (
@@ -91,6 +95,7 @@ function NoteBottomBar({
 	}
 	if (editing) {
 		const toolbar = buildKeyboardToolbar(
+			writingContext,
 			(commandId) => {
 				if (commandId === "format.image" && filePath) void insertImageFromLibrary(filePath)
 				else runEditorCommand(commandId)
@@ -139,13 +144,18 @@ export function NoteScreen() {
 	const relativePath = filePath && vaultPath ? (toVaultRelativePath(filePath, vaultPath) ?? "") : ""
 	const writingAbove = titleEditing || propertyEditing
 	const editing = keyboardVisible && !find.open && !writingAbove && mode !== "reading"
-	const modePresentation = getModePresentation(mode)
+	const changeMode = (next: EditorMode) => {
+		triggerSelectionHaptic()
+		setMode(next)
+	}
 	const menuGroups = useNoteMenu({
 		filePath,
+		mode,
 		onAddProperty:
 			filePath && propertyDefinitions.length === 0
 				? () => presentPropertyRoute(filePath, "add")
 				: undefined,
+		onChangeMode: changeMode,
 		onDialog: setDialog,
 		onFind: find.show,
 		onRename: () => setTitleEditing(true),
@@ -156,11 +166,7 @@ export function NoteScreen() {
 		colors,
 		find,
 		menuGroups,
-		mode: modePresentation,
-		onCycleMode: () => {
-			triggerSelectionHaptic()
-			setMode(modePresentation.next)
-		},
+		onEdit: mode === "reading" ? () => changeMode("live-preview") : undefined,
 		title,
 	}
 
