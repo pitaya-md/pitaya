@@ -8,7 +8,6 @@ import {
 	useWindowDimensions,
 	View,
 } from "react-native"
-import Animated, { FadeOut, Keyframe } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
@@ -25,11 +24,6 @@ export interface MenuAnchor {
 const MENU_WIDTH = 268
 const EDGE = 12
 const GAP = 8
-
-const appear = new Keyframe({
-	from: { opacity: 0, transform: [{ scale: 0.92 }] },
-	to: { opacity: 1, transform: [{ scale: 1 }] },
-}).duration(160)
 
 function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
 	const { colors } = useMobileColors()
@@ -93,7 +87,7 @@ export function GlassMenu({
 
 	return (
 		<Modal
-			animationType="none"
+			animationType="fade"
 			navigationBarTranslucent
 			onRequestClose={onClose}
 			statusBarTranslucent
@@ -101,20 +95,14 @@ export function GlassMenu({
 			visible
 		>
 			<Pressable accessibilityLabel="Close menu" onPress={onClose} style={StyleSheet.absoluteFill} />
-			<Animated.View
+			<View
 				accessibilityViewIsModal
-				entering={appear}
-				exiting={FadeOut.duration(100)}
 				onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
 				style={[
 					styles.menu,
 					glass.menu,
 					opensBelow ? { top: below } : { bottom: window.height - anchor.y + GAP },
-					{
-						left,
-						maxHeight,
-						transformOrigin: `${alignsRight ? "right" : "left"} ${opensBelow ? "top" : "bottom"}`,
-					},
+					{ left, maxHeight },
 				]}
 			>
 				<ScrollView bounces={false} contentContainerStyle={styles.items}>
@@ -134,7 +122,7 @@ export function GlassMenu({
 							</Fragment>
 						))}
 				</ScrollView>
-			</Animated.View>
+			</View>
 		</Modal>
 	)
 }

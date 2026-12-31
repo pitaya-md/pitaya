@@ -241,6 +241,9 @@ async function receive(message: WorkspaceOutboundMessage): Promise<void> {
 		case "writingContext":
 			setWritingContext(message.context)
 			return
+		case "readyToWrite":
+			if (layout.visible) setNativeFocus("taken")
+			return
 		case "platformCall":
 			answerWorkspaceRequest(
 				message.id,
@@ -280,9 +283,9 @@ function setNativeFocus(focus: WebViewFocus): void {
 	)
 }
 
+/** The page answers with `readyToWrite`, so that no letter comes before it can take one. */
 function focusEditor(): void {
 	sendCommand(FOCUS_COMMAND)
-	setNativeFocus("taken")
 }
 
 function find(query: string, direction?: "next" | "prev"): Promise<WorkspaceFindResult> {
