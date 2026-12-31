@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
+import { MARKDOWN_BLOCK_DOM, openMarkdownLink } from "@/components/ui/markdownBlockDom"
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { NativeMenu } from "@/components/ui/NativeMenu"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
@@ -152,12 +153,8 @@ function TemplatePreview({ raw }: { raw: string | null }) {
 			{body.trim() ? (
 				<MarkdownBlock
 					content={body}
-					dom={{
-						matchContents: true,
-						scrollEnabled: false,
-						style: styles.transparent,
-						useExpoDOMWebView: false,
-					}}
+					dom={MARKDOWN_BLOCK_DOM}
+					onLinkPress={openMarkdownLink}
 					themeSheet={themeSheet}
 				/>
 			) : null}
@@ -370,8 +367,5 @@ const styles = StyleSheet.create({
 		height: 32,
 		justifyContent: "center",
 		width: 168,
-	},
-	transparent: {
-		backgroundColor: "transparent",
 	},
 })
