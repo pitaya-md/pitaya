@@ -23,6 +23,7 @@ use crate::{
 
 const LIST_WIDTH: Rems = rems_from_px(320.);
 const DETAIL_WIDTH: Rems = rems_from_px(680.);
+const STALE: &str = "Pitaya could not reach the marketplace. This is the last list that it read.";
 /// Below this width, the list and what it leads to take turns.
 const TWO_COLUMNS: Rems = rems_from_px(720.);
 
@@ -154,7 +155,7 @@ impl MarketplacePage {
         cx.notify();
     }
 
-    /// The page of an entry needs its details again after the registry was read again.
+    /// The page of an entry needs its text again after the lists were read again.
     fn follow_store(&mut self, cx: &mut Context<Self>) {
         if let Some(entry) = self.chosen_entry(cx) {
             self.store
@@ -165,8 +166,12 @@ impl MarketplacePage {
 
     fn chosen_entry(&self, cx: &Context<Self>) -> Option<Entry> {
         let (kind, id) = self.chosen.as_ref()?;
-        let catalog = self.store.read(cx).catalog.ready()?;
-        catalog.entry(*kind, id).cloned()
+        let catalog = self.store.read(cx).catalog.ready();
+        let listed = catalog.and_then(|catalog| catalog.entry(*kind, id));
+        listed.cloned().or_else(|| {
+            let mut entries = self.place.as_ref()?.entries(*kind, cx).into_iter();
+            entries.find(|entry| entry.id == *id)
+        })
     }
 
     fn choose(&mut self, entry: &Entry, cx: &mut Context<Self>) {
@@ -265,16 +270,22 @@ impl MarketplacePage {
 
     fn render_groups(&self, catalog: &Catalog, cx: &Context<Self>) -> Vec<AnyElement> {
         let query = self.search.read(cx).text(cx);
+        let place = self.place.as_ref();
+        let entries = place.map(|place| place.entries(self.kind, cx));
         let browse = Browse {
             kind: self.kind,
             query: &query,
             sort: self.sort,
+            installed: entries.as_deref().unwrap_or_default(),
         };
         let installed = |id: &_| {
-            let installed = self.place.as_ref()?.installed(self.kind, id, cx)?;
+            let installed = place?.installed(self.kind, id, cx)?;
             Some(installed.version.to_string())
         };
         let groups = catalog.browse(&browse, installed);
+        if groups.is_empty() && self.store.read(cx).catalog.ready().is_none() {
+            return Vec::new();
+        }
         if groups.is_empty() {
             let nothing = match (query.trim().is_empty(), self.kind) {
                 (false, _) => "Nothing matches your search",
@@ -358,14 +369,18 @@ impl MarketplacePage {
                 Loaded::Failed(problem) => {
                     let store = self.store.clone();
                     let retry = move |cx: &mut App| store.update(cx, Marketplace::refresh);
-                    vec![list_problem(
-                        "The marketplace did not load",
-                        problem.clone(),
-                        retry,
-                        cx,
-                    )]
+                    let problem =
+                        list_problem("The marketplace did not load", problem.clone(), retry, cx);
+                    let mut rows = self.render_groups(&Catalog::default(), cx);
+                    rows.push(problem);
+                    rows
                 }
-                Loaded::Ready(catalog) => self.render_groups(&catalog.clone(), cx),
+                Loaded::Ready(catalog) => {
+                    let stale = self.store.read(cx).stale.is_some();
+                    let note = stale.then(|| list_note(STALE).into_any_element());
+                    let groups = self.render_groups(&catalog.clone(), cx);
+                    note.into_iter().chain(groups).collect()
+                }
             }
         };
         div()

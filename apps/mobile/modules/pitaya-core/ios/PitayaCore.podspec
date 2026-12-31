@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.version        = '1.0.0'
   s.summary        = 'The core of Pitaya in Rust'
   s.author         = 'Pitaya'
-  s.homepage       = 'https://pitaya.md'
+  s.homepage       = 'https://pitaya.software'
   s.license        = 'AGPL-3.0-or-later'
   s.platforms      = { :ios => '16.4' }
   s.source         = { git: '' }

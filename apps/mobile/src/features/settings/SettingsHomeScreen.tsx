@@ -1,11 +1,11 @@
 import { useVaultStore } from "@pitaya/core"
 import { useMarketplaceStore } from "@pitaya/marketplace"
 import { useSettingsStore } from "@pitaya/settings"
-import { Stack } from "expo-router"
 import { useMemo, useState } from "react"
 import { Platform, SectionList, StyleSheet, Text, View } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
+import { SearchBar } from "@/components/ui/SearchBar"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import { useAccount } from "@/features/account/account"
 import { isCloudServer, serverLabel } from "@/features/account/accountServer"
@@ -205,7 +205,7 @@ export function SettingsHomeScreen() {
 				stickySectionHeadersEnabled={false}
 				style={{ backgroundColor: colors.groupedBackground }}
 			/>
-			<Stack.SearchBar
+			<SearchBar
 				autoCapitalize="none"
 				onCancelButtonPress={() => setQuery("")}
 				onChangeText={(event) => setQuery(event.nativeEvent.text)}

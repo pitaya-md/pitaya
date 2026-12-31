@@ -9,6 +9,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from "react-native"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
+import { MARKDOWN_BLOCK_DOM } from "@/components/ui/markdownBlockDom"
 import { toast } from "@/features/feedback/useToast"
 import { readParam } from "@/features/history/useVersionHistory"
 import { openNote } from "@/features/navigation/routes"
@@ -106,12 +107,7 @@ export function SharedNoteScreen() {
 					<View style={[styles.preview, { backgroundColor: colors.cell }]}>
 						<MarkdownBlock
 							content={state.markdown}
-							dom={{
-								matchContents: true,
-								scrollEnabled: false,
-								style: styles.transparent,
-								useExpoDOMWebView: false,
-							}}
+							dom={MARKDOWN_BLOCK_DOM}
 							themeSheet={themeSheet}
 						/>
 					</View>
@@ -153,8 +149,5 @@ const styles = StyleSheet.create({
 	},
 	root: {
 		flex: 1,
-	},
-	transparent: {
-		backgroundColor: "transparent",
 	},
 })

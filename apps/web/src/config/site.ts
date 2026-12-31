@@ -1,4 +1,4 @@
-const defaultSiteUrl = "https://cortex-md.tech"
+const defaultSiteUrl = "https://pitaya.software"
 const configuredSiteUrl = import.meta.env.SITE_URL?.trim()
 const siteUrl = (configuredSiteUrl || defaultSiteUrl).replace(/\/$/, "")
 

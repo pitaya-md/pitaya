@@ -12,6 +12,7 @@ import { Alert, FlatList, Platform, Pressable, StyleSheet, Text, View } from "re
 
 import { EmptyState } from "@/components/ui/EmptyState"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
+import { SearchBar } from "@/components/ui/SearchBar"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import { toast } from "@/features/feedback/useToast"
 import { openNote, presentSheet } from "@/features/navigation/routes"
@@ -256,7 +257,7 @@ export function BookmarksScreen() {
 				}}
 				style={{ backgroundColor: colors.groupedBackground }}
 			/>
-			<Stack.SearchBar
+			<SearchBar
 				autoCapitalize="none"
 				onCancelButtonPress={() => setFilter("")}
 				onChangeText={(event) => setFilter(event.nativeEvent.text)}

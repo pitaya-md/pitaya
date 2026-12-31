@@ -2,6 +2,7 @@ import { Stack } from "expo-router"
 import { useEffect, useRef } from "react"
 import type { SearchBarCommands } from "react-native-screens"
 
+import { SearchBar } from "@/components/ui/SearchBar"
 import { SEARCH_PLACEHOLDER, type SearchHeaderProps } from "@/features/search/searchHeaderTypes"
 
 const FOCUS_DELAY_MS = 350
@@ -34,7 +35,7 @@ export function SearchHeader({
 	return (
 		<>
 			<Stack.Screen options={{ title: "Search" }} />
-			<Stack.SearchBar
+			<SearchBar
 				autoCapitalize="none"
 				hideWhenScrolling={false}
 				onCancelButtonPress={onClear}

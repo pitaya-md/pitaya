@@ -1,88 +1,40 @@
-use std::{collections::BTreeMap, thread};
+use std::{fs, io, path::Path};
 
-use jiff::Timestamp;
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::Deserialize;
 use serde_json::Value;
 use thiserror::Error;
 use url::Url;
 
-use crate::{Entry, EntryId, Kind, Web, WebError, is_newer, version::plain};
+use crate::{Entry, EntryId, Kind, Listing, Web, WebError, is_newer, version::plain};
 
-const REGISTRY: &str = "https://raw.githubusercontent.com/cortex-md/registry";
+const LISTS: &str = "https://raw.githubusercontent.com/pitaya-md/marketplace/catalog";
+const ITEMS: &str = "catalog.json";
+const BLOCKS: &str = "blocks.json";
+const FORMAT: u32 = 1;
 const MAX_LIST: u64 = 16 * 1024 * 1024;
 
-/// Everything that the registry says, as of one moment.
+/// Everything that the marketplace says, as of one moment.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Catalog {
     entries: Vec<Entry>,
-    stats: AllStats,
-    verified: Vec<Named>,
     /// `None` when the list could not be read. Nothing is installed without it.
-    blocked: Option<Vec<Blocked>>,
+    blocks: Option<Blocks>,
 }
 
-/// What the registry counts and checks, from time to time.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Stats {
-    pub downloads: u64,
-    pub stars: u64,
-    pub votes: u64,
-    /// The version of the last release.
-    pub latest: Option<String>,
-    pub released_at: Option<Timestamp>,
-    pub discussion: Option<Discussion>,
-    pub audit: Option<Audit>,
-}
+/// What the marketplace took back.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Blocks(Vec<Blocked>);
 
-/// Where people vote.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Discussion {
-    pub url: Url,
-}
-
-/// What the automated review of the registry found.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Audit {
-    pub status: AuditStatus,
-    pub checked_tag: String,
-    #[serde(default)]
-    pub issues: Vec<String>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum AuditStatus {
-    Pass,
-    Warn,
-    Fail,
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-struct AllStats {
-    plugins: BTreeMap<String, Stats>,
-    themes: BTreeMap<String, Stats>,
-}
-
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-struct Named {
-    kind: Kind,
-    id: String,
-}
-
-/// Something that the registry took back.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Blocked {
-    kind: Kind,
-    id: String,
+    pub id: String,
     pub reason: String,
     /// `None` stands for all versions.
     pub versions: Option<Vec<String>>,
 }
 
 impl Blocked {
-    fn has(&self, version: &str) -> bool {
+    pub fn has(&self, version: &str) -> bool {
         self.versions.as_ref().is_none_or(|versions| {
             let mut versions = versions.iter();
             versions.any(|blocked| plain(blocked) == plain(version))
@@ -90,7 +42,19 @@ impl Blocked {
     }
 }
 
-/// Why nothing is installed.
+#[derive(Debug, Error)]
+pub enum ListError {
+    #[error(transparent)]
+    Web(#[from] WebError),
+    #[error("This version of Pitaya cannot read the marketplace. Update Pitaya and try again.")]
+    Format,
+    #[error("the list of the marketplace is not valid: {0}")]
+    Invalid(#[from] serde_json::Error),
+    #[error("the last list of the marketplace cannot be read: {0}")]
+    Saved(#[from] io::Error),
+}
+
+/// Why something is not installed.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum Refusal {
     #[error(
@@ -98,6 +62,10 @@ pub enum Refusal {
          updated. Check your connection and try again."
     )]
     NoBlockList,
+    #[error("The marketplace does not have {0}")]
+    NotListed(String),
+    #[error("The author of {0} took it down. Where it is installed, it keeps working.")]
+    Unavailable(String),
     #[error("{name} was removed from the marketplace: {reason}")]
     Removed { name: String, reason: String },
     #[error("{name} {version} was taken back by the marketplace: {reason}")]
@@ -108,28 +76,98 @@ pub enum Refusal {
     },
 }
 
+impl Blocks {
+    /// Reads the list from the web, and keeps it in `folder` for the time without a connection.
+    pub fn fetch(web: &dyn Web, folder: &Path) -> Result<Self, ListError> {
+        let source = web.get(&address(BLOCKS), MAX_LIST)?;
+        let blocks = Self::parse(&source)?;
+        save(folder, BLOCKS, &source);
+        Ok(blocks)
+    }
+
+    /// The last list that `fetch` kept.
+    pub fn saved(folder: &Path) -> Result<Self, ListError> {
+        Self::parse(&fs::read(folder.join(BLOCKS))?)
+    }
+
+    /// Nothing, if one of them is not valid. What is blocked must not get through because of a
+    /// mistake in the list.
+    fn parse(source: &[u8]) -> Result<Self, ListError> {
+        #[derive(Deserialize)]
+        struct File {
+            blocks: Vec<Blocked>,
+        }
+        let file: File = serde_json::from_value(in_format(source)?)?;
+        Ok(Self(file.blocks))
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &Blocked> {
+        self.0.iter()
+    }
+
+    /// Why a version of a plugin or theme was taken back.
+    pub fn reason(&self, id: &str, version: &str) -> Option<&str> {
+        let mut blocked = self.iter();
+        let found = blocked.find(|blocked| blocked.id == id && blocked.has(version));
+        found.map(|blocked| blocked.reason.as_str())
+    }
+
+    /// Everything that was taken back of an item. It can have several reasons.
+    fn of<'a>(&'a self, id: &'a EntryId) -> impl Iterator<Item = &'a Blocked> {
+        self.iter().filter(|blocked| blocked.id == id.as_str())
+    }
+
+    /// Whether people may have this version of an entry.
+    pub(crate) fn check(&self, entry: &Entry, version: &str) -> Result<(), Refusal> {
+        let name = entry.name.clone();
+        let mut all = self.of(&entry.id);
+        if let Some(blocked) = all.find(|blocked| blocked.versions.is_none()) {
+            let reason = blocked.reason.clone();
+            return Err(Refusal::Removed { name, reason });
+        }
+        match self.of(&entry.id).find(|blocked| blocked.has(version)) {
+            Some(blocked) => Err(Refusal::Version {
+                name,
+                version: plain(version).to_owned(),
+                reason: blocked.reason.clone(),
+            }),
+            None => Ok(()),
+        }
+    }
+}
+
+impl Entry {
+    /// What an app can install of it now.
+    pub(crate) fn available(&self) -> Result<&Listing, Refusal> {
+        let listing = self.listing.as_ref();
+        let listing = listing.ok_or_else(|| Refusal::NotListed(self.name.clone()))?;
+        if listing.is_available {
+            Ok(listing)
+        } else {
+            Err(Refusal::Unavailable(self.name.clone()))
+        }
+    }
+}
+
 impl Catalog {
-    /// Reads the registry. Only the two lists of entries have to be there.
-    pub fn fetch(web: &dyn Web) -> Result<Self, WebError> {
-        thread::scope(|scope| {
-            let plugins = scope.spawn(|| values(web, "main/plugins.json"));
-            let themes = scope.spawn(|| values(web, "main/themes.json"));
-            let stats = scope.spawn(|| optional(web, "data/stats.json", AllStats::read));
-            let verified = scope.spawn(|| optional(web, "main/verified.json", known));
-            let blocked = optional(web, "main/blocked.json", all_known);
-            let mut entries = Vec::new();
-            for (kind, values) in [(Kind::Plugin, plugins), (Kind::Theme, themes)] {
-                let values = values.join().unwrap_or_else(|panic| {
-                    std::panic::resume_unwind(panic);
-                })?;
-                entries.extend(values.iter().filter_map(|value| Entry::read(kind, value)));
-            }
-            Ok(Self {
-                entries,
-                stats: stats.join().ok().flatten().unwrap_or_default(),
-                verified: verified.join().ok().flatten().unwrap_or_default(),
-                blocked,
-            })
+    /// Reads the lists from the web, and keeps them in `folder`. Only the one of items has to be there.
+    pub fn fetch(web: &dyn Web, folder: &Path) -> Result<Self, ListError> {
+        let source = web.get(&address(ITEMS), MAX_LIST)?;
+        let entries = entries(&source)?;
+        save(folder, ITEMS, &source);
+        let blocks = Blocks::fetch(web, folder)
+            .inspect_err(|error| log::warn!("the blocks of the marketplace: {error}"));
+        Ok(Self {
+            entries,
+            blocks: blocks.ok(),
+        })
+    }
+
+    /// The lists as they were the last time.
+    pub fn saved(folder: &Path) -> Result<Self, ListError> {
+        Ok(Self {
+            entries: entries(&fs::read(folder.join(ITEMS))?)?,
+            blocks: Blocks::saved(folder).ok(),
         })
     }
 
@@ -141,111 +179,67 @@ impl Catalog {
         self.entries(kind).find(|entry| entry.id == *id)
     }
 
-    pub fn stats(&self, entry: &Entry) -> Option<&Stats> {
-        let stats = match entry.kind {
-            Kind::Plugin => &self.stats.plugins,
-            Kind::Theme => &self.stats.themes,
-        };
-        stats.get(entry.id.as_str())
+    pub fn blocks(&self) -> Option<&Blocks> {
+        self.blocks.as_ref()
     }
 
-    pub fn is_verified(&self, entry: &Entry) -> bool {
-        let mut verified = self.verified.iter();
-        verified.any(|known| known.kind == entry.kind && known.id == entry.id.as_str())
+    pub fn blocked<'a>(&'a self, entry: &'a Entry) -> impl Iterator<Item = &'a Blocked> {
+        let blocks = self.blocks.iter();
+        blocks.flat_map(|blocks| blocks.of(&entry.id))
     }
 
-    /// Everything that the registry took back of an entry. It can have several reasons.
-    pub fn blocked(&self, entry: &Entry) -> impl Iterator<Item = &Blocked> {
-        let blocked = self.blocked.iter().flatten();
-        blocked.filter(|known| known.kind == entry.kind && known.id == entry.id.as_str())
+    /// Whether people may have this version of an entry.
+    pub fn check(&self, entry: &Entry, version: &str) -> Result<(), Refusal> {
+        let blocks = self.blocks.as_ref().ok_or(Refusal::NoBlockList)?;
+        blocks.check(entry, version)
     }
 
-    /// Whether the registry lets people install an entry, or one version of it.
-    pub fn check(&self, entry: &Entry, version: Option<&str>) -> Result<(), Refusal> {
-        if self.blocked.is_none() {
-            return Err(Refusal::NoBlockList);
-        }
-        let name = entry.name.clone();
-        let mut blocked = self.blocked(entry);
-        if let Some(blocked) = blocked.find(|blocked| blocked.versions.is_none()) {
-            let reason = blocked.reason.clone();
-            return Err(Refusal::Removed { name, reason });
-        }
-        let Some(version) = version else {
-            return Ok(());
-        };
-        match self.blocked(entry).find(|blocked| blocked.has(version)) {
-            Some(blocked) => Err(Refusal::Version {
-                name,
-                version: plain(version).to_owned(),
-                reason: blocked.reason.clone(),
-            }),
-            None => Ok(()),
-        }
+    /// Whether the version in the list can be installed.
+    pub fn check_listed(&self, entry: &Entry) -> Result<(), Refusal> {
+        let listing = entry.listing.as_ref();
+        self.check(entry, listing.map_or("", |listing| &listing.version))?;
+        entry.available().map(|_| ())
     }
 
     /// The version that an installed entry can be updated to.
-    pub fn update(&self, entry: &Entry, installed: &str) -> Option<&str> {
-        let latest = plain(self.stats(entry)?.latest.as_deref()?);
-        let is_update = is_newer(latest, installed) && self.check(entry, Some(latest)).is_ok();
+    pub fn update<'a>(&self, entry: &'a Entry, installed: &str) -> Option<&'a str> {
+        let latest = &entry.listing.as_ref()?.version;
+        let is_update = is_newer(latest, installed) && self.check_listed(entry).is_ok();
         is_update.then_some(latest)
     }
 }
 
-impl AllStats {
-    fn read(value: Value) -> Option<Self> {
-        let read = |field: &str| {
-            let stats = value.get(field)?.as_object()?.iter();
-            let stats = stats.filter_map(|(id, stats)| {
-                let stats = Stats::deserialize(stats)
-                    .inspect_err(|error| log::warn!("the numbers of {id} are not valid: {error}"));
-                Some((id.clone(), stats.ok()?))
-            });
-            Some(stats.collect())
-        };
-        Some(Self {
-            plugins: read("plugins")?,
-            themes: read("themes")?,
-        })
+fn entries(source: &[u8]) -> Result<Vec<Entry>, ListError> {
+    #[derive(Deserialize)]
+    struct File {
+        items: Vec<Value>,
+    }
+    let file: File = serde_json::from_value(in_format(source)?)?;
+    Ok(file.items.iter().filter_map(Entry::read).collect())
+}
+
+fn in_format(source: &[u8]) -> Result<Value, ListError> {
+    let file: Value = serde_json::from_slice(source)?;
+    match file.get("format").and_then(Value::as_u64) {
+        Some(format) if format == u64::from(FORMAT) => Ok(file),
+        _ => Err(ListError::Format),
     }
 }
 
-fn read(web: &dyn Web, file: &str) -> Result<Value, WebError> {
-    let address = format!("{REGISTRY}/{file}");
-    let address = Url::parse(&address).unwrap_or_else(|error| {
-        unreachable!("{address} is an address: {error}");
-    });
-    let bytes = web.get(&address, MAX_LIST)?;
-    serde_json::from_slice(&bytes).map_err(|error| WebError::Failed(address, error.to_string()))
+fn address(file: &str) -> Url {
+    let address = format!("{LISTS}/{file}");
+    Url::parse(&address).unwrap_or_else(|error| unreachable!("{address} is an address: {error}"))
 }
 
-fn values(web: &dyn Web, file: &str) -> Result<Vec<Value>, WebError> {
-    Ok(match read(web, file)? {
-        Value::Array(values) => values,
-        _ => Vec::new(),
-    })
-}
-
-fn optional<T>(web: &dyn Web, file: &str, parse: fn(Value) -> Option<T>) -> Option<T> {
-    let value = read(web, file).inspect_err(|error| log::warn!("the marketplace: {error}"));
-    let parsed = parse(value.ok()?);
-    if parsed.is_none() {
-        log::warn!("{file} of the marketplace is not valid");
+/// Without it, the next start only waits for the web.
+fn save(folder: &Path, name: &str, source: &[u8]) {
+    let save = || {
+        fs::create_dir_all(folder)?;
+        let new = folder.join(format!("{name}.new"));
+        fs::write(&new, source)?;
+        fs::rename(new, folder.join(name))
+    };
+    if let Err(error) = save() {
+        log::warn!("{name} of the marketplace was not kept: {error}");
     }
-    parsed
-}
-
-fn known<T: DeserializeOwned>(value: Value) -> Option<Vec<T>> {
-    let values = value.as_array()?.iter();
-    Some(
-        values
-            .filter_map(|value| T::deserialize(value).ok())
-            .collect(),
-    )
-}
-
-/// Nothing, if one of them is not valid. What is blocked must not get through because of a mistake
-/// in the list.
-fn all_known<T: DeserializeOwned>(value: Value) -> Option<Vec<T>> {
-    serde_json::from_value(value).ok()
 }

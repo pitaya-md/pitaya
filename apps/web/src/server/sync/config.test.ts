@@ -9,7 +9,7 @@ import {
 
 describe("Sync runtime config", () => {
 	it("uses the Pitaya Cloud Sync server by default", () => {
-		expect(getSyncBaseUrl({})).toBe("https://api.cortex-md.tech")
+		expect(getSyncBaseUrl({})).toBe("https://api.pitaya.software")
 	})
 
 	it("normalizes configured HTTP base URLs", () => {

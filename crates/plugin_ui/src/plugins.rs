@@ -36,7 +36,7 @@ use crate::{
     callouts::DeclaredCallout,
     contributions::{Contributions, List, view_id},
     files::{failure, plugin_path, vault_change},
-    installed::{self, Installed, granted},
+    installed::{self, BlockedPlugins, Installed, granted},
     leaves::{LeafId, OpenLeaf, edge},
     marks::read_styles,
     menu::DeclaredItem,
@@ -259,6 +259,10 @@ impl Plugins {
                 this.follow_bookmarks(index.read(cx).bookmarks());
             }),
             ui::observe_theme(cx, Self::theme_changed),
+            cx.observe_global::<BlockedPlugins>(|this, cx| {
+                this.follow_switches(cx);
+                cx.notify();
+            }),
         ];
         subscriptions.push(cx.on_release(|this, cx| {
             for running in this.running.values_mut() {

@@ -4,7 +4,7 @@ Pod::Spec.new do |s|
   s.summary        = 'Pitaya native helpers'
   s.description    = 'Security-scoped bookmarks, PDF text extraction and sync cryptography for Pitaya'
   s.author         = ''
-  s.homepage       = 'https://pitaya.md'
+  s.homepage       = 'https://pitaya.software'
   s.platforms      = { :ios => '16.4' }
   s.source         = { git: '' }
   s.static_framework = true
