@@ -1,4 +1,5 @@
 import { locateFrontmatter, projectRawNote, type RawNoteProjection } from "@pitaya/properties"
+import { captureLocalVersion } from "../history/localHistory"
 import { noteCache } from "../noteCache"
 import { useWorkspaceStore } from "../stores/workspaceStore"
 
@@ -12,7 +13,14 @@ export interface NoteDocumentSnapshot {
 export interface NoteDocumentSessionOptions {
 	onChange: (snapshot: NoteDocumentSnapshot) => void
 	onError?: (error: unknown) => void
+	/**
+	 * Joins what a person typed over a body that something else replaced meanwhile. Without it such
+	 * an update is refused.
+	 */
+	mergeBodies?: (base: string, typed: string, current: string) => string
 }
+
+const REPLACED_BODIES = 8
 
 export interface NoteBodyUpdateOptions {
 	baseRevision?: number
@@ -51,6 +59,18 @@ export function openNoteDocumentSession(
 	let frontmatterPrefix = ""
 	let snapshot: NoteDocumentSnapshot | null = null
 	let tabsMarkedDirty = false
+	const replacedBodies = new Map<number, string>()
+
+	const joinTypedBody = (typed: string, baseRevision: number, current: NoteDocumentSnapshot) => {
+		const base = replacedBodies.get(baseRevision)
+		if (!options.mergeBodies || base === undefined || rawContent === null) return false
+		if (noteCache.hasLiveDocument(filePath)) return false
+		const merged = options.mergeBodies(base, typed, current.body)
+		if (merged === current.body) return true
+		void captureLocalVersion(filePath, rawContent, "external")
+		noteCache.writeExternal(filePath, `${frontmatterPrefix}${merged}`)
+		return true
+	}
 
 	const applyRawContent = (nextRawContent: string) => {
 		if (rawContent === nextRawContent) return
@@ -61,6 +81,10 @@ export function openNoteDocumentSession(
 				? snapshot.projection
 				: projectRawNote(nextRawContent)
 		const revision = snapshot ? snapshot.revision + (body === snapshot.body ? 0 : 1) : 1
+		if (snapshot && revision !== snapshot.revision) {
+			replacedBodies.set(snapshot.revision, snapshot.body)
+			replacedBodies.delete(snapshot.revision - REPLACED_BODIES)
+		}
 		rawContent = nextRawContent
 		frontmatterPrefix = nextPrefix
 		snapshot = { filePath, body, projection, revision }
@@ -92,7 +116,9 @@ export function openNoteDocumentSession(
 		updateBody: (body, updateOptions) => {
 			if (disposed || rawContent === null || !snapshot) return false
 			const baseRevision = updateOptions?.baseRevision
-			if (baseRevision !== undefined && baseRevision < snapshot.revision) return false
+			if (baseRevision !== undefined && baseRevision < snapshot.revision) {
+				return joinTypedBody(body, baseRevision, snapshot)
+			}
 			if (body === snapshot.body) return true
 			rawContent = `${frontmatterPrefix}${body}`
 			snapshot = { ...snapshot, body }
