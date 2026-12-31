@@ -36,6 +36,8 @@ import { useMobileColors } from "@/hooks/useMobileColors"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"
+/** The decimal pad of the iPhone has no minus sign. */
+const NUMBER_KEYBOARD = IS_IOS ? "numbers-and-punctuation" : "decimal-pad"
 const PREVIEW_ROWS = 4
 const MAX_PILLS = 3
 
@@ -43,7 +45,7 @@ function textInputProps(baseType: string): TextInputProps {
 	const exact: TextInputProps = { autoCapitalize: "none", autoCorrect: false }
 	switch (baseType) {
 		case "number":
-			return { ...exact, keyboardType: "decimal-pad" }
+			return { ...exact, keyboardType: NUMBER_KEYBOARD }
 		case "email":
 			return { ...exact, keyboardType: "email-address" }
 		case "url":
