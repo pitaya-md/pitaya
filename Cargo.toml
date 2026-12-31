@@ -364,3 +364,4 @@ inherits = "release"
 debug = false
 lto = false
 codegen-units = 16
+incremental = true
