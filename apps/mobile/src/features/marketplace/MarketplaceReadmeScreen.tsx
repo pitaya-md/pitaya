@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text } from "react-native"
 
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
+import { MARKDOWN_BLOCK_DOM } from "@/components/ui/markdownBlockDom"
 import { openExternalUrl } from "@/features/marketplace/marketplaceNavigation"
 import { useThemeSheet } from "@/features/themes/themeSheet"
 import { useMobileColors } from "@/hooks/useMobileColors"
@@ -59,12 +60,7 @@ export function MarketplaceReadmeScreen() {
 			) : readme ? (
 				<MarkdownBlock
 					content={readme}
-					dom={{
-						matchContents: true,
-						scrollEnabled: false,
-						style: styles.transparent,
-						useExpoDOMWebView: false,
-					}}
+					dom={MARKDOWN_BLOCK_DOM}
 					onLinkPress={openExternalUrl}
 					themeSheet={themeSheet}
 				/>
@@ -95,8 +91,5 @@ const styles = StyleSheet.create({
 	message: {
 		fontSize: 15,
 		textAlign: "center",
-	},
-	transparent: {
-		backgroundColor: "transparent",
 	},
 })
