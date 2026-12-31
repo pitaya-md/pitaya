@@ -1,11 +1,14 @@
 import { getPlatform } from "@pitaya/platform"
+import { readInstalledManifest } from "@pitaya/theme"
 import { fetchLatestRelease } from "./registryService"
 import type { RegistryEntry } from "./types"
 import { compareVersions } from "./versionUtils"
 
 export async function readInstalledVersion(id: string, dir: string): Promise<string | null> {
 	try {
-		const raw = await getPlatform().fs.readFile(`${dir}/${id}/pitaya.json`)
+		const raw = await readInstalledManifest(`${dir}/${id}`, (path) =>
+			getPlatform().fs.readFile(path),
+		)
 		const manifest = JSON.parse(raw) as { version?: string }
 		return manifest.version ?? null
 	} catch {

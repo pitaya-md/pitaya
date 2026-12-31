@@ -1,6 +1,6 @@
 import { getErrorMessage } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { parseCommunityThemeManifest, type ThemeFamily } from "@pitaya/theme"
+import { parseCommunityThemeManifest, readInstalledManifest, type ThemeFamily } from "@pitaya/theme"
 
 import {
 	type BySchemes,
@@ -15,22 +15,11 @@ interface CommunityTheme {
 	sheetPaths: BySchemes<string>
 }
 
-const manifestFile = "pitaya.json"
-/** What themes had before. Vaults have some that were made of themes of Obsidian. */
-const earlierManifestFile = "manifest.json"
-
-function readThemeManifest(root: string): Promise<string> {
-	const { fs } = getPlatform()
-	return fs
-		.readFile(`${root}/${manifestFile}`)
-		.catch((error: unknown) =>
-			fs.readFile(`${root}/${earlierManifestFile}`).catch(() => Promise.reject(error)),
-		)
-}
-
 async function readCommunityTheme(root: string): Promise<CommunityTheme | null> {
 	try {
-		const manifest = parseCommunityThemeManifest(await readThemeManifest(root))
+		const manifest = parseCommunityThemeManifest(
+			await readInstalledManifest(root, (path) => getPlatform().fs.readFile(path)),
+		)
 		if (manifest.name === DEFAULT_THEME_FAMILY) {
 			throw new Error(`"${DEFAULT_THEME_FAMILY}" is the name of the built-in theme`)
 		}
