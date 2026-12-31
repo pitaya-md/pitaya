@@ -7,7 +7,7 @@ import {
 	updatePropertyOption,
 } from "@pitaya/properties"
 
-import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
+import { FormRow, FormSection, FormToggle } from "@/components/ui/Form"
 import { useRouteDefinition } from "@/features/properties/PropertiesContext"
 import { PropertyPicker, PropertyTextField } from "@/features/properties/PropertyControls"
 import {
@@ -18,6 +18,7 @@ import {
 	getTypeLabel,
 } from "@/features/properties/propertyPresentation"
 import { popPropertyRoute, pushPropertyRoute } from "@/features/properties/propertyRoutes"
+import { PropertyScreen } from "@/features/properties/PropertyScreen"
 
 const REMOVE_ICON = { name: "trash", sf: "trash" } as const
 
@@ -27,7 +28,7 @@ function usageLabel(count: number): string {
 
 export function PropertyEditScreen() {
 	const { definition, properties } = useRouteDefinition()
-	if (!definition) return <NativeForm>{null}</NativeForm>
+	if (!definition) return <PropertyScreen title="Property" />
 	const usage = properties.usageFor(definition.key).notes
 	const typeOptions = CREATABLE_TYPES.map((item) => ({ label: item.label, value: item.type }))
 	if (!typeOptions.some((option) => option.value === definition.type)) {
@@ -36,7 +37,7 @@ export function PropertyEditScreen() {
 	const options = getBaseType(definition) === "select" ? getSortedPropertyOptions(definition) : []
 
 	return (
-		<NativeForm>
+		<PropertyScreen title="Edit property">
 			<FormSection footer={`${usageLabel(usage)} Name and type apply to every note.`}>
 				<PropertyTextField
 					initialValue={definition.name}
@@ -104,21 +105,21 @@ export function PropertyEditScreen() {
 					title="Remove from this note"
 				/>
 			</FormSection>
-		</NativeForm>
+		</PropertyScreen>
 	)
 }
 
 export function PropertyOptionScreen() {
 	const { definition, optionId, properties } = useRouteDefinition()
 	const option = definition?.options?.find((candidate) => candidate.id === optionId)
-	if (!definition || !option) return <NativeForm>{null}</NativeForm>
+	if (!definition || !option) return <PropertyScreen title="Property" />
 	const used = properties.usageFor(definition.key).values[option.id] ?? 0
 	const colorOptions = isCustomPropertyColor(option.color)
 		? [...COLOR_OPTIONS, { color: option.color, label: "Custom" }]
 		: COLOR_OPTIONS
 
 	return (
-		<NativeForm>
+		<PropertyScreen title="Edit option">
 			<FormSection footer={usageLabel(used)}>
 				<PropertyTextField
 					initialValue={option.label}
@@ -161,6 +162,6 @@ export function PropertyOptionScreen() {
 					title="Delete option"
 				/>
 			</FormSection>
-		</NativeForm>
+		</PropertyScreen>
 	)
 }
