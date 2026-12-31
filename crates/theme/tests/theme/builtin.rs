@@ -4,9 +4,9 @@ use css::ColorScheme;
 use pretty_assertions::assert_eq;
 use theme::Theme;
 
-/// Themes also work in the apps that use `packages/theme`, whose variables the fixture has.
+/// The fixture has the variables that community themes and the pages of the mobile app use.
 #[test]
-fn has_the_variables_of_the_typescript_themes() {
+fn has_the_public_variables() {
     let fixture: serde_json::Map<String, serde_json::Value> =
         serde_json::from_str(include_str!("fixtures/variables.json"))
             .expect("the fixture is valid");

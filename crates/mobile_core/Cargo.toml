@@ -22,11 +22,18 @@ required-features = ["bindgen"]
 bindgen = ["uniffi/cli"]
 
 [dependencies]
+css.workspace = true
+indexmap.workspace = true
 markdown.workspace = true
 search.workspace = true
 secrets.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+settings.workspace = true
 sync.workspace = true
 sync_client.workspace = true
+theme.workspace = true
+theme_settings.workspace = true
 thiserror.workspace = true
 uniffi.workspace = true
 url.workspace = true

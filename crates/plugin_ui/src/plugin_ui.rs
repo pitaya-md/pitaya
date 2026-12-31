@@ -45,7 +45,10 @@ use workspace::{
 pub use blocks::PluginBlocks;
 pub use callouts::exported_callouts;
 pub use exported::{Exported, code_languages, exported};
-pub use installed::{BrokenPlugin, InstalledPlugin, are_allowed, words as permission_words};
+pub use installed::{
+    BlockedPlugins, BrokenPlugin, InstalledPlugin, are_allowed, blocked_reason,
+    words as permission_words,
+};
 pub use offers::{PluginOffer, PluginOffers};
 pub use plugin_host::PluginId;
 pub use plugin_view::PluginView;

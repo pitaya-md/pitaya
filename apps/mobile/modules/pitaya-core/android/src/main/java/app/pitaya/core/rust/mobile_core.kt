@@ -769,6 +769,12 @@ internal object IntegrityCheckingUniffiLib {
     internal fun ensureInitialized() = Unit
     external fun uniffi_mobile_core_checksum_func_recent_notes(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_builtin_themes(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_community_themes(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_read_theme_manifest(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_read(
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_write(
@@ -891,6 +897,12 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_recent_notes(`vault`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_builtin_themes(`appearance`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_community_themes(`appearance`: RustBuffer.ByValue,`manifest`: RustBuffer.ByValue,`light`: RustBuffer.ByValue,`dark`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_read_theme_manifest(`source`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun ffi_mobile_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_mobile_core_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: Pointer, 
@@ -1011,6 +1023,15 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_func_recent_notes() and 0xFFFF) != 644) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_builtin_themes() and 0xFFFF) != 16987) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_community_themes() and 0xFFFF) != 34537) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_read_theme_manifest() and 0xFFFF) != 2726) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_read() and 0xFFFF) != 28063) {
@@ -2707,6 +2728,73 @@ public object FfiConverterTypeServerVault: FfiConverterRustBuffer<ServerVault> {
 
 
 
+/**
+ * What the manifest of a community theme says.
+ */
+data class ThemeManifest (
+    var `id`: kotlin.String
+    , 
+    /**
+     * What the settings call the theme.
+     */
+    var `name`: kotlin.String
+    , 
+    var `displayName`: kotlin.String
+    , 
+    var `version`: kotlin.String
+    , 
+    /**
+     * The paths of both stylesheets, inside of the folder of the theme.
+     */
+    var `light`: kotlin.String
+    , 
+    var `dark`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeThemeManifest: FfiConverterRustBuffer<ThemeManifest> {
+    override fun read(buf: ByteBuffer): ThemeManifest {
+        return ThemeManifest(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ThemeManifest) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`displayName`) +
+            FfiConverterString.allocationSize(value.`version`) +
+            FfiConverterString.allocationSize(value.`light`) +
+            FfiConverterString.allocationSize(value.`dark`)
+    )
+
+    override fun write(value: ThemeManifest, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`displayName`, buf)
+            FfiConverterString.write(value.`version`, buf)
+            FfiConverterString.write(value.`light`, buf)
+            FfiConverterString.write(value.`dark`, buf)
+    }
+}
+
+
+
 
 
 sealed class CoreException: kotlin.Exception() {
@@ -3210,6 +3298,53 @@ public object FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer<List<S
         
         FfiConverterString.lower(`vault`),
         FfiConverterUInt.lower(`limit`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The built-in theme in light and in dark, with what the person changed of it. `appearance` is that
+         * part of `app.json`. The answer is JSON, in the shape of `builtinThemes.json` of the app.
+         */
+    @Throws(CoreException::class) fun `builtinThemes`(`appearance`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_builtin_themes(
+    
+        
+        FfiConverterString.lower(`appearance`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Like [`builtin_themes`], for a community theme. It takes texts and not a folder, because Android
+         * gives some folders without a path.
+         */
+    @Throws(CoreException::class) fun `communityThemes`(`appearance`: kotlin.String, `manifest`: kotlin.String, `light`: kotlin.String, `dark`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_community_themes(
+    
+        
+        FfiConverterString.lower(`appearance`),
+        FfiConverterString.lower(`manifest`),
+        FfiConverterString.lower(`light`),
+        FfiConverterString.lower(`dark`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CoreException::class) fun `readThemeManifest`(`source`: kotlin.String): ThemeManifest {
+            return FfiConverterTypeThemeManifest.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_read_theme_manifest(
+    
+        
+        FfiConverterString.lower(`source`),_status)
 }
     )
     }

@@ -40,7 +40,6 @@ export default defineConfig({
 			project("settings", "packages/settings"),
 			project("sync-api", "packages/sync-api"),
 			project("sync-engine", "packages/sync-engine"),
-			project("theme", "packages/theme"),
 		],
 	},
 })

@@ -3,7 +3,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text, TextInput } from "react-n
 
 import { renameNote } from "@/features/note/noteRename"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import type { MobileColors } from "@/theme/colors"
+import type { MobileColors } from "@/theme/themeLook"
 
 const IS_IOS = Platform.OS === "ios"
 

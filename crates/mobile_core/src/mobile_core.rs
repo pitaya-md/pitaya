@@ -8,10 +8,12 @@ mod error;
 mod phone_keychain;
 mod recent_notes;
 mod server;
+mod themes;
 
 pub use error::{CoreError, Problem};
 pub use phone_keychain::{KeychainFailure, PhoneKeychain};
 pub use recent_notes::{NoteSummary, recent_notes};
 pub use server::{Account, InviteRole, Protection, Server, ServerVault, VaultAccess};
+pub use themes::{ThemeManifest, builtin_themes, community_themes, read_theme_manifest};
 
 uniffi::setup_scaffolding!();

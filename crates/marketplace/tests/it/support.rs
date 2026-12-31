@@ -2,19 +2,23 @@ use std::{collections::BTreeMap, fs};
 
 use marketplace::{Catalog, Entry, EntryId, Kind, Package, PackageError, Web, WebError};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 use url::Url;
 use vault::Vault;
 
-const REGISTRY: &str = "https://raw.githubusercontent.com/cortex-md/registry";
-const RELEASE: &str = "https://api.github.com/repos/ana/calendar/releases/latest";
+const LISTS: &str = "https://raw.githubusercontent.com/pitaya-md/marketplace/catalog";
+const RELEASES: &str = "https://github.com/ana/calendar/releases/download";
 
-/// A web that holds a registry with the plugin and the theme "calendar", and one release for both.
-pub struct FakeWeb(BTreeMap<String, Vec<u8>>);
+/// A web that holds the lists of the marketplace and the releases of one repository.
+pub struct FakeWeb {
+    files: BTreeMap<String, Vec<u8>>,
+    pub lists: TempDir,
+}
 
 impl Web for FakeWeb {
     fn get(&self, address: &Url, limit: u64) -> Result<Vec<u8>, WebError> {
-        let found = self.0.get(address.as_str()).cloned();
+        let found = self.files.get(address.as_str()).cloned();
         let found = found.ok_or_else(|| WebError::NotFound(address.clone()))?;
         if found.len() as u64 > limit {
             return Err(WebError::TooLarge(address.clone()));
@@ -23,44 +27,82 @@ impl Web for FakeWeb {
     }
 }
 
+/// The plugin "calendar" in the list, with files that were checked.
+pub fn item(version: &str, files: &[(&str, &str)]) -> Value {
+    let files = files.iter().map(|(name, content)| {
+        let digest = Sha256::digest(content);
+        let digest: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+        json!({ "name": name, "size": content.len(), "sha256": digest })
+    });
+    json!({
+        "kind": "plugin", "id": "calendar", "name": "Calendar", "author": "Ana",
+        "description": "", "repository": "ana/calendar", "version": version,
+        "tag": format!("v{version}"), "requires": "0.1.0", "permissions": ["vault:read"],
+        "files": files.collect::<Vec<_>>(), "publishedAt": "2026-12-31T21:00:00Z",
+        "downloads": 1, "available": true,
+    })
+}
+
 impl FakeWeb {
     pub fn new() -> Self {
-        let list = json!([{ "id": "calendar", "name": "Calendar", "repo": "ana/calendar" }]);
-        let mut web = Self(BTreeMap::new());
-        web.registry("main/plugins.json", &list);
-        web.registry("main/themes.json", &list);
-        web.registry("main/blocked.json", &json!([]));
+        let mut web = Self {
+            files: BTreeMap::new(),
+            lists: tempfile::tempdir().unwrap(),
+        };
+        web.items(&[]);
+        web.blocks(&json!([]));
         web
     }
 
-    pub fn registry(&mut self, file: &str, content: &Value) {
-        self.0
-            .insert(format!("{REGISTRY}/{file}"), content.to_string().into());
+    pub fn items(&mut self, items: &[Value]) {
+        let list = json!({ "format": 1, "items": items });
+        self.put(&format!("{LISTS}/catalog.json"), &list.to_string());
     }
 
-    pub fn remove(&mut self, file: &str) {
-        self.0.remove(&format!("{REGISTRY}/{file}"));
+    pub fn blocks(&mut self, blocks: &Value) {
+        let list = json!({ "format": 1, "blocks": blocks });
+        self.put(&format!("{LISTS}/blocks.json"), &list.to_string());
     }
 
-    /// Releases files. Each has its name, its content and what GitHub says that its digest is.
-    pub fn release(&mut self, tag: &str, files: &[(&str, &str, Option<&str>)]) {
-        let assets = files.iter().map(|(name, content, digest)| {
-            let address = format!("https://github.com/ana/calendar/{tag}/{name}");
-            self.0.insert(address.clone(), content.as_bytes().to_vec());
-            json!({ "name": name, "browser_download_url": address, "digest": digest })
-        });
-        let assets: Vec<_> = assets.collect();
-        let release = json!({ "tag_name": tag, "assets": assets });
-        self.0.insert(RELEASE.into(), release.to_string().into());
+    pub fn put_newer_format(&mut self) {
+        self.put(
+            &format!("{LISTS}/catalog.json"),
+            r#"{"format":2,"items":[]}"#,
+        );
+    }
+
+    pub fn lose_blocks(&mut self) {
+        self.files.remove(&format!("{LISTS}/blocks.json"));
+    }
+
+    fn put(&mut self, address: &str, content: &str) {
+        self.files.insert(address.to_owned(), content.into());
+    }
+
+    /// Releases files, and lists them as a plugin or as a theme.
+    pub fn release(&mut self, kind: Kind, version: &str, files: &[(&str, &str)]) {
+        for (name, content) in files {
+            self.replace(version, name, content);
+        }
+        let mut item = item(version, files);
+        if kind == Kind::Theme {
+            item["kind"] = json!("theme");
+            item["permissions"] = json!([]);
+        }
+        self.items(&[item]);
+    }
+
+    /// Changes a file of a release after the marketplace checked it.
+    pub fn replace(&mut self, version: &str, name: &str, content: &str) {
+        self.put(&format!("{RELEASES}/v{version}/{name}"), content);
     }
 
     pub fn catalog(&self) -> Catalog {
-        Catalog::fetch(self).unwrap()
+        Catalog::fetch(self, self.lists.path()).unwrap()
     }
 
     pub fn package(&self, kind: Kind) -> Result<Package, PackageError> {
-        let catalog = self.catalog();
-        Package::fetch(self, calendar(&catalog, kind), &catalog)
+        Package::fetch(self, calendar(&self.catalog(), kind), self.lists.path())
     }
 }
 

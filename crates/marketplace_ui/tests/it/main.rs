@@ -5,6 +5,7 @@
 
 use std::{
     collections::BTreeMap,
+    fs,
     sync::{Arc, Mutex},
     thread,
     time::Duration,
@@ -19,6 +20,7 @@ use pretty_assertions::assert_eq;
 use secrets::MemorySecrets;
 use serde_json::{Value, json};
 use settings_ui::DeviceConfig;
+use sha2::{Digest, Sha256};
 use sync_client::{DeviceInfo, SystemClock};
 use sync_test_server::TestServer;
 use sync_ui::SyncServices;
@@ -27,7 +29,7 @@ use test_window::TestWindow;
 use url::Url;
 
 const SERVER: &str = "https://sync.invalid";
-const REGISTRY: &str = "https://raw.githubusercontent.com/cortex-md/registry";
+const LISTS: &str = "https://raw.githubusercontent.com/pitaya-md/marketplace/catalog";
 const CODE: &str = "const { definePlugin } = require('@pitaya.md/api');
 module.exports.default = definePlugin({
     manifest: { id: 'calendar', name: 'Calendar', version: '1.0.0', permissions: ['vault:read'] },
@@ -49,43 +51,48 @@ impl FakeWeb {
         self.0.lock().unwrap().insert(address.to_owned(), content);
     }
 
-    fn release(&self, name: &str, version: &str, files: &[(&str, &str)]) {
-        let assets = files.iter().map(|(file, content)| {
-            let address = format!("https://github.com/ana/{name}/{version}/{file}");
-            self.put(&address, content);
-            json!({ "name": file, "browser_download_url": address })
+    /// Releases files, and returns their item of the list.
+    fn release(&self, kind: &str, id: &str, version: &str, files: &[(&str, &str)]) -> Value {
+        let files = files.iter().map(|(name, content)| {
+            let releases = format!("https://github.com/ana/{id}/releases/download");
+            self.put(&format!("{releases}/v{version}/{name}"), content);
+            let digest = Sha256::digest(content);
+            let digest: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+            json!({ "name": name, "size": content.len(), "sha256": digest })
         });
-        let assets: Vec<_> = assets.collect();
-        let api = format!("https://api.github.com/repos/ana/{name}/releases/latest");
-        self.put(&api, json!({ "tag_name": version, "assets": assets }));
-        let latest = format!("https://github.com/ana/{name}/releases/latest/download");
-        self.put(&format!("{latest}/manifest.json"), files[0].1);
+        json!({
+            "kind": kind, "id": id, "name": id, "author": "Ana", "description": "",
+            "repository": format!("ana/{id}"), "version": version, "tag": format!("v{version}"),
+            "requires": "0.1.0", "permissions": [], "files": files.collect::<Vec<_>>(),
+            "publishedAt": "2026-12-31T21:00:00Z", "downloads": 1, "available": true,
+        })
     }
 
-    /// A registry with the plugin "Calendar" and the theme "Sepia".
-    fn publish(&self, version: &str) {
-        let entry = |id: &str, name: &str| json!([{ "id": id, "name": name, "repo": format!("ana/{id}"), "author": "Ana" }]);
-        let registry = |file: &str, content: Value| {
-            self.put(&format!("{REGISTRY}/{file}"), content);
-        };
-        registry("main/plugins.json", entry("calendar", "Calendar"));
-        registry("main/themes.json", entry("sepia", "Sepia"));
-        registry("main/blocked.json", json!([]));
-        let stats = json!({ "plugins": { "calendar": { "latest": version } }, "themes": {} });
-        registry("data/stats.json", stats);
-        let readme = "https://raw.githubusercontent.com/ana/calendar/main/README.md";
-        self.put(readme, "# Calendar\n\nShows days.\n");
+    fn list(&self, items: &[Value]) {
+        let list = json!({ "format": 1, "items": items });
+        self.put(&format!("{LISTS}/catalog.json"), list);
+    }
 
+    fn block(&self, blocks: &Value) {
+        let list = json!({ "format": 1, "blocks": blocks });
+        self.put(&format!("{LISTS}/blocks.json"), list);
+    }
+
+    /// Lists the plugin "Calendar" and the theme "Sepia".
+    fn publish(&self, version: &str) {
+        self.block(&json!([]));
+        let readme = format!("https://raw.githubusercontent.com/ana/calendar/v{version}/README.md");
+        self.put(&readme, "# Calendar\n\nShows days.\n");
         let manifest = json!({
             "id": "calendar", "name": "Calendar", "version": version,
             "permissions": ["vault:read"],
         });
         let manifest = manifest.to_string();
-        self.release(
-            "calendar",
-            version,
-            &[("manifest.json", &manifest), ("main.js", CODE)],
-        );
+        let files = [("pitaya.json", &*manifest), ("main.js", CODE)];
+        let mut calendar = self.release("plugin", "calendar", version, &files);
+        calendar["name"] = json!("Calendar");
+        calendar["permissions"] = json!(["vault:read"]);
+
         let manifest = json!({
             "id": "sepia", "name": "sepia", "displayName": "Sepia", "author": "Ana",
             "version": "1.0.0", "colorschemes": { "dark": "dark.css", "light": "light.css" },
@@ -93,11 +100,18 @@ impl FakeWeb {
         let manifest = manifest.to_string();
         let sheet = "body { --bg-primary: #f4ecd8; }";
         let files = [
-            ("manifest.json", &*manifest),
+            ("pitaya.json", &*manifest),
             ("dark.css", sheet),
             ("light.css", sheet),
         ];
-        self.release("sepia", "1.0.0", &files);
+        let mut sepia = self.release("theme", "sepia", "1.0.0", &files);
+        sepia["name"] = json!("Sepia");
+        self.list(&[calendar, sepia]);
+    }
+
+    fn lose_lists(&self) {
+        let mut files = self.0.lock().unwrap();
+        files.retain(|address, _| !address.starts_with(LISTS));
     }
 }
 
@@ -215,12 +229,7 @@ fn a_plugin_is_installed_updated_and_removed(cx: &mut TestAppContext) {
     let window = TestWindow::new(&[("Note.md", "Start\n")], init(web.clone()), cx);
     let vault = window.vault(cx);
     let plugins = cx.update(|cx| Plugins::of(&vault, cx));
-    cx.update(|cx| {
-        let settings = DeviceConfig::store(cx).clone();
-        settings.update(cx, |settings, cx| {
-            settings.update(|settings| settings.plugins.allow_community = true, cx);
-        });
-    });
+    allow_plugins(cx);
     let id = PluginId::parse("calendar").unwrap();
     let version = |cx: &mut VisualTestContext| {
         plugins.read_with(cx, |plugins, _| {
@@ -266,10 +275,10 @@ fn a_plugin_is_installed_updated_and_removed(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_theme_is_used_until_it_is_removed(cx: &mut TestAppContext) {
+fn a_theme_that_left_the_marketplace_is_used_until_it_is_removed(cx: &mut TestAppContext) {
     let web = Arc::new(FakeWeb::default());
     web.publish("1.0.0");
-    let window = TestWindow::new(&[("Note.md", "Start\n")], init(web), cx);
+    let window = TestWindow::new(&[("Note.md", "Start\n")], init(web.clone()), cx);
     let vault = window.vault(cx);
     let config = vault.read_with(cx, |vault, _| vault.config().clone());
     let theme = |cx: &mut VisualTestContext| {
@@ -285,12 +294,73 @@ fn a_theme_is_used_until_it_is_removed(cx: &mut TestAppContext) {
     press("Install", page);
     press("Use Theme", page);
     assert_eq!(theme(page), "sepia");
-    uninstall("Sepia", 1, page);
+    web.list(&[]);
+    press("Refresh", page);
+    press("Sepia", page);
+    assert_eq!(theme(page), "sepia");
+    uninstall("Sepia", 0, page);
     wait_until("the theme is gone", page, |cx| {
         config.read_with(cx, |config, _| config.themes().is_empty())
     });
     wait_until("the default theme is back", page, |cx| {
         theme(cx) == "default"
+    });
+}
+
+fn allow_plugins(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        let settings = DeviceConfig::store(cx).clone();
+        settings.update(cx, |settings, cx| {
+            settings.update(|settings| settings.plugins.allow_community = true, cx);
+        });
+    });
+}
+
+#[gpui::test]
+fn a_blocked_plugin_stops_and_can_be_removed_without_a_list(cx: &mut TestAppContext) {
+    let web = Arc::new(FakeWeb::default());
+    web.publish("1.0.0");
+    let manifest = r#"{"id":"calendar","name":"Calendar","version":"1.0.0"}"#;
+    let files = [
+        ("Note.md", "Start\n"),
+        (".pitaya/plugins/calendar/pitaya.json", manifest),
+        (".pitaya/plugins/calendar/main.js", CODE),
+        (
+            ".pitaya/local.json",
+            r#"{"enabledPlugins":["calendar"],"pluginPermissions":{"calendar":[]}}"#,
+        ),
+    ];
+    let window = TestWindow::new(&files, init(web.clone()), cx);
+    let vault = window.vault(cx);
+    let plugins = cx.update(|cx| Plugins::of(&vault, cx));
+    allow_plugins(cx);
+    let id = PluginId::parse("calendar").unwrap();
+    let state =
+        |cx: &mut VisualTestContext| plugins.read_with(cx, |all, _| all.state(&id).cloned());
+    let page = open_page(&window, cx);
+    wait_until("the plugin runs", page, |cx| {
+        state(cx) == Some(PluginState::Running)
+    });
+
+    web.block(
+        &json!([{ "id": "calendar", "reason": "It sends notes away", "versions": ["1.0.0"] }]),
+    );
+    press("Refresh", page);
+    wait_until("the plugin stops", page, |cx| state(cx).is_none());
+    assert!(nodes(page).to_string().contains("It sends notes away"));
+    assert!(plugins.read_with(page, |plugins, _| plugins.is_on(&id)));
+
+    web.lose_lists();
+    let saved = page
+        .cx
+        .update(|cx| DeviceConfig::folder(cx).join("marketplace"));
+    fs::remove_file(saved.join("catalog.json")).unwrap();
+    press("Refresh", page);
+    press("Calendar", page);
+    assert_eq!(state(page), None);
+    uninstall("Calendar", 1, page);
+    wait_until("the plugin is gone", page, |cx| {
+        plugins.read_with(cx, |plugins, _| plugins.installed().is_empty())
     });
 }
 

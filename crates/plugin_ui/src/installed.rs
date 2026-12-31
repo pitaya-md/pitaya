@@ -3,10 +3,11 @@
 use std::{
     collections::{BTreeMap, HashSet},
     mem,
+    rc::Rc,
 };
 
 use futures::{FutureExt, future::Shared};
-use gpui::{App, AppContext, Context, Task};
+use gpui::{App, AppContext, Context, Global, Task};
 use plugin_host::{Manifest, Permission, Permissions, PluginId, PluginKind};
 use serde::{Deserialize, Serialize};
 use settings_ui::DeviceConfig;
@@ -20,6 +21,9 @@ const FOLDERS: [(PluginKind, &str); 2] = [
     (PluginKind::Pitaya, ".pitaya/plugins"),
     (PluginKind::Obsidian, ".obsidian/plugins"),
 ];
+
+/// Plugins of Pitaya had it too before `pitaya.json`.
+const OBSIDIAN_MANIFEST: &str = "manifest.json";
 
 /// Belongs to this device, so turning a plugin on here does not turn it on elsewhere.
 const LOCAL_STATE: &str = "local.json";
@@ -38,6 +42,30 @@ pub struct BrokenPlugin {
     pub reason: String,
 }
 
+/// Says why a version of a plugin was taken back, if it was. One that is set later holds at once in
+/// every open vault.
+pub struct BlockedPlugins(Rc<ReasonOf>);
+
+type ReasonOf = dyn Fn(&PluginId, &str) -> Option<String>;
+
+impl BlockedPlugins {
+    /// `reason` gets the id and the version of a plugin.
+    pub fn new(reason: impl Fn(&PluginId, &str) -> Option<String> + 'static) -> Self {
+        Self(Rc::new(reason))
+    }
+}
+
+impl Global for BlockedPlugins {}
+
+/// Why a plugin may not run, whatever the user wants. The marketplace has no plugins of Obsidian.
+pub fn blocked_reason(plugin: &InstalledPlugin, cx: &App) -> Option<String> {
+    let blocked = cx.try_global::<BlockedPlugins>()?;
+    let manifest = &plugin.manifest;
+    (plugin.kind == PluginKind::Pitaya)
+        .then(|| (blocked.0)(&manifest.id, &manifest.version))
+        .flatten()
+}
+
 /// What is known about the folders of plugins.
 pub(crate) struct Installed {
     plugins: Vec<InstalledPlugin>,
@@ -50,6 +78,8 @@ pub(crate) struct Installed {
     pub(crate) opening: HashSet<PluginId>,
     /// The plugins whose files change now. They do not start meanwhile.
     changing: Vec<PluginId>,
+    /// The plugins that the user knows are blocked.
+    told_blocked: HashSet<PluginId>,
     /// Everyone who reads the switches waits for it, and so does the end of the app.
     pub(crate) saving: Shared<Task<()>>,
 }
@@ -65,6 +95,7 @@ impl Default for Installed {
             has_looked: false,
             opening: HashSet::new(),
             changing: Vec::new(),
+            told_blocked: HashSet::new(),
             saving: Task::ready(()).shared(),
         }
     }
@@ -99,8 +130,10 @@ impl LocalState {
 enum InstallError {
     #[error("{0} cannot be read: {1}")]
     File(String, vault::Error),
-    #[error("manifest.json is not valid: {0}")]
-    Manifest(#[from] serde_json::Error),
+    #[error("{0} is not valid: {1}")]
+    Manifest(&'static str, serde_json::Error),
+    #[error("It was made for an earlier version of Pitaya. Ask its author for a new one.")]
+    Earlier,
     #[error("{0} is missing")]
     NoCode(String),
     #[error(transparent)]
@@ -113,8 +146,18 @@ enum InstallError {
 
 impl InstalledPlugin {
     fn read(kind: PluginKind, folder: VaultPath, vault: &Vault) -> Result<Self, InstallError> {
-        let manifest = file(&folder, "manifest.json", vault)?;
-        let manifest: Manifest = serde_json::from_slice(&manifest)?;
+        let name = manifest_file(kind);
+        let manifest = match file(&folder, name, vault) {
+            Err(InstallError::File(_, vault::Error::NotFound(_)))
+                if kind == PluginKind::Pitaya
+                    && vault.stat(&folder.resolve(OBSIDIAN_MANIFEST)?).is_ok() =>
+            {
+                return Err(InstallError::Earlier);
+            }
+            manifest => manifest?,
+        };
+        let manifest: Manifest = serde_json::from_slice(&manifest)
+            .map_err(|error| InstallError::Manifest(name, error))?;
         let main = main_file(kind, &manifest);
         let code = vault.stat(&folder.resolve(main)?);
         if !code.is_ok_and(|code| !code.is_folder()) {
@@ -129,11 +172,15 @@ impl InstalledPlugin {
 
     fn package(&self, vault: &Vault) -> Result<PluginPackage, InstallError> {
         let source = file(&self.folder, main_file(self.kind, &self.manifest), vault)?;
-        let styles = match file(&self.folder, "styles.css", vault) {
-            Ok(styles) => Some(String::from_utf8_lossy(&styles).into_owned()),
-            Err(InstallError::File(_, vault::Error::NotFound(_))) => None,
-            Err(error) => return Err(error),
+        let styles = match (self.kind, &self.manifest.styles) {
+            (PluginKind::Pitaya, None) => None,
+            (PluginKind::Pitaya, Some(styles)) => Some(file(&self.folder, styles, vault)?),
+            (PluginKind::Obsidian, _) => match file(&self.folder, "styles.css", vault) {
+                Err(InstallError::File(_, vault::Error::NotFound(_))) => None,
+                styles => Some(styles?),
+            },
         };
+        let styles = styles.map(|styles| String::from_utf8_lossy(&styles).into_owned());
         Ok(PluginPackage {
             kind: self.kind,
             manifest: self.manifest.clone(),
@@ -162,6 +209,13 @@ impl InstalledPlugin {
     /// Everything that it gets once the user turns it on.
     pub(crate) fn permissions(&self) -> Permissions {
         granted(self.kind, &self.manifest)
+    }
+}
+
+fn manifest_file(kind: PluginKind) -> &'static str {
+    match kind {
+        PluginKind::Obsidian => OBSIDIAN_MANIFEST,
+        PluginKind::Pitaya => Manifest::FILE,
     }
 }
 
@@ -336,7 +390,7 @@ impl Plugins {
             this.update(cx, |this, cx| {
                 let waited = this.waiting(cx);
                 let gone = mem::replace(&mut this.installed.plugins, found.plugins);
-                this.installed.broken = found.broken;
+                let known = mem::replace(&mut this.installed.broken, found.broken);
                 this.installed.turned_on = found.turned_on;
                 this.installed.accepted = found.accepted;
                 for plugin in gone {
@@ -360,16 +414,36 @@ impl Plugins {
                     );
                     this.show_toast(Toast::new(ToastKind::Info, text), cx);
                 }
+                this.tell_what_broke(&known, cx);
                 cx.notify();
             })
             .ok();
         });
     }
 
+    /// A plugin that is on and can no longer run would otherwise be gone without a word.
+    fn tell_what_broke(&self, known: &[BrokenPlugin], cx: &mut Context<Self>) {
+        let Installed {
+            broken, turned_on, ..
+        } = &self.installed;
+        let new = broken.iter().filter(|broken| !known.contains(broken));
+        for broken in new {
+            let name = broken.folder.name();
+            if are_allowed(cx) && turned_on.iter().any(|id| id == name) {
+                let title = format!("{name} does not run");
+                let toast = Toast::new(ToastKind::Error, title).description(broken.reason.clone());
+                self.show_toast(toast, cx);
+            }
+        }
+    }
+
     /// The names of the plugins that are on but wait for the user to agree.
     fn waiting(&self, cx: &App) -> Vec<String> {
         let plugins = self.installed.plugins.iter().filter(|plugin| {
-            are_allowed(cx) && self.is_on(&plugin.manifest.id) && self.unaccepted(plugin).is_some()
+            are_allowed(cx)
+                && self.is_on(&plugin.manifest.id)
+                && self.unaccepted(plugin).is_some()
+                && blocked_reason(plugin, cx).is_none()
         });
         plugins.map(|plugin| plugin.manifest.name.clone()).collect()
     }
@@ -385,12 +459,26 @@ impl Plugins {
         for plugin in self.installed.plugins.clone() {
             let id = plugin.manifest.id.clone();
             let is_accepted = self.unaccepted(&plugin).is_none();
-            if !are_allowed || !self.is_on(&id) || !is_accepted {
+            let is_wanted = are_allowed && self.is_on(&id);
+            let blocked = blocked_reason(&plugin, cx);
+            if !is_wanted || !is_accepted || blocked.is_some() {
                 self.stop(&id, cx);
+                if let Some(reason) = blocked.filter(|_| is_wanted) {
+                    self.tell_blocked(&plugin, reason, cx);
+                }
             } else if self.state(&id).is_none() && !self.installed.changing.contains(&id) {
                 self.start_installed(&id, cx);
             }
         }
+    }
+
+    fn tell_blocked(&mut self, plugin: &InstalledPlugin, reason: String, cx: &mut Context<Self>) {
+        let id = plugin.manifest.id.clone();
+        if self.workspace.is_none() || !self.installed.told_blocked.insert(id) {
+            return;
+        }
+        let title = format!("{} was blocked and does not run", plugin.manifest.name);
+        self.show_toast(Toast::new(ToastKind::Error, title).description(reason), cx);
     }
 
     /// Reads a plugin and starts it, or starts it again after it failed.
@@ -411,7 +499,9 @@ impl Plugins {
             this.update(cx, |this, cx| {
                 let is_accepted = this.unaccepted(&plugin).is_none();
                 let is_changing = this.installed.changing.contains(&id);
-                if !are_allowed(cx) || !this.is_on(&id) || !is_accepted || is_changing {
+                let is_blocked = blocked_reason(&plugin, cx).is_some();
+                let is_wanted = are_allowed(cx) && this.is_on(&id);
+                if !is_wanted || !is_accepted || is_changing || is_blocked {
                     return;
                 }
                 match package {

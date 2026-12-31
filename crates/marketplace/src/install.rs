@@ -3,7 +3,7 @@ use vault::{Error, PathError, Vault, VaultPath};
 
 use crate::{
     EntryId, Kind, Package,
-    release::{MANIFEST, Manifest, STYLES, named_files},
+    release::{MANIFEST, Manifest, named_files},
 };
 
 const NEW: &str = ".install-";
@@ -83,15 +83,12 @@ impl Package {
         }
         let mut code = manifest.needs;
         code.push(VaultPath::parse(MANIFEST)?);
-        match self.kind {
-            Kind::Plugin => code.push(VaultPath::parse(STYLES)?),
-            Kind::Theme => {
-                let files = named_files(|name| {
-                    let file = folder.resolve(name).ok()?;
-                    Some(vault.read_bytes(&file).ok()?.bytes)
-                });
-                code.extend(files.map_err(|_| occupied())?);
-            }
+        if self.kind == Kind::Theme {
+            let files = named_files(|name| {
+                let file = folder.resolve(name).ok()?;
+                Some(vault.read_bytes(&file).ok()?.bytes)
+            });
+            code.extend(files.map_err(|_| occupied())?);
         }
         Ok(code)
     }

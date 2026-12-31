@@ -77,7 +77,6 @@ packages/
   plugin-api/       Public plugin API, published as @pitaya.md/api (MIT)
   plugin-host-core/ Plugin host, permissions and contributions
   marketplace/      Plugin and theme install, update and config sync
-  theme/            Theme tokens and community theme contract
   ui/               Shared React primitives
   ...               commands, settings, tasks, comments, collab, import-export
 tools/              Benchmarks and development tooling
@@ -91,7 +90,7 @@ guidance for human contributors and coding agents alike.
 
 - [Plugin docs](https://github.com/pitaya-md/docs/blob/main/plugins/overview.mdx) and
   [theme docs](https://github.com/pitaya-md/docs/blob/main/themes/overview.mdx)
-- [Registry](https://github.com/cortex-md/registry): how extensions are listed and reviewed
+- [Marketplace](https://github.com/pitaya-md/marketplace): how extensions are listed and reviewed
 - [CLI](https://github.com/pitaya-md/cli): scaffold, develop, check and release extensions
 
 ## Contributing

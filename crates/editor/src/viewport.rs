@@ -3,7 +3,7 @@ use crate::{
     height_map::HeightMap,
     line_layout::{LineLayout, TableLine, WidgetRequest, WidgetSlot, layout_line},
     selection::Selections,
-    table::ColumnWidths,
+    table::{ColumnWidths, Measured},
     view::Editor,
     widget::WidgetContext,
 };
@@ -77,8 +77,7 @@ pub(crate) struct Viewport {
     pub widgets: Vec<Vec<WidgetElement>>,
     pub scroll: ScrollPosition,
     pub measured: Vec<((LayerId, ElementId), Size<Pixels>)>,
-    /// How wide the text of the cells is in rows that were not measured before.
-    pub cell_widths: Vec<(usize, Arc<[Pixels]>)>,
+    pub measured_cells: Measured,
 }
 
 /// What laying out a viewport reads from the editor.
@@ -382,7 +381,7 @@ impl ViewportBuilder<'_> {
             widgets,
             scroll: ScrollPosition { row, y },
             measured: self.measured,
-            cell_widths: self.column_widths.measured,
+            measured_cells: self.column_widths.measured,
         }
     }
 }
@@ -413,9 +412,9 @@ pub(crate) fn layout_line_with_known_sizes(
         })
     };
     let table_row = display.table_row(span.rows.start);
-    let widths = table_row
-        .as_ref()
-        .map(|row| display.column_widths(row, heights, sizes, text_system, &mut Vec::new()));
+    let widths = table_row.as_ref().map(|row| {
+        display.column_widths(row, heights, sizes, text_system, &mut Measured::default())
+    });
     let table = table_row.as_ref().zip(widths.as_ref());
     let table = table.map(|(row, widths)| TableLine { row, widths });
     let layout = layout_line(display, &span, table.as_ref(), text_system, &mut measure);

@@ -78,9 +78,12 @@ export interface PluginManifest {
 	id: string
 	name: string
 	version: string
-	minAppVersion: string
+	/** Only of Pitaya plugins. Those of Obsidian have `minAppVersion`. */
+	requires?: string
+	minAppVersion?: string
 	author: string
 	description: string
+	website?: string
 	authorUrl?: string
 	isDesktopOnly?: boolean
 	dir?: string

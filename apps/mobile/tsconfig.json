@@ -54,9 +54,6 @@
 			"path": "../../packages/sync-engine"
 		},
 		{
-			"path": "../../packages/theme"
-		},
-		{
 			"path": "../../packages/import-export"
 		},
 		{

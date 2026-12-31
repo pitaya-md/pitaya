@@ -16,12 +16,12 @@ use ui::{
 };
 
 use crate::{
-    installed::{InstalledPlugin, Unaccepted, are_allowed, list},
+    installed::{InstalledPlugin, Unaccepted, are_allowed, blocked_reason, list},
     plugins::{PluginState, Plugins},
 };
 
-const WARNING: &str = "Community plugins are made by other people. Pitaya cannot check what they \
-                       do. Only turn on plugins that you trust.";
+const WARNING: &str = "Plugins are code that other people wrote, and Pitaya cannot promise what \
+                       they do. Only turn on plugins that you trust.";
 
 const OPEN_MARKETPLACE: &str = "marketplace.open";
 
@@ -155,7 +155,7 @@ impl PluginsPage {
                     return allow(false, cx);
                 }
                 let message = format!("{WARNING} Each one stays off until you turn it on.");
-                let alert = question("Turn on community plugins?".to_owned(), message);
+                let alert = question("Allow plugins from other people?".to_owned(), message);
                 ask(&alert, |cx| allow(true, cx), window, cx);
             });
         let row = SettingsRow::new(info.id, info.label).description(WARNING);
@@ -167,7 +167,13 @@ impl PluginsPage {
         let all = plugins.read(cx);
         let is_waiting = are_allowed(cx) && all.is_on(&id);
         let waiting = all.unaccepted(plugin).filter(|_| is_waiting);
+        let blocked = blocked_reason(plugin, cx);
+        let is_blocked = blocked.is_some();
         let (problem, remedy) = match (waiting, all.state(&id)) {
+            _ if is_blocked => (
+                blocked.map(|reason| format!("It was blocked: {reason}")),
+                None,
+            ),
             (Some(Unaccepted::Everything), _) => {
                 let problem = "It starts after you agree to what it can do.".to_owned();
                 (Some(problem), Some("Review"))
@@ -203,7 +209,7 @@ impl PluginsPage {
             all.is_on(&id),
         )
         .hide_label()
-        .disabled(!are_allowed(cx))
+        .disabled(!are_allowed(cx) || (is_blocked && !all.is_on(&id)))
         .on_toggle({
             let (plugins, plugin) = (plugins.clone(), plugin.clone());
             move |is_on, window, cx| {

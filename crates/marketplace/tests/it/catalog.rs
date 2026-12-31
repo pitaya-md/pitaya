@@ -1,93 +1,115 @@
-use marketplace::{Browse, Catalog, GroupKind, Kind, Refusal, Sort};
+use marketplace::{Browse, Catalog, GroupKind, Kind, ListError, Refusal, Sort};
 use pretty_assertions::assert_eq;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::support::{FakeWeb, calendar};
+use crate::support::{FakeWeb, calendar, item};
 
 fn groups(catalog: &Catalog, installed: Option<&str>) -> Vec<GroupKind> {
     let browse = Browse {
         kind: Kind::Plugin,
         query: "cal",
-        sort: Sort::Votes,
+        sort: Sort::default(),
+        installed: &[],
     };
     let groups = catalog.browse(&browse, |_| installed.map(str::to_owned));
     groups.iter().map(|group| group.kind).collect()
 }
 
+fn block(versions: &Value) -> Value {
+    json!({ "id": "calendar", "reason": "It lies", "versions": versions })
+}
+
 #[test]
-fn what_the_registry_takes_back_is_refused() {
+fn what_the_marketplace_takes_back_is_refused() {
     let mut web = FakeWeb::new();
-    web.registry(
-        "data/stats.json",
-        &json!({ "plugins": { "calendar": { "latest": "v1.1.0" } }, "themes": {} }),
-    );
+    web.items(&[item("1.1.0", &[])]);
     let catalog = web.catalog();
     let plugin = calendar(&catalog, Kind::Plugin);
-    assert_eq!(catalog.check(plugin, None), Ok(()));
+    assert_eq!(catalog.check_listed(plugin), Ok(()));
     assert_eq!(catalog.update(plugin, "1.0.0"), Some("1.1.0"));
     assert_eq!(catalog.update(plugin, "1.1.0"), None);
     assert_eq!(groups(&catalog, None), [GroupKind::Available]);
     assert_eq!(groups(&catalog, Some("1.0.0")), [GroupKind::Updates]);
 
-    let block = |versions| json!([{ "kind": "plugin", "id": "calendar", "reason": "It lies", "versions": versions }]);
-    web.registry("main/blocked.json", &block(json!(["1.1.0"])));
+    web.blocks(&json!([block(&json!(["0.9.0"])), block(&json!(["1.1.0"]))]));
     let catalog = web.catalog();
     let plugin = calendar(&catalog, Kind::Plugin);
     assert_eq!(catalog.update(plugin, "1.0.0"), None);
-    assert_eq!(catalog.check(plugin, Some("1.0.0")), Ok(()));
-    let refusal = catalog.check(plugin, Some("v1.1.0")).unwrap_err();
+    assert_eq!(catalog.check(plugin, "1.0.0"), Ok(()));
+    let refusal = catalog.check_listed(plugin).unwrap_err();
     assert!(matches!(refusal, Refusal::Version { .. }));
-    assert_eq!(catalog.check(calendar(&catalog, Kind::Theme), None), Ok(()));
 
-    web.registry("main/blocked.json", &block(json!(null)));
+    let everything = json!({ "id": "calendar", "reason": "It lies" });
+    web.blocks(&json!([block(&json!(["0.9.0"])), everything]));
     let catalog = web.catalog();
-    let refusal = catalog.check(calendar(&catalog, Kind::Plugin), None);
+    let refusal = catalog.check(calendar(&catalog, Kind::Plugin), "1.0.0");
     assert!(matches!(refusal, Err(Refusal::Removed { .. })));
     assert_eq!(groups(&catalog, None), []);
     assert_eq!(groups(&catalog, Some("1.0.0")), [GroupKind::Installed]);
 
-    let versions = block(json!(["0.9.0"]))[0].clone();
-    let everything = block(json!(null))[0].clone();
-    let other = block(json!(["1.1.0"]))[0].clone();
-    web.registry("main/blocked.json", &json!([versions, other]));
-    let catalog = web.catalog();
-    assert_eq!(
-        catalog.update(calendar(&catalog, Kind::Plugin), "1.0.0"),
-        None
-    );
-    web.registry("main/blocked.json", &json!([versions, everything]));
-    let catalog = web.catalog();
-    let refusal = catalog.check(calendar(&catalog, Kind::Plugin), None);
-    assert!(matches!(refusal, Err(Refusal::Removed { .. })));
-    assert_eq!(groups(&catalog, None), []);
-
-    web.registry("main/blocked.json", &json!([{ "kind": "plugin" }]));
+    web.blocks(&json!([{ "id": "calendar" }]));
     let refusal = web.package(Kind::Plugin).unwrap_err();
     assert!(
         refusal.to_string().contains("could not be read"),
         "{refusal}"
     );
-    web.remove("main/blocked.json");
-    let catalog = web.catalog();
-    let refusal = catalog.check(calendar(&catalog, Kind::Plugin), None);
-    assert_eq!(refusal, Err(Refusal::NoBlockList));
 }
 
 #[test]
-fn entries_that_name_other_places_are_left_out() {
+fn what_the_author_took_down_is_not_offered() {
     let mut web = FakeWeb::new();
-    let entry = |id: &str, repo: &str| json!({ "id": id, "name": "A", "repo": repo });
-    let list = json!([
-        entry("../notes", "ana/a"),
-        entry(".hidden", "ana/a"),
-        entry("a", "ana/../../b"),
-        entry("a", "https://elsewhere.dev/ana/a"),
-        "text",
-        entry("good", "https://github.com/ana/good.git"),
-    ]);
-    web.registry("main/plugins.json", &list);
+    let mut gone = item("1.1.0", &[]);
+    gone["available"] = json!(false);
+    web.items(&[gone]);
     let catalog = web.catalog();
-    let known = catalog.entries(Kind::Plugin);
-    let known: Vec<_> = known.map(|entry| entry.repository.page()).collect();
-    assert_eq!(known, ["https://github.com/ana/good"]);
+    let plugin = calendar(&catalog, Kind::Plugin);
+    assert_eq!(catalog.update(plugin, "1.0.0"), None);
+    let refusal = catalog.check_listed(plugin).unwrap_err();
+    assert!(matches!(refusal, Refusal::Unavailable(_)));
+    assert_eq!(groups(&catalog, Some("1.0.0")), [GroupKind::Installed]);
+}
+
+#[test]
+fn the_last_lists_stay_when_the_web_does_not_answer() {
+    let mut web = FakeWeb::new();
+    web.items(&[item("1.0.0", &[])]);
+    web.blocks(&json!([block(&json!(["1.0.0"]))]));
+    let catalog = web.catalog();
+    assert_eq!(Catalog::saved(web.lists.path()).unwrap(), catalog);
+
+    web.lose_blocks();
+    let catalog = web.catalog();
+    let refusal = catalog.check_listed(calendar(&catalog, Kind::Plugin));
+    assert_eq!(refusal, Err(Refusal::NoBlockList));
+    let saved = Catalog::saved(web.lists.path()).unwrap();
+    let refusal = saved.check_listed(calendar(&saved, Kind::Plugin));
+    assert!(matches!(refusal, Err(Refusal::Version { .. })));
+}
+
+#[test]
+fn items_that_this_app_cannot_use_are_left_out() {
+    let mut web = FakeWeb::new();
+    let with = |field: &str, value: Value| {
+        let mut item = item("1.0.0", &[]);
+        item[field] = value;
+        item
+    };
+    web.items(&[
+        with("id", json!("../notes")),
+        with("id", json!(".hidden")),
+        with("repository", json!("ana/../../b")),
+        with("repository", json!("https://elsewhere.dev/ana/a")),
+        with("tag", json!("../../b")),
+        with("permissions", json!(["everything"])),
+        with("kind", json!("template")),
+        json!("text"),
+        with("name", json!("Good")),
+    ]);
+    let catalog = web.catalog();
+    let known: Vec<_> = catalog.entries(Kind::Plugin).map(|it| &it.name).collect();
+    assert_eq!(known, ["Good"]);
+
+    web.put_newer_format();
+    let error = Catalog::fetch(&web, web.lists.path()).unwrap_err();
+    assert!(matches!(error, ListError::Format), "{error}");
 }

@@ -8,7 +8,6 @@
 	},
 	"dependencies": {
 		"@pitaya/platform": "workspace:*",
-		"@pitaya/theme": "workspace:*",
 		"zustand": "^5.0.11",
 		"immer": "^10.1.1"
 	}

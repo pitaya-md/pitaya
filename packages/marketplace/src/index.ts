@@ -22,6 +22,7 @@ export {
 	useExtensionSyncStore,
 } from "./extensionSync/extensionSyncStore"
 export type { ExtensionSyncKind } from "./extensionSync/plan"
+export { readInstalledManifest } from "./installedManifest"
 export { installPlugin, installTheme, uninstallPlugin, uninstallTheme } from "./installService"
 export {
 	ALLOW_COMMUNITY_PLUGINS_CONFIRMATION,

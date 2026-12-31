@@ -27,7 +27,7 @@ packages/plugin-host-core  portable plugin host and contribution store
 packages/marketplace  install/update/uninstall, staging, extension sync
 packages/sync-engine  sync worker (desktop utilityProcess, mobile JS thread)
 packages/sync-api     fetch-only server client shared by desktop main, mobile, web
-packages/…        search, settings, theme, tasks, comments, collab, import-export
+packages/…        search, settings, tasks, comments, collab, import-export
 tools/benchmarks  micro benchmarks of the TypeScript packages
 docs/             contributor and community (plugin/theme author) docs
 ```
@@ -173,7 +173,7 @@ support; state files are written through the platform state-file engine (atomic,
   (`plugins.allowCommunity`, off by default), declared permissions, review, and scanning.
 - Plugins and themes are vault-scoped (`.pitaya/plugins`, `.pitaya/themes`). Theme CSS is opaque
   browser CSS; only manifests are parsed.
-- The CLI (pitaya-md/cli) and registry (cortex-md/registry) mirror the plugin permission list,
+- The CLI (pitaya-md/cli) and Marketplace (pitaya-md/marketplace) mirror the plugin permission list,
   community loader, and theme manifest schema; change them together.
 
 ## Performance

@@ -2,14 +2,14 @@ import { getPlatform } from "@pitaya/platform"
 import { getStateFile, type StateFile } from "@pitaya/platform/state-file"
 import { getVaultFilePath, VAULT_FILES } from "@pitaya/platform/utils"
 import { type ExtensionSyncMemory, getLocalVaultState } from "@pitaya/platform/vault-state"
-import { parseCommunityThemeManifest } from "@pitaya/theme"
+import { readInstalledManifest } from "../installedManifest"
 import {
 	getMarketplaceCallbacks,
 	subscribeInstalledExtensions,
 	useMarketplaceStore,
 } from "../marketplaceStore"
 import { fetchPluginRegistry, fetchThemeRegistry } from "../registryService"
-import type { RegistryEntry } from "../types"
+import type { ReadThemeManifest, RegistryEntry } from "../types"
 import { resetExtensionSyncStatus, setExtensionSyncStatus } from "./extensionSyncStore"
 import {
 	deriveManifest,
@@ -106,7 +106,10 @@ async function readManifest(
 	}
 }
 
-async function readInstalledThemes(themesDir: string): Promise<LocalExtension[]> {
+async function readInstalledThemes(
+	themesDir: string,
+	readThemeManifest: ReadThemeManifest,
+): Promise<LocalExtension[]> {
 	const platform = getPlatform()
 	const entries = await platform.fs.listDir(themesDir).catch(() => [])
 	const themes = await Promise.all(
@@ -114,8 +117,10 @@ async function readInstalledThemes(themesDir: string): Promise<LocalExtension[]>
 			.filter((entry) => entry.isDir && !entry.name.startsWith("."))
 			.map(async (entry) => {
 				try {
-					const manifest = parseCommunityThemeManifest(
-						await platform.fs.readFile(`${themesDir}/${entry.name}/manifest.json`),
+					const manifest = await readThemeManifest(
+						await readInstalledManifest(`${themesDir}/${entry.name}`, (path) =>
+							platform.fs.readFile(path),
+						),
 					)
 					const theme: LocalExtension = {
 						id: manifest.id,
@@ -167,9 +172,10 @@ export function startExtensionSync(services: ExtensionSyncServices): () => void 
 			return { items: snapshot.plugins, communityVisible: services.isCommunityAllowed() }
 		}
 		if (!current.themes) {
-			const themesDir = getMarketplaceCallbacks()?.getThemesDir()
-			if (!themesDir) return null
-			current.themes = await readInstalledThemes(themesDir)
+			const callbacks = getMarketplaceCallbacks()
+			const themesDir = callbacks?.getThemesDir()
+			if (!callbacks || !themesDir) return null
+			current.themes = await readInstalledThemes(themesDir, callbacks.readThemeManifest)
 		}
 		return { items: current.themes, communityVisible: true }
 	}
