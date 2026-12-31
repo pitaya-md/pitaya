@@ -1,10 +1,13 @@
-import { getErrorMessage, useAuthStore, useMembersStore, useRemoteVaultStore } from "@pitaya/core"
+import { useAuthStore, useMembersStore, useRemoteVaultStore } from "@pitaya/core"
 import type { VaultInvite, VaultMember } from "@pitaya/platform"
 import { useEffect } from "react"
 import { Share } from "react-native"
 
+import { describeProblem } from "@/features/account/problems"
 import { toast } from "@/features/feedback/useToast"
 import type { MemberRecord, MemberRole, PendingInviteRecord } from "@/features/members/memberTypes"
+import { type InviteRole, inviteToVault } from "@/features/vault/serverVaults"
+import { activeServerUrl } from "@/platform/activeServer"
 
 export interface GroupRecord {
 	id: string
@@ -25,7 +28,7 @@ function toRole(role: string): MemberRole {
 	return role === "viewer" || role === "guest" ? "viewer" : "editor"
 }
 
-function toServerRole(role: MemberRole): string {
+function toServerRole(role: MemberRole): InviteRole {
 	return role === "owner" ? "admin" : role
 }
 
@@ -81,7 +84,7 @@ async function run(task: (vaultId: string) => Promise<unknown>): Promise<void> {
 	try {
 		await task(vaultId)
 	} catch (error) {
-		toast(getErrorMessage(error))
+		toast(describeProblem(error))
 	}
 }
 
@@ -121,13 +124,10 @@ export function roleLabel(role: MemberRole): string {
 
 export function inviteMember(email: string, role: MemberRole): void {
 	void run(async (vaultId) => {
-		const invite = await useMembersStore
-			.getState()
-			.createInvite(vaultId, email, toServerRole(role), "")
+		const link = await inviteToVault(activeServerUrl(), vaultId, email, toServerRole(role))
 		toast(`Invited ${email}`)
-		if (invite.inviteUrl) {
-			await Share.share({ message: invite.inviteUrl }).catch(() => undefined)
-		}
+		void useMembersStore.getState().fetchInvites(vaultId)
+		if (link) await Share.share({ message: link }).catch(() => undefined)
 	})
 }
 

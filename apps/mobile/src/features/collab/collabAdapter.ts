@@ -1,5 +1,4 @@
 import {
-	getErrorMessage,
 	useAuthStore,
 	useMembersStore,
 	useNoteSharesStore,
@@ -10,11 +9,15 @@ import type { VaultMember } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { useEffect, useSyncExternalStore } from "react"
+import { Share } from "react-native"
 
 import type { AvatarTint } from "@/components/ui/Avatar"
+import { describeProblem } from "@/features/account/problems"
 import type { CollabPendingInvite, CollabPerson, CollabRole } from "@/features/collab/collabTypes"
 import { buildSharedNoteBundle } from "@/features/collab/noteShareBundle"
 import { toast } from "@/features/feedback/useToast"
+import { type InviteRole, inviteToVault as sendInvite } from "@/features/vault/serverVaults"
+import { activeServerUrl } from "@/platform/activeServer"
 
 export interface CollabPresence {
 	person: CollabPerson
@@ -188,7 +191,7 @@ function toCollabRole(role: string): CollabRole {
 	return toRole(role)
 }
 
-function toServerRole(role: CollabRole): string {
+function toServerRole(role: CollabRole): InviteRole {
 	if (role === "Owner") return "admin"
 	if (role === "Guest") return "guest"
 	return role === "Viewer" ? "viewer" : "editor"
@@ -239,7 +242,7 @@ async function withLinkedVault(task: (vaultId: string) => Promise<void>): Promis
 		await task(vaultId)
 		return true
 	} catch (error) {
-		toast(getErrorMessage(error))
+		toast(describeProblem(error))
 		return false
 	}
 }
@@ -252,15 +255,9 @@ export function inviteToVault(
 	return withLinkedVault(async (vaultId) => {
 		const notePath = role === "Guest" && filePath ? notePathFor(filePath) : null
 		if (role === "Guest" && !notePath) throw new Error("Open a note to invite a guest to it.")
-		await useMembersStore
-			.getState()
-			.createInvite(
-				vaultId,
-				email,
-				toServerRole(role),
-				"",
-				notePath ? { grants: [{ path: notePath, canWrite: true }] } : undefined,
-			)
+		const link = await sendInvite(activeServerUrl(), vaultId, email, toServerRole(role), notePath)
+		void useMembersStore.getState().fetchInvites(vaultId)
+		if (link) await Share.share({ message: link }).catch(() => undefined)
 	})
 }
 

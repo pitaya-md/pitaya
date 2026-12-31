@@ -6,7 +6,6 @@ import type {
 	TemplateShares,
 } from "@pitaya/platform"
 import type { ShareServiceDeps } from "./noteSharesService"
-import { vekSecretKey } from "./secrets"
 import {
 	createTemplateShare,
 	fetchPublicTemplate,
@@ -21,15 +20,15 @@ import {
 } from "./templates"
 
 export function createTemplateSharesService({
-	secrets,
+	loadVaultKey,
 	client,
 	crypto,
 }: ShareServiceDeps): TemplateShares {
 	const { decodeVek, openShareBundle, sealShareBundle } = crypto
 	const serverApi = { client }
 
-	function vaultKey(vaultId: string): Uint8Array {
-		const encoded = secrets.get(vekSecretKey(vaultId))
+	async function vaultKey(vaultId: string): Promise<Uint8Array> {
+		const encoded = await loadVaultKey(vaultId)
 		if (!encoded) throw new Error("Unlock this vault before sharing templates with your team.")
 		return decodeVek(encoded)
 	}
@@ -90,7 +89,7 @@ export function createTemplateSharesService({
 	): Promise<{ payload: Uint8Array; encrypted: boolean }> {
 		const plaintext = encodeBundle(bundle)
 		if (audience !== "team") return { payload: plaintext, encrypted: false }
-		return { payload: await sealShareBundle(plaintext, vaultKey(vaultId)), encrypted: true }
+		return { payload: await sealShareBundle(plaintext, await vaultKey(vaultId)), encrypted: true }
 	}
 
 	return {
@@ -141,7 +140,7 @@ export function createTemplateSharesService({
 		fetch: async (vaultId, templateId) => {
 			const result = await fetchTemplatePayload(await serverApi.client(), vaultId, templateId)
 			const plaintext = result.encrypted
-				? await openShareBundle(result.payload, vaultKey(vaultId))
+				? await openShareBundle(result.payload, await vaultKey(vaultId))
 				: result.payload
 			return parseBundle(plaintext)
 		},

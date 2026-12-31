@@ -155,7 +155,7 @@ const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},
 	"@pitaya/sync-api": {
-		forbiddenImports: [...portableForbiddenImports, /^argon2($|\/)/, /^@pitaya\/sync-engine($|\/)/],
+		forbiddenImports: [...portableForbiddenImports, /^@pitaya\/sync-engine($|\/)/],
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},
 }

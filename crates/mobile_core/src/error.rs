@@ -1,4 +1,4 @@
-use sync_client::{Error as ServerError, InvalidServerUrl};
+use sync_client::{Error as ServerError, InvalidInviteLink, InvalidServerUrl};
 
 /// What went wrong, for the app to choose what it shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
@@ -44,6 +44,12 @@ impl From<vault::Error> for CoreError {
 
 impl From<InvalidServerUrl> for CoreError {
     fn from(error: InvalidServerUrl) -> Self {
+        Self::new(Problem::BadAddress, &error)
+    }
+}
+
+impl From<InvalidInviteLink> for CoreError {
+    fn from(error: InvalidInviteLink) -> Self {
         Self::new(Problem::BadAddress, &error)
     }
 }

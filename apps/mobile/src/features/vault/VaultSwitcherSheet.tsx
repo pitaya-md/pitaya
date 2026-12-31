@@ -1,5 +1,4 @@
 import { useVaultStore, type VaultListItem } from "@pitaya/core"
-import type { RemoteVaultInfo } from "@pitaya/platform"
 import { Stack } from "expo-router"
 import { useMemo } from "react"
 import { Alert, Platform } from "react-native"
@@ -8,6 +7,7 @@ import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import { dismissSheet, openSettings, presentSheet } from "@/features/navigation/routes"
 import { FormCheckRow } from "@/features/onboarding/FormControls"
+import type { ServerVault } from "@/features/vault/serverVaults"
 import { DEVICE_LABEL, useVaultListItems } from "@/features/vault/useVaultListItems"
 import { useVaultSwitcher } from "@/features/vault/useVaultSwitcher"
 import { accessLabel, useVaultAccess } from "@/features/vault/vaultAccess"
@@ -43,7 +43,7 @@ function SwitcherChrome() {
 	)
 }
 
-function offerDownload(remote: RemoteVaultInfo): void {
+function offerDownload(remote: ServerVault): void {
 	Alert.alert(`“${remote.name}” isn't on this ${DEVICE_LABEL} yet`, undefined, [
 		{ style: "cancel", text: "Cancel" },
 		{

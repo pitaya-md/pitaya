@@ -58,8 +58,11 @@ export type Problem =
 	| "vault"
 	| "other"
 
+/** What someone can do in a vault that they are invited to. */
+export type InviteRole = "admin" | "editor" | "viewer" | "guest"
+
 /** Every `server` is an address, and each keeps its own account. */
-interface PitayaCoreModule {
+export interface PitayaCoreModule {
 	/** The notes that changed last, the newest first. `vault` is a path on the disk, not a URI. */
 	recentNotes(vault: string, limit: number): Promise<NoteSummary[]>
 
@@ -88,6 +91,21 @@ interface PitayaCoreModule {
 	): Promise<ServerVault>
 	deleteVault(server: string, id: string): Promise<void>
 	vaultAccess(server: string, id: string): Promise<VaultAccess>
+	/**
+	 * Use the same `id`, a UUID, again after a lost answer. `note` is the one that a guest may edit.
+	 * Returns the link to send, which opens the vault, so it goes into no log. `null` when the server
+	 * sends the invitation itself.
+	 */
+	invite(
+		server: string,
+		vault: string,
+		id: string,
+		email: string,
+		role: InviteRole,
+		note: string | null,
+	): Promise<string | null>
+	/** `key` is what the link has after `k=`. */
+	acceptInvite(server: string, token: string, key: string | null): Promise<ServerVault>
 
 	/** For what TypeScript still asks the server itself. */
 	deviceId(server: string): Promise<string>

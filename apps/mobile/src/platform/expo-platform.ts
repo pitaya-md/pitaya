@@ -10,9 +10,8 @@ import { dialogApi } from "./dialog"
 import { documentImportApi } from "./documentImport"
 import { fsApi } from "./fs"
 import { httpApi } from "./http"
-import { keychainApi } from "./keychain"
 import { notificationsApi } from "./notifications"
-import { serverApi } from "./serverApi"
+import { accountApi, devicesApi, membersApi, subscriptionApi } from "./serverApi"
 import { sharesApi, templateSharesApi } from "./shares"
 import { storageApi } from "./storage"
 import { syncApi } from "./sync"
@@ -23,8 +22,7 @@ export const expoPlatform: Platform = {
 	app: appApi,
 	appearance: appearanceApi,
 	appUpdates: appUpdatesApi,
-	auth: serverApi.auth,
-	account: serverApi.account,
+	account: accountApi,
 	capabilities: [
 		"notifications",
 		"notifications:sounds",
@@ -34,7 +32,7 @@ export const expoPlatform: Platform = {
 	clipboard: clipboardApi,
 	collab: collabApi,
 	device: deviceApi,
-	devices: serverApi.devices,
+	devices: devicesApi,
 	dialog: dialogApi,
 	documentImport: documentImportApi,
 	font: {
@@ -42,13 +40,11 @@ export const expoPlatform: Platform = {
 	},
 	fs: fsApi,
 	http: httpApi,
-	keychain: keychainApi,
-	members: serverApi.members,
+	members: membersApi,
 	shares: sharesApi,
 	notifications: notificationsApi,
-	remoteVault: serverApi.remoteVault,
 	storage: storageApi,
-	subscription: serverApi.subscription,
+	subscription: subscriptionApi,
 	sync: syncApi,
 	templateShares: templateSharesApi,
 	vault: vaultApi,

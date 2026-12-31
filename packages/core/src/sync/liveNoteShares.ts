@@ -1,10 +1,10 @@
 import { getPlatform, type SharedNoteBundle } from "@pitaya/platform"
 import { joinPath } from "@pitaya/platform/utils"
-import { useAccountStore } from "../stores/accountStore"
 import { useNoteSharesStore } from "../stores/noteSharesStore"
 import { useRemoteVaultStore } from "../stores/remoteVaultStore"
 import { useSyncLogStore } from "../stores/syncLogStore"
 import { useVaultStore } from "../stores/vaultStore"
+import { resolveSyncServerUrl } from "./serverConfig"
 
 export type BuildSharedNoteBundle = (filePath: string) => Promise<SharedNoteBundle>
 
@@ -17,8 +17,9 @@ async function refreshShares(vaultId: string | null): Promise<void> {
 		shares.clear()
 		return
 	}
-	const capabilities = await useAccountStore.getState().ensureCapabilities()
-	if (!capabilities?.features.publicLinks) return
+	const serverUrl = resolveSyncServerUrl(useRemoteVaultStore.getState().syncConfig)
+	const capabilities = await getPlatform().account.getCapabilities(serverUrl)
+	if (!capabilities.features.publicLinks) return
 	await shares.fetchShares(vaultId)
 }
 

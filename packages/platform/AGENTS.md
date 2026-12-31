@@ -35,10 +35,9 @@
   create payment checkouts; billing CTAs should open the configured web billing URL. Sync access
   denial events distinguish `kind: "subscription"` from `kind: "vault"` so shared stores can
   preserve links and queued work for billing issues while still unlinking true vault-access denials.
-- `Auth`, `Account`, `Devices`, `Members`, `Subscription`, and `RemoteVault` (HTTP only) are
-  implemented once by `@pitaya/sync-api` `createServerApiServices`; adapters only wire it.
-  `Account` covers server capabilities (`getCapabilities`), profile, email/password changes, avatar
-  and the one-call account overview. `Members.getVaultOverview` returns members, guest grants,
+- Sign-in, the account, its keys and the server vaults are not contracts of this package: the Rust core
+  owns them. `Account`, `Devices`, `Members` and `Subscription` cover what still runs over
+  `@pitaya/sync-api`. `Members.getVaultOverview` returns members, guest grants,
   invites, member devices and presence in one request; `RemoteVault.updateSettings` edits tenant
   settings (icon, allowed email domains, guests, public links, quota).
 - `Shares` publishes E2E public note links. Adapters that hold the vault key (desktop main) wrap a

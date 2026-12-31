@@ -1,12 +1,14 @@
-import { getErrorMessage, useAuthStore, useMembersStore, useRemoteVaultStore } from "@pitaya/core"
 import type { InvitePreview } from "@pitaya/platform"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
+import { describeProblem } from "@/features/account/problems"
+import { useSignedIn } from "@/features/account/RequireAccount"
 import { toast } from "@/features/feedback/useToast"
 import { readParam } from "@/features/history/useVersionHistory"
-import { openSettings } from "@/features/navigation/routes"
+import { openSettings, presentSheet } from "@/features/navigation/routes"
+import { acceptInvite, previewInvite } from "@/features/vault/serverVaults"
 
 function close(): void {
 	if (router.canGoBack()) router.back()
@@ -17,7 +19,7 @@ export function InviteScreen() {
 	const params = useLocalSearchParams<{ token?: string | string[]; linkKey?: string | string[] }>()
 	const token = readParam(params.token)
 	const linkKey = readParam(params.linkKey)
-	const authenticated = useAuthStore((state) => state.authenticated)
+	const authenticated = useSignedIn()
 	const [preview, setPreview] = useState<InvitePreview | null>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [busy, setBusy] = useState(false)
@@ -25,17 +27,14 @@ export function InviteScreen() {
 	useEffect(() => {
 		if (!token || !authenticated) return
 		let canceled = false
-		void useMembersStore
-			.getState()
-			.previewInvite(token)
-			.then(
-				(next) => {
-					if (!canceled) setPreview(next)
-				},
-				(reason: unknown) => {
-					if (!canceled) setError(getErrorMessage(reason))
-				},
-			)
+		void previewInvite(token).then(
+			(next) => {
+				if (!canceled) setPreview(next)
+			},
+			(reason: unknown) => {
+				if (!canceled) setError(describeProblem(reason))
+			},
+		)
 		return () => {
 			canceled = true
 		}
@@ -45,13 +44,12 @@ export function InviteScreen() {
 		if (!token || busy) return
 		setBusy(true)
 		try {
-			const vault = await useMembersStore.getState().acceptInviteLink(token, linkKey)
-			await useRemoteVaultStore.getState().fetchRemoteVaults()
+			const vault = await acceptInvite(token, linkKey)
 			toast(`You joined ${vault.name}`)
 			close()
 			openSettings("sync/link")
 		} catch (reason) {
-			setError(getErrorMessage(reason))
+			setError(describeProblem(reason))
 		} finally {
 			setBusy(false)
 		}
@@ -60,7 +58,7 @@ export function InviteScreen() {
 	const footer = !token
 		? "This invite link is incomplete."
 		: !authenticated
-			? "Sign in to Pitaya Sync, then open the invite link again."
+			? "Sign in on the server that this invite comes from to join."
 			: (error ??
 				(preview
 					? `${preview.inviterName} invited you as ${preview.role}. After joining, link it to a folder on this device.`
@@ -76,13 +74,22 @@ export function InviteScreen() {
 			/>
 			<NativeForm>
 				<FormSection footer={footer}>
-					<FormRow
-						disabled={!preview || busy}
-						icon={{ name: "user-plus-corner", sf: "person.badge.plus" }}
-						onPress={() => void join()}
-						tint
-						title={busy ? "Joining…" : "Join vault"}
-					/>
+					{authenticated ? (
+						<FormRow
+							disabled={!preview || busy}
+							icon={{ name: "user-plus-corner", sf: "person.badge.plus" }}
+							onPress={() => void join()}
+							tint
+							title={busy ? "Joining…" : "Join vault"}
+						/>
+					) : (
+						<FormRow
+							icon={{ name: "circle-user", sf: "person.crop.circle" }}
+							onPress={() => presentSheet("sign-in")}
+							tint
+							title="Sign in or create account"
+						/>
+					)}
 				</FormSection>
 				<FormSection>
 					<FormRow onPress={close} title="Not now" />

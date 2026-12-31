@@ -320,6 +320,11 @@ void uniffi_mobile_core_fn_free_server(uint64_t handle, RustCallStatus *_Nonnull
 uint64_t uniffi_mobile_core_fn_constructor_server_new(RustBuffer address, RustBuffer device_name, RustBuffer system, uint64_t keychain, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_ACCEPT_INVITE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_ACCEPT_INVITE
+RustBuffer uniffi_mobile_core_fn_method_server_accept_invite(uint64_t ptr, RustBuffer token, RustBuffer key, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_ACCESS_TOKEN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_ACCESS_TOKEN
 RustBuffer uniffi_mobile_core_fn_method_server_access_token(uint64_t ptr, RustBuffer refused, RustCallStatus *_Nonnull out_status
@@ -368,6 +373,11 @@ RustBuffer uniffi_mobile_core_fn_method_server_device_id(uint64_t ptr, RustCallS
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_FINISH_SIGN_IN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_FINISH_SIGN_IN
 RustBuffer uniffi_mobile_core_fn_method_server_finish_sign_in(uint64_t ptr, RustBuffer link, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_INVITE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_INVITE
+RustBuffer uniffi_mobile_core_fn_method_server_invite(uint64_t ptr, RustBuffer vault, RustBuffer id, RustBuffer email, RustBuffer role, RustBuffer note, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_REMOVED_FROM
@@ -689,6 +699,12 @@ uint16_t uniffi_mobile_core_checksum_method_phonekeychain_remove(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_ACCEPT_INVITE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_ACCEPT_INVITE
+uint16_t uniffi_mobile_core_checksum_method_server_accept_invite(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_ACCESS_TOKEN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_ACCESS_TOKEN
 uint16_t uniffi_mobile_core_checksum_method_server_access_token(void
@@ -746,6 +762,12 @@ uint16_t uniffi_mobile_core_checksum_method_server_device_id(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_FINISH_SIGN_IN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_FINISH_SIGN_IN
 uint16_t uniffi_mobile_core_checksum_method_server_finish_sign_in(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_INVITE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_INVITE
+uint16_t uniffi_mobile_core_checksum_method_server_invite(void
     
 );
 #endif

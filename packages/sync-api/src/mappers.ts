@@ -3,9 +3,6 @@ import type {
 	AccessEntry,
 	AccessLevel,
 	AccessRule,
-	AccountDevice,
-	AccountOverview,
-	AccountProfile,
 	DeviceEntry,
 	EffectiveAccess,
 	EffectiveAccessLevel,
@@ -176,21 +173,6 @@ export function mapDevices(payload: unknown): DeviceEntry[] {
 	return toItems(payload, "devices").map(mapDevice)
 }
 
-export function mapAccountProfile(payload: unknown, serverUrl: string): AccountProfile {
-	const raw = toRecord(payload)
-	return {
-		userId: requiredString(raw.id),
-		email: requiredString(raw.email),
-		displayName: requiredString(raw.display_name),
-		locale: requiredString(raw.locale, "en"),
-		avatarUrl: absoluteUrl(serverUrl, raw.avatar_url),
-		emailVerified: raw.email_verified === true,
-		hasPublicKey: raw.has_public_key === true,
-		isInstanceAdmin: raw.is_instance_admin === true,
-		createdAt: requiredString(raw.created_at),
-	}
-}
-
 export function mapCapabilities(payload: unknown): ServerCapabilities {
 	const raw = toRecord(payload)
 	const features = toRecord(raw.features)
@@ -218,32 +200,6 @@ export function mapCapabilities(payload: unknown): ServerCapabilities {
 			batchMaxBytes: optionalNumber(limits.batch_max_bytes) ?? 0,
 			maxConcurrentUploads: optionalNumber(limits.max_concurrent_uploads_per_user) ?? 0,
 		},
-	}
-}
-
-function mapAccountDevice(payload: unknown): AccountDevice {
-	const raw = toRecord(payload)
-	return {
-		...mapDevice(payload),
-		vaultCursors: toItems(raw.vault_cursors, "vault_cursors").map((cursor) => {
-			const entry = toRecord(cursor)
-			return {
-				vaultId: requiredString(entry.vault_id),
-				lastEventId: optionalNumber(entry.last_event_id) ?? 0,
-				syncedAt: requiredString(entry.synced_at),
-			}
-		}),
-	}
-}
-
-export function mapAccountOverview(payload: unknown, serverUrl: string): AccountOverview {
-	const raw = toRecord(payload)
-	return {
-		account: mapAccountProfile(raw.account, serverUrl),
-		devices: toItems(raw.devices, "devices").map(mapAccountDevice),
-		vaults: mapRemoteVaults(raw.vaults),
-		invites: toItems(raw.invites, "invites").map(mapInvite),
-		subscription: raw.subscription ? mapSubscriptionStatus(raw.subscription) : null,
 	}
 }
 

@@ -68,6 +68,18 @@ public final class PitayaCoreModule: Module {
 			try self.on(server) { "\(try $0.vaultAccess(id: id))" }
 		}.runOnQueue(work)
 
+		AsyncFunction("invite") {
+			(server: String, vault: String, id: String, email: String, role: InvitedRole, note: String?)
+			in
+			try self.on(server) {
+				try $0.invite(vault: vault, id: id, email: email, role: role.inCore, note: note)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("acceptInvite") { (server: String, token: String, key: String?) in
+			try self.on(server) { try $0.acceptInvite(token: token, key: key).fields }
+		}.runOnQueue(work)
+
 		AsyncFunction("deviceId") { (server: String) in
 			try self.on(server) { try $0.deviceId() }
 		}.runOnQueue(work)
@@ -92,6 +104,19 @@ private func core<T>(_ call: () throws -> T) throws -> T {
 		return try call()
 	} catch CoreError.Failed(let problem, let reason) {
 		throw Exception(name: "CoreError", description: reason, code: "\(problem)")
+	}
+}
+
+private enum InvitedRole: String, Enumerable {
+	case admin, editor, viewer, guest
+
+	var inCore: InviteRole {
+		switch self {
+		case .admin: .admin
+		case .editor: .editor
+		case .viewer: .viewer
+		case .guest: .guest
+		}
 	}
 }
 
