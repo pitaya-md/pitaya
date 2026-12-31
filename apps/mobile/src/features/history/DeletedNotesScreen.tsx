@@ -3,6 +3,7 @@ import { useState } from "react"
 import { SectionList, StyleSheet, Text } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
+import { SearchBar } from "@/components/ui/SearchBar"
 import {
 	deletedMomentLabel,
 	groupDeletedNotes,
@@ -28,7 +29,7 @@ export function DeletedNotesScreen() {
 	return (
 		<>
 			<Stack.Screen options={{ title: "Deleted notes" }} />
-			<Stack.SearchBar
+			<SearchBar
 				onCancelButtonPress={() => setQuery("")}
 				onChangeText={(event) => setQuery(event.nativeEvent.text)}
 				placeholder="Search deleted notes"

@@ -391,9 +391,9 @@ export const SETTINGS_FIELDS: readonly SettingsFieldEntry[] = [
 	{
 		id: "plugins.allow-community",
 		pageKey: "plugins",
-		section: "Restricted Mode",
-		label: "Allow community plugins",
-		keywords: ["restricted mode", "third-party", "extensions"],
+		section: "Plugins From Other People",
+		label: "Allow plugins from other people",
+		keywords: ["third-party", "extensions", "allow", "safety"],
 	},
 	{
 		id: "plugins.core",
@@ -406,9 +406,9 @@ export const SETTINGS_FIELDS: readonly SettingsFieldEntry[] = [
 	{
 		id: "plugins.community",
 		pageKey: "plugins",
-		section: "Community Plugins",
-		label: "Community plugins",
-		description: "Vault-scoped plugins installed in this workspace.",
+		section: "Installed Plugins",
+		label: "Installed plugins",
+		description: "The plugins in this vault.",
 		keywords: ["extensions", "marketplace", "install"],
 	},
 	{

@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/EmptyState"
 import { FloatingActionButton } from "@/components/ui/FloatingActionButton"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
+import { MARKDOWN_BLOCK_DOM } from "@/components/ui/markdownBlockDom"
 import { toast } from "@/features/feedback/useToast"
 import {
 	copyDeletedNoteText,
@@ -90,12 +91,7 @@ export function DeletedNoteDetailScreen() {
 				<View style={[styles.preview, { backgroundColor: colors.cell }]}>
 					<MarkdownBlock
 						content={body ?? "Loading…"}
-						dom={{
-							matchContents: true,
-							scrollEnabled: false,
-							style: styles.transparent,
-							useExpoDOMWebView: false,
-						}}
+						dom={MARKDOWN_BLOCK_DOM}
 						themeSheet={themeSheet}
 					/>
 				</View>
@@ -138,8 +134,5 @@ const styles = StyleSheet.create({
 		marginTop: 12,
 		overflow: "hidden",
 		padding: 12,
-	},
-	transparent: {
-		backgroundColor: "transparent",
 	},
 })
