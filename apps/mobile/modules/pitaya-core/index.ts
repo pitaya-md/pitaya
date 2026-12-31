@@ -1,4 +1,5 @@
-import { requireOptionalNativeModule } from "expo"
+import type { EffectiveAccess, SyncPreferences } from "@pitaya/platform"
+import { type EventSubscription, requireOptionalNativeModule } from "expo"
 
 export interface NoteSummary {
 	path: string
@@ -98,6 +99,106 @@ export type Problem =
 	| "vault"
 	| "other"
 
+/** Why sync does not go on. `waitingForKey` and `keyLost` are about the key of a private vault. */
+export type SyncProblem =
+	| "offline"
+	| "server"
+	| "busy"
+	| "signedOut"
+	| "keysLocked"
+	| "noAccess"
+	| "planRequired"
+	| "planExpired"
+	| "serverTooOld"
+	| "wrongKey"
+	| "waitingForKey"
+	| "keyLost"
+	| "vaultLost"
+	| "device"
+
+export interface CoreSyncStatus {
+	phase: "starting" | "syncing" | "upToDate" | "paused" | "interrupted"
+	/** Only when interrupted. Sync goes on by itself after a problem that can pass. */
+	problem: { kind: SyncProblem; reason: string } | null
+	pending: number
+	/** Files done since everything was last in sync. With `pending` it makes the progress. */
+	done: number
+	/** Whether files wait because the vault has no space left on the server. */
+	isFull: boolean
+	/** Files that cannot sync until something changes. */
+	waiting: { path: string; reason: string }[]
+	lastSynced: number | null
+	/** What this account may do, once the server said it. */
+	access: EffectiveAccess | null
+}
+
+/** A line of the sync log. `text` is a sentence for the person, and `path` can be empty. */
+export interface SyncActivity {
+	at: number
+	kind:
+		| "uploaded"
+		| "downloaded"
+		| "merged"
+		| "conflicted"
+		| "resolved"
+		| "keptBoth"
+		| "keptVersion"
+		| "trashedHere"
+		| "deletedThere"
+		| "erased"
+		| "closed"
+		| "leftOpen"
+		| "closedTrade"
+		| "renamedHere"
+		| "renamedThere"
+		| "restored"
+		| "replaced"
+		| "lost"
+		| "waiting"
+		| "interrupted"
+		| "finished"
+	path: string
+	isProblem: boolean
+	text: string
+}
+
+/** Something that this app or sync changed in the vault. */
+export type CoreFileChange =
+	| { kind: "created" | "modified" | "deleted"; path: string }
+	| { kind: "renamed"; from: string; path: string }
+
+export type SyncEvent =
+	| ({ type: "status" } & CoreSyncStatus)
+	/** `activities` are the new ones, the oldest first. */
+	| { type: "details"; conflicts: string[]; activities: SyncActivity[] }
+	| { type: "files"; changes: CoreFileChange[] }
+	/** Sync waits until the app has saved this note and said so with `setUnsavedNotes`. */
+	| { type: "save"; note: string }
+	/** A rename changed what is excluded. The app has to store it. */
+	| { type: "preferences"; preferences: SyncPreferences }
+
+export interface SyncedVersion {
+	version: number
+	authorName: string | null
+	deviceId: string | null
+	deviceName: string | null
+	createdAt: string | null
+}
+
+export interface DeletedFile {
+	path: string
+	version: number
+	deletedAt: string | null
+}
+
+export interface FileOrigin {
+	createdAt: string | null
+	createdBy: string | null
+	editedAt: string | null
+	editedBy: string | null
+	deviceId: string | null
+}
+
 /** What someone can do in a vault that they are invited to. */
 export type InviteRole = "admin" | "editor" | "viewer" | "guest"
 
@@ -136,6 +237,45 @@ export interface PitayaCoreModule {
 	readNoteVersion(vault: string, note: string, id: string): Promise<string>
 	/** For a text that is not on the disk. A write already keeps the one that it replaces. */
 	keepNoteVersion(vault: string, note: string, text: string, reason: ChangeReason): Promise<void>
+
+	/** `event` is a `SyncEvent` as JSON. */
+	addListener(
+		name: "sync",
+		listener: (sent: { vault: string; event: string }) => void,
+	): EventSubscription
+	/**
+	 * Syncs with the vault `id` of a server until `stopSync`. `oldState` is where the app kept its
+	 * sync state before the core did.
+	 */
+	startSync(vault: string, server: string, id: string, oldState: string | null): Promise<void>
+	/** `isUnlinked` says that the vault leaves the server. */
+	stopSync(vault: string, isUnlinked: boolean): Promise<void>
+	/** For the time that the app is in the background. */
+	pauseSync(vault: string, isPaused: boolean): Promise<void>
+	/** Asks the server at once, also when an earlier try did not work. */
+	syncNow(vault: string): Promise<void>
+	/** Every note with text that is not on the disk yet. Sync leaves its file alone. */
+	setUnsavedNotes(vault: string, notes: string[]): Promise<void>
+	/** Who sends a note that others edit at the same time. `null` syncs it like any other. */
+	setLiveRole(vault: string, note: string, role: "leader" | "follower" | null): Promise<void>
+	/** Takes `SyncPreferences` as JSON, and writes them to `.pitaya/sync.json`. */
+	setSyncPreferences(vault: string, preferences: string): Promise<void>
+	conflictTexts(vault: string, note: string): Promise<{ local: string; remote: string }>
+	/** `text` is what the person made of both sides. */
+	resolveConflict(
+		vault: string,
+		note: string,
+		side: "local" | "remote" | "text",
+		text: string | null,
+	): Promise<void>
+	/** The versions of a file on the server. These calls need a sync that has started. */
+	syncedVersions(vault: string, path: string): Promise<SyncedVersion[]>
+	readSyncedVersion(vault: string, path: string, version: number): Promise<string>
+	/** Without a version, a deleted file comes back with its last content. */
+	restoreSyncedVersion(vault: string, path: string, version: number | null): Promise<void>
+	deletedFiles(vault: string): Promise<DeletedFile[]>
+	/** `null` for a file that the server does not have. */
+	fileOrigin(vault: string, path: string): Promise<FileOrigin | null>
 
 	/** Whether this app can use what answers there. Returns the address as it is stored. */
 	checkServer(server: string): Promise<string>

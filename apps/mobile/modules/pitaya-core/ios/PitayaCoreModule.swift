@@ -11,6 +11,8 @@ public final class PitayaCoreModule: Module {
 	public func definition() -> ModuleDefinition {
 		Name("PitayaCore")
 
+		Events("sync")
+
 		AsyncFunction("recentNotes") { (vault: String, limit: UInt32) in
 			try core { try recentNotes(vault: vault, limit: limit).map(\.fields) }
 		}.runOnQueue(work)
@@ -77,6 +79,70 @@ public final class PitayaCoreModule: Module {
 
 		AsyncFunction("keepNoteVersion") { (vault: String, note: String, text: String, reason: KeptReason) in
 			try within(vault) { try $0.keepVersion(note: note, text: text, reason: reason.inCore) }
+		}.runOnQueue(work)
+
+		AsyncFunction("startSync") {
+			(vault: String, server: String, id: String, oldState: String?) in
+			try self.on(server) { server in
+				let listener = SyncEvents { [weak self] event in
+					self?.sendEvent("sync", ["vault": vault, "event": event])
+				}
+				try openVaults.at(vault).startSync(
+					server: server, id: id, oldState: oldState, listener: listener)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("stopSync") { (vault: String, isUnlinked: Bool) in
+			try within(vault) { try $0.stopSync(isUnlinked: isUnlinked) }
+		}.runOnQueue(work)
+
+		AsyncFunction("pauseSync") { (vault: String, isPaused: Bool) in
+			try within(vault) { $0.pauseSync(isPaused: isPaused) }
+		}.runOnQueue(work)
+
+		AsyncFunction("syncNow") { (vault: String) in
+			try within(vault) { $0.syncNow() }
+		}.runOnQueue(work)
+
+		AsyncFunction("setUnsavedNotes") { (vault: String, notes: [String]) in
+			try within(vault) { try $0.setUnsavedNotes(notes: notes) }
+		}.runOnQueue(work)
+
+		AsyncFunction("setLiveRole") { (vault: String, note: String, role: SharedRole?) in
+			try within(vault) { try $0.setLiveRole(note: note, role: role?.inCore) }
+		}.runOnQueue(work)
+
+		AsyncFunction("setSyncPreferences") { (vault: String, preferences: String) in
+			try within(vault) { try $0.setSyncPreferences(preferences: preferences) }
+		}.runOnQueue(work)
+
+		AsyncFunction("conflictTexts") { (vault: String, note: String) in
+			try within(vault) { try $0.conflictTexts(note: note).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("resolveConflict") {
+			(vault: String, note: String, side: DecidedSide, text: String?) in
+			try within(vault) { try $0.resolveConflict(note: note, kept: side.inCore(text)) }
+		}.runOnQueue(work)
+
+		AsyncFunction("syncedVersions") { (vault: String, path: String) in
+			try within(vault) { try $0.syncedVersions(path: path).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("readSyncedVersion") { (vault: String, path: String, version: UInt32) in
+			try within(vault) { try $0.readSyncedVersion(path: path, version: version) }
+		}.runOnQueue(work)
+
+		AsyncFunction("restoreSyncedVersion") { (vault: String, path: String, version: UInt32?) in
+			try within(vault) { try $0.restoreSyncedVersion(path: path, version: version) }
+		}.runOnQueue(work)
+
+		AsyncFunction("deletedFiles") { (vault: String) in
+			try within(vault) { try $0.deletedFiles().map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("fileOrigin") { (vault: String, path: String) in
+			try within(vault) { try $0.fileOrigin(path: path)?.fields }
 		}.runOnQueue(work)
 
 		AsyncFunction("checkServer") { (server: String) in
@@ -198,6 +264,78 @@ private enum KeptReason: String, Enumerable {
 		case .external: .external
 		case .restore: .restore
 		}
+	}
+}
+
+private enum SharedRole: String, Enumerable {
+	case leader, follower
+
+	var inCore: LiveRole {
+		switch self {
+		case .leader: .leader
+		case .follower: .follower
+		}
+	}
+}
+
+private enum DecidedSide: String, Enumerable {
+	case local, remote, text
+
+	func inCore(_ text: String?) -> KeptSide {
+		switch self {
+		case .local: .local
+		case .remote: .remote
+		case .text: .text(text: text ?? "")
+		}
+	}
+}
+
+/// Rust calls it from its own threads.
+private final class SyncEvents: SyncListener, @unchecked Sendable {
+	private let send: (String) -> Void
+
+	init(_ send: @escaping (String) -> Void) {
+		self.send = send
+	}
+
+	func tell(event: String) {
+		send(event)
+	}
+}
+
+extension ConflictTexts {
+	fileprivate var fields: [String: Any] {
+		["local": local, "remote": remote]
+	}
+}
+
+extension SyncedVersion {
+	fileprivate var fields: [String: Any?] {
+		[
+			"version": version,
+			"authorName": authorName,
+			"deviceId": deviceId,
+			"deviceName": deviceName,
+			"createdAt": createdAt,
+		]
+	}
+}
+
+extension DeletedFile {
+	fileprivate var fields: [String: Any?] {
+		["path": path, "version": version, "deletedAt": deletedAt]
+	}
+}
+
+extension FileOrigin {
+	fileprivate var fields: [String: Any?] {
+		[
+			"createdAt": createdAt,
+			"createdBy": createdBy,
+			"editedAt": editedAt,
+			"editedBy": editedBy,
+			"deviceId": deviceId,
+		]
 	}
 }
 
