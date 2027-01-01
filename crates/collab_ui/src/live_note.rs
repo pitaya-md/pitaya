@@ -6,7 +6,10 @@ use std::{
 };
 
 use async_channel::{Receiver, Sender};
-use collab::{Action, Edit, FileRole, LocalNote, MAX_NOTE_BYTES, Me, Person, Session, Status};
+use collab::{
+    Attempts, Edit, FileRole, LocalNote, MAX_NOTE_BYTES, Me, Person, Reached, Session, Sharing,
+    Standing, Status, Step,
+};
 use editor::{BufferEvent, ChangeSet, Snapshot};
 use futures::{FutureExt, select_biased};
 use gpui::{App, AppContext, Context, Entity, EntityId, Global, Subscription, Task, WeakEntity};
@@ -22,24 +25,9 @@ use sync_ui::{ReachAsked, SyncAccount, VaultSync, VersionKept};
 use vault::{Revision, Vault, VersionReason};
 use workspace::{Document, OpenVault, Problem};
 
-/// How long the others can be out of reach before the note syncs as a file again, when the server
-/// answers all the same.
-const LONGEST_ABSENCE: Duration = Duration::from_secs(30);
-/// Nobody needs to hear of a shorter one.
-const SHORT_ABSENCE: Duration = Duration::from_secs(3);
-const FIRST_RETRY: Duration = Duration::from_secs(60);
-const LAST_RETRY: Duration = Duration::from_secs(10 * 60);
-/// How often the server has to refuse a connection while it answers. A single time can be the moment
-/// in which it comes back.
-const REFUSALS: u32 = 2;
-/// When another note may give its connection back soon.
-const FIRST_TURN: Duration = Duration::from_secs(10);
-const LAST_TURN: Duration = Duration::from_secs(60);
 /// How long a note keeps its connection after it went out of sight. The server gives each person
 /// only a few.
 const OUT_OF_SIGHT: Duration = Duration::from_secs(10);
-/// How long an answer of the server counts. Sync asks again after a while when it comes late.
-const ANSWER_COUNTS: Duration = Duration::from_secs(10);
 const RENAME_PAUSE: Duration = Duration::from_secs(1);
 /// How long sync has to find the shared text among the versions of the file. It may be in the middle
 /// of a long round.
@@ -50,30 +38,13 @@ struct LiveNotes(FxHashMap<EntityId, WeakEntity<LiveNote>>);
 
 impl Global for LiveNotes {}
 
-/// How a note stands with the others who have it open.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Standing {
-    /// Nobody else can be there, such as without sync.
-    Alone,
-    Connecting,
-    Together,
-    /// The connection went away a moment ago. What the person writes waits here.
-    Reconnecting,
-    /// The server offers it, but there is no connection. The note syncs as a file.
-    OutOfReach,
-    /// The person has as many live notes as the server allows. The note syncs as a file.
-    TooMany,
-}
-
 /// An open note, while others may edit it too. All views of the note share one.
 pub struct LiveNote {
     vault: Vault,
     document: WeakEntity<Document>,
     sync: Entity<VaultSync>,
     state: State,
-    /// Why there is no connection, although the server offers it.
-    refused: Option<Standing>,
-    failures: u32,
+    attempts: Attempts,
     retry: Option<Task<()>>,
     /// Runs while the file is gone and may come back under another name.
     missing: Option<Task<()>>,
@@ -92,7 +63,7 @@ enum State {
 }
 
 struct Joined {
-    session: Session,
+    sharing: Sharing,
     room: Option<Room>,
     files: VaultFiles,
     /// Follows the name of the note, also for a role that is still on its way.
@@ -101,18 +72,10 @@ struct Joined {
     text: Snapshot,
     /// Each with the name under which the others were met.
     roles: Sender<(SyncPath, Option<LiveRole>)>,
-    absent_since: Option<Instant>,
-    refusals: u32,
     question: Option<Task<()>>,
-    /// What everyone had when the connection ended, until it is clear that the file still has it.
-    away_from: Option<String>,
-    /// The role that sync hears of after that.
-    held_role: Option<LiveRole>,
     look: Option<Task<()>>,
     weighing: Option<Task<()>>,
-    /// What the file had when the server last said that everything reached it. The clock goes on while
-    /// the computer sleeps.
-    reached: Arc<Mutex<Option<(Revision, SystemTime)>>>,
+    reached: Arc<Mutex<Reached<Revision>>>,
     hearing: Task<()>,
     timer: Task<()>,
 }
@@ -130,7 +93,7 @@ impl LiveNote {
         notes.insert(id, note.downgrade());
         cx.observe_release(&note, move |note, cx| {
             if let State::Joined(joined) = &mut note.state {
-                joined.leave();
+                joined.leave(cx.background_executor().now());
             }
             let notes = &mut cx.default_global::<LiveNotes>().0;
             if notes.get(&id).is_some_and(|note| !note.is_upgradable()) {
@@ -167,8 +130,7 @@ impl LiveNote {
             was_online: sync.read(cx).is_online(),
             sync,
             state: State::Apart,
-            refused: None,
-            failures: 0,
+            attempts: Attempts::default(),
             retry: None,
             missing: None,
             seen_in: FxHashSet::default(),
@@ -183,15 +145,10 @@ impl LiveNote {
         match &self.state {
             State::Joined(joined) => {
                 let now = cx.background_executor().now();
-                match joined.absent_since {
-                    Some(since) if since + SHORT_ABSENCE <= now => Standing::Reconnecting,
-                    _ if joined.session.status() == Status::Live => Standing::Together,
-                    _ => self.refused.unwrap_or(Standing::Connecting),
-                }
+                joined.sharing.standing(&self.attempts, now)
             }
             // Without the server the state of sync says enough.
-            State::Apart | State::Asking => self
-                .refused
+            State::Apart | State::Asking => (self.attempts.refused())
                 .filter(|_| self.sync.read(cx).is_online())
                 .unwrap_or(Standing::Alone),
         }
@@ -200,7 +157,7 @@ impl LiveNote {
     /// The others in the note. Their places are in the text of the editor.
     pub fn people(&self) -> Vec<Person> {
         match &self.state {
-            State::Joined(joined) => joined.session.people(),
+            State::Joined(joined) => joined.sharing.session.people(),
             State::Apart | State::Asking => Vec::new(),
         }
     }
@@ -213,9 +170,9 @@ impl LiveNote {
             self.is_hidden = false;
             if was_hiding {
                 // Another note may have given its connection back meanwhile.
-                if self.refused == Some(Standing::TooMany) {
+                if self.attempts.refused() == Some(Standing::TooMany) {
                     self.retry = None;
-                    self.failures = 0;
+                    self.attempts.start_over();
                 }
                 self.try_to_join(cx);
             }
@@ -235,8 +192,7 @@ impl LiveNote {
     fn rest(&mut self, cx: &mut Context<Self>) {
         if self.is_hidden
             && let State::Joined(joined) = &self.state
-            && joined.session.status() == Status::Live
-            && joined.away_from.is_none()
+            && joined.sharing.is_settled()
         {
             self.leave(cx);
         }
@@ -247,7 +203,7 @@ impl LiveNote {
         self.turn(cx);
         let now = cx.background_executor().now();
         if let State::Joined(joined) = &mut self.state {
-            joined.session.select(Some(selection), now);
+            joined.sharing.session.select(Some(selection), now);
             self.act(cx);
         }
     }
@@ -274,15 +230,11 @@ impl LiveNote {
         if let State::Joined(joined) = &mut self.state
             && *joined.path.borrow() != path
         {
-            // The server knows a connection by the name that the note had when it began.
             *joined.path.borrow_mut() = path;
             joined.room = None;
             joined.hearing = Task::ready(());
             let now = cx.background_executor().now();
-            if joined.session.status() != Status::Closed {
-                let reason = CloseReason::ServerShutdown;
-                joined.session.receive_close(reason, now);
-            }
+            joined.sharing.receive_name(now);
             self.turn(cx);
         }
         self.try_to_join(cx);
@@ -292,14 +244,14 @@ impl LiveNote {
         let sync = self.sync.read(cx);
         let (is_online, can_go_on) = (sync.is_online(), sync.is_running() && !sync.is_paused());
         if !can_go_on {
-            self.refused = None;
+            self.attempts.forget_refusal();
             self.leave(cx);
         }
         if is_online && !self.was_online {
-            self.failures = 0;
+            self.attempts.start_over();
             self.retry = None;
             if let State::Joined(joined) = &mut self.state {
-                joined.session.hurry(cx.background_executor().now());
+                joined.sharing.session.hurry(cx.background_executor().now());
             }
         }
         self.was_online = is_online;
@@ -396,17 +348,13 @@ impl LiveNote {
         })
         .detach();
         self.state = State::Joined(Box::new(Joined {
-            session: Session::new(local, me, cx.background_executor().now()),
+            sharing: Sharing::new(Session::new(local, me, cx.background_executor().now())),
             room: None,
             files,
             path,
             text,
             roles,
-            absent_since: None,
-            refusals: 0,
             question: None,
-            away_from: None,
-            held_role: None,
             look: None,
             weighing: None,
             reached: Arc::default(),
@@ -420,7 +368,7 @@ impl LiveNote {
     /// Ends the sharing here. The text stays, and the note syncs as a file.
     fn leave(&mut self, cx: &mut Context<Self>) {
         if let State::Joined(joined) = &mut self.state {
-            joined.session.close();
+            joined.sharing.session.close();
             self.act(cx);
             self.state = State::Apart;
             self.document
@@ -431,18 +379,15 @@ impl LiveNote {
     }
 
     fn give_up(&mut self, cx: &mut Context<Self>) {
-        let is_one_too_many = matches!(&self.state, State::Joined(joined)
-            if joined.session.status() == Status::Offline(CloseReason::TooMany));
-        self.leave(cx);
-        let (standing, first, last) = match is_one_too_many {
-            true => (Standing::TooMany, FIRST_TURN, LAST_TURN),
-            false => (Standing::OutOfReach, FIRST_RETRY, LAST_RETRY),
+        let last = match &self.state {
+            State::Joined(joined) => joined.sharing.session.status(),
+            State::Apart | State::Asking => Status::Closed,
         };
-        self.refused = self.sync.read(cx).is_online().then_some(standing);
-        let wait = first * 2_u32.saturating_pow(self.failures);
-        self.failures = (self.failures + 1).min(8);
+        self.leave(cx);
+        let is_online = self.sync.read(cx).is_online();
+        let wait = self.attempts.give_up(last, is_online);
         self.retry = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(wait.min(last)).await;
+            cx.background_executor().timer(wait).await;
             this.update(cx, |this, cx| {
                 this.retry = None;
                 this.try_to_join(cx);
@@ -467,13 +412,13 @@ impl LiveNote {
             range: edit.range.clone(),
             text: edit.text.to_string(),
         });
-        let is_taken = joined.session.edit_all(edits.collect(), now);
+        let is_taken = joined.sharing.session.edit_all(edits.collect(), now);
         joined.text = buffer.snapshot();
         // The server may have taken the right to write away before the app knows it.
         if !is_taken {
             return self.give_up(cx);
         }
-        joined.session.advance(now);
+        joined.sharing.session.advance(now);
         self.act(cx);
         self.rest(cx);
     }
@@ -491,15 +436,13 @@ impl LiveNote {
         let State::Joined(joined) = &mut self.state else {
             return;
         };
-        if joined.session.status() != Status::Live || joined.away_from.is_some() {
+        if !joined.sharing.is_settled() {
             return;
         }
         let (file, answer) = (asked.file, asked.answer.clone());
-        let is_known = joined.reached.lock().is_some_and(|(reached, at)| {
-            reached == file && at.elapsed().is_ok_and(|passed| passed < ANSWER_COUNTS)
-        });
+        let is_known = joined.reached.lock().has(&file, SystemTime::now());
         if !is_known {
-            joined.session.send_now();
+            joined.sharing.session.send_now();
             self.act(cx);
         }
         let State::Joined(joined) = &self.state else {
@@ -514,7 +457,7 @@ impl LiveNote {
         match &joined.room {
             _ if is_known => tell(),
             Some(room) => room.ask(move || {
-                *reached.lock() = Some((file, SystemTime::now()));
+                reached.lock().hear(file, SystemTime::now());
                 tell();
             }),
             None => {}
@@ -527,7 +470,7 @@ impl LiveNote {
         let State::Joined(joined) = &mut self.state else {
             return;
         };
-        let session = &mut joined.session;
+        let session = &mut joined.sharing.session;
         let edits = match event {
             RoomEvent::Message(message) => session.receive_message(message, now),
             RoomEvent::Frame {
@@ -549,12 +492,7 @@ impl LiveNote {
             RoomEvent::Closed(reason) => {
                 joined.room = None;
                 joined.look = None;
-                if session.status() == Status::Live && joined.away_from.is_none() {
-                    joined.away_from = Some(session.text().to_owned());
-                    session.hold_back();
-                }
-                session.receive_close(reason, now);
-                self.ask_whether_refused(cx);
+                joined.sharing.receive_close(reason, now);
                 Vec::new()
             }
         };
@@ -596,91 +534,57 @@ impl LiveNote {
                 let State::Joined(joined) = &mut this.state else {
                     return;
                 };
-                let edits = joined.session.weigh(&shared, is_newer, now);
+                let edits = joined.sharing.session.weigh(&shared, is_newer, now);
                 this.follow_others(edits, cx);
             })
             .ok();
         })
     }
 
-    /// While nothing reaches the server, the note waits: the others get its changes when it is back,
-    /// and merging files would have to guess what everyone had. Only a server that answers and still
-    /// gives no connection makes the note a file.
-    fn ask_whether_refused(&mut self, cx: &mut Context<Self>) {
-        let now = cx.background_executor().now();
-        let State::Joined(joined) = &mut self.state else {
-            return;
-        };
-        let is_long = (joined.absent_since).is_some_and(|since| since + LONGEST_ABSENCE <= now);
-        if !is_long || joined.question.is_some() {
-            return;
-        }
+    fn ask_server(joined: &Joined, cx: &Context<Self>) -> Task<()> {
         let (files, path) = (joined.files.clone(), joined.path.borrow().clone());
         let answered = cx.background_spawn(async move {
             !matches!(files.info(&path), Err(error) if error.is_temporary())
         });
-        joined.question = Some(cx.spawn(async move |this, cx| {
+        cx.spawn(async move |this, cx| {
             let has_answered = answered.await;
             this.update(cx, |this, cx| {
                 let State::Joined(joined) = &mut this.state else {
                     return;
                 };
                 joined.question = None;
-                if !has_answered {
-                    joined.refusals = 0;
-                    return;
-                }
-                if joined.absent_since.is_none() {
-                    return;
-                }
-                joined.refusals += 1;
-                if joined.refusals >= REFUSALS {
+                if joined.sharing.hear_whether_it_answers(has_answered) {
                     this.give_up(cx);
                 }
             })
             .ok();
-        }));
+        })
     }
 
-    /// Someone may have changed the file while nobody shared it, and that is not in the shared text.
-    /// The note then becomes a file, which is merged from what everyone had. With others there it is
-    /// in the shared text, because they began with the file.
-    fn look_at_file(&mut self, cx: &mut Context<Self>) {
-        let State::Joined(joined) = &mut self.state else {
-            return;
-        };
-        if joined.session.status() != Status::Live || joined.look.is_some() {
-            return;
-        }
-        let Some(before) = &joined.away_from else {
-            return;
-        };
-        if !joined.session.is_alone() {
-            joined.away_from = None;
-            joined.release_role();
-            return;
-        }
-        let shared = joined.session.met().unwrap_or(before).to_owned();
+    fn look_at_file(
+        joined: &Joined,
+        shared: String,
+        sync: &Entity<VaultSync>,
+        cx: &Context<Self>,
+    ) -> Task<()> {
         let path = joined.path.borrow().clone();
-        let has_left = self.sync.read(cx).has_left_shared(path, shared, cx);
-        joined.look = Some(cx.spawn(async move |this, cx| {
+        let has_left = sync.read(cx).has_left_shared(path, shared, cx);
+        cx.spawn(async move |this, cx| {
             let has_left = has_left.await;
             this.update(cx, |this, cx| {
                 let State::Joined(joined) = &mut this.state else {
                     return;
                 };
                 joined.look = None;
-                joined.away_from = None;
+                joined.sharing.hear_whether_file_left(has_left);
                 if has_left {
                     this.leave(cx);
                 } else {
-                    joined.session.share();
-                    joined.release_role();
                     this.turn(cx);
                 }
             })
             .ok();
-        }));
+        })
     }
 
     fn show(&mut self, edits: Vec<Edit>, cx: &mut Context<Self>) -> Result<(), String> {
@@ -696,7 +600,7 @@ impl LiveNote {
                 .map_err(|error| error.to_string())?;
             joined.text = document.read(cx).buffer().read(cx).snapshot();
         }
-        let expected = joined.session.text().len();
+        let expected = joined.sharing.session.text().len();
         match joined.text.len() {
             length if length == expected => Ok(()),
             length => Err(format!("{length} bytes here and {expected} there")),
@@ -715,63 +619,50 @@ impl LiveNote {
         let State::Joined(joined) = &mut self.state else {
             return;
         };
-        while let Some(action) = joined.session.next_action() {
-            match action {
-                Action::Open => joined.hearing = Self::open_room(joined, &self.sync, cx),
-                Action::Send { .. } | Action::Compact { .. } | Action::Close | Action::Role(_) => {
-                    if let Action::Role(role) = action {
-                        let is_free = matches!(role, None | Some(FileRole::Leader));
-                        let document = &self.document;
-                        document
-                            .update(cx, |document, _| document.leave_stamps(!is_free))
-                            .ok();
-                    }
-                    joined.carry_out(action);
+        let now = cx.background_executor().now();
+        while let Some(step) = joined.sharing.next_step(now) {
+            match step {
+                Step::Open => joined.hearing = Self::open_room(joined, &self.sync, cx),
+                Step::LeaveStamps(leaves_stamps) => {
+                    self.document
+                        .update(cx, |document, _| document.leave_stamps(leaves_stamps))
+                        .ok();
                 }
-                Action::KeepCopy(text) => {
+                Step::Send { .. } | Step::Compact { .. } | Step::Close | Step::Role(_) => {
+                    joined.carry_out(step);
+                }
+                Step::KeepCopy(text) => {
                     // The other case is an older state that the server still had.
                     let is_own = *own.to_string() == *text;
                     keep_copy(&self.vault, &self.document, &self.sync, text, is_own, cx);
                 }
-                Action::Adopt(shared) => {
+                Step::Adopt(shared) => {
                     let path = joined.path.borrow().clone();
                     (self.sync.read(cx)).adopt_shared(path, shared);
                 }
-                Action::Missed(lines) => {
+                Step::Missed(lines) => {
                     let path = joined.path.borrow().clone();
                     self.sync.read(cx).hear_missed(path, lines);
                 }
-                Action::Weigh(shared) => {
+                Step::Weigh(shared) => {
                     joined.weighing = Some(Self::weigh(joined, shared, &self.sync, cx));
                 }
-                Action::Report(problem) => log::warn!("a live note: {problem}"),
+                Step::Report(problem) => log::warn!("a live note: {problem}"),
+                Step::AskServer => joined.question = Some(Self::ask_server(joined, cx)),
+                Step::LookAtFile(shared) => {
+                    joined.look = Some(Self::look_at_file(joined, shared, &self.sync, cx));
+                }
+                Step::GiveUp => return self.give_up(cx),
             }
         }
-        self.look_at_file(cx);
         let State::Joined(joined) = &mut self.state else {
             return;
         };
         cx.notify();
-        let now = cx.background_executor().now();
-        match joined.session.status() {
-            Status::Live => {
-                joined.absent_since = None;
-                joined.refusals = 0;
-                self.refused = None;
-                self.failures = 0;
-            }
-            Status::Offline(_) => {
-                joined.absent_since.get_or_insert(now);
-                if !joined.session.is_ready() {
-                    return self.give_up(cx);
-                }
-            }
-            Status::Unavailable(_) => return self.give_up(cx),
-            Status::Connecting | Status::Closed => {}
+        if joined.sharing.session.status() == Status::Live {
+            self.attempts.succeed();
         }
-        let notice = joined.absent_since.map(|since| since + SHORT_ABSENCE);
-        let notice = notice.filter(|notice| *notice > now);
-        if let Some(due) = joined.session.deadline().into_iter().chain(notice).min() {
+        if let Some(due) = joined.sharing.deadline(now) {
             joined.timer = cx.spawn(async move |this, cx| {
                 let wait = due.saturating_duration_since(now);
                 cx.background_executor().timer(wait).await;
@@ -783,7 +674,7 @@ impl LiveNote {
     fn open_room(joined: &Joined, sync: &Entity<VaultSync>, cx: &Context<Self>) -> Task<()> {
         let (say, heard) = async_channel::unbounded();
         let (files, path, sync) = (joined.files.clone(), joined.path.clone(), sync.clone());
-        let is_known = joined.session.is_ready();
+        let is_known = joined.sharing.session.is_ready();
         cx.spawn(async move |this, cx| {
             // Under a name that the server does not have yet, nobody else would be there.
             while !sync.read_with(cx, |sync, cx| sync.knows_names(cx)).await {
@@ -832,10 +723,10 @@ impl LiveNote {
 
 impl Joined {
     /// Says goodbye while the app forgets the note.
-    fn leave(&mut self) {
-        self.session.close();
-        while let Some(action) = self.session.next_action() {
-            self.carry_out(action);
+    fn leave(&mut self, now: Instant) {
+        self.sharing.session.close();
+        while let Some(step) = self.sharing.next_step(now) {
+            self.carry_out(step);
         }
     }
 
@@ -846,44 +737,37 @@ impl Joined {
         }
     }
 
-    fn release_role(&mut self) {
-        if let Some(role) = self.held_role.take() {
-            self.tell(Some(role));
-        }
-    }
-
-    fn carry_out(&mut self, action: Action) {
-        match action {
-            Action::Send { op, payload } => {
+    fn carry_out(&mut self, step: Step) {
+        match step {
+            Step::Send { op, payload } => {
                 if let Some(room) = &self.room {
                     room.send(op, payload);
                 }
             }
-            Action::Compact { state, up_to } => {
+            Step::Compact { state, up_to } => {
                 if let Some(room) = &self.room {
                     room.compact(state, up_to);
                 }
             }
-            Action::Close => self.room = None,
-            Action::Role(role) => {
+            Step::Close => self.room = None,
+            Step::Role(role) => {
                 let role = role.map(|role| match role {
                     FileRole::Leader => LiveRole::Leader,
                     FileRole::Follower => LiveRole::Follower,
                     FileRole::Waiting => LiveRole::Waiting,
                 });
-                let is_held = self.away_from.is_some()
-                    && matches!(role, Some(LiveRole::Leader | LiveRole::Follower));
-                self.held_role = role.filter(|_| is_held);
-                if !is_held {
-                    self.tell(role);
-                }
+                self.tell(role);
             }
-            Action::Open
-            | Action::KeepCopy(_)
-            | Action::Adopt(_)
-            | Action::Missed(_)
-            | Action::Weigh(_)
-            | Action::Report(_) => {}
+            Step::Open
+            | Step::KeepCopy(_)
+            | Step::Adopt(_)
+            | Step::Missed(_)
+            | Step::Weigh(_)
+            | Step::Report(_)
+            | Step::LeaveStamps(_)
+            | Step::AskServer
+            | Step::LookAtFile(_)
+            | Step::GiveUp => {}
         }
     }
 }

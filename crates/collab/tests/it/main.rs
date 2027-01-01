@@ -5,6 +5,7 @@
 
 mod fixtures;
 mod room;
+mod sharing;
 
 use std::time::Duration;
 

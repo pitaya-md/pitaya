@@ -589,6 +589,10 @@ notes have unsaved text, and gives the address of the official server from its c
   server has it. The same happens to what someone wrote without a connection and may not write any
   more. While several people edit a note,
   one of them keeps its file: the lowest client number among those who can.
+- A `collab::Sharing` is a session with the rules about when the note goes on as a file: how long the
+  others may be out of reach, who hears of it, and when sync may send the file again. Like the
+  session it takes the time and gives back steps. `collab_ui::LiveNote` does those steps in the
+  desktop app, and the room simulation of `sync_engine` does them without a screen.
 - `VaultFiles::join_room` connects to the others in a note over a WebSocket. Everything that a
   person writes or shows leaves the computer encrypted, also names and cursors. The server sees the
   path of the note, who is connected, and sizes. Something that nobody can open stays on the server,

@@ -31,7 +31,7 @@ struct Seed {
     update: String,
 }
 
-fn peer(id: &str) -> Peer {
+pub fn peer(id: &str) -> Peer {
     Peer {
         client_id: id.to_owned(),
         user_id: Some(UserId::new(id)),
@@ -41,7 +41,7 @@ fn peer(id: &str) -> Peer {
     }
 }
 
-fn welcomed(text: &str, peers: Vec<Peer>) -> Session {
+pub fn welcomed(text: &str, peers: Vec<Peer>) -> Session {
     let now = Instant::now();
     let mut session = Session::new(settled(text), me("ada"), now);
     let welcome = ControlMessage::Welcome {

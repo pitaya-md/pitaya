@@ -6,10 +6,12 @@ mod parts;
 mod presence;
 mod session;
 mod shared_note;
+mod sharing;
 
 pub use presence::{Color, Me, Person, Selection};
 pub use session::{Action, FileRole, LocalNote, MAX_NOTE_BYTES, Session, Status};
 pub use shared_note::{Applied, Edit, SharedNote};
+pub use sharing::{Attempts, Reached, Sharing, Standing, Step};
 
 use thiserror::Error;
 

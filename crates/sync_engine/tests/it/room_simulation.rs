@@ -1,4 +1,4 @@
-//! Several devices with a note open in the real app's way: a [`Session`] with the others, a file, and
+//! Several devices with a note open in the real app's way: a [`Sharing`] with the others, a file, and
 //! an engine that syncs it, over connections that break without a word. Everyone changes only their
 //! own lines, so nothing should be repeated, come back or be lost.
 
@@ -14,7 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use collab::{Action, Edit, FileRole, LocalNote, Me, Session, Status};
+use collab::{Attempts, Edit, FileRole, LocalNote, Me, Session, Sharing, Status, Step};
 use log::LevelFilter;
 use merge::text_edits;
 use sync::{
@@ -42,7 +42,6 @@ const SERVER_PING: Duration = Duration::from_secs(10);
 const SERVER_PATIENCE: Duration = Duration::from_secs(40);
 const CLIENT_PATIENCE: Duration = Duration::from_secs(30);
 const LONGEST_JUMP: u64 = 500;
-const LONGEST_ABSENCE: Duration = Duration::from_secs(30);
 
 #[derive(Clone)]
 enum Said {
@@ -82,14 +81,10 @@ struct Room {
 
 /// An open note, as `LiveNote` and the document of the app keep it.
 struct Open {
-    session: Option<Session>,
+    sharing: Option<Sharing>,
     text: String,
-    away_from: Option<String>,
-    held_role: Option<LiveRole>,
-    absent_since: Option<Instant>,
-    refusals: u32,
+    attempts: Attempts,
     retry_at: Option<Instant>,
-    failures: u32,
 }
 
 type Unsaved = Arc<Mutex<Page>>;
@@ -248,14 +243,10 @@ impl Simulation {
             ..Page::default()
         };
         self.open[device] = Some(Open {
-            session: None,
+            sharing: None,
             text,
-            away_from: None,
-            held_role: None,
-            absent_since: None,
-            refusals: 0,
+            attempts: Attempts::default(),
             retry_at: None,
-            failures: 0,
         });
     }
 
@@ -273,7 +264,7 @@ impl Simulation {
         let Some(open) = &mut self.open[device] else {
             return;
         };
-        if open.session.is_some() || open.retry_at.is_some_and(|at| at > now) {
+        if open.sharing.is_some() || open.retry_at.is_some_and(|at| at > now) {
             return;
         }
         open.retry_at = None;
@@ -304,11 +295,7 @@ impl Simulation {
         };
         let open = self.open[device].as_mut().unwrap();
         open.text = text;
-        open.away_from = None;
-        open.held_role = None;
-        open.absent_since = None;
-        open.refusals = 0;
-        open.session = Some(Session::new(local, me(device), now));
+        open.sharing = Some(Sharing::new(Session::new(local, me(device), now)));
         self.act(device);
     }
 
@@ -319,10 +306,11 @@ impl Simulation {
         let Some(open) = &mut self.open[device] else {
             return;
         };
-        let Some(session) = &mut open.session else {
+        let Some(sharing) = &mut open.sharing else {
             open.text = text;
             return;
         };
+        let session = &mut sharing.session;
         if open.text != text {
             let edits = text_edits(&open.text, &text).into_iter();
             let edits = edits.map(|(range, text)| Edit { range, text }).collect();
@@ -335,8 +323,8 @@ impl Simulation {
 
     fn follow(&mut self, device: usize) {
         let open = self.open[device].as_mut().unwrap();
-        if let Some(session) = &open.session {
-            open.text = session.text().to_owned();
+        if let Some(sharing) = &open.sharing {
+            open.text = sharing.session.text().to_owned();
             self.pages[device].lock().unwrap().text = open.text.clone();
         }
         self.act(device);
@@ -344,164 +332,104 @@ impl Simulation {
 
     fn act(&mut self, device: usize) {
         loop {
-            let Some(open) = &mut self.open[device] else {
+            let now = self.now;
+            let Some(sharing) = self.sharing(device) else {
                 return;
             };
-            let Some(session) = &mut open.session else {
-                return;
-            };
-            let Some(action) = session.next_action() else {
+            let Some(step) = sharing.next_step(now) else {
                 break;
             };
-            match action {
-                Action::Open => self.connect(device),
-                Action::Send { op, payload } => self.say(device, Up::Frame(op, payload)),
-                Action::Compact { state, up_to } => self.say(device, Up::Compact(state, up_to)),
-                Action::Close => self.say(device, Up::Close),
-                Action::Role(role) => {
+            match step {
+                Step::Open => self.connect(device),
+                Step::Send { op, payload } => self.say(device, Up::Frame(op, payload)),
+                Step::Compact { state, up_to } => self.say(device, Up::Compact(state, up_to)),
+                Step::Close => self.say(device, Up::Close),
+                Step::Role(role) => {
                     let role = role.map(|role| match role {
                         FileRole::Leader => LiveRole::Leader,
                         FileRole::Follower => LiveRole::Follower,
                         FileRole::Waiting => LiveRole::Waiting,
                     });
-                    let is_held = open.away_from.is_some()
-                        && matches!(role, Some(LiveRole::Leader | LiveRole::Follower));
-                    open.held_role = role.filter(|_| is_held);
-                    if !is_held {
-                        self.set_role(device, role);
-                    }
+                    self.set_role(device, role);
                 }
-                Action::KeepCopy(_) | Action::Report(_) => {}
-                Action::Adopt(shared) => {
+                Step::LeaveStamps(_) | Step::KeepCopy(_) | Step::Report(_) => {}
+                Step::Adopt(shared) => {
                     self.show(device, &format!("adopts {shared:?}"));
                     let engine = self.devices[device].engine();
                     if let Err(error) = engine.adopt_shared(&path(), &shared) {
                         self.show(device, &format!("no adoption: {error}"));
                     }
                 }
-                Action::Missed(lines) => self.devices[device].engine().hear_missed(&path(), &lines),
-                Action::Weigh(shared) => {
+                Step::Missed(lines) => self.devices[device].engine().hear_missed(&path(), &lines),
+                Step::Weigh(shared) => {
                     let engine = self.devices[device].engine();
                     let answer = engine.is_file_newer_than_shared(&path(), &shared);
                     let is_newer = answer.unwrap_or(false);
                     self.show(device, &format!("weighs, the file is newer: {is_newer}"));
-                    let now = self.now;
                     let open = self.open[device].as_mut().unwrap();
-                    let session = open.session.as_mut().unwrap();
+                    let session = &mut open.sharing.as_mut().unwrap().session;
                     session.weigh(&shared, is_newer, now);
                     let text = session.text().to_owned();
                     open.text.clone_from(&text);
                     self.pages[device].lock().unwrap().text = text;
                 }
+                Step::AskServer => {
+                    let has_answered = !self.is_offline[device];
+                    let sharing = self.sharing(device).unwrap();
+                    if sharing.hear_whether_it_answers(has_answered) {
+                        return self.give_up(device);
+                    }
+                }
+                Step::LookAtFile(shared) => {
+                    let engine = self.devices[device].engine();
+                    let has_left = engine.has_left_shared(&path(), &shared).unwrap_or(false);
+                    self.show(device, &format!("is back alone, the file left: {has_left}"));
+                    let sharing = self.sharing(device).unwrap();
+                    sharing.hear_whether_file_left(has_left);
+                    if has_left {
+                        return self.leave(device);
+                    }
+                }
+                Step::GiveUp => return self.give_up(device),
             }
         }
-        self.look_at_file(device);
-        let now = self.now;
-        let Some(open) = &mut self.open[device] else {
-            return;
-        };
-        let Some(session) = &open.session else {
-            return;
-        };
-        match session.status() {
-            Status::Live => {
-                open.absent_since = None;
-                open.refusals = 0;
-                open.failures = 0;
-            }
-            Status::Offline(_) => {
-                open.absent_since.get_or_insert(now);
-                if !session.is_ready() {
-                    self.give_up(device);
-                }
-            }
-            Status::Unavailable(_) => self.give_up(device),
-            Status::Connecting | Status::Closed => {}
+        let open = self.open[device].as_mut().unwrap();
+        let sharing = open.sharing.as_ref().unwrap();
+        if sharing.session.status() == Status::Live {
+            open.attempts.succeed();
         }
     }
 
-    fn look_at_file(&mut self, device: usize) {
-        let open = self.open[device].as_mut().unwrap();
-        let Some(session) = &mut open.session else {
-            return;
-        };
-        if session.status() != Status::Live {
-            return;
-        }
-        let Some(before) = &open.away_from else {
-            return;
-        };
-        if session.is_alone() {
-            let shared = session.met().unwrap_or(before).to_owned();
-            open.away_from = None;
-            let engine = self.devices[device].engine();
-            let has_left = engine.has_left_shared(&path(), &shared).unwrap_or(false);
-            self.show(device, &format!("is back alone, the file left: {has_left}"));
-            if has_left {
-                self.leave(device);
-                return;
-            }
-            let open = self.open[device].as_mut().unwrap();
-            open.session.as_mut().unwrap().share();
-        } else {
-            open.away_from = None;
-            session.share();
-        }
-        if let Some(role) = self.open[device].as_mut().unwrap().held_role.take() {
-            self.set_role(device, Some(role));
-        }
-        self.act(device);
+    fn sharing(&mut self, device: usize) -> Option<&mut Sharing> {
+        self.open[device].as_mut()?.sharing.as_mut()
     }
 
     fn leave(&mut self, device: usize) {
-        let open = self.open[device].as_mut().unwrap();
-        if let Some(session) = &mut open.session {
-            session.close();
+        if let Some(sharing) = self.sharing(device) {
+            sharing.session.close();
             self.show(device, "leaves the room");
             self.act(device);
-            self.open[device].as_mut().unwrap().session = None;
+            self.open[device].as_mut().unwrap().sharing = None;
         }
     }
 
     fn give_up(&mut self, device: usize) {
+        let last =
+            (self.sharing(device)).map_or(Status::Closed, |sharing| sharing.session.status());
         self.leave(device);
-        let now = self.now;
+        let (now, is_online) = (self.now, !self.is_offline[device]);
         let open = self.open[device].as_mut().unwrap();
-        let wait = Duration::from_secs(60) * 2_u32.pow(open.failures);
-        open.failures = (open.failures + 1).min(4);
-        open.retry_at = Some(now + wait.min(Duration::from_secs(600)));
+        open.retry_at = Some(now + open.attempts.give_up(last, is_online));
     }
 
     fn hear_close(&mut self, device: usize, reason: CloseReason) {
         self.turn(device);
         let now = self.now;
-        let Some(open) = &mut self.open[device] else {
-            return;
-        };
-        let Some(session) = &mut open.session else {
-            return;
-        };
-        self.is_shown
-            .then(|| eprintln!("{device} loses the connection"));
-        if session.status() == Status::Live && open.away_from.is_none() {
-            open.away_from = Some(session.text().to_owned());
-            session.hold_back();
+        if let Some(sharing) = self.sharing(device) {
+            sharing.receive_close(reason, now);
+            self.show(device, "loses the connection");
+            self.act(device);
         }
-        session.receive_close(reason, now);
-        let is_long = open
-            .absent_since
-            .is_some_and(|since| since + LONGEST_ABSENCE <= now);
-        if is_long {
-            if self.is_offline[device] {
-                open.refusals = 0;
-            } else {
-                open.refusals += 1;
-                if open.refusals >= 2 {
-                    return self.give_up(device);
-                }
-            }
-        }
-        self.act(device);
     }
 
     fn connect(&mut self, device: usize) {
@@ -589,7 +517,8 @@ impl Simulation {
         let now = self.now;
         let Some(session) = self.open[device]
             .as_mut()
-            .and_then(|open| open.session.as_mut())
+            .and_then(|open| open.sharing.as_mut())
+            .map(|sharing| &mut sharing.session)
         else {
             return;
         };
@@ -693,8 +622,9 @@ impl Simulation {
             let now = self.now;
             if let Some(open) = &mut self.open[device] {
                 open.retry_at = None;
-                if let Some(session) = &mut open.session {
-                    session.hurry(now);
+                open.attempts.start_over();
+                if let Some(sharing) = &mut open.sharing {
+                    sharing.session.hurry(now);
                 }
             }
             self.act(device);
@@ -710,12 +640,12 @@ impl Simulation {
     fn tick(&mut self, device: usize) {
         self.room.take(self.now);
         let reaches_others = self.reaches_others(device);
-        let session = self.open[device]
+        let sharing = self.open[device]
             .as_ref()
-            .and_then(|open| open.session.as_ref());
-        let is_live = session.is_some_and(|session| session.status() == Status::Live);
+            .and_then(|open| open.sharing.as_ref());
+        let is_settled = sharing.is_some_and(Sharing::is_settled);
         let mut page = self.pages[device].lock().unwrap();
-        page.reaches_others = reaches_others && is_live;
+        page.reaches_others = reaches_others && is_settled;
         drop(page);
         self.devices[device].tick();
         self.hear_file(device);

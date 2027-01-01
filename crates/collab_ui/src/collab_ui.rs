@@ -13,7 +13,7 @@ use gpui::App;
 use workspace::{IdTaken, NoteExtension, NoteExtensions, StatusItemKinds};
 
 pub use cursors::Cursors;
-pub use live_note::{LiveNote, Standing};
+pub use live_note::LiveNote;
 pub use people::People;
 
 /// Shares the notes that show. Call it after `workspace::init` and `sync_ui::init`.

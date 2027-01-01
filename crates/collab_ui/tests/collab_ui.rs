@@ -9,8 +9,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use collab::{Action, LocalNote, Me, Selection, Session};
-use collab_ui::{LiveNote, Standing};
+use collab::{Action, LocalNote, Me, Selection, Session, Standing};
+use collab_ui::LiveNote;
 use gpui::{Entity, TestAppContext};
 use pretty_assertions::assert_eq;
 use secrets::{MemorySecrets, Password};

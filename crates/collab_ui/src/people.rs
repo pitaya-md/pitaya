@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use collab::Standing;
 use gpui::{
     AnyElement, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
     Render, SharedString, StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window,
@@ -8,7 +9,7 @@ use gpui::{
 use ui::{Label, Tooltip};
 use workspace::{ActiveItem, NoteView, StatusItem, StatusItemKind, StatusPlace, Workspace};
 
-use crate::{LiveNote, Standing, cursors::hsla};
+use crate::{LiveNote, cursors::hsla};
 
 /// Who else is in the open note, in the status bar.
 pub struct People {
