@@ -112,13 +112,14 @@ impl Words {
         Ok(found)
     }
 
-    fn are_in(&self, text: &str) -> bool {
-        let mut is_found = false;
-        for_each_match([&self.clause], text, |range| {
-            let is_spelled = |typed: &String| words(typed).eq(&words(&text[range]));
-            is_found = is_found || self.spelled.as_ref().is_none_or(is_spelled);
-        });
-        is_found
+    fn places(&self, text: &str) -> Vec<Range<usize>> {
+        let mut places = Vec::new();
+        for_each_match([&self.clause], text, |range| places.push(range));
+        if let Some(typed) = &self.spelled {
+            let typed = words(typed);
+            places.retain(|place| words(&text[place.clone()]) == typed);
+        }
+        places
     }
 }
 
@@ -184,19 +185,37 @@ pub(super) struct ReadText<'a> {
     /// After the properties.
     body: Range<usize>,
     plain: OnceCell<PlainText>,
+    lines: OnceCell<Vec<Range<usize>>>,
+    blocks: OnceCell<Vec<Range<usize>>>,
+    sections: OnceCell<Vec<Range<usize>>>,
+    tasks: OnceCell<Tasks>,
     /// `None` for a text that is too long to parse, which then has no parts but lines.
     document: OnceCell<Option<Document>>,
+    cancel: &'a CancelToken,
+}
+
+#[derive(Default)]
+struct Tasks {
+    all: Vec<Range<usize>>,
+    open: Vec<Range<usize>>,
+    done: Vec<Range<usize>>,
 }
 
 impl<'a> ReadText<'a> {
-    pub fn new(source: &'a str) -> Self {
+    /// Answers anything once it is cancelled.
+    pub fn new(source: &'a str, cancel: &'a CancelToken) -> Self {
         let properties = Frontmatter::read(source);
         let body = properties.map_or(0, |properties| properties.range().end);
         Self {
             source,
             body: body..source.len(),
             plain: OnceCell::new(),
+            lines: OnceCell::new(),
+            blocks: OnceCell::new(),
+            sections: OnceCell::new(),
+            tasks: OnceCell::new(),
             document: OnceCell::new(),
+            cancel,
         }
     }
 
@@ -211,36 +230,94 @@ impl<'a> ReadText<'a> {
     fn has_within(&self, test: &TextTest, within: &Range<usize>) -> bool {
         match test {
             TextTest::Words(words) => {
-                let plain = self.plain.get_or_init(|| PlainText::parse(self.source));
-                words.are_in(&plain.text[plain.plain_range(within)])
+                let plain = self.plain();
+                let text = &plain.text[plain.plain_range(within)];
+                !words.places(text).is_empty()
             }
             TextTest::Pattern(pattern) => pattern.is_in(&self.source[within.clone()]),
-            TextTest::In { part, has } => self.parts(*part).iter().any(|part| {
-                within.start <= part.start
-                    && part.end <= within.end
-                    && has.accepts(&|test| self.has_within(test, part))
-            }),
+            TextTest::In { part, has } => self
+                .parts_within(*part, within)
+                .any(|part| has.accepts(&|test| self.has_within(test, part))),
         }
     }
 
-    fn parts(&self, part: Part) -> Vec<Range<usize>> {
-        if let Part::Line = part {
-            return self.lines();
+    /// Where the body has what the tests want.
+    pub fn places<'b>(&self, tests: impl IntoIterator<Item = &'b TextTest>) -> Vec<Range<usize>> {
+        let mut places = Vec::new();
+        for test in tests {
+            self.add_places(test, &self.body, &mut places);
         }
-        let document = self
-            .document
-            .get_or_init(|| Document::parse(self.source).ok());
-        let Some(document) = document else {
-            return Vec::new();
+        places
+    }
+
+    fn add_places(&self, test: &TextTest, within: &Range<usize>, places: &mut Vec<Range<usize>>) {
+        match test {
+            TextTest::Words(words) => {
+                let plain = self.plain();
+                let shown = plain.plain_range(within);
+                let found = words.places(&plain.text[shown.clone()]).into_iter();
+                let found = found.map(|it| shown.start + it.start..shown.start + it.end);
+                places.extend(found.map(|found| plain.source_range(&found)));
+            }
+            TextTest::Pattern(pattern) => {
+                let found = pattern.regex.find_iter(&self.source[within.clone()]);
+                let found = found.filter(|found| !found.is_empty());
+                places.extend(found.map(|it| within.start + it.start()..within.start + it.end()));
+            }
+            TextTest::In { part, has } => {
+                for part in self.parts_within(*part, within) {
+                    if **has == Tree::everything() {
+                        places.push(part.clone());
+                    } else if has.accepts(&|test| self.has_within(test, part)) {
+                        has.visit_wanted(&mut |test| self.add_places(test, part, places));
+                    }
+                }
+            }
+        }
+    }
+
+    fn plain(&self) -> &PlainText {
+        self.plain.get_or_init(|| PlainText::parse(self.source))
+    }
+
+    fn parts_within(
+        &self,
+        part: Part,
+        within: &Range<usize>,
+    ) -> impl Iterator<Item = &Range<usize>> {
+        let parts = self.parts(part);
+        let first = parts.partition_point(|part| part.start < within.start);
+        let end = within.end;
+        parts[first..]
+            .iter()
+            .take_while(move |part| part.start <= end && !self.cancel.is_cancelled())
+            .filter(move |part| part.end <= end)
+    }
+
+    /// In the order of the text, and none is in another one.
+    fn parts(&self, part: Part) -> &[Range<usize>] {
+        let tasks = || {
+            self.tasks
+                .get_or_init(|| self.document().map(tasks).unwrap_or_default())
         };
         match part {
-            Part::Line => self.lines(),
-            Part::Block => blocks(document),
-            Part::Section => self.sections(document),
-            Part::Task => tasks(document, |_| true),
-            Part::OpenTask => tasks(document, |is_done| !is_done),
-            Part::DoneTask => tasks(document, |is_done| is_done),
+            Part::Line => self.lines.get_or_init(|| self.lines()),
+            Part::Block => self
+                .blocks
+                .get_or_init(|| self.document().map(blocks).unwrap_or_default()),
+            Part::Section => self.sections.get_or_init(|| {
+                let sections = self.document().map(|document| self.sections(document));
+                sections.unwrap_or_default()
+            }),
+            Part::Task => &tasks().all,
+            Part::OpenTask => &tasks().open,
+            Part::DoneTask => &tasks().done,
         }
+    }
+
+    fn document(&self) -> Option<&Document> {
+        let parse = || Document::parse(self.source).ok();
+        self.document.get_or_init(parse).as_ref()
     }
 
     fn lines(&self) -> Vec<Range<usize>> {
@@ -266,9 +343,18 @@ impl<'a> ReadText<'a> {
     }
 }
 
-fn tasks(document: &Document, accept: impl Fn(bool) -> bool) -> Vec<Range<usize>> {
-    let tasks = document.tasks().filter(|task| accept(task.checked));
-    tasks.map(|task| task.resolve(task.span)).collect()
+fn tasks(document: &Document) -> Tasks {
+    let mut tasks = Tasks::default();
+    for task in document.tasks() {
+        let range = task.resolve(task.span);
+        let state = match task.checked {
+            true => &mut tasks.done,
+            false => &mut tasks.open,
+        };
+        state.push(range.clone());
+        tasks.all.push(range);
+    }
+    tasks
 }
 
 fn blocks(document: &Document) -> Vec<Range<usize>> {
