@@ -516,6 +516,10 @@ impl GraphTab {
     }
 
     fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // The keys that a field of the options does not use come here too.
+        if !self.focus.is_focused(window) {
+            return;
+        }
         let modifiers = event.keystroke.modifiers;
         if modifiers.platform || modifiers.control || modifiers.alt {
             return;
