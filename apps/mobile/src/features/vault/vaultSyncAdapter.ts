@@ -18,7 +18,7 @@ export async function locateVaultFolder(entry: VaultRegistryEntry): Promise<bool
 	if (vault.patchVaultRegistry) {
 		await vault.patchVaultRegistry(entry.uuid, { path })
 	} else {
-		await vault.updateVaultRegistry(entry.uuid, path, entry.name, entry.icon)
+		await vault.updateVaultRegistry(entry.uuid, path, entry.name)
 	}
 	await useVaultStore.getState().loadRecentVaults()
 	return true

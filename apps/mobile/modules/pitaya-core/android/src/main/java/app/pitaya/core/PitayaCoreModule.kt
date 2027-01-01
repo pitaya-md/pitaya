@@ -33,6 +33,7 @@ import app.pitaya.core.rust.OpenVault
 import app.pitaya.core.rust.OpenedTemplate
 import app.pitaya.core.rust.PassagePart
 import app.pitaya.core.rust.PendingInvite
+import app.pitaya.core.rust.PluginListener
 import app.pitaya.core.rust.PropertyUse
 import app.pitaya.core.rust.Protection
 import app.pitaya.core.rust.PublicNote
@@ -81,6 +82,7 @@ import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
 import app.pitaya.core.rust.reminderActions
 import app.pitaya.core.rust.sharePreset
+import app.pitaya.core.rust.tagPalette
 import app.pitaya.core.rust.templatePage
 import app.pitaya.core.rust.textChanges
 import expo.modules.kotlin.exception.CodedException
@@ -117,7 +119,7 @@ class PitayaCoreModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PitayaCore")
 
-    Events("sync")
+    Events("sync", "plugins")
 
     files()
     searches()
@@ -125,6 +127,7 @@ class PitayaCoreModule : Module() {
     versionsAndSync()
     accounts()
     themesAndMarketplace()
+    plugins()
   }
 
   /* A method of Java holds at most 64 KB, so the calls are in parts. */
@@ -251,6 +254,11 @@ class PitayaCoreModule : Module() {
       within(vault) { it.plainFolders(most.toUInt()) }
     }
 
+    AsyncFunction("galleryPictures") Coroutine {
+      vault: String, notes: List<String>, property: String? ->
+      within(vault) { it.galleryPictures(notes, property) }
+    }
+
     AsyncFunction("databasePage") Coroutine {
       vault: String, folder: String, view: String?, search: String, reader: String ->
       within(vault) { it.databasePage(folder, view, search, reader) }
@@ -296,6 +304,13 @@ class PitayaCoreModule : Module() {
     AsyncFunction("stampNote") Coroutine {
       vault: String, text: String, write: String, author: String? ->
       within(vault) { it.stampNote(text, NoteWrite.valueOf(write.uppercase()), author) }
+    }
+
+    AsyncFunction("tagColors") Coroutine { vault: String -> within(vault) { it.tagColors() } }
+
+    AsyncFunction("changeTagColors") Coroutine {
+      vault: String, cleared: List<String>, chosen: Map<String, String> ->
+      within(vault) { it.changeTagColors(cleared, chosen) }
     }
 
     AsyncFunction("defineProperty") Coroutine { vault: String, name: String, kind: String ->
@@ -469,6 +484,10 @@ class PitayaCoreModule : Module() {
     Function("templatePage") { text: String -> answer { templatePage(text) } }
 
     Function("changeDatabase") { text: String, change: String -> answer { changeDatabase(text, change) } }
+
+    Function("tagPalette") {
+      tagPalette().map { mapOf("name" to it.name, "color" to it.color) }
+    }
 
     Function("isDatabaseText") { text: String -> answer { isDatabaseText(text) } }
 
@@ -836,9 +855,96 @@ class PitayaCoreModule : Module() {
     }
   }
 
+  private fun ModuleDefinitionBuilder.plugins() {
+    AsyncFunction("openPlugins") Coroutine {
+        vault: String, phone: String, rules: String, screen: String ->
+      within(vault) { it.openPlugins(phone, rules, screen, pluginListenerOf(vault)) }
+    }
+
+    AsyncFunction("closePlugins") Coroutine { vault: String ->
+      within(vault) { it.closePlugins() }
+    }
+
+    AsyncFunction("setPluginRules") Coroutine { vault: String, rules: String ->
+      within(vault) { it.setPluginRules(rules) }
+    }
+
+    AsyncFunction("setPluginScreen") Coroutine { vault: String, screen: String ->
+      within(vault) { it.setPluginScreen(screen) }
+    }
+
+    AsyncFunction("pluginState") Coroutine { vault: String ->
+      within(vault) { it.pluginState() }
+    }
+
+    AsyncFunction("lookForPlugins") Coroutine { vault: String ->
+      within(vault) { it.lookForPlugins() }
+    }
+
+    AsyncFunction("turnPluginOn") Coroutine {
+        vault: String, plugin: String, accepted: List<String> ->
+      within(vault) { it.turnPluginOn(plugin, accepted) }
+    }
+
+    AsyncFunction("turnPluginOff") Coroutine { vault: String, plugin: String ->
+      within(vault) { it.turnPluginOff(plugin) }
+    }
+
+    AsyncFunction("pausePlugin") Coroutine { vault: String, plugin: String ->
+      within(vault) { it.pausePlugin(plugin) }
+    }
+
+    AsyncFunction("forgetPlugin") Coroutine { vault: String, plugin: String ->
+      within(vault) { it.forgetPlugin(plugin) }
+    }
+
+    AsyncFunction("pluginSettings") Coroutine { vault: String, plugin: String ->
+      within(vault) { it.pluginSettings(plugin) }
+    }
+
+    AsyncFunction("setPluginSetting") Coroutine {
+        vault: String, plugin: String, key: String, value: String ->
+      within(vault) { it.setPluginSetting(plugin, key, value) }
+    }
+
+    AsyncFunction("runPluginCommand") Coroutine {
+        vault: String, plugin: String, command: String, payload: String ->
+      within(vault) { it.runPluginCommand(plugin, command, payload) }
+    }
+
+    AsyncFunction("showPluginView") Coroutine {
+        vault: String, plugin: String, shown: String, view: String ->
+      within(vault) { it.showPluginView(plugin, shown, view) }
+    }
+
+    AsyncFunction("actInPluginView") Coroutine {
+        vault: String, plugin: String, shown: String, action: String, payload: String ->
+      within(vault) { it.actInPluginView(plugin, shown, action, payload) }
+    }
+
+    AsyncFunction("hidePluginView") Coroutine { vault: String, plugin: String, shown: String ->
+      within(vault) { it.hidePluginView(plugin, shown) }
+    }
+
+    AsyncFunction("answerPlugin") Coroutine {
+        vault: String, id: Int, answer: String, error: String? ->
+      within(vault) { it.answerPlugin(id.toUInt(), answer, error) }
+    }
+
+    AsyncFunction("savePlugins") Coroutine { vault: String ->
+      within(vault) { it.savePlugins() }
+    }
+  }
+
   /** Rust calls it from its own threads. */
   private fun listenerOf(vault: String) = object : SyncListener {
     override fun tell(event: String) = sendEvent("sync", mapOf("vault" to vault, "event" to event))
+  }
+
+  /** Rust calls it from its own threads. */
+  private fun pluginListenerOf(vault: String) = object : PluginListener {
+    override fun tell(event: String) =
+      sendEvent("plugins", mapOf("vault" to vault, "event" to event))
   }
 
   private suspend fun <T> on(address: String, ask: (Server) -> T): T =

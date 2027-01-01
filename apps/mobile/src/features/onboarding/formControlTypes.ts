@@ -41,7 +41,6 @@ export interface FormCheckRowProps {
 	checked: boolean
 	disabled?: boolean
 	icon?: SymbolName
-	iconColor?: string
 	onPress: () => void
 	subtitle?: string
 	title: string

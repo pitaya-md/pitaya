@@ -15,14 +15,11 @@ export interface VaultRegistryEntry {
 	path: string
 	name: string
 	lastOpened: number
-	icon: string | null
-	color?: string | null
 	displayPath?: string | null
 }
 
 export interface VaultRegistryPatch {
 	path?: string
-	color?: string | null
 }
 
 export interface Vault {
@@ -30,7 +27,7 @@ export interface Vault {
 	scanVault(path: string): Promise<FileEntry[]>
 	getVaultMetadata(path: string): Promise<VaultMetadata>
 	readVaultRegistry(): Promise<VaultRegistryEntry[]>
-	updateVaultRegistry(uuid: string, path: string, name: string, icon?: string | null): Promise<void>
+	updateVaultRegistry(uuid: string, path: string, name: string): Promise<void>
 	removeFromVaultRegistry(uuid: string): Promise<void>
 	patchVaultRegistry?(uuid: string, patch: VaultRegistryPatch): Promise<void>
 	getDefaultVaultLocation?(): Promise<string>

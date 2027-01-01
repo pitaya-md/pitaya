@@ -68,19 +68,26 @@ export function DueLabel({ due, small = false }: { due: DatabaseDue; small?: boo
 	)
 }
 
-export function DatabaseCellValue({ cell }: { cell: DatabaseCell }) {
+export function DatabaseCellValue({
+	cell,
+	small = false,
+}: {
+	cell: DatabaseCell
+	small?: boolean
+}) {
 	const { colors } = useMobileColors()
+	const textStyle = small ? styles.cardText : styles.cellText
 	if (cell === "empty") {
-		return <Text style={[styles.cellText, { color: colors.tertiaryLabel }]}>—</Text>
+		return <Text style={[textStyle, { color: colors.tertiaryLabel }]}>—</Text>
 	}
 	if ("option" in cell) return <OptionPill option={cell.option} />
-	if ("person" in cell) return <PersonLabel name={cell.person} />
-	if ("due" in cell) return <DueLabel due={cell.due} />
+	if ("person" in cell) return <PersonLabel name={cell.person} showName={!small} size={small ? 18 : 22} />
+	if ("due" in cell) return <DueLabel due={cell.due} small={small} />
 	const isTags = "tags" in cell
 	return (
 		<Text
 			numberOfLines={1}
-			style={[styles.cellText, { color: isTags ? colors.tertiaryLabel : colors.label }]}
+			style={[textStyle, { color: isTags ? colors.tertiaryLabel : colors.label }]}
 		>
 			{isTags ? cell.tags : cell.text}
 		</Text>
@@ -88,6 +95,11 @@ export function DatabaseCellValue({ cell }: { cell: DatabaseCell }) {
 }
 
 const styles = StyleSheet.create({
+	cardText: {
+		flexShrink: 1,
+		fontSize: 12,
+		lineHeight: 24,
+	},
 	cellText: {
 		flexShrink: 1,
 		fontSize: IS_IOS ? 15 : 14,

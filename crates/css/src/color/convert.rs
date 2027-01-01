@@ -245,7 +245,7 @@ fn polar_to_rectangular([lightness, chroma, hue]: [f64; 3]) -> [f64; 3] {
     [lightness, chroma * cosine, chroma * sine]
 }
 
-fn hsl_to_srgb([hue, saturation, lightness]: [f64; 3]) -> [f64; 3] {
+pub(super) fn hsl_to_srgb([hue, saturation, lightness]: [f64; 3]) -> [f64; 3] {
     let amplitude = saturation * lightness.min(1.0 - lightness);
     [0.0, 8.0, 4.0].map(|offset| {
         let position = (offset + hue / 30.0).rem_euclid(12.0);
@@ -253,7 +253,7 @@ fn hsl_to_srgb([hue, saturation, lightness]: [f64; 3]) -> [f64; 3] {
     })
 }
 
-fn srgb_to_hsl(srgb: [f64; 3]) -> [f64; 3] {
+pub(super) fn srgb_to_hsl(srgb: [f64; 3]) -> [f64; 3] {
     let [red, green, blue] = srgb;
     let maximum = red.max(green).max(blue);
     let minimum = red.min(green).min(blue);

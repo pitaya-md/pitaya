@@ -27,9 +27,11 @@ Debug) profile=preview ;;
 esac
 
 build() {
-	local target="$1" kind="$2"
+	local target="$1" kind="$2" engine
 	rustup target add "$target"
-	cargo rustc --locked -p mobile_core --lib --crate-type "$kind" --profile "$profile" --target "$target"
+	engine="$("$root/scripts/plugin-engine/fetch.sh" "$target")"
+	cargo rustc --locked -p mobile_core --lib --crate-type "$kind" --profile "$profile" \
+		--target "$target" --config "$engine"
 }
 
 build_ios() {
@@ -40,7 +42,6 @@ build_ios() {
 		case "$PLATFORM_NAME-$arch" in
 		iphoneos-arm64) target=aarch64-apple-ios ;;
 		iphonesimulator-arm64) target=aarch64-apple-ios-sim ;;
-		iphonesimulator-x86_64) target=x86_64-apple-ios ;;
 		*)
 			echo "error: the core has no build for $PLATFORM_NAME on $arch" >&2
 			exit 1
@@ -60,8 +61,6 @@ build_android() {
 	for arch in $ARCHS; do
 		case "$arch" in
 		arm64-v8a) target=aarch64-linux-android clang=$target ;;
-		armeabi-v7a) target=armv7-linux-androideabi clang=armv7a-linux-androideabi ;;
-		x86) target=i686-linux-android clang=$target ;;
 		x86_64) target=x86_64-linux-android clang=$target ;;
 		*)
 			echo "The core has no build for $arch" >&2

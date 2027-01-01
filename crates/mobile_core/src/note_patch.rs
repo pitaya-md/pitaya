@@ -391,6 +391,16 @@ impl Parts {
         });
     }
 
+    /// The fence says the language while it shows, letter by letter as somebody writes it.
+    fn drop_shown_languages(&mut self) {
+        for (start, language) in &mut self.languages {
+            let mut covers = self.covers.iter();
+            if covers.all(|cover| cover.range.start != *start) {
+                *language = Box::default();
+            }
+        }
+    }
+
     /// Takes away what the cursor reveals. Of nested ranges only the innermost one counts, unless
     /// the cursor touches what an outer one covers.
     fn reveal(&mut self, cursor: &Range<usize>) {
@@ -486,6 +496,7 @@ impl Painter<'_> {
         });
         if let Some(cursor) = &self.cursor {
             parts.reveal(cursor);
+            parts.drop_shown_languages();
         }
         parts.drop_covers_in_embeds();
         for (range, inside) in std::mem::take(&mut parts.gaps) {

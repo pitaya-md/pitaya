@@ -19,6 +19,11 @@ function withWholePaths<T extends { path: string }>(vaultPath: string, found: T[
 export const noteIndexApi: NoteIndex = {
 	tags: (vaultPath) => ask(vaultPath, (core, vault) => core.vaultTags(vault)),
 
+	tagColors: (vaultPath) => ask(vaultPath, (core, vault) => core.tagColors(vault)),
+
+	changeTagColors: (vaultPath, cleared, chosen) =>
+		ask(vaultPath, (core, vault) => core.changeTagColors(vault, cleared, chosen)),
+
 	taggedNotes: async (vaultPath, tag) =>
 		withWholePaths(vaultPath, await ask(vaultPath, (core, vault) => core.taggedNotes(vault, tag))),
 
