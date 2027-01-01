@@ -356,7 +356,7 @@ fn a_guessed_start_loses_no_words_of_either_side() {
             ours.as_bytes(),
             theirs.as_bytes(),
             LastWord::Unfinished,
-            |word| word == b"gone",
+            |line| line == b"one two gone three\n",
             |_| false,
             |_| None,
         );
@@ -413,7 +413,7 @@ fn a_line_that_goes_on_there_is_not_also_gone_here() {
         ours.as_bytes(),
         theirs.as_bytes(),
         LastWord::Unfinished,
-        |word| word == b"word3",
+        |line| line == b"word3\n",
         |_| false,
         |_| None,
     );
@@ -422,6 +422,48 @@ fn a_line_that_goes_on_there_is_not_also_gone_here() {
         panic!("a conflict");
     };
     assert_eq!(String::from_utf8(merged.into_owned()).unwrap(), theirs);
+}
+
+/// A new line has words that are also in another line, which one side changed.
+#[test]
+fn a_new_line_is_not_taken_for_an_older_version_of_another_one() {
+    for (ours, theirs) in [
+        ("buy milk and bread\n", "buy milk and bread\nbuy bread\n"),
+        (
+            "buy milk and bread, mine\n",
+            "buy bread\nbuy milk and bread\n",
+        ),
+        (
+            "buy milk and bread, mine\n",
+            "buy milk and bread\nbuy bread\n",
+        ),
+        ("buy milk bread\n", "buy bread\nbuy milk\n"),
+        ("buy bread\n", "bread buy\n"),
+    ] {
+        let texts = [ours, theirs].map(|lines| format!("# Plan\n{lines}last\n"));
+        for [ours, theirs] in [[&texts[0], &texts[1]], [&texts[1], &texts[0]]] {
+            let had = ["buy milk\n", "buy milk and bread\n"];
+            let start = common_start(
+                ours.as_bytes(),
+                theirs.as_bytes(),
+                LastWord::Unfinished,
+                |line| had.iter().any(|had| had.as_bytes() == line),
+                |_| false,
+                |_| None,
+            );
+            let merged = match merge_markdown(&start, ours.as_bytes(), theirs.as_bytes()) {
+                Merge::Clean(merged) => merged.into_owned(),
+                Merge::Conflict(merged) => merged,
+            };
+            let merged = String::from_utf8(merged).unwrap();
+            for new in ["buy bread", "bread buy"] {
+                let is_new = [ours, theirs]
+                    .iter()
+                    .any(|text| text.lines().any(|line| line == new));
+                assert_eq!(merged.lines().any(|line| line == new), is_new, "{merged}");
+            }
+        }
+    }
 }
 
 #[test]
