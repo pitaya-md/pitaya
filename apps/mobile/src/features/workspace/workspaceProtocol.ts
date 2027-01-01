@@ -139,6 +139,7 @@ export const forwardedPlatformMethods = {
 		"readTextFiles",
 		"writeFile",
 		"atomicWriteFile",
+		"editFile",
 		"deleteFile",
 		"renameFile",
 		"createDir",

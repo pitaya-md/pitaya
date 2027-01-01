@@ -188,6 +188,22 @@ impl OpenVault {
         Ok(TextFile::new(text.to_owned(), revision, stamp))
     }
 
+    /// Writes a text made from `base`. Returns whether the file still had that text, and writes
+    /// nothing when it did not. Creates a file that is missing when `base` is empty.
+    pub fn edit_text(&self, path: &str, base: &str, text: &str) -> Result<bool, CoreError> {
+        let path = parse(path)?;
+        let saved = match self.vault.read(&path) {
+            Ok(note) if note.text.as_ref() == base => self.vault.edit(&path, note.revision, text),
+            Ok(_) => return Ok(false),
+            Err(Error::NotFound(_)) if base.is_empty() => self.vault.create(&path, text.as_bytes()),
+            Err(error) => return Err(error.into()),
+        };
+        match saved {
+            Err(Error::Conflict { .. } | Error::AlreadyExists(_)) => Ok(false),
+            saved => Ok(saved.map(|_| true)?),
+        }
+    }
+
     pub fn write_bytes(&self, path: &str, bytes: Vec<u8>) -> Result<(), CoreError> {
         let path = parse(path)?;
         self.write(&path, &bytes, |base| {
@@ -392,6 +408,24 @@ mod tests {
         let trash = vault.vault.trash().unwrap();
         assert_eq!(trash.len(), 1);
         assert_eq!(trash[0].path.as_str(), "Plans");
+    }
+
+    #[test]
+    fn an_edit_writes_only_over_the_text_that_it_read() {
+        let folder = tempfile::tempdir().unwrap();
+        let vault = OpenVault::new(folder.path().to_str().unwrap()).unwrap();
+        let on_disk = folder.path().join("Note.md");
+        assert!(vault.edit_text("Note.md", "", "one\n").unwrap());
+        std::fs::write(&on_disk, "from a sync\r\n").unwrap();
+        assert!(!vault.edit_text("Note.md", "one\n", "two\n").unwrap());
+        assert!(!vault.edit_text("Note.md", "", "two\n").unwrap());
+        assert_eq!(std::fs::read(&on_disk).unwrap(), b"from a sync\r\n");
+        let base = vault.read_text("Note.md").unwrap().text;
+        assert!(vault.edit_text("Note.md", &base, "two\n").unwrap());
+        assert_eq!(std::fs::read(&on_disk).unwrap(), b"two\r\n");
+        std::fs::remove_file(&on_disk).unwrap();
+        assert!(vault.edit_text("Note.md", "two\n", "three\n").is_err());
+        assert!(!on_disk.exists());
     }
 
     #[test]

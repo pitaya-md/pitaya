@@ -203,6 +203,16 @@ export const fsApi = {
 			appStorage: (appStoragePath) => atomicWriteAppStorageFile(appStoragePath, content),
 		}),
 	createDir,
+	editFile: (path, base, content) =>
+		routeStoragePath(path, "fs.editFile", {
+			core: (file) =>
+				askVault(file, (core, vault) => core.editText(vault, file.path, base, content)),
+			appStorage: async (appStoragePath) => {
+				if (((await readOptionalTextFile(appStoragePath)) ?? "") !== base) return false
+				await atomicWriteAppStorageFile(appStoragePath, content)
+				return true
+			},
+		}),
 	deleteFile: async (path) => {
 		await routeStoragePath(path, "fs.deleteFile", {
 			core: (entry) => askVault(entry, (core, vault) => core.deleteEntry(vault, entry.path)),

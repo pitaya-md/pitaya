@@ -16,7 +16,6 @@ import {
 	normalizePath,
 	splitExtension,
 	toVaultRelativePath,
-	VAULT_FILES,
 } from "@pitaya/platform/utils"
 import { sortRecentVaults } from "@pitaya/platform/vault"
 import { getSettingsManager, useSettingsStore } from "@pitaya/settings"

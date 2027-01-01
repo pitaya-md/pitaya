@@ -151,6 +151,11 @@ class PitayaCoreModule : Module() {
         within(vault) { it.writeText(path, text, isTyping).fields() }
       }
 
+    AsyncFunction("editText") Coroutine
+      { vault: String, path: String, base: String, text: String ->
+        within(vault) { it.editText(path, base, text) }
+      }
+
     AsyncFunction("writeBytes") Coroutine { vault: String, path: String, bytes: ByteArray ->
       within(vault) { it.writeBytes(path, bytes) }
     }

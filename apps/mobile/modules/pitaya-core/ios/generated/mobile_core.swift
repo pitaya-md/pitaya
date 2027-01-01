@@ -1527,6 +1527,12 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func delete(path: String) throws 
     
     /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+    func editText(path: String, base: String, text: String) throws  -> Bool
+    
+    /**
      * Every file and folder that the app shows, each folder before what is in it.
      */
     func entries() throws  -> [VaultEntry]
@@ -1936,6 +1942,22 @@ open func delete(path: String)throws   {try rustCallWithError(FfiConverterTypeCo
         FfiConverterString.lower(path),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+open func editText(path: String, base: String, text: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_edit_text(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(base),
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -11805,6 +11827,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_delete() != 26671) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_edit_text() != 257) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_entries() != 23722) {

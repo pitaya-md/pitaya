@@ -31,23 +31,23 @@ async function readNote(path: string, allowMissing: boolean): Promise<string> {
 	}
 }
 
-/** A change that takes time starts again when a person types meanwhile. */
+/** The change starts again when a person types or a sync writes meanwhile. */
 export function mutateNote(
 	path: string,
 	transform: (content: string) => string | Promise<string>,
 	options: { allowMissing?: boolean; historyReason?: LocalVersionReason } = {},
 ): Promise<NoteMutation | null> {
 	return enqueue(path, async () => {
-		let previous: string
-		let next: string
-		do {
-			previous = await readNote(path, options.allowMissing ?? false)
-			next = await transform(previous)
-		} while ((noteCache.getEntry(path)?.content ?? previous) !== previous)
-		if (next === previous) return null
-		void captureLocalVersion(path, previous, options.historyReason ?? "external")
-		if (noteCache.getEntry(path)) noteCache.writeExternal(path, next)
-		else await getPlatform().fs.atomicWriteFile(path, next)
-		return { previous, next }
+		while (true) {
+			const previous = await readNote(path, options.allowMissing ?? false)
+			const next = await transform(previous)
+			const entry = noteCache.getEntry(path)
+			if (entry && entry.content !== previous) continue
+			if (next === previous) return null
+			if (entry) noteCache.writeExternal(path, next)
+			else if (!(await getPlatform().fs.editFile(path, previous, next))) continue
+			void captureLocalVersion(path, previous, options.historyReason ?? "external")
+			return { previous, next }
+		}
 	})
 }
