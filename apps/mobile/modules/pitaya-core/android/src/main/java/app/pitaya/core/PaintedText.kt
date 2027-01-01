@@ -5,7 +5,8 @@ import java.util.IdentityHashMap
 
 /**
  * A text and its looks, to copy into the text of a view at once. The spannable texts of the system
- * go through all their spans for each new one, which takes seconds in a long note.
+ * go through all their spans for each new one, and for each one that begins before the last, which
+ * takes seconds in a long note.
  */
 internal class PaintedText(private val text: String) : Spanned, CharSequence by text {
   private class Place(val start: Int, val end: Int, val flags: Int)
@@ -21,6 +22,7 @@ internal class PaintedText(private val text: String) : Spanned, CharSequence by 
   @Suppress("UNCHECKED_CAST")
   override fun <T> getSpans(start: Int, end: Int, type: Class<T>): Array<T> {
     val found = spans.filter { type.isInstance(it) && isIn(places[it], start, end) }
+      .sortedBy { getSpanStart(it) }
     val array = java.lang.reflect.Array.newInstance(type, found.size) as Array<Any?>
     return found.toTypedArray<Any?>().copyInto(array) as Array<T>
   }
