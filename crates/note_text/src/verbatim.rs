@@ -13,6 +13,20 @@ pub fn is_verbatim(document: &Document, caret: usize) -> bool {
     })
 }
 
+/// Whether a caret is in a block of code, also in its fences.
+pub fn is_in_code_block(document: &Document, caret: usize) -> bool {
+    fn is_in(piece: Piece, block: &Block, caret: usize) -> bool {
+        let range = piece.resolve(block.span);
+        if caret <= range.start || range.end < caret {
+            return false;
+        }
+        matches!(block.kind, BlockKind::Code(_))
+            || (piece.children(block)).any(|child| is_in(piece, child, caret))
+    }
+    let mut pieces = document.pieces_in(caret.saturating_sub(1)..caret + 1);
+    pieces.any(|piece| (piece.blocks().iter()).any(|block| is_in(piece, block, caret)))
+}
+
 fn is_in_block(piece: Piece, block: &Block, caret: usize) -> bool {
     let range = piece.resolve(block.span);
     if caret < range.start || range.end < caret {

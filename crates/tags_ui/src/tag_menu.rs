@@ -1,12 +1,10 @@
 use gpui::{App, Context, SharedString, WeakEntity, Window};
+use tags::COLORS;
 use theme::parse_option_color;
 use ui::{IconName, Menu, MenuItem, pick_color};
 use workspace::{VaultSearch, Workspace};
 
-use crate::{
-    tag_dialog::RenameTagDialog,
-    vault_tags::{COLORS, VaultTags},
-};
+use crate::{tag_dialog::RenameTagDialog, vault_tags::VaultTags};
 
 /// Shows the search with the notes of a tag, where the user can add words.
 pub fn search_in_tag(
@@ -36,6 +34,7 @@ pub(crate) fn tag_menu(
     let vault = open.read(cx).vault().clone();
     let tags = VaultTags::of(&vault, cx);
     let current = tags.read(cx).color_code(tag).map(str::to_owned);
+    let is_read_only = !tags.read(cx).may_change_colors();
     let item =
         |label: &'static str,
          run: fn(&SharedString, &mut Workspace, &mut Window, &mut Context<Workspace>)| {
@@ -72,6 +71,7 @@ pub(crate) fn tag_menu(
                 .ok();
         });
         item.checked(current.as_deref() == color)
+            .disabled(is_read_only)
     };
     let no_color = known("No Color", None);
     let menu = COLORS.iter().fold(menu, |menu, (name, code)| {
@@ -96,7 +96,8 @@ pub(crate) fn tag_menu(
             cx,
         );
     });
-    menu.item(choose.checked(is_custom)).item(no_color)
+    menu.item(choose.checked(is_custom).disabled(is_read_only))
+        .item(no_color)
 }
 
 fn set_color(tag: &str, color: Option<&str>, workspace: &Workspace, cx: &mut Context<Workspace>) {

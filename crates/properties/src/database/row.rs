@@ -1,11 +1,12 @@
 use std::{borrow::Cow, sync::Arc};
 
-use markdown::Frontmatter;
+use markdown::{Frontmatter, Value};
 
 use super::path::row_title;
 use crate::{
     PropertyMap,
     text::{is_script_whitespace, trim},
+    value_list,
 };
 
 /// One note of a database.
@@ -48,6 +49,30 @@ impl Row {
             .unwrap_or_default();
         Self::new(path, properties, excerpt(body), modified, size)
     }
+
+    /// The picture that a property names.
+    pub fn picture_in(&self, key: &str) -> Option<&str> {
+        let source = match value_list(self.properties.get(key)).first()? {
+            // YAML reads `[[picture.png]]` without quotes as a list in a list.
+            Value::List(inner) => inner.first()?,
+            value => value,
+        };
+        match source {
+            Value::String(source) => Some(link_target(source)).filter(|source| !source.is_empty()),
+            _ => None,
+        }
+    }
+}
+
+/// What `[[target]]` or `![[target|size]]` names, or the text itself.
+fn link_target(source: &str) -> &str {
+    let source = source.trim();
+    let link = source.strip_prefix('!').unwrap_or(source);
+    let link = link.strip_prefix("[[");
+    let target = link.and_then(|link| link.strip_suffix("]]"));
+    target.map_or(source, |target| {
+        target.split('|').next().unwrap_or(target).trim()
+    })
 }
 
 /// What a card shows of a note besides its properties.

@@ -81,6 +81,7 @@ import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
 import app.pitaya.core.rust.reminderActions
 import app.pitaya.core.rust.sharePreset
+import app.pitaya.core.rust.tagPalette
 import app.pitaya.core.rust.templatePage
 import app.pitaya.core.rust.textChanges
 import expo.modules.kotlin.exception.CodedException
@@ -252,6 +253,11 @@ class PitayaCoreModule : Module() {
       within(vault) { it.plainFolders(most.toUInt()) }
     }
 
+    AsyncFunction("galleryPictures") Coroutine {
+      vault: String, notes: List<String>, property: String? ->
+      within(vault) { it.galleryPictures(notes, property) }
+    }
+
     AsyncFunction("databasePage") Coroutine {
       vault: String, folder: String, view: String?, search: String, reader: String ->
       within(vault) { it.databasePage(folder, view, search, reader) }
@@ -297,6 +303,13 @@ class PitayaCoreModule : Module() {
     AsyncFunction("stampNote") Coroutine {
       vault: String, text: String, write: String, author: String? ->
       within(vault) { it.stampNote(text, NoteWrite.valueOf(write.uppercase()), author) }
+    }
+
+    AsyncFunction("tagColors") Coroutine { vault: String -> within(vault) { it.tagColors() } }
+
+    AsyncFunction("changeTagColors") Coroutine {
+      vault: String, cleared: List<String>, chosen: Map<String, String> ->
+      within(vault) { it.changeTagColors(cleared, chosen) }
     }
 
     AsyncFunction("defineProperty") Coroutine { vault: String, name: String, kind: String ->
@@ -468,6 +481,10 @@ class PitayaCoreModule : Module() {
     Function("templatePage") { text: String -> answer { templatePage(text) } }
 
     Function("changeDatabase") { text: String, change: String -> answer { changeDatabase(text, change) } }
+
+    Function("tagPalette") {
+      tagPalette().map { mapOf("name" to it.name, "color" to it.color) }
+    }
 
     Function("isDatabaseText") { text: String -> answer { isDatabaseText(text) } }
 

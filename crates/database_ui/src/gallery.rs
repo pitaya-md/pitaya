@@ -8,11 +8,7 @@ use gpui::{
     size, uniform_list,
 };
 use notes_index::Note;
-use properties::{
-    Value,
-    database::{RowFace, RowId},
-    value_list,
-};
+use properties::database::{RowFace, RowId};
 use property_ui::tint;
 use thumbnails::{Picture, Thumbnails};
 use ui::{Card, ThemeContext, rems_from_px};
@@ -21,7 +17,6 @@ use vault::VaultPath;
 use crate::{
     card::CardValues,
     cell::Step,
-    open_database::Ready,
     page::{DatabasePage, PAGE_PADDING},
 };
 
@@ -114,31 +109,6 @@ fn room_in(width: Pixels, columns: usize, scale: f32) -> Size<DevicePixels> {
     let width = (tile * scale / WIDTH_STEP).ceil() * WIDTH_STEP;
     let height = (PICTURE_HEIGHT * scale).ceil();
     size(DevicePixels(width as i32), DevicePixels(height as i32))
-}
-
-fn cover_property(row: RowId, ready: &Ready) -> Option<&str> {
-    let key = ready.view().cover.as_deref()?;
-    let value = ready.database.row(row)?.properties.get(key);
-    let source = match value_list(value).first()? {
-        // YAML reads `[[picture.png]]` without quotes as a list in a list.
-        Value::List(inner) => inner.first()?,
-        value => value,
-    };
-    match source {
-        Value::String(source) => Some(link_target(source)).filter(|source| !source.is_empty()),
-        _ => None,
-    }
-}
-
-/// What `[[target]]` or `![[target|size]]` names, or the text itself.
-fn link_target(source: &str) -> &str {
-    let source = source.trim();
-    let link = source.strip_prefix('!').unwrap_or(source);
-    let link = link.strip_prefix("[[");
-    let target = link.and_then(|link| link.strip_suffix("]]"));
-    target.map_or(source, |target| {
-        target.split('|').next().unwrap_or(target).trim()
-    })
 }
 
 impl DatabasePage {
@@ -315,7 +285,9 @@ impl DatabasePage {
             let face = self.gallery.faces.get(&note)?.shown.as_ref()?;
             face.cover.as_deref()
         };
-        let source = cover_property(row, ready).or_else(in_note)?;
+        let key = ready.view().cover.as_deref();
+        let in_property = key.and_then(|key| ready.database.row(row)?.picture_in(key));
+        let source = in_property.or_else(in_note)?;
         let notes = rows.context().index.read(cx).snapshot()?;
         let file = notes.follow_destination(source, &note);
         let file = file.or_else(|| notes.follow_wiki_link(source, &note))?;

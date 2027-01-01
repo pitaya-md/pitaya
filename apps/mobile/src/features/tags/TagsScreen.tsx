@@ -12,8 +12,12 @@ import { SymbolIcon } from "@/components/ui/Symbol"
 import { openSearch, openTagPage } from "@/features/navigation/routes"
 import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
 import { RowContextMenu } from "@/features/search/RowContextMenu"
-import { getTagColorChoices, promptRenameTag, setTagColorInVault } from "@/features/tags/tagActions"
-import { getTagColorOptions, resolveTagColor } from "@/features/tags/tagColors"
+import { promptRenameTag, setTagColorInVault } from "@/features/tags/tagActions"
+import {
+	getTagColorChoices,
+	resolveTagColor,
+	useCanChangeTagColors,
+} from "@/features/tags/tagColors"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
@@ -42,7 +46,8 @@ export function TagsScreen() {
 	const [filter, setFilter] = useState("")
 	const [sort, setSort] = useState<TagSort>("count")
 	const indexReady = useNoteIndexStore((state) => state.vaultPath === vaultPath)
-	const colorChoices = getTagColorChoices(getTagColorOptions(colors))
+	const colorChoices = getTagColorChoices()
+	const canChangeColor = useCanChangeTagColors(vaultPath)
 
 	const needle = filter.trim().replace(/^#/, "").toLowerCase()
 	const items = useMemo<TagListItem[]>(() => {
@@ -112,8 +117,9 @@ export function TagsScreen() {
 							},
 							{
 								actions: colorChoices.map((choice) => ({
+									disabled: !canChangeColor,
 									isOn: item.color === choice.value,
-									key: choice.key,
+									key: choice.label,
 									label: choice.label,
 									onPress: () => setTagColorInVault(vaultPath, item.tag, choice.value),
 								})),

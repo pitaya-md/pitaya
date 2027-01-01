@@ -130,6 +130,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.plainFolders(most: most) }
 		}.runOnQueue(work)
 
+		AsyncFunction("galleryPictures") { (vault: String, notes: [String], property: String?) in
+			try within(vault) { try $0.galleryPictures(notes: notes, property: property) }
+		}.runOnQueue(work)
+
 		AsyncFunction("databasePage") {
 			(vault: String, folder: String, view: String?, search: String, reader: String) in
 			try within(vault) {
@@ -187,6 +191,15 @@ public final class PitayaCoreModule: Module {
 		AsyncFunction("stampNote") {
 			(vault: String, text: String, write: Write, author: String?) in
 			try within(vault) { try $0.stampNote(text: text, write: write.inCore, author: author) }
+		}.runOnQueue(work)
+
+		AsyncFunction("tagColors") { (vault: String) in
+			try within(vault) { try $0.tagColors() }
+		}.runOnQueue(work)
+
+		AsyncFunction("changeTagColors") {
+			(vault: String, cleared: [String], chosen: [String: String]) in
+			try within(vault) { try $0.changeTagColors(cleared: cleared, chosen: chosen) }
 		}.runOnQueue(work)
 
 		AsyncFunction("defineProperty") { (vault: String, name: String, kind: String) in
@@ -377,6 +390,10 @@ public final class PitayaCoreModule: Module {
 
 		Function("changeDatabase") { (text: String, change: String) in
 			try core { try changeDatabase(text: text, change: change) }
+		}
+
+		Function("tagPalette") {
+			tagPalette().map { ["name": $0.name, "color": $0.color] }
 		}
 
 		Function("isDatabaseText") { (text: String) in

@@ -169,6 +169,15 @@ impl Color {
         Self::Teal,
     ];
 
+    /// A color that the same name always has.
+    pub fn for_name(name: &str) -> Self {
+        const TINTS: [Color; 4] = [Color::Pink, Color::Amber, Color::Purple, Color::Green];
+        let sum = name.bytes().fold(0usize, |sum, byte| {
+            sum.wrapping_mul(31).wrapping_add(usize::from(byte))
+        });
+        TINTS[sum % TINTS.len()]
+    }
+
     /// Reads a name or a code such as `#0a84ff`.
     pub fn parse(text: &str) -> Result<Self, ColorError> {
         let mut named = Self::NAMED.into_iter();

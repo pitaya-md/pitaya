@@ -244,6 +244,13 @@ impl Vault {
             .is_none_or(|permission| permission(path))
     }
 
+    /// Whether the person may change a state file that everyone in the vault shares. The vault itself
+    /// writes it all the same.
+    pub fn may_share(&self, path: &StatePath) -> bool {
+        let permission = self.inner.permission.read().clone();
+        permission.is_none_or(|permission| permission(path.as_vault_path()))
+    }
+
     /// The same vault for sync, which also writes what this person may only read.
     pub fn for_sync(&self) -> Self {
         Self {

@@ -160,6 +160,12 @@ export interface NoteSuggestion {
 }
 
 /** A tag in lower case and without `#`. `work/project` also gives `work`. */
+/** A color that the menus offer for a tag. */
+export interface TagColor {
+	name: string
+	color: string
+}
+
 export interface VaultTag {
 	tag: string
 	/** How many notes have exactly this tag. */
@@ -525,6 +531,12 @@ export interface PitayaCoreModule {
 	/** What has many parts about databases goes as JSON, in the shapes of `src/platform/databases.ts`. */
 	databases(vault: string): Promise<string>
 	plainFolders(vault: string, most: number): Promise<string>
+	/** Files of the system by the path of their note. */
+	galleryPictures(
+		vault: string,
+		notes: string[],
+		property: string | null,
+	): Promise<Record<string, string>>
 	databasePage(
 		vault: string,
 		folder: string,
@@ -563,6 +575,14 @@ export interface PitayaCoreModule {
 	editProperty(vault: string, text: string, key: string, edit: string): Promise<string>
 	/** Returns the text with what only the app writes, such as when the note was made. */
 	stampNote(vault: string, text: string, write: NoteWrite, author: string | null): Promise<string>
+	/** The color of each tag, in lower case. */
+	tagColors(vault: string): Promise<Record<string, string>>
+	/** Returns all colors. */
+	changeTagColors(
+		vault: string,
+		cleared: string[],
+		chosen: Record<string, string>,
+	): Promise<Record<string, string>>
 	/** Returns the key. */
 	defineProperty(vault: string, name: string, kind: string): Promise<string>
 	/** Returns the id of a new option. */
@@ -651,6 +671,7 @@ export interface PitayaCoreModule {
 	sharePreset(preset: string): string
 	templatePage(text: string): string
 	changeDatabase(text: string, change: string): string
+	tagPalette(): TagColor[]
 	isDatabaseText(text: string): boolean
 	databasePresets(): string
 	readDatabasePreset(text: string): string | null
