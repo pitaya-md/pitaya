@@ -3,7 +3,6 @@ import { normalizeUnicode } from "@pitaya/platform/utils"
 
 export interface AccessEvaluator {
 	readonly restricted: boolean
-	levelOf: (relativePath: string, isDirectory?: boolean) => EffectiveAccessLevel
 	canRead: (relativePath: string, isDirectory?: boolean) => boolean
 	canWrite: (relativePath: string, isDirectory?: boolean) => boolean
 	canWriteTree: (relativePath: string, isDirectory: boolean) => boolean
@@ -11,7 +10,7 @@ export interface AccessEvaluator {
 
 const LEVEL_RANK: Record<EffectiveAccessLevel, number> = { none: 0, view: 1, edit: 2 }
 
-export function normalizeAccessPath(relativePath: string, isDirectory = false): string {
+function normalizeAccessPath(relativePath: string, isDirectory = false): string {
 	const trimmed = normalizeUnicode(relativePath)
 		.replaceAll("\\", "/")
 		.replace(/^\.\/+/, "")
@@ -22,11 +21,11 @@ export function normalizeAccessPath(relativePath: string, isDirectory = false): 
 	return trimmed.endsWith("/") ? trimmed : `${trimmed}/`
 }
 
-export function accessRuleCovers(rulePath: string, path: string): boolean {
+function accessRuleCovers(rulePath: string, path: string): boolean {
 	return rulePath === path || (rulePath.endsWith("/") && path.startsWith(rulePath))
 }
 
-export function isAtLeastAccessLevel(
+function isAtLeastAccessLevel(
 	level: EffectiveAccessLevel,
 	required: EffectiveAccessLevel,
 ): boolean {
@@ -35,7 +34,6 @@ export function isAtLeastAccessLevel(
 
 const FULL_ACCESS_EVALUATOR: AccessEvaluator = {
 	restricted: false,
-	levelOf: () => "edit",
 	canRead: () => true,
 	canWrite: () => true,
 	canWriteTree: () => true,
@@ -62,7 +60,6 @@ export function createAccessEvaluator(access: EffectiveAccess | null): AccessEva
 
 	return {
 		restricted: true,
-		levelOf,
 		canRead: (relativePath, isDirectory) =>
 			isAtLeastAccessLevel(levelOf(relativePath, isDirectory), "view"),
 		canWrite: (relativePath, isDirectory) =>

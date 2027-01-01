@@ -1,3 +1,4 @@
+export { createDefaultSyncPreferences } from "@pitaya/platform/sync-rules"
 export {
 	compareFileEntryNames,
 	ensureMarkdownExtension,
@@ -37,15 +38,7 @@ export {
 export { parseSharedNoteDeepLink, type SharedNoteDeepLink } from "./deepLinks/sharedNoteDeepLink"
 export { parseTemplateDeepLink } from "./deepLinks/templateDeepLink"
 export { type NoteIndexState, useNoteIndexStore } from "./indexing/noteIndex"
-export {
-	type ExternalChangeEvent,
-	type LiveDocumentHandler,
-	type LiveWriteOptions,
-	type NoteCacheEntry,
-	noteCache,
-	type Snapshot,
-	type SnapshotTrigger,
-} from "./noteCache"
+export { noteCache } from "./noteCache"
 export { mutateNote } from "./notes/mutateNote"
 export { extractHeadings, type NoteHeading } from "./notes/outline"
 export {
@@ -118,9 +111,7 @@ export {
 	resolvePickedFolder,
 } from "./runtime/vaultSession"
 export {
-	type AccessState,
 	assertVaultPathWritable,
-	canReadVaultPath,
 	canWriteVaultPath,
 	useAccessStore,
 } from "./stores/accessStore"
@@ -148,15 +139,7 @@ export {
 	type SyncLogState,
 	useSyncLogStore,
 } from "./stores/syncLogStore"
-export {
-	createDefaultSyncPreferences,
-	isSyncImagePath,
-	normalizeSyncPathPattern,
-	normalizeSyncPreferences,
-	type SyncState,
-	shouldIgnoreSyncPath,
-	useSyncStore,
-} from "./stores/syncStore"
+export { useSyncStore } from "./stores/syncStore"
 export { selectUsedTags, type TagsState, useTagsStore } from "./stores/tagsStore"
 export {
 	clampLeftSidebarWidth,
@@ -197,11 +180,6 @@ export {
 	type ViewTabState,
 	type WorkspaceState,
 } from "./stores/workspaceStore"
-export {
-	type AccessEvaluator,
-	createAccessEvaluator,
-	normalizeAccessPath,
-} from "./sync/access"
 export { changesFileHere } from "./sync/activity"
 export {
 	buildSyncLogItems,

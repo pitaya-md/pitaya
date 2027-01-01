@@ -1,12 +1,9 @@
 import { getPlatform } from "@pitaya/platform"
 import { resetStateFiles } from "@pitaya/platform/state-file"
+import { createDefaultSyncPreferences, shouldIgnoreSyncPath } from "@pitaya/platform/sync-rules"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { noteCache } from "../../noteCache"
-import {
-	createDefaultSyncPreferences,
-	shouldIgnoreSyncPath,
-	useSyncStore,
-} from "../../stores/syncStore"
+import { useSyncStore } from "../../stores/syncStore"
 import { useVaultStore } from "../../stores/vaultStore"
 
 function mockPlatform({

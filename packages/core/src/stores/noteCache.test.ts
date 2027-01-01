@@ -264,11 +264,10 @@ describe("flushAll()", () => {
 })
 
 describe("renamePath()", () => {
-	it("moves cache state, snapshots, and open tab ownership to the new path", async () => {
+	it("moves cache state and open tab ownership to the new path", async () => {
 		const newPath = "/vault/renamed.md"
 		await seedEntry()
 		noteCache.openTab(FILE_PATH)
-		noteCache.takeSnapshot(FILE_PATH, "manual")
 
 		noteCache.renamePath(FILE_PATH, newPath)
 
@@ -277,7 +276,6 @@ describe("renamePath()", () => {
 			filePath: newPath,
 			openTabCount: 1,
 		})
-		expect(noteCache.getSnapshots(newPath)).toHaveLength(1)
 	})
 
 	it("moves a pending save so it cannot write to the old path", async () => {
@@ -449,53 +447,6 @@ describe("openTab() / closeTab()", () => {
 	})
 })
 
-describe("takeSnapshot()", () => {
-	it("creates snapshot with correct trigger and content", async () => {
-		await seedEntry("my content")
-		const snapshot = noteCache.takeSnapshot(FILE_PATH, "manual")
-		expect(snapshot).not.toBeNull()
-		expect(snapshot?.trigger).toBe("manual")
-		expect(snapshot?.content).toBe("my content")
-	})
-
-	it("stores snapshot in entry", async () => {
-		await seedEntry()
-		noteCache.takeSnapshot(FILE_PATH, "auto")
-		expect(noteCache.getSnapshots(FILE_PATH)).toHaveLength(1)
-	})
-
-	it("skips duplicate automatic snapshots", async () => {
-		await seedEntry("stable content")
-		const firstSnapshot = noteCache.takeSnapshot(FILE_PATH, "auto")
-		const secondSnapshot = noteCache.takeSnapshot(FILE_PATH, "auto")
-
-		expect(firstSnapshot).not.toBeNull()
-		expect(secondSnapshot).toBeNull()
-		expect(noteCache.getSnapshots(FILE_PATH)).toHaveLength(1)
-	})
-
-	it("keeps duplicate manual snapshots", async () => {
-		await seedEntry("stable content")
-		noteCache.takeSnapshot(FILE_PATH, "manual")
-		noteCache.takeSnapshot(FILE_PATH, "manual")
-
-		expect(noteCache.getSnapshots(FILE_PATH)).toHaveLength(2)
-	})
-
-	it("returns null when entry does not exist", () => {
-		const snapshot = noteCache.takeSnapshot("/nonexistent.md", "manual")
-		expect(snapshot).toBeNull()
-	})
-
-	it("evicts oldest snapshot when exceeding 50 snapshots", async () => {
-		await seedEntry()
-		for (let i = 0; i < 51; i++) {
-			noteCache.takeSnapshot(FILE_PATH, "auto")
-		}
-		expect(noteCache.getSnapshots(FILE_PATH).length).toBeLessThanOrEqual(50)
-	})
-})
-
 describe("handleExternalChange()", () => {
 	it("overwrites clean entry with new content", async () => {
 		await seedEntry("old content", "hash-old")
@@ -609,16 +560,13 @@ describe("writeExternal()", () => {
 
 describe("primeClean()", () => {
 	it("seeds a clean entry after a direct filesystem write", () => {
-		noteCache.primeClean(FILE_PATH, "---\ncreated: now\n---\nBody", "hash-created", {
-			localCreated: true,
-		})
+		noteCache.primeClean(FILE_PATH, "---\ncreated: now\n---\nBody", "hash-created")
 
 		expect(noteCache.getEntry(FILE_PATH)).toMatchObject({
 			content: "---\ncreated: now\n---\nBody",
 			diskContent: "---\ncreated: now\n---\nBody",
 			hash: "hash-created",
 			dirty: false,
-			localCreatedAt: expect.any(Number),
 		})
 	})
 
@@ -636,19 +584,6 @@ describe("primeClean()", () => {
 		})
 		await vi.advanceTimersByTimeAsync(2001)
 		expect(mockWriteFile).not.toHaveBeenCalled()
-	})
-
-	it("clears local creation ownership after an external overwrite", async () => {
-		noteCache.primeClean(FILE_PATH, "local", "hash-local", { localCreated: true })
-		mockReadFileSnapshot.mockResolvedValue({
-			content: "remote",
-			hash: "hash-remote",
-			metadata: { createdAt: 1, modifiedAt: 4 },
-		})
-
-		await noteCache.handleExternalChange(FILE_PATH, "hash-remote")
-
-		expect(noteCache.getEntry(FILE_PATH)?.localCreatedAt).toBeUndefined()
 	})
 })
 
@@ -730,7 +665,7 @@ describe("onContentChange()", () => {
 	})
 })
 
-describe("isDirty() / getEntry() / getSnapshots()", () => {
+describe("isDirty() / getEntry()", () => {
 	it("isDirty returns false for clean entry", async () => {
 		await seedEntry()
 		expect(noteCache.isDirty(FILE_PATH)).toBe(false)
@@ -742,10 +677,6 @@ describe("isDirty() / getEntry() / getSnapshots()", () => {
 
 	it("getEntry returns undefined for nonexistent path", () => {
 		expect(noteCache.getEntry("/nonexistent.md")).toBeUndefined()
-	})
-
-	it("getSnapshots returns empty array for nonexistent path", () => {
-		expect(noteCache.getSnapshots("/nonexistent.md")).toEqual([])
 	})
 })
 

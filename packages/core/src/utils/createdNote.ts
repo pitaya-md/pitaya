@@ -54,20 +54,16 @@ async function primeCreatedNote(filePath: string, content: string): Promise<void
 	try {
 		const fingerprint = await readCreatedNoteFingerprint(filePath)
 		noteCache.primeClean(filePath, content, fingerprint.hash, {
-			localCreated: true,
 			metadata: fingerprint.metadata,
 		})
 	} catch (error) {
 		console.error("[Created note fingerprint failed]", { path: filePath, error })
-		noteCache.primeClean(filePath, content, `local-created:${Date.now()}:${filePath}`, {
-			localCreated: true,
-		})
+		noteCache.primeClean(filePath, content, `local-created:${Date.now()}:${filePath}`)
 	}
 }
 
 function primeCreatedNoteSnapshot(filePath: string, snapshot: FileSnapshot): void {
 	noteCache.primeClean(filePath, snapshot.content, snapshot.hash, {
-		localCreated: true,
 		metadata: snapshot.metadata,
 	})
 }
