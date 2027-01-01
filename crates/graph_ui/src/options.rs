@@ -2,10 +2,11 @@
 
 use css::Color;
 use graph::Forces;
-use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de, de::DeserializeOwned};
 use serde_json::Value;
 use theme::parse_option_color;
 
+pub(crate) const DEPTH: std::ops::RangeInclusive<u8> = 1..=5;
 pub(crate) const TEXT_FADE: std::ops::RangeInclusive<f64> = -3.0..=3.;
 pub(crate) const SIZE: std::ops::RangeInclusive<f64> = 0.1..=5.;
 pub(crate) const PART: std::ops::RangeInclusive<f64> = 0.0..=1.;
@@ -35,6 +36,36 @@ pub struct Options {
     pub link_distance: f64,
 }
 
+/// Which links lead from the note to what shows.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct LocalLinks {
+    pub depth: u8,
+    pub incoming: bool,
+    pub outgoing: bool,
+    /// Also the links between notes that are as far away.
+    pub neighbors: bool,
+}
+
+impl Default for LocalLinks {
+    fn default() -> Self {
+        Self {
+            depth: 1,
+            incoming: true,
+            outgoing: true,
+            neighbors: false,
+        }
+    }
+}
+
+impl LocalLinks {
+    pub(crate) fn read(saved: Value) -> Self {
+        let links: Self = read_known(saved);
+        let depth = links.depth.clamp(*DEPTH.start(), *DEPTH.end());
+        Self { depth, ..links }
+    }
+}
+
 /// The files that a search finds, in one color.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,6 +73,22 @@ pub struct Group {
     pub search: String,
     #[serde(serialize_with = "write_color", deserialize_with = "read_color")]
     pub color: Color,
+}
+
+/// An option that cannot be read is as if it was never chosen, and the others stay.
+fn read_known<T: DeserializeOwned + Default>(saved: Value) -> T {
+    let Value::Object(saved) = saved else {
+        return T::default();
+    };
+    let mut known = serde_json::Map::new();
+    for (name, value) in saved {
+        let alone = Value::from_iter([(name.clone(), value.clone())]);
+        match serde_json::from_value::<T>(alone) {
+            Ok(_) => _ = known.insert(name, value),
+            Err(error) => log::warn!("the option {name} of the graph cannot be read: {error}"),
+        }
+    }
+    serde_json::from_value(known.into()).unwrap_or_default()
 }
 
 impl Default for Options {
@@ -67,21 +114,28 @@ impl Default for Options {
 }
 
 impl Options {
-    /// An option that cannot be read is as if it was never chosen, and the others stay.
     pub(crate) fn read(saved: Value) -> Self {
-        let Value::Object(saved) = saved else {
-            return Self::default();
-        };
-        let mut known = serde_json::Map::new();
-        for (name, value) in saved {
-            let alone = Value::from_iter([(name.clone(), value.clone())]);
-            match serde_json::from_value::<Self>(alone) {
-                Ok(_) => _ = known.insert(name, value),
-                Err(error) => log::warn!("the option {name} of the graph cannot be read: {error}"),
-            }
+        read_known::<Self>(saved).within_limits()
+    }
+
+    /// What the graph of a note starts with: the looks of the whole one, and no filter.
+    pub(crate) fn for_local(self) -> Self {
+        let Options {
+            search,
+            tags,
+            attachments,
+            existing_only,
+            orphans,
+            ..
+        } = Self::default();
+        Self {
+            search,
+            tags,
+            attachments,
+            existing_only,
+            orphans,
+            ..self
         }
-        let options: Self = serde_json::from_value(known.into()).unwrap_or_default();
-        options.within_limits()
     }
 
     pub(crate) fn write(&self) -> Option<Value> {

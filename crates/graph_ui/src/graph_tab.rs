@@ -1,4 +1,5 @@
 mod canvas;
+mod local;
 mod panel;
 mod pointer;
 
@@ -28,6 +29,7 @@ use crate::{
     answer::{Answer, Key, Question, Shown, Source, key},
     options::Options,
 };
+use local::Local;
 use panel::Panel;
 use pointer::Gesture;
 
@@ -50,7 +52,7 @@ struct Running {
     _task: Task<()>,
 }
 
-/// The graph of the whole vault.
+/// The graph of the whole vault, or of what is near one note.
 ///
 /// Reading, filtering and each step of the forces run in the background, and only a render starts
 /// them. So nothing runs while the tab is hidden, nor once the graph is still.
@@ -62,8 +64,10 @@ pub struct GraphTab {
     /// not known.
     sees_everything: Option<bool>,
     tags: Entity<VaultTags>,
+    /// Nothing in the graph of the whole vault.
+    local: Option<Local>,
     options: Options,
-    /// What the app keeps, which another window can change.
+    /// What the app keeps for the whole graph, which another window can change.
     saved: Option<Value>,
     search: Filter,
     panel: Panel,
@@ -92,7 +96,7 @@ pub struct GraphTab {
     lit: Option<(usize, Arc<[bool]>)>,
     gesture: Option<Gesture>,
     focus: FocusHandle,
-    _subscriptions: [Subscription; 7],
+    _subscriptions: Vec<Subscription>,
 }
 
 impl GraphTab {
@@ -104,6 +108,13 @@ impl GraphTab {
             Task::ready(Ok(cx.new(|cx| Self::new(request, window, cx))))
         };
         ItemKind::new(Self::ID, "Graph", open).icon(Self::ICON)
+    }
+
+    pub(crate) fn local_kind() -> ItemKind {
+        let open = |request, window: &mut Window, cx: &mut App| {
+            Task::ready(Ok(cx.new(|cx| Self::new_local(request, window, cx))))
+        };
+        ItemKind::new(Self::LOCAL_ID, "Local Graph", open).icon(Self::ICON)
     }
 
     fn new(request: OpenItem, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -118,13 +129,19 @@ impl GraphTab {
         let sees_everything = sync.read(cx).sees_everything(cx);
         let words = vault.read(cx).search().clone();
         let saved = AppStore::graph(vault.read(cx).vault().location(), cx);
-        let options = Options::read(saved.clone().unwrap_or_default());
+        let shared = Options::read(saved.clone().unwrap_or_default());
+        let local = (*location.kind == *Self::LOCAL_ID).then(|| Local::read(&location.state));
+        let options = match (&local, location.state.get("options")) {
+            (None, _) => shared,
+            (Some(_), None) => shared.for_local(),
+            (Some(_), Some(own)) => Options::read(own.clone()),
+        };
         let panel = Panel::new(&options, window, cx);
         let corner = serde_json::from_value(location.state["corner"].clone()).ok();
         let camera = corner.zip(location.state["zoom"].as_f64());
         let camera = camera.filter(|(_, zoom)| ZOOMS.contains(zoom));
         Self {
-            _subscriptions: [
+            _subscriptions: vec![
                 cx.observe(&index, |this, _, cx| this.source_changed(cx)),
                 cx.observe(&sync, |this, sync, cx| {
                     let sees_everything = sync.read(cx).sees_everything(cx);
@@ -140,11 +157,12 @@ impl GraphTab {
                         cx.notify();
                     }
                 }),
-                cx.subscribe(&vault, |this, _, event, cx| match event {
-                    OpenVaultEvent::FilesChanged | OpenVaultEvent::ExclusionsChanged => {
+                cx.subscribe(&vault, |this, _, event, cx| {
+                    this.follow_file(event, cx);
+                    if let OpenVaultEvent::FilesChanged | OpenVaultEvent::ExclusionsChanged = event
+                    {
                         this.source_changed(cx);
                     }
-                    _ => {}
                 }),
                 cx.subscribe(panel.search(), |this, field, event, cx| {
                     if matches!(event, TextFieldEvent::Changed) {
@@ -159,6 +177,7 @@ impl GraphTab {
             index,
             sees_everything,
             tags,
+            local,
             search: Filter::parse(&options.search).unwrap_or_default(),
             options,
             saved,
@@ -195,6 +214,9 @@ impl GraphTab {
             return;
         }
         self.apply(options, cx);
+        if self.local.is_some() {
+            return cx.emit(ItemEvent::Moved);
+        }
         self.saved = self.options.write();
         let root = self.vault.read(cx).vault().location().to_owned();
         AppStore::set_graph(&root, self.saved.clone(), cx);
@@ -219,6 +241,9 @@ impl GraphTab {
     }
 
     fn follow_saved(&mut self, cx: &mut Context<Self>) {
+        if self.local.is_some() {
+            return;
+        }
         let saved = AppStore::graph(self.vault.read(cx).vault().location(), cx);
         if self.saved != saved {
             self.saved.clone_from(&saved);
@@ -301,7 +326,9 @@ impl GraphTab {
                 attachments: self.options.attachments,
                 missing: !self.options.existing_only,
                 orphans: self.options.orphans,
+                around: None,
             },
+            local: self.local.as_ref().map(Local::question),
             forces: self.options.forces(),
             shown: self.shown.clone(),
             places: self.places.clone(),
@@ -497,9 +524,11 @@ impl GraphTab {
         if self.answered != Some(self.versions) || !self.graph()?.nodes().is_empty() {
             return None;
         }
-        Some(match self.search.is_empty() {
-            true => "No notes to show",
-            false => "No files match the filter",
+        Some(match &self.local {
+            Some(Local { note: None, .. }) => "Open a note to see its links",
+            Some(_) => "This note is not in the graph, because its files are excluded",
+            None if self.search.is_empty() => "No notes to show",
+            None => "No files match the filter",
         })
     }
 }
@@ -526,13 +555,36 @@ impl Focusable for GraphTab {
 
 impl Item for GraphTab {
     fn title(&self, _: &App) -> SharedString {
-        "Graph".into()
+        match &self.local {
+            None => "Graph".into(),
+            Some(Local { note: None, .. }) => "Local Graph".into(),
+            Some(Local {
+                note: Some(note), ..
+            }) => format!("Graph of {}", title(note)).into(),
+        }
     }
 
     fn state(&self, _: &App) -> Value {
-        match self.camera {
-            Some(Camera { corner, zoom }) => json!({ "corner": corner, "zoom": zoom }),
-            None => Value::Null,
+        let mut state = serde_json::Map::new();
+        if let Some(Camera { corner, zoom }) = self.camera {
+            state.extend([
+                ("corner".to_owned(), json!(corner)),
+                ("zoom".to_owned(), json!(zoom)),
+            ]);
+        }
+        if let Some(local) = &self.local {
+            state.extend([
+                (
+                    "note".to_owned(),
+                    json!(local.note.as_ref().map(VaultPath::as_str)),
+                ),
+                ("links".to_owned(), json!(local.links)),
+                ("options".to_owned(), json!(self.options)),
+            ]);
+        }
+        match state.is_empty() {
+            true => Value::Null,
+            false => state.into(),
         }
     }
 

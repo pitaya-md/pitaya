@@ -503,7 +503,7 @@ impl Workspace {
     }
 
     /// Makes a pane the active one and gives it the keyboard.
-    pub(crate) fn enter_pane(
+    pub fn enter_pane(
         &mut self,
         pane: &Entity<Pane>,
         window: &mut Window,

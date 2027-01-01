@@ -5,7 +5,7 @@ use properties::value_list;
 use search::{PreparedFilter, Subject};
 use vault::VaultPath;
 
-use crate::{Graph, Node, NodeKind};
+use crate::{Around, Graph, Node, NodeKind};
 
 /// What of a vault a graph shows.
 #[derive(Clone, Debug)]
@@ -18,6 +18,8 @@ pub struct Filters {
     pub missing: bool,
     /// Files without a link to anything that shows.
     pub orphans: bool,
+    /// Leaves only what is near a node. Then there are no orphans but that node.
+    pub around: Option<Around>,
 }
 
 impl Default for Filters {
@@ -28,6 +30,7 @@ impl Default for Filters {
             attachments: false,
             missing: true,
             orphans: true,
+            around: None,
         }
     }
 }
@@ -106,6 +109,10 @@ impl Graph {
                 NodeKind::Missing => filters.missing,
             })
             .collect();
+        if let Some(around) = &filters.around {
+            let nearby = around.find(self, &mut keeps);
+            return self.part(&keeps, |link| nearby.shows(link));
+        }
         let mut is_linked = vec![false; self.nodes.len()];
         for link in &self.links {
             let (from, to) = (link.from as usize, link.to as usize);
@@ -118,6 +125,6 @@ impl Graph {
             let is_file = matches!(node.kind, NodeKind::Note | NodeKind::Attachment);
             *keeps &= is_linked || is_file && filters.orphans;
         }
-        self.part(&keeps)
+        self.part(&keeps, |_| true)
     }
 }
