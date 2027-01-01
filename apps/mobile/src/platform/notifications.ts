@@ -64,12 +64,22 @@ function categoryFor(actions: NativeNotificationAction[] | undefined): Promise<s
 
 /** Android shows a reminder up to an hour late without this access. Others never need it. */
 export async function canRemindOnTime(): Promise<boolean> {
-	return (await Notifications.getExactAlarmPermissionsAsync()).granted
+	try {
+		return (await Notifications.getExactAlarmPermissionsAsync()).granted
+	} catch (error) {
+		console.warn("[notifications] the access to exact alarms was not read:", error)
+		return false
+	}
 }
 
 /** Opens the settings of Android for this access, and waits until the person is back. */
 export async function askToRemindOnTime(): Promise<boolean> {
-	return (await Notifications.requestExactAlarmPermissionsAsync()).granted
+	try {
+		return (await Notifications.requestExactAlarmPermissionsAsync()).granted
+	} catch (error) {
+		console.warn("[notifications] the access to exact alarms was not asked for:", error)
+		return false
+	}
 }
 
 /** Android sets an alarm anew only when asked, so it has to change with the access. */
