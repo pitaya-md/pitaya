@@ -67,10 +67,6 @@ export function listNotificationChannels(): NotificationChannel[] {
 	return [REMINDER_CHANNEL]
 }
 
-export function getExactAlarmsState(): { allowed: boolean; subtitle: string } {
-	return { allowed: true, subtitle: "Android decides exact timing in system settings" }
-}
-
 export function useNotificationPermission(): NotificationPermissionState {
 	return useSyncExternalStore(subscribe, getPermission, getPermission)
 }

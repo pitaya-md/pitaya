@@ -1,20 +1,20 @@
 import { reportAppError } from "@pitaya/core"
 import { type AppSettings, useSettingsStore } from "@pitaya/settings"
 import { Stack } from "expo-router"
-import { useEffect } from "react"
-import { Platform } from "react-native"
+import { useEffect, useState } from "react"
+import { AppState, Platform } from "react-native"
 
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import { toast } from "@/features/feedback/useToast"
 import { promptNotificationPermission } from "@/features/notifications/notificationPermissionPrompt"
 import {
-	getExactAlarmsState,
 	loadNotificationPermission,
 	openSystemNotificationSettings,
 	sendTestReminder,
 	useNotificationPermission,
 } from "@/features/notifications/notificationsAdapter"
 import { ChoiceRow } from "@/features/today/TaskFormControls"
+import { askToRemindOnTime, canRemindOnTime } from "@/platform/notifications"
 import type { ChoiceOption } from "@/features/today/taskFormTypes"
 
 const IS_IOS = Platform.OS === "ios"
@@ -90,16 +90,39 @@ function PermissionRow() {
 	return (
 		<FormRow
 			icon={{ name: "bell", sf: "bell" }}
-			onPress={promptNotificationPermission}
+			onPress={() => void promptNotificationPermission()}
 			tint
 			title="Allow notifications"
 		/>
 	)
 }
 
+function ExactAlarmsRow() {
+	const [allowed, setAllowed] = useState(true)
+
+	useEffect(() => {
+		const read = () => void canRemindOnTime().then(setAllowed)
+		read()
+		const appState = AppState.addEventListener("change", (state) => {
+			if (state === "active") read()
+		})
+		return () => appState.remove()
+	}, [])
+
+	return (
+		<FormRow
+			chevron={!allowed}
+			icon={{ name: "clock", sf: "clock" }}
+			onPress={allowed ? undefined : () => void askToRemindOnTime().then(setAllowed)}
+			subtitle={allowed ? undefined : "Reminders may come up to an hour late"}
+			title="Exact alarms"
+			value={allowed ? "Allowed" : "Off"}
+		/>
+	)
+}
+
 export function NotificationsSettingsScreen() {
 	const tasks = useSettingsStore((state) => state.settings.tasks)
-	const exactAlarms = getExactAlarmsState()
 
 	useEffect(() => {
 		void loadNotificationPermission()
@@ -127,7 +150,7 @@ export function NotificationsSettingsScreen() {
 						value={tasks.defaultReminder}
 					/>
 					<FormRow title="Tasks without a time" value={tasks.untimedReminderTime} />
-					{IS_IOS ? null : <FormRow subtitle={exactAlarms.subtitle} title="Exact alarms" />}
+					{IS_IOS ? null : <ExactAlarmsRow />}
 				</FormSection>
 				<FormSection title="Daily digest">
 					<FormToggle

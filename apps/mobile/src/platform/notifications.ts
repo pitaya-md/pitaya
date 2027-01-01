@@ -62,8 +62,20 @@ function categoryFor(actions: NativeNotificationAction[] | undefined): Promise<s
 	return registration.then(() => categoryId)
 }
 
-function signature(request: ScheduledNotificationRequest): string {
+/** Android shows a reminder up to an hour late without this access. Others never need it. */
+export async function canRemindOnTime(): Promise<boolean> {
+	return (await Notifications.getExactAlarmPermissionsAsync()).granted
+}
+
+/** Opens the settings of Android for this access, and waits until the person is back. */
+export async function askToRemindOnTime(): Promise<boolean> {
+	return (await Notifications.requestExactAlarmPermissionsAsync()).granted
+}
+
+/** Android sets an alarm anew only when asked, so it has to change with the access. */
+function signature(request: ScheduledNotificationRequest, onTime: boolean): string {
 	return JSON.stringify([
+		onTime,
 		request.fireAt,
 		request.title,
 		request.body ?? "",
@@ -71,7 +83,11 @@ function signature(request: ScheduledNotificationRequest): string {
 	])
 }
 
-async function scheduleOne(scope: string, request: ScheduledNotificationRequest): Promise<void> {
+async function scheduleOne(
+	scope: string,
+	request: ScheduledNotificationRequest,
+	onTime: boolean,
+): Promise<void> {
 	await Notifications.scheduleNotificationAsync({
 		identifier: identifier(scope, request.id),
 		content: {
@@ -83,7 +99,7 @@ async function scheduleOne(scope: string, request: ScheduledNotificationRequest)
 				[SCOPE_KEY]: scope,
 				[ID_KEY]: request.id,
 				[PAYLOAD_KEY]: request.payload ?? null,
-				signature: signature(request),
+				signature: signature(request, onTime),
 			},
 		},
 		trigger: {
@@ -100,20 +116,23 @@ async function schedule(scope: string, requests: ScheduledNotificationRequest[])
 		.sort((left, right) => left.fireAt - right.fireAt)
 		.slice(0, MAX_PENDING)
 	const wantedById = new Map(wanted.map((request) => [identifier(scope, request.id), request]))
-	const existing = await Notifications.getAllScheduledNotificationsAsync()
+	const [existing, onTime] = await Promise.all([
+		Notifications.getAllScheduledNotificationsAsync(),
+		canRemindOnTime(),
+	])
 	const kept = new Set<string>()
 	for (const pending of existing) {
 		const data = pending.content.data as Record<string, unknown> | undefined
 		if (data?.[SCOPE_KEY] !== scope) continue
 		const request = wantedById.get(pending.identifier)
-		if (request && data.signature === signature(request)) {
+		if (request && data.signature === signature(request, onTime)) {
 			kept.add(pending.identifier)
 			continue
 		}
 		await Notifications.cancelScheduledNotificationAsync(pending.identifier)
 	}
 	for (const [id, request] of wantedById) {
-		if (!kept.has(id)) await scheduleOne(scope, request)
+		if (!kept.has(id)) await scheduleOne(scope, request, onTime)
 	}
 }
 
