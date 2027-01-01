@@ -434,8 +434,8 @@ class NoteField(context: Context, appContext: AppContext) :
       val above = rect.top - scrollY
       val below = rect.bottom + margin - (scrollY + height - paddingBottom)
       // A text that takes the focus asks for all of itself, which is on the screen already.
-      val isTaller = rect.height() > height - paddingBottom
-      if (isTaller && above < 0 && rect.bottom > scrollY) return 0
+      val isOnScreen = above < height - paddingBottom && rect.bottom > scrollY
+      if (rect.height() >= text.height && isOnScreen) return 0
       return if (above < 0) above else below.coerceIn(0, above)
     }
 
