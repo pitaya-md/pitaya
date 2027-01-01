@@ -611,7 +611,7 @@ impl Workspace {
             );
         let button = Button::content("vault", format!("{name}, vault"), face);
         let menu = Popover::menu(button, move |menu, _, cx| {
-            const PLACES: [&str; 3] = ["sync.open-deleted", "marketplace.open", "import.obsidian"];
+            const PLACES: [&str; 2] = ["sync.open-deleted", "marketplace.open"];
             let menu = vaults_by_group(menu, &vault, &name, cx);
             let all = MenuItem::new("All Vaults…", |_, cx| {
                 cx.defer(|cx| open_settings(Some(settings::Page::Vaults.id()), cx));

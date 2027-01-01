@@ -13,7 +13,7 @@ use properties::{
     tag_list, value_list,
 };
 use tags_ui::{TagName, VaultTags};
-use ui::{Button, CELL_PADDING, Checkbox, IconName, Popover, ThemeContext};
+use ui::{Button, CELL_PADDING, Checkbox, ControlSize, IconName, Popover, ThemeContext};
 use vault::VaultPath;
 use workspace::OpenVault;
 
@@ -64,6 +64,7 @@ pub struct ValueCell {
     property: ResolvedProperty,
     context: ValueContext,
     room: ValueRoom,
+    size: ControlSize,
     empty_text: Option<SharedString>,
     only_known: bool,
     current: Current,
@@ -85,6 +86,7 @@ impl ValueCell {
             property,
             context,
             room: ValueRoom::default(),
+            size: ControlSize::default(),
             empty_text: None,
             only_known: false,
             current: Rc::new(current),
@@ -95,6 +97,11 @@ impl ValueCell {
 
     pub fn room(mut self, room: ValueRoom) -> Self {
         self.room = room;
+        self
+    }
+
+    pub fn size(mut self, size: ControlSize) -> Self {
+        self.size = size;
         self
     }
 
@@ -157,6 +164,7 @@ impl RenderOnce for ValueCell {
                 on_edit: self.on_edit,
                 on_open: self.on_open,
                 room: self.room,
+                size: self.size,
             };
             return list.into_any_element();
         }
@@ -169,7 +177,7 @@ impl RenderOnce for ValueCell {
             return div()
                 .flex()
                 .items_center()
-                .min_h(cx.theme().metrics.control_height)
+                .min_h(self.size.height(cx.theme()))
                 .px(CELL_PADDING)
                 .text_color(cx.theme().colors.text)
                 .child(value_view(
@@ -188,7 +196,7 @@ impl RenderOnce for ValueCell {
             return div()
                 .flex()
                 .items_center()
-                .min_h(cx.theme().metrics.control_height)
+                .min_h(self.size.height(cx.theme()))
                 .px(CELL_PADDING)
                 .child(Checkbox::new(self.id, label, is_on).hide_label().on_toggle(
                     move |is_on, _, cx| {
@@ -211,7 +219,9 @@ impl RenderOnce for ValueCell {
             }
         };
         let label = property_name(&self.property).to_owned();
-        let trigger = Button::content(self.id.clone(), label, view).in_cell();
+        let trigger = Button::content(self.id.clone(), label, view)
+            .in_cell()
+            .size(self.size);
         let popover = match (base, self.property.definition()) {
             (BaseType::Select, Some(definition)) => self.options(trigger, definition, on_edit),
             (BaseType::Tags, _) => self.tags(trigger, on_edit),
