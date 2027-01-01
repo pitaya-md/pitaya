@@ -2,6 +2,7 @@ import { type CommandEntry, registerCommands } from "@pitaya/commands"
 import {
 	createFileCommandEntries,
 	type EditorMode,
+	getErrorMessage,
 	type NavigationDirection,
 	useBookmarksStore,
 	useEditorStore,
@@ -26,6 +27,7 @@ import {
 	showActiveTab,
 } from "@/features/navigation/routes"
 import { updateSetting } from "@/features/settings/settingsPages"
+import { getDailyNote } from "@/features/templates/dailyNote"
 import { themeStore } from "@/features/themes/themeStore"
 
 const NEXT_MODE: Record<EditorMode, EditorMode> = {
@@ -82,8 +84,12 @@ function toggleThemeScheme(): void {
 }
 
 async function openDailyNote(): Promise<void> {
-	const filePath = await useVaultStore.getState().openDailyNote()
-	if (filePath) openNote(filePath)
+	try {
+		const filePath = await getDailyNote()
+		if (filePath) openNote(filePath)
+	} catch (error) {
+		toast(getErrorMessage(error))
+	}
 }
 
 async function copyRelativePath(filePath: string): Promise<void> {
@@ -226,10 +232,11 @@ const mobileAppCommands: CommandEntry[] = [
 		execute: () => navigateHistory(1),
 	},
 	{
-		id: "daily.open",
+		id: "navigate.daily-note",
 		label: "Open Today's Daily Note",
 		category: "Navigate",
-		aliases: ["daily", "daily-note", "today-note"],
+		aliases: ["daily", "daily-note", "today", "today-note"],
+		hotkey: { defaultKeys: "mod+d", scope: "global" },
 		execute: () => void openDailyNote(),
 	},
 	{

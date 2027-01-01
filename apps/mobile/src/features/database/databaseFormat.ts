@@ -1,5 +1,3 @@
-import { isCustomPropertyColor, type PropertyColor } from "@pitaya/properties"
-
 import type { StatusTone } from "@/components/ui/StatusPill"
 import type { DatabaseColumn, DatabaseViewKind } from "@/platform/databases"
 
@@ -26,8 +24,8 @@ const COLUMN_WIDTHS: Record<string, number> = {
 	tags: 120,
 }
 
-export function optionTone(color: PropertyColor | undefined): StatusTone {
-	if (isCustomPropertyColor(color)) return "default"
+export function optionTone(color: string): StatusTone {
+	if (color.startsWith("#")) return "default"
 	switch (color) {
 		case "green":
 			return "done"

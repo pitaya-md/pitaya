@@ -1,10 +1,6 @@
-import {
-	getLinkedRemoteVaultId,
-	shareDatabaseTemplate,
-	useMembersStore,
-	useVaultStore,
-} from "@pitaya/core"
+import { useMembersStore, useVaultStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
+import { toVaultRelativePath } from "@pitaya/platform/utils"
 
 import type {
 	ShareGroup,
@@ -12,7 +8,9 @@ import type {
 	ShareTemplateInput,
 	ShareTemplateOutcome,
 } from "@/features/share/shareTypes"
+import { getLinkedVaultId, getTemplates, refreshTemplates } from "@/features/templates/templatesStore"
 import { readDatabasePage, readSharedDatabase } from "@/platform/databases"
+import { shareDatabase } from "@/platform/templates"
 
 /** `null` when the folder is not a database. */
 export async function loadShareSubject(folderPath: string): Promise<ShareSubject | null> {
@@ -49,18 +47,24 @@ export async function publishTemplate(
 ): Promise<ShareTemplateOutcome> {
 	const vault = useVaultStore.getState().vault
 	if (!vault || !input.folderPath) throw new Error("Choose a database to share.")
-	if (getLinkedRemoteVaultId() === null) throw new Error("Link this vault to share templates.")
+	const vaultId = getLinkedVaultId()
+	if (vaultId === null) throw new Error("Link this vault to share templates.")
 	const preset = await readSharedDatabase(vault.path, input.folderPath, {
 		hasExamples: input.includeSamples,
 		hasTemplates: input.includeRowTemplates,
 		hint: input.description,
 	})
-	const info = await shareDatabaseTemplate(vault, input.folderPath, input.name, preset.text, {
+	await refreshTemplates()
+	const folder = toVaultRelativePath(input.folderPath, vault.path) ?? ""
+	const known = getTemplates().shares[`database:${folder}`]
+	const info = await shareDatabase(vault.path, input.folderPath, vaultId, preset.text, known, {
 		audience: input.audience,
 		description: input.description,
-		groupId: input.groupId,
-		includeSamples: input.includeSamples,
+		groupId: input.audience === "team" ? input.groupId : null,
+		includesSamples: input.includeSamples,
+		name: input.name,
 	})
+	await refreshTemplates()
 	return {
 		audience: info.audience,
 		groupName: info.groupName ?? groupName,

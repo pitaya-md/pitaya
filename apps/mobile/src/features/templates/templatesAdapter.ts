@@ -1,30 +1,33 @@
-import {
-	refreshTeamTemplates,
-	type TemplateDefinition,
-	type TemplateRenderContext,
-	type TemplateVault,
-	useTemplateStore,
-	useVaultStore,
-	VAULT_FILES,
-} from "@pitaya/core"
+import { assertVaultPathWritable, useVaultStore, VAULT_FILES } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { parseFrontmatter } from "@pitaya/properties"
 import { useSettingsStore } from "@pitaya/settings"
-import { getTemplateGroups, isTeamTemplate, renderTemplate } from "@pitaya/core/templates"
-import { useEffect, useMemo } from "react"
+import { useMemo } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
 import { createDatabase } from "@/features/database/databaseActions"
-import { useTeamDatabases } from "@/features/database/useTeamDatabases"
-import { getOpenedPublicTemplate } from "@/features/marketplace/marketplaceAdapter"
-import { readDatabasePreset } from "@/platform/databases"
-import type {
-	DatabaseTemplate,
-	MarketNoteTemplate,
-	TeamTemplateMeta,
-} from "@/features/templates/templateTypes"
+import { trackNewNote } from "@/features/templates/dailyNote"
+import { getOpenedTemplate } from "@/features/templates/publicTemplates"
+import {
+	getTemplateSource,
+	refreshTemplates,
+	useLoadedTemplates,
+	useTemplates,
+} from "@/features/templates/templatesStore"
+import type { DatabaseTemplate, TeamTemplateMeta } from "@/features/templates/templateTypes"
+import {
+	addPublicTemplate,
+	type ListedTemplate,
+	makeNoteFromTemplate,
+	type Template,
+	type TemplateSource,
+} from "@/platform/templates"
 
 export type { DatabaseTemplate, TeamTemplateMeta }
+
+export interface TemplateVault {
+	path: string
+	name: string
+}
 
 export const BLANK_TEMPLATE_FOLDER = "Inbox"
 
@@ -40,8 +43,9 @@ interface EntryBase {
 
 export interface NoteTemplateEntry extends EntryBase {
 	kind: "note"
-	template: TemplateDefinition | null
-	market: MarketNoteTemplate | null
+	source: TemplateSource
+	/** The address of one that everyone can use, which is not in the vault yet. */
+	slug: string | null
 }
 
 export interface DatabaseTemplateEntry extends EntryBase {
@@ -62,51 +66,21 @@ export interface TemplateSection {
 	entries: TemplateEntry[]
 }
 
-export interface NotePreview {
-	targetFolder: string
-	fileName: string
-	properties: { key: string; value: string; placeholder: boolean }[]
-	body: string
-}
-
 const TEAM_UPDATED_FORMAT = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" })
 
-export function createTemplateContext(
-	vault: TemplateVault,
-	template: { id: string; name: string; customPlaceholders?: Record<string, string> },
-	noteTitle: string,
-	now = new Date(),
-): TemplateRenderContext {
-	return {
-		now,
-		vault,
-		template: { id: template.id, name: template.name },
-		note: { title: noteTitle },
-		customPlaceholders: template.customPlaceholders,
-	}
-}
-
-export function renderPattern(pattern: string, context: TemplateRenderContext): string {
-	try {
-		return renderTemplate(pattern, context).value.trim()
-	} catch {
-		return pattern
-	}
-}
-
-export function getTemplateBodyFilePath(vaultPath: string, template: TemplateDefinition): string {
+export function getTemplateBodyFilePath(vaultPath: string, template: Template): string {
 	return `${vaultPath}/${VAULT_FILES.templates}/${template.bodyPath}`
-}
-
-export function stripMarkdownExtension(fileName: string): string {
-	return fileName.replace(/\.md$/i, "")
 }
 
 function firstName(name: string): string {
 	return name.split(/\s+/)[0] ?? name
 }
 
-export function getTeamTemplateMeta(template: TemplateDefinition): TeamTemplateMeta | null {
+export function isTeamTemplate(template: Template): boolean {
+	return template.source === "team"
+}
+
+export function getTeamTemplateMeta(template: Template): TeamTemplateMeta | null {
 	if (!isTeamTemplate(template)) return null
 	return {
 		groupName: template.remote?.group ?? TEAM_GROUP_FALLBACK,
@@ -123,33 +97,23 @@ function noteTemplateIcon(fileNamePattern: string): SymbolName {
 	return fileNamePattern.includes("date.") ? DATED_NOTE_ICON : NOTE_ICON
 }
 
-function describeNoteTemplate(
-	template: TemplateDefinition,
-	vault: TemplateVault,
-	team: TeamTemplateMeta | null,
-): string {
+function describeNoteTemplate(template: ListedTemplate, team: TeamTemplateMeta | null): string {
 	if (team) return `Shared by ${firstName(team.ownerName)}`
 	if (template.description) return template.description
-	const context = createTemplateContext(vault, template, "")
-	return [
-		renderPattern(template.targetFolderPattern, context),
-		renderPattern(template.fileNamePattern, context),
-	]
-		.filter(Boolean)
-		.join(" · ")
+	return [template.place.folder, template.place.file].filter(Boolean).join(" · ")
 }
 
-export function toNoteEntry(template: TemplateDefinition, vault: TemplateVault): NoteTemplateEntry {
+export function toNoteEntry(template: ListedTemplate): NoteTemplateEntry {
 	const team = getTeamTemplateMeta(template)
 	return {
 		kind: "note",
 		key: `note:${template.id}`,
 		name: template.name,
-		hint: describeNoteTemplate(template, vault, team),
+		hint: describeNoteTemplate(template, team),
 		icon: noteTemplateIcon(template.fileNamePattern),
 		team,
-		template,
-		market: null,
+		source: getTemplateSource(template),
+		slug: null,
 	}
 }
 
@@ -176,12 +140,8 @@ export const BLANK_TEMPLATE_ENTRY: BlankTemplateEntry = {
 	team: null,
 }
 
-export function ensureTeamTemplates(): void {
-	void refreshTeamTemplates()
-}
-
 export function useTeamDatabaseTemplates(): DatabaseTemplate[] {
-	const databases = useTeamDatabases()
+	const databases = useTemplates().teamDatabases
 	return useMemo(
 		() =>
 			databases.map((shared) => ({
@@ -203,24 +163,19 @@ export function useTeamDatabaseTemplates(): DatabaseTemplate[] {
 
 export function useVaultTemplates(): {
 	vault: TemplateVault | null
-	templates: TemplateDefinition[]
+	templates: ListedTemplate[]
+	recent: string[]
 	loading: boolean
 } {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
 	const vaultName = useVaultStore((state) => state.vault?.name ?? null)
-	const templates = useTemplateStore((state) => state.templates)
-	const loading = useTemplateStore((state) => state.loading)
+	const { loading, recent, templates } = useLoadedTemplates()
 	const vault = useMemo(
 		() => (vaultPath && vaultName ? { name: vaultName, path: vaultPath } : null),
 		[vaultName, vaultPath],
 	)
 
-	useEffect(() => {
-		if (!vault) return
-		void useTemplateStore.getState().ensureTemplatesLoaded(vault).then(ensureTeamTemplates)
-	}, [vault])
-
-	return { loading, templates, vault }
+	return { loading, recent, templates, vault }
 }
 
 function matchesQuery(name: string, query: string): boolean {
@@ -231,25 +186,26 @@ export function useTemplateSections(query: string): {
 	vault: TemplateVault | null
 	sections: TemplateSection[]
 } {
-	const { templates, vault } = useVaultTemplates()
+	const { recent, templates, vault } = useVaultTemplates()
 	const databases = useTeamDatabaseTemplates()
 	const showTeam = useSettingsStore((state) => state.settings.templates.showTeam)
 
 	const sections = useMemo<TemplateSection[]>(() => {
 		if (!vault) return []
 		const normalized = query.trim().toLocaleLowerCase()
-		const groups = getTemplateGroups(templates, {
-			includeRecent: true,
-			query: normalized,
-			showTeam,
-		})
+		const shown = templates.filter((template) => showTeam || !isTeamTemplate(template))
+		const matching = shown.filter((template) => matchesQuery(template.name, normalized))
+		const recentNotes = normalized
+			? []
+			: recent.flatMap((id) => shown.find((template) => template.id === id) ?? [])
+		const others = matching.filter((template) => !recentNotes.includes(template))
+		const team = others.filter(isTeamTemplate)
+		const own = others.filter((template) => !isTeamTemplate(template))
 		const teamDatabases = showTeam
 			? databases.filter((database) => !normalized || matchesQuery(database.name, normalized))
 			: []
-		const noteEntries = (id: string) =>
-			groups.find((group) => group.id === id)?.templates.map((t) => toNoteEntry(t, vault)) ?? []
 		const teamGroup =
-			groups.find((group) => group.id === "team")?.templates[0]?.remote?.group ??
+			team[0]?.remote?.group ??
 			teamDatabases[0]?.meta?.groupName ??
 			TEAM_GROUP_FALLBACK
 		const blank =
@@ -259,10 +215,9 @@ export function useTemplateSections(query: string): {
 
 		if (normalized) {
 			const entries = [
-				...noteEntries("recent"),
-				...noteEntries("team"),
+				...team.map(toNoteEntry),
 				...teamDatabases.map(toDatabaseEntry),
-				...noteEntries("vault"),
+				...own.map(toNoteEntry),
 				...blank,
 			]
 			return entries.length > 0
@@ -271,125 +226,61 @@ export function useTemplateSections(query: string): {
 		}
 
 		return [
-			{ entries: noteEntries("recent"), key: "recent", teamGroup: null, title: "Recent" },
+			{ entries: recentNotes.map(toNoteEntry), key: "recent", teamGroup: null, title: "Recent" },
 			{
-				entries: [...noteEntries("team"), ...teamDatabases.map(toDatabaseEntry)],
+				entries: [...team.map(toNoteEntry), ...teamDatabases.map(toDatabaseEntry)],
 				key: "team",
 				teamGroup,
 				title: `From ${teamGroup}`,
 			},
-			{ entries: [...noteEntries("vault"), ...blank], key: "all", teamGroup: null, title: "All" },
+			{ entries: [...own.map(toNoteEntry), ...blank], key: "all", teamGroup: null, title: "All" },
 		].filter((section) => section.entries.length > 0)
-	}, [databases, query, showTeam, templates, vault])
+	}, [databases, query, recent, showTeam, templates, vault])
 
 	return { sections, vault }
 }
 
 export function resolveMarketplaceEntry(
 	marketplaceId: string,
-	templates: TemplateDefinition[],
-	vault: TemplateVault,
+	templates: ListedTemplate[],
 	teamDatabases: DatabaseTemplate[],
 ): TemplateEntry | null {
 	const installed = templates.find((template) => template.remote?.id === marketplaceId)
-	if (installed) return toNoteEntry(installed, vault)
+	if (installed) return toNoteEntry(installed)
 	const teamDatabase = teamDatabases.find(
 		(database) => database.id === marketplaceId || database.id === `team-${marketplaceId}`,
 	)
 	if (teamDatabase) return toDatabaseEntry(teamDatabase)
-	const opened = getOpenedPublicTemplate(marketplaceId)
-	if (!opened) return null
-	const preset = opened.database === null ? null : readDatabasePreset(opened.database)
-	if (preset) {
-		const id = `market-${marketplaceId}`
+	const opened = getOpenedTemplate(marketplaceId)
+	if (opened?.database) {
 		return toDatabaseEntry({
-			id,
+			id: `market-${marketplaceId}`,
 			name: opened.template.name,
 			defaultName: opened.template.name,
 			defaultFolder: "",
 			meta: null,
-			preset,
+			preset: opened.database,
 			previewRows: [],
 		})
 	}
-	if (!opened.note) return null
-	const market: MarketNoteTemplate = {
-		id: marketplaceId,
-		name: opened.note.name,
-		targetFolderPattern: opened.note.fields.targetFolderPattern ?? "",
-		fileNamePattern: opened.note.fields.fileNamePattern ?? "{{ note.title }}",
-		body: opened.note.body,
-	}
+	if (!opened?.note) return null
+	const { template } = opened.note
 	return {
 		kind: "note",
-		key: `market:${market.id}`,
-		name: market.name,
-		hint: market.targetFolderPattern,
-		icon: noteTemplateIcon(market.fileNamePattern),
+		key: `market:${marketplaceId}`,
+		name: template.name,
+		hint: template.targetFolderPattern,
+		icon: noteTemplateIcon(template.fileNamePattern),
 		team: null,
-		template: null,
-		market,
+		source: opened.note,
+		slug: marketplaceId,
 	}
-}
-
-export async function loadNoteTemplateSource(
-	vault: TemplateVault,
-	entry: NoteTemplateEntry,
-): Promise<{ body: string; fileNamePattern: string; targetFolderPattern: string }> {
-	if (entry.template) {
-		await useTemplateStore.getState().ensureTemplatesLoaded(vault)
-		if (entry.team) ensureTeamTemplates()
-		const body = await useTemplateStore.getState().readTemplateBody(vault, entry.template.id)
-		return {
-			body,
-			fileNamePattern: entry.template.fileNamePattern,
-			targetFolderPattern: entry.template.targetFolderPattern,
-		}
-	}
-	const market = entry.market
-	return {
-		body: market?.body ?? "",
-		fileNamePattern: market?.fileNamePattern ?? "{{ note.title }}",
-		targetFolderPattern: market?.targetFolderPattern ?? "",
-	}
-}
-
-export function renderNotePreview(
-	vault: TemplateVault,
-	entry: NoteTemplateEntry,
-	source: { body: string; fileNamePattern: string; targetFolderPattern: string },
-	noteTitle: string,
-): NotePreview {
-	const context = createTemplateContext(
-		vault,
-		entry.template ?? { id: entry.key, name: entry.name },
-		noteTitle || entry.name,
-	)
-	const raw = parseFrontmatter(source.body)
-	const rendered = parseFrontmatter(renderPattern(source.body, context))
-	return {
-		targetFolder: renderPattern(source.targetFolderPattern, context),
-		fileName: stripMarkdownExtension(
-			renderPattern(source.fileNamePattern, context) || noteTitle || "Untitled",
-		),
-		properties: Object.entries(rendered.meta).map(([key, value]) => ({
-			key,
-			placeholder: String(raw.meta[key] ?? "").includes("{{"),
-			value: formatPropertyValue(value),
-		})),
-		body: rendered.body,
-	}
-}
-
-function formatPropertyValue(value: unknown): string {
-	if (value === null || value === undefined || value === "") return ""
-	if (Array.isArray(value)) return value.map(String).join(", ")
-	return String(value)
 }
 
 export interface CreateFromTemplateInput {
 	title: string
 	folder: string
+	/** Only for a blank note. */
 	fileName: string
 }
 
@@ -408,17 +299,13 @@ async function ensureFolder(path: string): Promise<void> {
 		.catch(() => undefined)
 }
 
-async function installMarketNoteTemplate(
-	vault: TemplateVault,
-	market: MarketNoteTemplate,
-): Promise<TemplateDefinition> {
-	return useTemplateStore.getState().createTemplate(vault, {
-		askName: true,
-		body: market.body,
-		fileNamePattern: market.fileNamePattern,
-		name: market.name,
-		targetFolderPattern: market.targetFolderPattern,
-	})
+/** Returns the template as the vault has it. */
+export async function addOpenedTemplate(vaultPath: string, slug: string): Promise<Template> {
+	const opened = getOpenedTemplate(slug)
+	if (!opened) throw new Error("This template is not open")
+	const template = await addPublicTemplate(vaultPath, opened)
+	await refreshTemplates()
+	return template
 }
 
 export async function createFromTemplateEntry(
@@ -440,23 +327,22 @@ export async function createFromTemplateEntry(
 		return { kind: "database", path }
 	}
 
-	await ensureFolder(parentPath)
-
 	if (entry.kind === "blank") {
+		await ensureFolder(parentPath)
 		const path = await vaultStore.createFile(parentPath, input.fileName.trim() || "Untitled")
 		return { kind: "note", path }
 	}
 
-	if (entry.team) ensureTeamTemplates()
-	const template =
-		entry.template ?? (entry.market ? await installMarketNoteTemplate(vault, entry.market) : null)
-	if (!template) throw new Error(`“${entry.name}” is not available`)
-	const path = await useTemplateStore.getState().createNoteFromTemplate(vault, {
-		fileName: input.fileName.trim() || undefined,
-		noteTitle: input.title.trim() || undefined,
-		targetFolder: input.folder.trim(),
-		templateId: template.id,
+	assertVaultPathWritable(parentPath, true)
+	const source =
+		entry.slug === null
+			? entry.source
+			: { template: await addOpenedTemplate(vault.path, entry.slug) }
+	const path = await makeNoteFromTemplate(vault.path, source, {
+		folder: input.folder.trim(),
+		title: input.title,
 	})
-	await vaultStore.refreshFiles()
+	await trackNewNote(path)
+	void refreshTemplates()
 	return { kind: "note", path }
 }

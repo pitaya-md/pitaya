@@ -21,10 +21,6 @@ import type {
 } from "@pitaya/editor/types"
 import { getPlatform } from "@pitaya/platform"
 import { setEditorViewRef } from "@pitaya/plugin-host-core"
-import {
-	createFrontmatterExtension,
-	updateFrontmatterEditorState,
-} from "@pitaya/properties/codemirror"
 import { type DOMProps, useDOMImperativeHandle } from "expo/dom"
 import {
 	type CSSProperties,
@@ -237,7 +233,6 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 	}, [editorConfig])
 
 	const [extraExtensions] = useState<EditorExtensionFactory[]>(() => [
-		createFrontmatterExtension({ initialError: null, initialMeta: {} }),
 		(runtime) =>
 			clipboardImageExtension(async (image) => {
 				const current = documentRef.current
@@ -318,10 +313,6 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 			focusWhenReadyRef.current = false
 			view.focus()
 			realm.reportReadyToWrite()
-		}
-		const current = documentRef.current
-		if (current) {
-			void updateFrontmatterEditorState(view, current.frontmatterMeta, current.frontmatterError)
 		}
 		void reconfigureMarkdownKeymap(
 			view,
@@ -522,11 +513,6 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 			evictEditorDocument(view, filePath)
 			closedFilePathsRef.current.delete(filePath)
 		}
-		void updateFrontmatterEditorState(
-			view,
-			activeDocument.frontmatterMeta,
-			activeDocument.frontmatterError,
-		)
 	}, [activeDocument])
 
 	useEffect(() => {

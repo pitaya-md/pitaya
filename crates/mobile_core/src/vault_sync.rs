@@ -15,7 +15,7 @@ use std::{
 use async_channel::Receiver;
 use parking_lot::{Condvar, Mutex};
 use rustc_hash::{FxHashMap, FxHashSet};
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Serialize, Serializer};
 use sync::{Access, AccessRule, SyncPath, SyncPreferences, SyncRules, VaultId, wire};
 use sync_client::{Client, Error as ServerError, VaultFiles};
 use sync_engine::{
@@ -104,7 +104,8 @@ pub struct DeletedFile {
 }
 
 /// Who made a file and who changed it last, by their ids on the server.
-#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, uniffi::Record)]
+#[serde(rename_all = "camelCase")]
 pub struct FileOrigin {
     pub created_at: Option<String>,
     pub created_by: Option<String>,

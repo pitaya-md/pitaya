@@ -2,8 +2,8 @@ use gpui::TestAppContext;
 use plugin_host::PluginKind;
 use plugin_ui::{PluginPackage, PluginState};
 use pretty_assertions::assert_eq;
-use properties::ResolvedProperty;
-use property_ui::{ValueEdit, VaultProperties, edit_property};
+use properties::{ResolvedProperty, ValueEdit};
+use property_ui::{VaultProperties, edit_property};
 use test_window::{TestWindow, vault_path};
 
 use crate::support::{init, plugins, start, wait_until};

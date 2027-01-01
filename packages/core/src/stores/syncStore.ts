@@ -12,13 +12,10 @@ import {
 	normalizeSyncPreferences,
 	shouldIgnoreSyncPath,
 } from "@pitaya/platform/sync-rules"
-import { VAULT_FILES } from "@pitaya/platform/utils"
-import { notifyVaultSchemaChanged } from "@pitaya/properties"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
 import { noteCache } from "../noteCache"
-import { changesFileHere } from "../sync/activity"
 import type { SyncLimit } from "../sync/presentation"
 import { getVaultSyncState } from "../vault/vaultStateFiles"
 import { useAccessStore } from "./accessStore"
@@ -146,10 +143,6 @@ function logActivity(activity: SyncActivity): void {
 		kind: activity.kind,
 		...(activity.path ? { path: activity.path } : {}),
 	})
-	if (activity.path === VAULT_FILES.propertySchema && changesFileHere(activity)) {
-		const vaultPath = getCurrentVaultPath()
-		if (vaultPath) notifyVaultSchemaChanged(vaultPath)
-	}
 }
 
 let unsubscribes: Array<() => void> = []

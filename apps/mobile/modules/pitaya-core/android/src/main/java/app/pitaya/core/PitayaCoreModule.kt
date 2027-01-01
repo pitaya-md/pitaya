@@ -27,6 +27,7 @@ import app.pitaya.core.rust.MemberGroup
 import app.pitaya.core.rust.NewTemplate
 import app.pitaya.core.rust.NotePresence
 import app.pitaya.core.rust.NoteSummary
+import app.pitaya.core.rust.NoteWrite
 import app.pitaya.core.rust.OpenVault
 import app.pitaya.core.rust.OpenedTemplate
 import app.pitaya.core.rust.PendingInvite
@@ -60,10 +61,14 @@ import app.pitaya.core.rust.isDatabaseText
 import app.pitaya.core.rust.joinTypedText
 import app.pitaya.core.rust.permissionWords
 import app.pitaya.core.rust.readDatabasePreset
+import app.pitaya.core.rust.readSharedPreset
 import app.pitaya.core.rust.readTaskForm
+import app.pitaya.core.rust.readTeamTemplate
 import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
 import app.pitaya.core.rust.reminderActions
+import app.pitaya.core.rust.sharePreset
+import app.pitaya.core.rust.templatePage
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
@@ -145,6 +150,11 @@ class PitayaCoreModule : Module() {
     AsyncFunction("writeText") Coroutine
       { vault: String, path: String, text: String, isTyping: Boolean ->
         within(vault) { it.writeText(path, text, isTyping).fields() }
+      }
+
+    AsyncFunction("editText") Coroutine
+      { vault: String, path: String, base: String, text: String ->
+        within(vault) { it.editText(path, base, text) }
       }
 
     AsyncFunction("writeBytes") Coroutine { vault: String, path: String, bytes: ByteArray ->
@@ -245,6 +255,98 @@ class PitayaCoreModule : Module() {
     AsyncFunction("sharedProperties") Coroutine { vault: String, note: String ->
       within(vault) { it.sharedProperties(note) }
     }
+
+    AsyncFunction("noteProperties") Coroutine {
+      vault: String, note: String, text: String, context: String ->
+      within(vault) { it.noteProperties(note, text, context) }
+    }
+
+    AsyncFunction("editProperty") Coroutine {
+      vault: String, text: String, key: String, edit: String ->
+      within(vault) { it.editProperty(text, key, edit) }
+    }
+
+    AsyncFunction("stampNote") Coroutine {
+      vault: String, text: String, write: String, author: String? ->
+      within(vault) { it.stampNote(text, NoteWrite.valueOf(write.uppercase()), author) }
+    }
+
+    AsyncFunction("defineProperty") Coroutine { vault: String, name: String, kind: String ->
+      within(vault) { it.defineProperty(name, kind) }
+    }
+
+    AsyncFunction("importProperties") Coroutine { vault: String, properties: String ->
+      within(vault) { it.importProperties(properties).toInt() }
+    }
+
+    AsyncFunction("changeProperty") Coroutine {
+      vault: String, key: String, kind: String, change: String ->
+      within(vault) { it.changeProperty(key, kind, change) }
+    }
+
+    AsyncFunction("templates") Coroutine { vault: String, team: String, timeZone: String ->
+      within(vault) { it.templates(team, timeZone) }
+    }
+
+    AsyncFunction("createTemplate") Coroutine { vault: String, draft: String ->
+      within(vault) { it.createTemplate(draft) }
+    }
+
+    AsyncFunction("placeTemplate") Coroutine { vault: String, id: String, folder: String, file: String ->
+      within(vault) { it.placeTemplate(id, folder, file) }
+    }
+
+    AsyncFunction("deleteTemplate") Coroutine { vault: String, id: String ->
+      within(vault) { it.deleteTemplate(id) }
+    }
+
+    AsyncFunction("templatePlace") Coroutine { vault: String, template: String, title: String, timeZone: String ->
+      within(vault) { it.templatePlace(template, title, timeZone) }
+    }
+
+    AsyncFunction("previewTemplate") Coroutine { vault: String, source: String, request: String, timeZone: String ->
+      within(vault) { it.previewTemplate(source, request, timeZone) }
+    }
+
+    AsyncFunction("noteFromTemplate") Coroutine { vault: String, source: String, request: String, timeZone: String ->
+      within(vault) { it.noteFromTemplate(source, request, timeZone) }
+    }
+
+    AsyncFunction("dailyNotePath") Coroutine { vault: String, settings: String, timeZone: String ->
+      within(vault) { it.dailyNotePath(settings, timeZone) }
+    }
+
+    AsyncFunction("openDailyNote") Coroutine { vault: String, settings: String, timeZone: String ->
+      within(vault) { it.openDailyNote(settings, timeZone) }
+    }
+
+    AsyncFunction("rememberSharedDatabase") Coroutine { vault: String, folder: String, share: String ->
+      within(vault) { it.rememberSharedDatabase(folder, share) }
+    }
+
+    AsyncFunction("templateExamples") Coroutine { vault: String, template: String, title: String, timeZone: String ->
+      within(vault) { it.templateExamples(template, title, timeZone) }
+    }
+
+    AsyncFunction("addPublicTemplate") Coroutine {
+      vault: String, bundle: String, slug: String, version: Int ->
+      within(vault) { it.addPublicTemplate(bundle, slug, version.toUInt()) }
+    }
+
+    AsyncFunction("insertTemplate") Coroutine {
+      vault: String, source: String, text: String, title: String, offset: Int?, timeZone: String ->
+      within(vault) { it.insertTemplate(source, text, title, offset?.toUInt(), timeZone) }
+    }
+
+    Function("readTeamTemplate") { bundle: String, remote: String, updatedAt: String ->
+      answer { readTeamTemplate(bundle, remote, updatedAt) }
+    }
+
+    Function("readSharedPreset") { bundle: String -> answer { readSharedPreset(bundle) } }
+
+    Function("sharePreset") { preset: String -> answer { sharePreset(preset) } }
+
+    Function("templatePage") { text: String -> answer { templatePage(text) } }
 
     Function("changeDatabase") { text: String, change: String -> answer { changeDatabase(text, change) } }
 

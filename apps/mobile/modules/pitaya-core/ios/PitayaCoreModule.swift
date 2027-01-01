@@ -54,6 +54,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.writeText(path: path, text: text, isTyping: isTyping).fields }
 		}.runOnQueue(work)
 
+		AsyncFunction("editText") { (vault: String, path: String, base: String, text: String) in
+			try within(vault) { try $0.editText(path: path, base: base, text: text) }
+		}.runOnQueue(work)
+
 		AsyncFunction("writeBytes") { (vault: String, path: String, bytes: Data) in
 			try within(vault) { try $0.writeBytes(path: path, bytes: bytes) }
 		}.runOnQueue(work)
@@ -161,6 +165,105 @@ public final class PitayaCoreModule: Module {
 		AsyncFunction("sharedProperties") { (vault: String, note: String) in
 			try within(vault) { try $0.sharedProperties(note: note) }
 		}.runOnQueue(work)
+
+		AsyncFunction("noteProperties") {
+			(vault: String, note: String, text: String, context: String) in
+			try within(vault) { try $0.noteProperties(note: note, text: text, context: context) }
+		}.runOnQueue(work)
+
+		AsyncFunction("editProperty") { (vault: String, text: String, key: String, edit: String) in
+			try within(vault) { try $0.editProperty(text: text, key: key, edit: edit) }
+		}.runOnQueue(work)
+
+		AsyncFunction("stampNote") {
+			(vault: String, text: String, write: Write, author: String?) in
+			try within(vault) { try $0.stampNote(text: text, write: write.inCore, author: author) }
+		}.runOnQueue(work)
+
+		AsyncFunction("defineProperty") { (vault: String, name: String, kind: String) in
+			try within(vault) { try $0.defineProperty(name: name, kind: kind) }
+		}.runOnQueue(work)
+
+		AsyncFunction("importProperties") { (vault: String, properties: String) in
+			try within(vault) { Int(try $0.importProperties(properties: properties)) }
+		}.runOnQueue(work)
+
+		AsyncFunction("changeProperty") {
+			(vault: String, key: String, kind: String, change: String) in
+			try within(vault) { try $0.changeProperty(key: key, kind: kind, change: change) }
+		}.runOnQueue(work)
+
+		AsyncFunction("templates") { (vault: String, team: String, timeZone: String) in
+			try within(vault) { try $0.templates(team: team, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("createTemplate") { (vault: String, draft: String) in
+			try within(vault) { try $0.createTemplate(draft: draft) }
+		}.runOnQueue(work)
+
+		AsyncFunction("placeTemplate") { (vault: String, id: String, folder: String, file: String) in
+			try within(vault) { try $0.placeTemplate(id: id, folder: folder, file: file) }
+		}.runOnQueue(work)
+
+		AsyncFunction("deleteTemplate") { (vault: String, id: String) in
+			try within(vault) { try $0.deleteTemplate(id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("templatePlace") { (vault: String, template: String, title: String, timeZone: String) in
+			try within(vault) { try $0.templatePlace(template: template, title: title, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("previewTemplate") { (vault: String, source: String, request: String, timeZone: String) in
+			try within(vault) { try $0.previewTemplate(source: source, request: request, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("noteFromTemplate") { (vault: String, source: String, request: String, timeZone: String) in
+			try within(vault) { try $0.noteFromTemplate(source: source, request: request, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("dailyNotePath") { (vault: String, settings: String, timeZone: String) in
+			try within(vault) { try $0.dailyNotePath(settings: settings, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("openDailyNote") { (vault: String, settings: String, timeZone: String) in
+			try within(vault) { try $0.openDailyNote(settings: settings, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("rememberSharedDatabase") { (vault: String, folder: String, share: String) in
+			try within(vault) { try $0.rememberSharedDatabase(folder: folder, share: share) }
+		}.runOnQueue(work)
+
+		AsyncFunction("templateExamples") { (vault: String, template: String, title: String, timeZone: String) in
+			try within(vault) { try $0.templateExamples(template: template, title: title, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("addPublicTemplate") {
+			(vault: String, bundle: String, slug: String, version: Int) in
+			try within(vault) {
+				try $0.addPublicTemplate(bundle: bundle, slug: slug, version: UInt32(version))
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("insertTemplate") {
+			(vault: String, source: String, text: String, title: String, offset: Int?, timeZone: String) in
+			try within(vault) {
+				try $0.insertTemplate(
+					source: source, text: text, title: title, offset: offset.map(UInt32.init),
+					timeZone: timeZone)
+			}
+		}.runOnQueue(work)
+
+		Function("readTeamTemplate") { (bundle: String, remote: String, updatedAt: String) in
+			try core { try readTeamTemplate(bundle: bundle, remote: remote, updatedAt: updatedAt) }
+		}
+
+		Function("readSharedPreset") { (bundle: String) in
+			try core { try readSharedPreset(bundle: bundle) }
+		}
+
+		Function("sharePreset") { (preset: String) in try core { try sharePreset(preset: preset) } }
+
+		Function("templatePage") { (text: String) in try core { try templatePage(text: text) } }
 
 		Function("changeDatabase") { (text: String, change: String) in
 			try core { try changeDatabase(text: text, change: change) }
@@ -641,6 +744,18 @@ private enum KeptReason: String, Enumerable {
 		case .edit: .edit
 		case .external: .external
 		case .restore: .restore
+		}
+	}
+}
+
+private enum Write: String, Enumerable {
+	case created, duplicated, saved
+
+	var inCore: NoteWrite {
+		switch self {
+		case .created: .created
+		case .duplicated: .duplicated
+		case .saved: .saved
 		}
 	}
 }

@@ -47,7 +47,7 @@ desktop and mobile can compose through `@pitaya/platform`.
   Excalidraw, community plugins, unmapped bookmarks, property types, and date formats) for the
   summary instead of being dropped.
 - `mapObsidianSettings` maps `.obsidian` into the neutral `VaultSettingsImport` shape that
-  `@pitaya/core` `applyVaultSettingsImport` applies: attachment folder (`app.json`), daily notes
+  `applyVaultSettingsImport` of the phone applies: attachment folder (`app.json`), daily notes
   folder/format/template (`daily-notes.json`, Moment formats converted to template date patterns),
   templates (`templates.json` folder; `{{title}}`, `{{date}}`, `{{time}}` placeholders converted),
   note bookmarks (`bookmarks.json`, groups flattened), and `text`/`number`/`checkbox`/`date`

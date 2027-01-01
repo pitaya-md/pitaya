@@ -1,15 +1,8 @@
-import {
-	allowsMultipleValues,
-	getPropertyValueList,
-	getSortedPropertyOptions,
-	type PropertyDefinition,
-	serializePropertyDate,
-} from "@pitaya/properties"
-
 import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
-import { getBaseType } from "@/features/properties/propertyPresentation"
 import { presentPropertyRoute } from "@/features/properties/propertyRoutes"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
+import type { NoteProperty } from "@/platform/properties"
+import { toLocalDate } from "@/platform/tasks"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 const MENU_OPTION_LIMIT = 12
@@ -23,16 +16,16 @@ const DATE_SHORTCUTS = [
 export type PropertyEditor = "checkbox" | "menu" | "sheet" | "text"
 
 /** A menu closes after each choice, so many options or many values take the sheet. */
-export function propertyEditor(definition: PropertyDefinition): PropertyEditor {
-	switch (getBaseType(definition)) {
+export function propertyEditor({ base, holdsMany, options }: NoteProperty): PropertyEditor {
+	switch (base) {
 		case "checkbox":
 			return "checkbox"
 		case "date":
 			return "menu"
 		case "select": {
-			const count = definition.options?.length ?? 0
+			const count = options.length
 			const fits = count > 0 && count <= MENU_OPTION_LIMIT
-			return fits && !allowsMultipleValues(definition) ? "menu" : "sheet"
+			return fits && !holdsMany ? "menu" : "sheet"
 		}
 		case "person":
 		case "tags":
@@ -45,25 +38,22 @@ export function propertyEditor(definition: PropertyDefinition): PropertyEditor {
 function dateFromToday(days: number): string {
 	const date = new Date()
 	date.setDate(date.getDate() + days)
-	return serializePropertyDate(date)
+	return toLocalDate(date)
 }
 
-export function buildValueMenu(
-	properties: NoteProperties,
-	definition: PropertyDefinition,
-): MenuGroup[] {
+export function buildValueMenu(properties: NoteProperties, property: NoteProperty): MenuGroup[] {
 	const { filePath } = properties
 	if (!filePath) return []
-	const isDate = getBaseType(definition) === "date"
-	const current = getPropertyValueList(properties.resolvedMeta[definition.key]).map(String)
+	const isDate = property.base === "date"
+	const current = isDate ? [property.day] : property.values.map(({ id }) => id)
 	const choices: { label: string; value: string }[] = isDate
 		? DATE_SHORTCUTS.map(({ days, label }) => ({ label, value: dateFromToday(days) }))
-		: getSortedPropertyOptions(definition).map(({ id, label }) => ({ label, value: id }))
+		: property.options.map(({ id, label }) => ({ label, value: id }))
 	const clear: MenuItem = {
 		icon: { name: "close", sf: "xmark" },
 		key: "clear",
 		label: "Clear",
-		onPress: () => void properties.clearValue(definition),
+		onPress: () => void properties.clear(property),
 	}
 	return [
 		choices.map(({ label, value }) => ({
@@ -72,7 +62,7 @@ export function buildValueMenu(
 			label,
 			onPress: () => {
 				triggerSelectionHaptic()
-				void properties.setValue(definition, value)
+				void properties.edit(property, isDate || current.includes(value) ? { set: value } : { choose: value })
 			},
 		})),
 		[
@@ -81,15 +71,15 @@ export function buildValueMenu(
 						icon: { name: "calendar", sf: "calendar" },
 						key: "date",
 						label: "Choose a date…",
-						onPress: () => presentPropertyRoute(filePath, "date", { key: definition.key }),
+						onPress: () => presentPropertyRoute(filePath, "date", { key: property.key }),
 					}
 				: {
 						icon: { name: "plus", sf: "plus" },
 						key: "option",
 						label: "New option…",
-						onPress: () => presentPropertyRoute(filePath, "select", { key: definition.key }),
+						onPress: () => presentPropertyRoute(filePath, "select", { key: property.key }),
 					},
-			...(current.length > 0 ? [clear] : []),
+			...(property.text ? [clear] : []),
 		],
 	]
 }

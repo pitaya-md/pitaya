@@ -1,16 +1,14 @@
-use std::sync::Arc;
-
-use jiff::{Timestamp, civil, tz::TimeZone};
+use jiff::{Timestamp, civil};
 use markdown::{Date, Frontmatter, PropertyChange, Value, patch_frontmatter};
 use notes_index::{Note, NoteFile, Snapshot};
 use properties::{
-    Actor, Authors, BaseType, Collation, Device, Factory, Person, PropertyMap, PropertyOption,
-    PropertyTypes, ResolvedProperty, SchemaError, VaultSchema,
+    Actor, Authors, BaseType, Factory, PropertyMap, PropertyOption, PropertyTypes,
+    ResolvedProperty, VaultSchema,
     database::{
-        BuiltPreset, Database, DatabaseConfig, DatabaseNote, EDITED_KEY, Environment, Evaluation,
-        Filter, FilterOperator, Group, GroupKey, IsoDay, Preset, PresetNote, Row, RowId,
-        SortDirection, TITLE_KEY, View, ViewKind, change_settings, database_note_path, is_row_path,
-        new_row_text, row_title, shared_values,
+        BuiltPreset, Database, DatabaseConfig, DatabaseNote, EDITED_KEY, Evaluation, Filter,
+        FilterOperator, Group, GroupKey, IsoDay, Preset, PresetNote, Row, RowId, SortDirection,
+        TITLE_KEY, View, ViewKind, change_settings, database_note_path, is_row_path, new_row_text,
+        row_title, shared_values,
     },
     from_json, to_json, value_list,
 };
@@ -18,16 +16,16 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 use uuid::Uuid;
-use vault::{FileName, StatePath, VaultPath};
+use vault::{FileName, VaultPath};
 
 use crate::{
-    CoreError, OpenVault, Problem,
-    error::json,
+    CoreError, OpenVault,
+    error::{failed, json, read, refused},
     open_vault::{milliseconds, parse},
+    reader::Reader,
 };
 
 const DATABASE: &str = "database";
-const SCHEMA: &str = "schema/properties.json";
 const NEW_ROW: &str = "Untitled.md";
 const MOST_EXAMPLES: usize = 3;
 const MOST_HEADINGS: usize = 3;
@@ -48,28 +46,6 @@ struct PlainFolder {
     notes: usize,
     /// How many different properties its notes have.
     properties: usize,
-}
-
-/// What the phone knows and the files do not.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Reader {
-    /// The day on the clock of the phone.
-    today: String,
-    /// Such as `America/Sao_Paulo`.
-    time_zone: String,
-    /// Such as `pt-BR`.
-    locale: String,
-    user: Option<String>,
-    device: String,
-    members: Vec<Named>,
-    devices: Vec<Named>,
-}
-
-#[derive(Deserialize)]
-struct Named {
-    id: String,
-    label: String,
 }
 
 /// A database as one of its views shows it. Rows are named by their place in `rows`.
@@ -147,10 +123,10 @@ struct Column {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
-struct Choice {
-    id: String,
-    label: String,
-    color: String,
+pub(crate) struct Choice {
+    pub(crate) id: String,
+    pub(crate) label: String,
+    pub(crate) color: String,
 }
 
 #[derive(Serialize)]
@@ -309,43 +285,11 @@ struct Roles {
     date: Option<String>,
 }
 
-/// The whole file, so that a change keeps what a newer version wrote.
-#[derive(Serialize, Deserialize)]
-#[serde(transparent)]
-struct StoredSchema(Json);
-
-impl Default for StoredSchema {
-    fn default() -> Self {
-        Self(serde_json::json!({ "version": 1, "properties": [] }))
-    }
-}
-
-impl StoredSchema {
-    fn read(&self) -> Result<VaultSchema, SchemaError> {
-        VaultSchema::parse(&self.0.to_string(), &PropertyTypes::default())
-    }
-}
-
 struct Reading<'a> {
     database: &'a Database,
     authors: &'a Authors,
     roles: Roles,
     today: civil::Date,
-}
-
-fn failed(error: impl std::error::Error) -> CoreError {
-    CoreError::new(Problem::Other, &error)
-}
-
-fn refused(reason: &str) -> CoreError {
-    CoreError::Failed {
-        problem: Problem::Other,
-        reason: reason.to_owned(),
-    }
-}
-
-fn read<'a, T: Deserialize<'a>>(text: &'a str) -> Result<T, CoreError> {
-    serde_json::from_str(text).map_err(failed)
 }
 
 fn is_database(note: &Note) -> bool {
@@ -385,7 +329,7 @@ fn body_of(source: &str) -> &str {
     &source[Frontmatter::read(source).map_or(0, |block| block.range().end)..]
 }
 
-fn choice(option: &PropertyOption) -> Choice {
+pub(crate) fn choice(option: &PropertyOption) -> Choice {
     Choice {
         id: option.id.to_string(),
         label: option.label.to_string(),
@@ -394,7 +338,7 @@ fn choice(option: &PropertyOption) -> Choice {
 }
 
 /// The option of a value. An id that the property does not have shows as it is.
-fn option_of(property: &ResolvedProperty, value: &Value) -> Choice {
+pub(crate) fn option_of(property: &ResolvedProperty, value: &Value) -> Choice {
     let id = value.to_text();
     let known = property
         .definition()
@@ -440,53 +384,6 @@ fn headings(body: &str) -> String {
         .take(MOST_HEADINGS)
         .collect();
     found.join(" · ")
-}
-
-impl Reader {
-    /// For questions whose answer is the same for everyone.
-    fn nobody() -> Self {
-        Self {
-            today: "1970-01-01".to_owned(),
-            time_zone: "UTC".to_owned(),
-            locale: "und".to_owned(),
-            user: None,
-            device: String::new(),
-            members: Vec::new(),
-            devices: Vec::new(),
-        }
-    }
-
-    fn authors(&self) -> Authors {
-        let device = |named: &Named| Device {
-            id: named.id.clone(),
-            label: named.label.clone(),
-        };
-        let person = |named: &Named| Person {
-            id: named.id.clone(),
-            label: named.label.clone(),
-            email: None,
-            avatar_url: None,
-        };
-        Authors {
-            user: self.user.clone(),
-            members: self.members.iter().map(person).collect(),
-            device: self.device.clone(),
-            devices: self.devices.iter().map(device).collect(),
-        }
-    }
-
-    fn environment(&self, schema: VaultSchema) -> Result<Environment, CoreError> {
-        let collation = Collation::new(&self.locale).or_else(|_| Collation::new("und"));
-        let today = Date::parse(&self.today).ok_or_else(|| refused("the day is not a date"))?;
-        Ok(Environment {
-            schema: schema.into(),
-            types: Arc::new(PropertyTypes::default()),
-            collation: Arc::new(collation.map_err(failed)?),
-            current_user: self.authors().current(),
-            today,
-            time_zone: TimeZone::get(&self.time_zone).unwrap_or_else(|_| TimeZone::system()),
-        })
-    }
 }
 
 impl FilterText {
@@ -1153,42 +1050,11 @@ impl OpenVault {
         let preset = Preset::from_database(folder.name(), &hint, &config, schema, &examples);
         json(&preset_card(&preset)?)
     }
-
-    /// The definitions of the properties that the rows around a note have in common.
-    pub fn shared_properties(&self, note: &str) -> Result<String, CoreError> {
-        let (path, notes) = (parse(note)?, self.notes()?);
-        let folder = path.parent().unwrap_or_else(VaultPath::root);
-        let database = match is_row_path(path.as_str(), folder.as_str()) {
-            true => self.database(&notes, &folder, &Reader::nobody())?,
-            false => None,
-        };
-        let properties = database.as_ref().map_or(&[][..], Database::properties);
-        let definitions = properties
-            .iter()
-            .map(|property| match property.definition() {
-                Some(definition) => serde_json::to_value(&**definition).map_err(failed),
-                None => Ok(serde_json::json!({
-                    "id": format!("observed:{}", property.key()),
-                    "key": property.key(),
-                    "name": property.name(),
-                    "type": property.kind().name(),
-                    "createdAt": "1970-01-01T00:00:00.000Z",
-                    "observed": true,
-                })),
-            });
-        json(&definitions.collect::<Result<Vec<_>, CoreError>>()?)
-    }
 }
 
 impl OpenVault {
-    fn schema(&self) -> Result<VaultSchema, CoreError> {
-        let path = StatePath::parse(SCHEMA).map_err(failed)?;
-        let stored = self.vault.read_state::<StoredSchema>(&path)?;
-        stored.unwrap_or_default().read().map_err(failed)
-    }
-
     /// Every row of a folder. `None` when it has no views.
-    fn database(
+    pub(crate) fn database(
         &self,
         notes: &Snapshot,
         folder: &VaultPath,
@@ -1206,25 +1072,23 @@ impl OpenVault {
 
     /// Adds what a preset needs to the properties of the vault.
     fn build(&self, preset: &Preset) -> Result<BuiltPreset, CoreError> {
-        let path = StatePath::parse(SCHEMA).map_err(failed)?;
-        let build = |stored: &StoredSchema| {
-            let mut factory = Factory {
-                new_id: &mut Uuid::new_v4,
-                now: Timestamp::now().into(),
-            };
-            preset.build(&stored.read()?, &PropertyTypes::default(), &mut factory)
+        let (schema, types) = (self.schema()?, PropertyTypes::default());
+        let build = |schema: &VaultSchema, types: &PropertyTypes, factory: &mut Factory<'_>| {
+            preset.build(schema, types, factory)
         };
-        let stored = self.vault.read_state::<StoredSchema>(&path)?;
-        let built = build(&stored.unwrap_or_default()).map_err(failed)?;
+        let mut factory = Factory {
+            new_id: &mut Uuid::new_v4,
+            now: Timestamp::now().into(),
+        };
+        let built = build(&schema, &types, &mut factory).map_err(failed)?;
         if !built.changes_schema {
             return Ok(built);
         }
-        let update = |stored: &mut StoredSchema| {
-            let built = build(stored)?;
-            stored.0 = serde_json::from_str(&built.schema.to_json()?)?;
-            Ok::<_, SchemaError>(built)
-        };
-        self.vault.update_state(&path, update)?.map_err(failed)
+        self.edit_schema(|schema, types, factory| {
+            let built = build(schema, types, factory)?;
+            *schema = built.schema.clone();
+            Ok(built)
+        })
     }
 
     fn create_near(&self, folder: &VaultPath, name: &str, text: &str) -> Result<String, CoreError> {

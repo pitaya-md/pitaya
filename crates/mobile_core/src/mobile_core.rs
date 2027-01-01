@@ -18,6 +18,7 @@ mod open_note;
 mod open_vault;
 mod phone_keychain;
 mod public_links;
+mod reader;
 mod recent_notes;
 mod server;
 mod shared_templates;
@@ -27,9 +28,11 @@ mod themes;
 mod typed_text;
 mod vault_databases;
 mod vault_notes;
+mod vault_properties;
 mod vault_search;
 mod vault_sync;
 mod vault_tasks;
+mod vault_templates;
 
 pub use account::{AccountDevice, AccountPlan};
 pub use error::{CoreError, Problem};
@@ -62,10 +65,12 @@ pub use vault_databases::{
     change_database, database_presets, is_database_text, read_database_preset,
 };
 pub use vault_notes::{Backlink, PropertyUse, TaggedNote, VaultTag};
+pub use vault_properties::NoteWrite;
 pub use vault_search::{FoundNote, Passage, PassagePart};
 pub use vault_sync::{
     ConflictTexts, DeletedFile, FileOrigin, KeptSide, LiveRole, SyncListener, SyncedVersion,
 };
 pub use vault_tasks::{add_task, answer_reminder, change_task, read_task_form, reminder_actions};
+pub use vault_templates::{read_shared_preset, read_team_template, share_preset, template_page};
 
 uniffi::setup_scaffolding!();

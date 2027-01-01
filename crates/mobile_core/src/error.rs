@@ -93,5 +93,20 @@ impl From<ServerError> for CoreError {
 
 /// For answers with too many parts for a record.
 pub(crate) fn json(value: &impl serde::Serialize) -> Result<String, CoreError> {
-    serde_json::to_string(value).map_err(|error| CoreError::new(Problem::Other, &error))
+    serde_json::to_string(value).map_err(failed)
+}
+
+pub(crate) fn failed(error: impl std::error::Error) -> CoreError {
+    CoreError::new(Problem::Other, &error)
+}
+
+pub(crate) fn refused(reason: &str) -> CoreError {
+    CoreError::Failed {
+        problem: Problem::Other,
+        reason: reason.to_owned(),
+    }
+}
+
+pub(crate) fn read<'a, T: serde::Deserialize<'a>>(text: &'a str) -> Result<T, CoreError> {
+    serde_json::from_str(text).map_err(failed)
 }

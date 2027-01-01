@@ -1,4 +1,3 @@
-import { useTemplateStore } from "@pitaya/core"
 import { type Href, router, Stack, useLocalSearchParams } from "expo-router"
 import { useMemo, useState } from "react"
 
@@ -19,6 +18,7 @@ import {
 	useTeamDatabaseTemplates,
 	useTemplateSections,
 } from "@/features/templates/templatesAdapter"
+import { useTemplates } from "@/features/templates/templatesStore"
 
 function readParam(value: string | string[] | undefined): string | null {
 	const resolved = Array.isArray(value) ? value[0] : value
@@ -60,14 +60,14 @@ export function FromTemplateScreen() {
 	const close = useCloseSheetStack()
 	const [query, setQuery] = useState("")
 	const { sections, vault } = useTemplateSections(query)
-	const templates = useTemplateStore((state) => state.templates)
+	const { templates } = useTemplates()
 	const teamDatabases = useTeamDatabaseTemplates()
 	const requestedId = readParam(params.templateId)
 
 	const requestedEntry = useMemo(
 		() =>
 			requestedId && vault
-				? resolveMarketplaceEntry(requestedId, templates, vault, teamDatabases)
+				? resolveMarketplaceEntry(requestedId, templates, teamDatabases)
 				: null,
 		[requestedId, teamDatabases, templates, vault],
 	)

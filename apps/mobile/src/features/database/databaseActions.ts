@@ -9,7 +9,6 @@ import {
 	trackCreatedFiles,
 	useVaultStore,
 } from "@pitaya/core"
-import { notifyVaultSchemaChanged, setProperty } from "@pitaya/properties"
 
 import { refreshDatabases } from "@/features/database/databasesStore"
 import {
@@ -23,6 +22,7 @@ import {
 	type NewDatabase,
 	readRowTemplate,
 } from "@/platform/databases"
+import { editProperty } from "@/platform/properties"
 
 const UNTITLED = "Untitled database"
 
@@ -70,7 +70,9 @@ export async function changeRowStatus(
 	option: string,
 ): Promise<void> {
 	try {
-		await setProperty(row.path, key, holdsMany ? [option] : option)
+		assertVaultPathWritable(row.path)
+		const set = holdsMany ? [option] : option
+		await mutateNote(row.path, (text) => editProperty(row.path, text, key, { set }))
 		await settle(row.path)
 	} catch (cause) {
 		await reportAppError({
@@ -108,7 +110,6 @@ export async function createDatabase(database: NewDatabase): Promise<string> {
 		...database,
 		name: database.name.trim() || UNTITLED,
 	})
-	if (made.hasNewProperties) notifyVaultSchemaChanged(vaultPath)
 	trackCreatedFiles(made.files, [made.folderPath])
 	await refreshDatabases()
 	return made.folderPath

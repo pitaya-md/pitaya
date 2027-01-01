@@ -1,17 +1,5 @@
-import {
-	getErrorMessage,
-	openNoteDocumentSession,
-	type TemplateDefinition,
-	type TemplateVault,
-	useTemplateStore,
-} from "@pitaya/core"
-import {
-	getTemplateValueGroups,
-	getTemplateValueLabel,
-	splitTemplateSegments,
-} from "@pitaya/core/templates"
+import { getErrorMessage, openNoteDocumentSession } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { parseFrontmatter } from "@pitaya/properties"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
@@ -28,12 +16,19 @@ import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { PropertiesBox } from "@/features/templates/TemplateFields"
 import { openTemplateSettings } from "@/features/templates/TemplateSettingsScreen"
 import {
-	createTemplateContext,
 	getTemplateBodyFilePath,
+	type TemplateVault,
 	useVaultTemplates,
 } from "@/features/templates/templatesAdapter"
+import { refreshTemplates } from "@/features/templates/templatesStore"
 import { useThemeSheet } from "@/features/themes/themeSheet"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import {
+	deleteTemplate,
+	readTemplateExamples,
+	readTemplatePage,
+	type Template,
+} from "@/platform/templates"
 
 const IS_IOS = Platform.OS === "ios"
 
@@ -85,14 +80,6 @@ function useTemplateFileContent(filePath: string | null, enabled: boolean): stri
 	return content?.filePath === filePath ? content.raw : null
 }
 
-function replacePlaceholders(source: string): string {
-	return splitTemplateSegments(source)
-		.map((segment) =>
-			segment.kind === "text" ? segment.value : `\`${getTemplateValueLabel(segment.value)}\``,
-		)
-		.join("")
-}
-
 function PlaceholderBar({ examples }: { examples: Record<string, string> }) {
 	const { colors } = useMobileColors()
 	return (
@@ -132,27 +119,14 @@ function PlaceholderBar({ examples }: { examples: Record<string, string> }) {
 
 function TemplatePreview({ raw }: { raw: string | null }) {
 	const themeSheet = useThemeSheet()
-	const parsed = useMemo(() => (raw === null ? null : parseFrontmatter(raw)), [raw])
-	const properties = useMemo(
-		() =>
-			Object.entries(parsed?.meta ?? {}).map(([key, value]) => {
-				const text = value === null || value === undefined ? "" : String(value)
-				return {
-					key,
-					placeholder: text.includes("{{"),
-					value: replacePlaceholders(text).replaceAll("`", ""),
-				}
-			}),
-		[parsed],
-	)
-	const body = useMemo(() => replacePlaceholders(parsed?.body ?? ""), [parsed])
+	const page = useMemo(() => (raw === null ? null : readTemplatePage(raw)), [raw])
 
 	return (
 		<ScrollView contentContainerStyle={styles.preview} contentInsetAdjustmentBehavior="automatic">
-			<PropertiesBox properties={properties} />
-			{body.trim() ? (
+			<PropertiesBox properties={page?.properties ?? []} />
+			{page?.body.trim() ? (
 				<MarkdownBlock
-					content={body}
+					content={page.body}
 					dom={MARKDOWN_BLOCK_DOM}
 					onLinkPress={openMarkdownLink}
 					themeSheet={themeSheet}
@@ -162,22 +136,33 @@ function TemplatePreview({ raw }: { raw: string | null }) {
 	)
 }
 
-function placeholderExamples(
-	vault: TemplateVault,
-	name: string,
-	id: string,
+function useTemplateExamples(
+	vaultPath: string | null,
+	template: Template | null,
 ): Record<string, string> {
-	const context = createTemplateContext(vault, { id, name }, name)
-	const examples: Record<string, string> = {}
-	for (const group of getTemplateValueGroups(context)) {
-		for (const option of group.options) examples[option.expression] = option.example
-	}
+	const [examples, setExamples] = useState<Record<string, string>>({})
+
+	useEffect(() => {
+		if (!vaultPath || !template) return
+		let canceled = false
+		readTemplateExamples(vaultPath, template).then(
+			(next) => {
+				if (!canceled) setExamples(next)
+			},
+			(error: unknown) => toast(getErrorMessage(error)),
+		)
+		return () => {
+			canceled = true
+		}
+	}, [template, vaultPath])
+
 	return examples
 }
 
-async function deleteTemplate(vault: TemplateVault, template: TemplateDefinition): Promise<void> {
+async function removeTemplate(vault: TemplateVault, template: Template): Promise<void> {
 	try {
-		await useTemplateStore.getState().deleteTemplate(vault, template.id)
+		await deleteTemplate(vault.path, template.id)
+		await refreshTemplates()
 		toast(`Deleted “${template.name}”`)
 		if (router.canGoBack()) router.back()
 	} catch (error) {
@@ -185,11 +170,11 @@ async function deleteTemplate(vault: TemplateVault, template: TemplateDefinition
 	}
 }
 
-function confirmDelete(vault: TemplateVault | null, template: TemplateDefinition | null) {
+function confirmDelete(vault: TemplateVault | null, template: Template | null) {
 	if (!vault || !template) return
 	Alert.alert(`Delete “${template.name}”?`, "Notes already created from it stay as they are.", [
 		{ style: "cancel", text: "Cancel" },
-		{ onPress: () => void deleteTemplate(vault, template), style: "destructive", text: "Delete" },
+		{ onPress: () => void removeTemplate(vault, template), style: "destructive", text: "Delete" },
 	])
 }
 
@@ -210,10 +195,7 @@ export function TemplateEditorScreen() {
 	)
 	const name = template?.name ?? "Template"
 	const raw = useTemplateFileContent(filePath, mode === "preview")
-	const examples = useMemo(
-		() => (vault ? placeholderExamples(vault, name, template?.id ?? "template") : {}),
-		[name, template?.id, vault],
-	)
+	const examples = useTemplateExamples(vault?.path ?? null, template)
 
 	const openSettings = () => {
 		if (template) openTemplateSettings(template.id)

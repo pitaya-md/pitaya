@@ -44,7 +44,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/plugin-host-core": [
 		"@pitaya/commands",
 		"@pitaya/platform",
-		"@pitaya/properties",
 		"@pitaya/renderer",
 		"@pitaya.md/api",
 	],

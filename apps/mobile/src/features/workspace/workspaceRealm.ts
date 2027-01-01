@@ -207,6 +207,7 @@ export function createWorkspaceRealm() {
 		shares: unavailableDomain("shares"),
 		devices: unavailableDomain("devices"),
 		noteIndex: unavailableDomain("noteIndex"),
+		noteStamps: unavailableDomain("noteStamps"),
 	}
 
 	function subscribeState<Key extends keyof WorkspaceState>(

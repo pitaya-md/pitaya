@@ -8,11 +8,11 @@ use gpui::{
 };
 use markdown::Date;
 use properties::{
-    PropertyMap, Value,
+    PropertyMap, Value, ValueEdit,
     database::{IsoDay, RowId},
     value_list,
 };
-use property_ui::{ValueEdit, option_color};
+use property_ui::option_color;
 use ui::{
     Button, ButtonVariant, ControlSize, IconName, Label, LabelSize, ThemeContext, Tone, Tooltip,
     rems_from_px,

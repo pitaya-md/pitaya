@@ -32,7 +32,6 @@ export const FILE_COMMAND_IDS = {
 	delete: "file.delete",
 	rename: "file-explorer.rename",
 	move: "file-explorer.move",
-	dailyNote: "navigate.daily-note",
 } as const
 
 function getPayloadString(context: CommandExecutionContext, key: string): string | null {
@@ -179,18 +178,6 @@ export function createFileCommandEntries({ openFile }: FileCommandHost): Command
 					() => confirmDeleteEntry(filePath),
 				)
 			},
-		},
-		{
-			id: FILE_COMMAND_IDS.dailyNote,
-			label: "Open Daily Note",
-			category: "Navigate",
-			aliases: ["daily-note", "today"],
-			icon: "calendar",
-			hotkey: { defaultKeys: "mod+d", scope: "global" },
-			execute: () =>
-				runFileAction("open-daily-note", "The daily note could not be opened.", {}, async () =>
-					openIfCreated(await useVaultStore.getState().openDailyNote()),
-				),
 		},
 	]
 }

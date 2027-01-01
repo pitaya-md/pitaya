@@ -131,7 +131,7 @@ export function HomeTop({ now }: { now: number }) {
 				<HomeTile
 					icon={{ name: "calendar", sf: "calendar" }}
 					label="Daily note"
-					onPress={() => executeCommand("daily.open", { source: "menu" })}
+					onPress={() => executeCommand("navigate.daily-note", { source: "menu" })}
 				/>
 			</View>
 		</View>

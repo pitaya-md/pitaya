@@ -97,7 +97,7 @@
     vault state files. `getStateFile` keeps one cached instance per path, serializes atomic writes,
     debounces, and merges only the top-level keys this realm changed over what is on disk, so the
     mobile native and WebView realms can write different sections of one file. `.pitaya/local.json`
-    (`getLocalVaultState`: tag colors, search history, enabled plugins, properties panel state,
+    (`getLocalVaultState`: tag colors, search history, enabled plugins,
     onboarding marker, and `extensionSync` memory: plugin/theme ids this device synced (`known`) and
     community plugins it enabled once (`approved`)) and `.pitaya/sync.json` (`getVaultSyncState`: `config`, `preferences`) are
     local-only. Rebuildable caches (`search.index`, `notes.index`) live
@@ -112,12 +112,6 @@
   imports, and DOM globals here.
 - `Platform.clipboard` (`writeText`/`readText`) is the only clipboard access for shared and desktop UI
   code. Desktop implements it with `navigator.clipboard`; mobile uses `expo-clipboard`.
-
 - `Notifications.send` accepts `activationScope` (the vault path) and `reply: { placeholder }`.
   Adapters that support it report `getCapabilities().reply`; activations carry the typed text in
   `NotificationActivation.reply` with `actionId: "reply"`, and a click arrives with `actionId: null`.
-
-## Template Shares
-
-- `templateShares` is optional on `Platform`: mobile asks the Rust core. Core code must
-  check for it and degrade with a "not available on this device" message.

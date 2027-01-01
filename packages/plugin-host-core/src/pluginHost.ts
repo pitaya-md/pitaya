@@ -1,6 +1,5 @@
 import { type FileEntry, getPlatform, type WatchEvent } from "@pitaya/platform"
 import { getLocalVaultState } from "@pitaya/platform/vault-state"
-import { registerPropertyType } from "@pitaya/properties"
 import { registerMarkdownPreprocessor, registerMarkdownProcessor } from "@pitaya/renderer"
 import type {
 	Disposable,
@@ -298,16 +297,6 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 		}
 		for (const processor of markdown.processors ?? []) {
 			disposables.push(toDisposable(registerMarkdownProcessor(processor, pluginId)))
-		}
-		for (const propertyType of contributes.propertyTypes ?? []) {
-			disposables.push(
-				toDisposable(
-					registerPropertyType({
-						...propertyType,
-						type: `${pluginId}:${propertyType.type.trim()}`,
-					}),
-				),
-			)
 		}
 	}
 

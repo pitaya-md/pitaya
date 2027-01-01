@@ -185,8 +185,8 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
   `platform/sync.ts` starts and stops it and turns what it tells into the `Platform["sync"]` events.
   Sync leaves a note alone while `noteCache` has text of it that is not on the disk, so every edit has
   to go through `noteCache`. The core waits while the app is in the background.
-- Public notes and shared templates are sealed and opened in the Rust core. `platform/shares.ts` only
-  turns bundles into JSON and checks what comes back, which a stranger may have written.
+- Public notes and shared templates are sealed and opened in the Rust core, which also refuses what it
+  cannot read: a stranger may have written it.
 - Archive extraction never creates symlinks and rejects escaping paths.
 - Unimplemented methods reject clearly or return an explicit unsupported state; never fake success.
 
@@ -220,8 +220,15 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - Everything that needs the server is wrapped in `RequireAccount`; local features never require an
   account. `features/account/accountServer.ts` owns the server choice; linked vaults keep the server
   they were linked with.
-- Everything about databases is in the crate `properties`, which the desktop uses too.
+- Everything about properties is in the crate `properties`, which the desktop uses too.
+  `platform/properties.ts` asks it: a note comes with what its block shows, in order and in words, and an
+  edit gives back the text of the note. `useNoteProperties` keeps them and writes through `mutateNote`.
+  Screens never read a value or the schema of the vault themselves.
+- Everything about databases is in the same crate.
   `platform/databases.ts` asks it: a page comes with its rows filtered, sorted, grouped and in words,
   so screens never read a value, a filter or a date themselves. `features/database` keeps which folders
   are databases (`databasesStore.ts`), changes the note with the views through `mutateNote`
   (`databaseActions.ts`) and keeps it in step with renames (`startDatabases.ts`).
+- Templates and daily notes are in the crate `templates`, which the desktop uses too. `platform/templates.ts`
+  asks it, so screens never fill a value in themselves. `templatesStore.ts` keeps those of the vault and,
+  only in memory, those of the team with their text. Read it again after each change.

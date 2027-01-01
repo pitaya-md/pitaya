@@ -9,7 +9,8 @@ use live_index::LiveIndex;
 use markdown::Date;
 use markdown_ui::OpenLink;
 use properties::{
-    BaseType, PropertyDefinition, PropertyId, ResolvedProperty, Value, read_draft, value_list,
+    BaseType, PropertyDefinition, PropertyId, ResolvedProperty, Value, ValueEdit, read_draft,
+    tag_list, value_list,
 };
 use tags_ui::{TagName, VaultTags};
 use ui::{Button, CELL_PADDING, Checkbox, IconName, Popover, ThemeContext};
@@ -17,11 +18,10 @@ use vault::VaultPath;
 use workspace::OpenVault;
 
 use crate::{
-    ValueEdit, VaultProperties,
+    VaultProperties,
     choice_list::{Choice, ChoiceList},
     look::{Chip, option_color, property_name},
     text_editor::TextEditor,
-    value_edit::tag_list,
     value_list::ValueList,
     value_view::{ValueRoom, nothing, value_view},
 };

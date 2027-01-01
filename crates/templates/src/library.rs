@@ -432,7 +432,19 @@ impl Library {
         schema: &VaultSchema,
         now: &Zoned,
     ) -> Result<VaultPath, TemplateError> {
-        let NotePreview { path, content } = self.preview(template, request, now)?;
+        self.create_note_with(template, &self.body(template)?, request, schema, now)
+    }
+
+    /// Like [`create_note`](Self::create_note), for a template whose text the caller has.
+    pub fn create_note_with(
+        &self,
+        template: &Template,
+        body: &str,
+        request: &NoteRequest,
+        schema: &VaultSchema,
+        now: &Zoned,
+    ) -> Result<VaultPath, TemplateError> {
+        let NotePreview { path, content } = self.preview_body(template, body, request, now)?;
         let content = with_creation_time(&content, schema, now)?;
         let path = self.vault.snapshot().available_path(&path);
         let created = self.vault.create(&path, content)?;
@@ -447,12 +459,23 @@ impl Library {
         title: &str,
         now: &Zoned,
     ) -> Result<Insertion, TemplateError> {
+        self.insertion_with(template, &self.body(template)?, title, now)
+    }
+
+    /// Like [`insertion`](Self::insertion), for a template whose text the caller has.
+    pub fn insertion_with(
+        &self,
+        template: &Template,
+        body: &str,
+        title: &str,
+        now: &Zoned,
+    ) -> Result<Insertion, TemplateError> {
         let request = NoteRequest {
             title: Some(title.to_owned()),
             folder: Some(String::new()),
             file_name: Some("note.md".to_owned()),
         };
-        let content = self.preview(template, &request, now)?.content;
+        let content = self.preview_body(template, body, &request, now)?.content;
         let properties = PropertyMap::read(&content).map_err(PatchError::from)?;
         self.remember_use(template, now);
         Ok(Insertion {

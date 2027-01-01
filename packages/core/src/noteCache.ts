@@ -1,7 +1,7 @@
 import { type FileMetadata, type FileSnapshot, getPlatform } from "@pitaya/platform"
 import { isMarkdownPath, isPathOrDescendant, replacePathPrefix } from "@pitaya/platform/utils"
-import { prepareNoteForSave } from "@pitaya/properties"
 import { captureLocalVersion } from "./history/localHistory"
+import { stampNote } from "./notes/stampNote"
 
 export type SnapshotTrigger = "auto" | "manual" | "pre-save" | "pre-sync"
 
@@ -427,7 +427,7 @@ class NoteCache {
 	private async writeEntry(filePath: string, entry: NoteCacheEntry): Promise<void> {
 		await this.joinDiskChange(filePath, entry)
 		const prepareContent = (content: string) =>
-			entry.prepareOnSave === false ? content : prepareNoteForSave(filePath, content)
+			entry.prepareOnSave === false ? content : stampNote(filePath, content, "saved")
 		let sourceContent = entry.content
 		let preparedContent = await prepareContent(sourceContent)
 		while (entry.content !== sourceContent) {

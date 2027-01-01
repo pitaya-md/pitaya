@@ -4,11 +4,11 @@ use gpui::{
 };
 use markdown::Value;
 use properties::{
-    BaseType, BuiltInType, ResolvedProperty,
+    BaseType, BuiltInType, ResolvedProperty, ValueEdit,
     database::{Filter, FilterOperator, TITLE_KEY},
     read_draft,
 };
-use property_ui::{ValueCell, ValueEdit, ValueRoom, property_name};
+use property_ui::{ValueCell, ValueRoom, property_name};
 use ui::{
     Button, ButtonVariant, ControlSize, IconName, Label, LabelSize, Popover, ThemeContext, Tone,
     rems_from_px,

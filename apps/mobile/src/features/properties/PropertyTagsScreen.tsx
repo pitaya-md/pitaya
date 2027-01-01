@@ -1,16 +1,14 @@
-import { getErrorMessage, selectUsedTags, useNoteIndexStore, useTagsStore } from "@pitaya/core"
-import type { PropertyDefinition } from "@pitaya/properties"
+import { selectUsedTags, useNoteIndexStore, useTagsStore } from "@pitaya/core"
 import { useState } from "react"
 
 import { FormRow, FormSection } from "@/components/ui/Form"
 import type { SymbolName } from "@/components/ui/Symbol"
-import { toast } from "@/features/feedback/useToast"
-import { useRouteDefinition } from "@/features/properties/PropertiesContext"
+import { useRouteProperty } from "@/features/properties/PropertiesContext"
 import { PropertyTextField } from "@/features/properties/PropertyControls"
 import { PropertyScreen } from "@/features/properties/PropertyScreen"
 import { PropertyFooterSection } from "@/features/properties/PropertyValueScreens"
-import { getPropertyTags } from "@/features/properties/propertyPresentation"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
+import type { NoteProperty } from "@/platform/properties"
 
 const SELECTED_ICON: SymbolName = { name: "circle-check", sf: "checkmark.circle.fill" }
 const UNSELECTED_ICON: SymbolName = { name: "circle", sf: "circle" }
@@ -26,33 +24,16 @@ function normalizeTag(value: string): string {
 	return value.trim().replace(/^#+/, "").trim().toLocaleLowerCase()
 }
 
-async function writeTags(
-	properties: NoteProperties,
-	definition: PropertyDefinition,
-	tags: string[],
-): Promise<boolean> {
-	if (definition.key !== "tags" || !properties.filePath) {
-		return properties.setValue(definition, tags)
-	}
-	try {
-		await useTagsStore.getState().setTagsForFile(properties.filePath, tags)
-		return true
-	} catch (error) {
-		toast(getErrorMessage(error))
-		return false
-	}
-}
-
 function TagsForm({
-	definition,
 	properties,
+	property,
 }: {
-	definition: PropertyDefinition
 	properties: NoteProperties
+	property: NoteProperty
 }) {
 	const indexed = useNoteIndexStore((state) => state.vaultPath !== null)
 	const usedTags = useTagsStore(selectUsedTags)
-	const persisted = getPropertyTags(properties.persistedMeta[definition.key])
+	const persisted = property.values.map(({ id }) => id)
 	const persistedKey = persisted.join("\u0000")
 	const [optimistic, setOptimistic] = useState<{ source: string; tags: string[] } | null>(null)
 	const [query, setQuery] = useState("")
@@ -81,16 +62,17 @@ function TagsForm({
 		!selectedKeys.has(normalized) &&
 		!choices.some((choice) => choice.tag.toLocaleLowerCase() === normalized)
 
-	function commit(next: string[]) {
+	function choose(tag: string, next: string[]) {
 		setOptimistic({ source: persistedKey, tags: next })
-		void writeTags(properties, definition, next).then((saved) => {
+		void properties.edit(property, { choose: tag }).then((saved) => {
 			if (!saved) setOptimistic(null)
 		})
 	}
 
 	function toggle(choice: TagChoice) {
 		const key = choice.tag.toLocaleLowerCase()
-		commit(
+		choose(
+			choice.tag,
 			choice.selected
 				? tags.filter((tag) => tag.toLocaleLowerCase() !== key)
 				: [...tags, choice.tag],
@@ -99,7 +81,7 @@ function TagsForm({
 
 	function create() {
 		if (!canCreate) return
-		commit([...tags, normalized])
+		choose(normalized, [...tags, normalized])
 		setQuery("")
 		setFieldVersion((version) => version + 1)
 	}
@@ -138,17 +120,17 @@ function TagsForm({
 					<FormRow disabled title="No tags yet" />
 				) : null}
 			</FormSection>
-			<PropertyFooterSection definition={definition} properties={properties} />
+			<PropertyFooterSection properties={properties} property={property} />
 		</>
 	)
 }
 
 export function PropertyTagsScreen() {
-	const { definition, properties } = useRouteDefinition()
+	const { properties, property } = useRouteProperty()
 	return (
-		<PropertyScreen title={definition?.name ?? "Tags"}>
-			{definition ? (
-				<TagsForm definition={definition} key={definition.id} properties={properties} />
+		<PropertyScreen title={property?.name ?? "Tags"}>
+			{property ? (
+				<TagsForm key={property.key} properties={properties} property={property} />
 			) : null}
 		</PropertyScreen>
 	)

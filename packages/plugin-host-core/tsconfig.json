@@ -15,9 +15,6 @@
 			"path": "../platform"
 		},
 		{
-			"path": "../properties"
-		},
-		{
 			"path": "../renderer"
 		}
 	]

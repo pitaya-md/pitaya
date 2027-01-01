@@ -526,6 +526,11 @@ void uniffi_mobile_core_fn_method_openvault_create_folder(uint64_t ptr, RustBuff
 void uniffi_mobile_core_fn_method_openvault_delete(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_TEXT
+int8_t uniffi_mobile_core_fn_method_openvault_edit_text(uint64_t ptr, RustBuffer path, RustBuffer base, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ENTRIES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ENTRIES
 RustBuffer uniffi_mobile_core_fn_method_openvault_entries(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -641,11 +646,6 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_plain_folders(uint64_t ptr, ui
 RustBuffer uniffi_mobile_core_fn_method_openvault_row_template(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHARED_PROPERTIES
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHARED_PROPERTIES
-RustBuffer uniffi_mobile_core_fn_method_openvault_shared_properties(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_BACKLINKS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_BACKLINKS
 RustBuffer uniffi_mobile_core_fn_method_openvault_backlinks(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
@@ -664,6 +664,41 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_tagged_notes(uint64_t ptr, Rus
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TAGS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TAGS
 RustBuffer uniffi_mobile_core_fn_method_openvault_tags(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CHANGE_PROPERTY
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CHANGE_PROPERTY
+RustBuffer uniffi_mobile_core_fn_method_openvault_change_property(uint64_t ptr, RustBuffer key, RustBuffer kind, RustBuffer change, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DEFINE_PROPERTY
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DEFINE_PROPERTY
+RustBuffer uniffi_mobile_core_fn_method_openvault_define_property(uint64_t ptr, RustBuffer name, RustBuffer kind, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_PROPERTY
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_PROPERTY
+RustBuffer uniffi_mobile_core_fn_method_openvault_edit_property(uint64_t ptr, RustBuffer text, RustBuffer key, RustBuffer edit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_IMPORT_PROPERTIES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_IMPORT_PROPERTIES
+uint32_t uniffi_mobile_core_fn_method_openvault_import_properties(uint64_t ptr, RustBuffer properties, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_NOTE_PROPERTIES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_NOTE_PROPERTIES
+RustBuffer uniffi_mobile_core_fn_method_openvault_note_properties(uint64_t ptr, RustBuffer note, RustBuffer text, RustBuffer context, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHARED_PROPERTIES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHARED_PROPERTIES
+RustBuffer uniffi_mobile_core_fn_method_openvault_shared_properties(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_STAMP_NOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_STAMP_NOTE
+RustBuffer uniffi_mobile_core_fn_method_openvault_stamp_note(uint64_t ptr, RustBuffer text, RustBuffer write, RustBuffer author, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SEARCH
@@ -764,6 +799,71 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_plan_reminders(uint64_t ptr, R
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TASK_LISTS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TASK_LISTS
 RustBuffer uniffi_mobile_core_fn_method_openvault_task_lists(uint64_t ptr, RustBuffer today, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ADD_PUBLIC_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ADD_PUBLIC_TEMPLATE
+RustBuffer uniffi_mobile_core_fn_method_openvault_add_public_template(uint64_t ptr, RustBuffer bundle, RustBuffer slug, uint32_t version, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CREATE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CREATE_TEMPLATE
+RustBuffer uniffi_mobile_core_fn_method_openvault_create_template(uint64_t ptr, RustBuffer draft, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DAILY_NOTE_PATH
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DAILY_NOTE_PATH
+RustBuffer uniffi_mobile_core_fn_method_openvault_daily_note_path(uint64_t ptr, RustBuffer settings, RustBuffer time_zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETE_TEMPLATE
+void uniffi_mobile_core_fn_method_openvault_delete_template(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_INSERT_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_INSERT_TEMPLATE
+RustBuffer uniffi_mobile_core_fn_method_openvault_insert_template(uint64_t ptr, RustBuffer source, RustBuffer text, RustBuffer title, RustBuffer offset, RustBuffer time_zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_NOTE_FROM_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_NOTE_FROM_TEMPLATE
+RustBuffer uniffi_mobile_core_fn_method_openvault_note_from_template(uint64_t ptr, RustBuffer source, RustBuffer request, RustBuffer time_zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_OPEN_DAILY_NOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_OPEN_DAILY_NOTE
+RustBuffer uniffi_mobile_core_fn_method_openvault_open_daily_note(uint64_t ptr, RustBuffer settings, RustBuffer time_zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLACE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLACE_TEMPLATE
+void uniffi_mobile_core_fn_method_openvault_place_template(uint64_t ptr, RustBuffer id, RustBuffer folder, RustBuffer file, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PREVIEW_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PREVIEW_TEMPLATE
+RustBuffer uniffi_mobile_core_fn_method_openvault_preview_template(uint64_t ptr, RustBuffer source, RustBuffer request, RustBuffer time_zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_REMEMBER_SHARED_DATABASE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_REMEMBER_SHARED_DATABASE
+void uniffi_mobile_core_fn_method_openvault_remember_shared_database(uint64_t ptr, RustBuffer folder, RustBuffer share, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TEMPLATE_EXAMPLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TEMPLATE_EXAMPLES
+RustBuffer uniffi_mobile_core_fn_method_openvault_template_examples(uint64_t ptr, RustBuffer template, RustBuffer title, RustBuffer time_zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TEMPLATE_PLACE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TEMPLATE_PLACE
+RustBuffer uniffi_mobile_core_fn_method_openvault_template_place(uint64_t ptr, RustBuffer template, RustBuffer title, RustBuffer time_zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TEMPLATES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TEMPLATES
+RustBuffer uniffi_mobile_core_fn_method_openvault_templates(uint64_t ptr, RustBuffer team, RustBuffer time_zone, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_PHONEKEYCHAIN
@@ -1101,6 +1201,26 @@ RustBuffer uniffi_mobile_core_fn_func_read_task_form(RustBuffer source, RustBuff
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_REMINDER_ACTIONS
 RustBuffer uniffi_mobile_core_fn_func_reminder_actions(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_SHARED_PRESET
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_SHARED_PRESET
+RustBuffer uniffi_mobile_core_fn_func_read_shared_preset(RustBuffer bundle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_TEAM_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_TEAM_TEMPLATE
+RustBuffer uniffi_mobile_core_fn_func_read_team_template(RustBuffer bundle, RustBuffer remote, RustBuffer updated_at, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_SHARE_PRESET
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_SHARE_PRESET
+RustBuffer uniffi_mobile_core_fn_func_share_preset(RustBuffer preset, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_TEMPLATE_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_TEMPLATE_PAGE
+RustBuffer uniffi_mobile_core_fn_func_template_page(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_MOBILE_CORE_RUSTBUFFER_ALLOC
@@ -1453,6 +1573,30 @@ uint16_t uniffi_mobile_core_checksum_func_reminder_actions(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_SHARED_PRESET
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_SHARED_PRESET
+uint16_t uniffi_mobile_core_checksum_func_read_shared_preset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_TEAM_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_TEAM_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_func_read_team_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_SHARE_PRESET
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_SHARE_PRESET
+uint16_t uniffi_mobile_core_checksum_func_share_preset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_TEMPLATE_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_TEMPLATE_PAGE
+uint16_t uniffi_mobile_core_checksum_func_template_page(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_BROWSE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_BROWSE
 uint16_t uniffi_mobile_core_checksum_method_marketplace_browse(void
@@ -1663,6 +1807,12 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_delete(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_TEXT
+uint16_t uniffi_mobile_core_checksum_method_openvault_edit_text(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ENTRIES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ENTRIES
 uint16_t uniffi_mobile_core_checksum_method_openvault_entries(void
@@ -1801,12 +1951,6 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_row_template(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHARED_PROPERTIES
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHARED_PROPERTIES
-uint16_t uniffi_mobile_core_checksum_method_openvault_shared_properties(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_BACKLINKS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_BACKLINKS
 uint16_t uniffi_mobile_core_checksum_method_openvault_backlinks(void
@@ -1828,6 +1972,48 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_tagged_notes(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TAGS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TAGS
 uint16_t uniffi_mobile_core_checksum_method_openvault_tags(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CHANGE_PROPERTY
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CHANGE_PROPERTY
+uint16_t uniffi_mobile_core_checksum_method_openvault_change_property(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DEFINE_PROPERTY
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DEFINE_PROPERTY
+uint16_t uniffi_mobile_core_checksum_method_openvault_define_property(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_PROPERTY
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_PROPERTY
+uint16_t uniffi_mobile_core_checksum_method_openvault_edit_property(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_IMPORT_PROPERTIES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_IMPORT_PROPERTIES
+uint16_t uniffi_mobile_core_checksum_method_openvault_import_properties(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_NOTE_PROPERTIES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_NOTE_PROPERTIES
+uint16_t uniffi_mobile_core_checksum_method_openvault_note_properties(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHARED_PROPERTIES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHARED_PROPERTIES
+uint16_t uniffi_mobile_core_checksum_method_openvault_shared_properties(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_STAMP_NOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_STAMP_NOTE
+uint16_t uniffi_mobile_core_checksum_method_openvault_stamp_note(void
     
 );
 #endif
@@ -1948,6 +2134,84 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_plan_reminders(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TASK_LISTS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TASK_LISTS
 uint16_t uniffi_mobile_core_checksum_method_openvault_task_lists(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ADD_PUBLIC_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ADD_PUBLIC_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_openvault_add_public_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CREATE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CREATE_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_openvault_create_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DAILY_NOTE_PATH
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DAILY_NOTE_PATH
+uint16_t uniffi_mobile_core_checksum_method_openvault_daily_note_path(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETE_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_openvault_delete_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_INSERT_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_INSERT_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_openvault_insert_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_NOTE_FROM_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_NOTE_FROM_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_openvault_note_from_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_OPEN_DAILY_NOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_OPEN_DAILY_NOTE
+uint16_t uniffi_mobile_core_checksum_method_openvault_open_daily_note(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLACE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLACE_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_openvault_place_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PREVIEW_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PREVIEW_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_openvault_preview_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_REMEMBER_SHARED_DATABASE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_REMEMBER_SHARED_DATABASE
+uint16_t uniffi_mobile_core_checksum_method_openvault_remember_shared_database(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TEMPLATE_EXAMPLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TEMPLATE_EXAMPLES
+uint16_t uniffi_mobile_core_checksum_method_openvault_template_examples(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TEMPLATE_PLACE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TEMPLATE_PLACE
+uint16_t uniffi_mobile_core_checksum_method_openvault_template_place(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TEMPLATES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TEMPLATES
+uint16_t uniffi_mobile_core_checksum_method_openvault_templates(void
     
 );
 #endif

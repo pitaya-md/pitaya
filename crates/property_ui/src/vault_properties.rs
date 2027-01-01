@@ -4,20 +4,15 @@ use gpui::{
     App, AppContext, Context, Entity, EntityId, Global, SharedString, Subscription, Task,
     WeakEntity,
 };
-use jiff::Timestamp;
 use properties::{
     Authors, Collation, Factory, Label, NewProperty, NoteStamps, PropertyDefinition, PropertyId,
-    PropertyOption, PropertyType, PropertyTypes, ResolvedProperty, SchemaError, VaultSchema,
+    PropertyOption, PropertyType, PropertyTypes, ResolvedProperty, SchemaError, StoredSchema,
+    VaultSchema,
 };
-use serde::{Deserialize, Serialize};
-use serde_json::Value as Json;
-use uuid::Uuid;
 use vault::{StatePath, StatePathError, Vault, VaultEvent, VaultPath};
 use workspace::{ChangeWait, OpenVault, OpenVaultEvent};
 
 use crate::PropertyEditError;
-
-const SCHEMA: &str = "schema/properties.json";
 
 #[derive(Debug, thiserror::Error)]
 pub enum VaultSchemaError {
@@ -29,42 +24,10 @@ pub enum VaultSchemaError {
     Schema(#[from] SchemaError),
 }
 
-/// The whole file, so that an edit sees what other programs wrote.
-#[derive(Serialize, Deserialize)]
-#[serde(transparent)]
-struct SchemaFile(Json);
-
-impl Default for SchemaFile {
-    fn default() -> Self {
-        Self(serde_json::json!({ "version": 1, "properties": [] }))
-    }
-}
-
-impl SchemaFile {
-    fn schema(&self, types: &PropertyTypes) -> Result<VaultSchema, SchemaError> {
-        VaultSchema::parse(&self.0.to_string(), types)
-    }
-
-    fn edit<R>(
-        &mut self,
-        types: &PropertyTypes,
-        edit: impl FnOnce(&mut VaultSchema, &PropertyTypes, &mut Factory<'_>) -> Result<R, SchemaError>,
-    ) -> Result<(VaultSchema, R), SchemaError> {
-        let mut schema = self.schema(types)?;
-        let mut factory = Factory {
-            new_id: &mut Uuid::new_v4,
-            now: Timestamp::now().into(),
-        };
-        let result = edit(&mut schema, types, &mut factory)?;
-        self.0 = serde_json::from_str(&schema.to_json()?)?;
-        Ok((schema, result))
-    }
-}
-
 /// Reads the properties that the vault defines. A vault without the file defines none.
 pub fn read_schema(vault: &Vault, types: &PropertyTypes) -> Result<VaultSchema, VaultSchemaError> {
-    let file: Option<SchemaFile> = vault.read_state(&StatePath::parse(SCHEMA)?)?;
-    Ok(file.unwrap_or_default().schema(types)?)
+    let file: Option<StoredSchema> = vault.read_state(&StatePath::parse(StoredSchema::PATH)?)?;
+    Ok(file.unwrap_or_default().read(types)?)
 }
 
 /// The properties that a vault defines, for everything that shows or changes them.
@@ -226,9 +189,9 @@ impl VaultProperties {
             open.begin_change("Properties", ChangeWait::Disk)
         });
         let changed = cx.background_spawn(async move {
-            let path = StatePath::parse(SCHEMA)?;
+            let path = StatePath::parse(StoredSchema::PATH)?;
             let changed =
-                vault.update_state(&path, |file: &mut SchemaFile| file.edit(&types, &edit))?;
+                vault.update_state(&path, |file: &mut StoredSchema| file.edit(&types, &edit))?;
             Ok::<_, VaultSchemaError>(changed?)
         });
         cx.spawn(async move |this, cx| {
@@ -261,7 +224,7 @@ impl VaultProperties {
     ) -> Task<Result<R, VaultSchemaError>> {
         self.change(
             move |schema, types, factory| {
-                update(schema, types, &id, |definition| edit(definition, factory))
+                schema.change(&id, types, |definition| edit(definition, factory))
             },
             cx,
         )
@@ -275,14 +238,8 @@ impl VaultProperties {
     ) -> Task<Result<String, VaultSchemaError>> {
         self.change(
             move |schema, types, factory| {
-                let new = NewProperty {
-                    name: free_name(&new.name, schema),
-                    ..new.clone()
-                };
-                let definition = PropertyDefinition::new(new, schema, types, factory);
-                let key = definition.key.to_string();
-                schema.add(definition, types)?;
-                Ok(key)
+                let defined = schema.define(new.clone(), types, factory)?;
+                Ok(defined.key.to_string())
             },
             cx,
         )
@@ -342,36 +299,8 @@ impl VaultProperties {
     }
 }
 
-/// The name, or the first one with a number that no property has.
-fn free_name(name: &Label, schema: &VaultSchema) -> Label {
-    let is_taken = |name: &str| {
-        let mut properties = schema.properties().iter();
-        properties.any(|known| known.name.as_str().to_lowercase() == name.to_lowercase())
-    };
-    let numbered = (2..).map(|number| format!("{name} {number}"));
-    let mut names = std::iter::once(name.to_string()).chain(numbered);
-    let free = names.find(|name| !is_taken(name));
-    free.and_then(|free| Label::parse(&free).ok())
-        .unwrap_or_else(|| name.clone())
-}
-
-/// Puts a changed definition in the place of the one with its id.
-fn update<R>(
-    schema: &mut VaultSchema,
-    types: &PropertyTypes,
-    id: &PropertyId,
-    edit: impl FnOnce(&mut PropertyDefinition) -> R,
-) -> Result<R, SchemaError> {
-    let definition = schema.by_id(id);
-    let definition = definition.ok_or_else(|| SchemaError::MissingProperty(id.clone()))?;
-    let mut definition = PropertyDefinition::clone(definition);
-    let result = edit(&mut definition);
-    schema.update(definition, types)?;
-    Ok(result)
-}
-
 fn is_schema_in(paths: &[VaultPath]) -> bool {
-    let schema = StatePath::parse(SCHEMA);
+    let schema = StatePath::parse(StoredSchema::PATH);
     schema.is_ok_and(|schema| {
         let schema = schema.as_vault_path();
         paths.iter().any(|path| schema.is_within(path))

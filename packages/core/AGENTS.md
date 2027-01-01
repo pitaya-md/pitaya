@@ -1,7 +1,7 @@
 # @pitaya/core
 
 Platform-neutral app logic shared by desktop and mobile: Zustand stores, `NoteCache`, the vault
-index, indexing, runtimes, sync state, templates, and pure utilities. No React DOM, Electron, Node,
+index, indexing, runtimes, sync state, and pure utilities. No React DOM, Electron, Node,
 or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/platform`.
 
 ## Stores
@@ -31,7 +31,7 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   `useVaultFileTree`, `useVaultModifiedTime(s)`, `useVaultFolderPaths`, `useVaultEntryLookup`.
   `files` is a compatibility snapshot rebuilt only on structural changes; its `mtime`/`size` can lag.
 - Runtimes consume `VaultIndexDelta`s (`subscribeVaultIndexChanges`) instead of diffing `files`.
-- `openVault` loads settings, bookmarks, sync preferences, and templates once; app shells never
+- `openVault` loads settings, bookmarks, and sync preferences once; app shells never
   reload them. Every vault switch uses `switchVault` / `resolveFolderOpen`.
 - `renameFile` / `moveFile` are the authority for renames and moves: they flush the old NoteCache
   path, migrate cache entries, tabs, bookmarks, comments, history, and property UI state, and fail on
@@ -49,11 +49,14 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   (`openNoteDocumentSession`). Frontmatter never enters CodeMirror.
 - `openTab` starts a preload, `read` shares it, and first reads use `fs.readFileSnapshot`. Dirty
   entries stay authoritative until flushed. `write` only marks dirty; flushes are single-flight per
-  path, call `prepareNoteForSave` from `@pitaya/properties`, and use `writeFileSnapshot`.
+  path, call `stampNote`, and use `writeFileSnapshot`.
 - External changes are serialized per path: one active read, keep only the newest observed hash,
   publish only when bytes changed. `onDiskContentChange` lets indexes reuse cached content.
 - `mutateNote(path, transform)` is the only read-modify-write path for note text outside the editor
-  (tasks, tags, properties, database config). It serializes per path and records local history.
+  (tasks, tags, properties, database config). It serializes per path and records local history. The
+  transform may ask the Rust core: it runs again when the text changed meanwhile.
+- `stampNote` writes the creation time and who edited last, as the vault asks, through
+  `getPlatform().noteStamps`. A failure never holds a save: the text goes to the disk as it is.
 - Live documents (`writeLive`, `attachLiveDocument`) route collaboration content through the cache;
   only local editor edits set `prepare`, which prevents `last_edited` ping-pong between peers.
 
@@ -115,12 +118,10 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   through vault rename/move/delete flows.
 - Comments: one sidecar per note in `.pitaya/comments/`; writes re-read, re-apply, and write
   atomically through a per-file queue.
-- Templates (`@pitaya/core/templates`): pure, deterministic, no user JavaScript, safe relative body
-  paths; `formatTemplateDate` is the single date formatter.
 - Onboarding content and markers live in `src/onboarding`; the first-run marker is written once any
   vault is open or registered, and the same app marker records when the workspace mode was chosen
   (`appStore.workspaceModeChosen`, `markWorkspaceModeChosen`).
-- Frontmatter: new property behavior belongs in `@pitaya/properties`; core keeps a compatibility
+- Frontmatter: what a property means belongs in the crate `properties`; core keeps a compatibility
   facade (`parseFrontmatter`, tag helpers). `@pitaya/core/frontmatter` and
   `@pitaya/core/bookmark-paths` stay store-free for the mobile WebView realm.
 

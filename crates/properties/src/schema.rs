@@ -3,8 +3,12 @@ use std::sync::Arc;
 use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, ser::PrettyFormatter};
+use uuid::Uuid;
 
-use crate::{BaseType, BuiltInType, PropertyDefinition, PropertyId, PropertyType, PropertyTypes};
+use crate::{
+    BaseType, BuiltInType, Factory, Label, NewProperty, PropertyDefinition, PropertyId,
+    PropertyType, PropertyTypes,
+};
 
 const VERSION: u64 = 1;
 
@@ -32,6 +36,42 @@ pub enum SchemaError {
     ChangedKey(String),
     #[error("the schema has no property with the id \"{0}\"")]
     MissingProperty(PropertyId),
+}
+
+/// The whole file of a [`VaultSchema`], so that an edit sees what other programs wrote.
+#[derive(Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct StoredSchema(Json);
+
+impl Default for StoredSchema {
+    fn default() -> Self {
+        Self(serde_json::json!({ "version": VERSION, "properties": [] }))
+    }
+}
+
+impl StoredSchema {
+    /// Where it is in the folder for the state of a vault.
+    pub const PATH: &str = "schema/properties.json";
+
+    pub fn read(&self, types: &PropertyTypes) -> Result<VaultSchema, SchemaError> {
+        VaultSchema::parse(&self.0.to_string(), types)
+    }
+
+    /// The file stays as it was when `edit` fails.
+    pub fn edit<R>(
+        &mut self,
+        types: &PropertyTypes,
+        edit: impl FnOnce(&mut VaultSchema, &PropertyTypes, &mut Factory<'_>) -> Result<R, SchemaError>,
+    ) -> Result<(VaultSchema, R), SchemaError> {
+        let mut schema = self.read(types)?;
+        let mut factory = Factory {
+            new_id: &mut Uuid::new_v4,
+            now: jiff::Timestamp::now().into(),
+        };
+        let result = edit(&mut schema, types, &mut factory)?;
+        self.0 = serde_json::from_str(&schema.to_json()?)?;
+        Ok((schema, result))
+    }
 }
 
 /// The properties that `schema/properties.json` defines for the whole vault.
@@ -144,6 +184,50 @@ impl VaultSchema {
         }
         *current = Arc::new(property);
         Ok(())
+    }
+
+    /// Changes the definition with this id.
+    pub fn change<R>(
+        &mut self,
+        id: &PropertyId,
+        types: &PropertyTypes,
+        edit: impl FnOnce(&mut PropertyDefinition) -> R,
+    ) -> Result<R, SchemaError> {
+        let definition = self.by_id(id);
+        let definition = definition.ok_or_else(|| SchemaError::MissingProperty(id.clone()))?;
+        let mut definition = PropertyDefinition::clone(definition);
+        let result = edit(&mut definition);
+        self.update(definition, types)?;
+        Ok(result)
+    }
+
+    /// Adds a property, under the first free name when another one has its name.
+    pub fn define(
+        &mut self,
+        new: NewProperty,
+        types: &PropertyTypes,
+        factory: &mut Factory<'_>,
+    ) -> Result<Arc<PropertyDefinition>, SchemaError> {
+        let new = NewProperty {
+            name: self.free_name(&new.name),
+            ..new
+        };
+        let definition = PropertyDefinition::new(new, self, types, factory);
+        self.add(definition.clone(), types)?;
+        Ok(definition.into())
+    }
+
+    /// The name, or the first one with a number that no property has.
+    fn free_name(&self, name: &Label) -> Label {
+        let is_taken = |name: &str| {
+            let mut properties = self.properties.iter();
+            properties.any(|known| known.name.as_str().to_lowercase() == name.to_lowercase())
+        };
+        let numbered = (2..).map(|number| format!("{name} {number}"));
+        let mut names = std::iter::once(name.to_string()).chain(numbered);
+        let free = names.find(|name| !is_taken(name));
+        free.and_then(|free| Label::parse(&free).ok())
+            .unwrap_or_else(|| name.clone())
     }
 
     /// Forgets a property. Notes keep their values.

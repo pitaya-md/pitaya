@@ -21,7 +21,7 @@ pub use look::{
 };
 pub use text_editor::TextEditor;
 pub use value_cell::{ValueCell, ValueContext};
-pub use value_edit::{PropertyEditError, ValueEdit, ValueEditError, edit_property};
+pub use value_edit::{PropertyEditError, edit_property};
 pub use value_view::{ValueRoom, value_view};
 pub use vault_properties::{VaultProperties, VaultSchemaError, read_schema};
 

@@ -6,7 +6,7 @@ CodeMirror value imports stay behind `loadEditorRuntime()` (`src/runtime.ts`).
 ## Live Preview Invariants
 
 - Note editors receive only the Markdown body; frontmatter never enters the CodeMirror document,
-  cursor, selection, or coordinate model. `@pitaya/properties` owns metadata.
+  cursor, selection, or coordinate model. The crate `properties` owns metadata.
 - `@pitaya/editor` projects Markdown semantics into CodeMirror. It must not create a renderer or
   reparse table cells inside widgets.
 - One block `StateField` and one visible-range `ViewPlugin`: document changes do one block
