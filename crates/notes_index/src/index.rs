@@ -185,6 +185,7 @@ impl Index {
             }
             notes
         });
+        self.unsaved += notes.iter().filter(|(_, note)| note.is_some()).count();
         for (path, note) in notes {
             if let Some(id) = self.snapshot.id(path) {
                 self.snapshot.set_note(id, note);
@@ -193,7 +194,6 @@ impl Index {
         for path in &batch {
             self.waiting.remove(path);
         }
-        self.unsaved += batch.len();
         !self.waiting.is_empty()
     }
 
