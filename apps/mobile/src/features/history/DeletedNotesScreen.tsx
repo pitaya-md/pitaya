@@ -3,13 +3,13 @@ import { useState } from "react"
 import { SectionList, StyleSheet, Text } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
+import { InsetListRow, InsetSectionHeader } from "@/components/ui/InsetListRow"
 import { SearchBar } from "@/components/ui/SearchBar"
 import {
 	deletedMomentLabel,
 	groupDeletedNotes,
 	useDeletedNotes,
 } from "@/features/history/deletedNotesAdapter"
-import { InsetListRow, InsetSectionHeader } from "@/features/history/InsetListRow"
 import { openSettings } from "@/features/navigation/routes"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
