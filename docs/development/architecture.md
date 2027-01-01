@@ -90,7 +90,7 @@ the library root. The binary crate is `pitaya`.
 | `picture_limits` | refuses a picture that would take too much memory: it reads the header, and counts the frames of an animation, before anything is decoded. An SVG that says it is huge is drawn smaller instead. The pictures of notes, of the vault files and the SVG that plugins show, of the Marketplace and of public notes go through it, and `open_vault` tells it to forget a file that changed. `thumbnails`, `drawing` and the PDF export have limits of their own | GPUI |
 | `thumbnails` | small copies of the pictures in a vault: scaled in the background, two at a time, within a limit of bytes | GPUI |
 | `tasks` | the tasks of a vault without a toolkit: their lists, what a typed text says, changes of their lines, and when to remind, for the desktop and the phone | `markdown`, `notes_index`, `settings`, `vault` |
-| `tasks_ui` | a page for all tasks, with a button in the left sidebar that counts what is due, the dialog that adds or changes a task, and reminders as notifications | GPUI, `date_picker`, `live_index`, `markdown`, `native_ui`, `note_edit`, `notes_index`, `row_list`, `settings`, `settings_ui`, `tasks`, `workspace` |
+| `tasks_ui` | a page for all tasks, with a button at the foot of the left sidebar that says what is due, the dialog that adds or changes a task, and reminders as notifications | GPUI, `date_picker`, `live_index`, `markdown`, `native_ui`, `note_edit`, `notes_index`, `row_list`, `settings`, `settings_ui`, `tasks`, `workspace` |
 | `property_ui` | the values of properties and the controls that change them, the settings of a property, and the open vault's schema | GPUI, `date_picker`, `live_index`, `markdown_ui`, `note_edit`, `properties`, `tags_ui`, `ui`, `workspace` |
 | `database_ui` | a tab with the notes of a folder as a database, and the commands that turn a folder into one and back | GPUI, `live_index`, `note_edit`, `properties`, `property_ui`, `templates`, `templates_ui`, `thumbnails`, `workspace` |
 | `properties_panel` | the properties of a note in a card above its text, and the picker that adds one | GPUI, `editor`, `live_index`, `properties`, `property_ui`, `workspace` |
@@ -164,7 +164,7 @@ holds values with a factory, under an id that never changes:
 | --- | --- | --- |
 | `ItemKinds` | kinds of tabs, and which files they open | `Item` |
 | `PanelKinds` | views of the left or right sidebar | `Panel` |
-| `SidebarLinks` | buttons between those of the left views that open a tab, such as Tasks | nothing |
+| `SidebarLinks` | buttons beside the name of the vault that open a tab, such as Tasks | nothing |
 | `StatusItemKinds` | parts of the status bar | `StatusItem` |
 | `NoteExtensions` | what draws in the notes that show, in a decoration layer of its own, or suggests text in them | nothing, or `SuggestionSource` |
 | `FileMenuExtensions` | items for the context menu of files and folders that depend on the file | a task with the items |
@@ -407,8 +407,9 @@ round. `PanelKind::section` puts a panel of the
 left side in the sidebar itself, as the file list and the bookmarks are. `Panel::section_height` says
 how high it is, and a panel without a height takes the space that is left. Every other panel of the
 left side takes the place of the sections. A row for each view is at the top of the sidebar, and the first,
-Files, goes back to the sections. A `SidebarLink` adds a row that opens a tab with a command and
-leaves the sidebar as it is. The setting `sidebarViewMenu` puts a menu in the place of the rows.
+Files, goes back to the sections. The setting `sidebarViewMenu` puts a menu in the place of the
+rows. A `SidebarLink` adds an icon at the foot of the sidebar, beside the name of the vault. It opens a
+tab with a command and leaves the sidebar as it is.
 
 The buttons at the top left corner of the window lie over the sidebar and the page
 (`Workspace::render_lead`), so they stay where they are while the sidebar opens and closes. Where
