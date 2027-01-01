@@ -33,7 +33,7 @@ the library root. The binary crate is `pitaya`.
 | `language_models` | the providers, one file for each, and the credential that a provider asks for before each request: a key, or the ChatGPT account of the person. OpenAI and Anthropic | `language_model`, `secrets` |
 | `mcp_server` | the Model Context Protocol over standard input and output, for agents of other programs | `agent_tools`, `memory` |
 | `memory` | agent memory, off by default ([rules](agent-memory.md)) | `markdown`, `merge`, `search`, `vault` |
-| `search` | fuzzy matching, the full text index, highlights, and filters that say which files to keep | |
+| `search` | fuzzy matching, the full text index, highlights, and filters that say which files to keep | `markdown` |
 | `notes_index` | links, tags, tasks, headings and bookmarks of a vault, completion, renaming without breaking links | `markdown`, `properties`, `search`, `vault` |
 | `graph` | the notes of a vault and their links as a graph: what it has, what filters leave, what is near one note, and the forces that place each note. It knows no screen | `notes_index`, `properties`, `search`, `vault` |
 | `graph_ui` | the tabs with the graph of the whole vault and of one note: their options, mouse, keyboard and drawing. A person who cannot open everything of a vault never sees the names of missing files there | `graph`, `live_index`, `sync_ui`, `tags_ui`, `workspace` |
