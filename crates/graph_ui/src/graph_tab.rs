@@ -526,7 +526,7 @@ impl GraphTab {
         }
         Some(match &self.local {
             Some(Local { note: None, .. }) => "Open a note to see its links",
-            Some(_) => "This note is not in the graph, because its files are excluded",
+            Some(_) => "This note is one of the excluded files, so it has no graph",
             None if self.search.is_empty() => "No notes to show",
             None => "No files match the filter",
         })
