@@ -12,12 +12,10 @@ import {
 	normalizeSyncPreferences,
 	shouldIgnoreSyncPath,
 } from "@pitaya/platform/sync-rules"
-import { VAULT_FILES } from "@pitaya/platform/utils"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
 import { noteCache } from "../noteCache"
-import { changesFileHere } from "../sync/activity"
 import type { SyncLimit } from "../sync/presentation"
 import { getVaultSyncState } from "../vault/vaultStateFiles"
 import { useAccessStore } from "./accessStore"

@@ -54,6 +54,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.writeText(path: path, text: text, isTyping: isTyping).fields }
 		}.runOnQueue(work)
 
+		AsyncFunction("editText") { (vault: String, path: String, base: String, text: String) in
+			try within(vault) { try $0.editText(path: path, base: base, text: text) }
+		}.runOnQueue(work)
+
 		AsyncFunction("writeBytes") { (vault: String, path: String, bytes: Data) in
 			try within(vault) { try $0.writeBytes(path: path, bytes: bytes) }
 		}.runOnQueue(work)

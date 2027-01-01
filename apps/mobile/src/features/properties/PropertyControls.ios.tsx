@@ -16,6 +16,7 @@ import type {
 	PropertyPickerProps,
 	PropertyTextFieldProps,
 } from "@/features/properties/propertyControlTypes"
+import { useCommitOnLeave } from "@/features/properties/useCommitOnLeave"
 import { useFormTheme } from "@/components/ui/formTheme"
 
 function keyboardFor(keyboard: PropertyKeyboard) {
@@ -45,6 +46,7 @@ export function PropertyTextField({
 }: PropertyTextFieldProps) {
 	const theme = useFormTheme()
 	const text = useNativeState(initialValue)
+	const { commit, type } = useCommitOnLeave(onCommit)
 	const plain = keyboard !== "default"
 	const modifiers = [
 		textInputAutocapitalization(plain ? "never" : "sentences"),
@@ -54,7 +56,7 @@ export function PropertyTextField({
 		...(label ? [] : theme.row),
 		onSubmitModifier(() => {
 			const value = text.get()
-			onCommit?.(value)
+			commit(value)
 			onSubmit?.(value)
 		}),
 	]
@@ -63,9 +65,12 @@ export function PropertyTextField({
 			autoFocus={autoFocus}
 			modifiers={modifiers}
 			onFocusChange={(focused) => {
-				if (!focused) onCommit?.(text.get())
+				if (!focused) commit(text.get())
 			}}
-			onTextChange={onChangeText}
+			onTextChange={(next) => {
+				type(next)
+				onChangeText?.(next)
+			}}
 			placeholder={placeholder}
 			text={text}
 		/>

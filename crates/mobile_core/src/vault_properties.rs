@@ -646,6 +646,22 @@ mod tests {
     }
 
     #[test]
+    fn a_list_without_a_definition_goes_only_when_a_person_removes_it() {
+        let folder = tempfile::tempdir().unwrap();
+        let vault = open(folder.path());
+        let edit = |text: &str, edit: Json| {
+            let edited = vault.edit_property(text, "aliases", &edit.to_string());
+            edited.unwrap()
+        };
+        let text = "---\naliases:\n  - Trip\nnote: a\n---\nBody\n";
+        let emptied = edit(text, value!({"choose": "Trip"}));
+        assert_eq!(emptied, "---\naliases: []\nnote: a\n---\nBody\n");
+        let removed = "---\nnote: a\n---\nBody\n";
+        assert_eq!(edit(text, value!({"set": null})), removed);
+        assert_eq!(edit(&emptied, value!({"set": null})), removed);
+    }
+
+    #[test]
     fn a_change_of_a_property_keeps_what_the_file_of_the_vault_has() {
         let folder = tempfile::tempdir().unwrap();
         let stored = folder.path().join(".pitaya/schema/properties.json");

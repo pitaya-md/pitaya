@@ -853,6 +853,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_uninstall(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_notelook_callout_titles(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_line_styles(
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_page(
@@ -888,6 +890,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_create_folder(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_delete(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_edit_text(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_entries(
     ): Int
@@ -1194,6 +1198,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_notelook_new(`appearance`: RustBuffer.ByValue,`community`: RustBuffer.ByValue,`isDark`: Byte,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_notelook_callout_titles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_line_styles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_page(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1242,6 +1248,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_delete(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_edit_text(`ptr`: Long,`path`: RustBuffer.ByValue,`base`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
     external fun uniffi_mobile_core_fn_method_openvault_entries(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_identity(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1755,6 +1763,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_marketplace_uninstall() and 0xFFFF) != 45345) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_notelook_callout_titles() and 0xFFFF) != 32844) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_notelook_line_styles() and 0xFFFF) != 47682) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1807,6 +1818,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_delete() and 0xFFFF) != 26671) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_edit_text() and 0xFFFF) != 257) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_entries() and 0xFFFF) != 23722) {
@@ -3178,6 +3192,11 @@ public object FfiConverterTypeMarketplace: FfiConverter<Marketplace, Long> {
 public interface NoteLookInterface {
     
     /**
+     * The same for what callouts show in place of their types.
+     */
+    fun `calloutTitles`(`first`: kotlin.UInt): List<NoteCalloutTitle>
+    
+    /**
      * The same for the styles of lines.
      */
     fun `lineStyles`(`first`: kotlin.UInt): List<NoteLineStyle>
@@ -3317,6 +3336,23 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
             }
         }
     }
+
+    
+    /**
+     * The same for what callouts show in place of their types.
+     */override fun `calloutTitles`(`first`: kotlin.UInt): List<NoteCalloutTitle> {
+            return FfiConverterSequenceTypeNoteCalloutTitle.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_notelook_callout_titles(
+        it,
+        
+        FfiConverterUInt.lower(`first`),_status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -4076,6 +4112,12 @@ public interface OpenVaultInterface {
     fun `delete`(`path`: kotlin.String)
     
     /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+    fun `editText`(`path`: kotlin.String, `base`: kotlin.String, `text`: kotlin.String): kotlin.Boolean
+    
+    /**
      * Every file and folder that the app shows, each folder before what is in it.
      */
     fun `entries`(): List<VaultEntry>
@@ -4582,6 +4624,27 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 }
     }
     
+    
+
+    
+    /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+    @Throws(CoreException::class)override fun `editText`(`path`: kotlin.String, `base`: kotlin.String, `text`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_edit_text(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`base`),
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -8806,6 +8869,253 @@ public object FfiConverterTypeNewTemplate: FfiConverterRustBuffer<NewTemplate> {
 
 
 
+data class NoteBar (
+    var `width`: kotlin.Float
+    , 
+    var `color`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteBar: FfiConverterRustBuffer<NoteBar> {
+    override fun read(buf: ByteBuffer): NoteBar {
+        return NoteBar(
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteBar) = (
+            FfiConverterFloat.allocationSize(value.`width`) +
+            FfiConverterUInt.allocationSize(value.`color`)
+    )
+
+    override fun write(value: NoteBar, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`width`, buf)
+            FfiConverterUInt.write(value.`color`, buf)
+    }
+}
+
+
+
+/**
+ * A line inside the edge of a box.
+ */
+data class NoteBorder (
+    var `top`: kotlin.Float
+    , 
+    var `right`: kotlin.Float
+    , 
+    var `bottom`: kotlin.Float
+    , 
+    var `left`: kotlin.Float
+    , 
+    var `color`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteBorder: FfiConverterRustBuffer<NoteBorder> {
+    override fun read(buf: ByteBuffer): NoteBorder {
+        return NoteBorder(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteBorder) = (
+            FfiConverterFloat.allocationSize(value.`top`) +
+            FfiConverterFloat.allocationSize(value.`right`) +
+            FfiConverterFloat.allocationSize(value.`bottom`) +
+            FfiConverterFloat.allocationSize(value.`left`) +
+            FfiConverterUInt.allocationSize(value.`color`)
+    )
+
+    override fun write(value: NoteBorder, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`top`, buf)
+            FfiConverterFloat.write(value.`right`, buf)
+            FfiConverterFloat.write(value.`bottom`, buf)
+            FfiConverterFloat.write(value.`left`, buf)
+            FfiConverterUInt.write(value.`color`, buf)
+    }
+}
+
+
+
+/**
+ * What is behind the text of a line. Lines that follow each other draw one box together.
+ */
+data class NoteBox (
+    /**
+     * From the left edge of the page to the box.
+     */
+    var `left`: kotlin.Float
+    , 
+    /**
+     * How far the box goes beyond the right edge of the page.
+     */
+    var `beyond`: kotlin.Float
+    , 
+    /**
+     * How much of the space above the line is outside of the box.
+     */
+    var `above`: kotlin.Float
+    , 
+    var `below`: kotlin.Float
+    , 
+    var `background`: kotlin.UInt?
+    , 
+    var `corners`: NoteCorners
+    , 
+    var `border`: NoteBorder?
+    , 
+    /**
+     * Along the left edge.
+     */
+    var `bar`: NoteBar?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteBox: FfiConverterRustBuffer<NoteBox> {
+    override fun read(buf: ByteBuffer): NoteBox {
+        return NoteBox(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterTypeNoteCorners.read(buf),
+            FfiConverterOptionalTypeNoteBorder.read(buf),
+            FfiConverterOptionalTypeNoteBar.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteBox) = (
+            FfiConverterFloat.allocationSize(value.`left`) +
+            FfiConverterFloat.allocationSize(value.`beyond`) +
+            FfiConverterFloat.allocationSize(value.`above`) +
+            FfiConverterFloat.allocationSize(value.`below`) +
+            FfiConverterOptionalUInt.allocationSize(value.`background`) +
+            FfiConverterTypeNoteCorners.allocationSize(value.`corners`) +
+            FfiConverterOptionalTypeNoteBorder.allocationSize(value.`border`) +
+            FfiConverterOptionalTypeNoteBar.allocationSize(value.`bar`)
+    )
+
+    override fun write(value: NoteBox, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`left`, buf)
+            FfiConverterFloat.write(value.`beyond`, buf)
+            FfiConverterFloat.write(value.`above`, buf)
+            FfiConverterFloat.write(value.`below`, buf)
+            FfiConverterOptionalUInt.write(value.`background`, buf)
+            FfiConverterTypeNoteCorners.write(value.`corners`, buf)
+            FfiConverterOptionalTypeNoteBorder.write(value.`border`, buf)
+            FfiConverterOptionalTypeNoteBar.write(value.`bar`, buf)
+    }
+}
+
+
+
+/**
+ * What a callout shows in place of its type.
+ */
+data class NoteCalloutTitle (
+    var `icon`: NoteIcon
+    , 
+    var `iconSize`: kotlin.Float
+    , 
+    /**
+     * After the icon, and after the label.
+     */
+    var `gap`: kotlin.Float
+    , 
+    var `color`: kotlin.UInt
+    , 
+    /**
+     * For a callout without a title of its own.
+     */
+    var `label`: kotlin.String?
+    , 
+    /**
+     * For [`NoteLook::text_styles`].
+     */
+    var `labelStyle`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteCalloutTitle: FfiConverterRustBuffer<NoteCalloutTitle> {
+    override fun read(buf: ByteBuffer): NoteCalloutTitle {
+        return NoteCalloutTitle(
+            FfiConverterTypeNoteIcon.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteCalloutTitle) = (
+            FfiConverterTypeNoteIcon.allocationSize(value.`icon`) +
+            FfiConverterFloat.allocationSize(value.`iconSize`) +
+            FfiConverterFloat.allocationSize(value.`gap`) +
+            FfiConverterUInt.allocationSize(value.`color`) +
+            FfiConverterOptionalString.allocationSize(value.`label`) +
+            FfiConverterUInt.allocationSize(value.`labelStyle`)
+    )
+
+    override fun write(value: NoteCalloutTitle, buf: ByteBuffer) {
+            FfiConverterTypeNoteIcon.write(value.`icon`, buf)
+            FfiConverterFloat.write(value.`iconSize`, buf)
+            FfiConverterFloat.write(value.`gap`, buf)
+            FfiConverterUInt.write(value.`color`, buf)
+            FfiConverterOptionalString.write(value.`label`, buf)
+            FfiConverterUInt.write(value.`labelStyle`, buf)
+    }
+}
+
+
+
 data class NoteCheckbox (
     var `fill`: kotlin.UInt
     , 
@@ -8862,6 +9172,54 @@ public object FfiConverterTypeNoteCheckbox: FfiConverterRustBuffer<NoteCheckbox>
 
 
 
+data class NoteCorners (
+    var `topLeft`: kotlin.Float
+    , 
+    var `topRight`: kotlin.Float
+    , 
+    var `bottomRight`: kotlin.Float
+    , 
+    var `bottomLeft`: kotlin.Float
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteCorners: FfiConverterRustBuffer<NoteCorners> {
+    override fun read(buf: ByteBuffer): NoteCorners {
+        return NoteCorners(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteCorners) = (
+            FfiConverterFloat.allocationSize(value.`topLeft`) +
+            FfiConverterFloat.allocationSize(value.`topRight`) +
+            FfiConverterFloat.allocationSize(value.`bottomRight`) +
+            FfiConverterFloat.allocationSize(value.`bottomLeft`)
+    )
+
+    override fun write(value: NoteCorners, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`topLeft`, buf)
+            FfiConverterFloat.write(value.`topRight`, buf)
+            FfiConverterFloat.write(value.`bottomRight`, buf)
+            FfiConverterFloat.write(value.`bottomLeft`, buf)
+    }
+}
+
+
+
 /**
  * `length` units from `start` become `text`.
  */
@@ -8908,6 +9266,50 @@ public object FfiConverterTypeNoteEdit: FfiConverterRustBuffer<NoteEdit> {
 
 
 
+/**
+ * An icon as lines, in a frame of 1 by 1.
+ */
+data class NoteIcon (
+    var `steps`: List<IconStep>
+    , 
+    /**
+     * Their ends and corners are round.
+     */
+    var `strokeWidth`: kotlin.Float
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteIcon: FfiConverterRustBuffer<NoteIcon> {
+    override fun read(buf: ByteBuffer): NoteIcon {
+        return NoteIcon(
+            FfiConverterSequenceTypeIconStep.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteIcon) = (
+            FfiConverterSequenceTypeIconStep.allocationSize(value.`steps`) +
+            FfiConverterFloat.allocationSize(value.`strokeWidth`)
+    )
+
+    override fun write(value: NoteIcon, buf: ByteBuffer) {
+            FfiConverterSequenceTypeIconStep.write(value.`steps`, buf)
+            FfiConverterFloat.write(value.`strokeWidth`, buf)
+    }
+}
+
+
+
 data class NoteLineStyle (
     /**
      * Of each row of the line. Zero for a line that is not shown.
@@ -8928,7 +9330,10 @@ data class NoteLineStyle (
      */
     var `indent`: kotlin.Float
     , 
-    var `trailingIndent`: kotlin.Float
+    /**
+     * From the outermost one on.
+     */
+    var `boxes`: List<NoteBox>
     
 ){
     
@@ -8950,7 +9355,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
-            FfiConverterFloat.read(buf),
+            FfiConverterSequenceTypeNoteBox.read(buf),
         )
     }
 
@@ -8960,7 +9365,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.allocationSize(value.`spaceBelow`) +
             FfiConverterFloat.allocationSize(value.`firstIndent`) +
             FfiConverterFloat.allocationSize(value.`indent`) +
-            FfiConverterFloat.allocationSize(value.`trailingIndent`)
+            FfiConverterSequenceTypeNoteBox.allocationSize(value.`boxes`)
     )
 
     override fun write(value: NoteLineStyle, buf: ByteBuffer) {
@@ -8969,7 +9374,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.write(value.`spaceBelow`, buf)
             FfiConverterFloat.write(value.`firstIndent`, buf)
             FfiConverterFloat.write(value.`indent`, buf)
-            FfiConverterFloat.write(value.`trailingIndent`, buf)
+            FfiConverterSequenceTypeNoteBox.write(value.`boxes`, buf)
     }
 }
 
@@ -10858,6 +11263,155 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
 
 
 
+sealed class IconStep {
+    
+    data class Move(
+        val `x`: kotlin.Float, 
+        val `y`: kotlin.Float) : IconStep()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Line(
+        val `x`: kotlin.Float, 
+        val `y`: kotlin.Float) : IconStep()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Curve(
+        val `x1`: kotlin.Float, 
+        val `y1`: kotlin.Float, 
+        val `x2`: kotlin.Float, 
+        val `y2`: kotlin.Float, 
+        val `x`: kotlin.Float, 
+        val `y`: kotlin.Float) : IconStep()
+        
+    {
+        
+
+        companion object
+    }
+    
+    object Close : IconStep()
+    
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeIconStep : FfiConverterRustBuffer<IconStep>{
+    override fun read(buf: ByteBuffer): IconStep {
+        return when(buf.getInt()) {
+            1 -> IconStep.Move(
+                FfiConverterFloat.read(buf),
+                FfiConverterFloat.read(buf),
+                )
+            2 -> IconStep.Line(
+                FfiConverterFloat.read(buf),
+                FfiConverterFloat.read(buf),
+                )
+            3 -> IconStep.Curve(
+                FfiConverterFloat.read(buf),
+                FfiConverterFloat.read(buf),
+                FfiConverterFloat.read(buf),
+                FfiConverterFloat.read(buf),
+                FfiConverterFloat.read(buf),
+                FfiConverterFloat.read(buf),
+                )
+            4 -> IconStep.Close
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: IconStep): ULong = when(value) {
+        is IconStep.Move -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterFloat.allocationSize(value.`x`)
+                + FfiConverterFloat.allocationSize(value.`y`)
+            )
+        }
+        is IconStep.Line -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterFloat.allocationSize(value.`x`)
+                + FfiConverterFloat.allocationSize(value.`y`)
+            )
+        }
+        is IconStep.Curve -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterFloat.allocationSize(value.`x1`)
+                + FfiConverterFloat.allocationSize(value.`y1`)
+                + FfiConverterFloat.allocationSize(value.`x2`)
+                + FfiConverterFloat.allocationSize(value.`y2`)
+                + FfiConverterFloat.allocationSize(value.`x`)
+                + FfiConverterFloat.allocationSize(value.`y`)
+            )
+        }
+        is IconStep.Close -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: IconStep, buf: ByteBuffer) {
+        when(value) {
+            is IconStep.Move -> {
+                buf.putInt(1)
+                FfiConverterFloat.write(value.`x`, buf)
+                FfiConverterFloat.write(value.`y`, buf)
+                Unit
+            }
+            is IconStep.Line -> {
+                buf.putInt(2)
+                FfiConverterFloat.write(value.`x`, buf)
+                FfiConverterFloat.write(value.`y`, buf)
+                Unit
+            }
+            is IconStep.Curve -> {
+                buf.putInt(3)
+                FfiConverterFloat.write(value.`x1`, buf)
+                FfiConverterFloat.write(value.`y1`, buf)
+                FfiConverterFloat.write(value.`x2`, buf)
+                FfiConverterFloat.write(value.`y2`, buf)
+                FfiConverterFloat.write(value.`x`, buf)
+                FfiConverterFloat.write(value.`y`, buf)
+                Unit
+            }
+            is IconStep.Close -> {
+                buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
 /**
  * What someone can do in a vault. Nobody can be made the owner.
  */
@@ -11374,6 +11928,21 @@ sealed class SpanContent {
     object Rule : SpanContent()
     
     
+    /**
+     * The icon of a callout, and its name when it has no title.
+     */
+    data class CalloutTitle(
+        /**
+         * For [`NoteLook::callout_titles`].
+         */
+        val `number`: kotlin.UInt) : SpanContent()
+        
+    {
+        
+
+        companion object
+    }
+    
 
     
 
@@ -11397,6 +11966,9 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
                 FfiConverterBoolean.read(buf),
                 )
             5 -> SpanContent.Rule
+            6 -> SpanContent.CalloutTitle(
+                FfiConverterUInt.read(buf),
+                )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
     }
@@ -11433,6 +12005,13 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
                 4UL
             )
         }
+        is SpanContent.CalloutTitle -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUInt.allocationSize(value.`number`)
+            )
+        }
     }
 
     override fun write(value: SpanContent, buf: ByteBuffer) {
@@ -11456,6 +12035,11 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
             }
             is SpanContent.Rule -> {
                 buf.putInt(5)
+                Unit
+            }
+            is SpanContent.CalloutTitle -> {
+                buf.putInt(6)
+                FfiConverterUInt.write(value.`number`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -11944,6 +12528,70 @@ public object FfiConverterOptionalTypeMarketplaceItem: FfiConverterRustBuffer<Ma
         } else {
             buf.put(1)
             FfiConverterTypeMarketplaceItem.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeNoteBar: FfiConverterRustBuffer<NoteBar?> {
+    override fun read(buf: ByteBuffer): NoteBar? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNoteBar.read(buf)
+    }
+
+    override fun allocationSize(value: NoteBar?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNoteBar.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NoteBar?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNoteBar.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeNoteBorder: FfiConverterRustBuffer<NoteBorder?> {
+    override fun read(buf: ByteBuffer): NoteBorder? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNoteBorder.read(buf)
+    }
+
+    override fun allocationSize(value: NoteBorder?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNoteBorder.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NoteBorder?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNoteBorder.write(value, buf)
         }
     }
 }
@@ -12508,6 +13156,62 @@ public object FfiConverterSequenceTypeMemberGroup: FfiConverterRustBuffer<List<M
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeMemberGroup.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteBox: FfiConverterRustBuffer<List<NoteBox>> {
+    override fun read(buf: ByteBuffer): List<NoteBox> {
+        val len = buf.getInt()
+        return List<NoteBox>(len) {
+            FfiConverterTypeNoteBox.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteBox>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteBox.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteBox>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteBox.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteCalloutTitle: FfiConverterRustBuffer<List<NoteCalloutTitle>> {
+    override fun read(buf: ByteBuffer): List<NoteCalloutTitle> {
+        val len = buf.getInt()
+        return List<NoteCalloutTitle>(len) {
+            FfiConverterTypeNoteCalloutTitle.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteCalloutTitle>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteCalloutTitle.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteCalloutTitle>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteCalloutTitle.write(it, buf)
         }
     }
 }
@@ -13152,6 +13856,34 @@ public object FfiConverterSequenceTypeVaultTag: FfiConverterRustBuffer<List<Vaul
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeVaultTag.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeIconStep: FfiConverterRustBuffer<List<IconStep>> {
+    override fun read(buf: ByteBuffer): List<IconStep> {
+        val len = buf.getInt()
+        return List<IconStep>(len) {
+            FfiConverterTypeIconStep.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<IconStep>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeIconStep.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<IconStep>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeIconStep.write(it, buf)
         }
     }
 }

@@ -5658,6 +5658,7 @@ dependencies = [
  "async-channel",
  "comments",
  "css",
+ "icons",
  "indexmap",
  "jiff",
  "jni",
@@ -5695,6 +5696,7 @@ dependencies = [
  "thiserror 2.0.24",
  "uniffi",
  "url",
+ "usvg 0.47.0",
  "uuid",
  "vault",
  "zeroize",
@@ -5937,6 +5939,7 @@ dependencies = [
 name = "note_text"
 version = "0.1.0"
 dependencies = [
+ "css",
  "icons",
  "markdown",
  "note_style",
