@@ -2410,6 +2410,7 @@ dependencies = [
  "database_ui",
  "export",
  "gpui",
+ "import",
  "jiff",
  "link_rename",
  "live_index",
@@ -3557,6 +3558,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "graph"
+version = "0.1.0"
+dependencies = [
+ "notes_index",
+ "pretty_assertions",
+ "properties",
+ "rustc-hash 2.1.5",
+ "search",
+ "tempfile",
+ "vault",
+]
+
+[[package]]
 name = "guillotiere"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4231,6 +4245,16 @@ name = "imgref"
 version = "1.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e44b0a4eaa4c82f441d50a963f2d5f05a787240aeee097597033e72accfd22f"
+
+[[package]]
+name = "import"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "notes_index",
+ "thiserror 2.0.24",
+ "vault",
+]
 
 [[package]]
 name = "indexmap"
@@ -6365,6 +6389,7 @@ dependencies = [
  "font_files",
  "icon_files",
  "icons",
+ "import",
  "log",
  "markdown",
  "notes_index",

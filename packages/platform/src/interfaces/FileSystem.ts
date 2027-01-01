@@ -62,6 +62,8 @@ export interface FileSystem {
 	readTextFiles(paths: readonly string[]): Promise<(TextFileRead | null)[]>
 	readBinaryFile?(path: string): Promise<Uint8Array>
 	writeFileSnapshot?(path: string, content: string): Promise<FileSnapshot>
+	/** One text with what was typed over `base` and what something else made of `base` meanwhile. */
+	joinTypedText?(base: string, typed: string, current: string): Promise<string>
 	writeFile(path: string, content: string): Promise<void>
 	atomicWriteFile(path: string, content: string): Promise<void>
 	writeBinaryFile(path: string, data: Uint8Array): Promise<void>

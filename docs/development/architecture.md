@@ -33,8 +33,9 @@ the library root. The binary crate is `pitaya`.
 | `language_models` | the providers, one file for each, and the credential that a provider asks for before each request: a key, or the ChatGPT account of the person. OpenAI and Anthropic | `language_model`, `secrets` |
 | `mcp_server` | the Model Context Protocol over standard input and output, for agents of other programs | `agent_tools`, `memory` |
 | `memory` | agent memory, off by default ([rules](agent-memory.md)) | `markdown`, `merge`, `search`, `vault` |
-| `search` | fuzzy matching, the full text index, highlights | |
+| `search` | fuzzy matching, the full text index, highlights, and filters that say which files to keep | |
 | `notes_index` | links, tags, tasks, headings and bookmarks of a vault, completion, renaming without breaking links | `markdown`, `properties`, `search`, `vault` |
+| `graph` | the notes of a vault and their links as a graph: what it has, what filters leave, and the forces that place each note. It knows no screen | `notes_index`, `properties`, `search`, `vault` |
 | `templates` | note templates with values, daily notes | `markdown`, `properties`, `vault` |
 | `settings` | typed settings of the vault and of this device, their files, hotkeys, the list of fields | `markdown`, `vault` |
 | `theme_settings` | a theme with the options, accent, fonts and sizes that a person chose, for every app | `css`, `settings`, `theme` |
@@ -106,8 +107,9 @@ the library root. The binary crate is `pitaya`.
 | `picture_files` | checks the background pictures that themes bring, before anything decodes them | `image`, `usvg` |
 | `formula` | turns TeX formulas into shapes and SVG, with the fonts of KaTeX | `css`, `ratex-*`, `ttf-parser` |
 | `export` | a note as a cleaned page, as HTML that stands alone and as PDF with real text, tables and database views as CSV | `css`, `drawing`, `formula`, `krilla`, `markdown`, `mermaid`, `parley`, `properties`, `system_fonts`, `theme` |
-| `obsidian` | the integration with the files of Obsidian, a separate app: reads its vault, copies it into a folder of the open vault with its links right, converts its themes, copies its plugins, and says which of its settings have a counterpart | `css`, `font_files`, `icon_files`, `icons`, `markdown`, `notes_index`, `picture_files`, `theme`, `vault` |
-| `exchange_ui` | the commands that export the open note, and the import from Obsidian | GPUI, `database_ui`, `export`, `live_index`, `note_edit`, `obsidian`, `plugin_ui`, `property_ui`, `settings_ui`, `sync_ui`, `templates`, `theme`, `workspace` |
+| `import` | what every import from another app needs: a new folder that appears complete or not at all, its progress, and what was different or stayed out | `notes_index`, `vault` |
+| `obsidian` | the integration with the files of Obsidian, a separate app: reads its vault, copies it into a folder of the open vault with its links right, converts its themes, copies its plugins, and says which of its settings have a counterpart | `css`, `font_files`, `icon_files`, `icons`, `import`, `markdown`, `notes_index`, `picture_files`, `theme`, `vault` |
+| `exchange_ui` | the commands that export the open note, and the import from Obsidian | GPUI, `database_ui`, `export`, `import`, `live_index`, `note_edit`, `obsidian`, `plugin_ui`, `property_ui`, `settings_ui`, `sync_ui`, `templates`, `theme`, `workspace` |
 | `only_app` | one running app for each data folder, on Linux and Windows: a lock, and a way to hand over what another start was asked to open | |
 | `onboarding` | the screens of a window without a vault: the vaults of the last times, the way to a new one or to an existing folder, what shows of it, light or dark, and the first note. It has the place and the pieces for the screens about an account, which `sync_ui` draws | GPUI, `settings`, `settings_ui`, `vault`, `workspace` |
 | `word_count` | words and characters of the note or the selection in the status bar | GPUI, `editor`, `markdown`, `search`, `workspace` |

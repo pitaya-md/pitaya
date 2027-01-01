@@ -58,9 +58,14 @@ androidComponents {
   }
 }
 
-/** Rust calls this Kotlin file by its names, so both have to come from the same version. */
+/**
+ * Rust calls the Kotlin file by its names, so both have to come from the same version. The XML file has the
+ * servers of the lists of revoked certificates.
+ */
 def verifier = new File(projectDir, '../../../../../Cargo.lock').text
   .find(/name = "rustls-platform-verifier"\nversion = "([^"]+)"/) { it[1] }
 if (verifier != '0.7.1') {
-  throw new GradleException("Copy CertificateVerifier.kt of rustls-platform-verifier $verifier.")
+  throw new GradleException(
+    "Copy CertificateVerifier.kt and network_security_config.xml of rustls-platform-verifier $verifier."
+  )
 }

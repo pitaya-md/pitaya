@@ -831,6 +831,11 @@ RustBuffer uniffi_mobile_core_fn_func_community_themes(RustBuffer appearance, Ru
 RustBuffer uniffi_mobile_core_fn_func_read_theme_manifest(RustBuffer source, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_JOIN_TYPED_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_JOIN_TYPED_TEXT
+RustBuffer uniffi_mobile_core_fn_func_join_typed_text(RustBuffer base, RustBuffer typed, RustBuffer current, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_FFI_MOBILE_CORE_RUSTBUFFER_ALLOC
 #define UNIFFI_FFIDEF_FFI_MOBILE_CORE_RUSTBUFFER_ALLOC
 RustBuffer ffi_mobile_core_rustbuffer_alloc(uint64_t size, RustCallStatus *_Nonnull out_status
@@ -1118,6 +1123,12 @@ uint16_t uniffi_mobile_core_checksum_func_community_themes(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_THEME_MANIFEST
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_THEME_MANIFEST
 uint16_t uniffi_mobile_core_checksum_func_read_theme_manifest(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_JOIN_TYPED_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_JOIN_TYPED_TEXT
+uint16_t uniffi_mobile_core_checksum_func_join_typed_text(void
     
 );
 #endif

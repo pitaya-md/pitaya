@@ -395,7 +395,37 @@ class NoteCache {
 		await flush
 	}
 
+	/** Joins a newer text of the file with the one that waits to be saved. A file that is gone is made
+	 * again by the save. */
+	private async joinDiskChange(filePath: string, entry: NoteCacheEntry): Promise<void> {
+		const { fs } = getPlatform()
+		while (
+			fs.joinTypedText &&
+			this.entries.get(filePath) === entry &&
+			!this.liveDocuments.has(filePath)
+		) {
+			const disk = await fs.readFileSnapshot(filePath).catch(() => null)
+			if (!disk || disk.hash === entry.hash) return
+			const { content: typed, diskContent, hash } = entry
+			const joined = await fs.joinTypedText(diskContent, typed, disk.content)
+			if (entry.content !== typed || entry.hash !== hash) continue
+			if (joined !== typed) void captureLocalVersion(filePath, disk.content, "external")
+			entry.content = joined
+			entry.diskContent = disk.content
+			entry.hash = disk.hash
+			entry.metadata = disk.metadata
+			entry.mtime = disk.metadata.modifiedAt
+			entry.localCreatedAt = undefined
+			this.setDirty(entry, joined !== disk.content)
+			if (entry.dirty) this.scheduleSave(filePath)
+			this.notifyDiskContentChange(entry)
+			if (joined !== typed) this.notifyContentChange(filePath, joined)
+			return
+		}
+	}
+
 	private async writeEntry(filePath: string, entry: NoteCacheEntry): Promise<void> {
+		await this.joinDiskChange(filePath, entry)
 		const prepareContent = (content: string) =>
 			entry.prepareOnSave === false ? content : prepareNoteForSave(filePath, content)
 		let sourceContent = entry.content
@@ -613,6 +643,10 @@ class NoteCache {
 		const liveDocument = this.liveDocuments.get(filePath)
 		if (liveDocument) {
 			await this.applyExternalChangeToLiveDocument(filePath, entry, liveDocument)
+			return this.processExternalChanges(filePath, load, targetHash)
+		}
+		if (entry.dirty && getPlatform().fs.joinTypedText) {
+			await this.joinDiskChange(filePath, entry)
 			return this.processExternalChanges(filePath, load, targetHash)
 		}
 		if (entry.dirty) {

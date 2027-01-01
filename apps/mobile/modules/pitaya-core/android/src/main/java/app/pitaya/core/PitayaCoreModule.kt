@@ -32,6 +32,7 @@ import app.pitaya.core.rust.VaultEntry
 import app.pitaya.core.rust.VaultIdentity
 import app.pitaya.core.rust.builtinThemes
 import app.pitaya.core.rust.communityThemes
+import app.pitaya.core.rust.joinTypedText
 import app.pitaya.core.rust.permissionWords
 import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
@@ -296,6 +297,10 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("vaultKey") Coroutine { server: String, id: String ->
       on(server) { it.vaultKey(id) }
+    }
+
+    AsyncFunction("joinTypedText") Coroutine { base: String, typed: String, current: String ->
+      core { joinTypedText(base, typed, current) }
     }
 
     AsyncFunction("readThemeManifest") Coroutine { source: String ->

@@ -136,10 +136,14 @@ function handleReady(): void {
 	for (const message of queued) handle.receive(message)
 }
 
-function commitDocument(filePath: string, body: string, revision: number): void {
+/** Returns the first revision that has the text. */
+async function commitDocument(filePath: string, body: string, revision: number): Promise<number> {
 	const session = sessions.get(filePath)?.at(-1)
 	if (!session?.getSnapshot()) throw new Error("No note is open")
-	if (!session.updateBody(body, { baseRevision: revision })) throw new Error(STALE_COMMIT_ERROR)
+	if (!session.updateBody(body, { baseRevision: revision })) {
+		if (!(await session.joinBody(body, revision))) throw new Error(STALE_COMMIT_ERROR)
+	}
+	return session.getSnapshot()?.revision ?? revision
 }
 
 function callPlatform(domain: string, method: string, args: unknown[]): unknown {

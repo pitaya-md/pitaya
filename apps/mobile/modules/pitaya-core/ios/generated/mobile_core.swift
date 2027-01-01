@@ -7913,6 +7913,20 @@ public func readThemeManifest(source: String)throws  -> ThemeManifest  {
     )
 })
 }
+/**
+ * One text with what the person typed over `base` and what something else made of `base` meanwhile.
+ * Where both changed the same lines, what the person typed stays.
+ */
+public func joinTypedText(base: String, typed: String, current: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_join_typed_text(
+        FfiConverterString.lower(base),
+        FfiConverterString.lower(typed),
+        FfiConverterString.lower(current),uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -7942,6 +7956,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_read_theme_manifest() != 2726) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_join_typed_text() != 28992) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_marketplace_browse() != 60694) {

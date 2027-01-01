@@ -2,6 +2,7 @@
 
 mod export_file;
 mod from_obsidian;
+mod parts;
 mod write_file;
 
 use gpui::App;

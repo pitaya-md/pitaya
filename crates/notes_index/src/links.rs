@@ -113,6 +113,18 @@ impl Snapshot {
         found
     }
 
+    /// Every file that links lead to, with the notes that have them. A file comes once for each way
+    /// in which links name it, and a note can link to itself.
+    pub fn linked_files(
+        &self,
+    ) -> impl Iterator<Item = (&VaultPath, impl Iterator<Item = &VaultPath>)> {
+        self.links.iter().filter_map(|(target, sources)| {
+            let file = self.file(self.resolve(target)?.file)?;
+            let sources = sources.iter().filter_map(|source| self.file(*source));
+            Some((&file.path, sources.map(|source| &source.path)))
+        })
+    }
+
     fn sources_of(&self, id: FileId, file: &File) -> BTreeSet<FileId> {
         self.targets_named(file.name())
             .filter(|(target, _)| self.resolve(target).is_some_and(|found| found.file == id))

@@ -1,10 +1,11 @@
 use std::{collections::HashSet, fs};
 
+use import::Findings;
 use serde_json::Value;
 use vault::VaultPath;
 
 use crate::{
-    Finding, Findings, Source,
+    Finding, Source,
     config::{Config, text},
     date_format::from_moment,
 };
@@ -79,7 +80,7 @@ pub enum PropertyKind {
 
 impl Source {
     /// The settings for a vault of Obsidian that is open in Pitaya itself.
-    pub fn preferences(&self) -> (Preferences, Findings) {
+    pub fn preferences(&self) -> (Preferences, Findings<Finding>) {
         let templates = self.template_paths().into_iter().filter_map(|path| {
             let bytes = fs::read(self.location_of(path)?)
                 .inspect_err(|error| log::warn!("could not read the template {path}: {error}"));
@@ -115,7 +116,7 @@ impl Source {
         &self,
         folder: &VaultPath,
         templates: Vec<(VaultPath, String)>,
-    ) -> (Preferences, Findings) {
+    ) -> (Preferences, Findings<Finding>) {
         let config = &self.config;
         let mut findings = Findings::default();
         let snippets = config.appearance.get("enabledCssSnippets");
@@ -139,7 +140,11 @@ impl Source {
         (preferences, findings)
     }
 
-    fn daily_notes(&self, folder: &VaultPath, findings: &mut Findings) -> Option<DailyNotes> {
+    fn daily_notes(
+        &self,
+        folder: &VaultPath,
+        findings: &mut Findings<Finding>,
+    ) -> Option<DailyNotes> {
         let config = match &self.config.daily_notes {
             Some(config) => config,
             None if self.config.has_core_plugin("daily-notes") => &serde_json::Map::new(),
@@ -160,7 +165,7 @@ impl Source {
         items: &[Value],
         folder: &VaultPath,
         bookmarks: &mut Vec<VaultPath>,
-        findings: &mut Findings,
+        findings: &mut Findings<Finding>,
     ) {
         for item in items {
             let field = |key: &str| item.get(key).and_then(Value::as_str);
@@ -208,7 +213,7 @@ fn appearance(config: &Config) -> Appearance {
 fn attachments(
     config: &Config,
     folder: &VaultPath,
-    findings: &mut Findings,
+    findings: &mut Findings<Finding>,
 ) -> Option<Attachments> {
     let own = text(&config.app, "attachmentFolderPath").unwrap_or("/");
     if matches!(own, "./" | ".") {
@@ -223,7 +228,7 @@ fn attachments(
     Some(Attachments::Folder(own))
 }
 
-fn properties(config: &Config, findings: &mut Findings) -> Vec<(String, PropertyKind)> {
+fn properties(config: &Config, findings: &mut Findings<Finding>) -> Vec<(String, PropertyKind)> {
     let types = config.property_types.iter();
     let types = types.filter(|(key, _)| {
         !OWN_PROPERTIES
@@ -249,7 +254,7 @@ fn properties(config: &Config, findings: &mut Findings) -> Vec<(String, Property
 
 /// Obsidian excludes every path that starts with one of the filters, or that a regular expression
 /// between slashes finds.
-fn excluded(config: &Config, folder: &VaultPath, findings: &mut Findings) -> Vec<String> {
+fn excluded(config: &Config, folder: &VaultPath, findings: &mut Findings<Finding>) -> Vec<String> {
     let filters = config.app.get("userIgnoreFilters");
     let filters = filters.and_then(Value::as_array).into_iter().flatten();
     let filters = filters.filter_map(|filter| Some(filter.as_str()?.trim()));
@@ -282,7 +287,7 @@ fn excluded(config: &Config, folder: &VaultPath, findings: &mut Findings) -> Vec
 fn convert_templates(
     config: &Config,
     templates: Vec<(VaultPath, String)>,
-    findings: &mut Findings,
+    findings: &mut Findings<Finding>,
 ) -> Vec<Template> {
     let mut names = HashSet::new();
     let templates = templates.into_iter().filter_map(|(path, body)| {
@@ -296,7 +301,7 @@ fn convert_templates(
 }
 
 /// Writes `{{title}}`, `{{date}}` and `{{time:HH}}` as Pitaya does, and leaves everything else.
-fn convert_template(body: &str, config: &Config, findings: &mut Findings) -> String {
+fn convert_template(body: &str, config: &Config, findings: &mut Findings<Finding>) -> String {
     let mut converted = String::with_capacity(body.len());
     let mut rest = body;
     while let Some(start) = rest.find("{{") {
@@ -328,7 +333,7 @@ fn convert_template(body: &str, config: &Config, findings: &mut Findings) -> Str
     converted + rest
 }
 
-fn date_format(moment: Option<&str>, fallback: &str, findings: &mut Findings) -> String {
+fn date_format(moment: Option<&str>, fallback: &str, findings: &mut Findings<Finding>) -> String {
     let Some(moment) = moment.filter(|format| !format.is_empty()) else {
         return fallback.to_owned();
     };
