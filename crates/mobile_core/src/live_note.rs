@@ -1249,11 +1249,13 @@ mod tests {
 
         bob.type_at(0, "a");
         ada.type_at(0, "b");
+        thread::sleep(TYPING_PAUSE / 10);
         ada.turn(true);
-        thread::sleep(TYPING_PAUSE / 5);
+        thread::sleep(TYPING_PAUSE / 10);
         bob.type_at(1, "c");
         assert!(!bob.shown.lock().contains('b'), "it came while bob typed");
         wait_until("it comes at the end", || {
+            ada.turn(false);
             bob.turn(true);
             bob.shown.lock().contains('b')
         });
