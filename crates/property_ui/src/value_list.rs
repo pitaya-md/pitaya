@@ -13,8 +13,10 @@ use crate::{
     choice_list::{Choice, ChoiceList},
     look::CHIP_HEIGHT,
     value_cell::{Current, LinkOpener, OnEdit},
-    value_view::nothing,
+    value_view::{ValueRoom, nothing},
 };
+
+const GROUP: &str = "value-list";
 
 /// The values of a list, each with a button that takes it out, and one that adds more.
 #[derive(IntoElement)]
@@ -24,6 +26,7 @@ pub(crate) struct ValueList {
     pub current: Current,
     pub on_edit: Option<OnEdit>,
     pub on_open: Option<LinkOpener>,
+    pub room: ValueRoom,
 }
 
 impl ValueList {
@@ -64,7 +67,12 @@ impl ValueList {
     fn chip(&self, index: usize, text: String, cx: &App) -> impl IntoElement + use<> {
         let theme = cx.theme();
         let shown = self.text(index, &text, cx);
-        let remove = self.on_edit.clone().map(|on_edit| {
+        // One line has no room for it. The list of the other button takes values out too.
+        let on_edit = self
+            .on_edit
+            .clone()
+            .filter(|_| self.room == ValueRoom::Free);
+        let remove = on_edit.map(|on_edit| {
             let id = (self.id.clone(), format!("remove-{index}"));
             Button::icon_only(id, IconName::Close, format!("Remove {text}"))
                 .size(ControlSize::Mini)
@@ -136,17 +144,29 @@ impl RenderOnce for ValueList {
         let chips = items.into_iter().enumerate();
         let chips = chips.map(|(index, text)| self.chip(index, text, cx));
         let chips = chips.collect::<Vec<_>>();
-        let add = self.on_edit.clone().map(|on_edit| self.add(on_edit));
+        let is_line = self.room == ValueRoom::Line;
+        let add = self.on_edit.clone().map(|on_edit| {
+            let add = div().flex_none().child(self.add(on_edit));
+            add.when(is_line, |add| {
+                add.opacity(0.).group_hover(GROUP, |add| add.opacity(1.))
+            })
+        });
         div()
+            .group(GROUP)
             .min_w_0()
             .min_h(cx.theme().metrics.control_height)
             .flex()
-            .flex_wrap()
+            .map(|list| match self.room {
+                ValueRoom::Free => list.flex_wrap(),
+                ValueRoom::Line => list.w_full().overflow_hidden(),
+            })
             .items_center()
             .gap(rems_from_px(5.))
             .px(CELL_PADDING)
             .py(rems_from_px(3.))
-            .when(is_empty, |list| list.child(nothing("Empty", cx)))
+            .when(is_empty && !is_line, |list| {
+                list.child(nothing("Empty", cx))
+            })
             .children(chips)
             .children(add)
     }
