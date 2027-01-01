@@ -325,8 +325,9 @@ export interface PitayaCoreModule {
 	accessToken(server: string, refused: string | null): Promise<string>
 	vaultKey(server: string, id: string): Promise<string | null>
 
-	/** Rejects with the reason when the manifest is not valid. */
+	/** One text with both changes of `base`. Where they meet, `typed` stays. */
 	joinTypedText(base: string, typed: string, current: string): Promise<string>
+	/** Rejects with the reason when the manifest is not valid. */
 	readThemeManifest(source: string): Promise<ThemeManifest>
 	/**
 	 * The built-in theme in light and dark, as JSON in the shape of `src/theme/builtinThemes.json`.
