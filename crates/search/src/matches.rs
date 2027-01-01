@@ -56,31 +56,40 @@ impl Query {
 
     /// Byte ranges of plain text, such as a title, that the query matches.
     pub fn highlights(&self, text: &str) -> Vec<Range<usize>> {
-        let clauses = self.clauses.iter();
-        let mut clauses: Vec<_> = clauses.map(|it| (it, it.last_pattern())).collect();
-        let longest = self.clauses.iter().map(|clause| clause.leading.len()).max();
-        let longest = longest.unwrap_or_default();
-        // The words before this one, as many as the longest phrase needs.
-        let mut before: VecDeque<Token> = VecDeque::with_capacity(longest + 1);
         let mut ranges = Vec::new();
-        for_each_token(text, |term, range| {
-            for (clause, pattern) in &mut clauses {
-                if let Some(start) = phrase_start(clause, &before, &range)
-                    && let Some(end) = match_end(pattern, text, term, &range)
-                {
-                    ranges.push(start..end);
-                }
-            }
-            if longest > 0 {
-                if before.len() == longest {
-                    before.pop_front();
-                }
-                let term = term.to_owned();
-                before.push_back(Token { term, range });
-            }
-        });
+        for_each_match(&self.clauses, text, |range| ranges.push(range));
         join_overlaps(ranges)
     }
+}
+
+/// Visits what the clauses match in plain text. The ranges can overlap.
+pub(crate) fn for_each_match<'a>(
+    clauses: impl IntoIterator<Item = &'a Clause>,
+    text: &str,
+    mut visit: impl FnMut(Range<usize>),
+) {
+    let clauses = clauses.into_iter();
+    let mut clauses: Vec<_> = clauses.map(|it| (it, it.last_pattern())).collect();
+    let longest = clauses.iter().map(|(clause, _)| clause.leading.len()).max();
+    let longest = longest.unwrap_or_default();
+    // The words before this one, as many as the longest phrase needs.
+    let mut before: VecDeque<Token> = VecDeque::with_capacity(longest + 1);
+    for_each_token(text, |term, range| {
+        for (clause, pattern) in &mut clauses {
+            if let Some(start) = phrase_start(clause, &before, &range)
+                && let Some(end) = match_end(pattern, text, term, &range)
+            {
+                visit(start..end);
+            }
+        }
+        if longest > 0 {
+            if before.len() == longest {
+                before.pop_front();
+            }
+            let term = term.to_owned();
+            before.push_back(Token { term, range });
+        }
+    });
 }
 
 /// One line of a note as a reader sees it, from a few words before the part that `mark` gives, for

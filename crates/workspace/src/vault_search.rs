@@ -1,14 +1,4 @@
-use std::{
-    cell::Cell,
-    collections::BTreeMap,
-    ops::Range,
-    rc::Rc,
-    sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    },
-    thread,
-};
+use std::{cell::Cell, collections::BTreeMap, ops::Range, rc::Rc, sync::Arc};
 
 use gpui::{
     AnyElement, App, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement, Pixels,
@@ -37,7 +27,6 @@ use crate::{
 pub type VaultSearch = Picker<TextDelegate>;
 
 const MOST_NOTES: usize = 100;
-const MOST_READERS: usize = 4;
 const MOST_SNIPPETS: usize = 3;
 const MOST_RECENT: usize = 10;
 const MOST_SUGGESTIONS: usize = 6;
@@ -307,42 +296,14 @@ pub(crate) fn find(
     let paths: Vec<_> = paths
         .filter_map(|hit| VaultPath::parse(&hit.note.path).ok())
         .collect();
-    let next = AtomicUsize::new(0);
-    let read = || {
-        let mut found = Vec::new();
-        while !cancel.is_cancelled() {
-            let place = next.fetch_add(1, Ordering::Relaxed);
-            let Some(path) = paths.get(place) else {
-                break;
-            };
-            match vault.read(path) {
-                Ok(note) => found.push((place, find_in_note(&query, path.clone(), &note.text))),
-                Err(error) => log::debug!("left out of the results: {error}"),
-            }
-        }
-        found
+    let read = |place: usize| {
+        let path: &VaultPath = &paths[place];
+        let note = vault.read(path);
+        let note = note.inspect_err(|error| log::debug!("left out of the results: {error}"));
+        Some(find_in_note(&query, path.clone(), &note.ok()?.text))
     };
-    // One core stays free for the window.
-    let cores = thread::available_parallelism().map_or(1, usize::from);
-    let readers = (cores - 1).clamp(1, MOST_READERS).min(paths.len());
-    let mut found = thread::scope(|scope| {
-        let others: Vec<_> = (1..readers)
-            .map_while(|_| thread::Builder::new().spawn_scoped(scope, read).ok())
-            .collect();
-        let mut found = read();
-        for other in others {
-            match other.join() {
-                Ok(more) => found.extend(more),
-                Err(panic) => std::panic::resume_unwind(panic),
-            }
-        }
-        found
-    });
-    if cancel.is_cancelled() {
-        return Vec::new();
-    }
-    found.sort_unstable_by_key(|(place, _)| *place);
-    found.into_iter().map(|(_, note)| note).collect()
+    let found = search::in_parallel(paths.len(), cancel, read);
+    found.unwrap_or_default().into_iter().flatten().collect()
 }
 
 fn find_in_note(query: &Query, path: VaultPath, text: &str) -> FoundNote {
