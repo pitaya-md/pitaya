@@ -15,7 +15,6 @@
 		"@pitaya/properties": "workspace:*",
 		"@pitaya/renderer": "workspace:*",
 		"@pitaya/sync-api": "workspace:*",
-		"@pitaya/tasks": "workspace:*",
 		"expo": "~58.1.5",
 		"expo-build-properties": "~58.0.12",
 		"expo-clipboard": "~58.0.4",

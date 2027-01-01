@@ -5,9 +5,6 @@
 			"path": "packages/commands"
 		},
 		{
-			"path": "packages/tasks"
-		},
-		{
 			"path": "packages/platform"
 		},
 		{

@@ -2,10 +2,10 @@ import { markdown } from "@codemirror/lang-markdown"
 import { EditorState } from "@codemirror/state"
 import { EditorView } from "@codemirror/view"
 import { GFM } from "@lezer/markdown"
-import { toIsoDate } from "@pitaya/tasks"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { livePreviewExtension } from "../livePreview"
 import { loadEditorRuntime } from "../runtime"
+import { toIsoDate } from "../tasks/dates"
 
 const editorViews: EditorView[] = []
 let editorRuntime: Awaited<ReturnType<typeof loadEditorRuntime>>
