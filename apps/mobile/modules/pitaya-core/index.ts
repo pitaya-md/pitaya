@@ -106,28 +106,6 @@ export interface Backlink {
 	passage: string
 }
 
-/** Dates are `2026-10-05` and times are `09:30`. */
-export interface NoteTask {
-	path: string
-	/** Counts from zero, from the start of the file. */
-	line: number
-	/** The whole line. */
-	source: string
-	title: string
-	isDone: boolean
-	due: string | null
-	time: string | null
-	/** Without a date it is on the due date. */
-	reminder: { date: string | null; time: string } | null
-	repeat: {
-		unit: "day" | "week" | "month" | "year"
-		interval: number
-		dayOfMonth: number | null
-		whenDone: boolean
-	} | null
-	done: string | null
-}
-
 /** How many notes have a property, and how many have each of its texts. */
 export interface PropertyUse {
 	notes: number
@@ -317,8 +295,39 @@ export interface PitayaCoreModule {
 	/** The notes with this tag or one below it. */
 	taggedNotes(vault: string, tag: string): Promise<TaggedNote[]>
 	backlinks(vault: string, note: string): Promise<Backlink[]>
-	/** Every task with a title, those of the inbox of the vault first. */
-	vaultTasks(vault: string): Promise<NoteTask[]>
+	/** What has many parts about tasks goes as JSON, in the shapes of `src/platform/tasks.ts`. */
+	taskLists(vault: string, today: string): Promise<string>
+	planReminders(vault: string, now: string, settings: string): Promise<string>
+	reminderActions(): string
+	readTaskForm(
+		source: string | null,
+		text: string,
+		answers: string,
+		today: string,
+		settings: string,
+	): string
+	changeTask(
+		text: string,
+		line: number,
+		source: string,
+		change: string,
+		today: string,
+		settings: string,
+	): string | null
+	addTask(
+		inbox: string,
+		text: string,
+		answers: string,
+		today: string,
+		settings: string,
+	): string | null
+	answerReminder(
+		text: string,
+		reminder: string,
+		action: string,
+		now: string,
+		settings: string,
+	): string | null
 	propertyUses(vault: string, keys: string[]): Promise<PropertyUse[]>
 	/** The latest first. */
 	noteVersions(vault: string, note: string): Promise<KeptVersion[]>

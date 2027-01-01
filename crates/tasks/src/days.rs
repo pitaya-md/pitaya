@@ -43,6 +43,13 @@ pub fn describe_repeat(repeat: &Repeat) -> String {
     repeat.to_string().replacen("every", "Every", 1)
 }
 
+/// Such as "Tomorrow 09:30", or only the time when it is on the day of the task.
+pub fn describe_reminder(reminder: &Reminder, today: Date) -> String {
+    let day = reminder.date.map(|date| relative_day(date, today));
+    let day = day.map_or_else(String::new, |day| format!("{day} "));
+    format!("{day}{}", reminder.time)
+}
+
 /// When a task reminds, as the user chooses it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RemindMe {

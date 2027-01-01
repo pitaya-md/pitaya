@@ -14,8 +14,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use settings::{TasksSettings, VaultFile, VaultSettings};
 use tasks::{
-    About, ChangeError, DatedTasks, Message, Plan, Snooze, TaskChange, TaskItem, TaskMark,
-    change_closed_task, date_of,
+    About, ChangeError, DatedTasks, Message, Plan, REMINDER_ACTIONS, TaskItem, TaskMark,
+    change_closed_task, reminder_answer,
 };
 use vault::{Vault, VaultPath};
 use workspace::{AppStore, OpenVault, Shell, Workspace};
@@ -27,13 +27,6 @@ use crate::{
 
 /// How long the windows of the last time may take to come back after a click that started the app.
 const STARTUP: Duration = Duration::from_secs(2);
-const DONE: &str = "done";
-const ACTIONS: [(&str, &str); 4] = [
-    (DONE, "Mark Done"),
-    ("snooze-10m", "Snooze 10 Minutes"),
-    ("snooze-1h", "Snooze 1 Hour"),
-    ("snooze-tomorrow", "Tomorrow Morning"),
-];
 
 /// Tells the user about tasks, also in vaults that have no window.
 pub struct Reminders {
@@ -294,7 +287,7 @@ impl Reminders {
                         title: message.title,
                         body: message.body,
                         actions: if is_task {
-                            ACTIONS.to_vec()
+                            REMINDER_ACTIONS.to_vec()
                         } else {
                             Vec::new()
                         },
@@ -374,7 +367,7 @@ fn answer_closed(response: Response, cx: &mut App) {
     let changed = cx.background_spawn(async move {
         let (vault, _events) = Vault::open_guest(&root).map_err(ChangeError::from)?;
         let settings = VaultSettings::load(&vault)?.tasks;
-        let Some(change) = change_for(&action, &settings) else {
+        let Some(change) = reminder_answer(&action, &Zoned::now(), &settings) else {
             return Ok(None);
         };
         let is_it = |task: &TaskItem| TaskMark::of(task) == mark;
@@ -428,19 +421,6 @@ fn take_note(
     Reminders::check(&Zoned::now(), cx);
 }
 
-fn change_for(action: &str, settings: &TasksSettings) -> Option<TaskChange> {
-    let now = Zoned::now();
-    let snooze = match action {
-        DONE => return date_of(now.date()).map(TaskChange::Toggle),
-        "snooze-10m" => Snooze::Minutes(10),
-        "snooze-1h" => Snooze::Minutes(60),
-        "snooze-tomorrow" => Snooze::TomorrowMorning,
-        _ => return None,
-    };
-    let reminder = snooze.reminder(&now, settings.untimed_reminder);
-    reminder.map(TaskChange::Snooze)
-}
-
 /// Does what the user asked for in a vault that is open.
 fn answer(response: Response, cx: &mut App) {
     let Response {
@@ -470,7 +450,10 @@ fn answer(response: Response, cx: &mut App) {
     let workspace = in_window(&vault, cx, |workspace, _, cx| {
         workspace.update(cx, |_, cx| cx.weak_entity())
     });
-    if let (Some(change), Some(workspace)) = (change_for(&action, &settings), workspace) {
+    if let (Some(change), Some(workspace)) = (
+        reminder_answer(&action, &Zoned::now(), &settings),
+        workspace,
+    ) {
         edit::run(task, change, &vault, workspace, cx);
     }
 }

@@ -16,8 +16,7 @@ import {
 	toVaultRelativePath,
 	VAULT_FILES,
 } from "@pitaya/platform/utils"
-import { useSettingsStore } from "@pitaya/settings"
-import { deferForQuietHours } from "@pitaya/tasks"
+import { type TasksSettings, useSettingsStore } from "@pitaya/settings"
 import { useAuthStore } from "../stores/authStore"
 import { getCommentAuthorId, useCommentsStore } from "../stores/commentsStore"
 import { useMembersStore } from "../stores/membersStore"
@@ -60,16 +59,20 @@ function noteTitle(notePath: string): string {
 	return getBaseName(notePath).replace(/\.md$/i, "")
 }
 
+/** Times such as `22:00` sort like the hours of a day. */
+function isQuiet(
+	now: Date,
+	{ quietHoursStart: start, quietHoursEnd: end }: TasksSettings,
+): boolean {
+	const pad = (value: number) => String(value).padStart(2, "0")
+	const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`
+	return start <= end ? time >= start && time < end : time >= start || time < end
+}
+
 function canNotify(): boolean {
 	const settings = useSettingsStore.getState().settings.tasks
 	if (!settings.mentionsEnabled) return false
-	const now = new Date()
-	const quietHours = {
-		enabled: settings.quietHoursEnabled,
-		start: settings.quietHoursStart,
-		end: settings.quietHoursEnd,
-	}
-	return deferForQuietHours(now, quietHours).getTime() === now.getTime()
+	return !settings.quietHoursEnabled || !isQuiet(new Date(), settings)
 }
 
 function notify(

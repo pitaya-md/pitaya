@@ -6,7 +6,7 @@ use settings::{AppearanceSettings, SettingsFile, VaultSettings};
 use theme::{Manifest, OptionStyles, Scale, Theme};
 use theme_settings::{option_choices, theme_for};
 
-use crate::{CoreError, Problem};
+use crate::{CoreError, Problem, error::json};
 
 /// What the manifest of a community theme says.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -81,10 +81,6 @@ pub(crate) fn read_appearance(source: &str) -> Result<AppearanceSettings, CoreEr
         serde_json::from_str(source).map_err(|error| CoreError::new(Problem::Other, &error))?;
     let stored = Map::from_iter([("appearance".to_owned(), appearance)]);
     Ok(VaultSettings::read(&stored).appearance)
-}
-
-fn json(looks: &Looks) -> Result<String, CoreError> {
-    serde_json::to_string(looks).map_err(|error| CoreError::new(Problem::Other, &error))
 }
 
 #[derive(Serialize)]
