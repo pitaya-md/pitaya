@@ -130,7 +130,7 @@ class NoteField(context: Context, appContext: AppContext) :
   private val onPicturePasted by EventDispatcher<Map<String, String>>()
   private val onTyped by EventDispatcher<Map<String, String>>()
   private val onSaveWanted by EventDispatcher<Map<String, Long>>()
-  private val onTextSetAside by EventDispatcher<Unit>()
+  private val onTextSetAside by EventDispatcher<Map<String, String>>()
   private val onTextUnkept by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
@@ -210,9 +210,9 @@ class NoteField(context: Context, appContext: AppContext) :
 
   override fun onSaveWanted(number: UInt) = onSaveWanted(mapOf("number" to number.toLong()))
 
-  override fun onTextSetAside() = onTextSetAside(Unit)
+  override fun onTextSetAside() = onTextSetAside(mapOf("note" to name))
 
-  override fun onTextUnkept(text: String) = onTextUnkept(mapOf("text" to text))
+  override fun onTextUnkept(text: String) = onTextUnkept(mapOf("note" to name, "text" to text))
 
   override fun onWritingContext(context: WritingContext) =
     onWritingContext(mapOf("context" to context.name.lowercase()))

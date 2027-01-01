@@ -133,8 +133,14 @@ final class NoteField: ExpoView {
 		text.isEditable = false
 		text.onEdit = { [weak self] isTyped in self?.onEdit(["isTyped": isTyped]) }
 		text.onSaveWanted = { [weak self] number in self?.onSaveWanted(["number": Int(number)]) }
-		text.onTextSetAside = { [weak self] in self?.onTextSetAside() }
-		text.onTextUnkept = { [weak self] text in self?.onTextUnkept(["text": text]) }
+		text.onTextSetAside = { [weak self] in
+			guard let self else { return }
+			onTextSetAside(["note": name])
+		}
+		text.onTextUnkept = { [weak self] text in
+			guard let self else { return }
+			onTextUnkept(["note": name, "text": text])
+		}
 		text.onWritingContext = { [weak self] context in
 			self?.onWritingContext(["context": "\(context)"])
 		}
