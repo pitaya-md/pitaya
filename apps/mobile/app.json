@@ -64,6 +64,7 @@
 						"deploymentTarget": "16.4"
 					},
 					"android": {
+						"buildArchs": ["arm64-v8a", "x86_64"],
 						"minSdkVersion": 24
 					}
 				}
