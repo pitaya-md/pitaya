@@ -1010,8 +1010,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   /** The system tells it with the next frame, and a key before that would change the text at the old place. */
   private fun tellKeyboard() {
-    val (start, end) = BaseInputConnection.getComposingSpanStart(text) to
-      BaseInputConnection.getComposingSpanEnd(text)
+    val start = BaseInputConnection.getComposingSpanStart(text)
+    val end = BaseInputConnection.getComposingSpanEnd(text)
     keyboard()?.updateSelection(this, selectionStart, selectionEnd, start, end)
   }
 

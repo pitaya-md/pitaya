@@ -269,12 +269,8 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 					const field = fieldRef.current
 					if (field) runCommand(field, nativeEvent.command).catch(reportFailure)
 				}}
-				onTextSetAside={() => {
-					if (filePathRef.current) noteCache.tellTextSetAside(filePathRef.current)
-				}}
-				onTextUnkept={({ nativeEvent }) => {
-					if (filePathRef.current) keepText(filePathRef.current, nativeEvent.text)
-				}}
+				onTextSetAside={({ nativeEvent }) => noteCache.tellTextSetAside(nativeEvent.note)}
+				onTextUnkept={({ nativeEvent: { note, text } }) => keepText(note, text)}
 				onTyped={({ nativeEvent }) => handleTyped(nativeEvent)}
 				onWritingContext={({ nativeEvent }) =>
 					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })
