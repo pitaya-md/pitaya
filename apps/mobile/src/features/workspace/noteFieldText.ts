@@ -94,7 +94,7 @@ export function createNoteFieldText({ commit, field, onCursor, onSettled }: Note
 		if (note && isEdited) lost.add(note.filePath)
 		isEdited = false
 		accepted = 0
-		await target.open(body)
+		await target.open(filePath, body)
 		note = { filePath, body, revision, version: 0 }
 	}
 

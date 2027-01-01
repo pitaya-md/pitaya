@@ -140,6 +140,17 @@ export interface Passage {
 	parts: { text: string; isMatch: boolean }[]
 }
 
+/** What finishes the text that a person types in a note. */
+export interface NoteSuggestion {
+	parts: { text: string; isMatch: boolean }[]
+	/** The folder of a note, the level of a heading, or how many notes have a tag. */
+	detail: string | null
+	icon: string | null
+	/** What takes the place of the typed text, or `null` when a command does. */
+	text: string | null
+	command: string | null
+}
+
 /** A tag in lower case and without `#`. `work/project` also gives `work`. */
 export interface VaultTag {
 	tag: string
@@ -374,6 +385,12 @@ export interface PitayaCoreModule {
 	followLink(vault: string, note: string, target: string, isWiki: boolean): Promise<LinkEnd>
 	/** The file of a picture that a note shows, as a path of the system. */
 	findPicture(vault: string, note: string, destination: string): Promise<string | null>
+	suggest(
+		vault: string,
+		note: string,
+		kind: "command" | "link" | "tag",
+		query: string,
+	): Promise<NoteSuggestion[]>
 	/** What has many parts about databases goes as JSON, in the shapes of `src/platform/databases.ts`. */
 	databases(vault: string): Promise<string>
 	plainFolders(vault: string, most: number): Promise<string>

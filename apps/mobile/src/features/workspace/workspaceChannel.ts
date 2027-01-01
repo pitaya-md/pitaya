@@ -8,7 +8,6 @@ import {
 import { getPlatform } from "@pitaya/platform"
 import { createPluginUiMirror, type JsonValue } from "@pitaya/plugin-host-core"
 import type { ReactNode, RefObject } from "react"
-
 import { setBookmark, toggleBookmark } from "@/features/bookmarks/bookmarksStore"
 import { openMobileNote } from "@/bootstrap/appCommands"
 import { saveNoteImage } from "@/features/note/noteImageFiles"
@@ -32,6 +31,7 @@ import {
 	startWorkspaceStatePublisher,
 	type WorkspaceStatePublisher,
 } from "@/features/workspace/workspaceState"
+import type { NoteSuggestion } from "../../../modules/pitaya-core"
 import { PitayaNative, type WebViewFocus } from "../../../modules/pitaya-native"
 
 export interface WorkspaceRect {
@@ -55,6 +55,7 @@ export interface NoteFieldEditor {
 	flush(): Promise<void>
 	run(commandId: string, payload?: JsonValue): void
 	find(query: string, direction?: "next" | "prev"): Promise<WorkspaceFindResult>
+	choose(suggestion: NoteSuggestion): void
 }
 
 export interface WorkspaceChrome {
@@ -441,7 +442,9 @@ export const workspaceChannel = {
 	focusEditor,
 	sendCommand,
 	sendCollab,
+	chooseSuggestion: (suggestion: NoteSuggestion) => noteField?.choose(suggestion),
 	find,
+	getShownNote: () => shownDocument?.filePath ?? null,
 	getLayout: () => layout,
 	subscribeLayout(listener: () => void) {
 		layoutListeners.add(listener)

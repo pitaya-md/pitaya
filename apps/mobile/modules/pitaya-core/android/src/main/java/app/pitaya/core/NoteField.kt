@@ -2,14 +2,19 @@ package app.pitaya.core
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Rect
+import android.net.Uri
 import android.os.Build
 import android.view.MotionEvent
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.ScrollView
+import androidx.core.view.doOnNextLayout
 import app.pitaya.core.rust.CommunityTheme
 import app.pitaya.core.rust.NoteLink
 import app.pitaya.core.rust.NoteLook
+import app.pitaya.core.rust.SuggestionChoice
+import app.pitaya.core.rust.TypedStart
 import app.pitaya.core.rust.WritingContext
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.modules.Module
@@ -20,6 +25,10 @@ import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+/** What stays free below the cursor. */
+private const val CURSOR_MARGIN = 8
 
 /** How far a finger scrolls before the keyboard goes away. */
 private const val DISMISS_DISTANCE = 24
@@ -36,7 +45,7 @@ class NoteFieldModule : Module() {
     Name("PitayaNoteField")
 
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped")
 
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
@@ -46,7 +55,9 @@ class NoteFieldModule : Module() {
 
       OnViewDestroys { view: NoteField -> view.text.close() }
 
-      AsyncFunction("open") { view: NoteField, source: String -> view.open(source) }
+      AsyncFunction("open") { view: NoteField, name: String, source: String ->
+        view.open(name, source)
+      }
 
       AsyncFunction("close") { view: NoteField -> view.text.close() }
 
@@ -63,6 +74,10 @@ class NoteFieldModule : Module() {
       AsyncFunction("run") { view: NoteField, command: String -> view.text.run(command) }
 
       AsyncFunction("insert") { view: NoteField, text: String -> view.text.insert(text) }
+
+      AsyncFunction("choose") { view: NoteField, text: String?, command: String? ->
+        view.text.choose(text?.let(SuggestionChoice::Text) ?: SuggestionChoice.Command(command.orEmpty()))
+      }
 
       AsyncFunction("startWriting") { view: NoteField -> view.startWriting() }
 
@@ -91,8 +106,13 @@ class NoteField(context: Context, appContext: AppContext) :
   private val onLink by EventDispatcher<Map<String, Any>>()
   private val onCopyCode by EventDispatcher<Map<String, String>>()
   private val onPictureWanted by EventDispatcher<Map<String, String>>()
+  private val onPicturePasted by EventDispatcher<Map<String, String>>()
+  private val onTyped by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
+
+  /** What the app calls the open note. */
+  private var name = ""
 
   /** Whether the person asked to write before the text could take the focus. */
   private var wantsToWrite = false
@@ -144,12 +164,16 @@ class NoteField(context: Context, appContext: AppContext) :
 
   fun setCoveredBelow(height: Float) {
     val covered = (height * resources.displayMetrics.density).roundToInt()
-    text.coveredBelow = covered
+    val isMore = covered > scroll.paddingBottom
     // The text measures the whole note again when its own padding changes.
     scroll.setPadding(0, 0, 0, covered)
+    if (isMore && text.isFocused) {
+      scroll.doOnNextLayout { text.bringPointIntoView(text.selectionEnd) }
+    }
   }
 
-  fun open(source: String) {
+  fun open(name: String, source: String) {
+    this.name = name
     text.open(source)
     scroll.scrollTo(0, 0)
   }
@@ -174,6 +198,28 @@ class NoteField(context: Context, appContext: AppContext) :
   )
 
   override fun onCopyCode(code: String) = onCopyCode(mapOf("code" to code))
+
+  override fun onTyped(typed: TypedStart?) = onTyped(
+    when (typed) {
+      null -> emptyMap()
+      is TypedStart.Command -> mapOf("kind" to "command", "query" to typed.query)
+      is TypedStart.Link -> mapOf("kind" to "link", "query" to typed.target)
+      is TypedStart.Tag -> mapOf("kind" to "tag", "query" to typed.query)
+    },
+  )
+
+  override fun onPicturePasted(picture: PastedPicture) {
+    val note = name
+    appContext.backgroundCoroutineScope.launch {
+      val file = picture.save(context) ?: return@launch
+      val fields = mapOf(
+        "note" to note,
+        "location" to Uri.fromFile(file).toString(),
+        "mimeType" to picture.mimeType,
+      )
+      post { onPicturePasted(fields) }
+    }
+  }
 
   override fun onPictureWanted(name: String) = onPictureWanted(mapOf("name" to name))
 
@@ -205,6 +251,14 @@ class NoteField(context: Context, appContext: AppContext) :
       if (abs(y - from) < DISMISS_DISTANCE * resources.displayMetrics.density) return
       start = null
       text.stopWriting()
+    }
+
+    /** The system forgets the padding, which something else covers. */
+    override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int {
+      val margin = (CURSOR_MARGIN * resources.displayMetrics.density).roundToInt()
+      val above = rect.top - scrollY
+      val below = rect.bottom + margin - (scrollY + height - paddingBottom)
+      return if (above < 0) above else below.coerceIn(0, above)
     }
 
     /** The system would show the middle of the text, which is the view with the focus. */

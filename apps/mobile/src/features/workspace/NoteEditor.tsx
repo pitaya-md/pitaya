@@ -5,13 +5,21 @@ import { StyleSheet, Text, View } from "react-native"
 
 import { toast } from "@/features/feedback/useToast"
 import { useCanEditNote } from "@/features/note/noteAccess"
+import { insertImageFromLibrary, insertPastedImage } from "@/features/note/noteImages"
 import { themeStore } from "@/features/themes/themeStore"
 import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
 import { followNoteLink } from "@/features/workspace/noteLinks"
+import { noteSuggestions } from "@/features/workspace/noteSuggestions"
 import { type NoteFieldEditor, workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { findPicture } from "@/platform/noteIndex"
-import { NoteField, type NoteFieldHandle } from "../../../modules/pitaya-core/noteField"
+import { getSettings } from "@/platform/settingsState"
+import type { NoteSuggestion } from "../../../modules/pitaya-core"
+import {
+	NoteField,
+	type NoteFieldHandle,
+	type TypedStart,
+} from "../../../modules/pitaya-core/noteField"
 
 /** Only test builds have the native editor until it can do all that the one in the WebView does. */
 export const usesNoteField = process.env.EXPO_PUBLIC_NATIVE_EDITOR === "1"
@@ -38,6 +46,16 @@ function runCommand(field: NoteFieldHandle, commandId: string, payload: unknown)
 		default:
 			return field.run(commandId)
 	}
+}
+
+async function choose(
+	field: NoteFieldHandle,
+	filePath: string,
+	{ command, text }: NoteSuggestion,
+): Promise<void> {
+	if (command !== "format.image") return field.choose(text, command)
+	await field.choose("", null)
+	await insertImageFromLibrary(filePath)
 }
 
 async function copyCode(code: string): Promise<void> {
@@ -110,6 +128,12 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				const found = await fieldRef.current?.find(query, direction ? STEPS[direction] : null)
 				return found ?? { current: 0, total: 0 }
 			},
+			choose(suggestion) {
+				const field = fieldRef.current
+				const filePath = filePathRef.current
+				noteSuggestions.clear()
+				if (field && filePath) choose(field, filePath, suggestion).catch(reportFailure)
+			},
 		}
 		return workspaceChannel.attachNoteField(editor)
 	}, [])
@@ -120,6 +144,13 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		text.markEdited()
 		if (timerRef.current) clearTimeout(timerRef.current)
 		timerRef.current = setTimeout(() => text.flush().catch(reportFailure), COMMIT_DELAY_MS)
+	}
+
+	function handleTyped({ kind, query = "" }: Partial<TypedStart>): void {
+		const filePath = filePathRef.current
+		const isWanted = kind && (kind !== "command" || getSettings().editor.slashCommands)
+		if (filePath && isWanted) noteSuggestions.ask(filePath, { kind, query })
+		else noteSuggestions.clear()
 	}
 
 	function showLineOf(filePath: string, line: number): void {
@@ -159,9 +190,13 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				onLink={({ nativeEvent }) => {
 					if (filePathRef.current) followNoteLink(filePathRef.current, nativeEvent, showLineOf)
 				}}
+				onPicturePasted={({ nativeEvent: { note, location, mimeType } }) =>
+					void insertPastedImage(note, location, mimeType).catch(reportFailure)
+				}
 				onPictureWanted={({ nativeEvent }) =>
 					void showPicture(nativeEvent.name).catch(reportFailure)
 				}
+				onTyped={({ nativeEvent }) => handleTyped(nativeEvent)}
 				onWritingContext={({ nativeEvent }) =>
 					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })
 				}

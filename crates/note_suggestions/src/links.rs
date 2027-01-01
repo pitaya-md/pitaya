@@ -3,7 +3,7 @@ use std::{ops::Range, rc::Rc};
 use gpui::{App, Entity, Task, WeakEntity, Window};
 use live_index::LiveIndex;
 use markdown_ui::{Accept, NoteEditor, SuggestionSource, Suggestions, Typed};
-use notes_index::{Snapshot, file_label, linkable_blocks};
+use notes_index::{Snapshot, WantedLink, linkable_blocks};
 use search::{CancelToken, Cancelled, Candidate, FuzzySet};
 use ui::{Icon, IconName};
 use uuid::Uuid;
@@ -25,31 +25,6 @@ pub struct Links {
     document: Entity<Document>,
     vault: Entity<OpenVault>,
     workspace: WeakEntity<Workspace>,
-}
-
-/// What a link that is being typed asks for.
-#[derive(Debug, PartialEq, Eq)]
-enum Wanted<'a> {
-    File(&'a str),
-    Heading { note: &'a str, query: &'a str },
-    Block { note: &'a str, query: &'a str },
-}
-
-impl<'a> Wanted<'a> {
-    /// `None` in the text that shows instead of the target.
-    fn of(target: &'a str) -> Option<Self> {
-        if target.contains('|') {
-            return None;
-        }
-        if let Some((note, query)) = target.split_once('^') {
-            let note = note.strip_suffix('#').unwrap_or(note);
-            return Some(Self::Block { note, query });
-        }
-        Some(match target.split_once('#') {
-            Some((note, query)) => Self::Heading { note, query },
-            None => Self::File(target),
-        })
-    }
 }
 
 /// A block of a note, as it was when the list was made.
@@ -84,31 +59,13 @@ impl Links {
             .unwrap_or_default();
         let icons = self.vault.read(cx).note_icons().clone();
         let find = move |cancel: &CancelToken| {
-            let files = notes.suggest_files(&query, &recent, MOST_FILES, cancel)?;
-            let found = files.into_iter().filter_map(|file| {
-                let target = notes.link_text(file.path)?;
-                let path = file_label(file.path);
-                let icon = icons.get(file.path).cloned().map(Icon::emoji);
-                Some(match file.alias {
-                    Some(alias) => Found {
-                        label: alias.to_owned(),
-                        highlights: file.ranges,
-                        detail: Some(path.to_owned()),
-                        icon,
-                        taken: format!("[[{target}|{alias}]]"),
-                    },
-                    None => {
-                        let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
-                        let before = path.len() - name.len();
-                        Found {
-                            label: name.to_owned(),
-                            highlights: within(file.ranges, before),
-                            detail: (!folder.is_empty()).then(|| folder.to_owned()),
-                            icon,
-                            taken: format!("[[{target}]]"),
-                        }
-                    }
-                })
+            let links = notes.suggest_links(&query, &recent, MOST_FILES, cancel)?;
+            let found = links.into_iter().map(|link| Found {
+                icon: icons.get(&link.path).cloned().map(Icon::emoji),
+                label: link.label,
+                highlights: link.ranges,
+                detail: link.detail,
+                taken: link.link,
             });
             Ok(found.collect())
         };
@@ -125,16 +82,13 @@ impl Links {
     ) -> Task<Option<Suggestions>> {
         let (note, path, query) = (note.to_owned(), path.clone(), query.to_owned());
         let find = move |cancel: &CancelToken| {
-            let Some(target) = notes.note(&path) else {
-                return Ok(Vec::new());
-            };
-            let headings = target.suggest_headings(&query, MOST_PARTS, cancel)?;
-            let found = headings.into_iter().map(|found| Found {
-                label: found.heading.text.to_owned(),
-                highlights: found.ranges,
-                detail: Some(format!("H{}", found.heading.level)),
+            let links = notes.suggest_heading_links(&note, &path, &query, MOST_PARTS, cancel)?;
+            let found = links.into_iter().map(|link| Found {
+                label: link.label,
+                highlights: link.ranges,
+                detail: Some(format!("H{}", link.level)),
                 icon: Some(IconName::Heading.into()),
-                taken: format!("[[{note}#{}]]", heading_target(found.heading.text)),
+                taken: link.link,
             });
             Ok(found.collect())
         };
@@ -303,33 +257,19 @@ impl SuggestionSource for Links {
         };
         let source = self.document.read(cx).path().clone();
         let follow = |note: &str| notes.follow_wiki_link(note, &source).cloned();
-        match Wanted::of(&link.target) {
+        match WantedLink::of(&link.target) {
             None => Task::ready(None),
-            Some(Wanted::File(query)) => self.files(query, look(), notes, cx),
-            Some(Wanted::Heading { note, query }) => match follow(note) {
+            Some(WantedLink::File(query)) => self.files(query, look(), notes, cx),
+            Some(WantedLink::Heading { note, query }) => match follow(note) {
                 Some(path) => Self::headings(note, &path, query, look(), notes, cx),
                 None => Task::ready(None),
             },
-            Some(Wanted::Block { note, query }) => match follow(note) {
+            Some(WantedLink::Block { note, query }) => match follow(note) {
                 Some(path) => self.blocks(note, &path, query, typed, look(), cx),
                 None => Task::ready(None),
             },
         }
     }
-}
-
-/// The ranges that are after `start`, counted from there.
-fn within(ranges: Vec<Range<usize>>, start: usize) -> Vec<Range<usize>> {
-    let ranges = ranges.into_iter().filter(|range| range.end > start);
-    ranges
-        .map(|range| range.start.saturating_sub(start)..range.end - start)
-        .collect()
-}
-
-/// The text of a heading in a link, without what would end the link or name something else.
-fn heading_target(heading: &str) -> String {
-    let text = heading.replace(['#', '^', '|', '[', ']', '\\'], " ");
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// The blocks of a note whose first line matches. The one with the unfinished link is left out.

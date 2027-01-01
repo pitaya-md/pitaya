@@ -13,6 +13,8 @@ mod links;
 pub mod pairs;
 mod parts;
 mod places;
+mod text_command;
+mod typed;
 mod verbatim;
 
 pub use callout::CalloutKind;
@@ -22,4 +24,6 @@ pub use inline::{ImageReference, InlineElement};
 pub use links::{LinkTarget, Subpath, WholeLink, address_scheme, link_at, target_at, target_of};
 pub use parts::{CodeLook, Context, Element, LineLook, Part, Place, Reveal, visit_parts};
 pub use places::{FileLink, LinkedPlace, find_place};
+pub use text_command::TextCommand;
+pub use typed::{OpenWikiLink, Typed};
 pub use verbatim::is_verbatim;

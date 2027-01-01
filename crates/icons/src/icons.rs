@@ -22,6 +22,13 @@ macro_rules! icons {
                 }
             }
 
+            /// The name of its file, without the extension.
+            pub const fn name(self) -> &'static str {
+                match self {
+                    $(Self::$icon => $file,)*
+                }
+            }
+
             /// An SVG with a size of 24 by 24 in `currentColor`.
             pub const fn svg(self) -> &'static str {
                 match self {

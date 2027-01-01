@@ -9,7 +9,7 @@ function openApp(body: string) {
 	const field = {
 		text: "",
 		version: 0,
-		async open(text: string) {
+		async open(_name: string, text: string) {
 			Object.assign(field, { text, version: 0 })
 		},
 		async close() {},

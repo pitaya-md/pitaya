@@ -3,20 +3,22 @@ use std::{ops::Range, sync::Arc, time::Instant};
 use markdown::{Document, Edit};
 use merge::text_edits;
 use note_text::{
-    LinkTarget, LinkedPlace,
+    LinkTarget, LinkedPlace, Typed,
     code::{code_at, widened},
-    commands::{Answer, CommandError, Note, complete_task, insert_newline},
-    find_place, link_at, target_of,
+    commands::{
+        Answer, CommandError, Note, complete_task, insert_newline, paste_cells, paste_link,
+    },
+    find_place, is_verbatim, link_at, pairs, target_of,
 };
 use parking_lot::Mutex;
 use text::{
-    Bias, Buffer, ChangeSet, EditError, EditKind, FindError, FindOptions, FindQuery, Selection,
-    Selections, Transaction,
+    Bias, Buffer, ChangeSet, Closers, EditError, EditKind, FindError, FindOptions, FindQuery,
+    PairTarget, Selection, Selections, Transaction, TypedPair, empty_pair_around,
 };
 
 use crate::{
-    CoreError, NoteLook, NotePatch, Problem, SvgPicture,
-    note_commands::{insert, insert_rule, run, today},
+    CoreError, NoteLook, NotePatch, Problem, SuggestionChoice, SvgPicture, TypedStart,
+    note_commands::{insert, insert_rule, replace, run, today},
     note_links::NoteLink,
     note_patch::{Button, Moved, Painted, Painter, union},
 };
@@ -46,6 +48,9 @@ struct State {
     painted: Option<Painted>,
     /// Where code still has the colors of before an edit.
     uncolored: Option<Range<usize>>,
+    closers: Closers,
+    /// Whether the last thing that happened at the cursor is that somebody typed there.
+    is_typing: bool,
     /// How often the text changed.
     version: u32,
 }
@@ -91,6 +96,13 @@ pub struct NotePart {
     pub patch: NotePatch,
     /// How much of the note comes after the text.
     pub missing: u32,
+}
+
+/// What a key does to two characters that belong together.
+enum PairKey {
+    Typed(TypedPair),
+    /// Both go, where the key deletes one.
+    Deleted(Range<usize>),
 }
 
 /// What a tap on the note did, or what it asks the app to do.
@@ -203,6 +215,13 @@ impl OpenNote {
         let text = state.buffer.snapshot();
         let range = state.bytes(edit.start, edit.length)?;
         let shown = range.start..range.start + edit.text.len();
+        if !is_composing && let Some(pair) = state.pair_key(&range, &edit.text, state.cursor) {
+            let typed = ChangeSet::new(&text, [(range, edit.text.as_str())])?;
+            let typed = text.apply(&typed).to_string();
+            let mut update = state.follow_pair(pair, shown)?;
+            update.edits = difference(&typed, &state.source);
+            return Ok(update);
+        }
         let (range, inserted) = narrowed(range.start, &text.slice(range), &edit.text);
         let typed = ChangeSet::new(&text, [(range.clone(), inserted)])?;
         let end = range.start + inserted.len();
@@ -229,6 +248,20 @@ impl OpenNote {
         Ok(update)
     }
 
+    /// Whether a key that puts `text` in `part` does more than that because of a pair of characters,
+    /// for a view that asks before it changes its text.
+    pub fn is_pair_key(&self, part: NoteRange, text: &str) -> bool {
+        let state = self.state.lock();
+        let Ok(range) = state.bytes(part.start, part.length) else {
+            return false;
+        };
+        let cursor = match text.is_empty() {
+            true => Selection::caret(range.end),
+            false => Selection::new(range.start, range.end),
+        };
+        state.pair_key(&range, text, Some(cursor)).is_some()
+    }
+
     /// Follows the cursor, or `None` when the person stops writing. Returns the parts whose syntax
     /// appears or disappears.
     pub fn select(&self, cursor: Option<NoteRange>) -> Vec<NotePatch> {
@@ -251,6 +284,10 @@ impl OpenNote {
             }
         }
         state.cursor = cursor;
+        state.is_typing = false;
+        if let Some(cursor) = cursor {
+            state.closers.forget_left(&text, &cursor.into());
+        }
         state.paint(ranges, &before, None, None)
     }
 
@@ -387,6 +424,70 @@ impl OpenNote {
         state.apply(answer)
     }
 
+    /// Puts a text from the clipboard in the place of the selected one. The cells of a table go into
+    /// cells, and an address makes the selected text a link.
+    pub fn paste(&self, text: &str) -> Result<Option<NoteUpdate>, CoreError> {
+        let mut state = self.state.lock();
+        let Some(cursor) = state.cursor else {
+            return Ok(None);
+        };
+        let snapshot = state.buffer.snapshot();
+        let (range, at) = (cursor.range(), cursor.into());
+        let note = state.note()?;
+        let is_in_line = snapshot.row_at(range.start) == snapshot.row_at(range.end);
+        let cells = match is_in_line {
+            true => paste_cells(note.clone(), &at, text)?,
+            false => None,
+        };
+        let pasted = match cells {
+            Some(cells) => Some(cells),
+            None => paste_link(note, &at, text)?,
+        };
+        let answer = match pasted {
+            Some(pasted) => Ok(Some(pasted)),
+            None => {
+                let text = state.buffer.line_ending().normalize(text);
+                replace(&snapshot, range, text)
+            }
+        };
+        state.apply(answer)
+    }
+
+    /// What the person types now that suggestions can finish.
+    pub fn typed(&self) -> Option<TypedStart> {
+        Some(self.state.lock().typed()?.1)
+    }
+
+    /// Puts a suggestion in the place of the typed text that it finishes.
+    pub fn choose(&self, choice: SuggestionChoice) -> Result<Option<NoteUpdate>, CoreError> {
+        let mut state = self.state.lock();
+        let Some((range, _)) = state.typed() else {
+            return Ok(None);
+        };
+        let text = state.buffer.snapshot();
+        let command = match choice {
+            SuggestionChoice::Text { text: chosen } => {
+                return state.apply(replace(&text, range, chosen));
+            }
+            SuggestionChoice::Command { command } => command,
+        };
+        let cursor = Selection::caret(range.start);
+        let removed = ChangeSet::new(&text, [(range, "")])?;
+        let rest = text.apply(&removed);
+        let document = Document::parse(&rest.to_string())?;
+        let note = Note::new(&rest, document, state.buffer.line_ending())?;
+        let (changes, cursor) = match run(&command, note, &cursor.into())? {
+            Some(edited) => (
+                removed.compose(&edited.changes),
+                edited.selections.primary(),
+            ),
+            None => (removed, cursor),
+        };
+        state
+            .transact(changes, EditKind::Other, cursor, None)
+            .map(Some)
+    }
+
     /// Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
     /// sends it knows. `None` when the person wrote since then: their text has to go into the new one
     /// first. Undo does not take back what others wrote.
@@ -465,6 +566,8 @@ impl State {
             toggled: Vec::new(),
             painted: None,
             uncolored: None,
+            closers: Closers::default(),
+            is_typing: false,
             version,
         })
     }
@@ -481,6 +584,70 @@ impl State {
             len: text.offset_to_utf16(text.len()),
         }
         .into())
+    }
+
+    /// `None` for a key that no pair plays a part in. `range` becomes `text`.
+    fn pair_key(
+        &self,
+        range: &Range<usize>,
+        text: &str,
+        cursor: Option<Selection>,
+    ) -> Option<PairKey> {
+        let selection = cursor?;
+        let snapshot = self.buffer.snapshot();
+        let (range, text) = match selection.is_caret() {
+            true => narrowed(range.start, &snapshot.slice(range.clone()), text),
+            false => (range.clone(), text),
+        };
+        let pairs = match is_verbatim(&self.document, range.start) {
+            true => pairs::PLAIN,
+            false => pairs::MARKDOWN,
+        };
+        if text.is_empty() {
+            let is_before = selection.is_caret() && selection.head == range.end;
+            let pair = empty_pair_around(&snapshot, range.end, pairs).filter(|_| is_before)?;
+            return (pair.start == range.start).then_some(PairKey::Deleted(pair));
+        }
+        let mut typed = text.chars();
+        let (Some(typed), None) = (typed.next(), typed.next()) else {
+            return None;
+        };
+        if selection.range() != range {
+            return None;
+        }
+        let target = PairTarget {
+            selection,
+            range,
+            composed_over: None,
+            pairs,
+        };
+        TypedPair::new(&snapshot, typed, [target], 0, &self.closers).map(PairKey::Typed)
+    }
+
+    fn follow_pair(&mut self, pair: PairKey, shown: Range<usize>) -> Result<NoteUpdate, CoreError> {
+        let text = self.buffer.snapshot();
+        match pair {
+            PairKey::Typed(pair) => {
+                let changes = ChangeSet::new(&text, pair.edits.iter().cloned())?;
+                let cursor = pair.selections.primary();
+                let update = self.transact(changes, EditKind::Typing, cursor, Some(shown))?;
+                self.closers.add(&pair);
+                Ok(update)
+            }
+            PairKey::Deleted(pair) => {
+                let cursor = Selection::caret(pair.start);
+                let changes = ChangeSet::new(&text, [(pair, "")])?;
+                self.transact(changes, EditKind::Deleting, cursor, Some(shown))
+            }
+        }
+    }
+
+    fn typed(&self) -> Option<(Range<usize>, TypedStart)> {
+        let cursor = self
+            .cursor
+            .filter(|cursor| self.is_typing && cursor.is_caret())?;
+        let text = self.buffer.snapshot();
+        TypedStart::of(&Typed::new(text, cursor.head, Some(self.document.clone())))
     }
 
     fn note(&self) -> Result<Note, CommandError> {
@@ -513,7 +680,9 @@ impl State {
         let edited = self
             .buffer
             .transact(changes, kind, before.into(), cursor.into(), now)?;
-        self.follow(edited, Some(cursor), typed)
+        let update = self.follow(edited, Some(cursor), typed)?;
+        self.is_typing = true;
+        Ok(update)
     }
 
     /// Makes a change that is not where the cursor is.
@@ -598,7 +767,9 @@ impl State {
         let mut touched = Vec::new();
         let mut edits = Vec::new();
         let mut moved = None;
+        self.is_typing = false;
         if let Some(edited) = edited {
+            self.closers.follow(&edited.changes);
             let changes = edited.changes.edits();
             edits.extend(changes.iter().map(|edit| {
                 let units = NoteRange::from(edited.before.range_to_utf16(&edit.range));
@@ -1235,6 +1406,83 @@ mod tests {
             }
         }
         assert_eq!(view.units, whole);
+    }
+
+    #[test]
+    fn brackets_and_quotes_come_in_pairs() {
+        let mut view = View::new("é word\n");
+        let mut type_key = |range: Range<usize>, key: &str| {
+            view.select(Some(range.clone()));
+            view.type_at(range, key);
+            view.check();
+            let cursor = view.note.state.lock().cursor.unwrap().range();
+            (view.text(), cursor)
+        };
+        assert_eq!(type_key(2..6, "("), ("é (word)\n".into(), 4..8));
+        assert_eq!(type_key(3..7, "*"), ("é (*word*)\n".into(), 5..9));
+        assert_eq!(type_key(10..10, "["), ("é (*word*)[]\n".into(), 12..12));
+        assert_eq!(type_key(11..11, "]"), ("é (*word*)[]\n".into(), 13..13));
+        assert_eq!(type_key(12..12, "\""), ("é (*word*)[]\"\n".into(), 14..14));
+    }
+
+    #[test]
+    fn one_key_deletes_an_empty_pair() {
+        let mut view = View::new("a \n");
+        view.select(Some(2..2));
+        view.type_at(2..2, "(");
+        assert_eq!(view.text(), "a ()\n");
+        assert!(view.note.is_pair_key(NoteRange::from(2..3), ""));
+        view.type_at(2..3, "");
+        view.check();
+        assert_eq!(view.text(), "a \n");
+    }
+
+    #[test]
+    fn a_suggestion_takes_the_place_of_what_it_finishes_as_one_step() {
+        let mut view = View::new("é and ");
+        for (index, key) in ["[", "[", "p"].into_iter().enumerate() {
+            view.select(Some(6 + index..6 + index));
+            view.type_at(6 + index..6 + index, key);
+        }
+        assert_eq!(view.text(), "é and [[p]]");
+        let target = "p".to_owned();
+        assert_eq!(view.note.typed(), Some(TypedStart::Link { target }));
+        let choose = |view: &mut View, choice| {
+            let update = view.note.choose(choice).unwrap().unwrap();
+            view.follow(&update);
+            view.check();
+        };
+        let text = "[[Plan]]".to_owned();
+        choose(&mut view, SuggestionChoice::Text { text });
+        assert_eq!(view.text(), "é and [[Plan]]");
+        assert_eq!(view.note.typed(), None);
+
+        view.type_at(14..14, " /");
+        view.type_at(16..16, "h");
+        let query = "h".to_owned();
+        assert_eq!(view.note.typed(), Some(TypedStart::Command { query }));
+        let command = "format.heading-2".to_owned();
+        choose(&mut view, SuggestionChoice::Command { command });
+        assert_eq!(view.text(), "## é and [[Plan]] ");
+        view.run("mobile.undo");
+        assert_eq!(view.text(), "é and [[Plan]] /h");
+        view.select(Some(3..3));
+        assert_eq!(view.note.typed(), None);
+    }
+
+    #[test]
+    fn an_address_makes_the_selected_text_a_link() {
+        let mut view = View::new("see word here");
+        let paste = |view: &mut View, range: Range<usize>, text: &str| {
+            view.select(Some(range));
+            let update = view.note.paste(text).unwrap().unwrap();
+            view.follow(&update);
+            view.check();
+        };
+        paste(&mut view, 4..8, "https://a.b");
+        assert_eq!(view.text(), "see [word](https://a.b) here");
+        paste(&mut view, 24..28, "one\r\ntwo");
+        assert_eq!(view.text(), "see [word](https://a.b) one\ntwo");
     }
 
     #[test]

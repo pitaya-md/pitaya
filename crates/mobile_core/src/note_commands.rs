@@ -1,9 +1,11 @@
+use std::ops::Range;
+
 use jiff::Zoned;
 use markdown::Date;
 use note_text::commands::{
-    Answer, CommandError, Edited, ListForm, NewBlock, Note, TextStyle, indent, insert_block,
-    insert_image, outdent, toggle_heading, toggle_link, toggle_list, toggle_quote, toggle_style,
-    toggle_task, toggle_task_done,
+    Answer, CommandError, Edited, ListForm, NewBlock, Note, TableCommand, TextStyle, change_table,
+    indent, insert_block, insert_image, outdent, toggle_heading, toggle_link, toggle_list,
+    toggle_quote, toggle_style, toggle_task, toggle_task_done, turn_into_text,
 };
 use text::{ChangeSet, LineEnding, Selection, Selections, Snapshot};
 
@@ -30,10 +32,39 @@ pub(crate) fn run(name: &str, note: Note, at: &Selections) -> Answer {
         "format.math-block" => insert_block(note, at, NewBlock::Math),
         "format.callout" => insert_block(note, at, NewBlock::Callout("note")),
         "format.table" => insert_block(note, at, NewBlock::Table),
+        "editor.turn-into-text" => turn_into_text(note, at),
         "mobile.indent" => indent(note, at),
         "mobile.outdent" => outdent(note, at),
-        _ => Ok(None),
+        _ => match name.strip_prefix("table.").and_then(table_command) {
+            Some(command) => change_table(note, at, command),
+            None => Ok(None),
+        },
     }
+}
+
+fn table_command(name: &str) -> Option<TableCommand> {
+    Some(match name {
+        "add-row-above" => TableCommand::AddRowAbove,
+        "add-row-below" => TableCommand::AddRowBelow,
+        "add-row-end" => TableCommand::AddRowAtEnd,
+        "add-column-left" => TableCommand::AddColumnLeft,
+        "add-column-right" => TableCommand::AddColumnRight,
+        "add-column-end" => TableCommand::AddColumnAtEnd,
+        "align-left" => TableCommand::AlignLeft,
+        "align-center" => TableCommand::AlignCenter,
+        "align-right" => TableCommand::AlignRight,
+        "duplicate-row" => TableCommand::DuplicateRow,
+        "duplicate-column" => TableCommand::DuplicateColumn,
+        "move-row-up" => TableCommand::MoveRowUp,
+        "move-row-down" => TableCommand::MoveRowDown,
+        "move-column-left" => TableCommand::MoveColumnLeft,
+        "move-column-right" => TableCommand::MoveColumnRight,
+        "delete-row" => TableCommand::DeleteRow,
+        "delete-column" => TableCommand::DeleteColumn,
+        "clear-cell" => TableCommand::ClearCell,
+        "delete" => TableCommand::Delete,
+        _ => return None,
+    })
 }
 
 /// Puts a horizontal rule below the line of the cursor, away from its text, which it would make a
@@ -58,7 +89,13 @@ pub(crate) fn insert(text: &Snapshot, at: Selection, before: &str, after: &str) 
     edited(text, range, new, cursor)
 }
 
-fn edited(text: &Snapshot, range: std::ops::Range<usize>, new: String, cursor: usize) -> Answer {
+/// Puts a text in the place of another, with the cursor after it.
+pub(crate) fn replace(text: &Snapshot, range: Range<usize>, new: String) -> Answer {
+    let cursor = range.start + new.len();
+    edited(text, range, new, cursor)
+}
+
+fn edited(text: &Snapshot, range: Range<usize>, new: String, cursor: usize) -> Answer {
     let changes = ChangeSet::new(text, [(range, new)]).map_err(CommandError::from)?;
     Ok(Some(Edited {
         changes,

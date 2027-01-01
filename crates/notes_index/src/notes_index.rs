@@ -13,6 +13,7 @@ mod file_ids;
 mod fixtures;
 mod incoming;
 mod index;
+mod link_suggestions;
 mod links;
 mod moves;
 mod note;
@@ -36,6 +37,7 @@ pub use complete::{
 };
 pub use incoming::{IncomingError, IncomingLinks};
 pub use index::Index;
+pub use link_suggestions::{HeadingLinkSuggestion, LinkSuggestion, WantedLink};
 pub use links::{Backlinks, MissingLink, MissingNote, new_note_path};
 pub use moves::{Move, Moves};
 pub use note::{Block, Heading, Link, LinkSyntax, Note, Schedule, Subpath, Task};

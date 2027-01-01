@@ -11,8 +11,8 @@ export interface FieldText {
 
 /** The commands are those that the core knows by name. */
 export interface NoteFieldHandle {
-	/** Shows another note, as version 0. */
-	open(text: string): Promise<void>
+	/** Shows another note, as version 0. Events give its `name` back. */
+	open(name: string, text: string): Promise<void>
 	close(): Promise<void>
 	read(): Promise<FieldText | null>
 	/**
@@ -22,6 +22,8 @@ export interface NoteFieldHandle {
 	reload(text: string, version: number): Promise<number | null>
 	run(command: string): Promise<void>
 	insert(text: string): Promise<void>
+	/** Puts one of the two in the place of what the last `onTyped` told. */
+	choose(text: string | null, command: string | null): Promise<void>
 	/** Opens the keyboard, or waits until the field is writable. */
 	startWriting(): Promise<void>
 	stopWriting(): Promise<void>
@@ -34,6 +36,12 @@ export interface NoteFieldHandle {
 	showPicture(name: string, location: string | null): Promise<void>
 	/** Without `steps`, goes to the first match after the cursor. */
 	find(query: string, steps: number | null): Promise<{ current: number; total: number }>
+}
+
+/** The start of something that suggestions can finish. */
+export interface TypedStart {
+	kind: "command" | "link" | "tag"
+	query: string
 }
 
 /** A link that leaves its note. */
@@ -65,6 +73,12 @@ export interface NoteFieldProps extends ViewProps {
 	/** The note shows a picture that is not on the web. */
 	onPictureWanted: (event: NativeSyntheticEvent<{ name: string }>) => void
 	onCopyCode: (event: NativeSyntheticEvent<{ code: string }>) => void
+	/** `location` is a file for the app to delete. */
+	onPicturePasted: (
+		event: NativeSyntheticEvent<{ note: string; location: string; mimeType: string }>,
+	) => void
+	/** Without fields when there is nothing to finish. */
+	onTyped: (event: NativeSyntheticEvent<Partial<TypedStart>>) => void
 	onWritingContext: (
 		event: NativeSyntheticEvent<{ context: "text" | "list" | "selection" }>,
 	) => void

@@ -19,6 +19,9 @@ final class NoteTextView: UITextView {
 	var onWritingContext: (WritingContext) -> Void = { _ in }
 	var onLink: (NoteLink) -> Void = { _ in }
 	var onCopyCode: (String) -> Void = { _ in }
+	var onPicturePasted: (PastedPicture) -> Void = { _ in }
+	/// `nil` when suggestions cannot finish what the person types.
+	var onTyped: (TypedStart?) -> Void = { _ in }
 	let pictures = NotePictures()
 	private let diagrams = NoteDiagrams()
 
@@ -34,6 +37,7 @@ final class NoteTextView: UITextView {
 	private var reveal: DispatchWorkItem?
 	private var color: DispatchWorkItem?
 	private var writingContext: WritingContext?
+	private var typed: TypedStart?
 
 	private var query = ""
 	private var matches: [NSRange] = []
@@ -44,6 +48,7 @@ final class NoteTextView: UITextView {
 		didSet {
 			contentInset.bottom = coveredBelow
 			verticalScrollIndicatorInsets.bottom = coveredBelow
+			if coveredBelow > oldValue, isFirstResponder { scrollRangeToVisible(selectedRange) }
 		}
 	}
 
@@ -105,6 +110,8 @@ final class NoteTextView: UITextView {
 		note = nil
 		pending = []
 		stale = nil
+		if typed != nil { onTyped(nil) }
+		typed = nil
 		pictures.clear()
 		diagrams.clear()
 		_ = search("", steps: nil)
@@ -135,6 +142,11 @@ final class NoteTextView: UITextView {
 
 	func insertInNote(_ text: String) {
 		write { try $0.insert(text: text) }
+	}
+
+	/// Puts a suggestion in the place of what the person typed.
+	func choose(_ choice: SuggestionChoice) {
+		write { try $0.choose(choice: choice) }
 	}
 
 	/// Goes to the first match after the cursor, or `steps` matches further.
@@ -219,6 +231,23 @@ final class NoteTextView: UITextView {
 	override func copy(_ sender: Any?) {
 		guard selectedRange.length > 0 else { return }
 		UIPasteboard.general.string = textStorage.mutableString.substring(with: selectedRange)
+	}
+
+	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+		let pasteboard = UIPasteboard.general
+		let isPaste = action == #selector(paste(_:))
+		if isPaste, isEditable, pasteboard.hasImages || pasteboard.hasURLs { return true }
+		return super.canPerformAction(action, withSender: sender)
+	}
+
+	override func paste(_ sender: Any?) {
+		let pasteboard = UIPasteboard.general
+		if let picture = PastedPicture(pasteboard) {
+			onPicturePasted(picture)
+		} else if let text = pasteboard.string ?? pasteboard.url?.absoluteString {
+			write { try $0.paste(text: text) }
+			scrollRangeToVisible(selectedRange)
+		}
 	}
 
 	override func cut(_ sender: Any?) {
@@ -455,7 +484,14 @@ final class NoteTextView: UITextView {
 	}
 
 	private func reportContext() {
-		guard let context = note?.writingContext(), context != writingContext else { return }
+		guard let note else { return }
+		let typed = note.typed()
+		if typed != self.typed {
+			self.typed = typed
+			onTyped(typed)
+		}
+		let context = note.writingContext()
+		guard context != writingContext else { return }
 		writingContext = context
 		onWritingContext(context)
 	}
@@ -487,24 +523,26 @@ final class NoteTextView: UITextView {
 }
 
 extension NoteTextView: UITextViewDelegate {
-	/// The core ends the line, because it also goes on with a list.
+	/// The core ends the line, because it also goes on with a list, and writes pairs of signs.
 	func textView(
 		_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String
 	) -> Bool {
-		guard text == "\n", markedTextRange == nil, let note else { return true }
+		guard markedTextRange == nil, let note else { return true }
 		finishEdit()
-		_ = note.select(cursor: NoteRange(range))
+		guard text == "\n" || note.isPairKey(part: NoteRange(range), text: text) else { return true }
+		let cursor = text.isEmpty ? NSRange(location: range.upperBound, length: 0) : range
+		_ = note.select(cursor: NoteRange(cursor))
 		let edit = NoteEdit(start: UInt32(range.location), length: UInt32(range.length), text: text)
 		let update: NoteUpdate
 		do {
 			update = try note.edit(edit: edit, isComposing: false)
 		} catch {
-			_ = restart(note, range, after: error)
+			_ = restart(note, cursor, after: error)
 			return true
 		}
 		following {
 			textStorage.replaceCharacters(in: range, with: text)
-			selectedRange = NSRange(location: range.location + 1, length: 0)
+			selectedRange = NSRange(location: range.location + text.utf16.count, length: 0)
 		}
 		follow(update)
 		scrollRangeToVisible(selectedRange)

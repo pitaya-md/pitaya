@@ -881,6 +881,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_text_styles(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_choose(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_code(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_color(
@@ -891,11 +893,15 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_insert(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_is_pair_key(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_length(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_paint(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_part(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_paste(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_place_in_source(
     ): Int
@@ -917,6 +923,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_text(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_typed(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_undrawn_diagrams(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_writing_context(
@@ -928,6 +936,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_find_picture(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_follow_link(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_suggest(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_create_folder(
     ): Int
@@ -1286,6 +1296,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_opennote_new(`text`: RustBuffer.ByValue,`look`: Long,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_opennote_choose(`ptr`: Long,`choice`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_code(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_color(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1296,11 +1308,15 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_insert(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_is_pair_key(`ptr`: Long,`part`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
     external fun uniffi_mobile_core_fn_method_opennote_length(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Int
     external fun uniffi_mobile_core_fn_method_opennote_paint(`ptr`: Long,`part`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_part(`ptr`: Long,`wanted`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_paste(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_place_in_source(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
     ): Int
@@ -1322,6 +1338,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_text(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_typed(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_undrawn_diagrams(`ptr`: Long,`part`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_writing_context(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1339,6 +1357,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_find_picture(`ptr`: Long,`from`: RustBuffer.ByValue,`destination`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_follow_link(`ptr`: Long,`from`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`isWiki`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_suggest(`ptr`: Long,`note`: RustBuffer.ByValue,`typed`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_create_folder(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
@@ -1953,6 +1973,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_notelook_text_styles() and 0xFFFF) != 26229) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_choose() and 0xFFFF) != 59783) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_code() and 0xFFFF) != 31154) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1968,6 +1991,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 12811) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_is_pair_key() and 0xFFFF) != 44260) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_length() and 0xFFFF) != 54530) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1975,6 +2001,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_part() and 0xFFFF) != 36828) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_paste() and 0xFFFF) != 10454) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_place_in_source() and 0xFFFF) != 15858) {
@@ -2007,6 +2036,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_text() and 0xFFFF) != 23045) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_typed() and 0xFFFF) != 27550) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_undrawn_diagrams() and 0xFFFF) != 12294) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2023,6 +2055,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_follow_link() and 0xFFFF) != 11540) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_suggest() and 0xFFFF) != 38395) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_create_folder() and 0xFFFF) != 20877) {
@@ -4138,6 +4173,11 @@ public object FfiConverterTypeNoteLook: FfiConverter<NoteLook, Long> {
 public interface OpenNoteInterface {
     
     /**
+     * Puts a suggestion in the place of the typed text that it finishes.
+     */
+    fun `choose`(`choice`: SuggestionChoice): NoteUpdate?
+    
+    /**
      * The code of the block that starts in the line of `offset`.
      */
     fun `code`(`offset`: kotlin.UInt): kotlin.String?
@@ -4164,6 +4204,12 @@ public interface OpenNoteInterface {
      */
     fun `insert`(`text`: kotlin.String): NoteUpdate?
     
+    /**
+     * Whether a key that puts `text` in `part` does more than that because of a pair of characters,
+     * for a view that asks before it changes its text.
+     */
+    fun `isPairKey`(`part`: NoteRange, `text`: kotlin.String): kotlin.Boolean
+    
     fun `length`(): kotlin.UInt
     
     /**
@@ -4176,6 +4222,12 @@ public interface OpenNoteInterface {
      * unless that is much longer.
      */
     fun `part`(`wanted`: NoteRange): NotePart
+    
+    /**
+     * Puts a text from the clipboard in the place of the selected one. The cells of a table go into
+     * cells, and an address makes the selected text a link.
+     */
+    fun `paste`(`text`: kotlin.String): NoteUpdate?
     
     /**
      * Where the cursor goes after a tap on what stands for the source at `offset`. In a block that is
@@ -4229,6 +4281,11 @@ public interface OpenNoteInterface {
     fun `tap`(`offset`: kotlin.UInt): NoteTap?
     
     fun `text`(): NoteText
+    
+    /**
+     * What the person types now that suggestions can finish.
+     */
+    fun `typed`(): TypedStart?
     
     /**
      * The Mermaid diagrams in a part of the note that show their source because nobody drew them yet,
@@ -4367,6 +4424,24 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
+     * Puts a suggestion in the place of the typed text that it finishes.
+     */
+    @Throws(CoreException::class)override fun `choose`(`choice`: SuggestionChoice): NoteUpdate? {
+            return FfiConverterOptionalTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_choose(
+        it,
+        
+        FfiConverterTypeSuggestionChoice.lower(`choice`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The code of the block that starts in the line of `offset`.
      */override fun `code`(`offset`: kotlin.UInt): kotlin.String? {
             return FfiConverterOptionalString.lift(
@@ -4455,6 +4530,25 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
     }
     
 
+    
+    /**
+     * Whether a key that puts `text` in `part` does more than that because of a pair of characters,
+     * for a view that asks before it changes its text.
+     */override fun `isPairKey`(`part`: NoteRange, `text`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_is_pair_key(
+        it,
+        
+        FfiConverterTypeNoteRange.lower(`part`),
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
     override fun `length`(): kotlin.UInt {
             return FfiConverterUInt.lift(
     callWithHandle {
@@ -4497,6 +4591,25 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         it,
         
         FfiConverterTypeNoteRange.lower(`wanted`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Puts a text from the clipboard in the place of the selected one. The cells of a table go into
+     * cells, and an address makes the selected text a link.
+     */
+    @Throws(CoreException::class)override fun `paste`(`text`: kotlin.String): NoteUpdate? {
+            return FfiConverterOptionalTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_paste(
+        it,
+        
+        FfiConverterString.lower(`text`),_status)
 }
     }
     )
@@ -4673,6 +4786,22 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_mobile_core_fn_method_opennote_text(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What the person types now that suggestions can finish.
+     */override fun `typed`(): TypedStart? {
+            return FfiConverterOptionalTypeTypedStart.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_typed(
         it,
         _status)
 }
@@ -4874,6 +5003,11 @@ public interface OpenVaultInterface {
      * The file that a link in the note `from` leads to.
      */
     fun `followLink`(`from`: kotlin.String, `target`: kotlin.String, `isWiki`: kotlin.Boolean): LinkEnd
+    
+    /**
+     * What can finish the text that a person types in `note`, the best first.
+     */
+    fun `suggest`(`note`: kotlin.String, `typed`: TypedStart): List<NoteSuggestion>
     
     /**
      * Does nothing when the folder exists.
@@ -5468,6 +5602,25 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         FfiConverterString.lower(`from`),
         FfiConverterString.lower(`target`),
         FfiConverterBoolean.lower(`isWiki`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What can finish the text that a person types in `note`, the best first.
+     */
+    @Throws(CoreException::class)override fun `suggest`(`note`: kotlin.String, `typed`: TypedStart): List<NoteSuggestion> {
+            return FfiConverterSequenceTypeNoteSuggestion.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_suggest(
+        it,
+        
+        FfiConverterString.lower(`note`),
+        FfiConverterTypeTypedStart.lower(`typed`),_status)
 }
     }
     )
@@ -11552,6 +11705,63 @@ public object FfiConverterTypeNoteStroke: FfiConverterRustBuffer<NoteStroke> {
 
 
 
+data class NoteSuggestion (
+    /**
+     * The label, with what matches the typed text.
+     */
+    var `parts`: List<PassagePart>
+    , 
+    /**
+     * The folder of a note, the level of a heading, or how many notes have a tag.
+     */
+    var `detail`: kotlin.String?
+    , 
+    /**
+     * The name of the icon of a command.
+     */
+    var `icon`: kotlin.String?
+    , 
+    var `choice`: SuggestionChoice
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteSuggestion: FfiConverterRustBuffer<NoteSuggestion> {
+    override fun read(buf: ByteBuffer): NoteSuggestion {
+        return NoteSuggestion(
+            FfiConverterSequenceTypePassagePart.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterTypeSuggestionChoice.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteSuggestion) = (
+            FfiConverterSequenceTypePassagePart.allocationSize(value.`parts`) +
+            FfiConverterOptionalString.allocationSize(value.`detail`) +
+            FfiConverterOptionalString.allocationSize(value.`icon`) +
+            FfiConverterTypeSuggestionChoice.allocationSize(value.`choice`)
+    )
+
+    override fun write(value: NoteSuggestion, buf: ByteBuffer) {
+            FfiConverterSequenceTypePassagePart.write(value.`parts`, buf)
+            FfiConverterOptionalString.write(value.`detail`, buf)
+            FfiConverterOptionalString.write(value.`icon`, buf)
+            FfiConverterTypeSuggestionChoice.write(value.`choice`, buf)
+    }
+}
+
+
+
 /**
  * What a list shows of a note.
  */
@@ -14599,6 +14809,92 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
 
 
 /**
+ * What takes the place of the typed text, for [`OpenNote::choose`](crate::OpenNote::choose).
+ */
+sealed class SuggestionChoice {
+    
+    data class Text(
+        val `text`: kotlin.String) : SuggestionChoice()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Command(
+        val `command`: kotlin.String) : SuggestionChoice()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSuggestionChoice : FfiConverterRustBuffer<SuggestionChoice>{
+    override fun read(buf: ByteBuffer): SuggestionChoice {
+        return when(buf.getInt()) {
+            1 -> SuggestionChoice.Text(
+                FfiConverterString.read(buf),
+                )
+            2 -> SuggestionChoice.Command(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: SuggestionChoice): ULong = when(value) {
+        is SuggestionChoice.Text -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`text`)
+            )
+        }
+        is SuggestionChoice.Command -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`command`)
+            )
+        }
+    }
+
+    override fun write(value: SuggestionChoice, buf: ByteBuffer) {
+        when(value) {
+            is SuggestionChoice.Text -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`text`, buf)
+                Unit
+            }
+            is SuggestionChoice.Command -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`command`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * Who can use a template.
  */
 
@@ -14669,6 +14965,125 @@ public object FfiConverterTypeTemplateKind: FfiConverterRustBuffer<TemplateKind>
 
     override fun write(value: TemplateKind, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * The text before the cursor that a list of suggestions can finish.
+ */
+sealed class TypedStart {
+    
+    /**
+     * After `/`.
+     */
+    data class Command(
+        val `query`: kotlin.String) : TypedStart()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * After `[[`.
+     */
+    data class Link(
+        val `target`: kotlin.String) : TypedStart()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * After `#`.
+     */
+    data class Tag(
+        val `query`: kotlin.String) : TypedStart()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTypedStart : FfiConverterRustBuffer<TypedStart>{
+    override fun read(buf: ByteBuffer): TypedStart {
+        return when(buf.getInt()) {
+            1 -> TypedStart.Command(
+                FfiConverterString.read(buf),
+                )
+            2 -> TypedStart.Link(
+                FfiConverterString.read(buf),
+                )
+            3 -> TypedStart.Tag(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: TypedStart): ULong = when(value) {
+        is TypedStart.Command -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`query`)
+            )
+        }
+        is TypedStart.Link -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`target`)
+            )
+        }
+        is TypedStart.Tag -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`query`)
+            )
+        }
+    }
+
+    override fun write(value: TypedStart, buf: ByteBuffer) {
+        when(value) {
+            is TypedStart.Command -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`query`, buf)
+                Unit
+            }
+            is TypedStart.Link -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`target`, buf)
+                Unit
+            }
+            is TypedStart.Tag -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`query`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 }
 
@@ -15534,6 +15949,38 @@ public object FfiConverterOptionalTypeNoteTap: FfiConverterRustBuffer<NoteTap?> 
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeTypedStart: FfiConverterRustBuffer<TypedStart?> {
+    override fun read(buf: ByteBuffer): TypedStart? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeTypedStart.read(buf)
+    }
+
+    override fun allocationSize(value: TypedStart?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeTypedStart.allocationSize(value)
+        }
+    }
+
+    override fun write(value: TypedStart?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeTypedStart.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<kotlin.String>?> {
     override fun read(buf: ByteBuffer): List<kotlin.String>? {
         if (buf.get().toInt() == 0) {
@@ -16260,6 +16707,34 @@ public object FfiConverterSequenceTypeNoteSpan: FfiConverterRustBuffer<List<Note
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeNoteSpan.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteSuggestion: FfiConverterRustBuffer<List<NoteSuggestion>> {
+    override fun read(buf: ByteBuffer): List<NoteSuggestion> {
+        val len = buf.getInt()
+        return List<NoteSuggestion>(len) {
+            FfiConverterTypeNoteSuggestion.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteSuggestion>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteSuggestion.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteSuggestion>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteSuggestion.write(it, buf)
         }
     }
 }

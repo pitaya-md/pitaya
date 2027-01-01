@@ -25,9 +25,8 @@ impl Tags {
 
 impl SuggestionSource for Tags {
     fn suggest(&self, typed: &Typed, cx: &mut App) -> Task<Option<Suggestions>> {
-        let is_part = |part: char| part.is_alphanumeric() || matches!(part, '-' | '_' | '/');
-        let range = typed.word('#', is_part).filter(|range| range.len() > 1);
-        let (Some(range), Some(notes)) = (range, self.index.read(cx).snapshot().cloned()) else {
+        let (Some(range), Some(notes)) = (typed.tag(), self.index.read(cx).snapshot().cloned())
+        else {
             return Task::ready(None);
         };
         let query = typed.text().slice(range.start + 1..range.end).into_owned();

@@ -10,7 +10,7 @@ fn with_commands<'a>(
     cx: &'a mut TestAppContext,
 ) -> (NoteTest<'a>, Rc<dyn SuggestionSource>) {
     let mut test = NoteTest::new(marked, cx);
-    let source: Rc<dyn SuggestionSource> = Rc::new(SlashCommands::default());
+    let source: Rc<dyn SuggestionSource> = Rc::new(SlashCommands);
     add(&mut test, &source);
     (test, source)
 }

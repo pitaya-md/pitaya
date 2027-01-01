@@ -43,7 +43,6 @@ impl Sources {
             Rc::new(Tags::new(index)),
             Rc::new(Slash {
                 vault: note.vault.clone(),
-                commands: SlashCommands::default(),
             }),
         ];
         note.writing.update(cx, |writing, cx| {
@@ -58,7 +57,6 @@ impl Sources {
 /// The commands after `/`, unless the settings turn them off.
 struct Slash {
     vault: Entity<OpenVault>,
-    commands: SlashCommands,
 }
 
 impl SuggestionSource for Slash {
@@ -66,6 +64,6 @@ impl SuggestionSource for Slash {
         if !self.vault.read(cx).settings(cx).editor.slash_commands {
             return Task::ready(None);
         }
-        self.commands.suggest(typed, cx)
+        SlashCommands.suggest(typed, cx)
     }
 }
