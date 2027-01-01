@@ -8,24 +8,41 @@ import {
 	useNoteIndexStore,
 	useVaultStore,
 } from "@pitaya/core"
+import { getPlatform } from "@pitaya/platform"
 
 import { changeDatabaseSettings } from "@/features/database/databaseActions"
 import { forgetDatabases, getDatabases, refreshDatabases } from "@/features/database/databasesStore"
+import { showToast } from "@/features/feedback/toastStore"
+import { isDatabaseText } from "@/platform/databases"
 
-/** The note with the views has the name of its folder, and the views name the rows that a person ordered. */
-async function followRename(oldPath: string, newPath: string): Promise<void> {
-	const databases = getDatabases()
-	if (databases[oldPath]) {
-		const notePath = joinPath(newPath, `${getBaseName(oldPath)}.md`)
-		const name = `${getBaseName(newPath)}.md`
-		if (getVaultIndex().has(joinPath(newPath, name))) return
-		await useVaultStore.getState().renameFile(notePath, name)
+/**
+ * The note with the views has the name of its folder. The databases of the store may already be those
+ * after the rename, so the note itself tells whether the folder was one.
+ */
+async function followFolder(oldPath: string, newPath: string): Promise<void> {
+	const notePath = joinPath(newPath, `${getBaseName(oldPath)}.md`)
+	const name = `${getBaseName(newPath)}.md`
+	const index = getVaultIndex()
+	if (!index.has(notePath)) return
+	if (!isDatabaseText(await getPlatform().fs.readFile(notePath))) return
+	if (index.has(joinPath(newPath, name))) {
+		showToast(`The views stay in ${getBaseName(oldPath)}, because ${name} exists already`)
 		return
 	}
+	await useVaultStore.getState().renameFile(notePath, name)
+}
+
+/** The views name the rows that a person ordered. */
+async function followRow(oldPath: string, newPath: string): Promise<void> {
 	const folderPath = getParentPath(oldPath)
-	const database = databases[folderPath]
-	if (!database || database.notePath === oldPath || !isMarkdownPath(oldPath)) return
+	const notePath = getDatabases()[folderPath]?.notePath
+	if (!notePath || notePath === oldPath || notePath === newPath) return
 	await changeDatabaseSettings(folderPath, { renameRow: { from: oldPath, to: newPath } })
+}
+
+async function followRename(oldPath: string, newPath: string): Promise<void> {
+	if (getVaultIndex().isFolder(newPath)) await followFolder(oldPath, newPath)
+	else if (isMarkdownPath(oldPath)) await followRow(oldPath, newPath)
 }
 
 export function startDatabases(): () => void {
