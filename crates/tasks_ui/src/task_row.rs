@@ -4,13 +4,9 @@ use gpui::{
 };
 use markdown::Date;
 use row_list::{Row, RowListEvent, RowPlace};
+use tasks::{TaskItem, TaskKey, describe_repeat, relative_day};
 use ui::{Checkbox, Icon, IconName, IconSize, Label, LabelSize, ThemeContext, Tone, rems_from_px};
 use workspace::NoteSpot;
-
-use crate::{
-    days::{describe_repeat, relative_day},
-    task_lists::{TaskItem, TaskKey},
-};
 
 pub(crate) const OVERDUE: &str = "Overdue";
 const RADIUS: f32 = 10.;
@@ -66,7 +62,7 @@ fn small(text: impl Into<SharedString>) -> Label {
 }
 
 fn task_view(task: &TaskItem, today: Date, place: RowPlace<TaskRow>, cx: &App) -> AnyElement {
-    let title = task.title();
+    let title = SharedString::from(task.key.title.clone());
     let label = match task.is_done {
         true => format!("Open “{title}” again"),
         false => format!("Complete “{title}”"),

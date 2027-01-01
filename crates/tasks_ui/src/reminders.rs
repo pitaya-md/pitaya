@@ -13,14 +13,15 @@ use notes_index::Snapshot;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use settings::{TasksSettings, VaultFile, VaultSettings};
+use tasks::{
+    About, ChangeError, DatedTasks, Message, Plan, Snooze, TaskChange, TaskItem, TaskMark,
+    change_closed_task, date_of,
+};
 use vault::{Vault, VaultPath};
 use workspace::{AppStore, OpenVault, Shell, Workspace};
 
 use crate::{
-    dated_tasks::DatedTasks,
-    edit::{self, TaskChange, TaskError, change_closed_task},
-    remind_plan::{About, Message, Plan, Snooze, TaskMark, date_of},
-    task_lists::TaskItem,
+    edit,
     tasks_page::{TasksTab, open_task, open_tasks},
 };
 
@@ -371,7 +372,7 @@ fn answer_closed(response: Response, cx: &mut App) {
     };
     let root = response.root.clone();
     let changed = cx.background_spawn(async move {
-        let (vault, _events) = Vault::open_guest(&root).map_err(TaskError::from)?;
+        let (vault, _events) = Vault::open_guest(&root).map_err(ChangeError::from)?;
         let settings = VaultSettings::load(&vault)?.tasks;
         let Some(change) = change_for(&action, &settings) else {
             return Ok(None);
