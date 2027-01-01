@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 
 import { StepNote, StepScreen, StepSpinner } from "@/components/ui/StepScreen"
 import { openPreparedVault } from "@/features/onboarding/openPreparedVault"
@@ -15,23 +15,46 @@ export function DownloadScreen() {
 	const entry = flow.state.entry
 	const name = entry?.name ?? flow.state.remote?.name ?? "vault"
 	const isHere = progress >= 1
+	const [failed, setFailed] = useState(false)
+
+	const open = useEffectEvent(openVault)
 
 	useEffect(() => {
 		if (!entry || started.current) return
 		started.current = true
-		void openPreparedVault(entry, {
-			hold: flow.base === "/start",
-			scheme: flow.isFirst ? flow.scheme : null,
-			usesObsidianSettings: false,
-		}).catch((error: unknown) => {
+		void open()
+	}, [entry])
+
+	async function openVault() {
+		if (!entry) return
+		setFailed(false)
+		try {
+			await openPreparedVault(entry, {
+				hold: flow.base === "/start",
+				scheme: flow.isFirst ? flow.scheme : null,
+				usesObsidianSettings: false,
+			})
+		} catch (error) {
 			holdStart(false)
+			setFailed(true)
 			showVaultError("Couldn't open the vault", error)
-		})
-	}, [entry, flow.base, flow.isFirst, flow.scheme, started])
+		}
+	}
 
 	function openNow() {
 		if (flow.base === "/start") holdStart(false)
 		else if (router.canGoBack()) router.back()
+	}
+
+	if (failed) {
+		return (
+			<StepScreen
+				message="It did not open. What already came stays on this phone."
+				primary={{ label: "Try Again", onPress: () => void openVault() }}
+				symbol={{ name: "cloud-off", sf: "icloud.slash" }}
+				title={name}
+			/>
+		)
 	}
 
 	const percent = Math.round(progress * 100)

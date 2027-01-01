@@ -42,8 +42,8 @@ export function folderQuestion(name: string, isEmpty: boolean): FolderQuestion {
 		}
 	}
 	return {
-		message: "The files stay where they are. This is only what the app shows.",
-		title: `What should show in ${name}?`,
+		message: "The files stay where they are.",
+		title: `Open ${name}`,
 	}
 }
 

@@ -31,7 +31,6 @@ export function VaultFlowProvider({
 		return { ...next, folder, name: folder.name, path: "open" }
 	})
 	const [contents, setContents] = useState<FolderContents | null>(null)
-	const [hidden, setHidden] = useState<readonly string[]>([])
 	const [scheme, setScheme] = useState<StepScheme>("system")
 	const [usesObsidian, setUsesObsidian] = useState(true)
 
@@ -48,18 +47,16 @@ export function VaultFlowProvider({
 		() => ({
 			base,
 			contents,
-			hidden,
 			isFirst,
 			patch,
 			scheme,
 			setContents,
-			setHidden,
 			setScheme,
 			setUsesObsidian,
 			state,
 			usesObsidian,
 		}),
-		[base, contents, hidden, isFirst, patch, scheme, state, usesObsidian],
+		[base, contents, isFirst, patch, scheme, state, usesObsidian],
 	)
 
 	return <AddVaultContext value={value}>{children}</AddVaultContext>

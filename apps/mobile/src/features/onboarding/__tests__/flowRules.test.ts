@@ -56,7 +56,7 @@ describe("onboarding steps", () => {
 	})
 
 	it("names the folder question from what is in it", () => {
-		expect(folderQuestion("Notes", true).title).toBe("Open Notes")
-		expect(folderQuestion("Notes", false).title).toBe("What should show in Notes?")
+		expect(folderQuestion("Notes", true).message).toContain("no notes")
+		expect(folderQuestion("Notes", false).message).toBe("The files stay where they are.")
 	})
 })

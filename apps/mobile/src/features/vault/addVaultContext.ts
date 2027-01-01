@@ -22,12 +22,10 @@ export type VaultFlowBase = "/add-vault" | "/start"
 export interface AddVaultContextValue {
 	base: VaultFlowBase
 	contents: FolderContents | null
-	hidden: readonly string[]
 	isFirst: boolean
 	patch: AddVaultPatch
 	scheme: StepScheme
 	setContents: (contents: FolderContents | null) => void
-	setHidden: (hidden: readonly string[]) => void
 	setScheme: (scheme: StepScheme) => void
 	setUsesObsidian: (value: boolean) => void
 	state: AddVaultState

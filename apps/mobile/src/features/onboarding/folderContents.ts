@@ -61,13 +61,12 @@ export async function readFolderContents(folderPath: string): Promise<FolderCont
 	}
 }
 
-export function folderCountLabel(contents: FolderContents, hidden: ReadonlySet<string>): string {
-	const shown = contents.items.filter((item) => !hidden.has(item.name))
-	const notes = shown.reduce((sum, item) => sum + item.notes, 0)
+export function folderCountLabel(contents: FolderContents): string {
+	const { items, notes } = contents
 	const start = contents.isPartial ? "at least " : ""
-	const itemWord = contents.items.length === 1 ? "item" : "items"
+	const itemWord = items.length === 1 ? "item" : "items"
 	const noteWord = notes === 1 ? "note" : "notes"
-	return `${shown.length} of ${contents.items.length} ${itemWord}, ${start}${notes} ${noteWord}`
+	return `${items.length} ${itemWord}, ${start}${notes} ${noteWord}`
 }
 
 export function itemDetail(item: FolderItem): string {

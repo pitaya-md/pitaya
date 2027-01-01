@@ -249,6 +249,34 @@ export function StepChoice({
 	title,
 }: StepChoiceProps) {
 	const { colors } = useMobileColors()
+	const row = (
+		<HStack
+			modifiers={[
+				padding({ horizontal: 16, vertical: 12 }),
+				frame({ maxWidth: FULL_WIDTH }),
+				background(colors.cell, shapes.roundedRectangle({ cornerRadius: 12 })),
+			]}
+			spacing={12}
+		>
+			{symbol ? <Image color={colors.tint} size={22} systemName={symbol.sf} /> : null}
+			<VStack alignment="leading" spacing={2}>
+				<Text modifiers={[foregroundStyle(colors.label), WRAPS]}>{title}</Text>
+				{detail ? (
+					<Text
+						modifiers={[
+							font({ textStyle: "footnote" }),
+							foregroundStyle(colors.secondaryLabel),
+							WRAPS,
+						]}
+					>
+						{detail}
+					</Text>
+				) : null}
+			</VStack>
+			{selected ? <Image color={colors.tint} size={18} systemName="checkmark" /> : null}
+		</HStack>
+	)
+	if (!onPress) return row
 	return (
 		<Button
 			modifiers={[
@@ -258,31 +286,7 @@ export function StepChoice({
 			]}
 			onPress={onPress}
 		>
-			<HStack
-				modifiers={[
-					padding({ horizontal: 16, vertical: 12 }),
-					frame({ maxWidth: FULL_WIDTH }),
-					background(colors.cell, shapes.roundedRectangle({ cornerRadius: 12 })),
-				]}
-				spacing={12}
-			>
-				{symbol ? <Image color={colors.tint} size={22} systemName={symbol.sf} /> : null}
-				<VStack alignment="leading" spacing={2}>
-					<Text modifiers={[foregroundStyle(colors.label), WRAPS]}>{title}</Text>
-					{detail ? (
-						<Text
-							modifiers={[
-								font({ textStyle: "footnote" }),
-								foregroundStyle(colors.secondaryLabel),
-								WRAPS,
-							]}
-						>
-							{detail}
-						</Text>
-					) : null}
-				</VStack>
-				{selected ? <Image color={colors.tint} size={18} systemName="checkmark" /> : null}
-			</HStack>
+			{row}
 		</Button>
 	)
 }

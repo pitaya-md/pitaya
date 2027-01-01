@@ -46,7 +46,8 @@ export interface StepToggleProps {
 export interface StepChoiceProps {
 	detail?: string
 	disabled?: boolean
-	onPress: () => void
+	/** Without it the row only shows something. */
+	onPress?: () => void
 	selected?: boolean
 	symbol?: SymbolName
 	title: string

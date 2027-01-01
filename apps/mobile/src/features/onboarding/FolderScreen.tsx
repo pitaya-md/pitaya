@@ -20,7 +20,6 @@ import {
 	stepAfterQuestions,
 	syncChoiceLabel,
 } from "@/features/onboarding/flowRules"
-import { saveFolderExclusions } from "@/features/onboarding/unwired"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
 import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
@@ -100,15 +99,6 @@ export function FolderScreen() {
 	}
 
 	const question = folderQuestion(folder.name || "this folder", contents.isEmpty)
-	const hidden = new Set(flow.hidden)
-	const exclusion = saveFolderExclusions([])
-
-	function toggle(name: string) {
-		const next = new Set(flow.hidden)
-		if (next.has(name)) next.delete(name)
-		else next.add(name)
-		flow.setHidden([...next])
-	}
 
 	async function continueOn() {
 		const mode = showSync && wantsSync ? "sync" : "keep"
@@ -134,14 +124,12 @@ export function FolderScreen() {
 			title={question.title}
 		>
 			{contents.items.length > 0 ? (
-				<StepNote>{folderCountLabel(contents, hidden)}</StepNote>
+				<StepNote>{folderCountLabel(contents)}</StepNote>
 			) : null}
 			{contents.items.map((item) => (
 				<StepChoice
 					detail={itemDetail(item)}
 					key={item.name}
-					onPress={() => toggle(item.name)}
-					selected={!hidden.has(item.name)}
 					symbol={{
 						name: item.isFolder ? "folder" : "file",
 						sf: item.isFolder ? "folder" : "doc",
@@ -149,7 +137,7 @@ export function FolderScreen() {
 					title={item.name}
 				/>
 			))}
-			{contents.items.length > 0 && exclusion.status === "unsupported" ? (
+			{contents.items.length > 0 ? (
 				<StepNote>
 					Choosing what shows is not on this phone yet. Everything in the folder shows.
 				</StepNote>

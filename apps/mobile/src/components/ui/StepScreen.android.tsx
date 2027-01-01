@@ -154,9 +154,9 @@ export function StepChoice({
 	const { colors } = useMobileColors()
 	return (
 		<Pressable
-			accessibilityRole="button"
+			accessibilityRole={onPress ? "button" : "text"}
 			accessibilityState={{ disabled, selected }}
-			disabled={disabled}
+			disabled={disabled || !onPress}
 			onPress={onPress}
 			style={({ pressed }) => [
 				styles.choice,
