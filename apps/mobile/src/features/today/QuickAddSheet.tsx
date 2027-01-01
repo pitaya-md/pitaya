@@ -4,11 +4,13 @@ import { Alert } from "react-native"
 
 import { FormRow, FormSection } from "@/components/ui/Form"
 import { toast } from "@/features/feedback/useToast"
+import { askForReminders } from "@/features/notifications/notificationPermissionPrompt"
 import { dismissSheet } from "@/features/navigation/routes"
 import { SheetToolbar } from "@/features/today/SheetToolbar"
 import { TaskForm } from "@/features/today/TaskFormControls"
 import { TaskScheduleSection } from "@/features/today/TaskScheduleSection"
 import { addToInbox } from "@/features/today/taskActions"
+import { NONE } from "@/features/today/taskOptions"
 import { readTaskForm, type TaskAnswer } from "@/platform/tasks"
 
 const PLACEHOLDER = "Call Ana tomorrow at 3pm"
@@ -28,6 +30,7 @@ export function QuickAddSheet() {
 			if (added) {
 				dismissSheet()
 				toast("Added to Inbox")
+				if (form.remind !== NONE) askForReminders()
 				return
 			}
 			setSubmitting(false)
