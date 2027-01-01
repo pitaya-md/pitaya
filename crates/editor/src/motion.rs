@@ -1,12 +1,11 @@
 use crate::{
-    change::Bias,
     line_layout::{HorizontalDirection, WidgetSlot},
-    selection::Selection,
     view::Editor,
     viewport::{VisibleLine, layout_line_with_known_sizes},
 };
-use gpui::{Context, Pixels, Window};
+use gpui::{Context, Pixels, Window, px};
 use std::ops::Range;
+use text::{Bias, Selection};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Motion {
@@ -242,7 +241,7 @@ impl Editor {
         let caret = line
             .layout
             .caret(selection.head - line.span.range.start, selection.affinity);
-        let goal_x = selection.goal_x.unwrap_or(caret.x);
+        let goal_x = selection.goal_x.map_or(caret.x, px);
         let rows = line.layout.rows_around(caret.row);
         let target = match direction {
             VerticalDirection::Up if caret.row > rows.start => Some((line, caret.row - 1)),
@@ -269,7 +268,7 @@ impl Editor {
             anchor: selection.anchor,
             head,
             affinity,
-            goal_x: Some(goal_x),
+            goal_x: Some(goal_x.as_f32()),
         }
     }
 
@@ -286,7 +285,7 @@ impl Editor {
         let caret = line
             .layout
             .caret(selection.head - line.span.range.start, selection.affinity);
-        let goal_x = selection.goal_x.unwrap_or(caret.x);
+        let goal_x = selection.goal_x.map_or(caret.x, px);
         let page = (frame.bounds.size.height - caret.height * 2.).max(caret.height);
         let y = self.heights().top(line.span.rows.start) + caret.top;
         let target = match direction {
@@ -307,7 +306,7 @@ impl Editor {
             anchor: selection.anchor,
             head,
             affinity,
-            goal_x: Some(goal_x),
+            goal_x: Some(goal_x.as_f32()),
         }
     }
 

@@ -1,14 +1,9 @@
 //! Characters that come in pairs while somebody types, such as brackets and quotes.
 
-use crate::{
-    change::{Bias, ChangeSet},
-    history::EditKind,
-    selection::{Selection, Selections},
-    snapshot::Snapshot,
-    view::{Editor, report},
-};
+use crate::view::{Editor, report};
 use gpui::{App, Context};
 use std::{ops::Range, rc::Rc, sync::Arc};
+use text::{Bias, ChangeSet, EditKind, Selection, Selections, Snapshot};
 
 /// The characters that come in pairs at one place of a text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

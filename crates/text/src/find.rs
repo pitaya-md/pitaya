@@ -122,7 +122,7 @@ fn is_whole(text: &str, range: &Range<usize>) -> bool {
 }
 
 /// The matches after a change, without those that it changed.
-pub(crate) fn moved_matches(matches: &[Range<usize>], changes: &ChangeSet) -> Arc<[Range<usize>]> {
+pub fn moved_matches(matches: &[Range<usize>], changes: &ChangeSet) -> Arc<[Range<usize>]> {
     let kept = matches
         .iter()
         .filter(|found| !changes.changes_inside(found));

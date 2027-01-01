@@ -1,6 +1,7 @@
-use crate::{mouse::Drag, selection::Selections, view::Editor};
+use crate::{mouse::Drag, view::Editor};
 use gpui::{App, Bounds, Context, Modifiers, Pixels, Point, point};
 use std::{ops::Range, rc::Rc};
+use text::Selections;
 
 type FindLink = dyn Fn(usize, &App) -> Option<ClickableLink>;
 type Open = dyn Fn(usize, &Modifiers, &mut App);
