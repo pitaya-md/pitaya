@@ -431,6 +431,11 @@ RustBuffer uniffi_mobile_core_fn_method_opennote_paint(uint64_t ptr, RustBuffer 
 RustBuffer uniffi_mobile_core_fn_method_opennote_reload(uint64_t ptr, RustBuffer text, uint32_t version, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RESTART
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RESTART
+RustBuffer uniffi_mobile_core_fn_method_opennote_restart(uint64_t ptr, RustBuffer shown, RustBuffer cursor, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RUN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RUN
 RustBuffer uniffi_mobile_core_fn_method_opennote_run(uint64_t ptr, RustBuffer command, RustCallStatus *_Nonnull out_status
@@ -1364,6 +1369,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_paint(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RELOAD
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RELOAD
 uint16_t uniffi_mobile_core_checksum_method_opennote_reload(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RESTART
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RESTART
+uint16_t uniffi_mobile_core_checksum_method_opennote_restart(void
     
 );
 #endif

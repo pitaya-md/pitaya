@@ -1,0 +1,141 @@
+import { getErrorMessage, useEditorStore } from "@pitaya/core"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { StyleSheet, Text, View } from "react-native"
+
+import { themeStore } from "@/features/themes/themeStore"
+import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
+import { type NoteFieldEditor, workspaceChannel } from "@/features/workspace/workspaceChannel"
+import { useMobileColors } from "@/hooks/useMobileColors"
+import { NoteField, type NoteFieldHandle } from "../../../modules/pitaya-core/noteField"
+
+/** Only test builds have the native editor until it can do all that the one in the WebView does. */
+export const usesNoteField = process.env.EXPO_PUBLIC_NATIVE_EDITOR === "1"
+
+const COMMIT_DELAY_MS = 750
+const STEPS = { next: 1, prev: -1 }
+
+function reportFailure(error: unknown): void {
+	console.error("[Note editor failed]", error)
+}
+
+function runCommand(field: NoteFieldHandle, commandId: string, payload: unknown): Promise<void> {
+	switch (commandId) {
+		case "mobile.focus":
+			return field.startWriting()
+		case "mobile.blur":
+			return field.stopWriting()
+		case "mobile.slash":
+			return field.insert("/")
+		case "mobile.insert-text":
+			return field.insert(String(payload))
+		case "mobile.reveal-line":
+			return field.showLine(Number(payload))
+		default:
+			return field.run(commandId)
+	}
+}
+
+/** The native text view, in the frame that the screen of the note gives it. */
+export function NoteEditor({ isShown }: { isShown: boolean }) {
+	const { colors } = useMobileColors()
+	const theme = useSyncExternalStore(themeStore.subscribe, themeStore.getState)
+	const bottomInset = useSyncExternalStore(
+		workspaceChannel.subscribeBottomInset,
+		workspaceChannel.getBottomInset,
+	)
+	const isReading = useEditorStore((state) => state.mode === "reading")
+	const [commitProblem, setCommitProblem] = useState<string | null>(null)
+	const [frontmatterProblem, setFrontmatterProblem] = useState<string | null>(null)
+	const fieldRef = useRef<NoteFieldHandle>(null)
+	const textRef = useRef<NoteFieldText | null>(null)
+	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const { appearance, manifest, palette, sheets } = theme
+	const { scheme } = palette
+	const noteTheme = useMemo(
+		() => ({
+			appearance,
+			manifest,
+			stylesheet: sheets?.[scheme] ?? null,
+			isDark: scheme === "dark",
+		}),
+		[appearance, manifest, scheme, sheets],
+	)
+
+	useEffect(() => {
+		const text = createNoteFieldText({
+			field: () => fieldRef.current,
+			commit: workspaceChannel.commitDocument,
+			onCursor: ({ column, line, offset }) =>
+				useEditorStore.getState().updateCursor({ col: column, line, offset }),
+			onSettled: (error) => {
+				setCommitProblem(error ? getErrorMessage(error) : null)
+				if (error) reportFailure(error)
+			},
+		})
+		textRef.current = text
+		const editor: NoteFieldEditor = {
+			show(document) {
+				setFrontmatterProblem(document.frontmatterError)
+				text.show(document).catch(reportFailure)
+			},
+			close: text.close,
+			flush: text.flush,
+			run(commandId, payload) {
+				const field = fieldRef.current
+				if (field) runCommand(field, commandId, payload).catch(reportFailure)
+			},
+			async find(query, direction) {
+				const found = await fieldRef.current?.find(query, direction ? STEPS[direction] : null)
+				return found ?? { current: 0, total: 0 }
+			},
+		}
+		return workspaceChannel.attachNoteField(editor)
+	}, [])
+
+	function handleEdit(): void {
+		const text = textRef.current
+		if (!text) return
+		text.markEdited()
+		if (timerRef.current) clearTimeout(timerRef.current)
+		timerRef.current = setTimeout(() => text.flush().catch(reportFailure), COMMIT_DELAY_MS)
+	}
+
+	const problem = commitProblem ?? frontmatterProblem
+	return (
+		<View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
+			{problem ? (
+				<Text
+					style={[
+						styles.problem,
+						{ backgroundColor: colors.errorBackground, color: colors.destructiveText },
+					]}
+				>
+					{problem}
+				</Text>
+			) : null}
+			<NoteField
+				coveredBelow={bottomInset}
+				isWritable={isShown && !isReading}
+				noteTheme={noteTheme}
+				onEdit={handleEdit}
+				onWritingContext={({ nativeEvent }) =>
+					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })
+				}
+				ref={fieldRef}
+				style={styles.field}
+			/>
+		</View>
+	)
+}
+
+const styles = StyleSheet.create({
+	field: {
+		flex: 1,
+	},
+	problem: {
+		fontSize: 12,
+		lineHeight: 16,
+		paddingHorizontal: 16,
+		paddingVertical: 8,
+	},
+})

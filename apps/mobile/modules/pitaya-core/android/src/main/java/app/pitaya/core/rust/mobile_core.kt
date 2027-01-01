@@ -849,6 +849,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_reload(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_restart(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_run(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_select(
@@ -1089,6 +1091,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_opennote_paint(`ptr`: Long,`part`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_reload(`ptr`: Long,`text`: RustBuffer.ByValue,`version`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_restart(`ptr`: Long,`shown`: RustBuffer.ByValue,`cursor`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_run(`ptr`: Long,`command`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1488,13 +1492,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_find() and 0xFFFF) != 31218) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 51041) {
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 12811) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_paint() and 0xFFFF) != 20670) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_reload() and 0xFFFF) != 33488) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_restart() and 0xFFFF) != 29350) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_run() and 0xFFFF) != 19336) {
@@ -1728,7 +1735,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_constructor_marketplace_new() and 0xFFFF) != 60142) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 48457) {
+    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 63533) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_opennote_new() and 0xFFFF) != 9610) {
@@ -2758,12 +2765,12 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
         this.cleanable = null
     }
     /**
-     * `appearance` is that part of `app.json`. The built-in theme stands in without a community
-     * theme.
+     * `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
+     * because a note without a look would not show at all.
      */
     constructor(`appearance`: kotlin.String, `community`: CommunityTheme?, `isDark`: kotlin.Boolean) :
         this(UniffiWithHandle, 
-    uniffiRustCallWithError(CoreException) { _status ->
+    uniffiRustCall() { _status ->
     UniffiLib.uniffi_mobile_core_fn_constructor_notelook_new(
     
         
@@ -3058,7 +3065,7 @@ public interface OpenNoteInterface {
     fun `find`(`text`: kotlin.String): List<NoteRange>
     
     /**
-     * Puts a text in place of the selected one.
+     * Puts a text at the cursor, before the selected one.
      */
     fun `insert`(`text`: kotlin.String): NoteUpdate?
     
@@ -3073,6 +3080,12 @@ public interface OpenNoteInterface {
      * first. Undo does not take back what others wrote.
      */
     fun `reload`(`text`: kotlin.String, `version`: kotlin.UInt): NoteUpdate?
+    
+    /**
+     * Starts again from the text that the view shows, after the note refused a change. What is on
+     * the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+     */
+    fun `restart`(`shown`: kotlin.String, `cursor`: NoteRange?): NoteUpdate
     
     /**
      * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
@@ -3261,7 +3274,7 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
-     * Puts a text in place of the selected one.
+     * Puts a text at the cursor, before the selected one.
      */
     @Throws(CoreException::class)override fun `insert`(`text`: kotlin.String): NoteUpdate? {
             return FfiConverterOptionalTypeNoteUpdate.lift(
@@ -3309,6 +3322,26 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         
         FfiConverterString.lower(`text`),
         FfiConverterUInt.lower(`version`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Starts again from the text that the view shows, after the note refused a change. What is on
+     * the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+     */
+    @Throws(CoreException::class)override fun `restart`(`shown`: kotlin.String, `cursor`: NoteRange?): NoteUpdate {
+            return FfiConverterTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_restart(
+        it,
+        
+        FfiConverterString.lower(`shown`),
+        FfiConverterOptionalTypeNoteRange.lower(`cursor`),_status)
 }
     }
     )
@@ -7227,8 +7260,6 @@ data class NotePage (
     , 
     var `selectedSearchMatch`: kotlin.UInt
     , 
-    var `gutter`: kotlin.Float
-    , 
     var `maxTextWidth`: kotlin.Float
     , 
     var `bullet`: kotlin.UInt
@@ -7266,7 +7297,6 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterFloat.read(buf),
-            FfiConverterFloat.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
@@ -7283,7 +7313,6 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.allocationSize(value.`selection`) +
             FfiConverterUInt.allocationSize(value.`searchMatch`) +
             FfiConverterUInt.allocationSize(value.`selectedSearchMatch`) +
-            FfiConverterFloat.allocationSize(value.`gutter`) +
             FfiConverterFloat.allocationSize(value.`maxTextWidth`) +
             FfiConverterUInt.allocationSize(value.`bullet`) +
             FfiConverterFloat.allocationSize(value.`bulletSize`) +
@@ -7300,7 +7329,6 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.write(value.`selection`, buf)
             FfiConverterUInt.write(value.`searchMatch`, buf)
             FfiConverterUInt.write(value.`selectedSearchMatch`, buf)
-            FfiConverterFloat.write(value.`gutter`, buf)
             FfiConverterFloat.write(value.`maxTextWidth`, buf)
             FfiConverterUInt.write(value.`bullet`, buf)
             FfiConverterFloat.write(value.`bulletSize`, buf)
@@ -9170,13 +9198,13 @@ sealed class SpanContent {
     
     
     /**
-     * Drawn in the room before the text of its line.
+     * Takes the room from the first indent of its line to the other one.
      */
     object Bullet : SpanContent()
     
     
     /**
-     * Drawn in the room before the text of its line.
+     * Takes the same room as a bullet.
      */
     data class Checkbox(
         val `isChecked`: kotlin.Boolean) : SpanContent()

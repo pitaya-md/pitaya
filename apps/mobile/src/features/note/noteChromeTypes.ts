@@ -16,4 +16,5 @@ export interface KeyboardToolbarProps {
 	actions: KeyboardToolbarAction[]
 	more: MenuGroup[]
 	onHideKeyboard: () => void
+	onMenuOpenChange: (isOpen: boolean) => void
 }
