@@ -426,6 +426,30 @@ export interface PitayaCoreModule {
 		offset: number | null,
 		timeZone: string,
 	): Promise<string>
+	/** What changes bookmarks returns all of them, as JSON, in the shape of `src/platform/bookmarks.ts`. */
+	bookmarks(vault: string): Promise<string>
+	setBookmark(vault: string, path: string, isBookmarked: boolean): Promise<string>
+	moveBookmark(vault: string, from: string, to: string): Promise<string>
+	reorderBookmark(vault: string, path: string, index: number): Promise<string>
+	/** Comments go as JSON, in the shapes of `src/platform/comments.ts`. */
+	noteComments(vault: string, note: string): Promise<string>
+	replyToComment(
+		vault: string,
+		note: string,
+		thread: string,
+		author: string | null,
+		text: string,
+		people: string,
+	): Promise<string>
+	resolveComment(
+		vault: string,
+		note: string,
+		thread: string,
+		author: string | null,
+		isResolved: boolean,
+	): Promise<string>
+	commentNews(vault: string, path: string, person: string, since: number): Promise<string>
+	noteMentions(vault: string, note: string, name: string): Promise<boolean>
 	readTeamTemplate(bundle: string, remote: string, updatedAt: string): string | null
 	readSharedPreset(bundle: string): string | null
 	sharePreset(preset: string): string
@@ -611,6 +635,10 @@ export interface PitayaCoreModule {
 	/** Pass the token that the server refused to get another one. */
 	accessToken(server: string, refused: string | null): Promise<string>
 	vaultKey(server: string, id: string): Promise<string | null>
+
+	/** The lines and words that differ, as JSON, in the shapes of `src/platform/noteVersions.ts`. */
+	textChanges(before: string, after: string): Promise<string>
+	changedWords(before: string, after: string): Promise<string>
 
 	/** One text with both changes of `base`. Where they meet, `typed` stays. */
 	joinTypedText(base: string, typed: string, current: string): Promise<string>

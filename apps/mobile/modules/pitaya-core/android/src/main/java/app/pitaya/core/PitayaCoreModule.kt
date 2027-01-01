@@ -54,6 +54,7 @@ import app.pitaya.core.rust.answerReminder
 import app.pitaya.core.rust.builtinThemes
 import app.pitaya.core.rust.changeDatabase
 import app.pitaya.core.rust.changeTask
+import app.pitaya.core.rust.changedWords
 import app.pitaya.core.rust.communityThemes
 import app.pitaya.core.rust.databasePresets
 import app.pitaya.core.rust.isDatabaseText
@@ -68,6 +69,7 @@ import app.pitaya.core.rust.recentNotes
 import app.pitaya.core.rust.reminderActions
 import app.pitaya.core.rust.sharePreset
 import app.pitaya.core.rust.templatePage
+import app.pitaya.core.rust.textChanges
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
@@ -310,6 +312,43 @@ class PitayaCoreModule : Module() {
     AsyncFunction("insertTemplate") Coroutine {
       vault: String, source: String, text: String, title: String, offset: Int?, timeZone: String ->
       within(vault) { it.insertTemplate(source, text, title, offset?.toUInt(), timeZone) }
+    }
+
+    AsyncFunction("bookmarks") Coroutine { vault: String -> within(vault) { it.bookmarks() } }
+
+    AsyncFunction("setBookmark") Coroutine { vault: String, path: String, isBookmarked: Boolean ->
+      within(vault) { it.setBookmark(path, isBookmarked) }
+    }
+
+    AsyncFunction("moveBookmark") Coroutine { vault: String, from: String, to: String ->
+      within(vault) { it.moveBookmark(from, to) }
+    }
+
+    AsyncFunction("reorderBookmark") Coroutine { vault: String, path: String, index: Int ->
+      within(vault) { it.reorderBookmark(path, index.toUInt()) }
+    }
+
+    AsyncFunction("noteComments") Coroutine { vault: String, note: String ->
+      within(vault) { it.noteComments(note) }
+    }
+
+    AsyncFunction("replyToComment") Coroutine {
+      vault: String, note: String, thread: String, author: String?, text: String, people: String ->
+      within(vault) { it.replyToComment(note, thread, author, text, people) }
+    }
+
+    AsyncFunction("resolveComment") Coroutine {
+      vault: String, note: String, thread: String, author: String?, isResolved: Boolean ->
+      within(vault) { it.resolveComment(note, thread, author, isResolved) }
+    }
+
+    AsyncFunction("commentNews") Coroutine {
+      vault: String, path: String, person: String, since: Double ->
+      within(vault) { it.commentNews(path, person, since.toLong()) }
+    }
+
+    AsyncFunction("noteMentions") Coroutine { vault: String, note: String, name: String ->
+      within(vault) { it.noteMentions(note, name) }
     }
 
     Function("readTeamTemplate") { bundle: String, remote: String, updatedAt: String ->
@@ -602,6 +641,14 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("vaultKey") Coroutine { server: String, id: String ->
       on(server) { it.vaultKey(id) }
+    }
+
+    AsyncFunction("textChanges") Coroutine { before: String, after: String ->
+      core { textChanges(before, after) }
+    }
+
+    AsyncFunction("changedWords") Coroutine { before: String, after: String ->
+      core { changedWords(before, after) }
     }
 
     AsyncFunction("joinTypedText") Coroutine { base: String, typed: String, current: String ->

@@ -46,20 +46,6 @@ export {
 	startTemplateDeepLinks,
 	TEMPLATE_LINK_ENTRY_PREFIX,
 } from "./deepLinks/templateDeepLink"
-export { groupByDay, historyDayLabel, parseTimestamp } from "./history/historyTime"
-export {
-	captureLocalVersion,
-	LOCAL_HISTORY_SIZE_CAP_BYTES,
-	type LocalVersion,
-	type LocalVersionReason,
-	listLocalVersions,
-	readLocalVersion,
-} from "./history/localHistory"
-export {
-	captureCurrentNoteVersion,
-	readCurrentNoteContent,
-	restoreLocalVersion,
-} from "./history/restoreLocalVersion"
 export { type NoteIndexState, useNoteIndexStore } from "./indexing/noteIndex"
 export {
 	type ExternalChangeEvent,
@@ -106,11 +92,6 @@ export {
 	resolveStartupVault,
 	type StartupVaultInput,
 } from "./runtime/appStartup"
-export {
-	resolveCommentMentions,
-	startCommentsRuntime,
-	toMentionCandidates,
-} from "./runtime/commentsRuntime"
 export {
 	confirmDeleteEntry,
 	createFileCommandEntries,
@@ -164,27 +145,6 @@ export {
 } from "./stores/accessStore"
 export { type AppState, useAppStore } from "./stores/appStore"
 export { type AuthState, useAuthStore } from "./stores/authStore"
-export {
-	BOOKMARKS_FILE,
-	type BookmarkEntry,
-	type BookmarksState,
-	type BookmarkToggleResult,
-	createBookmarkedPaths,
-	normalizeBookmarkPath,
-	normalizeBookmarksDocument,
-	resolveBookmarkPath,
-	useBookmarksStore,
-} from "./stores/bookmarksStore"
-export {
-	type CommentAnchorRanges,
-	type CommentDraft,
-	type CommentRevealRequest,
-	type CommentsState,
-	getCommentAuthorId,
-	getNoteCommentsSidecarPath,
-	selectNoteComments,
-	useCommentsStore,
-} from "./stores/commentsStore"
 export { type DevicesState, useDevicesStore } from "./stores/devicesStore"
 export {
 	type DragPosition,
@@ -280,6 +240,7 @@ export {
 	createAccessEvaluator,
 	normalizeAccessPath,
 } from "./sync/access"
+export { changesFileHere } from "./sync/activity"
 export { type BuildSharedNoteBundle, startLiveNoteShares } from "./sync/liveNoteShares"
 export {
 	buildSyncLogItems,
@@ -401,14 +362,6 @@ export {
 } from "./utils/navigationHistory"
 export { oneAtATime } from "./utils/oneAtATime"
 export { type AppOperationError, getErrorMessage, reportAppError } from "./utils/reportAppError"
-export {
-	buildDiffRows,
-	countWordChanges,
-	type DiffLineKind,
-	type DiffRow,
-	type DiffSegment,
-	type WordChangeCount,
-} from "./utils/textDiff"
 export {
 	fileEntryMtimeToMs,
 	formatRelativeTime,

@@ -6,7 +6,6 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./bookmark-paths": "./src/utils/bookmarkPaths.ts",
 		"./frontmatter": "./src/utils/frontmatter.ts",
 		"./collab-transport": "./src/collab/collabTransport.ts",
 		"./task-notification-actions": "./src/runtime/taskNotificationActions.ts"
@@ -14,7 +13,6 @@
 	"dependencies": {
 		"@pitaya/collab": "workspace:*",
 		"@pitaya/commands": "workspace:*",
-		"@pitaya/comments": "workspace:*",
 		"@pitaya/platform": "workspace:*",
 		"@pitaya/properties": "workspace:*",
 		"@pitaya/settings": "workspace:*",

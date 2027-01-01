@@ -14,7 +14,6 @@ interface WorkspacePackage {
 const workspaceRoots = ["apps", "packages"]
 const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/commands": ["@pitaya/platform"],
-	"@pitaya/comments": [],
 	"@pitaya/platform": [],
 	"@pitaya/properties": [],
 	"@pitaya/renderer": ["@pitaya/properties"],
@@ -25,7 +24,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/core": [
 		"@pitaya/collab",
 		"@pitaya/commands",
-		"@pitaya/comments",
 		"@pitaya/platform",
 		"@pitaya/properties",
 		"@pitaya/settings",
@@ -34,7 +32,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/editor": [
 		"@pitaya/collab",
 		"@pitaya/commands",
-		"@pitaya/comments",
 		"@pitaya/platform",
 		"@pitaya/properties",
 		"@pitaya/renderer",
@@ -129,10 +126,6 @@ const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
 		),
 	},
 	"@pitaya/tasks": {
-		forbiddenImports: portableForbiddenImports,
-		forbiddenIdentifiers: portableForbiddenIdentifiers,
-	},
-	"@pitaya/comments": {
 		forbiddenImports: portableForbiddenImports,
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},

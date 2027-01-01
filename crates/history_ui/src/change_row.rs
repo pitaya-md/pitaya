@@ -4,16 +4,15 @@ use gpui::{
     AnyElement, App, HighlightStyle, IntoElement, ParentElement, StrikethroughStyle, Styled,
     StyledText, div, px,
 };
+use text_changes::{ChangeRow, LineKind};
 use ui::{Label, LabelSize, ThemeContext, ThemeFont, Tone, rems_from_px};
-
-use crate::changes::{ChangeRow, LineKind};
 
 const SIGN_WIDTH: f32 = 28.;
 const LINE_TINT: f32 = 0.12;
 const WORD_TINT: f32 = 0.26;
 const STRIKE_TINT: f32 = 0.6;
 
-/// A line of [`Changes`], or how many are left out.
+/// A line of [`text_changes::Changes`], or how many are left out.
 pub fn change_row(row: &ChangeRow, cx: &App) -> AnyElement {
     let (kind, text, changed) = match row {
         ChangeRow::Hidden(lines) => {

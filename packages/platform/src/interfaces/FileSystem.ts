@@ -35,28 +35,9 @@ export interface WatchOptions {
 	followSymlinks?: boolean
 }
 
-/** Why a note got another text. */
-export type NoteVersionReason = "edit" | "external" | "restore"
-
-export interface NoteVersion {
-	id: string
-	timestamp: number
-	reason: NoteVersionReason
-	size: number
-	hash: string
-}
-
-/** The earlier texts of the notes of a vault, where the platform keeps what each write replaces. */
-export interface NoteHistory {
-	list(path: string): Promise<NoteVersion[]>
-	read(path: string, id: string): Promise<string>
-	/** For a text that no write replaces, because it is not on the disk. */
-	keep(path: string, content: string, reason: NoteVersionReason): Promise<void>
-}
-
 export interface FileSystem {
-	/** `null` where the app itself has to keep the earlier texts. */
-	getNoteHistory?(vaultPath: string): Promise<NoteHistory | null>
+	/** Keeps an earlier text of a note that no write replaces, because it is not on the disk. */
+	keepNoteVersion?(path: string, content: string, reason: "external" | "restore"): Promise<void>
 	readFile(path: string): Promise<string>
 	readFileSnapshot(path: string): Promise<FileSnapshot>
 	readTextFiles(paths: readonly string[]): Promise<(TextFileRead | null)[]>

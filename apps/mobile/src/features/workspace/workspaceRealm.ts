@@ -1,4 +1,3 @@
-import { requireBookmarkPath } from "@pitaya/core/bookmark-paths"
 import { extractAllTags, parseNoteFrontmatter } from "@pitaya/core/frontmatter"
 import { pluginEditorRuntime } from "@pitaya/editor/extensions"
 import { initPlatform, type Platform, type WatchEvent } from "@pitaya/platform"
@@ -15,6 +14,7 @@ import {
 } from "@pitaya/plugin-host-core"
 import type { BookmarkEntry, BookmarkToggleResult } from "@pitaya.md/api"
 
+import { toBookmarkPath } from "@/features/bookmarks/bookmarkPaths"
 import { applyThemeSheet } from "@/features/themes/themeDom"
 import {
 	answerWorkspaceRequest,
@@ -278,7 +278,7 @@ export function createWorkspaceRealm() {
 			toggle: (path, force) =>
 				callService<BookmarkToggleResult>({ kind: "bookmark", action: "toggle", path, force }),
 			isBookmarked: (path) =>
-				state?.bookmarkedPaths[requireBookmarkPath(state?.vaultPath, path).bookmarkPath] === true,
+				state?.bookmarkedPaths[toBookmarkPath(state?.vaultPath, path)] === true,
 			subscribe: (callback) => subscribeState("bookmarks", callback),
 		},
 		metadata: {

@@ -5,6 +5,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use notes_index::Bookmarks;
 use parking_lot::Mutex;
 use serde::Serialize;
 use vault::{
@@ -205,9 +206,19 @@ impl OpenVault {
         Ok(self.vault.create_folder(&path)?)
     }
 
-    /// Never replaces what is at `to`. Returns the new path as the vault stores it.
+    /// Never replaces what is at `to`. Returns the new path as the vault stores it. Comments and
+    /// bookmarks go along.
     pub fn rename(&self, from: &str, to: &str) -> Result<String, CoreError> {
-        let path = self.vault.rename(&parse(from)?, &parse(to)?)?;
+        let from = parse(from)?;
+        let path = self.vault.rename(&from, &parse(to)?)?;
+        if !from.is_config() {
+            if let Err(error) = comments::relocate(&self.vault, &from, &path) {
+                log::error!("the comments of {from} did not move with it: {error}");
+            }
+            if let Err(error) = Bookmarks::rename(&self.vault, &from, &path) {
+                log::error!("the bookmark of {from} did not move with it: {error}");
+            }
+        }
         Ok(path.as_str().to_owned())
     }
 
@@ -218,6 +229,8 @@ impl OpenVault {
         let id = self.vault.delete(&path)?;
         if path.is_config() {
             self.vault.delete_trashed(&id)?;
+        } else if let Err(error) = Bookmarks::remove_within(&self.vault, &path) {
+            log::error!("the bookmark of {path} did not go with it: {error}");
         }
         Ok(())
     }

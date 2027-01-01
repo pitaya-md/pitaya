@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, App, HighlightStyle, InteractiveElement, IntoElement, ListAlignment, ListState,
     ParentElement, StatefulInteractiveElement, Styled, StyledText, div, list, px,
 };
-use history_ui::{ChangeRow, Changes, LineKind};
+use text_changes::{ChangeRow, Changes, LineKind};
 use ui::{Label, LabelSize, ThemeContext, Tone, rems_from_px};
 
 const TALLEST: f32 = 360.;

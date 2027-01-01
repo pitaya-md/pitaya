@@ -1,4 +1,4 @@
-import { getErrorMessage, useBookmarksStore, useVaultStore } from "@pitaya/core"
+import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { ActivityIndicator, FlatList, Platform, StyleSheet } from "react-native"
@@ -7,6 +7,7 @@ import type { SearchBarCommands } from "react-native-screens"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import { SearchBar } from "@/components/ui/SearchBar"
+import { relinkBookmark } from "@/features/bookmarks/bookmarksStore"
 import { toast } from "@/features/feedback/useToast"
 import { dismissSheet } from "@/features/navigation/routes"
 import { NoteMatchRow } from "@/features/search/NoteMatchRow"
@@ -24,7 +25,7 @@ export function FindNoteSheet() {
 		bookmark: string
 		query?: string
 	}>()
-	const vault = useVaultStore((state) => state.vault)
+	const vaultName = useVaultStore((state) => state.vault?.name ?? "Vault")
 	const searchBarRef = useRef<SearchBarCommands>(null)
 	const [query, setQuery] = useState(initialQuery)
 	const { error, notes, pending } = useNoteTitleMatches(query, RESULT_LIMIT)
@@ -39,10 +40,7 @@ export function FindNoteSheet() {
 
 	const choose = (note: NoteMatch) => {
 		dismissSheet()
-		if (!vault) return
-		void useBookmarksStore
-			.getState()
-			.renameBookmarkPath(vault.path, bookmark, note.filePath)
+		void relinkBookmark(bookmark, note.filePath)
 			.then(() => toast("Bookmark updated"))
 			.catch((error: unknown) => toast(getErrorMessage(error)))
 	}
@@ -104,7 +102,7 @@ export function FindNoteSheet() {
 						note={item}
 						onPress={() => choose(item)}
 						query={query}
-						vaultName={vault?.name ?? "Vault"}
+						vaultName={vaultName}
 					/>
 				)}
 				style={{ backgroundColor: IS_IOS ? colors.groupedBackground : colors.background }}

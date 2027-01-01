@@ -237,15 +237,8 @@ CodeMirror value imports stay behind `loadEditorRuntime()` (`src/runtime.ts`).
   note without opening the CodeMirror search panel.
 - `revealLine(view, line)` scrolls to and selects a line; it backs outline and backlink navigation.
 
-## Comments and Mentions
+## Mentions
 
-- `@pitaya/editor/comments`: `commentsExtension(runtime, { onAnchorClick, getThreadPreview,
-  onExternalDocChange, onLocalDocChange, onViewReady })` keeps comment anchors in a `StateField` of mark decorations that map through
-  local edits. Hosts push anchors with `setCommentAnchors`, read mapped positions with
-  `getCommentAnchorRanges`, and scroll with `revealCommentAnchor`. Full document replacements
-  (`Transaction.remote`) call `onExternalDocChange` so the host re-resolves anchors by quote, and
-  `onViewReady` lets the host push anchors loaded before the view existed. Clicks resolve the
-  anchor from `posAtCoords`; hovering shows a preview tooltip built from `getThreadPreview`.
 - `@pitaya/editor/mentions`: `mentionAutocompleteExtension` reuses `slashCommandExtension` with
   `trigger: "@"` and `insertText`, inserting `@[[Name]] `. `slashCommandExtension` accepts any
   single-character trigger; without `insertText` it deletes the query and runs the command.

@@ -2,7 +2,6 @@ import { useHotkeysStore } from "@pitaya/commands/hotkeys"
 import {
 	createCoreServices,
 	type EditorMode,
-	useBookmarksStore,
 	useEditorStore,
 	useTagsStore,
 	useVaultStore,
@@ -12,6 +11,7 @@ import { createEditorConfig } from "@pitaya/editor/editor-config"
 import { getPlatform } from "@pitaya/platform"
 import { type AppSettings, useSettingsStore } from "@pitaya/settings"
 
+import { getBookmarks, subscribeBookmarks } from "@/features/bookmarks/bookmarksStore"
 import type { MobileEditorConfig } from "@/features/editor/editorContract"
 import { getBlockedPlugins, subscribeBlockedPlugins } from "@/features/marketplace/blockedPlugins"
 import { createThemeSheet } from "@/features/themes/themeSheet"
@@ -52,8 +52,8 @@ const readers: { [Key in keyof WorkspaceState]: () => WorkspaceState[Key] } = {
 		coreServices.workspace.getOpenFiles,
 	),
 	activeFilePath: () => useEditorStore.getState().activeFilePath,
-	bookmarks: () => useBookmarksStore.getState().bookmarks,
-	bookmarkedPaths: () => useBookmarksStore.getState().bookmarkedPaths,
+	bookmarks: () => getBookmarks().bookmarks,
+	bookmarkedPaths: () => getBookmarks().paths,
 	tags: memoize(() => [useTagsStore.getState().tags], coreServices.metadata.getAllTags),
 	editorConfig: memoize(
 		() => [
@@ -109,7 +109,7 @@ export function startWorkspaceStatePublisher(
 		useVaultStore.subscribe(publishChanges),
 		useWorkspaceStore.subscribe(publishChanges),
 		useEditorStore.subscribe(publishChanges),
-		useBookmarksStore.subscribe(publishChanges),
+		subscribeBookmarks(publishChanges),
 		useTagsStore.subscribe(publishChanges),
 		useSettingsStore.subscribe(publishChanges),
 		useHotkeysStore.subscribe(publishChanges),

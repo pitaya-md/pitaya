@@ -1,3 +1,4 @@
+import { getErrorMessage } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { useState } from "react"
 import {
@@ -17,36 +18,53 @@ import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import type { CollabPerson } from "@/features/collab/collabTypes"
 import {
-	type CommentThreadView,
+	authorOf,
+	formatCommentTime,
 	listMentionCandidates,
-	replyToCommentThread,
-	setCommentThreadResolved,
-	splitCommentMentions,
-	useNoteThreads,
-} from "@/features/comments/commentsAdapter"
+} from "@/features/comments/commentLabels"
+import { replyToComment, resolveComment, useComments } from "@/features/comments/commentsStore"
 import { SendButton } from "@/features/comments/SendButton"
+import { toast } from "@/features/feedback/useToast"
 import { dismissSheet } from "@/features/navigation/routes"
 import { useSheetFilePath } from "@/features/note/noteSheetParams"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { CommentMessage, CommentPart, CommentThread } from "@/platform/comments"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"
 const MENTION_QUERY = /@([^@\s]*)$/
 
-function CommentBody({ body }: { body: string }) {
+function CommentBody({ parts }: { parts: CommentPart[] }) {
 	const { colors } = useMobileColors()
 	return (
 		<Text style={[styles.body, { color: colors.label }]}>
-			{splitCommentMentions(body).map((segment, index) =>
-				segment.mention ? (
+			{parts.map((part, index) =>
+				part.isMention ? (
 					<Text key={index} style={[styles.mention, { color: colors.tint }]}>
-						{segment.text}
+						{`@${part.text}`}
 					</Text>
 				) : (
-					segment.text
+					part.text
 				),
 			)}
 		</Text>
+	)
+}
+
+function Message({ message }: { message: CommentMessage }) {
+	const { colors } = useMobileColors()
+	const author = authorOf(message.authorId)
+	return (
+		<View style={styles.message}>
+			<Avatar name={author.name} size={26} tint={author.tint} />
+			<View style={styles.messageBody}>
+				<Text style={[styles.meta, { color: colors.secondaryLabel }]}>
+					<Text style={[styles.author, { color: colors.label }]}>{author.name}</Text>
+					{`  ${formatCommentTime(message.createdAt)}`}
+				</Text>
+				<CommentBody parts={message.parts} />
+			</View>
+		</View>
 	)
 }
 
@@ -84,7 +102,7 @@ function MentionList({
 	)
 }
 
-function Composer({ filePath, thread }: { filePath: string; thread: CommentThreadView }) {
+function Composer({ filePath, thread }: { filePath: string; thread: CommentThread }) {
 	const { colors } = useMobileColors()
 	const [draft, setDraft] = useState("")
 	const mentionMatch = MENTION_QUERY.exec(draft)
@@ -103,7 +121,10 @@ function Composer({ filePath, thread }: { filePath: string; thread: CommentThrea
 		const value = draft.trim()
 		if (!value) return
 		setDraft("")
-		void replyToCommentThread(filePath, thread.id, value)
+		replyToComment(filePath, thread.id, value).catch((error) => {
+			setDraft((current) => current || value)
+			toast(getErrorMessage(error))
+		})
 	}
 
 	return (
@@ -134,7 +155,7 @@ function ThreadCard({
 	filePath: string
 	onSelect: () => void
 	selected: boolean
-	thread: CommentThreadView
+	thread: CommentThread
 }) {
 	const { colors } = useMobileColors()
 	return (
@@ -145,7 +166,7 @@ function ThreadCard({
 				{
 					backgroundColor: colors.cell,
 					borderColor: selected ? colors.accentBorder : "transparent",
-					opacity: thread.resolved ? 0.6 : 1,
+					opacity: thread.isResolved ? 0.6 : 1,
 				},
 			]}
 		>
@@ -156,18 +177,20 @@ function ThreadCard({
 					</Text>
 				</View>
 				<Pressable
-					accessibilityLabel={thread.resolved ? "Reopen thread" : "Resolve thread"}
+					accessibilityLabel={thread.isResolved ? "Reopen thread" : "Resolve thread"}
 					accessibilityRole="button"
 					hitSlop={8}
 					onPress={() => {
 						triggerSelectionHaptic()
-						void setCommentThreadResolved(filePath, thread.id, !thread.resolved)
+						resolveComment(filePath, thread.id, !thread.isResolved).catch((error) =>
+							toast(getErrorMessage(error)),
+						)
 					}}
 				>
 					<SymbolIcon
 						color={colors.tint}
 						name={
-							thread.resolved
+							thread.isResolved
 								? "undo"
 								: "circle-check"
 						}
@@ -176,16 +199,7 @@ function ThreadCard({
 				</Pressable>
 			</View>
 			{thread.messages.map((message) => (
-				<View key={message.id} style={styles.message}>
-					<Avatar name={message.authorName} size={26} tint={message.authorTint} />
-					<View style={styles.messageBody}>
-						<Text style={[styles.meta, { color: colors.secondaryLabel }]}>
-							<Text style={[styles.author, { color: colors.label }]}>{message.authorName}</Text>
-							{`  ${message.timeLabel}`}
-						</Text>
-						<CommentBody body={message.body} />
-					</View>
-				</View>
+				<Message key={message.id} message={message} />
 			))}
 		</Pressable>
 	)
@@ -194,11 +208,11 @@ function ThreadCard({
 export function CommentsSheet() {
 	const { colors } = useMobileColors()
 	const filePath = useSheetFilePath()
-	const threads = useNoteThreads(filePath)
+	const threads = useComments(filePath)
 	const [selectedId, setSelectedId] = useState<string | null>(null)
 	const selected =
-		threads.find((thread) => thread.id === selectedId && !thread.resolved) ??
-		threads.find((thread) => !thread.resolved) ??
+		threads.find((thread) => thread.id === selectedId && !thread.isResolved) ??
+		threads.find((thread) => !thread.isResolved) ??
 		null
 
 	return (

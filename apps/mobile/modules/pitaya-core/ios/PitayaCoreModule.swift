@@ -245,6 +245,50 @@ public final class PitayaCoreModule: Module {
 			}
 		}.runOnQueue(work)
 
+		AsyncFunction("bookmarks") { (vault: String) in
+			try within(vault) { try $0.bookmarks() }
+		}.runOnQueue(work)
+
+		AsyncFunction("setBookmark") { (vault: String, path: String, isBookmarked: Bool) in
+			try within(vault) { try $0.setBookmark(path: path, isBookmarked: isBookmarked) }
+		}.runOnQueue(work)
+
+		AsyncFunction("moveBookmark") { (vault: String, from: String, to: String) in
+			try within(vault) { try $0.moveBookmark(from: from, to: to) }
+		}.runOnQueue(work)
+
+		AsyncFunction("reorderBookmark") { (vault: String, path: String, index: Int) in
+			try within(vault) { try $0.reorderBookmark(path: path, index: UInt32(index)) }
+		}.runOnQueue(work)
+
+		AsyncFunction("noteComments") { (vault: String, note: String) in
+			try within(vault) { try $0.noteComments(note: note) }
+		}.runOnQueue(work)
+
+		AsyncFunction("replyToComment") {
+			(vault: String, note: String, thread: String, author: String?, text: String, people: String) in
+			try within(vault) {
+				try $0.replyToComment(
+					note: note, thread: thread, author: author, text: text, people: people)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("resolveComment") {
+			(vault: String, note: String, thread: String, author: String?, isResolved: Bool) in
+			try within(vault) {
+				try $0.resolveComment(
+					note: note, thread: thread, author: author, isResolved: isResolved)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("commentNews") { (vault: String, path: String, person: String, since: Double) in
+			try within(vault) { try $0.commentNews(path: path, person: person, since: Int64(since)) }
+		}.runOnQueue(work)
+
+		AsyncFunction("noteMentions") { (vault: String, note: String, name: String) in
+			try within(vault) { try $0.noteMentions(note: note, name: name) }
+		}.runOnQueue(work)
+
 		Function("readTeamTemplate") { (bundle: String, remote: String, updatedAt: String) in
 			try core { try readTeamTemplate(bundle: bundle, remote: remote, updatedAt: updatedAt) }
 		}
@@ -571,6 +615,14 @@ public final class PitayaCoreModule: Module {
 
 		AsyncFunction("vaultKey") { (server: String, id: String) in
 			try self.on(server) { try $0.vaultKey(id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("textChanges") { (before: String, after: String) in
+			try core { try textChanges(before: before, after: after) }
+		}.runOnQueue(work)
+
+		AsyncFunction("changedWords") { (before: String, after: String) in
+			try core { try changedWords(before: before, after: after) }
 		}.runOnQueue(work)
 
 		AsyncFunction("joinTypedText") { (base: String, typed: String, current: String) in

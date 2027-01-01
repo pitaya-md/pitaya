@@ -22,7 +22,7 @@ markdown.workspace = true
 markdown_ui.workspace = true
 note_edit.workspace = true
 row_list.workspace = true
-similar = { workspace = true, features = ["inline"] }
+text_changes.workspace = true
 theme.workspace = true
 ui.workspace = true
 vault.workspace = true
