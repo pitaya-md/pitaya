@@ -1,7 +1,7 @@
-import type { AppearanceSettings } from "@pitaya/settings"
 
 import type { SettingsOption } from "@/features/settings/settingsControlTypes"
 import { DEFAULT_THEME_FAMILY, type ThemeFamily } from "@/features/themes/themeState"
+import type { AppearanceSettings } from "@/platform/settings"
 
 type ColorSchemeSetting = AppearanceSettings["colorscheme"]
 

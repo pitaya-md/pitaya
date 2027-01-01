@@ -21,15 +21,6 @@ struct Key {
     accepted: Vec<Value>,
 }
 
-/// The desktop app has text of its own size as long as nobody chooses another.
-fn own_default(key: &str) -> Option<Value> {
-    match key {
-        "uiFontSize" => Some(json!(13)),
-        "lineHeight" => Some(json!(1.57)),
-        _ => None,
-    }
-}
-
 #[derive(Deserialize)]
 struct File {
     file: String,
@@ -38,22 +29,7 @@ struct File {
 }
 
 fn values() -> Values {
-    let mut values: Values =
-        serde_json::from_str(include_str!("../../../../fixtures/settings/values.json")).unwrap();
-    for key in &mut values.keys {
-        let Some(own) = own_default(&key.key) else {
-            continue;
-        };
-        let theirs = std::mem::replace(&mut key.default, own.clone());
-        for file in &mut values.files {
-            if let Some(read) = file.read[&key.section].get_mut(&key.key)
-                && *read == theirs
-            {
-                *read = own.clone();
-            }
-        }
-    }
-    values
+    serde_json::from_str(include_str!("../../../../fixtures/settings/values.json")).unwrap()
 }
 
 /// What has to be stored to get from the first settings to the second.

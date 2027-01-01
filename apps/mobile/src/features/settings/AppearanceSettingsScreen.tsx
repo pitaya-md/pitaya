@@ -1,4 +1,3 @@
-import { DEFAULT_APPEARANCE_SETTINGS, useSettingsStore } from "@pitaya/settings"
 import { Platform } from "react-native"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
@@ -10,8 +9,8 @@ import {
 } from "@/features/settings/appearanceOptions"
 import { SettingsPicker, SettingsSlider } from "@/features/settings/SettingsControls"
 import type { SettingsOption } from "@/features/settings/settingsControlTypes"
-import { updateSetting } from "@/features/settings/settingsPages"
 import { useThemeFamilies, useThemeProblem } from "@/hooks/useThemeFamilies"
+import { updateSetting, useSettings } from "@/features/settings/useSettings"
 
 const CUSTOM_ACCENT = "custom"
 const TEXT_SIZE_FOOTER =
@@ -26,7 +25,7 @@ interface AccentSwatch {
 
 /** The accents that the desktop offers. */
 const SWATCHES: AccentSwatch[] = [
-	{ label: "Default", color: DEFAULT_APPEARANCE_SETTINGS.accentColor },
+	{ label: "Default", color: "#fb7185" },
 	{ label: "Pink", color: "#ef476f" },
 	{ label: "Amber", color: "#dda23b" },
 	{ label: "Blue", color: "#6f98bc" },
@@ -34,7 +33,7 @@ const SWATCHES: AccentSwatch[] = [
 ]
 
 export function AppearanceSettingsScreen() {
-	const appearance = useSettingsStore((state) => state.settings.appearance)
+	const appearance = useSettings((settings) => settings.appearance)
 	const families = useThemeFamilies()
 	const themeProblem = useThemeProblem()
 	const accent =

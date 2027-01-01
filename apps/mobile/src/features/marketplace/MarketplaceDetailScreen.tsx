@@ -1,7 +1,6 @@
 import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
 import { usePluginStore } from "@pitaya/plugin-host-core"
-import { useSettingsStore } from "@pitaya/settings"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect } from "react"
 import { ActivityIndicator } from "react-native"
@@ -38,6 +37,7 @@ import {
 	usePluginsAllowed,
 } from "@/features/plugins/pluginAccess"
 import type { MarketplaceItem, MarketplaceKind } from "../../../modules/pitaya-core"
+import { useSettings } from "@/features/settings/useSettings"
 
 const UNINSTALL_WARNINGS: Record<MarketplaceKind, string> = {
 	plugin:
@@ -130,7 +130,7 @@ function PluginSwitchRow({ id }: { id: string }) {
 }
 
 function ThemeUseRow({ theme }: { theme: string }) {
-	const isUsed = useSettingsStore((state) => state.settings.appearance.theme === theme)
+	const isUsed = useSettings((settings) => settings.appearance.theme === theme)
 	return isUsed ? (
 		<FormRow disabled title="In use" />
 	) : (

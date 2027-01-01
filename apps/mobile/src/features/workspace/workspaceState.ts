@@ -9,7 +9,6 @@ import {
 } from "@pitaya/core"
 import { createEditorConfig } from "@pitaya/editor/editor-config"
 import { getPlatform } from "@pitaya/platform"
-import { type AppSettings, useSettingsStore } from "@pitaya/settings"
 
 import { getBookmarks, subscribeBookmarks } from "@/features/bookmarks/bookmarksStore"
 import type { MobileEditorConfig } from "@/features/editor/editorContract"
@@ -17,6 +16,8 @@ import { getBlockedPlugins, subscribeBlockedPlugins } from "@/features/marketpla
 import { createThemeSheet } from "@/features/themes/themeSheet"
 import { themeStore } from "@/features/themes/themeStore"
 import type { WorkspaceState } from "@/features/workspace/workspaceProtocol"
+import type { AppSettings } from "@/platform/settings"
+import { getSettings, subscribeSettings } from "@/platform/settingsState"
 
 const coreServices = createCoreServices()
 
@@ -36,14 +37,15 @@ function memoize<T>(readDependencies: () => unknown[], compute: () => T): () => 
 
 function createMobileEditorConfig(settings: AppSettings, mode: EditorMode): MobileEditorConfig {
 	return {
-		...createEditorConfig(settings),
+		...createEditorConfig({
+			appearance: { ...settings.appearance, workspaceMode: "full" },
+			editor: settings.editor,
+		}),
 		livePreview: mode !== "source",
 		readOnly: mode === "reading",
 		slashCommands: settings.editor.slashCommands,
 	}
 }
-
-const getSettings = () => useSettingsStore.getState().settings
 
 const readers: { [Key in keyof WorkspaceState]: () => WorkspaceState[Key] } = {
 	vaultPath: coreServices.getVaultPath,
@@ -111,7 +113,7 @@ export function startWorkspaceStatePublisher(
 		useEditorStore.subscribe(publishChanges),
 		subscribeBookmarks(publishChanges),
 		useTagsStore.subscribe(publishChanges),
-		useSettingsStore.subscribe(publishChanges),
+		subscribeSettings(publishChanges),
 		useHotkeysStore.subscribe(publishChanges),
 		themeStore.subscribe(publishChanges),
 		subscribeBlockedPlugins(publishChanges),

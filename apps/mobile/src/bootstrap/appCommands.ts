@@ -26,7 +26,7 @@ import {
 	presentSheet,
 	showActiveTab,
 } from "@/features/navigation/routes"
-import { updateSetting } from "@/features/settings/settingsPages"
+import { updateSetting } from "@/features/settings/useSettings"
 import { getDailyNote } from "@/features/templates/dailyNote"
 import { themeStore } from "@/features/themes/themeStore"
 

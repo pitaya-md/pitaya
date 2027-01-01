@@ -89,8 +89,6 @@ export {
 	bootstrapApp,
 	flushPendingWrites,
 	openLastVault,
-	resolveStartupVault,
-	type StartupVaultInput,
 } from "./runtime/appStartup"
 export {
 	confirmDeleteEntry,

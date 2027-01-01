@@ -53,10 +53,13 @@ import app.pitaya.core.rust.addTask
 import app.pitaya.core.rust.answerReminder
 import app.pitaya.core.rust.builtinThemes
 import app.pitaya.core.rust.changeDatabase
+import app.pitaya.core.rust.changeDeviceSettings
 import app.pitaya.core.rust.changeTask
 import app.pitaya.core.rust.changedWords
 import app.pitaya.core.rust.communityThemes
 import app.pitaya.core.rust.databasePresets
+import app.pitaya.core.rust.defaultSettings
+import app.pitaya.core.rust.deviceSettings
 import app.pitaya.core.rust.isDatabaseText
 import app.pitaya.core.rust.joinTypedText
 import app.pitaya.core.rust.permissionWords
@@ -350,6 +353,20 @@ class PitayaCoreModule : Module() {
     AsyncFunction("noteMentions") Coroutine { vault: String, note: String, name: String ->
       within(vault) { it.noteMentions(note, name) }
     }
+
+    AsyncFunction("settings") Coroutine { vault: String -> within(vault) { it.settings() } }
+
+    AsyncFunction("changeSettings") Coroutine { vault: String, changes: String ->
+      within(vault) { it.changeSettings(changes) }
+    }
+
+    AsyncFunction("deviceSettings") Coroutine { folder: String -> core { deviceSettings(folder) } }
+
+    AsyncFunction("changeDeviceSettings") Coroutine { folder: String, changes: String ->
+      core { changeDeviceSettings(folder, changes) }
+    }
+
+    Function("defaultSettings") { -> answer { defaultSettings() } }
 
     Function("readTeamTemplate") { bundle: String, remote: String, updatedAt: String ->
       answer { readTeamTemplate(bundle, remote, updatedAt) }

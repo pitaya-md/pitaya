@@ -1,6 +1,5 @@
 import { useVaultStore } from "@pitaya/core"
 import { joinPath } from "@pitaya/platform/utils"
-import { useSettingsStore } from "@pitaya/settings"
 import { useLocalSearchParams } from "expo-router"
 import { useMemo, useState } from "react"
 import { Alert, StyleSheet, View } from "react-native"
@@ -17,6 +16,7 @@ import { NONE } from "@/features/today/taskOptions"
 import { findTask, useTasks } from "@/features/today/tasksStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { readTaskForm, type Task, type TaskAnswer } from "@/platform/tasks"
+import { useSettings } from "@/features/settings/useSettings"
 
 function confirmDelete(task: Task, source: string): void {
 	Alert.alert("Delete task?", `“${task.title}” will be removed from ${source}.`, [
@@ -40,7 +40,7 @@ function openTaskNote(task: Task): void {
 }
 
 function TaskDetailForm({ task }: { task: Task }) {
-	const settings = useSettingsStore((state) => state.settings.tasks)
+	const settings = useSettings((settings) => settings.tasks)
 	const [title, setTitle] = useState(task.title)
 	const [isDone, setIsDone] = useState(task.isDone)
 	const [answers, setAnswers] = useState<TaskAnswer[]>([])

@@ -1,13 +1,14 @@
 import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { usePluginStore } from "@pitaya/plugin-host-core"
-import { DEFAULT_APPEARANCE_SETTINGS, useSettingsStore } from "@pitaya/settings"
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
 
 import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import { followSavedBlocks } from "@/features/marketplace/blockedPlugins"
+import { DEFAULT_THEME_FAMILY } from "@/features/themes/themeState"
 import { reloadCommunityThemes } from "@/features/themes/themeSync"
 import { askCore, CoreProblem, hasCore } from "@/platform/core"
 import { askVault, type CorePath, toCorePath } from "@/platform/coreVaults"
+import { changeSettings, getSettings } from "@/platform/settingsState"
 import type {
 	InstalledItem,
 	MarketplaceItem,
@@ -235,9 +236,8 @@ export async function uninstallItem(kind: MarketplaceKind, id: string): Promise<
 	const installed = await readInstalledItems(kind)
 	const theme = installed?.find((item) => item.id === id)?.theme
 	await changeItem(kind, id, (core, vault) => core.uninstallItem(vault, kind, id))
-	const { settings, updateSetting } = useSettingsStore.getState()
-	if (theme && settings.appearance.theme === theme) {
-		await updateSetting("appearance", "theme", DEFAULT_APPEARANCE_SETTINGS.theme)
+	if (theme && getSettings().appearance.theme === theme) {
+		await changeSettings({ appearance: { theme: DEFAULT_THEME_FAMILY } })
 	}
 }
 
