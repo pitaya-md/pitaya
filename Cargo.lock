@@ -3582,6 +3582,7 @@ dependencies = [
  "gpui",
  "graph",
  "history_ui",
+ "jiff",
  "live_index",
  "log",
  "markdown_ui",

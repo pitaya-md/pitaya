@@ -16,6 +16,7 @@ path = "src/graph_ui.rs"
 css.workspace = true
 gpui.workspace = true
 graph.workspace = true
+jiff.workspace = true
 live_index.workspace = true
 log.workspace = true
 markdown_ui.workspace = true

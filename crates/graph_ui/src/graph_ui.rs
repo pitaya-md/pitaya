@@ -5,6 +5,7 @@ mod graph_tab;
 mod options;
 
 use gpui::App;
+use ui::IconName;
 use workspace::{
     Command, Commands, IdTaken, ItemKinds, Location, MenuName, SidebarLink, SidebarLinks,
     VaultSearch,
@@ -31,5 +32,7 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
         .note_menu(1)
         .more_menu(3)
         .icon(GraphTab::ICON);
-    Commands::register("View", [show, show_local], cx)
+    let animate = Command::in_workspace("graph.animate", "Animate Graph", GraphTab::animate_active)
+        .icon(IconName::Play);
+    Commands::register("View", [show, show_local, animate], cx)
 }

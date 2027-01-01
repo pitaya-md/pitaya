@@ -1,3 +1,4 @@
+mod animation;
 mod canvas;
 mod local;
 mod panel;
@@ -26,9 +27,10 @@ use workspace::{
 };
 
 use crate::{
-    answer::{Answer, Key, Question, Shown, Source, key},
+    answer::{Answer, Key, Moment, Question, Shown, Source, key},
     options::Options,
 };
+use animation::{Animation, WARMTH};
 use local::Local;
 use panel::Panel;
 use pointer::Gesture;
@@ -45,6 +47,8 @@ struct Versions {
     /// Of the full text index, which only counts while something is searched.
     words: u64,
     filters: u64,
+    /// Of what shows while the graph grows again.
+    moment: u64,
 }
 
 struct Running {
@@ -66,6 +70,7 @@ pub struct GraphTab {
     tags: Entity<VaultTags>,
     /// Nothing in the graph of the whole vault.
     local: Option<Local>,
+    animation: Option<Animation>,
     options: Options,
     /// What the app keeps for the whole graph, which another window can change.
     saved: Option<Value>,
@@ -178,6 +183,7 @@ impl GraphTab {
             sees_everything,
             tags,
             local,
+            animation: None,
             search: Filter::parse(&options.search).unwrap_or_default(),
             options,
             saved,
@@ -270,6 +276,7 @@ impl GraphTab {
     /// New forces only reach the layout in the next render.
     pub fn is_still(&self) -> bool {
         self.answered == Some(self.versions)
+            && self.animation.is_none()
             && self.stepping.is_none()
             && self.layout.as_ref().is_none_or(Layout::is_settled)
     }
@@ -285,12 +292,16 @@ impl GraphTab {
         (self.running, self.stepping, self.layout) = (None, None, None);
         (self.whole, self.shown, self.places) = (None, None, Arc::default());
         (self.groups, self.known) = (Arc::default(), Arc::default());
+        self.animation = None;
         self.let_go();
         self.source_changed(cx);
     }
 
     fn let_go(&mut self) {
-        (self.hovered, self.chosen, self.lit, self.gesture) = (None, None, None, None);
+        (self.hovered, self.chosen, self.lit) = (None, None, None);
+        if let Some(Gesture::Node { .. }) = self.gesture {
+            self.gesture = None;
+        }
     }
 
     fn filters_changed(&mut self, cx: &mut Context<Self>) {
@@ -315,6 +326,20 @@ impl GraphTab {
         let groups = self.options.groups.iter();
         let groups = groups.map(|group| Filter::parse(&group.search).unwrap_or_default());
         let is_read = self.answered.map(|answered| answered.source) == Some(self.versions.source);
+        let moment = self.animation.as_ref().map(|animation| {
+            let is_current = self.answered.is_some_and(|answered| {
+                let moment = answered.moment;
+                answered
+                    == Versions {
+                        moment,
+                        ..self.versions
+                    }
+            });
+            Moment {
+                timeline: animation.timeline.clone().filter(|_| is_current),
+                part: animation.part,
+            }
+        });
         Some(Question {
             source,
             whole: self.whole.clone().filter(|_| is_read),
@@ -329,6 +354,7 @@ impl GraphTab {
                 around: None,
             },
             local: self.local.as_ref().map(Local::question),
+            moment,
             forces: self.options.forces(),
             shown: self.shown.clone(),
             places: self.places.clone(),
@@ -339,6 +365,10 @@ impl GraphTab {
     /// Asks again when something changed since the last answer.
     fn refresh(&mut self, cx: &mut Context<Self>) {
         if self.running.is_some() || self.answered == Some(self.versions) {
+            return;
+        }
+        // Each answer would throw away the step that runs, and a growing graph has many of them.
+        if self.animation.is_some() && self.stepping.is_some() {
             return;
         }
         let Some(question) = self.question(cx) else {
@@ -365,7 +395,7 @@ impl GraphTab {
 
     fn take(
         &mut self,
-        answer: Answer,
+        mut answer: Answer,
         versions: Versions,
         searches: Vec<String>,
         cx: &mut Context<Self>,
@@ -374,6 +404,12 @@ impl GraphTab {
         self.answered = Some(versions);
         self.whole = Some(answer.whole);
         (self.groups, self.searches) = (answer.groups, searches);
+        if let Some(animation) = &mut self.animation {
+            animation.timeline = answer.timeline;
+            if let Some(change) = &mut answer.change {
+                change.layout.warm(WARMTH);
+            }
+        }
         if let Some(mut change) = answer.change {
             if let Some(layout) = &self.layout {
                 change.layout.warm(layout.warmth());
@@ -387,7 +423,11 @@ impl GraphTab {
             self.chosen = chosen;
             self.stepping = None;
             self.places = change.layout.places().into();
-            self.known = change.known;
+            self.known = match self.animation {
+                // A file that comes back later begins beside what it links to.
+                Some(_) => Arc::default(),
+                None => change.known,
+            };
             self.layout = Some(change.layout);
             self.shown = Some(change.shown);
         }
@@ -414,7 +454,7 @@ impl GraphTab {
         let Some(mut layout) = self.layout.take() else {
             return;
         };
-        let at_once = held.is_none() && cx.reduce_motion();
+        let at_once = held.is_none() && self.animation.is_none() && cx.reduce_motion();
         let step = cx.background_spawn(async move {
             layout.step();
             while at_once && !layout.is_settled() {
@@ -596,6 +636,7 @@ impl Item for GraphTab {
 impl Render for GraphTab {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.follow_options(window, cx);
+        self.advance_animation(window, cx);
         self.refresh(cx);
         self.step(cx);
         let empty = self.empty_text().map(|text| {
@@ -623,6 +664,7 @@ impl Render for GraphTab {
             .on_action(cx.listener(|this, _: &ResetFontSize, _, cx| this.look(None, cx)))
             .child(self.canvas(cx))
             .children(empty)
+            .children(self.render_animation(cx))
             .child(self.render_panel(cx))
     }
 }
