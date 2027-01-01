@@ -2,7 +2,7 @@
 
 use std::{fs, iter, time::UNIX_EPOCH};
 
-use graph::{Filters, Forces, Graph, Layout, Node, NodeKind, Place};
+use graph::{Around, Filters, Forces, Graph, Layout, Node, NodeKind, Place};
 use notes_index::{Index, Snapshot};
 use pretty_assertions::assert_eq;
 use search::{CancelToken, Document, Filter};
@@ -96,6 +96,7 @@ const EVERYTHING: Filters = Filters {
     attachments: true,
     missing: true,
     orphans: true,
+    around: None,
 };
 
 #[test]
@@ -215,4 +216,52 @@ fn a_new_node_hardly_moves_the_others() {
     });
     let most = moved.fold(0f32, f32::max);
     assert!(most < Forces::default().distance, "{most}");
+}
+
+#[test]
+fn what_is_near_a_note_follows_the_links_that_were_asked_for() {
+    let notes = Notes::new();
+    let graph = notes.graph();
+    let mut nodes = graph.nodes().iter();
+    let center = nodes.position(|node| &*node.name == "Plan.md").unwrap() as u32;
+    let near = |search: &str, depth, [incoming, outgoing, neighbors]: [bool; 3]| {
+        let around = Some(Around {
+            center,
+            depth,
+            incoming,
+            outgoing,
+            neighbors,
+        });
+        let filters = Filters {
+            around,
+            ..Filters::default()
+        };
+        let near = notes.filtered(search, filters);
+        let links = links(&near);
+        let links: Vec<_> = links.iter().map(|(a, b)| format!("{a}>{b}")).collect();
+        (names(&near).join(" "), links.join(" "))
+    };
+    let shows = |names: &str, links: &str| (names.to_owned(), links.to_owned());
+    let (there, back) = ("Plan.md>Ideas.md", "Ideas.md>Plan.md");
+    assert_eq!(
+        near("", 1, [true, false, false]),
+        shows("Ideas.md Plan.md", back)
+    );
+    assert_eq!(
+        near("", 1, [false, true, false]),
+        shows("Ideas.md Plan.md", there)
+    );
+    assert_eq!(
+        near("", 1, [false, true, true]),
+        shows("Ideas.md Plan.md", &format!("{back} {there}"))
+    );
+    assert_eq!(
+        near("", 2, [false, true, false]),
+        shows(
+            "Ideas.md Not Yet Plan.md",
+            &format!("Ideas.md>Not Yet {there}")
+        )
+    );
+    assert_eq!(near("", 5, [false; 3]), shows("Plan.md", ""));
+    assert_eq!(near("file:alone", 5, [true; 3]), shows("Plan.md", ""));
 }

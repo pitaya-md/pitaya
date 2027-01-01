@@ -1,21 +1,26 @@
 //! The import from Notion. What Notion writes is known only to the crate `notion`, and what comes out
 //! of it are notes and files of Pitaya.
 
+mod account;
+mod page_tree;
+mod services;
+
 use std::{path::PathBuf, sync::Arc};
 
 use gpui::{
-    App, AppContext, AsyncWindowContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle,
-    Focusable, InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render,
-    StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity, Window, div,
+    App, AppContext, AsyncWindowContext, Context, DismissEvent, Div, Entity, EventEmitter,
+    FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, PathPromptOptions,
+    Render, StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity, Window, div,
 };
-use import::{ImportError, Progress};
-use notion::{Finding, Import, Source, SourceError, import};
+use import::{Fitted, ImportError, Progress, Table};
+use notes_index::Snapshot;
+use notion::{Account, Finding, Import, Source, SourceError, import, import_account};
 use settings_ui::DialogHeader;
 use sync_ui::VaultSync;
 use ui::{
     Button, ButtonVariant, ModalKind, TextField, TextFieldEvent, Toast, ToastKind, rems_from_px,
 };
-use vault::VaultPath;
+use vault::{Vault, VaultPath};
 use workspace::{OpenVault, Workspace};
 
 use crate::parts::{
@@ -24,11 +29,18 @@ use crate::parts::{
     story_part, tick, typed_folder, vault_and_index,
 };
 
+pub(crate) use account::start;
+pub use services::NotionServices;
+pub(crate) use services::init;
+
 const TITLE: &str = "Import from Notion";
 const FAILURE: &str = "The Export Was Not Imported";
 const NEW_FOLDER: &str = "Notion";
 /// Reading a larger archive takes long enough to wonder whether it goes on.
 const LARGE: u64 = 100 << 20;
+
+/// Where a person makes and deletes the connections of their account.
+const CONNECTIONS: &str = "https://app.notion.com/developers/connections";
 
 /// Asks for the archive that Notion made and shows what to do with it.
 pub(crate) fn choose_archive(_: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
@@ -53,7 +65,7 @@ async fn open(archive: PathBuf, workspace: WeakEntity<Workspace>, mut cx: AsyncW
     }
     let read = cx.background_spawn(async move { Source::read(&archive) });
     let stage = match read.await {
-        Ok(source) => Ok(source),
+        Ok(source) => Ok(Origin::Archive(Box::new(source))),
         Err(SourceError::Markdown) => Err("This export is in Markdown & CSV"),
         Err(SourceError::NoPages) => Err("This file has no pages of Notion in HTML"),
         Err(error) => {
@@ -67,12 +79,78 @@ async fn open(archive: PathBuf, workspace: WeakEntity<Workspace>, mut cx: AsyncW
     };
     workspace
         .update_in(&mut cx, |workspace, window, cx| {
-            let vault = workspace.vault().clone();
-            let this = cx.weak_entity();
-            let view = cx.new(|cx| NotionDialog::new(stage, vault, this, window, cx));
-            workspace.open_modal(ModalKind::Dialog, TITLE, view, window, cx);
+            show(stage, workspace, window, cx);
         })
         .ok();
+}
+
+/// Opens the dialog with what there is to import.
+fn show(
+    origin: Result<Origin, &'static str>,
+    workspace: &mut Workspace,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
+    let vault = workspace.vault().clone();
+    let this = cx.weak_entity();
+    let view = cx.new(|cx| NotionDialog::new(origin, vault, this, window, cx));
+    workspace.open_modal(ModalKind::Dialog, TITLE, view, window, cx);
+}
+
+/// What was read, and is not a part of the vault yet.
+enum Origin {
+    Archive(Box<Source>),
+    Account {
+        account: Box<Account>,
+        /// That of the workspace in Notion.
+        name: String,
+    },
+}
+
+impl Origin {
+    fn name(&self) -> &str {
+        match self {
+            Self::Archive(source) => source.name(),
+            Self::Account { name, .. } => name,
+        }
+    }
+
+    fn note_count(&self) -> usize {
+        match self {
+            Self::Archive(source) => source.note_count(),
+            Self::Account { account, .. } => account.note_count(),
+        }
+    }
+
+    fn attachment_count(&self) -> usize {
+        match self {
+            Self::Archive(source) => source.attachment_count(),
+            Self::Account { account, .. } => account.attachment_count(),
+        }
+    }
+
+    fn tables(&self) -> Vec<Table> {
+        match self {
+            Self::Archive(source) => source.tables(),
+            Self::Account { account, .. } => account.tables(),
+        }
+    }
+
+    fn import(
+        &self,
+        vault: &Vault,
+        files: &Snapshot,
+        folder: &VaultPath,
+        fitted: &[Vec<Fitted>],
+        progress: &Progress,
+    ) -> Result<Import, ImportError> {
+        match self {
+            Self::Archive(source) => import(source, vault, files, folder, fitted, progress),
+            Self::Account { account, .. } => {
+                import_account(account, vault, files, folder, fitted, progress)
+            }
+        }
+    }
 }
 
 /// Asks how to import, shows how far that is, and then says what came along.
@@ -90,23 +168,24 @@ enum Stage {
     /// The archive cannot be used, and the dialog tells how to get one that can.
     Refused(&'static str),
     Options {
-        source: Arc<Source>,
+        source: Arc<Origin>,
         problem: Option<String>,
     },
     Running {
-        source: Arc<Source>,
+        source: Arc<Origin>,
         progress: Arc<Progress>,
         _tick: Task<()>,
     },
     Done {
         folder: VaultPath,
         import: Box<Import>,
+        is_from_account: bool,
     },
 }
 
 impl NotionDialog {
     fn new(
-        source: Result<Source, &'static str>,
+        source: Result<Origin, &'static str>,
         vault: Entity<OpenVault>,
         workspace: WeakEntity<Workspace>,
         window: &mut Window,
@@ -156,10 +235,14 @@ impl NotionDialog {
             return;
         };
         let source = source.clone();
+        let is_from_account = matches!(*source, Origin::Account { .. });
         let folder = match typed_folder(&self.folder, &self.vault, cx) {
             Ok(folder) => folder,
             Err(problem) => return self.show_problem(Some(problem), cx),
         };
+        let services = cx.try_global::<NotionServices>();
+        let services = services.filter(|_| is_from_account);
+        let imports = services.map(|services| services.imports.clone());
         let progress = Arc::new(Progress::default());
         self.stage = Stage::Running {
             source: source.clone(),
@@ -184,10 +267,17 @@ impl NotionDialog {
             };
             let title = imported_title(&folder, import.notes, import.attachments);
             let shown = this.update(cx, |this, cx| {
-                let import = Box::new(import);
-                this.stage = Stage::Done { folder, import };
+                this.stage = Stage::Done {
+                    folder,
+                    import: Box::new(import),
+                    is_from_account,
+                };
                 cx.notify();
             });
+            // Nothing reads the download any more, so it can go, and the key with it.
+            if let Some(imports) = imports {
+                services::discard(imports, &workspace, cx).await;
+            }
             // The dialog closed after the last file was written.
             if shown.is_err() {
                 workspace
@@ -208,18 +298,6 @@ impl NotionDialog {
             "Choose Export, and wait for the zip file.",
             "Choose that file here, without unpacking it.",
         ];
-        let steps = STEPS.iter().zip(1..).map(|(step, number)| {
-            div()
-                .flex()
-                .gap(rems_from_px(8.))
-                .child(
-                    div()
-                        .flex_none()
-                        .w(rems_from_px(14.))
-                        .child(format!("{number}.")),
-                )
-                .child(div().flex_1().min_w_0().child(*step))
-        });
         let why = "Only the HTML export says what kind of value each property has. To get one:";
         let whole = "For everything at once, choose Settings → General → Export all workspace \
                      content, also as HTML.";
@@ -230,13 +308,7 @@ impl NotionDialog {
             .debug_selector(|| "notion.refused".into())
             .child(heading(reason.to_owned()))
             .child(muted(why.to_owned(), cx))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(rems_from_px(6.))
-                    .children(steps),
-            )
+            .child(steps(&STEPS))
             .child(muted(whole.to_owned(), cx))
             .child(
                 buttons().child(close_button("Close", cx)).child(
@@ -256,16 +328,28 @@ impl NotionDialog {
 
     fn options(
         &self,
-        source: &Source,
+        source: &Origin,
         problem: Option<&str>,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let notes = source.note_count();
-        let change = Button::new("change", "Change…")
-            .variant(ButtonVariant::Ghost)
-            .on_click(cx.listener(|this, _, window, cx| this.choose_another(window, cx)));
-        let what = "Pages become notes, with their files and the links between them. A database \
-                    becomes one here, with a note for each of its rows. Nothing is downloaded.";
+        let is_archive = matches!(source, Origin::Archive(_));
+        let change = is_archive.then(|| {
+            Button::new("change", "Change…")
+                .variant(ButtonVariant::Ghost)
+                .on_click(cx.listener(|this, _, window, cx| this.choose_another(window, cx)))
+        });
+        let rest = match is_archive {
+            true => "Nothing is downloaded.",
+            false => {
+                "All of it is on this computer now. If you cancel, it waits for a week, and Import \
+                 from Notion goes on with it."
+            }
+        };
+        let what = format!(
+            "Pages become notes, with their files and the links between them. A database becomes \
+             one here, with a note for each of its rows. {rest}"
+        );
         let synced = self.is_synced.then(|| {
             let notes = count(notes, "note");
             let what = if source
@@ -287,14 +371,9 @@ impl NotionDialog {
             .flex()
             .flex_col()
             .gap(rems_from_px(18.))
-            .child(source_title(
-                name,
-                notes,
-                source.attachment_count(),
-                Some(change),
-            ))
+            .child(source_title(name, notes, source.attachment_count(), change))
             .child(labeled_folder(&self.folder))
-            .child(muted(what.to_owned(), cx))
+            .child(muted(what, cx))
             .children(synced.map(|synced| div().child(synced)))
             .children(problem.map(|problem| problem_line(problem, cx)))
             .child(
@@ -311,6 +390,7 @@ impl NotionDialog {
         &self,
         folder: &VaultPath,
         import: &Import,
+        is_from_account: bool,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
         let left_out = left_out_lines(&import.left_out);
@@ -322,18 +402,38 @@ impl NotionDialog {
         let title = imported_title(folder, import.notes, import.attachments);
         let databases = (import.databases > 0).then(|| {
             let databases = count(import.databases, "database");
-            let detail = "The table of each came along. Other views, filters and sorting are not in \
-                          the export. The report lists what became of every property.";
+            let detail = match is_from_account {
+                true => {
+                    "The report lists what became of every property and every view, and has the \
+                     formulas."
+                }
+                false => {
+                    "The table of each came along. Other views, filters and sorting are not in the \
+                     export. The report lists what became of every property."
+                }
+            };
             (databases, Some(detail.to_owned()))
         });
         let story = div()
             .flex()
             .flex_col()
             .gap(rems_from_px(16.))
+            .pb(rems_from_px(2.))
             .child(heading(title))
             .children(story_part("Databases", databases, cx))
             .children(story_part("Did not come along", left_out, cx))
-            .children(story_part("Different here", findings, cx));
+            .children(story_part("Different here", findings, cx))
+            .children(is_from_account.then(|| {
+                let text = "Pitaya does not keep your key after the import. If you do not need the \
+                            connection any more, delete it in Notion.";
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_start()
+                    .gap(rems_from_px(8.))
+                    .child(muted(text.to_owned(), cx))
+                    .child(connections_button("Open Connections in Notion"))
+            }));
         let report = import.report.clone().map(|report| {
             Button::new("report", "Open Report")
                 .variant(ButtonVariant::Secondary)
@@ -362,6 +462,29 @@ impl NotionDialog {
     }
 }
 
+/// What to do in Notion, one thing after the other.
+fn steps(steps: &[&'static str]) -> Div {
+    let steps = steps.iter().zip(1..).map(|(step, number)| {
+        let place = div().flex_none().w(rems_from_px(14.));
+        div()
+            .flex()
+            .gap(rems_from_px(8.))
+            .child(place.child(format!("{number}.")))
+            .child(div().flex_1().min_w_0().child(*step))
+    });
+    div()
+        .flex()
+        .flex_col()
+        .gap(rems_from_px(6.))
+        .children(steps)
+}
+
+fn connections_button(label: &'static str) -> Button {
+    Button::new("connections", label)
+        .variant(ButtonVariant::Secondary)
+        .on_click(|_, _, cx| cx.open_url(CONNECTIONS))
+}
+
 fn close_button(label: &'static str, cx: &Context<NotionDialog>) -> Button {
     Button::new("close", label)
         .variant(ButtonVariant::Ghost)
@@ -369,7 +492,7 @@ fn close_button(label: &'static str, cx: &Context<NotionDialog>) -> Button {
 }
 
 async fn run(
-    source: Arc<Source>,
+    source: Arc<Origin>,
     folder: VaultPath,
     vault: &Entity<OpenVault>,
     progress: Arc<Progress>,
@@ -379,7 +502,7 @@ async fn run(
     let (fitted, added) = add_properties(source.tables(), vault, cx).await?;
     let imported =
         cx.background_spawn(
-            async move { import(&source, &files, &index, &folder, &fitted, &progress) },
+            async move { source.import(&files, &index, &folder, &fitted, &progress) },
         );
     let imported = imported.await;
     if imported.is_err()
@@ -402,7 +525,7 @@ fn describe(finding: Finding) -> &'static str {
         Finding::UnreadColumn => "Properties that came as text, because some value was not clear",
         Finding::UnknownProperty => "Properties of an unknown type came as text",
         Finding::TextColor => "Colors of text do not come along",
-        Finding::MissingFile => "Links to files that are not in the export",
+        Finding::MissingFile => "Links to files that Notion did not give",
         Finding::LinkToNotion => "Links to pages that were not imported lead to Notion",
         Finding::NotComputed => "Values that Notion did not calculate are empty",
         Finding::Icon => "Icons that are not emoji do not come along",
@@ -436,7 +559,13 @@ impl Render for NotionDialog {
                 let text = format!("{} of {count} files", progress.done());
                 parts::running(progress, count, text).into_any_element()
             }
-            Stage::Done { folder, import } => self.done(folder, import, cx).into_any_element(),
+            Stage::Done {
+                folder,
+                import,
+                is_from_account,
+            } => self
+                .done(folder, import, *is_from_account, cx)
+                .into_any_element(),
         };
         let this = cx.weak_entity();
         let header = DialogHeader::new(TITLE, move |_, cx| {

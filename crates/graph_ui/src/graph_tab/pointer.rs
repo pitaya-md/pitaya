@@ -89,8 +89,12 @@ impl GraphTab {
         cx.notify();
         if let Some(file) = file {
             let position = event.position;
-            self.later(window, cx, move |workspace, window, cx| {
-                workspace.show_file_menu(&file, position, window, cx);
+            let workspace = self.workspace.clone();
+            window.defer(cx, move |window, cx| {
+                let show = |workspace: &mut Workspace, cx: &mut Context<Workspace>| {
+                    workspace.show_file_menu(&file, position, window, cx);
+                };
+                workspace.update(cx, show).ok();
             });
         }
     }
@@ -170,12 +174,12 @@ impl GraphTab {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let place = match in_new_tab {
-            true => OpenIn::NewTab,
-            false => OpenIn::ActiveTab,
-        };
         if let Some(path) = self.file(node) {
-            return self.later(window, cx, move |workspace, window, cx| {
+            return self.later(window, cx, move |workspace, place, window, cx| {
+                let place = match in_new_tab {
+                    true => OpenIn::NewTab,
+                    false => place,
+                };
                 workspace.open_path_in(place, path, None, window, cx);
             });
         }
@@ -184,7 +188,7 @@ impl GraphTab {
         };
         let name = graph.nodes()[node].name.to_string();
         if graph.nodes()[node].kind == NodeKind::Tag {
-            return self.later(window, cx, move |workspace, window, cx| {
+            return self.later(window, cx, move |workspace, _, window, cx| {
                 open_tag(&name, workspace, window, cx);
             });
         }
@@ -198,23 +202,32 @@ impl GraphTab {
             name,
             subpath: None,
         };
-        let link = OpenLink { target, in_new_tab };
-        self.later(window, cx, move |workspace, window, cx| {
+        self.later(window, cx, move |workspace, place, window, cx| {
+            let in_new_tab = in_new_tab || place == OpenIn::NewTab;
+            let link = OpenLink { target, in_new_tab };
             workspace.open_link_here(source, link, window, cx);
         });
     }
 
-    /// Does something after this update, because the pane looks at the tab that it leaves.
+    /// Opens something after this update, because the pane looks at the tab that it leaves. What is
+    /// near a note stays beside it, so the other pane becomes the active one.
     fn later(
         &self,
         window: &Window,
         cx: &mut Context<Self>,
-        act: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
+        act: impl FnOnce(&mut Workspace, OpenIn, &mut Window, &mut Context<Workspace>) + 'static,
     ) {
         let workspace = self.workspace.clone();
+        let beside = self.local.as_ref().map(|local| local.pane.clone());
         window.defer(cx, move |window, cx| {
             workspace
-                .update(cx, |workspace, cx| act(workspace, window, cx))
+                .update(cx, |workspace, cx| {
+                    let place = match beside {
+                        Some(pane) => Self::leave_for(pane, workspace, window, cx),
+                        None => OpenIn::ActiveTab,
+                    };
+                    act(workspace, place, window, cx);
+                })
                 .ok();
         });
     }

@@ -24,7 +24,14 @@ export interface AccountState {
 	problem: CoreProblem | null
 }
 
-export const DELETED_ACCOUNT = "This account was deleted. Your notes stay on this phone."
+const DELETED_ACCOUNT = "This account was deleted. Your notes stay on this phone."
+
+/** Why this phone is signed out, when the person did not do it here. */
+export function whySignedOut({ deletedAccount, removedFrom }: AccountState): string | null {
+	if (deletedAccount) return DELETED_ACCOUNT
+	return removedFrom ? `This device was removed from ${removedFrom}.` : null
+}
+
 const SIGN_IN_LINK = "pitaya://sign-in"
 
 const listeners = new Set<() => void>()
