@@ -82,9 +82,13 @@ export interface NoteFieldProps extends ViewProps {
 		manifest: string | null
 		stylesheet: string | null
 		isDark: boolean
+		/** Shows the Markdown as the file has it. */
+		isSource: boolean
 	}
 	/** Without it the field takes neither the focus nor the keyboard. */
 	isWritable: boolean
+	/** Without it a tap on a task does nothing, also while nobody writes. */
+	mayChange: boolean
 	/** How much of its end something else covers. */
 	coveredBelow: number
 	/** `isTyped` tells what the person here did from what others did. */

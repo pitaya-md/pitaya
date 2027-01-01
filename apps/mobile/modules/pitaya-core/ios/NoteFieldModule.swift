@@ -6,6 +6,7 @@ struct NoteTheme: Record {
 	@Field var manifest: String?
 	@Field var stylesheet: String?
 	@Field var isDark = false
+	@Field var isSource = false
 }
 
 public final class NoteFieldModule: Module {
@@ -24,6 +25,10 @@ public final class NoteFieldModule: Module {
 
 			Prop("isWritable") { (view: NoteField, isWritable: Bool) in
 				view.setWritable(isWritable)
+			}
+
+			Prop("mayChange") { (view: NoteField, mayChange: Bool) in
+				view.text.mayChange = mayChange
 			}
 
 			Prop("coveredBelow") { (view: NoteField, height: Double) in
@@ -166,7 +171,8 @@ final class NoteField: ExpoView {
 			community = CommunityTheme(manifest: manifest, stylesheet: stylesheet)
 		}
 		let look = NoteLook(
-			appearance: theme.appearance, community: community, isDark: theme.isDark)
+			appearance: theme.appearance, community: community, isDark: theme.isDark,
+			isSource: theme.isSource)
 		text.setSheet(NoteSheet(look: look, pictures: text.pictures))
 	}
 

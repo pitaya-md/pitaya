@@ -80,7 +80,8 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		workspaceChannel.subscribeBottomInset,
 		workspaceChannel.getBottomInset,
 	)
-	const isReading = useEditorStore((state) => state.mode === "reading")
+	const mode = useEditorStore((state) => state.mode)
+	const isSource = mode === "source"
 	const canEdit = useCanEditNote(useEditorStore((state) => state.activeFilePath))
 	const userId = useAuthStore((state) => state.user?.userId)
 	const [commitProblem, setCommitProblem] = useState<string | null>(null)
@@ -99,8 +100,9 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 			manifest,
 			stylesheet: sheets?.[scheme] ?? null,
 			isDark: scheme === "dark",
+			isSource,
 		}),
-		[appearance, manifest, scheme, sheets],
+		[appearance, isSource, manifest, scheme, sheets],
 	)
 
 	useEffect(() => {
@@ -208,7 +210,8 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 			) : null}
 			<NoteField
 				coveredBelow={bottomInset}
-				isWritable={isShown && !isReading && canEdit}
+				isWritable={isShown && mode !== "reading" && canEdit}
+				mayChange={canEdit}
 				noteTheme={noteTheme}
 				onCopyCode={({ nativeEvent }) => void copyCode(nativeEvent.code).catch(reportFailure)}
 				onEdit={({ nativeEvent }) => handleEdit(nativeEvent.isTyped)}

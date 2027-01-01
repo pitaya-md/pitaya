@@ -38,6 +38,7 @@ class NoteTheme : Record {
   @Field val manifest: String? = null
   @Field val stylesheet: String? = null
   @Field val isDark = false
+  @Field val isSource = false
 }
 
 class NoteFieldModule : Module() {
@@ -50,6 +51,8 @@ class NoteFieldModule : Module() {
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
       Prop("isWritable") { view: NoteField, isWritable: Boolean -> view.setWritable(isWritable) }
+
+      Prop("mayChange") { view: NoteField, mayChange: Boolean -> view.text.mayChange = mayChange }
 
       Prop("coveredBelow") { view: NoteField, height: Float -> view.setCoveredBelow(height) }
 
@@ -167,7 +170,7 @@ class NoteField(context: Context, appContext: AppContext) :
     val community = if (manifest == null || stylesheet == null) null else {
       CommunityTheme(manifest, stylesheet)
     }
-    val look = NoteLook(theme.appearance, community, theme.isDark)
+    val look = NoteLook(theme.appearance, community, theme.isDark, theme.isSource)
     val sheet = NoteSheet(look, text.pictures, context)
     setBackgroundColor(sheet.page.background.toInt())
     text.setSheet(sheet)

@@ -3,9 +3,10 @@ use std::ops::Range;
 use jiff::Zoned;
 use markdown::Date;
 use note_text::commands::{
-    Answer, CommandError, Edited, ListForm, NewBlock, Note, TableCommand, TextStyle, change_table,
-    indent, insert_block, insert_image, outdent, toggle_heading, toggle_link, toggle_list,
-    toggle_quote, toggle_style, toggle_task, toggle_task_done, turn_into_text,
+    Answer, CommandError, Edited, ListForm, NewBlock, Note, TableCommand, TableCopy, TextStyle,
+    change_table, copy_cells, copy_table, indent, insert_block, insert_image, outdent,
+    toggle_heading, toggle_link, toggle_list, toggle_quote, toggle_style, toggle_task,
+    toggle_task_done, turn_into_text,
 };
 use text::{ChangeSet, LineEnding, Selection, Selections, Snapshot};
 
@@ -61,10 +62,43 @@ fn table_command(name: &str) -> Option<TableCommand> {
         "move-column-right" => TableCommand::MoveColumnRight,
         "delete-row" => TableCommand::DeleteRow,
         "delete-column" => TableCommand::DeleteColumn,
-        "clear-cell" => TableCommand::ClearCell,
+        "clear-cell" | "clear-selection" => TableCommand::ClearCell,
         "delete" => TableCommand::Delete,
         _ => return None,
     })
+}
+
+/// The text that a command copies from the place of the cursor.
+pub(crate) fn copied(name: &str, note: &Note, text: &Snapshot, at: Selection) -> Option<String> {
+    let copy = match name {
+        "editor.copy-line" => return Some(text.slice(selected_lines(text, at)).into_owned()),
+        "table.copy-selection-tsv" => return copy_cells(note, &at.into()),
+        "table.copy-markdown" => TableCopy::Markdown,
+        "table.copy-tsv" => TableCopy::Cells,
+        "table.copy-row-tsv" => TableCopy::Row,
+        "table.copy-column-tsv" => TableCopy::Column,
+        _ => return None,
+    };
+    copy_table(note, &at.into(), copy)
+}
+
+/// Puts a copy of the selected lines below them, and selects the same in the copy.
+pub(crate) fn duplicate_lines(text: &Snapshot, at: Selection, line_ending: LineEnding) -> Answer {
+    let lines = selected_lines(text, at);
+    let copy = format!("{}{}", line_ending.as_str(), text.slice(lines.clone()));
+    let moved = |offset: usize| offset + copy.len();
+    let selection = Selection::new(moved(at.anchor), moved(at.head));
+    let changes =
+        ChangeSet::new(text, [(lines.end..lines.end, copy)]).map_err(CommandError::from)?;
+    Ok(Some(Edited {
+        changes,
+        selections: selection.into(),
+    }))
+}
+
+fn selected_lines(text: &Snapshot, at: Selection) -> Range<usize> {
+    let (first, last) = (text.row_at(at.range().start), text.row_at(at.range().end));
+    text.line_range(first).start..text.line_range(last).end
 }
 
 /// Puts a horizontal rule below the line of the cursor, away from its text, which it would make a

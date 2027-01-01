@@ -129,6 +129,9 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   /** Whether the text or the cursor changes because the core said so. */
   private var isFollowing = false
+
+  /** Without it a tap on a task does nothing, also while nobody writes. */
+  var mayChange = false
   private var pending: NoteUpdate? = null
   private var revealed: IntRange? = null
   private val reveal = Runnable { paintRevealed() }
@@ -906,7 +909,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val character = table?.let { (table, place, start) -> start + table.characterAt(place, across, down.toFloat()) }
       ?: characterAt(layout, text, row, across, reach)
     val answer = try {
-      note.tap(character.toUInt())
+      note.tap(character.toUInt(), mayChange)
     } catch (error: Exception) {
       NoteTap.Update(restart(note, selection(), error))
     }
