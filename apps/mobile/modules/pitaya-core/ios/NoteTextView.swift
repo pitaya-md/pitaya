@@ -283,11 +283,13 @@ final class NoteTextView: UITextView {
 			let next = matches.firstIndex { $0.location >= selectedRange.location }
 			match = matches.isEmpty ? -1 : next ?? 0
 		}
-		showMatches()
-		if matches.indices.contains(match) {
-			reveal(matches[match].upperBound)
-			scrollRangeToVisible(matches[match])
+		let found = matches.indices.contains(match) ? matches[match] : nil
+		if let update = note?.showFound(found: found.map { NoteRange($0) }) {
+			unmarkText()
+			follow(update)
 		}
+		showMatches()
+		if let found { scrollRangeToVisible(found) }
 		return (match + 1, matches.count)
 	}
 

@@ -1855,7 +1855,7 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func restart(shown: String, cursor: NoteRange?) throws  -> NoteUpdate
     
     /**
-     * Opens what hides the text at `offset`, such as a match of a search.
+     * Opens what hides the text at `offset`, such as a heading.
      */
     func reveal(offset: UInt32)  -> NoteUpdate?
     
@@ -1879,6 +1879,12 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      * Shows a diagram from now on, or its source for good when there is no `picture`.
      */
     func showDiagram(source: String, picture: SvgPicture?)  -> [NotePatch]
+    
+    /**
+     * Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+     * table, has no place for it, so its source shows.
+     */
+    func showFound(found: NoteRange?)  -> NoteUpdate?
     
     /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
@@ -2203,7 +2209,7 @@ open func restart(shown: String, cursor: NoteRange?)throws  -> NoteUpdate  {
 }
     
     /**
-     * Opens what hides the text at `offset`, such as a match of a search.
+     * Opens what hides the text at `offset`, such as a heading.
      */
 open func reveal(offset: UInt32) -> NoteUpdate?  {
     return try!  FfiConverterOptionTypeNoteUpdate.lift(try! rustCall() {
@@ -2264,6 +2270,20 @@ open func showDiagram(source: String, picture: SvgPicture?) -> [NotePatch]  {
             self.uniffiCloneHandle(),
         FfiConverterString.lower(source),
         FfiConverterOptionTypeSvgPicture.lower(picture),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+     * table, has no place for it, so its source shows.
+     */
+open func showFound(found: NoteRange?) -> NoteUpdate?  {
+    return try!  FfiConverterOptionTypeNoteUpdate.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_show_found(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionTypeNoteRange.lower(found),uniffiCallStatus
     )
 })
 }
@@ -15732,7 +15752,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_restart() != 29350) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_opennote_reveal() != 30744) {
+    if (uniffi_mobile_core_checksum_method_opennote_reveal() != 40319) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_run() != 19336) {
@@ -15745,6 +15765,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_show_diagram() != 28041) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_show_found() != 18390) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_takes_tap() != 34124) {

@@ -597,6 +597,11 @@ void uniffi_mobile_core_fn_method_opennote_set_look(uint64_t ptr, uint64_t look,
 RustBuffer uniffi_mobile_core_fn_method_opennote_show_diagram(uint64_t ptr, RustBuffer source, RustBuffer picture, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_SHOW_FOUND
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_SHOW_FOUND
+RustBuffer uniffi_mobile_core_fn_method_opennote_show_found(uint64_t ptr, RustBuffer found, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAKES_TAP
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAKES_TAP
 int8_t uniffi_mobile_core_fn_method_opennote_takes_tap(uint64_t ptr, uint32_t offset, RustCallStatus *_Nonnull out_status
@@ -2261,6 +2266,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_set_look(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SHOW_DIAGRAM
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SHOW_DIAGRAM
 uint16_t uniffi_mobile_core_checksum_method_opennote_show_diagram(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SHOW_FOUND
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SHOW_FOUND
+uint16_t uniffi_mobile_core_checksum_method_opennote_show_found(void
     
 );
 #endif

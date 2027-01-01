@@ -49,6 +49,8 @@ struct State {
     /// Where the callouts start that are not folded as their source says.
     toggled: Vec<usize>,
     folds: Folds,
+    /// The match that a search is at, whose source shows.
+    found: Option<Range<usize>>,
     /// The part with the cursor as the view has it.
     painted: Option<Painted>,
     /// Where code still has the colors of before an edit.
@@ -511,20 +513,28 @@ impl OpenNote {
         Some(state.show_folds(changed, moved))
     }
 
-    /// Opens what hides the text at `offset`, such as a match of a search.
+    /// Opens what hides the text at `offset`, such as a heading.
     pub fn reveal(&self, offset: u32) -> Option<NoteUpdate> {
         let mut state = self.state.lock();
-        if state.look.is_source {
+        let offset = state.buffer.snapshot().offset_from_utf16(offset as usize);
+        let changed = state.open_around(offset);
+        (!changed.is_empty()).then(|| state.show_folds(changed, None))
+    }
+
+    /// Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+    /// table, has no place for it, so its source shows.
+    pub fn show_found(&self, found: Option<NoteRange>) -> Option<NoteUpdate> {
+        let mut state = self.state.lock();
+        let found = found.map(|found| state.buffer.snapshot().range_from_utf16(&found.units()));
+        if found == state.found {
             return None;
         }
-        let offset = state.buffer.snapshot().offset_from_utf16(offset as usize);
-        let folds = state.folds.around(&[offset]);
-        let mut changed = state.folds.open(|fold| folds.contains(fold));
-        while let Some(callout) = state.painter().folded_callout_around(offset) {
-            state.toggle(callout);
-            changed.push(callout..callout);
-        }
-        (!changed.is_empty()).then(|| state.show_folds(changed, None))
+        let mut changed = found
+            .as_ref()
+            .map_or(Vec::new(), |found| state.open_around(found.end));
+        changed.extend(found.clone());
+        changed.extend(std::mem::replace(&mut state.found, found));
+        Some(state.show_folds(changed, None))
     }
 
     /// Puts a text at the cursor, before the selected one.
@@ -742,6 +752,7 @@ impl State {
             cursor: None,
             toggled: Vec::new(),
             folds: Folds::default(),
+            found: None,
             painted: None,
             uncolored: None,
             closers: Closers::default(),
@@ -927,6 +938,20 @@ impl State {
         self.show_folds(Some(callout..callout), moved)
     }
 
+    /// Opens the folds and callouts that hide the text at `offset`, and returns where they were.
+    fn open_around(&mut self, offset: usize) -> Vec<Range<usize>> {
+        if self.look.is_source {
+            return Vec::new();
+        }
+        let folds = self.folds.around(&[offset]);
+        let mut changed = self.folds.open(|fold| folds.contains(fold));
+        while let Some(callout) = self.painter().folded_callout_around(offset) {
+            self.toggle(callout);
+            changed.push(callout..callout);
+        }
+        changed
+    }
+
     /// Shows what opened or folded in `changed`, with the cursor at a place that shows.
     fn show_folds(
         &mut self,
@@ -1039,6 +1064,7 @@ impl State {
                 *callout = edited.changes.map_offset(*callout, Bias::Right);
             }
             self.uncolored = (self.uncolored.take()).map(|range| widened(&range, &edited.changes));
+            self.found = (self.found.take()).map(|range| widened(&range, &edited.changes));
             self.toggled.retain(|callout| {
                 (self.source.get(*callout..)).is_some_and(|rest| rest.starts_with("[!"))
             });
@@ -1073,6 +1099,7 @@ impl State {
             toggled: &self.toggled,
             folds: &self.folds,
             cursor: self.cursor.map(|cursor| cursor.range()),
+            found: self.found.as_ref(),
         }
     }
 
@@ -1801,6 +1828,34 @@ mod tests {
         };
         let update = view.note.edit(edit, true).unwrap();
         assert_eq!(update.edits, []);
+    }
+
+    #[test]
+    fn a_match_in_something_drawn_shows_its_source_until_the_next_one() {
+        let text = "one\n\n| mango | b |\n| --- | --- |\n| c | mango |\n\n$$\nmango\n$$\n\nend\n";
+        let mut view = View::new(text);
+        let shows = |view: &View, place: NoteRange| {
+            let (_, content, _) = view.looks[place.start as usize].unwrap();
+            content == SpanContent::Text
+        };
+        let matches = view.note.find("mango").unwrap();
+        for current in &matches {
+            let update = view.note.show_found(Some(*current)).unwrap();
+            view.follow(&update);
+            view.check();
+            let is_table = current.start < matches[2].start;
+            for (index, place) in matches.iter().enumerate() {
+                assert_eq!(shows(&view, *place), (index < 2) == is_table, "{index}");
+            }
+        }
+        view.type_at(0..0, "more ");
+        view.check();
+        let update = view.note.show_found(None).unwrap();
+        view.follow(&update);
+        view.check();
+        for place in view.note.find("mango").unwrap() {
+            assert!(!shows(&view, place));
+        }
     }
 
     #[test]

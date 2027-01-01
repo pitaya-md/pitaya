@@ -450,10 +450,9 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     } else if (matches.isNotEmpty()) {
       match = (match + steps).mod(matches.size)
     }
-    matches.getOrNull(match)?.let { found ->
-      reveal((found.start + found.length).toInt())
-      whenShown(found.start.toInt()) { showRow(found.start.toInt()) }
-    }
+    val found = matches.getOrNull(match)
+    note?.showFound(found)?.let(::follow)
+    if (found != null) whenShown(found.start.toInt()) { showRow(found.start.toInt()) }
     invalidate()
     return match + 1 to matches.size
   }
@@ -925,7 +924,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       taps.onTouchEvent(event)
       return true
     }
-    if (!taps.onTouchEvent(event)) return super.onTouchEvent(event)
+    if (!taps.onTouchEvent(event)) return super.onTouchEvent(event).also { tellKeyboard() }
     // The system saw the finger go down, and would put the cursor there.
     val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
     super.onTouchEvent(cancel)
@@ -1007,6 +1006,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val element = elementAt(layout, text, layout.getLineForVertical(down), across, reach) ?: return null
     val table = element.embed as? TableLook ?: return null
     return Triple(table, placeOf(element, layout, text), text.getSpanStart(element))
+  }
+
+  /** The system tells it with the next frame, and a key before that would change the text at the old place. */
+  private fun tellKeyboard() {
+    val (start, end) = BaseInputConnection.getComposingSpanStart(text) to
+      BaseInputConnection.getComposingSpanEnd(text)
+    keyboard()?.updateSelection(this, selectionStart, selectionEnd, start, end)
   }
 
   private fun keyboard() = context.getSystemService(InputMethodManager::class.java)

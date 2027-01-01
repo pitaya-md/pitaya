@@ -957,6 +957,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_show_diagram(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_show_found(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_takes_tap(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_tap(
@@ -1402,6 +1404,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_opennote_set_look(`ptr`: Long,`look`: Long,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_opennote_show_diagram(`ptr`: Long,`source`: RustBuffer.ByValue,`picture`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_show_found(`ptr`: Long,`found`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_takes_tap(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
     ): Byte
@@ -2112,7 +2116,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_restart() and 0xFFFF) != 29350) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_opennote_reveal() and 0xFFFF) != 30744) {
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_reveal() and 0xFFFF) != 40319) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_run() and 0xFFFF) != 19336) {
@@ -2125,6 +2129,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_show_diagram() and 0xFFFF) != 28041) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_show_found() and 0xFFFF) != 18390) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_takes_tap() and 0xFFFF) != 34124) {
@@ -5050,7 +5057,7 @@ public interface OpenNoteInterface {
     fun `restart`(`shown`: kotlin.String, `cursor`: NoteRange?): NoteUpdate
     
     /**
-     * Opens what hides the text at `offset`, such as a match of a search.
+     * Opens what hides the text at `offset`, such as a heading.
      */
     fun `reveal`(`offset`: kotlin.UInt): NoteUpdate?
     
@@ -5074,6 +5081,12 @@ public interface OpenNoteInterface {
      * Shows a diagram from now on, or its source for good when there is no `picture`.
      */
     fun `showDiagram`(`source`: kotlin.String, `picture`: SvgPicture?): List<NotePatch>
+    
+    /**
+     * Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+     * table, has no place for it, so its source shows.
+     */
+    fun `showFound`(`found`: NoteRange?): NoteUpdate?
     
     /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
@@ -5526,7 +5539,7 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
-     * Opens what hides the text at `offset`, such as a match of a search.
+     * Opens what hides the text at `offset`, such as a heading.
      */override fun `reveal`(`offset`: kotlin.UInt): NoteUpdate? {
             return FfiConverterOptionalTypeNoteUpdate.lift(
     callWithHandle {
@@ -5605,6 +5618,24 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         
         FfiConverterString.lower(`source`),
         FfiConverterOptionalTypeSvgPicture.lower(`picture`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+     * table, has no place for it, so its source shows.
+     */override fun `showFound`(`found`: NoteRange?): NoteUpdate? {
+            return FfiConverterOptionalTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_show_found(
+        it,
+        
+        FfiConverterOptionalTypeNoteRange.lower(`found`),_status)
 }
     }
     )

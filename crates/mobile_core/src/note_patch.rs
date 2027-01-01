@@ -82,7 +82,7 @@ pub struct NoteLines {
 /// How much code gets its colors with each letter. In longer code they follow when the person pauses.
 const MOST_CODE_AT_ONCE: usize = 4_000;
 /// Both systems lay out all cells of a table at once. A larger one shows its source.
-const MOST_CELLS: usize = 1_000;
+const MOST_CELLS: usize = 500;
 
 /// A part of a note with all that decides how it looks.
 pub(crate) struct Painted {
@@ -150,6 +150,8 @@ pub(crate) struct Painter<'a> {
     pub folds: &'a Folds,
     /// Where the cursor or the selection is. Syntax shows only there.
     pub cursor: Option<Range<usize>>,
+    /// A match of a search, which shows the source of what is drawn there.
+    pub found: Option<&'a Range<usize>>,
 }
 
 /// Something in place of a part of the source.
@@ -567,7 +569,11 @@ impl Painter<'_> {
     /// waits for one. What cannot be drawn keeps its source, and a diagram until it is there.
     fn draw_sources(&self, range: Range<usize>, parts: &mut Parts) {
         let is_touched = |range: &Range<usize>| {
-            (self.cursor.as_ref()).is_some_and(|cursor| touches(range, cursor))
+            let places = [self.cursor.as_ref(), self.found];
+            places
+                .into_iter()
+                .flatten()
+                .any(|place| touches(range, place))
         };
         let mut drawn = Vec::new();
         for DrawnSource { range, content } in drawn_sources(self.source, self.document, range) {
