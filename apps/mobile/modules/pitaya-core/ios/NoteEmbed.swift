@@ -197,11 +197,15 @@ private final class PictureLook: NoteSidewaysLook {
 			(self?.area(room, $0).width ?? 0) * density
 		}
 		guard let image else { return fill(area, context) }
-		context.interpolationQuality = .medium
+		let whole = CGSize(
+			width: CGFloat(image.width) / density, height: CGFloat(image.height) / density)
+		let isAsLarge = abs(whole.width - area.width) < 1 && abs(whole.height - area.height) < 1
+		let pixels = isAsLarge ? CGRect(origin: area.origin, size: whole) : area
+		context.interpolationQuality = isAsLarge ? .none : .medium
 		// Core Graphics draws from the bottom up.
-		context.translateBy(x: 0, y: area.minY + area.maxY)
+		context.translateBy(x: 0, y: pixels.minY + pixels.maxY)
 		context.scaleBy(x: 1, y: -1)
-		context.draw(image, in: area)
+		context.draw(image, in: pixels)
 	}
 
 	private func drawCard(in row: CGRect, _ context: CGContext) {
