@@ -58,10 +58,9 @@ function markFileTabsDirty(filePath: string): void {
 }
 
 export function openNoteDocumentSession(
-	openedPath: string,
+	filePath: string,
 	options: NoteDocumentSessionOptions,
 ): NoteDocumentSession {
-	let filePath = openedPath
 	let disposed = false
 	let frontmatterPrefix = ""
 	let snapshot: NoteDocumentSnapshot | null = null
@@ -95,7 +94,7 @@ export function openNoteDocumentSession(
 		snapshot = {
 			textRevision: 1,
 			...snapshot,
-			filePath: openedPath,
+			filePath,
 			text,
 			projection: snapshot && isSamePrefix ? snapshot.projection : projectRawNote(text),
 		}
@@ -139,7 +138,9 @@ export function openNoteDocumentSession(
 	})
 
 	const stopFollowing = noteCache.onPathChange((oldPath, newPath) => {
-		if (oldPath === filePath && newPath) filePath = newPath
+		if (oldPath !== filePath || !newPath) return
+		filePath = newPath
+		if (snapshot) snapshot = { ...snapshot, filePath }
 	})
 
 	return {

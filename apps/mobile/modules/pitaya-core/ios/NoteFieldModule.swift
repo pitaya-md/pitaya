@@ -38,6 +38,11 @@ public final class NoteFieldModule: Module {
 			}
 			.runOnQueue(.main)
 
+			AsyncFunction("rename") { (note: FieldNote, name: String) in
+				try note.shownField().name = name
+			}
+			.runOnQueue(.main)
+
 			AsyncFunction("share") {
 				(note: FieldNote, location: String, path: String, id: String, name: String) in
 				guard let core = note.appContext?.moduleRegistry.get(moduleWithName: "PitayaCore")

@@ -60,7 +60,10 @@ export function createOpenNote({
 	const sessions = new Map<string, NoteDocumentSession>()
 	let isShown = false
 	let isInFront = false
-	let latest: NoteDocumentSnapshot | null = null
+	/** The note that the screen asked for last. */
+	let wanted: NoteDocumentSession | null = null
+	/** Notes that got this path while they were open, and that the screen does not know by it yet. */
+	const renamed = new Set<string>()
 	let closing: Promise<unknown> = Promise.resolve()
 	let place: Place | null = null
 
@@ -74,17 +77,20 @@ export function createOpenNote({
 		return session.getSnapshot()?.textRevision ?? update.baseRevision
 	}
 
+	/** The note as it is now, also with what another screen wrote. */
+	function latest(filePath: string): NoteDocumentSnapshot | null {
+		const session = sessions.get(filePath)
+		session?.catchUp()
+		return session?.getSnapshot() ?? null
+	}
+
 	const text = createNoteFieldText<FieldNote>({
 		field: () => (isShown ? fieldNote : null),
 		share,
 		canEdit: canEditNote,
 		commit,
-		latest(filePath) {
-			const session = sessions.get(filePath)
-			session?.catchUp()
-			return session?.getSnapshot() ?? null
-		},
-		save: (filePath) => noteCache.flush(sessions.get(filePath)?.filePath ?? filePath),
+		latest,
+		save: (filePath) => noteCache.flush(filePath),
 		onClosed: (filePath) => noteCache.restoreDiskContent(filePath),
 		onCursor(filePath, cursor) {
 			place = { filePath, offset: cursor.offset }
@@ -94,18 +100,54 @@ export function createOpenNote({
 	})
 
 	async function show(): Promise<void> {
-		if (!latest || !isShown) return
-		const { filePath } = latest
+		const session = wanted
+		if (!session?.getSnapshot() || !isShown) return
+		const { filePath } = session
 		const holder = holders.get(filePath)
 		if (holder !== note) {
 			if (holder && !isInFront) return
 			holders.set(filePath, note)
 			await holder?.letGo(filePath)
 		}
-		const shown = latest
-		if (!shown) return
+		const shown = latest(session.filePath)
+		if (!shown || wanted !== session || holders.get(shown.filePath) !== note) return
 		await text.show(shown)
-		onOpen(shown.filePath)
+		onOpen(session.filePath)
+	}
+
+	const stopFollowing = noteCache.onPathChange((oldPath, newPath) => {
+		const session = sessions.get(oldPath)
+		if (!session || !newPath) return
+		sessions.delete(oldPath)
+		sessions.set(newPath, session)
+		renamed.add(newPath)
+		if (place?.filePath === oldPath) place = { ...place, filePath: newPath }
+		const isHeld = holders.get(oldPath) === note
+		if (isHeld) {
+			holders.delete(oldPath)
+			holders.set(newPath, note)
+		}
+		text.rename(oldPath, newPath).catch(onSettled)
+		if (isHeld) onOpen(newPath)
+	})
+
+	function close(filePath: string, session: NoteDocumentSession): Promise<boolean> {
+		if (wanted === session) wanted = null
+		const closed = text
+			.close(filePath)
+			.then(() => true)
+			.catch(() => false)
+			.then((isSaved) => {
+				const path = session.filePath
+				if (sessions.get(path) === session) sessions.delete(path)
+				session.dispose()
+				const isLast = holders.get(path) === note
+				if (isLast) holders.delete(path)
+				if (isLast && isInFront) lastPlace = place
+				return isSaved && isLast
+			})
+		closing = Promise.all([closing, closed])
+		return closed
 	}
 
 	fieldNote.addListener("saveWanted", ({ number }) => {
@@ -135,37 +177,33 @@ export function createOpenNote({
 		},
 		/** Another screen shows the note from now on. */
 		letGo: (filePath: string) => text.close(filePath).catch(onSettled),
-		/** Returns what closes the note, and answers whether no other screen has it and the file took its text. */
+		/**
+		 * Returns what closes the note, and answers whether no other screen has it and the file took its
+		 * text. A note that only got another path stays open, for the `open` with that path.
+		 */
 		open(filePath: string): () => Promise<boolean> {
-			const session = openNoteDocumentSession(filePath, {
-				onChange(snapshot) {
-					latest = snapshot
-					onChange(snapshot)
-					show().catch(onSettled)
-				},
-				onError,
-			})
+			const isRenamed = renamed.delete(filePath)
+			const session =
+				(isRenamed && sessions.get(filePath)) ||
+				openNoteDocumentSession(filePath, {
+					onChange(snapshot) {
+						onChange(snapshot)
+						show().catch(onSettled)
+					},
+					onError,
+				})
 			sessions.set(filePath, session)
-			return () => {
-				if (latest?.filePath === filePath) latest = null
-				const closed = text
-					.close(filePath)
-					.then(() => true)
-					.catch(() => false)
-					.then((isSaved) => {
-						sessions.delete(filePath)
-						session.dispose()
-						const isLast = holders.get(filePath) === note
-						if (isLast) holders.delete(filePath)
-						if (isLast && isInFront) lastPlace = place
-						return isSaved && isLast
-					})
-				closing = closed
-				return closed
-			}
+			wanted = session
+			show().catch(onSettled)
+			return async () => (session.filePath === filePath ? close(filePath, session) : false)
 		},
 		/** The screen went away. */
 		release(): void {
+			stopFollowing()
+			for (const filePath of renamed) {
+				const session = sessions.get(filePath)
+				if (session) void close(filePath, session)
+			}
 			void closing.then(() => fieldNote.release())
 		},
 	}

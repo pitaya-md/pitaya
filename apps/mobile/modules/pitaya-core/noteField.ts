@@ -36,6 +36,8 @@ declare class FieldNote extends SharedObject<FieldNoteEvents> {
 	isShown(): Promise<void>
 	/** Shows another note, as version 0. Events give its `name` back. */
 	open(name: string, text: string): Promise<void>
+	/** The open note has another `name` now. */
+	rename(name: string): Promise<void>
 	/**
 	 * Lets the others in the vault write in the open note, whenever there is a connection. `id` and
 	 * `name` are those of the account.

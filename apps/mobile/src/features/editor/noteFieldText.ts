@@ -2,7 +2,7 @@ import type { NoteDocumentSnapshot, NoteTextUpdate } from "@pitaya/core"
 import type { NoteCursor } from "@/features/editor/noteEditors"
 import type { FieldNote, FieldText } from "../../../modules/pitaya-core/noteField"
 
-type Field = Pick<FieldNote, "open" | "close" | "read" | "reload" | "catchUp" | "noteIsSaved">
+type Field = Pick<FieldNote, "open" | "rename" | "close" | "read" | "reload" | "catchUp" | "noteIsSaved">
 
 interface ShownNote {
 	filePath: string
@@ -72,6 +72,7 @@ export function createNoteFieldText<F extends Field>({
 
 	/** The note can have the text of the field already, with a newer revision. */
 	function skipSameText(): void {
+		if (waiting) waiting = latest(waiting.filePath) ?? waiting
 		if (!note || waiting?.filePath !== note.filePath || waiting.text !== note.text) return
 		note = { ...note, revision: waiting.textRevision }
 		waiting = null
@@ -174,6 +175,19 @@ export function createNoteFieldText<F extends Field>({
 			waiting = next
 			const waitsForPause = isTyping && note?.filePath === next.filePath
 			return waitsForPause ? Promise.resolve() : inTurn(settle)
+		},
+		/** The open note has another path now. */
+		rename(oldPath: string, newPath: string): Promise<void> {
+			const isOpen = note?.filePath === oldPath
+			if (note && isOpen) note = { ...note, filePath: newPath }
+			if (waiting?.filePath === oldPath) waiting = { ...waiting, filePath: newPath }
+			if (lost.delete(oldPath)) lost.add(newPath)
+			return inTurn(async () => {
+				const target = field()
+				if (!target || !isOpen || note?.filePath !== newPath) return
+				await target.rename(newPath)
+				await share(target, newPath)
+			})
 		},
 		markEdited(isTyped: boolean): void {
 			isEdited = true

@@ -66,6 +66,10 @@ class NoteFieldModule : Module() {
         note.field().open(name, source)
       }.runOnQueue(Queues.MAIN)
 
+      AsyncFunction("rename") { note: FieldNote, name: String ->
+        note.field().name = name
+      }.runOnQueue(Queues.MAIN)
+
       AsyncFunction("share") { note: FieldNote, location: String, path: String, id: String, name: String ->
         val core = appContext.registry.getModule<PitayaCoreModule>()
           ?: throw IllegalStateException("The core is not there")
@@ -207,7 +211,7 @@ class NoteField(context: Context, appContext: AppContext) :
   internal var note: FieldNote? = null
 
   /** What the app calls the open note. */
-  private var name = ""
+  internal var name = ""
 
   /** Whether the person asked to write before the text could take the focus. */
   private var wantsToWrite = false
