@@ -10,6 +10,7 @@ import app.pitaya.core.rust.CoreException
 import app.pitaya.core.rust.DeletedFile
 import app.pitaya.core.rust.FileOrigin
 import app.pitaya.core.rust.FoundNote
+import app.pitaya.core.rust.ImportProgress
 import app.pitaya.core.rust.InstalledItem
 import app.pitaya.core.rust.InvitePreview
 import app.pitaya.core.rust.InviteRole
@@ -61,9 +62,13 @@ import app.pitaya.core.rust.communityThemes
 import app.pitaya.core.rust.databasePresets
 import app.pitaya.core.rust.defaultSettings
 import app.pitaya.core.rust.deviceSettings
+import app.pitaya.core.rust.inspectImportFile
+import app.pitaya.core.rust.inspectImportFolder
 import app.pitaya.core.rust.isDatabaseText
 import app.pitaya.core.rust.joinTypedText
 import app.pitaya.core.rust.permissionWords
+import app.pitaya.core.rust.portableName
+import app.pitaya.core.rust.previewImportFile
 import app.pitaya.core.rust.readDatabasePreset
 import app.pitaya.core.rust.readSharedPreset
 import app.pitaya.core.rust.readTaskForm
@@ -95,6 +100,8 @@ class PitayaCoreModule : Module() {
     val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
     OpenVaults(File(context.filesDir, "Pitaya/state.json").path)
   }
+
+  @Volatile private var importing: ImportProgress? = null
 
   /** Keeps its lists next to the other files of the app. */
   private val marketplace by lazy {
@@ -287,10 +294,6 @@ class PitayaCoreModule : Module() {
       within(vault) { it.defineProperty(name, kind) }
     }
 
-    AsyncFunction("importProperties") Coroutine { vault: String, properties: String ->
-      within(vault) { it.importProperties(properties).toInt() }
-    }
-
     AsyncFunction("changeProperty") Coroutine {
       vault: String, key: String, kind: String, change: String ->
       within(vault) { it.changeProperty(key, kind, change) }
@@ -397,6 +400,50 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("changeDeviceSettings") Coroutine { folder: String, changes: String ->
       core { changeDeviceSettings(folder, changes) }
+    }
+
+    AsyncFunction("inspectImportFolder") Coroutine { location: String ->
+      core { inspectImportFolder(location) }
+    }
+
+    AsyncFunction("inspectImportFile") Coroutine { location: String ->
+      core { inspectImportFile(location) }
+    }
+
+    AsyncFunction("previewImportFile") Coroutine { location: String ->
+      core { previewImportFile(location) }
+    }
+
+    AsyncFunction("importFiles") Coroutine { vault: String, folder: String, files: String ->
+      within(vault) { it.importFiles(folder, files) }
+    }
+
+    AsyncFunction("importObsidian") Coroutine {
+        vault: String,
+        location: String,
+        folder: String,
+        usesSettings: Boolean ->
+      val progress = ImportProgress()
+      importing = progress
+      within(vault) { it.importObsidian(location, folder, usesSettings, progress) }
+    }
+
+    AsyncFunction("useObsidianSettings") Coroutine { vault: String ->
+      within(vault) { it.useObsidianSettings() }
+    }
+
+    Function("importedFiles") { -> importing?.done()?.toInt() ?: 0 }
+
+    Function("cancelImport") { -> importing?.cancel() }
+
+    Function("portableName") { title: String -> portableName(title) }
+
+    AsyncFunction("exportHtml") Coroutine { vault: String, path: String, text: String ->
+      within(vault) { it.exportHtml(path, text) }
+    }
+
+    AsyncFunction("exportCsv") Coroutine { vault: String, path: String, text: String ->
+      within(vault) { it.exportCsv(path, text) }
     }
 
     Function("defaultSettings") { -> answer { defaultSettings() } }

@@ -2425,7 +2425,6 @@ dependencies = [
  "plugin_host",
  "plugin_ui",
  "pretty_assertions",
- "properties",
  "property_ui",
  "search",
  "secrets",
@@ -2436,7 +2435,6 @@ dependencies = [
  "sync_test_server",
  "sync_ui",
  "tempfile",
- "templates",
  "test_window",
  "theme",
  "ui",
@@ -3936,6 +3934,14 @@ dependencies = [
  "log",
  "markup5ever",
  "memchr",
+]
+
+[[package]]
+name = "html_markdown"
+version = "0.1.0"
+dependencies = [
+ "html5ever",
+ "pretty_assertions",
 ]
 
 [[package]]
@@ -5659,9 +5665,12 @@ dependencies = [
  "comments",
  "css",
  "drawing",
+ "export",
  "formula",
+ "html_markdown",
  "icons",
  "image",
+ "import",
  "indexmap",
  "jiff",
  "jni",
@@ -5672,6 +5681,7 @@ dependencies = [
  "note_style",
  "note_text",
  "notes_index",
+ "obsidian",
  "parking_lot 0.13.0",
  "plugin_manifest",
  "pretty_assertions",
@@ -6028,7 +6038,7 @@ name = "notion"
 version = "0.1.0"
 dependencies = [
  "flate2",
- "html5ever",
+ "html_markdown",
  "import",
  "jiff",
  "log",
@@ -6504,14 +6514,18 @@ dependencies = [
  "icon_files",
  "icons",
  "import",
+ "jiff",
  "log",
  "markdown",
  "notes_index",
  "parking_lot 0.13.0",
  "picture_files",
  "pretty_assertions",
+ "properties",
  "serde_json",
+ "settings",
  "tempfile",
+ "templates",
  "theme",
  "thiserror 2.0.24",
  "vault",

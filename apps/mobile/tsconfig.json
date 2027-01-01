@@ -39,9 +39,6 @@
 			"path": "../../packages/sync-api"
 		},
 		{
-			"path": "../../packages/import-export"
-		},
-		{
 			"path": "../../packages/tasks"
 		}
 	]

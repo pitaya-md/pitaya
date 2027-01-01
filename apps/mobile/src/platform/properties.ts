@@ -126,17 +126,6 @@ export async function defineProperty(
 	return askVault(vault, (core, location) => core.defineProperty(location, name, kind))
 }
 
-/** What the vault knows already stays. Returns how many are new. */
-export async function importProperties(
-	vaultPath: string,
-	properties: { key: string; type: string }[],
-): Promise<number> {
-	const vault = await toCorePath(vaultPath)
-	return askVault(vault, (core, location) =>
-		core.importProperties(location, JSON.stringify(properties)),
-	)
-}
-
 /** One that only notes have gets a definition first. Returns the id of a new option. */
 export async function changeProperty(
 	vaultPath: string,

@@ -61,7 +61,7 @@ export function AppGate() {
 				<Stack.Screen name="shared-note" options={formSheetOptions("large")} />
 				<Stack.Screen name="invite" options={formSheetOptions("medium")} />
 				<Stack.Screen name="public-template" options={formSheetOptions("medium")} />
-				<Stack.Screen name="export" options={formSheetOptions("medium")} />
+				<Stack.Screen name="export" options={fullScreenOrSheetOptions("medium")} />
 				<Stack.Screen name="task" options={fullScreenOrSheetOptions("large")} />
 				<Stack.Screen
 					name="from-template"

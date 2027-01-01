@@ -7,9 +7,9 @@ use crate::{
     column::{Cell, Kind, Reading, cells, choices, shown_text, stamp, words},
     convert::Page,
     database::Database,
-    dom::Node,
     number::number,
 };
+use html_markdown::dom::Node;
 
 impl Page<'_> {
     /// `fitted` are the properties of the vault for the columns of `database`, in their order.

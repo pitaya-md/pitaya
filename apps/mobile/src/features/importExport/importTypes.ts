@@ -1,6 +1,4 @@
-import type { ObsidianProgress } from "@pitaya/import-export"
-
-export type ImportFileKind = "csv" | "html" | "pdf" | "unsupported"
+import type { ImportFile, ImportPreview } from "@/platform/imports"
 
 export type ConflictPolicy = "both" | "skip"
 
@@ -10,84 +8,25 @@ export type DetectChoice = "obs" | "open" | "files"
 
 export type ObsidianMode = "copy" | "open"
 
-export interface ImportSourceFile {
-	id: string
-	path: string
-	name: string
-	kind: ImportFileKind
-	extensionLabel: string
-	csvRowCount: number
-}
+export type FilePreview = ImportPreview | { message: string }
 
 export interface ImportDestination {
 	label: string
-	relativePath: string
+	/** A folder of the vault, which is empty for the vault itself. */
+	folder: string
 }
 
-export interface PlannedImportFile {
-	file: ImportSourceFile
-	targetLabel: string
-	targetName: string
+export interface PlannedFile {
+	file: ImportFile
+	label: string
+	name: string
+	isDatabase: boolean
 	notes: number
-	status: "ok" | "warn" | "skipped"
+	isSkipped: boolean
 }
 
-export type ImportPreview =
-	| { kind: "csv-table"; title: string; header: string[]; rows: string[][] }
-	| { kind: "csv-database"; title: string; properties: [string, string][]; total: number }
-	| { kind: "html"; title: string; markdown: string }
-	| { kind: "pdf"; title: string; pages: string[] }
-	| { kind: "unsupported"; title: string; message: string }
-
-export interface ImportRunResult {
+export interface ImportResult {
 	rows: { label: string; ok: boolean }[]
 	createdPaths: string[]
 	notes: number
-}
-
-export interface InspectedFolder {
-	path: string
-	name: string
-	locationLabel: string
-	isObsidian: boolean
-	notes: number
-	attachments: number
-	templates: number
-	bookmarks: number
-	totalFiles: number
-	importableFiles: ImportSourceFile[]
-}
-
-export interface ObsidianFindingRow {
-	label: string
-	examples: string
-	count: number
-}
-
-export interface ObsidianOutcome {
-	mode: ObsidianMode
-	cancelled: boolean
-	notes: number
-	attachments: number
-	convertedEmbeds: number
-	renamed: number
-	settingsApplied: boolean
-	settings: {
-		attachmentLocation: string
-		dailyNotes: string
-		templates: number
-		bookmarks: number
-		propertyTypes: number
-	}
-	findings: ObsidianFindingRow[]
-	destinationLabel: string
-}
-
-export interface ObsidianRunOptions {
-	folder: InspectedFolder
-	mode: ObsidianMode
-	destinationFolder: string
-	applySettings: boolean
-	onProgress: (progress: ObsidianProgress) => void
-	signal: AbortSignal
 }

@@ -1,24 +1,25 @@
 //! Turns a page into the Markdown of a note.
 
-use import::{Findings, Fitted};
+use import::{Findings, Fitted, portable};
 use markdown::{PatchError, PropertyChange, Value, patch_frontmatter};
 use notes_index::IncomingLinks;
 use vault::VaultPath;
 
 use crate::{
     Finding, Source,
-    blocks::{
-        Block, Kind, add_line, callout, code_of, heading, item_of, join, math, prefixed, quote,
-        table_of,
-    },
+    callout::callout,
     column::{is_choice, shown_text, words},
     database::{Collection, Database, is_collection, is_collection_title},
-    dom::{Dom, Node},
-    inline::{Line, Piece, Place, Style, code, encoded, formula, web_link},
     links::Links,
-    names::portable,
     report::settings,
     source::SourceFile,
+};
+use html_markdown::{
+    blocks::{
+        Block, Kind, add_line, code_of, heading, item_of, join, math, prefixed, quote, table_of,
+    },
+    dom::{Dom, Node},
+    inline::{Line, Piece, Place, Style, code, encoded, formula, web_link},
 };
 
 /// Nobody writes lists this deep. What is deeper comes as plain text.

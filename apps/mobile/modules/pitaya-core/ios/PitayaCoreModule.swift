@@ -5,6 +5,7 @@ public final class PitayaCoreModule: Module {
 	private let servers = Servers()
 	private let openVaults = OpenVaults()
 	private let marketplace = SharedMarketplace()
+	private let importing = RunningImport()
 	/// The default queue of Expo runs one call at a time for all modules, and these wait for a server.
 	private let work = DispatchQueue(
 		label: "app.pitaya.core", qos: .userInitiated, attributes: .concurrent)
@@ -188,10 +189,6 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.defineProperty(name: name, kind: kind) }
 		}.runOnQueue(work)
 
-		AsyncFunction("importProperties") { (vault: String, properties: String) in
-			try within(vault) { Int(try $0.importProperties(properties: properties)) }
-		}.runOnQueue(work)
-
 		AsyncFunction("changeProperty") {
 			(vault: String, key: String, kind: String, change: String) in
 			try within(vault) { try $0.changeProperty(key: key, kind: kind, change: change) }
@@ -315,6 +312,49 @@ public final class PitayaCoreModule: Module {
 
 		AsyncFunction("changeDeviceSettings") { (folder: String, changes: String) in
 			try core { try changeDeviceSettings(folder: folder, changes: changes) }
+		}.runOnQueue(work)
+
+		AsyncFunction("inspectImportFolder") { (location: String) in
+			try core { try inspectImportFolder(location: location) }
+		}.runOnQueue(work)
+
+		AsyncFunction("inspectImportFile") { (location: String) in
+			try core { try inspectImportFile(location: location) }
+		}.runOnQueue(work)
+
+		AsyncFunction("previewImportFile") { (location: String) in
+			try core { try previewImportFile(location: location) }
+		}.runOnQueue(work)
+
+		AsyncFunction("importFiles") { (vault: String, folder: String, files: String) in
+			try within(vault) { try $0.importFiles(folder: folder, files: files) }
+		}.runOnQueue(work)
+
+		AsyncFunction("importObsidian") {
+			(vault: String, location: String, folder: String, usesSettings: Bool) in
+			let progress = importing.start()
+			return try within(vault) {
+				try $0.importObsidian(
+					location: location, folder: folder, usesSettings: usesSettings, progress: progress)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("useObsidianSettings") { (vault: String) in
+			try within(vault) { try $0.useObsidianSettings() }
+		}.runOnQueue(work)
+
+		Function("importedFiles") { Int(importing.current?.done() ?? 0) }
+
+		Function("cancelImport") { importing.current?.cancel() }
+
+		Function("portableName") { (title: String) in portableName(title: title) }
+
+		AsyncFunction("exportHtml") { (vault: String, path: String, text: String) in
+			try within(vault) { try $0.exportHtml(path: path, text: text) }
+		}.runOnQueue(work)
+
+		AsyncFunction("exportCsv") { (vault: String, path: String, text: String) in
+			try within(vault) { try $0.exportCsv(path: path, text: text) }
 		}.runOnQueue(work)
 
 		Function("defaultSettings") { try core { try defaultSettings() } }

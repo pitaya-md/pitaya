@@ -813,6 +813,14 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_read_database_preset(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_inspect_import_file(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_inspect_import_folder(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_portable_name(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_preview_import_file(
+    ): Int
     external fun uniffi_mobile_core_checksum_func_change_device_settings(
     ): Int
     external fun uniffi_mobile_core_checksum_func_default_settings(
@@ -903,6 +911,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_writing_context(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_export_csv(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_export_html(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_find_picture(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_follow_link(
@@ -977,6 +989,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_row_template(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_import_files(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_import_obsidian(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_use_obsidian_settings(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_backlinks(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_property_uses(
@@ -990,8 +1008,6 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_define_property(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_edit_property(
-    ): Int
-    external fun uniffi_mobile_core_checksum_method_openvault_import_properties(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_note_properties(
     ): Int
@@ -1163,6 +1179,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_svgpicture_width(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_importprogress_cancel(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_importprogress_done(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_synclistener_tell(
     ): Int
     external fun uniffi_mobile_core_checksum_constructor_marketplace_new(
@@ -1178,6 +1198,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_constructor_svgpicture_drawing(
     ): Int
     external fun uniffi_mobile_core_checksum_constructor_svgpicture_read(
+    ): Int
+    external fun uniffi_mobile_core_checksum_constructor_importprogress_new(
     ): Int
     external fun ffi_mobile_core_uniffi_contract_version(
     ): Int
@@ -1292,6 +1314,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_openvault_new(`location`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_openvault_export_csv(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_export_html(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_find_picture(`ptr`: Long,`from`: RustBuffer.ByValue,`destination`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_follow_link(`ptr`: Long,`from`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`isWiki`: Byte,uniffi_out_err: Pointer, 
@@ -1366,6 +1392,12 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_row_template(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_import_files(`ptr`: Long,`folder`: RustBuffer.ByValue,`files`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_import_obsidian(`ptr`: Long,`location`: RustBuffer.ByValue,`folder`: RustBuffer.ByValue,`usesSettings`: Byte,`progress`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_use_obsidian_settings(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_backlinks(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_property_uses(`ptr`: Long,`keys`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1380,8 +1412,6 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_edit_property(`ptr`: Long,`text`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`edit`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_mobile_core_fn_method_openvault_import_properties(`ptr`: Long,`properties`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
-    ): Int
     external fun uniffi_mobile_core_fn_method_openvault_note_properties(`ptr`: Long,`note`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`context`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_shared_properties(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1572,6 +1602,16 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_svgpicture_width(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Float
+    external fun uniffi_mobile_core_fn_clone_importprogress(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_importprogress(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_constructor_importprogress_new(uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_method_importprogress_cancel(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_importprogress_done(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Int
     external fun uniffi_mobile_core_fn_clone_synclistener(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_free_synclistener(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1603,6 +1643,14 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_func_is_database_text(`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_mobile_core_fn_func_read_database_preset(`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_inspect_import_file(`location`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_inspect_import_folder(`location`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_portable_name(`title`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_preview_import_file(`location`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_change_device_settings(`folder`: RustBuffer.ByValue,`changes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1783,6 +1831,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_func_read_database_preset() and 0xFFFF) != 58939) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_func_inspect_import_file() and 0xFFFF) != 64309) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_inspect_import_folder() and 0xFFFF) != 29517) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_portable_name() and 0xFFFF) != 44310) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_preview_import_file() and 0xFFFF) != 45357) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_func_change_device_settings() and 0xFFFF) != 24982) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1918,6 +1978,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_writing_context() and 0xFFFF) != 1632) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_export_csv() and 0xFFFF) != 4191) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_export_html() and 0xFFFF) != 44034) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_find_picture() and 0xFFFF) != 21629) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2029,6 +2095,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_row_template() and 0xFFFF) != 23399) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_import_files() and 0xFFFF) != 1883) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_import_obsidian() and 0xFFFF) != 33264) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_use_obsidian_settings() and 0xFFFF) != 1480) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_backlinks() and 0xFFFF) != 16900) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2048,9 +2123,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_edit_property() and 0xFFFF) != 2004) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if ((lib.uniffi_mobile_core_checksum_method_openvault_import_properties() and 0xFFFF) != 61754) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_note_properties() and 0xFFFF) != 64418) {
@@ -2308,6 +2380,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_svgpicture_width() and 0xFFFF) != 16101) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_importprogress_cancel() and 0xFFFF) != 11792) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_importprogress_done() and 0xFFFF) != 44969) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_synclistener_tell() and 0xFFFF) != 59743) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2330,6 +2408,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_svgpicture_read() and 0xFFFF) != 53461) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_constructor_importprogress_new() and 0xFFFF) != 44247) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -2708,6 +2789,300 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
     override fun write(value: ByteArray, buf: ByteBuffer) {
         buf.putInt(value.size)
         buf.put(value)
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * How far an import is. Another call can read it, and stop it.
+ */
+public interface ImportProgressInterface {
+    
+    fun `cancel`()
+    
+    /**
+     * How many files are written.
+     */
+    fun `done`(): kotlin.UInt
+    
+    companion object
+}
+
+/**
+ * How far an import is. Another call can read it, and stop it.
+ */
+open class ImportProgress: Disposable, AutoCloseable, ImportProgressInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+    constructor() :
+        this(UniffiWithHandle, 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_constructor_importprogress_new(
+    
+        _status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_importprogress(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_importprogress(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    override fun `cancel`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_importprogress_cancel(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * How many files are written.
+     */override fun `done`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_importprogress_done(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeImportProgress: FfiConverter<ImportProgress, Long> {
+    override fun lower(value: ImportProgress): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): ImportProgress {
+        return ImportProgress(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): ImportProgress {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: ImportProgress) = 8UL
+
+    override fun write(value: ImportProgress, buf: ByteBuffer) {
+        buf.putLong(lower(value))
     }
 }
 
@@ -4352,6 +4727,17 @@ public object FfiConverterTypeOpenNote: FfiConverter<OpenNote, Long> {
 public interface OpenVaultInterface {
     
     /**
+     * The first table of a note, or its properties as one row when it has none.
+     */
+    fun `exportCsv`(`path`: kotlin.String, `text`: kotlin.String): kotlin.String
+    
+    /**
+     * A web page that needs no other file. The pictures of the note are in it, and a Mermaid
+     * diagram is there as its source.
+     */
+    fun `exportHtml`(`path`: kotlin.String, `text`: kotlin.String): kotlin.String
+    
+    /**
      * The file of a picture that the note `from` shows, as a path of the system.
      */
     fun `findPicture`(`from`: kotlin.String, `destination`: kotlin.String): kotlin.String?
@@ -4511,6 +4897,24 @@ public interface OpenVaultInterface {
     fun `rowTemplate`(`note`: kotlin.String): kotlin.String
     
     /**
+     * Makes notes of files that are outside of the vault, in `folder`. Nothing that is there
+     * changes: a name that is taken gets a number. Returns what became of each file, as JSON.
+     */
+    fun `importFiles`(`folder`: kotlin.String, `files`: kotlin.String): kotlin.String
+    
+    /**
+     * Copies an Obsidian vault into the new folder `folder`, which appears complete or not at all.
+     * `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
+     * as JSON, and nothing when `progress` was cancelled.
+     */
+    fun `importObsidian`(`location`: kotlin.String, `folder`: kotlin.String, `usesSettings`: kotlin.Boolean, `progress`: ImportProgress): kotlin.String?
+    
+    /**
+     * Takes over the settings that Obsidian left in this vault itself.
+     */
+    fun `useObsidianSettings`(): kotlin.String
+    
+    /**
      * The other notes that link to a note.
      */
     fun `backlinks`(`path`: kotlin.String): List<Backlink>
@@ -4545,12 +4949,6 @@ public interface OpenVaultInterface {
      * The text of a note after a control changed a property.
      */
     fun `editProperty`(`text`: kotlin.String, `key`: kotlin.String, `edit`: kotlin.String): kotlin.String
-    
-    /**
-     * Defines properties that notes from another app have, as `[{key, type}]`. What the vault
-     * knows already stays. Returns how many are new.
-     */
-    fun `importProperties`(`properties`: kotlin.String): kotlin.UInt
     
     /**
      * The properties of a note whose text is `text`.
@@ -4869,6 +5267,45 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
             }
         }
     }
+
+    
+    /**
+     * The first table of a note, or its properties as one row when it has none.
+     */
+    @Throws(CoreException::class)override fun `exportCsv`(`path`: kotlin.String, `text`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_export_csv(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A web page that needs no other file. The pictures of the note are in it, and a Mermaid
+     * diagram is there as its source.
+     */
+    @Throws(CoreException::class)override fun `exportHtml`(`path`: kotlin.String, `text`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_export_html(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -5538,6 +5975,66 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 
     
     /**
+     * Makes notes of files that are outside of the vault, in `folder`. Nothing that is there
+     * changes: a name that is taken gets a number. Returns what became of each file, as JSON.
+     */
+    @Throws(CoreException::class)override fun `importFiles`(`folder`: kotlin.String, `files`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_import_files(
+        it,
+        
+        FfiConverterString.lower(`folder`),
+        FfiConverterString.lower(`files`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Copies an Obsidian vault into the new folder `folder`, which appears complete or not at all.
+     * `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
+     * as JSON, and nothing when `progress` was cancelled.
+     */
+    @Throws(CoreException::class)override fun `importObsidian`(`location`: kotlin.String, `folder`: kotlin.String, `usesSettings`: kotlin.Boolean, `progress`: ImportProgress): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_import_obsidian(
+        it,
+        
+        FfiConverterString.lower(`location`),
+        FfiConverterString.lower(`folder`),
+        FfiConverterBoolean.lower(`usesSettings`),
+        FfiConverterTypeImportProgress.lower(`progress`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Takes over the settings that Obsidian left in this vault itself.
+     */
+    @Throws(CoreException::class)override fun `useObsidianSettings`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_use_obsidian_settings(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The other notes that link to a note.
      */
     @Throws(CoreException::class)override fun `backlinks`(`path`: kotlin.String): List<Backlink> {
@@ -5661,25 +6158,6 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         FfiConverterString.lower(`text`),
         FfiConverterString.lower(`key`),
         FfiConverterString.lower(`edit`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Defines properties that notes from another app have, as `[{key, type}]`. What the vault
-     * knows already stays. Returns how many are new.
-     */
-    @Throws(CoreException::class)override fun `importProperties`(`properties`: kotlin.String): kotlin.UInt {
-            return FfiConverterUInt.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.uniffi_mobile_core_fn_method_openvault_import_properties(
-        it,
-        
-        FfiConverterString.lower(`properties`),_status)
 }
     }
     )
@@ -15918,6 +16396,62 @@ public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.Strin
     
         
         FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CoreException::class) fun `inspectImportFile`(`location`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_inspect_import_file(
+    
+        
+        FfiConverterString.lower(`location`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What a folder outside of the vault has to import, as JSON.
+         */
+    @Throws(CoreException::class) fun `inspectImportFolder`(`location`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_inspect_import_folder(
+    
+        
+        FfiConverterString.lower(`location`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The title as a name that every system takes for a file.
+         */ fun `portableName`(`title`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_portable_name(
+    
+        
+        FfiConverterString.lower(`title`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What a CSV or an HTML file would become, as JSON.
+         */
+    @Throws(CoreException::class) fun `previewImportFile`(`location`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_preview_import_file(
+    
+        
+        FfiConverterString.lower(`location`),_status)
 }
     )
     }

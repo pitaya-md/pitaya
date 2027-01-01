@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 
 /// The formatting of a piece of text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Style {
+pub struct Style {
     pub underline: bool,
     pub highlight: bool,
     pub strike: bool,
@@ -61,7 +61,7 @@ impl Mark {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Piece {
+pub enum Piece {
     /// Text as the person wrote it.
     Text(String),
     /// Markdown that is ready, such as a link.
@@ -71,7 +71,7 @@ pub(crate) enum Piece {
 
 /// Where a line of Markdown goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Place {
+pub enum Place {
     /// Each line break is one.
     Paragraph,
     /// There is only one line.
@@ -82,11 +82,11 @@ pub(crate) enum Place {
 
 /// A line of text, piece by piece.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Line(Vec<(Style, Piece)>);
+pub struct Line(Vec<(Style, Piece)>);
 
 impl Line {
     /// Adds text of a page. Notion shows each line of it as one.
-    pub(crate) fn text(&mut self, style: Style, text: &str) {
+    pub fn text(&mut self, style: Style, text: &str) {
         for (index, line) in text.split('\n').enumerate() {
             if index > 0 {
                 self.push(style, Piece::Break);
@@ -97,7 +97,7 @@ impl Line {
         }
     }
 
-    pub(crate) fn push(&mut self, style: Style, piece: Piece) {
+    pub fn push(&mut self, style: Style, piece: Piece) {
         if let (Some((known, Piece::Text(before))), Piece::Text(text)) = (self.0.last_mut(), &piece)
             && *known == style
         {
@@ -109,7 +109,7 @@ impl Line {
 
     /// Notion adds a line break before formatted text that follows one in the same block. It comes
     /// after a space or after the real break.
-    pub(crate) fn drop_added_break(&mut self) {
+    pub fn drop_added_break(&mut self) {
         let before = self.0.len().checked_sub(2).map(|index| &self.0[index].1);
         let is_added = match before {
             Some(Piece::Break) => true,
@@ -121,7 +121,7 @@ impl Line {
         }
     }
 
-    pub(crate) fn is_blank(&self) -> bool {
+    pub fn is_blank(&self) -> bool {
         self.0.iter().all(|(_, piece)| match piece {
             Piece::Text(text) => text.trim().is_empty(),
             Piece::Ready(text) => text.is_empty(),
@@ -129,7 +129,7 @@ impl Line {
         })
     }
 
-    pub(crate) fn markdown(&self, place: Place) -> String {
+    pub fn markdown(&self, place: Place) -> String {
         let mut writer = Writer {
             out: String::new(),
             open: Vec::new(),
@@ -330,7 +330,7 @@ fn escape_start(text: &str, out: &mut String) -> usize {
 }
 
 /// Code inside of a line.
-pub(crate) fn code(text: &str) -> String {
+pub fn code(text: &str) -> String {
     let text = text.replace('\n', " ");
     if text.trim().is_empty() {
         return String::new();
@@ -343,14 +343,14 @@ pub(crate) fn code(text: &str) -> String {
 }
 
 /// How many backticks follow each other at most.
-pub(crate) fn longest_run(text: &str) -> usize {
+pub fn longest_run(text: &str) -> usize {
     let runs = text.split(|character| character != '`').map(str::len);
     runs.max().unwrap_or_default()
 }
 
 /// A formula between its marks. Spaces right inside them would make them plain text, and so would a
 /// backslash at its end, which only makes a space or a line there.
-pub(crate) fn formula(latex: &str) -> String {
+pub fn formula(latex: &str) -> String {
     let latex = latex.trim_end_matches(|last: char| last == '\\' || last.is_whitespace());
     let latex = latex.split_whitespace().collect::<Vec<_>>().join(" ");
     match latex.is_empty() {
@@ -360,7 +360,7 @@ pub(crate) fn formula(latex: &str) -> String {
 }
 
 /// A link of Markdown to `address`, which shows `label`, Markdown itself.
-pub(crate) fn web_link(label: &str, address: &str) -> String {
+pub fn web_link(label: &str, address: &str) -> String {
     let is_plain = address.ends_with(|last: char| last.is_ascii_alphanumeric() || last == '/');
     let is_web = address.starts_with("http://") || address.starts_with("https://");
     let shown = label.replace('\\', "");
@@ -374,7 +374,7 @@ pub(crate) fn web_link(label: &str, address: &str) -> String {
 }
 
 /// An address without the characters that end it in Markdown.
-pub(crate) fn encoded(address: &str) -> String {
+pub fn encoded(address: &str) -> String {
     let mut text = String::with_capacity(address.len());
     for character in address.trim().chars() {
         match character {

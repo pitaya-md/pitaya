@@ -12,11 +12,11 @@ import { destinationPath, formatCount, previewPathLabel } from "@/features/impor
 import type {
 	ConflictPolicy,
 	CsvMode,
-	ImportFileKind,
-	ImportPreview,
+	FilePreview,
 } from "@/features/importExport/importTypes"
 import { goToStart, openFolder } from "@/features/navigation/routes"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { ImportFile, ImportRows } from "@/platform/imports"
 
 const IS_IOS = Platform.OS === "ios"
 
@@ -30,11 +30,12 @@ const CSV_OPTIONS: FormPickerOption<CsvMode>[] = [
 	{ label: "Database", value: "database" },
 ]
 
-const KIND_ICONS: Record<ImportFileKind, SymbolName> = {
+const UNSUPPORTED_ICON: SymbolName = { name: "circle-slash", sf: "nosign" }
+
+const KIND_ICONS: Record<NonNullable<ImportFile["kind"]>, SymbolName> = {
 	csv: { name: "table", sf: "tablecells" },
 	html: { name: "code", sf: "chevron.left.forwardslash.chevron.right" },
 	pdf: { name: "book", sf: "doc.richtext" },
-	unsupported: { name: "circle-slash", sf: "nosign" },
 }
 
 export function ImportReviewScreen() {
@@ -69,13 +70,13 @@ export function ImportReviewScreen() {
 						...derived.plans.map((plan) => (
 							<FormRow
 								chevron
-								icon={KIND_ICONS[plan.file.kind]}
-								key={plan.file.id}
+								icon={plan.file.kind ? KIND_ICONS[plan.file.kind] : UNSUPPORTED_ICON}
+								key={plan.file.path}
 								onPress={() => {
-									actions.openPreview(plan.file.id)
+									actions.openPreview(plan.file)
 									pushImportStep("preview")
 								}}
-								subtitle={plan.targetLabel}
+								subtitle={plan.label}
 								title={plan.file.name}
 							/>
 						)),
@@ -121,7 +122,7 @@ export function ImportReviewScreen() {
 	)
 }
 
-function CsvTablePreview({ preview }: { preview: Extract<ImportPreview, { kind: "csv-table" }> }) {
+function CsvTablePreview({ preview }: { preview: ImportRows }) {
 	const { colors } = useMobileColors()
 	return (
 		<View
@@ -160,22 +161,18 @@ function CsvTablePreview({ preview }: { preview: Extract<ImportPreview, { kind: 
 	)
 }
 
-function CsvDatabasePreview({
-	preview,
-}: {
-	preview: Extract<ImportPreview, { kind: "csv-database" }>
-}) {
+function CsvDatabasePreview({ preview }: { preview: ImportRows }) {
 	const { colors } = useMobileColors()
 	return (
 		<View style={styles.previewStack}>
 			<View style={[styles.propsBox, { borderColor: colors.border }]}>
-				{preview.properties.map(([key, value]) => (
+				{preview.header.map((key, index) => (
 					<View key={key} style={styles.propRow}>
 						<Text numberOfLines={1} style={[styles.propKey, { color: colors.secondaryLabel }]}>
 							{key}
 						</Text>
 						<Text numberOfLines={1} style={[styles.propValue, { color: colors.label }]}>
-							{value}
+							{preview.rows[0]?.[index]}
 						</Text>
 					</View>
 				))}
@@ -214,6 +211,31 @@ function MarkdownPreview({ markdown }: { markdown: string }) {
 	)
 }
 
+function FileContent({ isDatabase, preview }: { isDatabase: boolean; preview: FilePreview }) {
+	const { colors } = useMobileColors()
+	if ("rows" in preview) {
+		return isDatabase ? (
+			<CsvDatabasePreview preview={preview.rows} />
+		) : (
+			<CsvTablePreview preview={preview.rows} />
+		)
+	}
+	if ("text" in preview) return <MarkdownPreview markdown={preview.text} />
+	const paragraphs = "pages" in preview ? preview.pages : [preview.message]
+	return (
+		<View style={styles.previewStack}>
+			{paragraphs.map((text, index) => (
+				<Text
+					key={`page-${index + 1}`}
+					style={[styles.previewParagraph, { color: colors.label }]}
+				>
+					{text}
+				</Text>
+			))}
+		</View>
+	)
+}
+
 export function ImportPreviewScreen() {
 	const { colors } = useMobileColors()
 	const { derived } = useImport()
@@ -231,27 +253,10 @@ export function ImportPreviewScreen() {
 				<Text style={[styles.caption, { color: colors.secondaryLabel }]}>
 					{previewPathLabel(derived.selectedPlan, derived.destination)}
 				</Text>
-				{!preview ? (
-					<Text style={[styles.placeholder, { color: colors.tertiaryLabel }]}>Reading file…</Text>
-				) : preview.kind === "csv-table" ? (
-					<CsvTablePreview preview={preview} />
-				) : preview.kind === "csv-database" ? (
-					<CsvDatabasePreview preview={preview} />
-				) : preview.kind === "html" ? (
-					<MarkdownPreview markdown={preview.markdown} />
-				) : preview.kind === "pdf" ? (
-					<View style={styles.previewStack}>
-						{preview.pages.map((page, index) => (
-							<Text
-								key={`page-${index + 1}`}
-								style={[styles.previewParagraph, { color: colors.label }]}
-							>
-								{page}
-							</Text>
-						))}
-					</View>
+				{preview ? (
+					<FileContent isDatabase={derived.selectedPlan?.isDatabase ?? false} preview={preview} />
 				) : (
-					<Text style={[styles.previewParagraph, { color: colors.label }]}>{preview.message}</Text>
+					<Text style={[styles.placeholder, { color: colors.tertiaryLabel }]}>Reading file…</Text>
 				)}
 			</ScrollView>
 		</>

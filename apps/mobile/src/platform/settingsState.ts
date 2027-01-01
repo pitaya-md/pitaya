@@ -12,6 +12,8 @@ type Listener = (settings: AppSettings, previous: AppSettings) => void
 
 const listeners = new Set<Listener>()
 let state: AppSettings | null = null
+/** What the files held when they were last read or written. */
+let saved: Partial<AppSettings> = {}
 let openVaultPath: string | null = null
 let waiting: SettingsChanges = {}
 let writing: Promise<void> | null = null
@@ -61,12 +63,17 @@ async function write(changes: SettingsChanges): Promise<Partial<AppSettings>> {
 	return Object.assign({}, ...answers)
 }
 
+/** Shows what the two files hold. One that cannot be read counts as before, and is an error. */
 async function readAgain(): Promise<void> {
-	const answers = await Promise.all([
+	const answers = await Promise.allSettled<Partial<AppSettings>>([
 		readDeviceSettings(),
 		openVaultPath === null ? {} : readVaultSettings(openVaultPath),
 	])
-	if (!hasChanges(waiting)) show(Object.assign({}, ...answers))
+	const read = answers.map((answer) => (answer.status === "fulfilled" ? answer.value : {}))
+	saved = Object.assign({}, saved, ...read)
+	if (!hasChanges(waiting)) show(saved)
+	const failed = answers.find((answer) => answer.status === "rejected")
+	if (failed) throw failed.reason
 }
 
 /** One write at a time. What changes meanwhile goes together in the next one. */
@@ -75,8 +82,9 @@ async function writeWaiting(): Promise<void> {
 		while (hasChanges(waiting)) {
 			const changes = waiting
 			waiting = {}
-			const settings = await write(changes)
-			if (!hasChanges(waiting)) show(settings)
+			const written = await write(changes)
+			saved = { ...saved, ...written }
+			if (!hasChanges(waiting)) show(saved)
 		}
 	} catch (error) {
 		waiting = {}
@@ -100,13 +108,11 @@ export function changeSettings(changes: SettingsChanges): Promise<void> {
 export async function openSettings(vaultPath: string): Promise<void> {
 	await writing?.catch(() => undefined)
 	openVaultPath = vaultPath
-	try {
-		await readAgain()
-	} catch (error) {
-		console.warn("[settings] the settings of the vault were not read:", error)
-		const { plugins: _plugins, ...ofVault } = defaultSettings()
-		show(ofVault)
-	}
+	const { plugins: _plugins, ...ofVault } = defaultSettings()
+	saved = { ...saved, ...ofVault }
+	await readAgain().catch((cause) =>
+		console.warn("[settings] not all settings were read:", cause),
+	)
 }
 
 /** For a change of the files that did not come from here. */

@@ -28,7 +28,7 @@ import { SendButton } from "@/features/comments/SendButton"
 import { toast } from "@/features/feedback/useToast"
 import { dismissSheet } from "@/features/navigation/routes"
 import { useSheetFilePath } from "@/features/note/noteSheetParams"
-import { useKeyboardVisible } from "@/hooks/useKeyboardVisible"
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { CommentMessage, CommentPart, CommentThread } from "@/platform/comments"
 import { triggerSelectionHaptic } from "@/utils/haptics"
@@ -107,8 +107,8 @@ function MentionList({
 function Composer({ filePath, thread }: { filePath: string; thread: CommentThread }) {
 	const { colors } = useMobileColors()
 	const insets = useSafeAreaInsets()
-	const keyboardVisible = useKeyboardVisible()
-	const spaceBelow = IS_IOS || keyboardVisible ? 12 : 12 + insets.bottom
+	const keyboardHeight = useKeyboardHeight()
+	const spaceBelow = IS_IOS ? 12 : 12 + insets.bottom + keyboardHeight
 	const [draft, setDraft] = useState("")
 	const mentionMatch = MENTION_QUERY.exec(draft)
 	const query = mentionMatch?.[1]?.toLocaleLowerCase() ?? null
@@ -230,7 +230,7 @@ export function CommentsSheet() {
 			<Stack.Screen
 				options={{
 					title: "Comments",
-					headerRight: IS_IOS
+					headerLeft: IS_IOS
 						? undefined
 						: () => (
 								<HeaderIconButton

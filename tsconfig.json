@@ -23,9 +23,6 @@
 			"path": "packages/renderer"
 		},
 		{
-			"path": "packages/import-export"
-		},
-		{
 			"path": "packages/editor"
 		},
 		{

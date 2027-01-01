@@ -9,9 +9,9 @@ use properties::{BuiltInType, Color, Label};
 use crate::{
     Finding,
     date::{Order, Stamp},
-    dom::Node,
     number::number,
 };
+use html_markdown::dom::Node;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {

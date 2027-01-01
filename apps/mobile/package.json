@@ -10,7 +10,6 @@
 		"@pitaya/commands": "workspace:*",
 		"@pitaya/core": "workspace:*",
 		"@pitaya/editor": "workspace:*",
-		"@pitaya/import-export": "workspace:*",
 		"@pitaya/platform": "workspace:*",
 		"@pitaya/plugin-host-core": "workspace:*",
 		"@pitaya/properties": "workspace:*",
