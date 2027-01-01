@@ -435,11 +435,12 @@ the desktop or an async runtime, because mobile will use them too. They block, s
 runs an engine on a thread of its own.
 
 `sync_ui` runs it on the desktop. Sync is off until a person turns it on for a vault. Until then
-nothing asks a server, and the keychain is read only when the person opens the Account, Sync or
-People page. The address of the official server comes from `PITAYA_SYNC_SERVER` when the app is
-built. A build without it can only use a server that the person names, and the app takes that server
-only after it answers. `SyncSetup` is the one dialog that turns on sync: it shows the first thing
-that is missing, which is the server, the account, the vault or the first upload. People sign in and
+nothing asks a server by itself, and the keychain is read only when the person opens something about
+an account, such as the Account, Sync or People page. The Templates list of the Marketplace asks the
+server for public templates when the person opens it. The official server is
+`https://api.pitaya.software`, and `PITAYA_SYNC_SERVER` names another one when the app is built. The
+app takes a server that the person names only after it answers. `SyncSetup` is the one dialog that
+turns on sync: it shows the first thing that is missing, which is the server, the account, the vault or the first upload. People sign in and
 make an account only on a page of the server, through `BrowserSignInView` or the first page, and the
 app never sees that password. The page comes back to a port of this computer, or with
 `pitaya://sign-in` when no port opens. So a new sign-in has no keys: a `Managed` vault opens without
