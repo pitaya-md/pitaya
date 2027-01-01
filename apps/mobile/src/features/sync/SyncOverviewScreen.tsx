@@ -60,7 +60,7 @@ export function SyncOverviewScreen() {
 
 	return (
 		<NativeForm>
-			<FormSection>
+			<FormSection footer={enabled ? presentation.reason : undefined}>
 				<FormRow
 					icon={
 						enabled

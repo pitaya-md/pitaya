@@ -57,7 +57,7 @@ export function SyncSheet() {
 		<>
 			<Stack.Screen options={{ title: "Sync" }} />
 			<NativeForm>
-				<FormSection>
+				<FormSection footer={presentation.reason}>
 					<FormRow
 						icon={presentation.icon}
 						subtitle={`Synced ${formatLastSyncedAt(lastSyncedAt).toLowerCase()} · ${getSyncServerLabel(syncConfig)}`}

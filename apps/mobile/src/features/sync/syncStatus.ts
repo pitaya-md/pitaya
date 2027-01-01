@@ -16,6 +16,8 @@ export interface SyncStatusPresentation {
 	kind: "synced" | "offline" | "error" | "working"
 	icon: SymbolName
 	label: string
+	/** Why sync stopped. */
+	reason?: string
 	busy: boolean
 	color: (colors: MobileColors) => string
 }
@@ -68,6 +70,7 @@ export function useSyncStatusPresentation(): SyncStatusPresentation {
 				icon: { name: "triangle-warning", sf: "exclamationmark.icloud" },
 				kind: "error",
 				label: indicator.label,
+				reason: error ?? undefined,
 			}
 		default:
 			return {
