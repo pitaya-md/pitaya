@@ -226,6 +226,7 @@ export function startCollabRuntime(): () => void {
 		useVaultStore.subscribe(handleContextChange),
 		useRemoteVaultStore.subscribe(handleContextChange),
 		useAuthStore.subscribe(handleContextChange),
+		noteCache.onTextSetAside((path) => registry?.close(path)),
 		noteCache.onPathChange((oldPath, newPath) => {
 			if (!registry) return
 			if (newPath) registry.rename(oldPath, newPath)

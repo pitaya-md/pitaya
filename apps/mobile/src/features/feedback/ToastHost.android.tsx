@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated"
+import Animated, { FadeInDown, FadeOutDown, useReducedMotion } from "react-native-reanimated"
 
 import { dismissToast, useToastState } from "@/features/feedback/toastStore"
 import { useToastBottomOffset } from "@/features/feedback/useToastBottomOffset"
@@ -8,6 +8,8 @@ import { useMobileColors } from "@/hooks/useMobileColors"
 
 export function ToastHost() {
 	const toast = useToastState()
+	/** Without animations, one that has to enter can stay transparent. */
+	const still = useReducedMotion()
 	const { colors } = useMobileColors()
 	const bottom = useToastBottomOffset() + useKeyboardHeight()
 	if (!toast) return null
@@ -15,8 +17,8 @@ export function ToastHost() {
 	return (
 		<View pointerEvents="box-none" style={[styles.host, { bottom }]}>
 			<Animated.View
-				entering={FadeInDown.duration(200)}
-				exiting={FadeOutDown.duration(160)}
+				entering={still ? undefined : FadeInDown.duration(200)}
+				exiting={still ? undefined : FadeOutDown.duration(160)}
 				key={toast.id}
 				style={[styles.snackbar, { backgroundColor: colors.inverseSurface }]}
 			>
