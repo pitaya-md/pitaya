@@ -5,7 +5,7 @@ use serde_json::Value;
 use vault::VaultPath;
 
 use crate::{
-    Finding, Source,
+    Finding, Graph, Source,
     config::{Config, text},
     date_format::from_moment,
 };
@@ -26,6 +26,7 @@ pub struct Preferences {
     pub properties: Vec<(String, PropertyKind)>,
     /// Patterns as in a `.gitignore`, for what Obsidian leaves out of its search.
     pub excluded: Vec<String>,
+    pub graph: Graph,
 }
 
 /// What the person chose for the look of Obsidian. Absent is what they left as it was.
@@ -136,6 +137,7 @@ impl Source {
             bookmarks,
             properties: properties(config, &mut findings),
             excluded: excluded(config, folder, &mut findings),
+            graph: Graph::read(&config.graph, &mut findings),
         };
         (preferences, findings)
     }

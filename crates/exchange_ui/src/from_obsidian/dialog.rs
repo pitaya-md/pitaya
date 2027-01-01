@@ -282,7 +282,8 @@ impl ObsidianDialog {
         let text = match &self.folder {
             Some(_) => format!("The original stays as it is. {look} {plugins}"),
             None => format!(
-                "{look} Templates, bookmarks and types of properties are added too. {plugins} \
+                "{look} Templates, bookmarks, types of properties and the options of the graph are \
+                 added too. {plugins} \
                  The notes stay as they are."
             ),
         };
@@ -518,6 +519,9 @@ impl Outcome {
         if applied.has_settings {
             came.push("the places for attachments and daily notes".to_owned());
         }
+        if applied.has_graph {
+            came.push("the options of the graph".to_owned());
+        }
         let mut problems = applied.problems.clone();
         problems.extend_from_slice(&self.plugins.problems);
         let offers = self.plugins.offers.clone();
@@ -601,6 +605,7 @@ fn describe(finding: Finding) -> &'static str {
         Finding::PropertyType => "Types of properties without a counterpart",
         Finding::DateFormat => "Date formats without a counterpart",
         Finding::Hotkey => "Keyboard shortcuts do not come along",
+        Finding::GraphOption => "Options of the graph without a counterpart",
         Finding::ExcludedByExpression => {
             "Files excluded with a regular expression are not excluded here"
         }

@@ -11,6 +11,7 @@ pub(crate) struct Config {
     pub templates: Map<String, Value>,
     pub bookmarks: Vec<Value>,
     pub property_types: Map<String, Value>,
+    pub graph: Map<String, Value>,
     /// By the id of the command.
     pub hotkeys: Map<String, Value>,
     core_plugins: Vec<String>,
@@ -34,6 +35,7 @@ impl Config {
                 Some(Value::Object(types)) => types,
                 _ => Map::new(),
             },
+            graph: object(folder, "graph.json").unwrap_or_default(),
             hotkeys: object(folder, "hotkeys.json").unwrap_or_default(),
             core_plugins: plugins(folder, "core-plugins.json"),
             community_plugins: plugins(folder, "community-plugins.json"),

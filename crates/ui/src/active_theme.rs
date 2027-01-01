@@ -103,6 +103,13 @@ colors! {
     success_text = status.success_foreground;
     warning = status.warning;
     warning_text = status.warning_foreground;
+    graph_text = aliases.graph_text;
+    graph_line = aliases.graph_line;
+    graph_node = aliases.graph_node;
+    graph_node_unresolved = aliases.graph_node_unresolved;
+    graph_node_focused = aliases.graph_node_focused;
+    graph_node_tag = aliases.graph_node_tag;
+    graph_node_attachment = aliases.graph_node_attachment;
 }
 
 macro_rules! metrics {
