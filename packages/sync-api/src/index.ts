@@ -1,9 +1,4 @@
-export type {
-	DeviceEntry,
-	RemoteVaultInfo,
-	SubscriptionStatus,
-	SubscriptionStatusKind,
-} from "@pitaya/platform"
+export type { RemoteVaultInfo } from "@pitaya/platform"
 export {
 	ApiClient,
 	type ApiClientOptions,
@@ -27,11 +22,14 @@ export {
 } from "./errors"
 export {
 	absoluteUrl,
+	type DeviceEntry,
 	mapDevice,
 	mapDevices,
 	mapRemoteVault,
 	mapRemoteVaults,
 	mapSubscriptionStatus,
+	type SubscriptionStatus,
+	type SubscriptionStatusKind,
 } from "./mappers"
 export {
 	createNoteSharesService,

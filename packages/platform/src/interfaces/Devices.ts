@@ -1,13 +1,11 @@
-export interface DeviceEntry {
+export interface AccountDevice {
 	id: string
-	deviceName: string
-	deviceType: string
+	name: string
 	lastSeenAt: string | null
-	createdAt: string
-	revoked: boolean
-	isCurrent: boolean | null
+	isRevoked: boolean
+	isThisOne: boolean
 }
 
 export interface Devices {
-	list(): Promise<DeviceEntry[]>
+	list(): Promise<AccountDevice[]>
 }

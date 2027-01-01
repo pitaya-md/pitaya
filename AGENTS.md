@@ -159,7 +159,8 @@ support; state files are written through the platform state-file engine (atomic,
 - The sync engine writes files atomically before updating `sync.db`; watcher echoes whose hash
   matches the stored hash never enqueue uploads.
 - The engine logs what it originates; the frontend logs only its own lifecycle decisions.
-- Entitlement checks happen only at workflow boundaries, never in watcher, queue, or save paths.
+- No app asks for a plan before it syncs. The server refuses what is over a limit, the file waits,
+  and sync goes on by itself when there is room.
   Self-hosted sync never requires a Pitaya Cloud plan.
 
 ## Plugins and Themes

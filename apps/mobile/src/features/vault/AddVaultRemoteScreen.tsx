@@ -1,15 +1,13 @@
 import { Stack } from "expo-router"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
-import { isCloudServer, serverLabel, useAccountServer } from "@/features/account/accountServer"
+import { serverLabel, useAccountServer } from "@/features/account/accountServer"
 import { describeProblem } from "@/features/account/problems"
-import { useHostedSyncEntitlement } from "@/features/billing/billingAdapter"
-import { openSettings } from "@/features/navigation/routes"
 import { FormButton, FormCheckRow, FormTextField } from "@/features/onboarding/FormControls"
 import { AddVaultCancelButton } from "@/features/vault/AddVaultCancelButton"
 import { finishLocalVault, finishSyncedVault } from "@/features/vault/addVaultActions"
 import { useAddVault } from "@/features/vault/addVaultContext"
-import { pushAddVaultStep, useCloseAddVault } from "@/features/vault/addVaultNavigation"
+import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
 import { isNewRemote, localVaultName, NEW_REMOTE } from "@/features/vault/addVaultState"
 import { ProtectionSection } from "@/features/vault/ProtectionSection"
 import { type ServerVault, useServerVaults } from "@/features/vault/serverVaults"
@@ -18,13 +16,10 @@ import { canLinkVault, describeServerVault } from "@/features/vault/vaultStatus"
 
 export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 	const { patch, state } = useAddVault()
-	const close = useCloseAddVault()
-	const { locked: planLocked } = useHostedSyncEntitlement()
 	const { items } = useVaultListItems()
 	const server = useAccountServer()
 	const { isLoading, problem, vaults } = useServerVaults()
 	const isDownload = state.path === "download"
-	const locked = planLocked && isCloudServer(server)
 	const serverName = serverLabel(server)
 	const isNew = isNewRemote(state)
 	const name = localVaultName(state)
@@ -50,19 +45,6 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 			<Stack.Screen options={{ title: isDownload ? "Get a vault" : "Remote vault" }} />
 			{first ? <AddVaultCancelButton /> : null}
 			<NativeForm>
-				{locked ? (
-					<FormSection footer={`Syncing with ${serverName} needs Hosted Sync.`}>
-						<FormRow
-							chevron
-							icon={{ name: "star", sf: "star" }}
-							onPress={() => {
-								close()
-								openSettings("plan")
-							}}
-							title="See plans"
-						/>
-					</FormSection>
-				) : null}
 				<FormSection
 					footer={problem ? describeProblem(problem) : undefined}
 					title={`Vaults on ${serverName}`}
@@ -72,9 +54,7 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 						<FormCheckRow
 							checked={state.remoteId === vault.id}
 							disabled={
-								locked ||
-								!canLinkVault(vault) ||
-								items.some((item) => item.remoteVaultId === vault.id)
+								!canLinkVault(vault) || items.some((item) => item.remoteVaultId === vault.id)
 							}
 							key={vault.id}
 							onPress={() => patch({ remoteId: vault.id })}
@@ -85,7 +65,6 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 					{isDownload ? null : (
 						<FormCheckRow
 							checked={isNew}
-							disabled={locked}
 							onPress={() =>
 								patch({
 									newRemoteName: state.newRemoteName || name,
@@ -109,14 +88,13 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 				) : null}
 				{isNew ? (
 					<ProtectionSection
-						disabled={locked}
 						onChange={(protection) => patch({ protection })}
 						value={state.protection}
 					/>
 				) : null}
 				<FormSection>
 					<FormButton
-						disabled={locked || state.busy || !(isNew ? state.newRemoteName.trim() : picked)}
+						disabled={state.busy || !(isNew ? state.newRemoteName.trim() : picked)}
 						label={isDownload ? "Download" : isNew ? "Create and sync" : "Sync"}
 						onPress={() => void startSync()}
 					/>

@@ -6,14 +6,9 @@ import {
 } from "@pitaya/platform"
 import { normalizeSyncPreferences } from "@pitaya/platform/sync-rules"
 import { useRemoteVaultStore } from "../stores/remoteVaultStore"
-import { useSubscriptionStore } from "../stores/subscriptionStore"
 import { writeSyncPreferences } from "../stores/syncStore"
 import { useVaultStore } from "../stores/vaultStore"
-import {
-	requiresCloudEntitlement,
-	resolveSyncServerUrl,
-	syncServerConfig,
-} from "../sync/serverConfig"
+import { resolveSyncServerUrl, syncServerConfig } from "../sync/serverConfig"
 import { readSyncConfig, unlinkRemoteVault, updateSyncConfig } from "../sync/syncConfig"
 
 export const VAULT_COLORS = [
@@ -121,9 +116,6 @@ export async function linkVaultFolder(
 	serverUrl: string,
 ): Promise<void> {
 	const server = syncServerConfig(serverUrl)
-	if (requiresCloudEntitlement(server)) {
-		await useSubscriptionStore.getState().ensureCloudEntitlement(resolveSyncServerUrl(server))
-	}
 	await updateSyncConfig(folderPath, { ...server, enabled: true, remoteVaultId })
 	if (useVaultStore.getState().vault?.path === folderPath) {
 		await useRemoteVaultStore.getState().loadLink(folderPath)

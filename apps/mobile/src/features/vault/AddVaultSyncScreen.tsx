@@ -2,7 +2,6 @@ import { Stack } from "expo-router"
 
 import { FormSection, NativeForm } from "@/components/ui/Form"
 import { useSignedIn } from "@/features/account/RequireAccount"
-import { useHostedSyncEntitlement } from "@/features/billing/billingAdapter"
 import { presentSheet } from "@/features/navigation/routes"
 import { FormButton, FormCheckRow } from "@/features/onboarding/FormControls"
 import { finishLocalVault } from "@/features/vault/addVaultActions"
@@ -13,7 +12,6 @@ import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
 
 export function AddVaultSyncScreen() {
 	const { patch, state } = useAddVault()
-	const { locked } = useHostedSyncEntitlement()
 	const signedIn = useSignedIn()
 	const name = localVaultName(state)
 
@@ -36,11 +34,9 @@ export function AddVaultSyncScreen() {
 						checked={state.mode === "sync"}
 						onPress={() => patch({ mode: "sync" })}
 						subtitle={
-							!signedIn
-								? "Sign in to link it to your account"
-								: locked
-									? "Needs a plan or your own server"
-									: "Link it to a vault in your account"
+							signedIn
+								? "Link it to a vault in your account"
+								: "Sign in to link it to your account"
 						}
 						title="Sync it"
 					/>

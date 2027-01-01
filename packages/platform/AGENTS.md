@@ -31,13 +31,11 @@
 - Fresh note creation should use `FileSystem.writeFileSnapshot(...)` when the adapter provides it so
   content, hash, and filesystem metadata come back from the same native write. Shared code must keep
   a `writeFile` plus post-write fingerprint fallback for adapters that do not implement it yet.
-- Pitaya Cloud subscription status belongs on the `Subscription` contract. The desktop app must not
-  create payment checkouts; billing CTAs should open the configured web billing URL. Sync access
-  denial events distinguish `kind: "subscription"` from `kind: "vault"` so shared stores can
-  preserve links and queued work for billing issues while still unlinking true vault-access denials.
+- The plan of an account comes from the Rust core and is only shown. Apps do not create payment
+  checkouts; they open the configured web billing URL.
 - Sign-in, the account, its keys and the server vaults are not contracts of this package: the Rust core
-  owns them. `Account`, `Devices` and `Subscription` cover what still runs over `@pitaya/sync-api`.
-  `Members` asks the Rust core; `getPeople` returns members, groups, invites and presence in one
+  owns them. `Account.getCapabilities` still runs over `@pitaya/sync-api`. `Devices` and `Members` ask
+  the Rust core; `getPeople` returns members, groups, invites and presence in one
   request, and the server takes few of those, so share the answer through `membersStore`.
 - `Shares` publishes E2E public note links. Adapters that hold the vault key (desktop main) wrap a
   random link key with the VEK, encrypt the `SharedNoteBundle`, and return `link` with the key in
@@ -47,8 +45,7 @@
   belongs to `@pitaya/core` (`sync/syncConfig.ts`), and vault config paths come from
   `getVaultFilePath`/`VAULT_CONFIG_DIR` in `@pitaya/platform/utils` (no `Storage.getVaultConfigDir`).
 - Runtime desktop deep-link callbacks belong on `App.onDeepLinkOpen(...)`. Keep this contract
-  platform-neutral and use it only as an app-open signal; subscription state must still be validated
-  through `Subscription.getStatus(...)`.
+  platform-neutral and use it only as an app-open signal; it is no proof of payment.
 - Document import/export helpers should depend on platform contracts for batch file picking,
   optional binary reads, optional native PDF text extraction, and optional native PDF export bridges
   instead of importing desktop APIs.
