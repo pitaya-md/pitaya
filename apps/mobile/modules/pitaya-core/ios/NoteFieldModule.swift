@@ -182,8 +182,11 @@ final class FieldNote: SharedObject {
 	private var onShown: () -> Void = {}
 
 	override func sharedObjectDidRelease() {
-		guard let field else { return }
-		DispatchQueue.main.async { _ = field.text.close() }
+		// A view has to go away on the main thread too.
+		DispatchQueue.main.async {
+			self.field?.text.close()
+			self.field = nil
+		}
 	}
 
 	func shownField() throws -> NoteField {
@@ -219,7 +222,7 @@ final class NoteField: ExpoView {
 	/// Never, because this system takes a long note at once.
 	let onFilling = EventDispatcher()
 	let onShortcut = EventDispatcher()
-	let text = NoteTextView.make()
+	let text = NoteTextView()
 	/// The note holds this field, until the app took the last letters.
 	weak var note: FieldNote?
 	/// What the app calls the open note.

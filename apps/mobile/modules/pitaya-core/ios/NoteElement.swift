@@ -204,7 +204,7 @@ final class NoteParagraph: NSTextLayoutFragment {
 
 	override func draw(at point: CGPoint, in context: CGContext) {
 		boxes?.draw(behind: wholeLine.offsetBy(dx: point.x, dy: point.y), context)
-		for line in textLineFragments { drawMarks(of: line, at: point, context) }
+		for line in writtenLines { drawMarks(of: line, at: point, context) }
 		super.draw(at: point, in: context)
 		for (element, row, baseline, _) in elements {
 			let row = row.offsetBy(dx: point.x, dy: point.y)
@@ -274,6 +274,11 @@ final class NoteParagraph: NSTextLayoutFragment {
 		return text.attribute(key, at: 0, effectiveRange: nil)
 	}
 
+	/// After the last line break comes a row without any text, whose range says nothing.
+	private var writtenLines: [NSTextLineFragment] {
+		textLineFragments.filter { $0.characterRange.length > 0 }
+	}
+
 	private func drawMarks(
 		of line: NSTextLineFragment, at point: CGPoint, _ context: CGContext
 	) {
@@ -295,7 +300,7 @@ final class NoteParagraph: NSTextLayoutFragment {
 
 	/// Each with its room, the baseline of its row, and the character that it is on.
 	private var elements: [(NoteElement, CGRect, CGFloat, Int)] {
-		textLineFragments.flatMap { line in
+		writtenLines.flatMap { line in
 			var found: [(NoteElement, CGRect, CGFloat, Int)] = []
 			let text = line.attributedString
 			text.enumerateAttribute(.noteElement, in: line.characterRange) { value, range, _ in

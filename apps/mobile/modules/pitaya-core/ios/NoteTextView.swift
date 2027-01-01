@@ -66,12 +66,16 @@ final class NoteTextView: UITextView {
 		}
 	}
 
-	/// The system makes the view with TextKit 2 only when it gets no container of its own.
-	static func make() -> NoteTextView {
-		let view = NoteTextView(usingTextLayoutManager: true)
-		view.prepare()
-		return view
+	/// The system picks TextKit 2 when the view gets no container of its own. Its initializer that asks
+	/// for TextKit 2 would skip the values that the properties of this class start with.
+	init() {
+		super.init(frame: .zero, textContainer: nil)
+		if textLayoutManager == nil { logger.fault("The note has no TextKit 2") }
+		prepare()
 	}
+
+	@available(*, unavailable)
+	required init?(coder: NSCoder) { nil }
 
 	private func prepare() {
 		alwaysBounceVertical = true
