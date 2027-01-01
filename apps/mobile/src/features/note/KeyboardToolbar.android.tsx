@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native"
 
-import { NativeMenu } from "@/components/ui/NativeMenu"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import { HIDE_KEYBOARD_ICON, MORE_ICON } from "@/features/note/keyboardToolbarItems"
 import type { KeyboardToolbarProps } from "@/features/note/noteChromeTypes"
@@ -8,10 +7,12 @@ import { useMobileColors } from "@/hooks/useMobileColors"
 
 function ToolbarButton({
 	icon,
+	isExpanded,
 	label,
 	onPress,
 }: {
 	icon: SymbolName
+	isExpanded?: boolean
 	label: string
 	onPress: () => void
 }) {
@@ -20,6 +21,7 @@ function ToolbarButton({
 		<Pressable
 			accessibilityLabel={label}
 			accessibilityRole="button"
+			accessibilityState={{ expanded: isExpanded }}
 			android_ripple={{ borderless: true, color: colors.hover }}
 			onPress={onPress}
 			style={styles.button}
@@ -31,14 +33,14 @@ function ToolbarButton({
 
 export function KeyboardToolbar({
 	actions,
-	more,
+	isMenuOpen,
 	onHideKeyboard,
-	onMenuOpenChange,
+	onToggleMenu,
 }: KeyboardToolbarProps) {
-	const { colors } = useMobileColors()
+	const { glass } = useMobileColors()
 	return (
 		<View pointerEvents="box-none" style={styles.row}>
-			<View style={[styles.surface, { backgroundColor: colors.secondaryBackground }]}>
+			<View style={[styles.surface, glass.control]}>
 				{actions.map((action) => (
 					<ToolbarButton
 						icon={action.icon}
@@ -47,14 +49,14 @@ export function KeyboardToolbar({
 						onPress={action.onPress}
 					/>
 				))}
-				<NativeMenu
-					accessibilityLabel="More formatting"
-					groups={more}
+				<ToolbarButton
 					icon={MORE_ICON}
-					onOpenChange={onMenuOpenChange}
+					isExpanded={isMenuOpen}
+					label="More formatting"
+					onPress={onToggleMenu}
 				/>
 			</View>
-			<View style={[styles.hide, { backgroundColor: colors.accentSubtle }]}>
+			<View style={[styles.hide, glass.control]}>
 				<ToolbarButton icon={HIDE_KEYBOARD_ICON} label="Hide keyboard" onPress={onHideKeyboard} />
 			</View>
 		</View>
@@ -69,9 +71,8 @@ const styles = StyleSheet.create({
 		width: 40,
 	},
 	hide: {
-		borderRadius: 16,
-		elevation: 3,
-		overflow: "hidden",
+		borderRadius: 22,
+		paddingHorizontal: 2,
 	},
 	row: {
 		alignItems: "center",
@@ -84,8 +85,7 @@ const styles = StyleSheet.create({
 	},
 	surface: {
 		alignItems: "center",
-		borderRadius: 28,
-		elevation: 3,
+		borderRadius: 22,
 		flexDirection: "row",
 		paddingHorizontal: 4,
 	},

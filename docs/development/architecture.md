@@ -19,7 +19,8 @@ the library root. The binary crate is `pitaya`.
 | `css` | CSS parsing, cascade, `var()`, `color-mix()`, selector matching over a caller-supplied tree | |
 | `theme` | typed tokens, community theme manifests, unsupported-rule report | `css`, `icons` |
 | `markdown` | blocks, inline spans, frontmatter, links, tags, tasks | |
-| `properties` | typed properties, the vault schema, databases | `markdown` |
+| `emoji` | the list of all emoji, with names and search, which `generate.ts` writes from the data of Unicode | none |
+| `properties` | typed properties, the vault schema, databases | `emoji`, `markdown` |
 | `updates` | new versions of the app: the signed manifest, channels, the download, and the way into the place of the version that runs | `settings` |
 | `updates_ui` | the updates on the General page of the settings, the item in the status bar while something happens, the tab with what is new after an update, and the command that looks for a version | GPUI, `markdown_ui`, `settings_ui`, `updates`, `workspace` |
 | `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk | `file_lock` |
@@ -73,7 +74,7 @@ the library root. The binary crate is `pitaya`.
 | `note_text` | what Markdown means while a note is edited, without a toolkit: editing commands, link targets, folds, conflicts, code colors, and the parts of a preview, for any app that edits notes | `markdown`, `note_style`, `text`, `theme` |
 | `markdown_ui` | Markdown as interface: Live Preview for the editor, find and replace, the list of suggestions at the caret, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `note_text`, `theme`, `ui` |
 | `vim` | Vim mode for one editor: motions, operators, registers, search and the line for typed commands | GPUI, `editor`, `ui` |
-| `emoji_picker` | a popover in which the user picks an emoji, and the list of all emoji, which `generate.ts` writes from the data of Unicode | GPUI, `ui` |
+| `emoji_picker` | a popover in which the user picks an emoji | GPUI, `emoji`, `ui` |
 | `native_ui` | what the system draws: window materials, menus, alerts, popovers, notifications, the color panel | GPUI, `icons` |
 | `ui` | shared GPUI components styled from `theme` | GPUI, `editor`, `icons`, `native_ui`, `picture_files`, `theme` |
 | `workspace` | windows, panes, tabs, sidebar, command palette, search, open notes and their saving | GPUI, all of the above |

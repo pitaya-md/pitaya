@@ -1,7 +1,7 @@
+//! The list of all emoji, with names and search, for any app that lets a person pick one.
+
 use std::{ops::Range, sync::LazyLock};
 
-use gpui::{App, Global, SharedString, Window};
-use ui::IconName;
 use unicode_properties::UnicodeEmoji;
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -10,15 +10,17 @@ const FILE: &str = include_str!("../assets/emoji.txt");
 const TITLE: &str = "# ";
 /// What a digit, `#` or `*` ends with when it is an emoji.
 const KEYCAP: char = '\u{20e3}';
-/// The emoji of this version are on every system that the app runs on.
-const OLDEST_CHECKED: Version = Version(13, 0);
 
 static LIST: LazyLock<EmojiList> = LazyLock::new(|| EmojiList::read(FILE));
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct Version(u8, u8);
+pub struct Version(u8, u8);
 
 impl Version {
+    /// The emoji of this version are on every system that the app runs on.
+    pub const EVERYWHERE: Self = Self(13, 0);
+    pub const LATEST: Self = Self(u8::MAX, 0);
+
     fn read(text: &str) -> Option<Self> {
         let (major, minor) = text.split_once('.')?;
         Some(Self(major.parse().ok()?, minor.parse().ok()?))
@@ -26,11 +28,11 @@ impl Version {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Emoji {
+pub struct Emoji {
     pub text: &'static str,
     pub name: &'static str,
     keywords: &'static str,
-    version: Version,
+    pub version: Version,
 }
 
 /// How well an emoji fits what the user typed, the best first.
@@ -76,13 +78,12 @@ impl Emoji {
     }
 }
 
-pub(crate) struct Group {
-    pub title: &'static str,
-    pub icon: IconName,
+struct Group {
+    title: &'static str,
     emoji: Range<usize>,
 }
 
-pub(crate) struct EmojiList {
+struct EmojiList {
     emoji: Vec<Emoji>,
     groups: Vec<Group>,
 }
@@ -95,7 +96,6 @@ impl EmojiList {
             if let Some(title) = line.strip_prefix(TITLE) {
                 groups.push(Group {
                     title,
-                    icon: icon(title),
                     emoji: emoji.len()..emoji.len(),
                 });
             } else if let Some(read) = Emoji::read(line) {
@@ -113,82 +113,35 @@ impl EmojiList {
     }
 }
 
-fn icon(title: &str) -> IconName {
-    match title {
-        "Animals & Nature" => IconName::Paw,
-        "Food & Drink" => IconName::Utensils,
-        "Travel & Places" => IconName::Car,
-        "Activities" => IconName::Dumbbell,
-        "Objects" => IconName::Bulb,
-        "Symbols" => IconName::Hash,
-        "Flags" => IconName::Flag,
-        _ => IconName::FaceSmile,
-    }
+fn shown(emoji: &'static [Emoji], newest: Version) -> impl Iterator<Item = &'static Emoji> {
+    emoji.iter().filter(move |emoji| emoji.version <= newest)
 }
 
-/// The newest version of emoji that the fonts here can draw.
-struct Newest(Version);
+/// The emoji of each group, by its title, without those that came after a version.
+pub fn groups(newest: Version) -> impl Iterator<Item = (&'static str, Vec<&'static Emoji>)> {
+    let groups = LIST.groups.iter();
+    groups.map(move |group| {
+        let emoji = &LIST.emoji[group.emoji.clone()];
+        (group.title, shown(emoji, newest).collect())
+    })
+}
 
-impl Global for Newest {}
+pub fn all(newest: Version) -> Vec<&'static Emoji> {
+    shown(&LIST.emoji, newest).collect()
+}
 
-/// The emoji that show here. A font from before the latest version of Unicode lacks some.
-#[derive(Clone, Copy)]
-pub(crate) struct Drawn(Version);
-
-impl Drawn {
-    pub fn here(window: &Window, cx: &mut App) -> Self {
-        if let Some(newest) = cx.try_global::<Newest>() {
-            return Self(newest.0);
-        }
-        let mut samples: Vec<&Emoji> = Vec::new();
-        for emoji in &LIST.emoji {
-            let is_new = samples.iter().all(|known| known.version != emoji.version);
-            if emoji.version >= OLDEST_CHECKED && is_new {
-                samples.push(emoji);
-            }
-        }
-        samples.sort_by_key(|emoji| emoji.version);
-        let drawn = samples
-            .into_iter()
-            .take_while(|emoji| ui::draws_emoji(emoji.text, window));
-        let newest = drawn.last().map_or(OLDEST_CHECKED, |emoji| emoji.version);
-        cx.set_global(Newest(newest));
-        Self(newest)
-    }
-
-    pub fn groups(self) -> impl Iterator<Item = (&'static Group, Vec<&'static Emoji>)> {
-        let groups = LIST.groups.iter();
-        groups.map(move |group| {
-            let emoji = LIST.emoji[group.emoji.clone()].iter();
-            (group, self.only(emoji).collect())
-        })
-    }
-
-    pub fn all(self) -> Vec<&'static Emoji> {
-        self.only(LIST.emoji.iter()).collect()
-    }
-
-    /// The best fits first.
-    pub fn search(self, query: &str) -> Vec<&'static Emoji> {
-        let query = query.trim().to_lowercase();
-        let found = self.only(LIST.emoji.iter());
-        let mut found: Vec<_> = found
-            .filter_map(|emoji| Some((emoji.fit(&query)?, emoji)))
-            .collect();
-        found.sort_by_key(|(fit, _)| *fit);
-        found.into_iter().map(|(_, emoji)| emoji).collect()
-    }
-
-    fn only(
-        self,
-        emoji: impl Iterator<Item = &'static Emoji>,
-    ) -> impl Iterator<Item = &'static Emoji> {
-        emoji.filter(move |emoji| emoji.version <= self.0)
-    }
+/// The best fits first.
+pub fn search(query: &str, newest: Version) -> Vec<&'static Emoji> {
+    let query = query.trim().to_lowercase();
+    let mut found: Vec<_> = shown(&LIST.emoji, newest)
+        .filter_map(|emoji| Some((emoji.fit(&query)?, emoji)))
+        .collect();
+    found.sort_by_key(|(fit, _)| *fit);
+    found.into_iter().map(|(_, emoji)| emoji).collect()
 }
 
 /// What an emoji is called. One with a color of skin has the name of the one without.
-pub(crate) fn name(text: &str) -> Option<&'static str> {
+pub fn name(text: &str) -> Option<&'static str> {
     let list = &*LIST;
     let found = list.find(text).or_else(|| {
         let is_tone = |letter: &char| ('\u{1f3fb}'..='\u{1f3ff}').contains(letter);
@@ -199,12 +152,12 @@ pub(crate) fn name(text: &str) -> Option<&'static str> {
 }
 
 /// The text without the blanks around it, when it is exactly one emoji.
-pub fn parse_emoji(text: &str) -> Option<SharedString> {
+pub fn parse_emoji(text: &str) -> Option<&str> {
     let text = text.trim();
     let first = text.chars().next()?;
     let is_emoji = first.is_emoji_char() && (!first.is_ascii() || text.ends_with(KEYCAP));
     let is_one = text.graphemes(true).nth(1).is_none();
-    ((is_emoji && is_one) || LIST.find(text).is_some()).then(|| text.to_owned().into())
+    ((is_emoji && is_one) || LIST.find(text).is_some()).then_some(text)
 }
 
 #[cfg(test)]
@@ -217,7 +170,7 @@ mod tests {
         assert_eq!(LIST.emoji.len(), lines.count());
         assert_eq!(LIST.groups.len(), 8);
         for emoji in &LIST.emoji {
-            assert_eq!(parse_emoji(emoji.text).as_deref(), Some(emoji.text));
+            assert_eq!(parse_emoji(emoji.text), Some(emoji.text));
         }
     }
 
@@ -233,11 +186,10 @@ mod tests {
 
     #[test]
     fn a_search_finds_names_before_keywords() {
-        let drawn = Drawn(Version(17, 0));
-        let first = |query| drawn.search(query)[0].text;
+        let first = |query| search(query, Version::LATEST)[0].text;
         assert_eq!(first("rocket"), "🚀");
         assert_eq!(first(" Red Heart"), "❤️");
         assert_eq!(first("launch"), "🚀");
-        assert!(drawn.search("no such emoji").is_empty());
+        assert!(search("no such emoji", Version::LATEST).is_empty());
     }
 }

@@ -14,7 +14,7 @@ use gpui::{
 use markdown_ui::{LinkTarget, LivePreview, NoteEditor, NoteMode, OpenLink, actions::InsertImage};
 use notes_index::find_picture;
 use parking_lot::RwLock;
-use properties::PropertyMap;
+use properties::{PropertyMap, note_icon};
 use serde_json::Value;
 use settings::{EditorSettings, VaultSettings};
 use settings_ui::{DeviceConfig, SettingsStore};
@@ -35,7 +35,6 @@ use crate::{
     note_extension::AttachedExtensions,
     note_header::{HeadedNote, NoteHeader},
     note_hover::{HoveredNote, NoteSpot},
-    note_icon::note_icon,
     open_vault::OpenVault,
     session::NotePosition,
     workspace_view::{Workspace, sentence},
@@ -336,7 +335,7 @@ impl NoteView {
             return;
         };
         let icon = match document.frontmatter().map(PropertyMap::from_frontmatter) {
-            Some(Ok(properties)) => note_icon(&properties),
+            Some(Ok(properties)) => note_icon(&properties).map(|icon| icon.to_owned().into()),
             Some(Err(_)) => return,
             None => None,
         };

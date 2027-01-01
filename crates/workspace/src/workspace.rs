@@ -68,7 +68,6 @@ pub use look::show_start_in;
 pub use note_extension::{AttachedExtensions, NoteExtension, NoteExtensions, ShownNote};
 pub use note_header::{HeadedNote, NoteHeaderItem, NoteHeaderItems};
 pub use note_hover::{HoveredNote, NoteSpot};
-pub use note_icon::{NOTE_ICON, is_note_icon, note_icon};
 pub use note_preview::NotePreview;
 pub use note_status::NoteStatus;
 pub use note_text::FileLink;

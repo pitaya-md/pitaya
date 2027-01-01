@@ -66,6 +66,7 @@ import app.pitaya.core.rust.communityThemes
 import app.pitaya.core.rust.databasePresets
 import app.pitaya.core.rust.defaultSettings
 import app.pitaya.core.rust.deviceSettings
+import app.pitaya.core.rust.findEmoji
 import app.pitaya.core.rust.inspectImportFile
 import app.pitaya.core.rust.inspectImportFolder
 import app.pitaya.core.rust.isDatabaseText
@@ -469,6 +470,8 @@ class PitayaCoreModule : Module() {
     }
 
     Function("defaultSettings") { -> answer { defaultSettings() } }
+
+    Function("findEmoji") { query: String -> answer { findEmoji(query) } }
 
     Function("readTeamTemplate") { bundle: String, remote: String, updatedAt: String ->
       answer { readTeamTemplate(bundle, remote, updatedAt) }

@@ -84,21 +84,8 @@ export function FindBar({ find }: { find: FindInNote }) {
 	)
 }
 
-export function AndroidFindHeaderLeft({ find }: { find: FindInNote }) {
-	const { colors } = useMobileColors()
-	return (
-		<Pressable
-			accessibilityLabel="Close find"
-			android_ripple={{ borderless: true, color: colors.hover }}
-			onPress={find.close}
-			style={styles.stepButton}
-		>
-			<SymbolIcon color={colors.label} name="chevron-left" size={24} />
-		</Pressable>
-	)
-}
-
-export function AndroidFindHeaderTitle({ find }: { find: FindInNote }) {
+/** Takes the place of the buttons above the note. */
+export function AndroidFindBar({ find }: { find: FindInNote }) {
 	const { colors } = useMobileColors()
 	const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
 
@@ -108,44 +95,42 @@ export function AndroidFindHeaderTitle({ find }: { find: FindInNote }) {
 	}, [])
 
 	return (
-		<TextInput
-			accessibilityLabel="Find in note"
-			autoCapitalize="none"
-			autoCorrect={false}
-			onChangeText={find.setQuery}
-			onSubmitEditing={() => find.step("next")}
-			placeholder="Find in note"
-			placeholderTextColor={colors.secondaryLabel}
-			ref={inputRef}
-			returnKeyType="search"
-			style={[styles.androidInput, { color: colors.label }]}
-			submitBehavior="submit"
-			value={find.query}
-		/>
-	)
-}
-
-export function AndroidFindHeaderRight({ find }: { find: FindInNote }) {
-	const { colors } = useMobileColors()
-	return (
-		<View style={styles.androidRight}>
+		<>
+			<Pressable
+				accessibilityLabel="Close find"
+				android_ripple={{ borderless: true, color: colors.hover }}
+				onPress={find.close}
+				style={styles.stepButton}
+			>
+				<SymbolIcon color={colors.label} name="chevron-left" size={24} />
+			</Pressable>
+			<TextInput
+				accessibilityLabel="Find in note"
+				autoCapitalize="none"
+				autoCorrect={false}
+				onChangeText={find.setQuery}
+				onSubmitEditing={() => find.step("next")}
+				placeholder="Find in note"
+				placeholderTextColor={colors.secondaryLabel}
+				ref={inputRef}
+				returnKeyType="search"
+				style={[styles.androidInput, { color: colors.label }]}
+				submitBehavior="submit"
+				value={find.query}
+			/>
 			<Text style={[styles.count, { color: colors.secondaryLabel }]}>{countLabel(find)}</Text>
 			<StepButtons find={find} />
-		</View>
+		</>
 	)
 }
 
 const styles = StyleSheet.create({
 	androidInput: {
+		flex: 1,
 		fontSize: 16,
-		letterSpacing: 0.5,
 		lineHeight: 24,
-		minWidth: 160,
+		minWidth: 0,
 		padding: 0,
-	},
-	androidRight: {
-		alignItems: "center",
-		flexDirection: "row",
 	},
 	bar: {
 		alignItems: "center",

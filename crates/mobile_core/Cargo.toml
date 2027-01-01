@@ -27,6 +27,7 @@ collab.workspace = true
 comments.workspace = true
 css.workspace = true
 drawing.workspace = true
+emoji.workspace = true
 export.workspace = true
 futures.workspace = true
 formula.workspace = true

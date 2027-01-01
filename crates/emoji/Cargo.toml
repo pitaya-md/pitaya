@@ -1,0 +1,17 @@
+[package]
+name = "emoji"
+description = "The list of all emoji, with names and search."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/emoji.rs"
+
+[dependencies]
+unicode-properties.workspace = true
+unicode-segmentation.workspace = true

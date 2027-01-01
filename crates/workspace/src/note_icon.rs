@@ -1,23 +1,6 @@
-use emoji_picker::parse_emoji;
 use gpui::SharedString;
 use markdown::{PropertyChange, Value};
-use properties::PropertyMap;
-
-/// The property that holds the emoji of a note.
-pub const NOTE_ICON: &str = "icon";
-
-/// The emoji that the properties of a note give it. Any other icon there is a property like others.
-pub fn note_icon(properties: &PropertyMap) -> Option<SharedString> {
-    match properties.get(NOTE_ICON)? {
-        Value::String(text) => parse_emoji(text),
-        _ => None,
-    }
-}
-
-/// Whether a property is the icon that the note already shows above its title.
-pub fn is_note_icon(key: &str, properties: &PropertyMap) -> bool {
-    key == NOTE_ICON && note_icon(properties).is_some()
-}
+use properties::NOTE_ICON;
 
 pub(crate) fn icon_change(icon: Option<SharedString>) -> PropertyChange {
     let key = NOTE_ICON.to_owned();
@@ -32,6 +15,8 @@ pub(crate) fn icon_change(icon: Option<SharedString>) -> PropertyChange {
 
 #[cfg(test)]
 mod tests {
+    use properties::{PropertyMap, is_note_icon, note_icon};
+
     use super::*;
 
     #[test]

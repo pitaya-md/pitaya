@@ -875,9 +875,12 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     canvas.restore()
   }
 
+  /** What scrolls this view, with the rest of the note screen in it. */
+  private fun screen() = parent?.parent as? View
+
   /** The system records all of this view, and not only what the screen shows of it. */
   private fun visibleArea(): Rect {
-    val screen = parent as? View ?: return Rect(0, 0, width, height)
+    val screen = screen() ?: return Rect(0, 0, width, height)
     return Rect(0, 0, width, screen.height).apply { offset(0, screen.scrollY - top) }
   }
 
@@ -910,12 +913,16 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   ) {
     val before = place?.let(::topOf)
     change()
-    if (place != null && before != null) (parent as? View)?.scrollBy(0, topOf(placeAfter(place)) - before)
+    if (place != null && before != null) screen()?.scrollBy(0, topOf(placeAfter(place)) - before)
     invalidate()
   }
 
-  private fun firstShown() =
-    layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
+  /** Nothing of the text is above the screen while the screen shows what stands above the text. */
+  private fun firstShown(): Int? {
+    val shownFrom = visibleArea().top
+    return layout?.takeIf { shownFrom > 0 }
+      ?.run { getLineStart(getLineForVertical(shownFrom - totalPaddingTop)) }
+  }
 
   private fun topOf(offset: Int) = layout?.run { getLineTop(getLineForOffset(offset)) } ?: 0
 

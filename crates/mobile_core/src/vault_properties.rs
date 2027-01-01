@@ -1,12 +1,12 @@
 use jiff::{Timestamp, tz::TimeZone};
 use markdown::Value;
 use properties::{
-    Actor, Authors, BaseType, BuiltInType, Collation, Color, Factory, Label, NewProperty,
-    NoteEvent, NoteSource, NoteStamps, OptionId, PropertyDefinition, PropertyMap, PropertyType,
-    PropertyTypes, ResolvedProperty, SchemaError, StoredSchema, ValueEdit, VaultSchema,
-    database::Database, database::is_row_path, from_json, is_empty, observe_lists,
-    observe_properties, property_link, system_value, tag_list, title_case, value_list,
-    visible_properties,
+    Actor, Authors, BaseType, BuiltInType, Collation, Color, Factory, Label, NOTE_ICON,
+    NewProperty, NoteEvent, NoteSource, NoteStamps, OptionId, PropertyDefinition, PropertyMap,
+    PropertyType, PropertyTypes, ResolvedProperty, SchemaError, StoredSchema, ValueEdit,
+    VaultSchema, database::Database, database::is_row_path, from_json, is_empty, is_note_icon,
+    note_icon, observe_lists, observe_properties, property_link, system_value, tag_list,
+    title_case, value_list, visible_properties,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
@@ -52,6 +52,8 @@ struct SharedProperty {
 
 #[derive(Serialize)]
 struct NoteProperties {
+    /// The emoji above the title, which is not in the lists.
+    icon: Option<String>,
     /// What the block of the note shows, in this order.
     shown: Vec<ShownProperty>,
     /// What only the app writes.
@@ -328,6 +330,7 @@ impl OpenVault {
         let defined = schema.properties().iter().cloned();
         let mut known: Vec<_> = defined.map(ResolvedProperty::Defined).collect();
         known.extend(observe_properties(&note, &schema));
+        known.retain(|property| !is_note_icon(property.key(), &note));
         let own = visible_properties(&known, &note, &showing.source, is_revealed);
         let shared = shared.into_iter();
         let mut shown: Vec<_> = shared.map(|property| property.resolve(&schema)).collect();
@@ -337,7 +340,8 @@ impl OpenVault {
             let has_value = note
                 .get(property.key())
                 .is_some_and(|value| !is_empty(value));
-            !hides_empty || has_value || is_revealed(property.key())
+            let is_icon = definition.is_none() && property.key() == NOTE_ICON;
+            !is_icon && (!hides_empty || has_value || is_revealed(property.key()))
         });
         let is_in = |list: &[ResolvedProperty], key: &str| {
             list.iter().any(|property| property.key() == key)
@@ -347,7 +351,9 @@ impl OpenVault {
             .filter(|it| !is_in(&shown, it.key()))
             .collect();
         shown.extend(own);
-        shown.retain(|property| !is_automatic(property, &showing.types));
+        shown.retain(|property| {
+            !is_automatic(property, &showing.types) && !is_note_icon(property.key(), &note)
+        });
 
         if !is_in(&known, ResolvedProperty::Tags.key()) {
             known.insert(0, ResolvedProperty::Tags);
@@ -357,6 +363,7 @@ impl OpenVault {
             .iter()
             .partition(|property| is_automatic(property, &showing.types));
         json(&NoteProperties {
+            icon: note_icon(&note).map(str::to_owned),
             shown: shown
                 .iter()
                 .map(|property| showing.show(property))

@@ -657,6 +657,8 @@ export interface PitayaCoreModule {
 	deviceSettings(folder: string): Promise<string>
 	changeDeviceSettings(folder: string, changes: string): Promise<string>
 	defaultSettings(): string
+	/** Groups of emoji as JSON: all of them for an empty query, or one with what fits. */
+	findEmoji(query: string): string
 	/** What a folder outside of a vault has to import. */
 	inspectImportFolder(location: string): Promise<string>
 	inspectImportFile(location: string): Promise<string>
