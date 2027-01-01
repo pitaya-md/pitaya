@@ -112,12 +112,6 @@
   imports, and DOM globals here.
 - `Platform.clipboard` (`writeText`/`readText`) is the only clipboard access for shared and desktop UI
   code. Desktop implements it with `navigator.clipboard`; mobile uses `expo-clipboard`.
-
 - `Notifications.send` accepts `activationScope` (the vault path) and `reply: { placeholder }`.
   Adapters that support it report `getCapabilities().reply`; activations carry the typed text in
   `NotificationActivation.reply` with `actionId: "reply"`, and a click arrives with `actionId: null`.
-
-## Template Shares
-
-- `templateShares` is optional on `Platform`: mobile asks the Rust core. Core code must
-  check for it and degrade with a "not available on this device" message.

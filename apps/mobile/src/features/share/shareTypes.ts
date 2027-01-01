@@ -1,6 +1,6 @@
-import type { TemplateShareAudience } from "@pitaya/platform"
+import type { TemplateAudience } from "@/platform/templates"
 
-export type ShareAudience = TemplateShareAudience
+export type ShareAudience = TemplateAudience
 
 export interface ShareGroup {
 	id: string | null

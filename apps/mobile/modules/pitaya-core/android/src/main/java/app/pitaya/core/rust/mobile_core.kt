@@ -819,6 +819,14 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_reminder_actions(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_read_shared_preset(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_read_team_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_share_preset(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_template_page(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_browse(
     ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_clean_up(
@@ -988,6 +996,32 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_plan_reminders(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_task_lists(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_add_public_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_create_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_daily_note_path(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_delete_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_insert_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_note_from_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_open_daily_note(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_place_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_preview_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_remember_shared_database(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_template_examples(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_template_place(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_templates(
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_read(
     ): Int
@@ -1302,6 +1336,32 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_task_lists(`ptr`: Long,`today`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_add_public_template(`ptr`: Long,`bundle`: RustBuffer.ByValue,`slug`: RustBuffer.ByValue,`version`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_create_template(`ptr`: Long,`draft`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_daily_note_path(`ptr`: Long,`settings`: RustBuffer.ByValue,`timeZone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_delete_template(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_insert_template(`ptr`: Long,`source`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`offset`: RustBuffer.ByValue,`timeZone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_note_from_template(`ptr`: Long,`source`: RustBuffer.ByValue,`request`: RustBuffer.ByValue,`timeZone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_open_daily_note(`ptr`: Long,`settings`: RustBuffer.ByValue,`timeZone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_place_template(`ptr`: Long,`id`: RustBuffer.ByValue,`folder`: RustBuffer.ByValue,`file`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_preview_template(`ptr`: Long,`source`: RustBuffer.ByValue,`request`: RustBuffer.ByValue,`timeZone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_remember_shared_database(`ptr`: Long,`folder`: RustBuffer.ByValue,`share`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_template_examples(`ptr`: Long,`template`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`timeZone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_template_place(`ptr`: Long,`template`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`timeZone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_templates(`ptr`: Long,`team`: RustBuffer.ByValue,`timeZone`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_clone_phonekeychain(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_free_phonekeychain(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1435,6 +1495,14 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_func_read_task_form(`source`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`answers`: RustBuffer.ByValue,`today`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_reminder_actions(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_read_shared_preset(`bundle`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_read_team_template(`bundle`: RustBuffer.ByValue,`remote`: RustBuffer.ByValue,`updatedAt`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_share_preset(`preset`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_template_page(`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_mobile_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1598,6 +1666,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_reminder_actions() and 0xFFFF) != 56342) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_read_shared_preset() and 0xFFFF) != 17185) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_read_team_template() and 0xFFFF) != 14125) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_share_preset() and 0xFFFF) != 41226) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_template_page() and 0xFFFF) != 24068) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_marketplace_browse() and 0xFFFF) != 60694) {
@@ -1853,6 +1933,45 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_task_lists() and 0xFFFF) != 50671) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_add_public_template() and 0xFFFF) != 44045) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_create_template() and 0xFFFF) != 24907) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_daily_note_path() and 0xFFFF) != 14158) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_delete_template() and 0xFFFF) != 27829) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_insert_template() and 0xFFFF) != 15600) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_note_from_template() and 0xFFFF) != 29440) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_open_daily_note() and 0xFFFF) != 59910) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_place_template() and 0xFFFF) != 26690) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_preview_template() and 0xFFFF) != 56206) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_remember_shared_database() and 0xFFFF) != 13752) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_template_examples() and 0xFFFF) != 45901) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_template_place() and 0xFFFF) != 60089) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_templates() and 0xFFFF) != 61217) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_read() and 0xFFFF) != 28063) {
@@ -4150,6 +4269,69 @@ public interface OpenVaultInterface {
      */
     fun `taskLists`(`today`: kotlin.String): kotlin.String
     
+    /**
+     * Makes one that everyone can use a template of the vault. Returns it.
+     */
+    fun `addPublicTemplate`(`bundle`: kotlin.String, `slug`: kotlin.String, `version`: kotlin.UInt): kotlin.String
+    
+    /**
+     * Returns the template.
+     */
+    fun `createTemplate`(`draft`: kotlin.String): kotlin.String
+    
+    /**
+     * The path of the note of today, whether it exists or not.
+     */
+    fun `dailyNotePath`(`settings`: kotlin.String, `timeZone`: kotlin.String): kotlin.String
+    
+    fun `deleteTemplate`(`id`: kotlin.String)
+    
+    /**
+     * The text of a note with a template at `offset`, in UTF-16 units of its body. Without one it
+     * goes to the end. Properties that the note has stay.
+     */
+    fun `insertTemplate`(`source`: kotlin.String, `text`: kotlin.String, `title`: kotlin.String, `offset`: kotlin.UInt?, `timeZone`: kotlin.String): kotlin.String
+    
+    /**
+     * Returns the path of the note.
+     */
+    fun `noteFromTemplate`(`source`: kotlin.String, `request`: kotlin.String, `timeZone`: kotlin.String): kotlin.String
+    
+    /**
+     * Finds the note of today or makes it.
+     */
+    fun `openDailyNote`(`settings`: kotlin.String, `timeZone`: kotlin.String): kotlin.String
+    
+    /**
+     * Changes where the notes of a template go and what they are called.
+     */
+    fun `placeTemplate`(`id`: kotlin.String, `folder`: kotlin.String, `file`: kotlin.String)
+    
+    /**
+     * The note that a template would make now, without making it.
+     */
+    fun `previewTemplate`(`source`: kotlin.String, `request`: kotlin.String, `timeZone`: kotlin.String): kotlin.String
+    
+    /**
+     * Keeps where the server has the database of a folder as a template.
+     */
+    fun `rememberSharedDatabase`(`folder`: kotlin.String, `share`: kotlin.String)
+    
+    /**
+     * What the values of a template give now.
+     */
+    fun `templateExamples`(`template`: kotlin.String, `title`: kotlin.String, `timeZone`: kotlin.String): kotlin.String
+    
+    /**
+     * Where a template with these patterns would put a note.
+     */
+    fun `templatePlace`(`template`: kotlin.String, `title`: kotlin.String, `timeZone`: kotlin.String): kotlin.String
+    
+    /**
+     * The templates of the vault and `team`, those that the team shares.
+     */
+    fun `templates`(`team`: kotlin.String, `timeZone`: kotlin.String): kotlin.String
+    
     companion object
 }
 
@@ -5298,6 +5480,255 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         it,
         
         FfiConverterString.lower(`today`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Makes one that everyone can use a template of the vault. Returns it.
+     */
+    @Throws(CoreException::class)override fun `addPublicTemplate`(`bundle`: kotlin.String, `slug`: kotlin.String, `version`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_add_public_template(
+        it,
+        
+        FfiConverterString.lower(`bundle`),
+        FfiConverterString.lower(`slug`),
+        FfiConverterUInt.lower(`version`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Returns the template.
+     */
+    @Throws(CoreException::class)override fun `createTemplate`(`draft`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_create_template(
+        it,
+        
+        FfiConverterString.lower(`draft`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The path of the note of today, whether it exists or not.
+     */
+    @Throws(CoreException::class)override fun `dailyNotePath`(`settings`: kotlin.String, `timeZone`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_daily_note_path(
+        it,
+        
+        FfiConverterString.lower(`settings`),
+        FfiConverterString.lower(`timeZone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `deleteTemplate`(`id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_delete_template(
+        it,
+        
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The text of a note with a template at `offset`, in UTF-16 units of its body. Without one it
+     * goes to the end. Properties that the note has stay.
+     */
+    @Throws(CoreException::class)override fun `insertTemplate`(`source`: kotlin.String, `text`: kotlin.String, `title`: kotlin.String, `offset`: kotlin.UInt?, `timeZone`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_insert_template(
+        it,
+        
+        FfiConverterString.lower(`source`),
+        FfiConverterString.lower(`text`),
+        FfiConverterString.lower(`title`),
+        FfiConverterOptionalUInt.lower(`offset`),
+        FfiConverterString.lower(`timeZone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Returns the path of the note.
+     */
+    @Throws(CoreException::class)override fun `noteFromTemplate`(`source`: kotlin.String, `request`: kotlin.String, `timeZone`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_note_from_template(
+        it,
+        
+        FfiConverterString.lower(`source`),
+        FfiConverterString.lower(`request`),
+        FfiConverterString.lower(`timeZone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Finds the note of today or makes it.
+     */
+    @Throws(CoreException::class)override fun `openDailyNote`(`settings`: kotlin.String, `timeZone`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_open_daily_note(
+        it,
+        
+        FfiConverterString.lower(`settings`),
+        FfiConverterString.lower(`timeZone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Changes where the notes of a template go and what they are called.
+     */
+    @Throws(CoreException::class)override fun `placeTemplate`(`id`: kotlin.String, `folder`: kotlin.String, `file`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_place_template(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`folder`),
+        FfiConverterString.lower(`file`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The note that a template would make now, without making it.
+     */
+    @Throws(CoreException::class)override fun `previewTemplate`(`source`: kotlin.String, `request`: kotlin.String, `timeZone`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_preview_template(
+        it,
+        
+        FfiConverterString.lower(`source`),
+        FfiConverterString.lower(`request`),
+        FfiConverterString.lower(`timeZone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Keeps where the server has the database of a folder as a template.
+     */
+    @Throws(CoreException::class)override fun `rememberSharedDatabase`(`folder`: kotlin.String, `share`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_remember_shared_database(
+        it,
+        
+        FfiConverterString.lower(`folder`),
+        FfiConverterString.lower(`share`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * What the values of a template give now.
+     */
+    @Throws(CoreException::class)override fun `templateExamples`(`template`: kotlin.String, `title`: kotlin.String, `timeZone`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_template_examples(
+        it,
+        
+        FfiConverterString.lower(`template`),
+        FfiConverterString.lower(`title`),
+        FfiConverterString.lower(`timeZone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Where a template with these patterns would put a note.
+     */
+    @Throws(CoreException::class)override fun `templatePlace`(`template`: kotlin.String, `title`: kotlin.String, `timeZone`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_template_place(
+        it,
+        
+        FfiConverterString.lower(`template`),
+        FfiConverterString.lower(`title`),
+        FfiConverterString.lower(`timeZone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The templates of the vault and `team`, those that the team shares.
+     */
+    @Throws(CoreException::class)override fun `templates`(`team`: kotlin.String, `timeZone`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_templates(
+        it,
+        
+        FfiConverterString.lower(`team`),
+        FfiConverterString.lower(`timeZone`),_status)
 }
     }
     )
@@ -13474,6 +13905,68 @@ public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.Strin
     UniffiLib.uniffi_mobile_core_fn_func_reminder_actions(
     
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * The preset of a shared database, as text. `None` when it is a note template.
+         */
+    @Throws(CoreException::class) fun `readSharedPreset`(`bundle`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_read_shared_preset(
+    
+        
+        FfiConverterString.lower(`bundle`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * A note template of the team, from what the server gives. `None` when it is of a database.
+         */
+    @Throws(CoreException::class) fun `readTeamTemplate`(`bundle`: kotlin.String, `remote`: kotlin.String, `updatedAt`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_read_team_template(
+    
+        
+        FfiConverterString.lower(`bundle`),
+        FfiConverterString.lower(`remote`),
+        FfiConverterString.lower(`updatedAt`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What a database goes to the server as.
+         */
+    @Throws(CoreException::class) fun `sharePreset`(`preset`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_share_preset(
+    
+        
+        FfiConverterString.lower(`preset`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The text of a template with its values in words.
+         */
+    @Throws(CoreException::class) fun `templatePage`(`text`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_template_page(
+    
+        
+        FfiConverterString.lower(`text`),_status)
 }
     )
     }

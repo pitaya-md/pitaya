@@ -22,7 +22,6 @@ import type { Notifications } from "./interfaces/Notifications"
 import type { Shares } from "./interfaces/Shares"
 import type { Storage } from "./interfaces/Storage"
 import type { Sync } from "./interfaces/Sync"
-import type { TemplateShares } from "./interfaces/TemplateShares"
 import type { Vault } from "./interfaces/Vault"
 
 export type {
@@ -179,16 +178,6 @@ export type {
 	VersionInfo,
 } from "./interfaces/Sync"
 export type {
-	PublicTemplateInfo,
-	TemplateBundle,
-	TemplateBundleFile,
-	TemplateShareAudience,
-	TemplateShareInfo,
-	TemplateShareInput,
-	TemplateShareKind,
-	TemplateShares,
-} from "./interfaces/TemplateShares"
-export type {
 	Vault,
 	VaultMetadata,
 	VaultRegistryEntry,
@@ -215,7 +204,6 @@ export interface Platform {
 	sync: Sync
 	members: Members
 	shares: Shares
-	templateShares?: TemplateShares
 	collab: Collab
 	devices: Devices
 	noteIndex: NoteIndex

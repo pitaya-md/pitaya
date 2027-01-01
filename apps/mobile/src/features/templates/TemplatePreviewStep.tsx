@@ -1,6 +1,6 @@
-import { getErrorMessage, type TemplateVault } from "@pitaya/core"
+import { getErrorMessage } from "@pitaya/core"
 import { Stack } from "expo-router"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
 import { toast } from "@/features/feedback/useToast"
@@ -16,15 +16,12 @@ import {
 	type CreatedFromTemplate,
 	type CreateFromTemplateInput,
 	createFromTemplateEntry,
-	loadNoteTemplateSource,
-	type NoteTemplateEntry,
-	renderNotePreview,
 	type TemplateEntry,
+	type TemplateVault,
 } from "@/features/templates/templatesAdapter"
+import { type NotePreview, previewTemplate } from "@/platform/templates"
 
 const BODY_PREVIEW_LIMIT = 600
-
-type NoteSource = Awaited<ReturnType<typeof loadNoteTemplateSource>>
 
 async function runCreate(
 	vault: TemplateVault,
@@ -39,24 +36,31 @@ async function runCreate(
 	}
 }
 
-function useNoteSource(vault: TemplateVault, entry: TemplateEntry): NoteSource | null {
-	const [loaded, setLoaded] = useState<{ key: string; source: NoteSource } | null>(null)
+/** A name that cannot be one keeps the last preview, and is refused when the note is made. */
+function useNotePreview(
+	vaultPath: string,
+	entry: TemplateEntry,
+	title: string,
+): NotePreview | null {
+	const [loaded, setLoaded] = useState<{ key: string; preview: NotePreview } | null>(null)
 
 	useEffect(() => {
 		if (entry.kind !== "note") return
-		let cancelled = false
-		void loadNoteTemplateSource(vault, entry).then(
-			(source) => {
-				if (!cancelled) setLoaded({ key: entry.key, source })
+		let canceled = false
+		previewTemplate(vaultPath, entry.source, { folder: null, title }).then(
+			(preview) => {
+				if (!canceled) setLoaded({ key: entry.key, preview })
 			},
-			(error: unknown) => toast(getErrorMessage(error)),
+			(error: unknown) => {
+				if (!canceled && !title) toast(getErrorMessage(error))
+			},
 		)
 		return () => {
-			cancelled = true
+			canceled = true
 		}
-	}, [entry, vault])
+	}, [entry, title, vaultPath])
 
-	return loaded?.key === entry.key ? loaded.source : null
+	return loaded?.key === entry.key ? loaded.preview : null
 }
 
 function defaultTitle(entry: TemplateEntry, initialTitle: string): string {
@@ -87,28 +91,20 @@ export function TemplatePreviewScreen({
 	vault: TemplateVault
 }) {
 	const close = useCloseSheetStack()
-	const source = useNoteSource(vault, entry)
 	const [title, setTitle] = useState(() => defaultTitle(entry, initialTitle))
 	const [folderOverride, setFolderOverride] = useState<string | null>(null)
 	const [creating, setCreating] = useState(false)
 
-	const preview = useMemo(
-		() =>
-			entry.kind === "note" && source
-				? renderNotePreview(vault, entry as NoteTemplateEntry, source, title.trim())
-				: null,
-		[entry, source, title, vault],
-	)
-
+	const preview = useNotePreview(vault.path, entry, title.trim())
 	const defaultFolder =
 		entry.kind === "database"
 			? entry.database.defaultFolder
 			: entry.kind === "blank"
 				? BLANK_TEMPLATE_FOLDER
-				: (preview?.targetFolder ?? "")
+				: (preview?.folder ?? "")
 	const file =
 		entry.kind === "note"
-			? (preview?.fileName ?? "")
+			? (preview?.file ?? "")
 			: title.trim() || (entry.kind === "database" ? entry.database.defaultName : "Untitled")
 	const folder = folderOverride ?? defaultFolder
 	const fileLabel = entry.kind === "database" ? file : `${file}.md`
@@ -118,7 +114,7 @@ export function TemplatePreviewScreen({
 		if (creating) return
 		setCreating(true)
 		void runCreate(vault, entry, {
-			fileName: entry.kind === "note" ? "" : file,
+			fileName: file,
 			folder,
 			title,
 		}).then((created) => {

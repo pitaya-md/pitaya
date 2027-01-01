@@ -20,11 +20,3 @@ export interface DatabaseTemplate {
 	preset: DatabasePreset
 	previewRows: DatabasePreviewRow[]
 }
-
-export interface MarketNoteTemplate {
-	id: string
-	name: string
-	targetFolderPattern: string
-	fileNamePattern: string
-	body: string
-}

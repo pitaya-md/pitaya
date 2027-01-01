@@ -9,8 +9,7 @@
 		"./bookmark-paths": "./src/utils/bookmarkPaths.ts",
 		"./frontmatter": "./src/utils/frontmatter.ts",
 		"./collab-transport": "./src/collab/collabTransport.ts",
-		"./task-notification-actions": "./src/runtime/taskNotificationActions.ts",
-		"./templates": "./src/templates/index.ts"
+		"./task-notification-actions": "./src/runtime/taskNotificationActions.ts"
 	},
 	"dependencies": {
 		"@pitaya/collab": "workspace:*",

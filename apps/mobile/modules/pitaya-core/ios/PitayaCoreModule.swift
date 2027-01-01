@@ -189,6 +189,78 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.changeProperty(key: key, kind: kind, change: change) }
 		}.runOnQueue(work)
 
+		AsyncFunction("templates") { (vault: String, team: String, timeZone: String) in
+			try within(vault) { try $0.templates(team: team, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("createTemplate") { (vault: String, draft: String) in
+			try within(vault) { try $0.createTemplate(draft: draft) }
+		}.runOnQueue(work)
+
+		AsyncFunction("placeTemplate") { (vault: String, id: String, folder: String, file: String) in
+			try within(vault) { try $0.placeTemplate(id: id, folder: folder, file: file) }
+		}.runOnQueue(work)
+
+		AsyncFunction("deleteTemplate") { (vault: String, id: String) in
+			try within(vault) { try $0.deleteTemplate(id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("templatePlace") { (vault: String, template: String, title: String, timeZone: String) in
+			try within(vault) { try $0.templatePlace(template: template, title: title, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("previewTemplate") { (vault: String, source: String, request: String, timeZone: String) in
+			try within(vault) { try $0.previewTemplate(source: source, request: request, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("noteFromTemplate") { (vault: String, source: String, request: String, timeZone: String) in
+			try within(vault) { try $0.noteFromTemplate(source: source, request: request, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("dailyNotePath") { (vault: String, settings: String, timeZone: String) in
+			try within(vault) { try $0.dailyNotePath(settings: settings, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("openDailyNote") { (vault: String, settings: String, timeZone: String) in
+			try within(vault) { try $0.openDailyNote(settings: settings, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("rememberSharedDatabase") { (vault: String, folder: String, share: String) in
+			try within(vault) { try $0.rememberSharedDatabase(folder: folder, share: share) }
+		}.runOnQueue(work)
+
+		AsyncFunction("templateExamples") { (vault: String, template: String, title: String, timeZone: String) in
+			try within(vault) { try $0.templateExamples(template: template, title: title, timeZone: timeZone) }
+		}.runOnQueue(work)
+
+		AsyncFunction("addPublicTemplate") {
+			(vault: String, bundle: String, slug: String, version: Int) in
+			try within(vault) {
+				try $0.addPublicTemplate(bundle: bundle, slug: slug, version: UInt32(version))
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("insertTemplate") {
+			(vault: String, source: String, text: String, title: String, offset: Int?, timeZone: String) in
+			try within(vault) {
+				try $0.insertTemplate(
+					source: source, text: text, title: title, offset: offset.map(UInt32.init),
+					timeZone: timeZone)
+			}
+		}.runOnQueue(work)
+
+		Function("readTeamTemplate") { (bundle: String, remote: String, updatedAt: String) in
+			try core { try readTeamTemplate(bundle: bundle, remote: remote, updatedAt: updatedAt) }
+		}
+
+		Function("readSharedPreset") { (bundle: String) in
+			try core { try readSharedPreset(bundle: bundle) }
+		}
+
+		Function("sharePreset") { (preset: String) in try core { try sharePreset(preset: preset) } }
+
+		Function("templatePage") { (text: String) in try core { try templatePage(text: text) } }
+
 		Function("changeDatabase") { (text: String, change: String) in
 			try core { try changeDatabase(text: text, change: change) }
 		}

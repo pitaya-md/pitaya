@@ -1784,6 +1784,69 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      */
     func taskLists(today: String) throws  -> String
     
+    /**
+     * Makes one that everyone can use a template of the vault. Returns it.
+     */
+    func addPublicTemplate(bundle: String, slug: String, version: UInt32) throws  -> String
+    
+    /**
+     * Returns the template.
+     */
+    func createTemplate(draft: String) throws  -> String
+    
+    /**
+     * The path of the note of today, whether it exists or not.
+     */
+    func dailyNotePath(settings: String, timeZone: String) throws  -> String
+    
+    func deleteTemplate(id: String) throws 
+    
+    /**
+     * The text of a note with a template at `offset`, in UTF-16 units of its body. Without one it
+     * goes to the end. Properties that the note has stay.
+     */
+    func insertTemplate(source: String, text: String, title: String, offset: UInt32?, timeZone: String) throws  -> String
+    
+    /**
+     * Returns the path of the note.
+     */
+    func noteFromTemplate(source: String, request: String, timeZone: String) throws  -> String
+    
+    /**
+     * Finds the note of today or makes it.
+     */
+    func openDailyNote(settings: String, timeZone: String) throws  -> String
+    
+    /**
+     * Changes where the notes of a template go and what they are called.
+     */
+    func placeTemplate(id: String, folder: String, file: String) throws 
+    
+    /**
+     * The note that a template would make now, without making it.
+     */
+    func previewTemplate(source: String, request: String, timeZone: String) throws  -> String
+    
+    /**
+     * Keeps where the server has the database of a folder as a template.
+     */
+    func rememberSharedDatabase(folder: String, share: String) throws 
+    
+    /**
+     * What the values of a template give now.
+     */
+    func templateExamples(template: String, title: String, timeZone: String) throws  -> String
+    
+    /**
+     * Where a template with these patterns would put a note.
+     */
+    func templatePlace(template: String, title: String, timeZone: String) throws  -> String
+    
+    /**
+     * The templates of the vault and `team`, those that the team shares.
+     */
+    func templates(team: String, timeZone: String) throws  -> String
+    
 }
 /**
  * A vault in a folder of this phone. Paths are relative to it.
@@ -2598,6 +2661,190 @@ open func taskLists(today: String)throws  -> String  {
     uniffi_mobile_core_fn_method_openvault_task_lists(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(today),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Makes one that everyone can use a template of the vault. Returns it.
+     */
+open func addPublicTemplate(bundle: String, slug: String, version: UInt32)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_add_public_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(bundle),
+        FfiConverterString.lower(slug),
+        FfiConverterUInt32.lower(version),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Returns the template.
+     */
+open func createTemplate(draft: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_create_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(draft),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The path of the note of today, whether it exists or not.
+     */
+open func dailyNotePath(settings: String, timeZone: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_daily_note_path(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(settings),
+        FfiConverterString.lower(timeZone),uniffiCallStatus
+    )
+})
+}
+    
+open func deleteTemplate(id: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_delete_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The text of a note with a template at `offset`, in UTF-16 units of its body. Without one it
+     * goes to the end. Properties that the note has stay.
+     */
+open func insertTemplate(source: String, text: String, title: String, offset: UInt32?, timeZone: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_insert_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(source),
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(title),
+        FfiConverterOptionUInt32.lower(offset),
+        FfiConverterString.lower(timeZone),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Returns the path of the note.
+     */
+open func noteFromTemplate(source: String, request: String, timeZone: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_note_from_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(source),
+        FfiConverterString.lower(request),
+        FfiConverterString.lower(timeZone),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Finds the note of today or makes it.
+     */
+open func openDailyNote(settings: String, timeZone: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_open_daily_note(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(settings),
+        FfiConverterString.lower(timeZone),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Changes where the notes of a template go and what they are called.
+     */
+open func placeTemplate(id: String, folder: String, file: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_place_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(folder),
+        FfiConverterString.lower(file),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The note that a template would make now, without making it.
+     */
+open func previewTemplate(source: String, request: String, timeZone: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_preview_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(source),
+        FfiConverterString.lower(request),
+        FfiConverterString.lower(timeZone),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Keeps where the server has the database of a folder as a template.
+     */
+open func rememberSharedDatabase(folder: String, share: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_remember_shared_database(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(folder),
+        FfiConverterString.lower(share),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * What the values of a template give now.
+     */
+open func templateExamples(template: String, title: String, timeZone: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_template_examples(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(template),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(timeZone),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Where a template with these patterns would put a note.
+     */
+open func templatePlace(template: String, title: String, timeZone: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_template_place(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(template),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(timeZone),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The templates of the vault and `team`, those that the team shares.
+     */
+open func templates(team: String, timeZone: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_templates(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(team),
+        FfiConverterString.lower(timeZone),uniffiCallStatus
     )
 })
 }
@@ -11373,6 +11620,52 @@ public func reminderActions()throws  -> String  {
     )
 })
 }
+/**
+ * The preset of a shared database, as text. `None` when it is a note template.
+ */
+public func readSharedPreset(bundle: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_read_shared_preset(
+        FfiConverterString.lower(bundle),uniffiCallStatus
+    )
+})
+}
+/**
+ * A note template of the team, from what the server gives. `None` when it is of a database.
+ */
+public func readTeamTemplate(bundle: String, remote: String, updatedAt: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_read_team_template(
+        FfiConverterString.lower(bundle),
+        FfiConverterString.lower(remote),
+        FfiConverterString.lower(updatedAt),uniffiCallStatus
+    )
+})
+}
+/**
+ * What a database goes to the server as.
+ */
+public func sharePreset(preset: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_share_preset(
+        FfiConverterString.lower(preset),uniffiCallStatus
+    )
+})
+}
+/**
+ * The text of a template with its values in words.
+ */
+public func templatePage(text: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_template_page(
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -11432,6 +11725,18 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_reminder_actions() != 56342) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_read_shared_preset() != 17185) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_read_team_template() != 14125) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_share_preset() != 41226) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_template_page() != 24068) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_marketplace_browse() != 60694) {
@@ -11687,6 +11992,45 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_task_lists() != 50671) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_add_public_template() != 44045) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_create_template() != 24907) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_daily_note_path() != 14158) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_delete_template() != 27829) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_insert_template() != 15600) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_note_from_template() != 29440) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_open_daily_note() != 59910) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_place_template() != 26690) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_preview_template() != 56206) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_remember_shared_database() != 13752) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_template_examples() != 45901) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_template_place() != 60089) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_templates() != 61217) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_phonekeychain_read() != 28063) {

@@ -12,12 +12,12 @@ import type { SymbolName } from "@/components/ui/Symbol"
 import { convertFolder, createDatabase } from "@/features/database/databaseActions"
 import { firstName, noteCountLabel } from "@/features/database/databaseFormat"
 import { readParam } from "@/features/database/databaseNavigation"
-import { type TeamDatabase, useTeamDatabases } from "@/features/database/useTeamDatabases"
 import { toast } from "@/features/feedback/useToast"
 import { FormChoiceRow, FormPicker, FormTextField } from "@/features/importExport/FormFields"
 import { HeaderActions } from "@/features/importExport/HeaderActions"
 import { openDatabase } from "@/features/navigation/routes"
 import { useStackScreenOptions } from "@/features/navigation/useStackScreenOptions"
+import { type TeamDatabase, useLoadedTemplates } from "@/features/templates/templatesStore"
 import {
 	type DatabasePreset,
 	type PlainFolder,
@@ -106,7 +106,7 @@ export function NewDatabaseScreen() {
 	const stackOptions = useStackScreenOptions()
 	const vault = useVaultStore((state) => state.vault)
 	const files = useVaultStore((state) => state.files)
-	const teamDatabases = useTeamDatabases()
+	const teamDatabases = useLoadedTemplates().teamDatabases
 	const plainFolders = usePlainFolders()
 	const [presets] = useState(readDatabasePresets)
 	const [name, setName] = useState("")
@@ -191,7 +191,7 @@ export function NewDatabaseScreen() {
 				{teamDatabases.map((shared) => (
 					<FormChoiceRow
 						icon={TEAM_ICON}
-						key={shared.shareId}
+						key={shared.id}
 						onPress={() => choosePreset(shared, shared)}
 						selected={isSelectedPreset(shared)}
 						subtitle={`Shared by ${firstName(shared.ownerName)}`}

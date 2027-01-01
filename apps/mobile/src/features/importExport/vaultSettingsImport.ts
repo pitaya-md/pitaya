@@ -1,6 +1,8 @@
+import { useBookmarksStore } from "@pitaya/core"
 import { useSettingsStore } from "@pitaya/settings"
-import { useBookmarksStore } from "../stores/bookmarksStore"
-import { type TemplateVault, useTemplateStore } from "../stores/templateStore"
+
+import { refreshTemplates } from "@/features/templates/templatesStore"
+import { createTemplate, readTemplates } from "@/platform/templates"
 
 export interface VaultSettingsImportInput {
 	attachments?: { location: "root" | "same" | "custom"; customPath: string }
@@ -20,26 +22,25 @@ export interface VaultSettingsImportOptions {
 	applyVaultSettings: boolean
 }
 
+const readOwnTemplates = async (vaultPath: string) => (await readTemplates(vaultPath, [])).templates
+
+const templateName = ({ name }: { name: string }) => name.toLocaleLowerCase()
+
+/** Those with the name of one that the vault has stay out. */
 async function importTemplates(
-	vault: TemplateVault,
+	vaultPath: string,
 	templates: VaultSettingsImportInput["templates"],
 ): Promise<number> {
-	const store = useTemplateStore.getState()
-	await store.ensureTemplatesLoaded(vault)
-	const existingNames = new Set(
-		useTemplateStore.getState().templates.map((template) => template.name.toLocaleLowerCase()),
-	)
+	const names = new Set((await readOwnTemplates(vaultPath)).map(templateName))
 	let created = 0
 	for (const template of templates) {
-		if (existingNames.has(template.name.toLocaleLowerCase())) continue
-		await store.createTemplate(vault, {
-			name: template.name,
-			body: template.body,
-			fileNamePattern: "{{ note.title }}",
-		})
-		existingNames.add(template.name.toLocaleLowerCase())
+		const name = templateName(template)
+		if (names.has(name)) continue
+		await createTemplate(vaultPath, template)
+		names.add(name)
 		created++
 	}
+	if (created > 0) await refreshTemplates()
 	return created
 }
 
@@ -54,14 +55,13 @@ async function importBookmarks(vaultPath: string, paths: readonly string[]): Pro
 }
 
 async function importDailyNotes(
+	vaultPath: string,
 	dailyNotes: NonNullable<VaultSettingsImportInput["dailyNotes"]>,
 ): Promise<void> {
 	const settings = useSettingsStore.getState()
-	const templateName = dailyNotes.templateName?.toLocaleLowerCase()
-	const template = templateName
-		? useTemplateStore
-				.getState()
-				.templates.find((candidate) => candidate.name.toLocaleLowerCase() === templateName)
+	const wanted = dailyNotes.templateName?.toLocaleLowerCase()
+	const template = wanted
+		? (await readOwnTemplates(vaultPath)).find((known) => templateName(known) === wanted)
 		: undefined
 	await settings.updateSetting("dailyNotes", "folder", dailyNotes.folder)
 	await settings.updateSetting("dailyNotes", "format", dailyNotes.format)
@@ -79,18 +79,18 @@ async function importAttachments(
 }
 
 export async function applyVaultSettingsImport(
-	vault: TemplateVault,
+	vaultPath: string,
 	input: VaultSettingsImportInput,
 	options: VaultSettingsImportOptions,
 ): Promise<VaultSettingsImportResult> {
 	const [templates, bookmarks] = await Promise.all([
-		importTemplates(vault, input.templates),
-		importBookmarks(vault.path, input.bookmarks),
+		importTemplates(vaultPath, input.templates),
+		importBookmarks(vaultPath, input.bookmarks),
 	])
 	const attachments = options.applyVaultSettings ? input.attachments : undefined
 	const dailyNotes = options.applyVaultSettings ? input.dailyNotes : undefined
 	if (attachments) await importAttachments(attachments)
-	if (dailyNotes) await importDailyNotes(dailyNotes)
+	if (dailyNotes) await importDailyNotes(vaultPath, dailyNotes)
 	return {
 		attachments: attachments !== undefined,
 		dailyNotes: dailyNotes !== undefined,

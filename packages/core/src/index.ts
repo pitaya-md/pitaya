@@ -129,24 +129,6 @@ export {
 	openNoteDocumentSession,
 } from "./runtime/noteDocumentSession"
 export {
-	addPublicNoteTemplate,
-	getLinkedRemoteVaultId,
-	listMarketTemplates,
-	type OpenedPublicTemplate,
-	openPublicTemplate,
-	refreshTeamTemplates,
-	type SharedDatabasePreset,
-	type ShareTemplateOptions,
-	shareDatabaseTemplate,
-	type TemplateSharingState,
-	useTemplateSharingStore,
-} from "./runtime/templateSharing"
-export {
-	getTemplateSlashItems,
-	TEMPLATE_SLASH_PREFIX,
-	type TemplateSlashItem,
-} from "./runtime/templateSlashItems"
-export {
 	formatVaultPath,
 	getVaultDisplayPath,
 	getVaultInitial,
@@ -172,12 +154,6 @@ export {
 	type PickedFolder,
 	resolvePickedFolder,
 } from "./runtime/vaultSession"
-export {
-	applyVaultSettingsImport,
-	type VaultSettingsImportInput,
-	type VaultSettingsImportOptions,
-	type VaultSettingsImportResult,
-} from "./runtime/vaultSettingsImport"
 export { useCanReadVaultPath, useCanWriteVaultPath } from "./stores/accessHooks"
 export {
 	type AccessState,
@@ -256,21 +232,6 @@ export {
 	useSyncStore,
 } from "./stores/syncStore"
 export { selectUsedTags, type TagsState, useTagsStore } from "./stores/tagsStore"
-export {
-	type CreateNoteFromTemplateInput,
-	type RemoteTemplateEntry,
-	type TemplateDefinition,
-	type TemplateInput,
-	type TemplateInsertResult,
-	type TemplateManifest,
-	type TemplatePreview,
-	type TemplateRenderContext,
-	type TemplateShareLink,
-	type TemplateState,
-	type TemplateUpdateInput,
-	type TemplateVault,
-	useTemplateStore,
-} from "./stores/templateStore"
 export {
 	clampLeftSidebarWidth,
 	getLeftSidebarMinWidth,

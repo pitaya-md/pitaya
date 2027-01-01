@@ -44,10 +44,10 @@ and to read on the UI thread.
 - **Persistence:** `.pitaya/cache/notes.index`, thrown away when it does not fit the vault.
 - **Renames:** `RenamePlan::apply` writes `.pitaya/cache/rename.json` first, and removes it at the
   end. `resume_rename` finishes what a crash interrupted, so call it when a vault opens.
-- **Same results as TypeScript:** `fixtures/notes_index` and `fixtures/templates` record what the
-  TypeScript packages do. Vitest and the Rust crates both compare themselves with the files. Run
-  `bun fixtures/<name>/generate.ts` after changing the TypeScript side. A file without inputs there is
-  of something that only Rust does now.
+- **Same results as TypeScript:** `fixtures/notes_index` records what the TypeScript packages do.
+  Vitest and the Rust crate both compare themselves with the files. Run
+  `bun fixtures/notes_index/generate.ts` after changing the TypeScript side. A file without inputs
+  there, and all of `fixtures/templates`, is of something that only Rust does now.
 
 ## Search
 

@@ -1,18 +1,20 @@
-import { getErrorMessage, type TemplateVault, useTemplateStore } from "@pitaya/core"
+import { getErrorMessage } from "@pitaya/core"
 import { type Href, router, Stack, useLocalSearchParams } from "expo-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { FormSection, NativeForm } from "@/components/ui/Form"
 import { toast } from "@/features/feedback/useToast"
 import { FormTextField } from "@/features/importExport/FormFields"
 import { HeaderActions } from "@/features/importExport/HeaderActions"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
+import { useVaultTemplates } from "@/features/templates/templatesAdapter"
+import { refreshTemplates } from "@/features/templates/templatesStore"
 import {
-	createTemplateContext,
-	renderPattern,
-	stripMarkdownExtension,
-	useVaultTemplates,
-} from "@/features/templates/templatesAdapter"
+	placeTemplate,
+	readTemplatePlace,
+	type Template,
+	type TemplatePlace,
+} from "@/platform/templates"
 
 const SAMPLE_NOTE_TITLE = "Design review"
 
@@ -25,20 +27,45 @@ export function openTemplateSettings(templateId: string): void {
 }
 
 async function saveSettings(
-	vault: TemplateVault,
+	vaultPath: string,
 	templateId: string,
-	targetFolderPattern: string,
-	fileNamePattern: string,
+	place: TemplatePlace,
 ): Promise<boolean> {
 	try {
-		await useTemplateStore
-			.getState()
-			.updateTemplate(vault, templateId, { fileNamePattern, targetFolderPattern })
+		await placeTemplate(vaultPath, templateId, place)
+		await refreshTemplates()
 		return true
 	} catch (error) {
 		toast(getErrorMessage(error))
 		return false
 	}
+}
+
+/** Where a note would go with what the person is writing. */
+function useExamplePlace(
+	vaultPath: string | null,
+	template: Template | null,
+	targetFolderPattern: string,
+	fileNamePattern: string,
+): TemplatePlace | null {
+	const [place, setPlace] = useState<TemplatePlace | null>(null)
+
+	useEffect(() => {
+		if (!vaultPath || !template) return
+		let canceled = false
+		const written = { ...template, fileNamePattern, targetFolderPattern }
+		readTemplatePlace(vaultPath, written, SAMPLE_NOTE_TITLE).then(
+			(next) => {
+				if (!canceled) setPlace(next)
+			},
+			(error: unknown) => toast(getErrorMessage(error)),
+		)
+		return () => {
+			canceled = true
+		}
+	}, [fileNamePattern, targetFolderPattern, template, vaultPath])
+
+	return place
 }
 
 export function TemplateSettingsScreen() {
@@ -51,25 +78,26 @@ export function TemplateSettingsScreen() {
 	const [pattern, setPattern] = useState<string | null>(null)
 	const [saving, setSaving] = useState(false)
 
+	const currentFolder = folder ?? template?.targetFolderPattern ?? ""
+	const currentPattern = pattern ?? template?.fileNamePattern ?? ""
+	const place = useExamplePlace(vault?.path ?? null, template, currentFolder, currentPattern)
+
 	if (!template || !vault) return <Stack.Screen options={{ title: "New notes" }} />
 
-	const currentFolder = folder ?? template.targetFolderPattern
-	const currentPattern = pattern ?? template.fileNamePattern
-	const context = createTemplateContext(vault, template, SAMPLE_NOTE_TITLE)
-	const renderedFolder = renderPattern(currentFolder, context) || "Inbox"
-	const renderedFile = stripMarkdownExtension(
-		renderPattern(currentPattern, context) || SAMPLE_NOTE_TITLE,
-	)
+	const example = place
+		? `Creates ${[place.folder, `${place.file || SAMPLE_NOTE_TITLE}.md`].filter(Boolean).join(" / ")}`
+		: undefined
 
 	function save() {
 		if (saving || !template || !vault) return
 		setSaving(true)
-		void saveSettings(vault, template.id, currentFolder.trim(), currentPattern.trim()).then(
-			(saved) => {
-				setSaving(false)
-				if (saved && router.canGoBack()) router.back()
-			},
-		)
+		void saveSettings(vault.path, template.id, {
+			file: currentPattern,
+			folder: currentFolder,
+		}).then((saved) => {
+			setSaving(false)
+			if (saved && router.canGoBack()) router.back()
+		})
 	}
 
 	return (
@@ -77,15 +105,12 @@ export function TemplateSettingsScreen() {
 			<Stack.Screen options={{ title: "New notes" }} />
 			<HeaderActions right={{ disabled: saving, label: "Save", onPress: save, primary: true }} />
 			<NativeForm>
-				<FormSection
-					footer={`Creates ${renderedFolder} / ${renderedFile}.md`}
-					title={template.name}
-				>
+				<FormSection footer={example} title={template.name}>
 					<FormTextField
 						initialValue={template.targetFolderPattern}
 						label="Folder"
 						onChangeText={setFolder}
-						placeholder="Inbox"
+						placeholder={vault.name}
 					/>
 					<FormTextField
 						initialValue={template.fileNamePattern}
