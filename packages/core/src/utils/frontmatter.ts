@@ -85,27 +85,6 @@ export function updateFrontmatterField(
 	return setFrontmatterValue(content, field, value)
 }
 
-export function addTagToFrontmatter(content: string, tag: string): string {
-	const { frontmatter } = parseNoteFrontmatter(content)
-	const existingTags = frontmatter?.tags ?? []
-	if (existingTags.some((existingTag) => existingTag.toLowerCase() === tag.toLowerCase())) {
-		return content
-	}
-	return setFrontmatterValue(content, "tags", [...existingTags, tag])
-}
-
-export function removeTagFromFrontmatter(content: string, tag: string): string {
-	const { frontmatter } = parseNoteFrontmatter(content)
-	if (!frontmatter) return content
-	const tags = frontmatter.tags.filter(
-		(existingTag) => existingTag.toLowerCase() !== tag.toLowerCase(),
-	)
-	if (tags.length === frontmatter.tags.length) return content
-	return tags.length > 0
-		? setFrontmatterValue(content, "tags", tags)
-		: removeFrontmatterValue(content, "tags")
-}
-
 export function setTagsInFrontmatter(content: string, tags: string[]): string {
 	const nextTags: string[] = []
 	const seenTags = new Set<string>()

@@ -81,6 +81,7 @@ sync_test_server = { path = "crates/sync_test_server" }
 sync_ui = { path = "crates/sync_ui" }
 system_fonts = { path = "crates/system_fonts" }
 tags_ui = { path = "crates/tags_ui" }
+tasks = { path = "crates/tasks" }
 tasks_ui = { path = "crates/tasks_ui" }
 teams_ui = { path = "crates/teams_ui" }
 templates = { path = "crates/templates" }
@@ -107,6 +108,7 @@ note_style = { path = "crates/note_style" }
 note_text = { path = "crates/note_text" }
 notes_index = { path = "crates/notes_index" }
 notion = { path = "crates/notion" }
+notion_client = { path = "crates/notion_client" }
 word_count = { path = "crates/word_count" }
 workspace = { path = "crates/workspace" }
 

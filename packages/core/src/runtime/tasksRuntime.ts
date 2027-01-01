@@ -3,7 +3,6 @@ import {
 	type NotificationActivation,
 	type ScheduledNotificationRequest,
 } from "@pitaya/platform"
-import { VAULT_FILES } from "@pitaya/platform/utils"
 import { useSettingsStore } from "@pitaya/settings"
 import {
 	applyTaskNotificationAction,
@@ -13,10 +12,9 @@ import {
 	type Task,
 	type TaskRef,
 } from "@pitaya/tasks"
-import { openNoteAtLine } from "../notes/wikiLinks"
-import { selectAllTasks, useTasksStore } from "../stores/tasksStore"
+import { useTasksStore } from "../stores/tasksStore"
 import { useVaultStore } from "../stores/vaultStore"
-import { changesFileHere } from "../sync/activity"
+import { useWorkspaceStore } from "../stores/workspaceStore"
 
 const RESCHEDULE_DELAY_MS = 500
 const REPLAN_INTERVAL_MS = 30 * 60 * 1000
@@ -55,15 +53,15 @@ function readTaskRef(activation: NotificationActivation): TaskRef | null {
 }
 
 function findIndexedTask(ref: TaskRef): Task | undefined {
-	const tasks = useTasksStore.getState().tasksByPath[ref.path] ?? []
+	const tasks = useTasksStore.getState().tasks.filter((task) => task.path === ref.path)
 	return tasks.find((task) => task.raw === ref.raw) ?? tasks.find((task) => task.line === ref.line)
 }
 
-export function planVaultReminders(now = new Date()): ScheduledNotificationRequest[] {
+function planVaultReminders(now = new Date()): ScheduledNotificationRequest[] {
 	const tasksState = useTasksStore.getState()
 	const settings = useSettingsStore.getState().settings.tasks
 	return planReminders(
-		selectAllTasks(tasksState),
+		tasksState.tasks,
 		{
 			remindersEnabled: settings.remindersEnabled,
 			digestEnabled: settings.digestEnabled,
@@ -88,7 +86,7 @@ async function handleTaskActivation(activation: NotificationActivation): Promise
 	if (activation.actionId === null) {
 		const indexedTask = task ? findIndexedTask(task) : undefined
 		if (indexedTask && indexedTask.path !== useTasksStore.getState().inboxPath) {
-			openNoteAtLine(indexedTask.path, indexedTask.bodyLine)
+			useWorkspaceStore.getState().openTab(indexedTask.path)
 		}
 		return
 	}
@@ -134,7 +132,7 @@ export function startTasksRuntime(): () => void {
 	}
 
 	const unsubscribeTasks = useTasksStore.subscribe((state, previousState) => {
-		if (state.tasksByPath !== previousState.tasksByPath) scheduleReschedule()
+		if (state.tasks !== previousState.tasks) scheduleReschedule()
 		if (state.inboxPath && state.inboxPath !== previousState.inboxPath) flushActivations()
 	})
 	const unsubscribeSettings = useSettingsStore.subscribe((state, previousState) => {
@@ -144,11 +142,6 @@ export function startTasksRuntime(): () => void {
 		pendingActivations.push(activation)
 		flushActivations()
 	})
-	const unsubscribeSyncEvents = getPlatform().sync?.onActivity?.((activity) => {
-		if (activity.path === VAULT_FILES.taskInbox && changesFileHere(activity)) {
-			void useTasksStore.getState().reloadInbox()
-		}
-	})
 	const replanInterval = setInterval(scheduleReschedule, REPLAN_INTERVAL_MS)
 
 	return () => {
@@ -157,6 +150,5 @@ export function startTasksRuntime(): () => void {
 		unsubscribeTasks()
 		unsubscribeSettings()
 		unsubscribeActivation?.()
-		unsubscribeSyncEvents?.()
 	}
 }

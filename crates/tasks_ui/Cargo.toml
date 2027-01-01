@@ -28,6 +28,7 @@ serde.workspace = true
 serde_json.workspace = true
 settings.workspace = true
 settings_ui.workspace = true
+tasks.workspace = true
 thiserror.workspace = true
 ui.workspace = true
 vault.workspace = true

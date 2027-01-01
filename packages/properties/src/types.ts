@@ -161,7 +161,6 @@ export interface PropertiesNoteService {
 	readNote(path: string): Promise<string>
 	updateNote(path: string, update: (content: string) => string): Promise<void>
 	resolveVaultPath(filePath: string): string | null
-	listMarkdownFiles(vaultPath: string): Promise<string[]>
 }
 
 export interface PropertiesIdentityService {
@@ -177,19 +176,9 @@ export interface PropertiesUiStateService {
 	writeExpanded(vaultPath: string, expanded: Record<string, boolean>): Promise<void>
 }
 
-export interface PropertiesNoteIndexSnapshot {
-	version: number
-	notes: Iterable<PropertyMap>
-}
-
-export interface PropertiesNoteIndexService {
-	getNoteProperties(vaultPath: string): PropertiesNoteIndexSnapshot | null
-}
-
 export interface PropertiesRuntime {
 	files: PropertiesFileService
 	uiState?: PropertiesUiStateService
-	noteIndex?: PropertiesNoteIndexService
 	notes: PropertiesNoteService
 	identity: PropertiesIdentityService
 	metadata: PropertiesMetadataService

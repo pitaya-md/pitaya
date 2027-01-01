@@ -403,6 +403,11 @@ fn describe(finding: Finding) -> &'static str {
         Finding::UnknownProperty => "Properties of an unknown type came as text",
         Finding::TextColor => "Colors of text do not come along",
         Finding::MissingFile => "Links to files that are not in the export",
+        Finding::LinkToNotion => "Links to pages that were not imported lead to Notion",
+        Finding::NotComputed => "Values that Notion did not calculate are empty",
+        Finding::Icon => "Icons that are not emoji do not come along",
+        Finding::Block => "Blocks without text, such as buttons, do not come along",
+        Finding::View => "Views that are not the same here, which the report explains",
     }
 }
 

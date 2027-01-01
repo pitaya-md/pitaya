@@ -493,6 +493,22 @@ private let UNIFFI_CALLBACK_UNEXPECTED_ERROR: Int32 = 2
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt8: FfiConverterPrimitive {
+    typealias FfiType = UInt8
+    typealias SwiftType = UInt8
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt8 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: UInt8, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
     typealias FfiType = UInt32
     typealias SwiftType = UInt32
@@ -1514,6 +1530,31 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func writeText(path: String, text: String, isTyping: Bool) throws  -> TextFile
     
     /**
+     * The other notes that link to a note.
+     */
+    func backlinks(path: String) throws  -> [Backlink]
+    
+    /**
+     * The use of each of these properties.
+     */
+    func propertyUses(keys: [String]) throws  -> [PropertyUse]
+    
+    /**
+     * The notes with this tag or one below it.
+     */
+    func taggedNotes(tag: String) throws  -> [TaggedNote]
+    
+    /**
+     * Each tag before those below it, the most used first.
+     */
+    func tags() throws  -> [VaultTag]
+    
+    /**
+     * Every task with a title, those of the inbox of the vault first.
+     */
+    func tasks() throws  -> [NoteTask]
+    
+    /**
      * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
      * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
      */
@@ -1869,6 +1910,69 @@ open func writeText(path: String, text: String, isTyping: Bool)throws  -> TextFi
         FfiConverterString.lower(path),
         FfiConverterString.lower(text),
         FfiConverterBool.lower(isTyping),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The other notes that link to a note.
+     */
+open func backlinks(path: String)throws  -> [Backlink]  {
+    return try  FfiConverterSequenceTypeBacklink.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_backlinks(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The use of each of these properties.
+     */
+open func propertyUses(keys: [String])throws  -> [PropertyUse]  {
+    return try  FfiConverterSequenceTypePropertyUse.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_property_uses(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceString.lower(keys),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The notes with this tag or one below it.
+     */
+open func taggedNotes(tag: String)throws  -> [TaggedNote]  {
+    return try  FfiConverterSequenceTypeTaggedNote.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_tagged_notes(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(tag),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Each tag before those below it, the most used first.
+     */
+open func tags()throws  -> [VaultTag]  {
+    return try  FfiConverterSequenceTypeVaultTag.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_tags(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Every task with a title, those of the inbox of the vault first.
+     */
+open func tasks()throws  -> [NoteTask]  {
+    return try  FfiConverterSequenceTypeNoteTask.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_tasks(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -3203,6 +3307,73 @@ public func FfiConverterTypeAccount_lift(_ buf: RustBuffer) throws -> Account {
 #endif
 @Sendable public func FfiConverterTypeAccount_lower(_ value: Account) -> RustBuffer {
     return FfiConverterTypeAccount.lower(value)
+}
+
+
+/**
+ * Another note with links to a note.
+ */
+public struct Backlink: Equatable, Hashable {
+    public var path: String
+    public var title: String
+    /**
+     * The line of the first link.
+     */
+    public var passage: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, title: String, 
+        /**
+         * The line of the first link.
+         */passage: String) {
+        self.path = path
+        self.title = title
+        self.passage = passage
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Backlink: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBacklink: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Backlink {
+        return
+            try Backlink(
+                path: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                passage: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Backlink, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.passage, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBacklink_lift(_ buf: RustBuffer) throws -> Backlink {
+    return try FfiConverterTypeBacklink.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBacklink_lower(_ value: Backlink) -> RustBuffer {
+    return FfiConverterTypeBacklink.lower(value)
 }
 
 
@@ -4761,6 +4932,107 @@ public func FfiConverterTypeNoteSummary_lift(_ buf: RustBuffer) throws -> NoteSu
 }
 
 
+/**
+ * Dates are `2026-10-05` and times are `09:30`.
+ */
+public struct NoteTask: Equatable, Hashable {
+    public var path: String
+    /**
+     * Counts from zero, from the start of the file.
+     */
+    public var line: UInt32
+    /**
+     * The whole line.
+     */
+    public var source: String
+    public var title: String
+    public var isDone: Bool
+    public var due: String?
+    public var time: String?
+    public var reminder: TaskReminder?
+    public var `repeat`: TaskRepeat?
+    public var done: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, 
+        /**
+         * Counts from zero, from the start of the file.
+         */line: UInt32, 
+        /**
+         * The whole line.
+         */source: String, title: String, isDone: Bool, due: String?, time: String?, reminder: TaskReminder?, `repeat`: TaskRepeat?, done: String?) {
+        self.path = path
+        self.line = line
+        self.source = source
+        self.title = title
+        self.isDone = isDone
+        self.due = due
+        self.time = time
+        self.reminder = reminder
+        self.`repeat` = `repeat`
+        self.done = done
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteTask: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteTask: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteTask {
+        return
+            try NoteTask(
+                path: FfiConverterString.read(from: &buf), 
+                line: FfiConverterUInt32.read(from: &buf), 
+                source: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                isDone: FfiConverterBool.read(from: &buf), 
+                due: FfiConverterOptionString.read(from: &buf), 
+                time: FfiConverterOptionString.read(from: &buf), 
+                reminder: FfiConverterOptionTypeTaskReminder.read(from: &buf), 
+                repeat: FfiConverterOptionTypeTaskRepeat.read(from: &buf), 
+                done: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteTask, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterUInt32.write(value.line, into: &buf)
+        FfiConverterString.write(value.source, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterBool.write(value.isDone, into: &buf)
+        FfiConverterOptionString.write(value.due, into: &buf)
+        FfiConverterOptionString.write(value.time, into: &buf)
+        FfiConverterOptionTypeTaskReminder.write(value.reminder, into: &buf)
+        FfiConverterOptionTypeTaskRepeat.write(value.`repeat`, into: &buf)
+        FfiConverterOptionString.write(value.done, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteTask_lift(_ buf: RustBuffer) throws -> NoteTask {
+    return try FfiConverterTypeNoteTask.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteTask_lower(_ value: NoteTask) -> RustBuffer {
+    return FfiConverterTypeNoteTask.lower(value)
+}
+
+
 public struct NoteText: Equatable, Hashable {
     public var text: String
     public var version: UInt32
@@ -5148,6 +5420,69 @@ public func FfiConverterTypePassagePart_lift(_ buf: RustBuffer) throws -> Passag
 
 
 /**
+ * How the notes of a vault use a property, also when they spell it in another case.
+ */
+public struct PropertyUse: Equatable, Hashable {
+    public var notes: UInt32
+    /**
+     * How many notes have each text. Every item of a list is one.
+     */
+    public var values: [String: UInt32]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(notes: UInt32, 
+        /**
+         * How many notes have each text. Every item of a list is one.
+         */values: [String: UInt32]) {
+        self.notes = notes
+        self.values = values
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PropertyUse: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePropertyUse: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PropertyUse {
+        return
+            try PropertyUse(
+                notes: FfiConverterUInt32.read(from: &buf), 
+                values: FfiConverterDictionaryStringUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PropertyUse, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.notes, into: &buf)
+        FfiConverterDictionaryStringUInt32.write(value.values, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePropertyUse_lift(_ buf: RustBuffer) throws -> PropertyUse {
+    return try FfiConverterTypePropertyUse.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePropertyUse_lower(_ value: PropertyUse) -> RustBuffer {
+    return FfiConverterTypePropertyUse.lower(value)
+}
+
+
+/**
  * A vault on the server that the account is a member of.
  */
 public struct ServerVault: Equatable, Hashable {
@@ -5313,6 +5648,60 @@ public func FfiConverterTypeSyncedVersion_lift(_ buf: RustBuffer) throws -> Sync
 }
 
 
+public struct TaggedNote: Equatable, Hashable {
+    public var path: String
+    public var tags: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, tags: [String]) {
+        self.path = path
+        self.tags = tags
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TaggedNote: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTaggedNote: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TaggedNote {
+        return
+            try TaggedNote(
+                path: FfiConverterString.read(from: &buf), 
+                tags: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TaggedNote, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterSequenceString.write(value.tags, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTaggedNote_lift(_ buf: RustBuffer) throws -> TaggedNote {
+    return try FfiConverterTypeTaggedNote.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTaggedNote_lower(_ value: TaggedNote) -> RustBuffer {
+    return FfiConverterTypeTaggedNote.lower(value)
+}
+
+
 public struct TakenBack: Equatable, Hashable {
     public var versions: [String]
     public var reason: String
@@ -5364,6 +5753,140 @@ public func FfiConverterTypeTakenBack_lift(_ buf: RustBuffer) throws -> TakenBac
 #endif
 @Sendable public func FfiConverterTypeTakenBack_lower(_ value: TakenBack) -> RustBuffer {
     return FfiConverterTypeTakenBack.lower(value)
+}
+
+
+public struct TaskReminder: Equatable, Hashable {
+    /**
+     * `None` when it is on the due date.
+     */
+    public var date: String?
+    public var time: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `None` when it is on the due date.
+         */date: String?, time: String) {
+        self.date = date
+        self.time = time
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TaskReminder: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTaskReminder: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TaskReminder {
+        return
+            try TaskReminder(
+                date: FfiConverterOptionString.read(from: &buf), 
+                time: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TaskReminder, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.date, into: &buf)
+        FfiConverterString.write(value.time, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTaskReminder_lift(_ buf: RustBuffer) throws -> TaskReminder {
+    return try FfiConverterTypeTaskReminder.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTaskReminder_lower(_ value: TaskReminder) -> RustBuffer {
+    return FfiConverterTypeTaskReminder.lower(value)
+}
+
+
+public struct TaskRepeat: Equatable, Hashable {
+    /**
+     * `day`, `week`, `month` or `year`.
+     */
+    public var unit: String
+    public var interval: UInt32
+    public var dayOfMonth: UInt8?
+    /**
+     * Counts from the day the task was done instead of from its due date.
+     */
+    public var whenDone: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `day`, `week`, `month` or `year`.
+         */unit: String, interval: UInt32, dayOfMonth: UInt8?, 
+        /**
+         * Counts from the day the task was done instead of from its due date.
+         */whenDone: Bool) {
+        self.unit = unit
+        self.interval = interval
+        self.dayOfMonth = dayOfMonth
+        self.whenDone = whenDone
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TaskRepeat: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTaskRepeat: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TaskRepeat {
+        return
+            try TaskRepeat(
+                unit: FfiConverterString.read(from: &buf), 
+                interval: FfiConverterUInt32.read(from: &buf), 
+                dayOfMonth: FfiConverterOptionUInt8.read(from: &buf), 
+                whenDone: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TaskRepeat, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.unit, into: &buf)
+        FfiConverterUInt32.write(value.interval, into: &buf)
+        FfiConverterOptionUInt8.write(value.dayOfMonth, into: &buf)
+        FfiConverterBool.write(value.whenDone, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTaskRepeat_lift(_ buf: RustBuffer) throws -> TaskRepeat {
+    return try FfiConverterTypeTaskRepeat.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTaskRepeat_lower(_ value: TaskRepeat) -> RustBuffer {
+    return FfiConverterTypeTaskRepeat.lower(value)
 }
 
 
@@ -5657,6 +6180,79 @@ public func FfiConverterTypeVaultIdentity_lift(_ buf: RustBuffer) throws -> Vaul
 #endif
 @Sendable public func FfiConverterTypeVaultIdentity_lower(_ value: VaultIdentity) -> RustBuffer {
     return FfiConverterTypeVaultIdentity.lower(value)
+}
+
+
+/**
+ * A tag in lower case and without `#`. `work/project` also gives `work`.
+ */
+public struct VaultTag: Equatable, Hashable {
+    public var tag: String
+    /**
+     * How many notes have exactly this tag.
+     */
+    public var notes: UInt32
+    /**
+     * How many have this tag or one below it.
+     */
+    public var notesWithin: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tag: String, 
+        /**
+         * How many notes have exactly this tag.
+         */notes: UInt32, 
+        /**
+         * How many have this tag or one below it.
+         */notesWithin: UInt32) {
+        self.tag = tag
+        self.notes = notes
+        self.notesWithin = notesWithin
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension VaultTag: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVaultTag: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VaultTag {
+        return
+            try VaultTag(
+                tag: FfiConverterString.read(from: &buf), 
+                notes: FfiConverterUInt32.read(from: &buf), 
+                notesWithin: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VaultTag, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.tag, into: &buf)
+        FfiConverterUInt32.write(value.notes, into: &buf)
+        FfiConverterUInt32.write(value.notesWithin, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVaultTag_lift(_ buf: RustBuffer) throws -> VaultTag {
+    return try FfiConverterTypeVaultTag.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeVaultTag_lower(_ value: VaultTag) -> RustBuffer {
+    return FfiConverterTypeVaultTag.lower(value)
 }
 
 
@@ -6874,6 +7470,30 @@ public func FfiConverterTypeWritingContext_lift(_ buf: RustBuffer) throws -> Wri
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionUInt8: FfiConverterRustBuffer {
+    typealias SwiftType = UInt8?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt8.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt8.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
     typealias SwiftType = UInt32?
 
@@ -7186,6 +7806,54 @@ fileprivate struct FfiConverterOptionTypeNoteUpdate: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeTaskReminder: FfiConverterRustBuffer {
+    typealias SwiftType = TaskReminder?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTaskReminder.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTaskReminder.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTaskRepeat: FfiConverterRustBuffer {
+    typealias SwiftType = TaskRepeat?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTaskRepeat.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTaskRepeat.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeTextFile: FfiConverterRustBuffer {
     typealias SwiftType = TextFile?
 
@@ -7299,6 +7967,31 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeBacklink: FfiConverterRustBuffer {
+    typealias SwiftType = [Backlink]
+
+    public static func write(_ value: [Backlink], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBacklink.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Backlink] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Backlink]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBacklink.read(from: &buf))
         }
         return seq
     }
@@ -7657,6 +8350,31 @@ fileprivate struct FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeNoteTask: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteTask]
+
+    public static func write(_ value: [NoteTask], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteTask.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteTask] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteTask]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteTask.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer {
     typealias SwiftType = [NoteTextStyle]
 
@@ -7732,6 +8450,31 @@ fileprivate struct FfiConverterSequenceTypePassagePart: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypePropertyUse: FfiConverterRustBuffer {
+    typealias SwiftType = [PropertyUse]
+
+    public static func write(_ value: [PropertyUse], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePropertyUse.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PropertyUse] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PropertyUse]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePropertyUse.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer {
     typealias SwiftType = [ServerVault]
 
@@ -7774,6 +8517,31 @@ fileprivate struct FfiConverterSequenceTypeSyncedVersion: FfiConverterRustBuffer
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeSyncedVersion.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTaggedNote: FfiConverterRustBuffer {
+    typealias SwiftType = [TaggedNote]
+
+    public static func write(_ value: [TaggedNote], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTaggedNote.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TaggedNote] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TaggedNote]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTaggedNote.read(from: &buf))
         }
         return seq
     }
@@ -7832,6 +8600,31 @@ fileprivate struct FfiConverterSequenceTypeVaultEntry: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeVaultTag: FfiConverterRustBuffer {
+    typealias SwiftType = [VaultTag]
+
+    public static func write(_ value: [VaultTag], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVaultTag.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VaultTag] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VaultTag]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVaultTag.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceOptionTypeTextFile: FfiConverterRustBuffer {
     typealias SwiftType = [TextFile?]
 
@@ -7851,6 +8644,32 @@ fileprivate struct FfiConverterSequenceOptionTypeTextFile: FfiConverterRustBuffe
             seq.append(try FfiConverterOptionTypeTextFile.read(from: &buf))
         }
         return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringUInt32: FfiConverterRustBuffer {
+    public static func write(_ value: [String: UInt32], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterUInt32.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: UInt32] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: UInt32]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterUInt32.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
     }
 }
 /**
@@ -8082,6 +8901,21 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_write_text() != 32723) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_backlinks() != 16900) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_property_uses() != 63359) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_tagged_notes() != 49387) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_tags() != 44358) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_tasks() != 39548) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_search() != 48050) {

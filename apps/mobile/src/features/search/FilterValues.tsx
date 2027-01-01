@@ -1,4 +1,5 @@
-import type { FolderNoteCount, TagEntry } from "@pitaya/core"
+import type { FolderNoteCount } from "@pitaya/core"
+import type { VaultTag } from "@pitaya/platform"
 import { Platform, ScrollView } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
@@ -24,14 +25,14 @@ export function FilterValues({
 	folders: readonly FolderNoteCount[]
 	mode: Extract<SearchMode, { kind: "values" }>
 	onChoose: (filter: SearchFilter) => void
-	tags: readonly TagEntry[]
+	tags: readonly VaultTag[]
 }) {
 	const { colors } = useMobileColors()
 	const tabBarSpace = useTabBarSpace()
 	const isFolder = mode.key === "path"
 	const values = isFolder
 		? folders.map(({ noteCount, path }) => ({ count: noteCount, label: path, value: path }))
-		: tags.map(({ filePaths, tag }) => ({ count: filePaths.length, label: `#${tag}`, value: tag }))
+		: tags.map(({ notes: count, tag }) => ({ count, label: `#${tag}`, value: tag }))
 	const prefix = mode.prefix.toLowerCase()
 	const matching = values.filter(({ value }) => value.toLowerCase().startsWith(prefix))
 	return (

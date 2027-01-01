@@ -1,7 +1,7 @@
 # @pitaya/properties
 
 - Own property definitions, validation, YAML frontmatter mutations, vault schema persistence,
-  suggestions, author resolution, system metadata, and per-note property UI state.
+  author resolution, system metadata, and per-note property UI state.
 - Keep the root package framework-free and platform-agnostic. Platform access is injected through
   `initializeProperties`.
 - Runtime services are separated into `files`, `notes`, `identity`, and `metadata`. Keep service
@@ -46,26 +46,12 @@
 - Per-note property UI-state path helpers must stay prefix-aware: folder renames, moves, and
   deletes migrate or remove descendant note entries along with the exact note path.
 - Unavailable custom property types remain readable and preserved, but cannot be edited.
-- Note rendering and panel refreshes must never build the vault-wide suggestion index. Derive
-  unknown scalar keys from the current `PropertyMap`; build global suggestions only while Add
-  Property is open.
-- Suggestion indexing is single-flight per vault. Query changes share the active build, invalidation
-  only increments its generation, and an invalidation during a build permits one serialized rebuild.
-- When the runtime provides `noteIndex.getNoteProperties(vaultPath)`, suggestions aggregate the
-  indexed frontmatter in memory and are fresh while its `version` and the schema generation
-  (`invalidatePropertySuggestionSchema`, called by `notifyVaultSchemaChanged`) are unchanged; Markdown
-  watcher invalidations only matter for the read fallback used when the host has no index yet.
+- Note rendering and panel refreshes derive unknown scalar keys from the current `PropertyMap`. How the
+  notes of a vault use a property comes from `getPlatform().noteIndex`, never from this package.
 - `getVaultSchema` is cached per vault (as validated JSON text, parsed per call so callers never share
   objects). `notifyVaultSchemaChanged` (watcher, sync, own writes) invalidates it and
   `updateVaultSchema` primes it with the written schema; external edits must go through that
   notification.
-- Fallback suggestion indexing may read independent notes concurrently, but keep note reads bounded and merge
-  compact observed property entries into the index afterward. Keep generation checks after awaited
-  builds so stale results are never published.
-- Bounded suggestion readers should use `Promise.all` worker pools without `await` inside loops so
-  performance diagnostics continue to distinguish intentional limits from accidental waterfalls.
-- `listMarkdownFiles` consumes the file list already loaded by the host vault store. It must not
-  trigger another vault scan.
 - Schema writes and synced schema replacements notify `onVaultSchemaChange` subscribers without a
   React dependency.
 - Panel presentation rules are framework-free: `getVisiblePropertyDefinitions`/

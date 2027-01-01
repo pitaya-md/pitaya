@@ -30,31 +30,24 @@ by `vaultStore`.
 Consumers that need to react to changes subscribe to the deltas instead of diffing `files`. The
 sidebar, the database runtime, and app indexing do this, on desktop and mobile.
 
-## Note metadata: `noteMetadataIndex`
+## What the notes have: `notes_index`
 
-`packages/core/src/indexing/noteMetadataIndex.ts` reads and parses each changed note once.
+The crate `notes_index` reads each changed note once and keeps its tags, links, tasks, headings and
+properties, for the desktop and for the phone. `Index` gives out a `Snapshot`, which is cheap to clone
+and to read on the UI thread.
 
-- **Output:** tags, wiki links, tasks, and frontmatter properties per note.
-- **Change detection:** a note counts as changed when its `{ mtime, size }` fingerprint changes.
-- **Persistence:** `.pitaya/cache/notes-index.json`, written atomically with a 5 s debounce.
-- **Consumers:** `tagsStore`, `linksStore`, and `tasksStore` are derived views with stable
-  selectors. Property suggestions read it through the `noteIndex` service of
-  `@pitaya/properties`.
-- **Tag rule:** inline tags use the single rule in `@pitaya/properties/tags`, the same one Live
-  Preview and Reading View use to decorate tags. Change it there, never in a consumer.
-
-### On the GPUI desktop: `notes_index`
-
-`Index` reads changed notes on a background thread and gives out a `Snapshot`, which is cheap to
-clone and to read on the UI thread.
-
+- **Following the vault:** the desktop applies the events of the vault on a background thread. The
+  phone hears none, so `Index::reconcile` compares the files with the index at each question.
+- **On the phone:** `OpenVault` in `mobile_core` answers, and `NoteIndex` in `@pitaya/platform` is how
+  the TypeScript asks.
 - **Link rule:** `Snapshot::follow` is the only place that decides where a link leads.
 - **Persistence:** `.pitaya/cache/notes.index`, thrown away when it does not fit the vault.
 - **Renames:** `RenamePlan::apply` writes `.pitaya/cache/rename.json` first, and removes it at the
   end. `resume_rename` finishes what a crash interrupted, so call it when a vault opens.
 - **Same results as TypeScript:** `fixtures/notes_index` and `fixtures/templates` record what the
   TypeScript packages do. Vitest and the Rust crates both compare themselves with the files. Run
-  `bun fixtures/<name>/generate.ts` after changing the TypeScript side.
+  `bun fixtures/<name>/generate.ts` after changing the TypeScript side. A file without inputs there is
+  of something that only Rust does now.
 
 ## Search
 
