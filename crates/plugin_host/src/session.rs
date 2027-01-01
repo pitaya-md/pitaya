@@ -89,6 +89,7 @@ impl<'engine> Session<'engine> {
             ..
         } = &*bridge.context;
         let language = &platform.language;
+        let device = platform.form_factor;
         let mut platform = json!(platform);
         platform["architecture"] = json!(std::env::consts::ARCH);
         let (options, bundle, script) = match program {
@@ -117,7 +118,9 @@ impl<'engine> Session<'engine> {
                     host.set("loadPlugin", load_plugin(runtime, bundle)?)?;
                 }
                 let options = JsString::new(runtime, &options.to_string())?;
-                let guest = engine.guest_boot()?.call(&[host.into(), options.into()])?;
+                let guest = engine
+                    .guest_boot(device)?
+                    .call(&[host.into(), options.into()])?;
                 let guest = guest.into_object()?;
                 let method = |name: &str| guest.get(name)?.into_function();
                 Ok(Self {

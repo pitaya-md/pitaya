@@ -4,7 +4,15 @@
 
 The JavaScript that runs next to a plugin inside its own Hermes runtime: the DOM, the web globals,
 the `obsidian` module, `@pitaya.md/api`, and the Node modules that need no operating system.
-`crates/plugin_host` runs it on desktop and mobile will load the same bundle.
+`crates/plugin_host` runs it. There are two bundles, and each build of the app has the one of its device:
+
+- `src/index.ts` is for computers and has everything.
+- `src/phone.ts` is for phones and tablets. It runs Pitaya plugins only, with the globals of the web
+  and no document, no Obsidian and no Node. `src/pitaya/data-surface.ts` hands over views, dialogs and
+  status items as data, and the app draws them. What `phone.ts` imports grows every install of the
+  mobile app, so look at the size that `scripts/build.ts` prints.
+
+Rules for both:
 
 - `src/host.ts` is the whole contract with the host. `crates/plugin_host/src/protocol.rs` is its
   other half, so change both together. Nothing else here may assume a Rust host.
@@ -22,7 +30,7 @@ the `obsidian` module, `@pitaya.md/api`, and the Node modules that need no opera
   `os.homedir` answers the root, because the folder of the user is not for plugins to know.
 - Each plugin has a runtime of its own. `app.plugins` names the other enabled plugins and nothing
   more: their instances, data and secrets stay out of reach.
-- A worker is this same bundle in a runtime of its own, without a document or an `obsidian` module.
+- A worker is the same bundle as its plugin in a runtime of its own, without a document or an `obsidian` module.
   `src/web/scope.ts` holds what windows and workers share. Values cross runtimes only as the bytes
   that `src/web/clone.ts` writes, and IndexedDB stores the same form.
 - Formatting in `src/obsidian/formatting.ts` is one set of edits for the methods of `Editor` and for
