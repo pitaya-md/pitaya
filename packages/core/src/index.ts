@@ -135,19 +135,14 @@ export {
 } from "./runtime/propertiesRuntime"
 export {
 	addPublicNoteTemplate,
-	databaseTemplateShareKey,
 	getLinkedRemoteVaultId,
 	listMarketTemplates,
-	noteTemplateShareKey,
 	type OpenedPublicTemplate,
 	openPublicTemplate,
 	refreshTeamTemplates,
-	republishNoteTemplate,
 	type SharedDatabasePreset,
 	type ShareTemplateOptions,
 	shareDatabaseTemplate,
-	shareNoteTemplate,
-	stopSharingTemplate,
 	type TemplateSharingState,
 	useTemplateSharingStore,
 } from "./runtime/templateSharing"

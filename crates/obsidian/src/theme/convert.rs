@@ -413,6 +413,7 @@ impl Page {
         self.headings(&mut variables);
         self.fonts(&mut variables);
         self.callouts(&mut variables);
+        self.graph(&mut variables);
         variables.extend(self.icons.iter().cloned());
         variables
     }
@@ -572,10 +573,7 @@ impl Page {
             false => link.to_string(),
         };
 
-        let opacity = match self.style(Part::UNRESOLVED_LINK).get(Longhand::Opacity) {
-            Some(Value::Number(opacity)) => opacity.clamp(0., 1.),
-            _ => 1.,
-        };
+        let opacity = self.opacity(Part::UNRESOLVED_LINK);
         let is_readable =
             |share: &f32| unresolved.mix(note, *share).contrast(note) >= LEAST_LINK_CONTRAST;
         let mut shares = (0..=20u8).map(|step| f32::from(step) * 5.);
@@ -716,6 +714,48 @@ impl Page {
             {
                 variables.push((name.into(), families.to_string()));
             }
+        }
+    }
+
+    /// Nodes of files that do not exist are often only fainter.
+    fn graph(&self, variables: &mut Variables) {
+        let faded = |part| {
+            let color = self.color(part);
+            let alpha = color.alpha * self.opacity(part);
+            Color { alpha, ..color }
+        };
+        let focused = faded(Part::GRAPH_FOCUSED);
+        let focused = match self.variable("--text-accent") == Some(focused) {
+            true => "var(--accent)".to_owned(),
+            false => focused.to_string(),
+        };
+        variables.extend([
+            (
+                "--graph-text".into(),
+                self.ink(Part::GRAPH_TEXT).to_string(),
+            ),
+            ("--graph-line".into(), faded(Part::GRAPH_LINE).to_string()),
+            ("--graph-node".into(), faded(Part::GRAPH_NODE).to_string()),
+            (
+                "--graph-node-unresolved".into(),
+                faded(Part::GRAPH_UNRESOLVED).to_string(),
+            ),
+            ("--graph-node-focused".into(), focused),
+            (
+                "--graph-node-tag".into(),
+                faded(Part::GRAPH_TAG).to_string(),
+            ),
+            (
+                "--graph-node-attachment".into(),
+                faded(Part::GRAPH_ATTACHMENT).to_string(),
+            ),
+        ]);
+    }
+
+    fn opacity(&self, part: Part) -> f32 {
+        match self.style(part).get(Longhand::Opacity) {
+            Some(Value::Number(opacity)) => opacity.clamp(0., 1.),
+            _ => 1.,
         }
     }
 

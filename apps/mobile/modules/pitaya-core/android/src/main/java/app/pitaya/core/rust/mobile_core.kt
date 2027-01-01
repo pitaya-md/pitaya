@@ -993,6 +993,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_vault_people(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_server_public_notes(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_publish_note(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_publish_note_again(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_shared_page(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_stop_publishing(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_server_accept_invite(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_access_token(
@@ -1030,6 +1040,18 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_server_vault_key(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_vaults(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_change_shared_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_open_public_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_public_templates(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_share_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_team_template_content(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_team_templates(
     ): Int
     external fun uniffi_mobile_core_checksum_method_synclistener_tell(
     ): Int
@@ -1276,6 +1298,16 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_server_vault_people(`ptr`: Long,`vault`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_public_notes(`ptr`: Long,`vault`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_publish_note(`ptr`: Long,`vault`: RustBuffer.ByValue,`path`: RustBuffer.ByValue,`page`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_publish_note_again(`ptr`: Long,`vault`: RustBuffer.ByValue,`note`: RustBuffer.ByValue,`page`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_shared_page(`ptr`: Long,`id`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_stop_publishing(`ptr`: Long,`vault`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_mobile_core_fn_method_server_accept_invite(`ptr`: Long,`token`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_access_token(`ptr`: Long,`refused`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1313,6 +1345,18 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_server_vault_key(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_vaults(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_change_shared_template(`ptr`: Long,`vault`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,`template`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_open_public_template(`ptr`: Long,`slug`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_public_templates(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_share_template(`ptr`: Long,`vault`: RustBuffer.ByValue,`template`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_team_template_content(`ptr`: Long,`vault`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_team_templates(`ptr`: Long,`vault`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_clone_synclistener(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
@@ -1777,6 +1821,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_server_vault_people() and 0xFFFF) != 31001) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_server_public_notes() and 0xFFFF) != 57086) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_publish_note() and 0xFFFF) != 38185) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_publish_note_again() and 0xFFFF) != 58743) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_shared_page() and 0xFFFF) != 352) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_stop_publishing() and 0xFFFF) != 25352) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_server_accept_invite() and 0xFFFF) != 24840) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1832,6 +1891,24 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_vaults() and 0xFFFF) != 40960) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_change_shared_template() and 0xFFFF) != 7321) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_open_public_template() and 0xFFFF) != 20608) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_public_templates() and 0xFFFF) != 29761) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_share_template() and 0xFFFF) != 1545) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_team_template_content() and 0xFFFF) != 9482) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_team_templates() and 0xFFFF) != 6706) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_synclistener_tell() and 0xFFFF) != 59743) {
@@ -5498,6 +5575,27 @@ public interface ServerInterface {
     
     fun `vaultPeople`(`vault`: kotlin.String): VaultPeople
     
+    fun `publicNotes`(`vault`: kotlin.String): List<PublicNote>
+    
+    /**
+     * Puts a note on the web. `page` is the JSON that the page of the server reads, and the server
+     * gets it encrypted.
+     */
+    fun `publishNote`(`vault`: kotlin.String, `path`: kotlin.String, `page`: kotlin.String): PublicNote
+    
+    /**
+     * Replaces the page of a note. It fails when somebody stopped publishing it meanwhile.
+     */
+    fun `publishNoteAgain`(`vault`: kotlin.String, `note`: PublicNote, `page`: kotlin.String): PublicNote
+    
+    /**
+     * The page behind the link of someone else, who wrote all of it. `key` never reaches the
+     * server.
+     */
+    fun `sharedPage`(`id`: kotlin.String, `key`: kotlin.String): kotlin.String
+    
+    fun `stopPublishing`(`vault`: kotlin.String, `id`: kotlin.String)
+    
     /**
      * Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
      * member has to share the key of a private vault first.
@@ -5597,6 +5695,27 @@ public interface ServerInterface {
     fun `vaultKey`(`id`: kotlin.String): kotlin.String?
     
     fun `vaults`(): List<ServerVault>
+    
+    /**
+     * Changes everything about a shared template but its kind. It keeps its link.
+     */
+    fun `changeSharedTemplate`(`vault`: kotlin.String, `id`: kotlin.String, `template`: NewTemplate): SharedTemplate
+    
+    fun `openPublicTemplate`(`slug`: kotlin.String): OpenedTemplate
+    
+    /**
+     * The newest templates that everyone can use.
+     */
+    fun `publicTemplates`(): List<PublicTemplate>
+    
+    fun `shareTemplate`(`vault`: kotlin.String, `template`: NewTemplate): SharedTemplate
+    
+    fun `teamTemplateContent`(`vault`: kotlin.String, `id`: kotlin.String): kotlin.String
+    
+    /**
+     * The templates for the team that the server gives to this account, its own ones included.
+     */
+    fun `teamTemplates`(`vault`: kotlin.String): List<SharedTemplate>
     
     companion object
 }
@@ -5869,6 +5988,97 @@ open class Server: Disposable, AutoCloseable, ServerInterface
     }
     )
     }
+    
+
+    
+    @Throws(CoreException::class)override fun `publicNotes`(`vault`: kotlin.String): List<PublicNote> {
+            return FfiConverterSequenceTypePublicNote.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_public_notes(
+        it,
+        
+        FfiConverterString.lower(`vault`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Puts a note on the web. `page` is the JSON that the page of the server reads, and the server
+     * gets it encrypted.
+     */
+    @Throws(CoreException::class)override fun `publishNote`(`vault`: kotlin.String, `path`: kotlin.String, `page`: kotlin.String): PublicNote {
+            return FfiConverterTypePublicNote.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_publish_note(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`page`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Replaces the page of a note. It fails when somebody stopped publishing it meanwhile.
+     */
+    @Throws(CoreException::class)override fun `publishNoteAgain`(`vault`: kotlin.String, `note`: PublicNote, `page`: kotlin.String): PublicNote {
+            return FfiConverterTypePublicNote.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_publish_note_again(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterTypePublicNote.lower(`note`),
+        FfiConverterString.lower(`page`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The page behind the link of someone else, who wrote all of it. `key` never reaches the
+     * server.
+     */
+    @Throws(CoreException::class)override fun `sharedPage`(`id`: kotlin.String, `key`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_shared_page(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`key`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `stopPublishing`(`vault`: kotlin.String, `id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_stop_publishing(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
     
 
     
@@ -6207,6 +6417,108 @@ open class Server: Disposable, AutoCloseable, ServerInterface
     UniffiLib.uniffi_mobile_core_fn_method_server_vaults(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Changes everything about a shared template but its kind. It keeps its link.
+     */
+    @Throws(CoreException::class)override fun `changeSharedTemplate`(`vault`: kotlin.String, `id`: kotlin.String, `template`: NewTemplate): SharedTemplate {
+            return FfiConverterTypeSharedTemplate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_change_shared_template(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`id`),
+        FfiConverterTypeNewTemplate.lower(`template`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `openPublicTemplate`(`slug`: kotlin.String): OpenedTemplate {
+            return FfiConverterTypeOpenedTemplate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_open_public_template(
+        it,
+        
+        FfiConverterString.lower(`slug`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The newest templates that everyone can use.
+     */
+    @Throws(CoreException::class)override fun `publicTemplates`(): List<PublicTemplate> {
+            return FfiConverterSequenceTypePublicTemplate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_public_templates(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `shareTemplate`(`vault`: kotlin.String, `template`: NewTemplate): SharedTemplate {
+            return FfiConverterTypeSharedTemplate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_share_template(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterTypeNewTemplate.lower(`template`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `teamTemplateContent`(`vault`: kotlin.String, `id`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_team_template_content(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The templates for the team that the server gives to this account, its own ones included.
+     */
+    @Throws(CoreException::class)override fun `teamTemplates`(`vault`: kotlin.String): List<SharedTemplate> {
+            return FfiConverterSequenceTypeSharedTemplate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_team_templates(
+        it,
+        
+        FfiConverterString.lower(`vault`),_status)
 }
     }
     )
@@ -7455,6 +7767,75 @@ public object FfiConverterTypeMemberGroup: FfiConverterRustBuffer<MemberGroup> {
 
 
 
+/**
+ * A template on its way to the server. Only the team gets the content encrypted.
+ */
+data class NewTemplate (
+    var `kind`: TemplateKind
+    , 
+    var `audience`: TemplateAudience
+    , 
+    /**
+     * Only for the team.
+     */
+    var `groupId`: kotlin.String?
+    , 
+    var `name`: kotlin.String
+    , 
+    var `description`: kotlin.String
+    , 
+    var `includesSamples`: kotlin.Boolean
+    , 
+    var `content`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNewTemplate: FfiConverterRustBuffer<NewTemplate> {
+    override fun read(buf: ByteBuffer): NewTemplate {
+        return NewTemplate(
+            FfiConverterTypeTemplateKind.read(buf),
+            FfiConverterTypeTemplateAudience.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NewTemplate) = (
+            FfiConverterTypeTemplateKind.allocationSize(value.`kind`) +
+            FfiConverterTypeTemplateAudience.allocationSize(value.`audience`) +
+            FfiConverterOptionalString.allocationSize(value.`groupId`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterBoolean.allocationSize(value.`includesSamples`) +
+            FfiConverterString.allocationSize(value.`content`)
+    )
+
+    override fun write(value: NewTemplate, buf: ByteBuffer) {
+            FfiConverterTypeTemplateKind.write(value.`kind`, buf)
+            FfiConverterTypeTemplateAudience.write(value.`audience`, buf)
+            FfiConverterOptionalString.write(value.`groupId`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterBoolean.write(value.`includesSamples`, buf)
+            FfiConverterString.write(value.`content`, buf)
+    }
+}
+
+
+
 data class NoteCheckbox (
     var `fill`: kotlin.UInt
     , 
@@ -8273,6 +8654,44 @@ public object FfiConverterTypeNoteUpdate: FfiConverterRustBuffer<NoteUpdate> {
 
 
 
+data class OpenedTemplate (
+    var `template`: PublicTemplate
+    , 
+    var `content`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOpenedTemplate: FfiConverterRustBuffer<OpenedTemplate> {
+    override fun read(buf: ByteBuffer): OpenedTemplate {
+        return OpenedTemplate(
+            FfiConverterTypePublicTemplate.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OpenedTemplate) = (
+            FfiConverterTypePublicTemplate.allocationSize(value.`template`) +
+            FfiConverterString.allocationSize(value.`content`)
+    )
+
+    override fun write(value: OpenedTemplate, buf: ByteBuffer) {
+            FfiConverterTypePublicTemplate.write(value.`template`, buf)
+            FfiConverterString.write(value.`content`, buf)
+    }
+}
+
+
+
 /**
  * A part of the text of a note around what was searched, without most marks of Markdown.
  */
@@ -8451,6 +8870,126 @@ public object FfiConverterTypePropertyUse: FfiConverterRustBuffer<PropertyUse> {
 
 
 /**
+ * A note of a vault that everyone with its link can read.
+ */
+data class PublicNote (
+    var `id`: kotlin.String
+    , 
+    var `path`: kotlin.String
+    , 
+    /**
+     * It opens the note, so it goes into no log. Missing when this version cannot make it.
+     */
+    var `link`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePublicNote: FfiConverterRustBuffer<PublicNote> {
+    override fun read(buf: ByteBuffer): PublicNote {
+        return PublicNote(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PublicNote) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterOptionalString.allocationSize(value.`link`)
+    )
+
+    override fun write(value: PublicNote, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterOptionalString.write(value.`link`, buf)
+    }
+}
+
+
+
+/**
+ * A template that everyone can use. A stranger wrote all of it.
+ */
+data class PublicTemplate (
+    var `slug`: kotlin.String
+    , 
+    var `kind`: TemplateKind
+    , 
+    var `name`: kotlin.String
+    , 
+    var `description`: kotlin.String
+    , 
+    var `ownerName`: kotlin.String
+    , 
+    var `version`: kotlin.UInt
+    , 
+    var `fileCount`: kotlin.UInt
+    , 
+    var `updatedAt`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePublicTemplate: FfiConverterRustBuffer<PublicTemplate> {
+    override fun read(buf: ByteBuffer): PublicTemplate {
+        return PublicTemplate(
+            FfiConverterString.read(buf),
+            FfiConverterTypeTemplateKind.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PublicTemplate) = (
+            FfiConverterString.allocationSize(value.`slug`) +
+            FfiConverterTypeTemplateKind.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterString.allocationSize(value.`ownerName`) +
+            FfiConverterUInt.allocationSize(value.`version`) +
+            FfiConverterUInt.allocationSize(value.`fileCount`) +
+            FfiConverterString.allocationSize(value.`updatedAt`)
+    )
+
+    override fun write(value: PublicTemplate, buf: ByteBuffer) {
+            FfiConverterString.write(value.`slug`, buf)
+            FfiConverterTypeTemplateKind.write(value.`kind`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterString.write(value.`ownerName`, buf)
+            FfiConverterUInt.write(value.`version`, buf)
+            FfiConverterUInt.write(value.`fileCount`, buf)
+            FfiConverterString.write(value.`updatedAt`, buf)
+    }
+}
+
+
+
+/**
  * A vault on the server that the account is a member of.
  */
 data class ServerVault (
@@ -8519,6 +9058,98 @@ public object FfiConverterTypeServerVault: FfiConverterRustBuffer<ServerVault> {
             FfiConverterOptionalString.write(value.`teamId`, buf)
             FfiConverterOptionalUInt.write(value.`memberCount`, buf)
             FfiConverterOptionalUInt.write(value.`noteCount`, buf)
+    }
+}
+
+
+
+/**
+ * A template that members of a vault share.
+ */
+data class SharedTemplate (
+    var `id`: kotlin.String
+    , 
+    var `kind`: TemplateKind
+    , 
+    var `audience`: TemplateAudience
+    , 
+    var `groupId`: kotlin.String?
+    , 
+    var `groupName`: kotlin.String?
+    , 
+    var `ownerName`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `description`: kotlin.String
+    , 
+    /**
+     * Goes up with every new content.
+     */
+    var `version`: kotlin.UInt
+    , 
+    /**
+     * Only a template for people outside of the vault has one.
+     */
+    var `link`: kotlin.String?
+    , 
+    var `updatedAt`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSharedTemplate: FfiConverterRustBuffer<SharedTemplate> {
+    override fun read(buf: ByteBuffer): SharedTemplate {
+        return SharedTemplate(
+            FfiConverterString.read(buf),
+            FfiConverterTypeTemplateKind.read(buf),
+            FfiConverterTypeTemplateAudience.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SharedTemplate) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterTypeTemplateKind.allocationSize(value.`kind`) +
+            FfiConverterTypeTemplateAudience.allocationSize(value.`audience`) +
+            FfiConverterOptionalString.allocationSize(value.`groupId`) +
+            FfiConverterOptionalString.allocationSize(value.`groupName`) +
+            FfiConverterString.allocationSize(value.`ownerName`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterUInt.allocationSize(value.`version`) +
+            FfiConverterOptionalString.allocationSize(value.`link`) +
+            FfiConverterString.allocationSize(value.`updatedAt`)
+    )
+
+    override fun write(value: SharedTemplate, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterTypeTemplateKind.write(value.`kind`, buf)
+            FfiConverterTypeTemplateAudience.write(value.`audience`, buf)
+            FfiConverterOptionalString.write(value.`groupId`, buf)
+            FfiConverterOptionalString.write(value.`groupName`, buf)
+            FfiConverterString.write(value.`ownerName`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterUInt.write(value.`version`, buf)
+            FfiConverterOptionalString.write(value.`link`, buf)
+            FfiConverterString.write(value.`updatedAt`, buf)
     }
 }
 
@@ -9768,6 +10399,84 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * Who can use a template.
+ */
+
+enum class TemplateAudience {
+    
+    /**
+     * The members of the vault, or only a group of them.
+     */
+    TEAM,
+    /**
+     * Everyone with the link.
+     */
+    LINK,
+    MARKET;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTemplateAudience: FfiConverterRustBuffer<TemplateAudience> {
+    override fun read(buf: ByteBuffer) = try {
+        TemplateAudience.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: TemplateAudience) = 4UL
+
+    override fun write(value: TemplateAudience, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class TemplateKind {
+    
+    NOTE,
+    DATABASE;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTemplateKind: FfiConverterRustBuffer<TemplateKind> {
+    override fun read(buf: ByteBuffer) = try {
+        TemplateKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: TemplateKind) = 4UL
+
+    override fun write(value: TemplateKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
     }
 }
 
@@ -11113,6 +11822,62 @@ public object FfiConverterSequenceTypePropertyUse: FfiConverterRustBuffer<List<P
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypePublicNote: FfiConverterRustBuffer<List<PublicNote>> {
+    override fun read(buf: ByteBuffer): List<PublicNote> {
+        val len = buf.getInt()
+        return List<PublicNote>(len) {
+            FfiConverterTypePublicNote.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PublicNote>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePublicNote.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PublicNote>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePublicNote.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePublicTemplate: FfiConverterRustBuffer<List<PublicTemplate>> {
+    override fun read(buf: ByteBuffer): List<PublicTemplate> {
+        val len = buf.getInt()
+        return List<PublicTemplate>(len) {
+            FfiConverterTypePublicTemplate.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PublicTemplate>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePublicTemplate.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PublicTemplate>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePublicTemplate.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer<List<ServerVault>> {
     override fun read(buf: ByteBuffer): List<ServerVault> {
         val len = buf.getInt()
@@ -11131,6 +11896,34 @@ public object FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer<List<S
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeServerVault.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeSharedTemplate: FfiConverterRustBuffer<List<SharedTemplate>> {
+    override fun read(buf: ByteBuffer): List<SharedTemplate> {
+        val len = buf.getInt()
+        return List<SharedTemplate>(len) {
+            FfiConverterTypeSharedTemplate.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SharedTemplate>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSharedTemplate.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SharedTemplate>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSharedTemplate.write(it, buf)
         }
     }
 }

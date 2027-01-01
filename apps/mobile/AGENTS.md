@@ -185,7 +185,8 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
   `platform/sync.ts` starts and stops it and turns what it tells into the `Platform["sync"]` events.
   Sync leaves a note alone while `noteCache` has text of it that is not on the disk, so every edit has
   to go through `noteCache`. The core waits while the app is in the background.
-- What seals a public link (`platform/shareCrypto.ts`) must stay readable by the desktop.
+- Public notes and shared templates are sealed and opened in the Rust core. `platform/shares.ts` only
+  turns bundles into JSON and checks what comes back, which a stranger may have written.
 - Archive extraction never creates symlinks and rejects escaping paths.
 - Unimplemented methods reject clearly or return an explicit unsupported state; never fake success.
 

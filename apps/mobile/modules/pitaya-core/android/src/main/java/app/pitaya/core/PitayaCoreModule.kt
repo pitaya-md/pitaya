@@ -23,17 +23,24 @@ import app.pitaya.core.rust.LiveRole
 import app.pitaya.core.rust.Marketplace
 import app.pitaya.core.rust.MarketplaceItem
 import app.pitaya.core.rust.MemberGroup
+import app.pitaya.core.rust.NewTemplate
 import app.pitaya.core.rust.NotePresence
 import app.pitaya.core.rust.NoteSummary
 import app.pitaya.core.rust.OpenVault
+import app.pitaya.core.rust.OpenedTemplate
 import app.pitaya.core.rust.PendingInvite
 import app.pitaya.core.rust.PropertyUse
 import app.pitaya.core.rust.Protection
+import app.pitaya.core.rust.PublicNote
+import app.pitaya.core.rust.PublicTemplate
 import app.pitaya.core.rust.Server
 import app.pitaya.core.rust.ServerVault
+import app.pitaya.core.rust.SharedTemplate
 import app.pitaya.core.rust.SyncListener
 import app.pitaya.core.rust.SyncedVersion
 import app.pitaya.core.rust.TaggedNote
+import app.pitaya.core.rust.TemplateAudience
+import app.pitaya.core.rust.TemplateKind
 import app.pitaya.core.rust.TextFile
 import app.pitaya.core.rust.ThemeManifest
 import app.pitaya.core.rust.VaultEntry
@@ -61,6 +68,8 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.records.Field
+import expo.modules.kotlin.records.Record
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -438,6 +447,54 @@ class PitayaCoreModule : Module() {
       on(server) { it.deleteGroup(vault, id) }
     }
 
+    AsyncFunction("publicNotes") Coroutine { server: String, vault: String ->
+      on(server) { known -> known.publicNotes(vault).map { it.fields() } }
+    }
+
+    AsyncFunction("publishNote") Coroutine
+      { server: String, vault: String, path: String, page: String ->
+        on(server) { it.publishNote(vault, path, page).fields() }
+      }
+
+    AsyncFunction("publishNoteAgain") Coroutine
+      { server: String, vault: String, id: String, path: String, link: String?, page: String ->
+        on(server) { it.publishNoteAgain(vault, PublicNote(id, path, link), page).fields() }
+      }
+
+    AsyncFunction("stopPublishing") Coroutine { server: String, vault: String, id: String ->
+      on(server) { it.stopPublishing(vault, id) }
+    }
+
+    AsyncFunction("sharedPage") Coroutine { server: String, id: String, key: String ->
+      on(server) { it.sharedPage(id, key) }
+    }
+
+    AsyncFunction("teamTemplates") Coroutine { server: String, vault: String ->
+      on(server) { known -> known.teamTemplates(vault).map { it.fields() } }
+    }
+
+    AsyncFunction("teamTemplateContent") Coroutine { server: String, vault: String, id: String ->
+      on(server) { it.teamTemplateContent(vault, id) }
+    }
+
+    AsyncFunction("shareTemplate") Coroutine
+      { server: String, vault: String, template: TemplateToShare ->
+        on(server) { it.shareTemplate(vault, template.inCore()).fields() }
+      }
+
+    AsyncFunction("changeSharedTemplate") Coroutine
+      { server: String, vault: String, id: String, template: TemplateToShare ->
+        on(server) { it.changeSharedTemplate(vault, id, template.inCore()).fields() }
+      }
+
+    AsyncFunction("publicTemplates") Coroutine { server: String ->
+      on(server) { known -> known.publicTemplates().map { it.fields() } }
+    }
+
+    AsyncFunction("openPublicTemplate") Coroutine { server: String, slug: String ->
+      on(server) { it.openPublicTemplate(slug).fields() }
+    }
+
     AsyncFunction("deviceId") Coroutine { server: String ->
       on(server) { it.deviceId() }
     }
@@ -536,6 +593,26 @@ class PitayaCoreModule : Module() {
 
   private suspend fun <T> within(location: String, ask: (OpenVault) -> T): T =
     core { ask(openVaults.at(location)) }
+}
+
+private class TemplateToShare : Record {
+  @Field val kind: String = ""
+  @Field val audience: String = ""
+  @Field val groupId: String? = null
+  @Field val name: String = ""
+  @Field val description: String = ""
+  @Field val includesSamples: Boolean = false
+  @Field val content: String = ""
+
+  fun inCore() = NewTemplate(
+    kind = TemplateKind.valueOf(kind.uppercase()),
+    audience = TemplateAudience.valueOf(audience.uppercase()),
+    groupId = groupId,
+    name = name,
+    description = description,
+    includesSamples = includesSamples,
+    content = content,
+  )
 }
 
 private suspend fun <T> core(call: () -> T): T = withContext(Dispatchers.IO) { answer(call) }
@@ -743,3 +820,32 @@ private fun PendingInvite.fields() = mapOf(
 
 private fun NotePresence.fields() =
   mapOf("userId" to userId, "path" to path, "canWrite" to canWrite)
+
+private fun PublicNote.fields() = mapOf("id" to id, "path" to path, "link" to link)
+
+private fun SharedTemplate.fields() = mapOf(
+  "id" to id,
+  "kind" to kind.inScript(),
+  "audience" to audience.inScript(),
+  "groupId" to groupId,
+  "groupName" to groupName,
+  "ownerName" to ownerName,
+  "name" to name,
+  "description" to description,
+  "version" to version.toLong(),
+  "link" to link,
+  "updatedAt" to updatedAt,
+)
+
+private fun PublicTemplate.fields() = mapOf(
+  "slug" to slug,
+  "kind" to kind.inScript(),
+  "name" to name,
+  "description" to description,
+  "ownerName" to ownerName,
+  "version" to version.toLong(),
+  "fileCount" to fileCount.toLong(),
+  "updatedAt" to updatedAt,
+)
+
+private fun OpenedTemplate.fields() = mapOf("template" to template.fields(), "content" to content)

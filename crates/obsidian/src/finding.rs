@@ -15,6 +15,7 @@ pub enum Finding {
     DateFormat,
     AttachmentFolder,
     Hotkey,
+    GraphOption,
     /// Excluded files that a regular expression names.
     ExcludedByExpression,
 }

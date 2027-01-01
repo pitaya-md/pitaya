@@ -28,7 +28,6 @@
       "version": "1.0.0",
       "dependencies": {
         "@expo/ui": "~58.2.1",
-        "@noble/ciphers": "2.4.0",
         "@pitaya.md/api": "workspace:*",
         "@pitaya/commands": "workspace:*",
         "@pitaya/core": "workspace:*",

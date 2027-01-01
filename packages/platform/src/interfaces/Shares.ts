@@ -1,13 +1,10 @@
+/** A note that everyone with its link can read. */
 export interface NoteShareInfo {
 	id: string
 	vaultId: string
 	filePath: string
+	/** `null` when this app cannot make it. */
 	link: string | null
-	revision: number
-	sizeBytes: number
-	expiresAt: string | null
-	createdBy: string
-	updatedAt: string
 }
 
 export interface SharedNoteAttachment {
@@ -28,13 +25,9 @@ export interface SharedNoteBundle {
 
 export interface Shares {
 	list(vaultId: string): Promise<NoteShareInfo[]>
-	publish(
-		vaultId: string,
-		filePath: string,
-		bundle: SharedNoteBundle,
-		expiresAt?: string | null,
-	): Promise<NoteShareInfo>
-	updateExpiry(vaultId: string, shareId: string, expiresAt: string | null): Promise<NoteShareInfo>
+	publish(vaultId: string, filePath: string, bundle: SharedNoteBundle): Promise<NoteShareInfo>
+	/** Rejects when somebody stopped sharing the note meanwhile. */
+	publishAgain(share: NoteShareInfo, bundle: SharedNoteBundle): Promise<NoteShareInfo>
 	revoke(vaultId: string, shareId: string): Promise<void>
 	open(shareId: string, key: string): Promise<SharedNoteBundle>
 }

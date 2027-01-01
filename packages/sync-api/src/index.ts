@@ -31,12 +31,3 @@ export {
 	type SubscriptionStatus,
 	type SubscriptionStatusKind,
 } from "./mappers"
-export {
-	createNoteSharesService,
-	type ShareCrypto,
-	type ShareKeyMaterial,
-	type ShareServiceDeps,
-} from "./noteSharesService"
-export * from "./shares"
-export { createTemplateSharesService } from "./templateSharesService"
-export * from "./templates"

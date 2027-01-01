@@ -4,6 +4,7 @@ import {
 	type TemplateBundle,
 	type TemplateShareAudience,
 	type TemplateShareInfo,
+	type TemplateShareInput,
 	type TemplateShares,
 } from "@pitaya/platform"
 import { create } from "zustand"
@@ -15,11 +16,7 @@ import {
 	type TemplateVault,
 	useTemplateStore,
 } from "../stores/templateStore"
-import {
-	createNoteTemplateBundle,
-	readNoteTemplateBundle,
-	type TemplateDefinition,
-} from "../templates"
+import { readNoteTemplateBundle, type TemplateDefinition } from "../templates"
 
 const databasePresetPath = "database.json"
 
@@ -70,11 +67,7 @@ function requireRemoteVaultId(): string {
 	return remoteVaultId
 }
 
-export function noteTemplateShareKey(templateId: string): string {
-	return `note:${templateId}`
-}
-
-export function databaseTemplateShareKey(folderPath: string, vaultPath: string): string {
+function databaseTemplateShareKey(folderPath: string, vaultPath: string): string {
 	const relative = folderPath.startsWith(vaultPath)
 		? folderPath.slice(vaultPath.length).replace(/^\/+/, "")
 		: folderPath
@@ -90,72 +83,6 @@ function toShareLink(info: TemplateShareInfo): TemplateShareLink {
 	}
 }
 
-async function publish(
-	vault: TemplateVault,
-	key: string,
-	input: {
-		kind: "note" | "database"
-		name: string
-		options: ShareTemplateOptions
-		bundle: TemplateBundle
-	},
-): Promise<TemplateShareInfo> {
-	const api = requireTemplateShares()
-	const remoteVaultId = requireRemoteVaultId()
-	const existing = useTemplateStore.getState().shares[key]
-	let info: TemplateShareInfo
-	if (existing) {
-		info = await api.update(remoteVaultId, existing.shareId, {
-			audience: input.options.audience,
-			groupId: input.options.audience === "team" ? input.options.groupId : null,
-			name: input.name,
-			description: input.options.description,
-			includeSamples: input.options.includeSamples,
-			bundle: input.bundle,
-		})
-	} else {
-		info = await api.share(remoteVaultId, {
-			kind: input.kind,
-			audience: input.options.audience,
-			groupId: input.options.audience === "team" ? input.options.groupId : null,
-			name: input.name,
-			description: input.options.description,
-			includeSamples: input.options.includeSamples,
-			bundle: input.bundle,
-		})
-	}
-	await useTemplateStore.getState().setShareLink(vault, key, toShareLink(info))
-	return info
-}
-
-export async function shareNoteTemplate(
-	vault: TemplateVault,
-	templateId: string,
-	options: ShareTemplateOptions,
-): Promise<TemplateShareInfo> {
-	const store = useTemplateStore.getState()
-	const template = store.templates.find((item) => item.id === templateId)
-	if (!template) throw new Error("This template no longer exists.")
-	const body = await store.readTemplateBody(vault, templateId)
-	const bundle = createNoteTemplateBundle(
-		{
-			name: template.name,
-			description: options.description || template.description,
-			targetFolderPattern: template.targetFolderPattern,
-			fileNamePattern: template.fileNamePattern,
-			askName: template.askName,
-			customPlaceholders: template.customPlaceholders,
-		},
-		body,
-	)
-	return publish(vault, noteTemplateShareKey(templateId), {
-		kind: "note",
-		name: template.name,
-		options,
-		bundle,
-	})
-}
-
 export async function shareDatabaseTemplate(
 	vault: TemplateVault,
 	folderPath: string,
@@ -168,48 +95,24 @@ export async function shareDatabaseTemplate(
 		kind: "database",
 		files: [{ path: databasePresetPath, content: preset }],
 	}
-	return publish(vault, databaseTemplateShareKey(folderPath, vault.path), {
+	const input: TemplateShareInput = {
 		kind: "database",
+		audience: options.audience,
+		groupId: options.audience === "team" ? options.groupId : null,
 		name,
-		options,
+		description: options.description,
+		includeSamples: options.includeSamples,
 		bundle,
-	})
-}
-
-export async function republishNoteTemplate(vault: TemplateVault, templateId: string) {
-	const key = noteTemplateShareKey(templateId)
-	const link = useTemplateStore.getState().shares[key]
-	if (!link) return
-	const store = useTemplateStore.getState()
-	const template = store.templates.find((item) => item.id === templateId)
-	if (!template) return
-	const body = await store.readTemplateBody(vault, templateId)
-	const bundle = createNoteTemplateBundle(
-		{
-			name: template.name,
-			description: template.description,
-			targetFolderPattern: template.targetFolderPattern,
-			fileNamePattern: template.fileNamePattern,
-			askName: template.askName,
-			customPlaceholders: template.customPlaceholders,
-		},
-		body,
-	)
-	const info = await requireTemplateShares().republish(
-		requireRemoteVaultId(),
-		link.shareId,
-		link.audience,
-		bundle,
-	)
-	await store.setShareLink(vault, key, toShareLink(info))
-}
-
-export async function stopSharingTemplate(vault: TemplateVault, key: string): Promise<void> {
-	const link = useTemplateStore.getState().shares[key]
-	if (!link) return
+	}
+	const api = requireTemplateShares()
 	const remoteVaultId = requireRemoteVaultId()
-	await requireTemplateShares().revoke(remoteVaultId, link.shareId)
-	await useTemplateStore.getState().setShareLink(vault, key, null)
+	const key = databaseTemplateShareKey(folderPath, vault.path)
+	const existing = useTemplateStore.getState().shares[key]
+	const info = existing
+		? await api.update(remoteVaultId, existing.shareId, input)
+		: await api.share(remoteVaultId, input)
+	await useTemplateStore.getState().setShareLink(vault, key, toShareLink(info))
+	return info
 }
 
 function readDatabaseBundle(bundle: TemplateBundle): string | null {
@@ -267,9 +170,7 @@ export async function refreshTeamTemplates(): Promise<void> {
 		const myShareIds = new Set(
 			Object.values(useTemplateStore.getState().shares).map((link) => link.shareId),
 		)
-		const team = (await api.list(remoteVaultId)).filter(
-			(info) => info.audience === "team" && info.status === "published" && !myShareIds.has(info.id),
-		)
+		const team = (await api.listTeam(remoteVaultId)).filter((info) => !myShareIds.has(info.id))
 		const fetched = await Promise.all(
 			team.map(async (info) => {
 				try {
@@ -320,11 +221,8 @@ export interface OpenedPublicTemplate {
 	files: string[]
 }
 
-export async function listMarketTemplates(query: {
-	kind?: "note" | "database"
-	text?: string
-}): Promise<PublicTemplateInfo[]> {
-	return requireTemplateShares().market(query)
+export function listMarketTemplates(): Promise<PublicTemplateInfo[]> {
+	return requireTemplateShares().listMarket()
 }
 
 export async function openPublicTemplate(slug: string): Promise<OpenedPublicTemplate> {
