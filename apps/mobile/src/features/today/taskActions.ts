@@ -28,7 +28,10 @@ export function openQuickAdd(): void {
 	router.push("/quick-add" as Href)
 }
 
-/** `path` is relative to the vault. The tasks are read again once the note is on the disk. */
+/**
+ * `path` is relative to the vault. The tasks are read again once the note is on the disk, also when
+ * nothing changed or the note is gone, because then the list showed something old.
+ */
 async function changeNote(
 	path: string,
 	change: (text: string) => string,
@@ -38,14 +41,14 @@ async function changeNote(
 	if (!vaultPath) throw new Error("No vault is open")
 	const notePath = joinPath(vaultPath, path)
 	assertVaultPathWritable(notePath)
-	const mutation = await mutateNote(notePath, change, options)
-	if (!mutation) return
 	try {
-		await noteCache.flush(notePath)
-	} catch (error) {
-		console.warn("[tasks] a changed note is not on the disk yet:", error)
+		await mutateNote(notePath, change, options)
+		await noteCache.flush(notePath).catch((error: unknown) => {
+			console.warn("[tasks] a note is not on the disk yet:", error)
+		})
+	} finally {
+		await refreshTasks()
 	}
-	await refreshTasks()
 }
 
 const tasksSettings = () => useSettingsStore.getState().settings.tasks
@@ -78,14 +81,15 @@ function gone(task: Task): Error {
 export function toggleTask(task: Task): Promise<void> {
 	return report("toggle-task", NOT_UPDATED, async () => {
 		const changed = await change(task, "toggle")
-		if (!changed || task.isDone) return
+		if (!changed) throw gone(task)
+		if (task.isDone) return
 		const message = changed.nextDay
 			? `“${task.title}” done · next ${changed.nextDay}`
 			: `Checked off in ${task.place}.md`
 		const undo = { line: changed.line, path: task.path, source: changed.source }
 		toastWithUndo(message, () => {
 			void report("undo-task-edit", NOT_UPDATED, async () => {
-				await change(undo, { undo: changed.before })
+				if (!(await change(undo, { undo: changed.before }))) throw gone(task)
 			})
 		})
 	})
