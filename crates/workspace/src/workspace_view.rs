@@ -503,12 +503,7 @@ impl Workspace {
     }
 
     /// Makes a pane the active one and gives it the keyboard.
-    pub fn enter_pane(
-        &mut self,
-        pane: &Entity<Pane>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    pub fn enter_pane(&mut self, pane: &Entity<Pane>, window: &mut Window, cx: &mut Context<Self>) {
         let id = pane.read(cx).id().clone();
         self.pane_focused(&id, window, cx);
         window.focus(&pane.focus_handle(cx), cx);
