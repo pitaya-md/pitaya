@@ -1,9 +1,5 @@
 use crate::{
     blocks::{self, LinkArea, LinkClicks},
-    callout::CalloutKind,
-    commands::complete_task,
-    inline::{ImageReference, InlineElement},
-    open_link::LinkTarget,
     style::MarkdownStyle,
 };
 use editor::{ChangeSet, DecorationRef, EditKind, Editor, Widget, WidgetContext};
@@ -12,6 +8,10 @@ use gpui::{
     Styled, div, px, size,
 };
 use markdown::ConflictSide;
+use note_text::{
+    CalloutKind, ImageReference, InlineElement, LinkTarget, commands::complete_task,
+    conflict::KeptSides,
+};
 use rustc_hash::FxHashMap;
 use std::{ops::Range, sync::Arc};
 
@@ -21,13 +21,6 @@ type OpenLink = dyn Fn(usize, &Modifiers, &mut App) + Send + Sync;
 type IsMissing = dyn Fn(&LinkTarget) -> bool + Send + Sync;
 type CopyCode = dyn Fn(usize, &mut App) + Send + Sync;
 type KeepSides = dyn Fn(usize, KeptSides, &mut App) + Send + Sync;
-
-/// What stays of a conflict.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum KeptSides {
-    One(ConflictSide),
-    Both,
-}
 
 /// What a preview needs besides the note: its look, and what connects it to the application.
 #[derive(Clone)]
@@ -327,7 +320,7 @@ impl Widgets<'_> {
     pub fn callout_icon(&mut self, kind: &CalloutKind, has_title: bool) -> Widget {
         let style = self.context.style.clone();
         let kind = kind.clone();
-        let label = (!has_title).then(|| kind.label());
+        let label = (!has_title).then(|| SharedString::from(kind.label()));
         let estimate = size(style.parts.icon_size * 1.5, style.parts.icon_size);
         let key = self.keys.key(format!(
             "callout {} {} {}",

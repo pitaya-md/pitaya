@@ -198,7 +198,8 @@ impl Session {
     fn measure_enter(&self, cx: &mut HeadlessAppContext) -> Result<Samples, Box<dyn Error>> {
         let mut samples = Samples::default();
         let enter = Keystroke::parse("enter")?;
-        let undo = Keystroke::parse("cmd-z")?;
+        let os = cx.update(|cx| cx.platform_info().os);
+        let undo = Keystroke::parse_with_os("secondary-z", os)?;
         for _ in 0..ENTERS {
             let before = cx.update(|cx| self.len(cx));
             let sample = self.press(enter.clone(), cx)?;

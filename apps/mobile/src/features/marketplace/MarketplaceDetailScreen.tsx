@@ -1,24 +1,10 @@
 import { getErrorMessage, useVaultStore } from "@pitaya/core"
-import {
-	BLOCKLIST_UNAVAILABLE_MESSAGE,
-	findThemeFamily,
-	formatCount,
-	formatManifestValue,
-	formatStatsAge,
-	getCapabilityLabel,
-	getMarketplaceEntryState,
-	getRepositoryUrl,
-	getVoteUrl,
-	type MarketplaceEntryState,
-	type MarketplaceTab,
-	type RegistryEntry,
-	useMarketplaceStore,
-} from "@pitaya/marketplace"
 import { getPlatform } from "@pitaya/platform"
 import { usePluginStore } from "@pitaya/plugin-host-core"
 import { useSettingsStore } from "@pitaya/settings"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect } from "react"
+import { ActivityIndicator } from "react-native"
 import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
@@ -38,420 +24,230 @@ import {
 	openMarketplaceReadme,
 } from "@/features/marketplace/marketplaceNavigation"
 import {
-	setCommunityPluginsAllowed,
-	useCommunityPluginsAllowed,
-} from "@/features/plugins/communityPluginsAccess"
-import { useThemeFamilies } from "@/hooks/useThemeFamilies"
+	installItem,
+	itemKey,
+	openMarketplaceList,
+	runForPage,
+	uninstallItem,
+	useMarketplace,
+	useMarketplaceAnswer,
+} from "@/features/marketplace/marketplaceStore"
+import {
+	enablePluginWithConsent,
+	setPluginsAllowed,
+	usePluginsAllowed,
+} from "@/features/plugins/pluginAccess"
+import type { MarketplaceItem, MarketplaceKind } from "../../../modules/pitaya-core"
+
+const UNINSTALL_WARNINGS: Record<MarketplaceKind, string> = {
+	plugin:
+		"Its settings and everything that it stored for this vault are deleted too. You cannot undo this.",
+	theme: "Its files are deleted. You cannot undo this.",
+}
 
 function readParam(value: string | string[] | undefined): string | null {
 	const resolved = Array.isArray(value) ? value[0] : value
 	return resolved ? resolved : null
 }
 
-function formatReleaseDate(value: string | undefined): string | null {
-	if (!value) return null
-	const date = new Date(value)
-	if (Number.isNaN(date.getTime())) return null
-	return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+function formatDate(milliseconds: number): string {
+	return new Date(milliseconds).toLocaleDateString(undefined, {
+		day: "numeric",
+		month: "short",
+		year: "numeric",
+	})
 }
 
-async function confirmUninstall(entry: RegistryEntry, kind: MarketplaceTab): Promise<void> {
-	const confirmed = await getPlatform().dialog.showConfirm({
-		title: `Uninstall ${entry.name}?`,
-		message: `The ${kind === "plugins" ? "plugin" : "theme"} files are removed from this vault.`,
+async function confirmUninstall({ id, name }: MarketplaceItem, kind: MarketplaceKind) {
+	const isConfirmed = await getPlatform().dialog.showConfirm({
+		title: `Uninstall ${name}?`,
+		message: UNINSTALL_WARNINGS[kind],
 		destructive: true,
 		confirmLabel: "Uninstall",
 	})
-	if (confirmed) await useMarketplaceStore.getState().uninstallEntry(entry, kind)
+	if (isConfirmed) await runForPage(kind, id, uninstallItem)
 }
 
-async function disablePlugin(pluginId: string): Promise<void> {
+async function setPluginOn(id: string, isOn: boolean): Promise<void> {
 	try {
-		await mobilePluginHost.disablePlugin(pluginId)
+		const record = usePluginStore.getState().plugins[id]
+		if (!record) return
+		if (!isOn) await mobilePluginHost.disablePlugin(id)
+		else if (!(await enablePluginWithConsent(record))) return
 		await mobilePluginHost.saveEnabledPlugins()
-		toast("Disabled in this vault")
 	} catch (cause) {
 		toast(getErrorMessage(cause))
 	}
 }
 
-function useCommunityData() {
-	const stats = useMarketplaceStore((state) => state.stats)
-	const verified = useMarketplaceStore((state) => state.verified)
-	const blocked = useMarketplaceStore((state) => state.blocked)
-	const blocklistAvailable = useMarketplaceStore((state) => state.blocklistAvailable)
-	const statsLoaded = useMarketplaceStore((state) => state.statsLoaded)
-	return { stats, verified, blocked, blocklistAvailable, statsLoaded }
-}
-
-function ReviewSection({
-	entryState,
+function InstallRow({
+	hasPlace,
+	item,
 	kind,
 }: {
-	entryState: MarketplaceEntryState
-	kind: MarketplaceTab
+	hasPlace: boolean
+	item: MarketplaceItem
+	kind: MarketplaceKind
 }) {
-	const label = kind === "plugins" ? "plugin" : "theme"
-	const audit = entryState.stats?.audit
-	if (entryState.blocklistUnavailable) {
-		return (
-			<FormSection footer={BLOCKLIST_UNAVAILABLE_MESSAGE} title="Review">
-				<FormRow disabled title="Installs and updates are paused" />
-			</FormSection>
-		)
-	}
-	if (entryState.blockState === "item") {
-		return (
-			<FormSection footer={entryState.blockReason ?? undefined} title="Review">
-				<FormRow destructive title={`This ${label} was removed from the Marketplace`} />
-			</FormSection>
-		)
-	}
-	if (entryState.blockState === "versions") {
-		return (
-			<FormSection footer={entryState.blockReason ?? undefined} title="Review">
-				<FormRow
-					destructive
-					title={`Version ${entryState.blockedVersions.join(", ")} was pulled`}
-				/>
-			</FormSection>
-		)
-	}
-	if (audit && audit.status !== "pass") {
-		return (
-			<FormSection footer={audit.issues.slice(0, 3).join("\n")} title="Review">
-				<FormRow
-					destructive={audit.status === "fail"}
-					title={
-						audit.status === "fail"
-							? `Automated review flagged ${audit.checkedTag}`
-							: `Automated review found warnings in ${audit.checkedTag}`
-					}
-				/>
-			</FormSection>
-		)
-	}
-	return null
-}
+	const isAllowed = usePluginsAllowed()
+	const hasVault = useVaultStore((state) => Boolean(state.vault))
+	const isWorking = useMarketplace().working.has(itemKey(kind, item.id))
+	const { canInstall, installed, listing, update } = item
 
-function CommunitySection({
-	entryState,
-	voteUrl,
-}: {
-	entryState: MarketplaceEntryState
-	voteUrl: string | null
-}) {
-	const generatedAt = useMarketplaceStore((state) => state.stats.generatedAt)
-	const stats = entryState.stats
-	if (!stats && !entryState.verified) return null
-	return (
-		<FormSection footer={formatStatsAge(generatedAt) ?? undefined} title="Community">
-			{entryState.verified ? <FormRow title="Verified by Pitaya" /> : null}
-			{stats ? <FormRow title="Votes" value={formatCount(stats.votes)} /> : null}
-			{stats ? <FormRow title="Downloads" value={formatCount(stats.downloads)} /> : null}
-			{stats ? <FormRow title="GitHub stars" value={formatCount(stats.stars)} /> : null}
-			{voteUrl ? (
-				<FormRow
-					chevron
-					onPress={() => void openExternalUrl(voteUrl)}
-					tint
-					title="Vote on GitHub"
-				/>
-			) : null}
-		</FormSection>
-	)
-}
-
-function PluginPrimaryRow({
-	entry,
-	hasVault,
-	incompatible,
-	installBlocked,
-	installed,
-	updateVersion,
-}: {
-	entry: RegistryEntry
-	hasVault: boolean
-	incompatible: boolean
-	installBlocked: boolean
-	installed: boolean
-	updateVersion: string | null
-}) {
-	const allowCommunity = useCommunityPluginsAllowed()
-	const busy = useMarketplaceStore((state) => state.loadingEntryId === entry.id)
-	const installEntry = useMarketplaceStore((state) => state.installEntry)
-	const install = () => void installEntry(entry, "plugins")
-
+	if (isWorking) return <FormRow disabled title={installed ? "Working…" : "Installing…"} />
 	if (!hasVault) return <FormRow disabled title="Open a vault to install" />
-	if (installBlocked && (updateVersion || !installed))
-		return <FormRow disabled title="Not available" />
-	if (!allowCommunity && !installed) {
+	if (!hasPlace) {
+		return <FormRow disabled title="Not available in a folder of another app yet" />
+	}
+	if (installed && !update) return null
+	if (!listing || !canInstall) return <FormRow disabled title="Not available" />
+	if (kind === "plugin" && !isAllowed) {
 		return (
 			<FormRow
-				onPress={() => void setCommunityPluginsAllowed(true)}
+				onPress={() => void setPluginsAllowed(true)}
 				tint
-				title="Allow community plugins to install"
+				title="Allow plugins from other people"
 			/>
 		)
 	}
-	if (updateVersion) {
-		return (
-			<FormRow
-				disabled={busy}
-				onPress={install}
-				tint
-				title={busy ? "Updating…" : `Update to ${updateVersion}`}
-			/>
-		)
-	}
-	if (installed) return null
 	return (
 		<FormRow
-			disabled={busy || incompatible}
-			onPress={install}
+			onPress={() => void runForPage(kind, item.id, installItem)}
 			tint
-			title={busy ? "Installing…" : "Install"}
+			title={update ? `Update to ${update}` : "Install"}
 		/>
 	)
 }
 
-function PluginDetail({ id }: { id: string }) {
-	const entry = useMarketplaceStore((state) => state.pluginEntries.find((item) => item.id === id))
-	const record = usePluginStore((state) => state.plugins[id])
-	const hasVault = useVaultStore((state) => Boolean(state.vault))
-	const appVersion = useMarketplaceStore((state) => state.appVersion)
-	const availableUpdates = useMarketplaceStore((state) => state.availableUpdates)
-	const releaseDates = useMarketplaceStore((state) => state.releaseDates)
-	const manifestMetadataCache = useMarketplaceStore((state) => state.manifestMetadataCache)
-	const manifestLoading = useMarketplaceStore((state) => Boolean(state.manifestMetadataLoading[id]))
-	const loadManifestMetadata = useMarketplaceStore((state) => state.loadManifestMetadata)
-	const community = useCommunityData()
-
-	useEffect(() => {
-		if (entry) void loadManifestMetadata(entry)
-	}, [entry, loadManifestMetadata])
-
-	if (!entry) return <EmptyState title="Plugin not found" />
-
-	const installed = Boolean(record)
-	const entryState = getMarketplaceEntryState(
-		{ appVersion, availableUpdates, manifestMetadataCache, ...community },
-		entry.id,
-		installed,
-		"plugins",
+function PluginSwitchRow({ id }: { id: string }) {
+	const status = usePluginStore((state) => state.plugins[id]?.status)
+	if (!status) return null
+	return status === "enabled" ? (
+		<FormRow onPress={() => void setPluginOn(id, false)} title="Turn off in this vault" />
+	) : (
+		<FormRow onPress={() => void setPluginOn(id, true)} tint title="Turn on…" />
 	)
-	const voteUrl = getVoteUrl(community.stats, "plugins", entry.id)
-	const metadata = manifestMetadataCache[entry.id]
-	const capabilities = metadata?.capabilities ?? []
-	const released = formatReleaseDate(releaseDates[entry.id])
-	const requires = entryState.minAppVersion
-		? `Pitaya ${entryState.minAppVersion}+`
-		: formatManifestValue(null, manifestLoading)
+}
 
+function ThemeUseRow({ theme }: { theme: string }) {
+	const isUsed = useSettingsStore((state) => state.settings.appearance.theme === theme)
+	return isUsed ? (
+		<FormRow disabled title="In use" />
+	) : (
+		<FormRow onPress={() => applyCommunityTheme(theme)} tint title="Use theme" />
+	)
+}
+
+/** What a person should know before they install or keep it. */
+function NoticeSections({ item, kind }: { item: MarketplaceItem; kind: MarketplaceKind }) {
+	const failure = useMarketplace().failures[itemKey(kind, item.id)]
+	const isGone = !item.refusal && item.listing?.isAvailable === false
 	return (
 		<>
-			<Stack.Screen options={{ title: entry.name }} />
-			<NativeForm>
-				<FormSection
-					footer={
-						entryState.incompatible
-							? `Requires Pitaya ${entryState.minAppVersion}+. This device runs ${appVersion}.`
-							: undefined
-					}
-				>
-					<FormRow subtitle={entry.author} title={entry.description} />
-					<PluginPrimaryRow
-						entry={entry}
-						hasVault={hasVault}
-						incompatible={entryState.incompatible}
-						installBlocked={entryState.installBlocked}
-						installed={installed}
-						updateVersion={entryState.updateVersion}
-					/>
+			{failure ? (
+				<FormSection footer={failure}>
+					<FormRow destructive title="That did not work" />
 				</FormSection>
-				<ReviewSection entryState={entryState} kind="plugins" />
-				<CommunitySection entryState={entryState} voteUrl={voteUrl} />
-				<FormSection title="Information">
-					<FormRow
-						title="Version"
-						value={
-							record?.manifest.version ?? formatManifestValue(metadata?.version, manifestLoading)
-						}
-					/>
-					{released ? <FormRow title="Released" value={released} /> : null}
-					<FormRow title="Requires" value={requires} />
-					<FormRow
-						chevron
-						onPress={() => void openExternalUrl(getRepositoryUrl(entry.repo))}
-						title="Source"
-						value="GitHub"
-					/>
-					<FormRow
-						chevron
-						onPress={() => openMarketplaceReadme(entry.id)}
-						title={entry.screenshots?.length ? "README and screenshots" : "README"}
-					/>
+			) : null}
+			{item.refusal ? (
+				<FormSection footer={item.refusal}>
+					<FormRow destructive title={item.installed ? "Blocked" : "Not available"} />
 				</FormSection>
-				<FormSection footer="Permissions apply to this vault only." title="Permissions">
-					{capabilities.length > 0 ? (
-						capabilities.map((capability) => (
-							<FormRow key={capability} title={getCapabilityLabel(capability)} />
-						))
-					) : (
-						<FormRow
-							disabled
-							title={
-								manifestLoading && !metadata ? "Checking permissions…" : "No permissions declared"
-							}
-						/>
-					)}
+			) : null}
+			{item.takenBack.map(({ reason, versions }) => (
+				<FormSection footer={reason} key={versions.join()}>
+					<FormRow destructive title={`Taken back: ${versions.join(", ")}`} />
 				</FormSection>
-				{installed ? (
-					<FormSection>
-						{record?.status === "enabled" ? (
-							<FormRow onPress={() => void disablePlugin(entry.id)} title="Disable in this vault" />
-						) : null}
-						<FormRow
-							destructive
-							onPress={() => void confirmUninstall(entry, "plugins")}
-							title="Uninstall"
-						/>
-					</FormSection>
-				) : null}
-			</NativeForm>
+			))}
+			{isGone ? (
+				<FormSection footer="It keeps working here, without updates.">
+					<FormRow title="Its author took it down" />
+				</FormSection>
+			) : null}
 		</>
 	)
 }
 
-function ThemePrimaryRow({
-	entry,
-	familyName,
-	hasVault,
-	incompatible,
-	installBlocked,
-	updateVersion,
-}: {
-	entry: RegistryEntry
-	familyName: string | null
-	hasVault: boolean
-	incompatible: boolean
-	installBlocked: boolean
-	updateVersion: string | null
-}) {
-	const selectedTheme = useSettingsStore((state) => state.settings.appearance.theme)
-	const busy = useMarketplaceStore((state) => state.loadingEntryId === entry.id)
-	const installEntry = useMarketplaceStore((state) => state.installEntry)
-	const install = () => void installEntry(entry, "themes")
+function ItemDetail({ id, kind }: { id: string; kind: MarketplaceKind }) {
+	const { hasList, isAvailable, problem } = useMarketplace()
+	const answer = useMarketplaceAnswer(`${kind} ${id}`, (core, vault) =>
+		core.marketplaceItem(vault, kind, id),
+	)
+	const item = answer?.value
 
-	if (!hasVault) return <FormRow disabled title="Open a vault to install" />
-	if (installBlocked && (updateVersion || !familyName))
-		return <FormRow disabled title="Not available" />
-	if (updateVersion) {
-		return (
-			<FormRow
-				disabled={busy}
-				onPress={install}
-				tint
-				title={busy ? "Updating…" : `Update to ${updateVersion}`}
+	useEffect(() => {
+		void openMarketplaceList()
+	}, [])
+
+	if (!item) {
+		const isLoading = isAvailable && (!answer || (!hasList && !problem))
+		return isLoading ? (
+			<ActivityIndicator style={{ marginTop: 32 }} />
+		) : (
+			<EmptyState
+				description={hasList ? undefined : (problem ?? undefined)}
+				title={kind === "plugin" ? "Plugin not found" : "Theme not found"}
 			/>
 		)
 	}
-	if (familyName) {
-		return familyName === selectedTheme ? (
-			<FormRow disabled title="In use" />
-		) : (
-			<FormRow onPress={() => applyCommunityTheme(familyName)} tint title="Use theme" />
-		)
-	}
-	return (
-		<FormRow
-			disabled={busy || incompatible}
-			onPress={install}
-			tint
-			title={busy ? "Installing…" : "Install"}
-		/>
-	)
-}
 
-function ThemeDetail({ id }: { id: string }) {
-	const entry = useMarketplaceStore((state) => state.themeEntries.find((item) => item.id === id))
-	const families = useThemeFamilies()
-	const hasVault = useVaultStore((state) => Boolean(state.vault))
-	const appVersion = useMarketplaceStore((state) => state.appVersion)
-	const availableUpdates = useMarketplaceStore((state) => state.availableUpdates)
-	const releaseDates = useMarketplaceStore((state) => state.releaseDates)
-	const manifestMetadataCache = useMarketplaceStore((state) => state.manifestMetadataCache)
-	const manifestLoading = useMarketplaceStore((state) => Boolean(state.manifestMetadataLoading[id]))
-	const loadManifestMetadata = useMarketplaceStore((state) => state.loadManifestMetadata)
-	const community = useCommunityData()
-
-	useEffect(() => {
-		if (entry) void loadManifestMetadata(entry)
-	}, [entry, loadManifestMetadata])
-
-	if (!entry) return <EmptyState title="Theme not found" />
-
-	const familyName = findThemeFamily(entry, families)?.name ?? null
-	const entryState = getMarketplaceEntryState(
-		{ appVersion, availableUpdates, manifestMetadataCache, ...community },
-		entry.id,
-		familyName !== null,
-		"themes",
-	)
-	const voteUrl = getVoteUrl(community.stats, "themes", entry.id)
-	const metadata = manifestMetadataCache[entry.id]
-	const released = formatReleaseDate(releaseDates[entry.id])
-	const requires = entryState.minAppVersion
-		? `Pitaya ${entryState.minAppVersion}+`
-		: formatManifestValue(null, manifestLoading)
-
+	const { installed, listing } = item
 	return (
 		<>
-			<Stack.Screen options={{ title: entry.name }} />
+			<Stack.Screen options={{ title: item.name }} />
 			<NativeForm>
 				<FormSection
 					footer={
-						entryState.incompatible
-							? `Requires Pitaya ${entryState.minAppVersion}+. This device runs ${appVersion}.`
+						listing && !listing.isSupported
+							? `It needs Pitaya ${listing.requires} and may not work in this version.`
 							: undefined
 					}
 				>
-					<FormRow subtitle={entry.author} title={entry.description} />
-					<ThemePrimaryRow
-						entry={entry}
-						familyName={familyName}
-						hasVault={hasVault}
-						incompatible={entryState.incompatible}
-						installBlocked={entryState.installBlocked}
-						updateVersion={entryState.updateVersion}
-					/>
+					<FormRow subtitle={item.author || undefined} title={item.description || item.name} />
+					<InstallRow hasPlace={answer.hasPlace} item={item} kind={kind} />
+					{installed && kind === "plugin" ? <PluginSwitchRow id={id} /> : null}
+					{installed?.theme ? <ThemeUseRow theme={installed.theme} /> : null}
 				</FormSection>
-				<ReviewSection entryState={entryState} kind="themes" />
-				<CommunitySection entryState={entryState} voteUrl={voteUrl} />
-				<FormSection title="Information">
-					<FormRow
-						title="Version"
-						value={formatManifestValue(metadata?.version, manifestLoading)}
-					/>
-					{released ? <FormRow title="Released" value={released} /> : null}
-					<FormRow title="Requires" value={requires} />
-					<FormRow
-						chevron
-						onPress={() => void openExternalUrl(getRepositoryUrl(entry.repo))}
-						title="Source"
-						value="GitHub"
-					/>
-					<FormRow
-						chevron
-						onPress={() => openMarketplaceReadme(entry.id)}
-						title={entry.screenshots?.length ? "README and screenshots" : "README"}
-					/>
+				<NoticeSections item={item} kind={kind} />
+				{kind === "plugin" && listing ? (
+					<FormSection
+						footer="You decide when you turn it on, and only for this vault."
+						title="What it asks for"
+					>
+						{listing.permissions.length > 0 ? (
+							listing.permissions.map((permission) => (
+								<FormRow key={permission} title={permission} />
+							))
+						) : (
+							<FormRow title="No permissions" />
+						)}
+					</FormSection>
+				) : null}
+				<FormSection
+					footer={listing ? undefined : "It is not in the marketplace."}
+					title="Information"
+				>
+					{installed ? <FormRow title="Installed version" value={installed.version} /> : null}
+					{listing ? (
+						<>
+							<FormRow title="Latest version" value={listing.version} />
+							<FormRow title="Updated" value={formatDate(listing.published)} />
+							<FormRow title="Downloads" value={listing.downloads.toLocaleString()} />
+							<FormRow chevron onPress={() => openMarketplaceReadme(id, kind)} title="README" />
+							<FormRow
+								chevron
+								onPress={() => void openExternalUrl(listing.source)}
+								title="Source"
+								value="GitHub"
+							/>
+						</>
+					) : null}
 				</FormSection>
-				{familyName ? (
+				{installed ? (
 					<FormSection>
 						<FormRow
 							destructive
-							onPress={() => void confirmUninstall(entry, "themes")}
+							onPress={() => void confirmUninstall(item, kind)}
 							title="Uninstall"
 						/>
 					</FormSection>
@@ -511,7 +307,6 @@ export function MarketplaceDetailScreen() {
 	const id = readParam(params.id) ?? ""
 	const kind = (readParam(params.kind) ?? "plugin") as MarketplaceEntryKind
 
-	if (kind === "theme") return <ThemeDetail id={id} />
 	if (kind === "template") {
 		const template = findTemplate(id)
 		return template ? (
@@ -520,5 +315,5 @@ export function MarketplaceDetailScreen() {
 			<EmptyState title="Template not found" />
 		)
 	}
-	return <PluginDetail id={id} />
+	return <ItemDetail id={id} key={`${kind} ${id}`} kind={kind} />
 }

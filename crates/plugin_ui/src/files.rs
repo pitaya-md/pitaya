@@ -44,7 +44,7 @@ impl Files {
     pub(crate) fn locate(&self, path: &VaultPath) -> HostResult<vault::VaultPath> {
         if path.is_config() {
             for (plugin, home) in self.homes.read().iter() {
-                let folder = plugin.folder();
+                let folder = VaultPath::of_plugin(plugin);
                 if path.starts_with(&folder) {
                     let below = path.as_str()[folder.as_str().len()..].trim_start_matches('/');
                     return home.resolve(below).map_err(invalid);

@@ -31,6 +31,7 @@ import {
 	type WorkspaceState,
 	type WritingContext,
 } from "@/features/workspace/workspaceProtocol"
+import type { BlockedItem } from "../../../modules/pitaya-core"
 
 /** The single editor of the workspace WebView, registered by `WorkspaceWebView`. */
 export interface WorkspaceEditorHandlers {
@@ -62,6 +63,7 @@ export function createWorkspaceRealm() {
 	let nativeQueue: Promise<void> = Promise.resolve()
 	let pluginVaultPath: string | null | undefined
 	let pluginAllowCommunity: boolean | undefined
+	let pluginBlocks: BlockedItem[] | undefined
 	let pluginLoading: Promise<void> = Promise.resolve()
 
 	function send(message: WorkspaceOutboundMessage): void {
@@ -298,6 +300,15 @@ export function createWorkspaceRealm() {
 		community: {
 			styles,
 			isAllowed: () => state?.allowCommunityPlugins === true,
+			getBlockedReason(pluginId, version) {
+				const plain = (text: string) => text.trim().replace(/^v/u, "")
+				const found = state?.blockedPlugins?.find(
+					({ id, versions }) =>
+						id === pluginId &&
+						(!versions || versions.some((blocked) => plain(blocked) === plain(version))),
+				)
+				return found ? `It was blocked: ${found.reason}` : null
+			},
 		},
 	}
 
@@ -347,12 +358,17 @@ export function createWorkspaceRealm() {
 		state = state ? { ...state, ...patch } : (patch as WorkspaceState)
 		if (patch.themeSheet) applyThemeSheet(document, patch.themeSheet)
 		for (const listener of stateListeners) listener()
+		if (!state.blockedPlugins) return
 		const vaultChanged = state.vaultPath !== pluginVaultPath
 		const accessChanged = state.allowCommunityPlugins !== pluginAllowCommunity
+		const blocksChanged = state.blockedPlugins !== pluginBlocks
 		pluginVaultPath = state.vaultPath
 		pluginAllowCommunity = state.allowCommunityPlugins
+		pluginBlocks = state.blockedPlugins
 		if (vaultChanged) scheduleVaultPluginLoad()
-		else if (accessChanged && !pluginLoadDeferred) queuePluginLoad(() => host.syncCommunityAccess())
+		else if (pluginLoadDeferred) return
+		else if (accessChanged) queuePluginLoad(() => host.syncCommunityAccess())
+		else if (blocksChanged) queuePluginLoad(() => host.syncBlockedPlugins())
 	}
 
 	return {

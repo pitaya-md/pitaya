@@ -1,9 +1,10 @@
 import { useSyncStore, useVaultStore } from "@pitaya/core"
-import { type ExtensionSyncKind, startExtensionSync } from "@pitaya/marketplace"
 import { selectPluginSyncSnapshot, usePluginStore } from "@pitaya/plugin-host-core"
 import { useSettingsStore } from "@pitaya/settings"
 
 import { mobilePluginHost } from "@/bootstrap/pluginHost"
+import type { ExtensionSyncKind } from "@/features/extensions/extensionPlan"
+import { startExtensionSync } from "@/features/extensions/extensionSyncRuntime"
 
 const SYNC_FLAGS = {
 	plugins: "syncPluginMetadata",

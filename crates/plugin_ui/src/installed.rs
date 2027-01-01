@@ -237,7 +237,7 @@ pub(crate) enum Unaccepted {
 }
 
 pub(crate) fn list(permissions: impl IntoIterator<Item = Permission>) -> String {
-    let lines = permissions.into_iter().map(words);
+    let lines = permissions.into_iter().map(Permission::words);
     lines.map(|words| format!("\n• {words}")).collect()
 }
 
@@ -249,30 +249,6 @@ pub(crate) fn granted(kind: PluginKind, manifest: &Manifest) -> Permissions {
             let permissions = manifest.permissions.iter().copied();
             permissions.collect()
         }
-    }
-}
-
-/// What a permission lets a plugin do.
-pub fn words(permission: Permission) -> &'static str {
-    match permission {
-        Permission::VaultRead => "Read vault files",
-        Permission::VaultWrite => "Write vault files",
-        Permission::VaultDelete => "Delete vault files",
-        Permission::VaultWatch => "Watch vault changes",
-        Permission::EditorRead => "Read active editor",
-        Permission::EditorWrite => "Write editor content",
-        Permission::WorkspaceTabs => "Open workspace tabs",
-        Permission::ThemeRead => "Read active theme",
-        Permission::BookmarksRead => "Read bookmarks",
-        Permission::BookmarksWrite => "Update bookmarks",
-        Permission::Data => "Store plugin data",
-        Permission::Notifications => "Send notifications",
-        Permission::Network => "Use the network",
-        Permission::Clipboard => "Use the clipboard",
-        Permission::External => "Open links in other apps",
-        Permission::Secrets => "Store secrets of its own",
-        Permission::PluginsRead => "See which other plugins are on",
-        Permission::Workers => "Run its own code in the background",
     }
 }
 

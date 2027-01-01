@@ -2,22 +2,17 @@ use crate::table_tools::TableTools;
 use crate::{
     accessible::Told,
     blink::Blink,
-    buffer::{Buffer, BufferEvent, LineEnding},
-    change::{Bias, ChangeSet, EditError},
+    buffer::{Buffer, BufferEvent},
     decoration::DecorationSet,
     display::{Display, Layer, LayerId, WidgetSizes},
     element::EditorElement,
-    find::moved_matches,
     folding::{FOLDS, Folding},
     height_map::{HeightMap, RowHeight},
-    history::EditKind,
     line_numbers::LineNumbers,
     link::Links,
     modal::{CaretShape, ReadTyping},
     mouse::Drag,
     pairs::PairsAt,
-    selection::{Selection, Selections},
-    snapshot::Snapshot,
     style::EditorStyle,
     table::{Edits, FitCell},
     viewport::{ScrollPosition, ScrollRequest, Viewport, ViewportInput, VisibleLine},
@@ -29,6 +24,10 @@ use gpui::{
 use rustc_hash::FxHashSet;
 use smallvec::SmallVec;
 use std::{borrow::Cow, ops::Range, rc::Rc, sync::Arc};
+use text::{
+    Bias, ChangeSet, EditError, EditKind, LineEnding, Selection, Selections, Snapshot,
+    moved_matches,
+};
 
 /// Rows closer than this are re-estimated in one pass.
 const ESTIMATE_GAP: usize = 64;

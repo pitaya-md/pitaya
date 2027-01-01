@@ -1,15 +1,15 @@
 import { useSyncStore } from "@pitaya/core"
-import {
-	type ExtensionSyncKind,
-	formatExtensionSyncStatus,
-	needsExtensionSyncReview,
-	useExtensionSyncStore,
-} from "@pitaya/marketplace"
 import type { SyncPreferences } from "@pitaya/platform"
 import { useState } from "react"
 import { Alert } from "react-native"
 
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
+import type { ExtensionSyncKind } from "@/features/extensions/extensionPlan"
+import {
+	formatExtensionSyncStatus,
+	needsExtensionSyncReview,
+	useExtensionSync,
+} from "@/features/extensions/extensionSyncStore"
 import { openSettings } from "@/features/navigation/routes"
 import { FormTextField } from "@/features/sync/FormControls"
 import { resolveExcludedPaths, setExcludedPath } from "@/features/sync/syncAdapter"
@@ -47,7 +47,7 @@ function reviewExtensionSync(kind: ExtensionSyncKind): void {
 
 export function SyncPreferencesScreen() {
 	const preferences = useSyncStore((state) => state.syncPreferences)
-	const extensionSync = useExtensionSyncStore()
+	const extensionSync = useExtensionSync()
 	const updateSyncPreference = useSyncStore((state) => state.updateSyncPreference)
 	const excludes = resolveExcludedPaths(preferences.excludedPaths)
 	const [draft, setDraft] = useState("")

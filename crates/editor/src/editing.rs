@@ -1,12 +1,10 @@
 use crate::{
-    change::{Bias, ChangeSet},
-    history::EditKind,
     motion::Motion,
-    selection::Selection,
     view::{Editor, carets_after, report},
 };
 use gpui::{ClipboardEntry, ClipboardItem, Context, Window};
 use std::{ops::Range, sync::Arc};
+use text::{Bias, ChangeSet, EditKind, Selection};
 
 impl Editor {
     /// In the cell of a table this selects the text of the cell, and the whole text after that.

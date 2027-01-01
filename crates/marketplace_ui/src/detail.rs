@@ -4,9 +4,7 @@ use gpui::{
 };
 use markdown_ui::ReadingText;
 use marketplace::{Catalog, Entry, Kind, is_newer};
-use plugin_ui::{
-    InstalledPlugin, Plugins, are_allowed, ask_to_turn_on, blocked_reason, permission_words,
-};
+use plugin_ui::{InstalledPlugin, Plugins, are_allowed, ask_to_turn_on, blocked_reason};
 use settings_ui::{Disclosure, SettingsRow, SettingsSection, open_settings};
 use ui::{
     Alert, AlertButton, Button, ButtonRole, ButtonVariant, IconName, Label, MenuItem, Popover,
@@ -376,7 +374,7 @@ impl MarketplacePage {
             return None;
         }
         let words = entry.listing.as_ref()?.permissions.iter();
-        let words = words.map(|permission| lowercase_start(permission_words(*permission)));
+        let words = words.map(|permission| lowercase_start(permission.words()));
         let words: Vec<_> = words.collect();
         let sentence = match words.split_last() {
             None => "This plugin asks for no permissions.".to_owned(),

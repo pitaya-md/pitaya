@@ -1,6 +1,6 @@
-use crate::live_preview::KeptSides;
 use gpui::{App, InteractiveElement, IntoElement, ParentElement, Pixels, Styled, div, px};
 use markdown::ConflictSide;
+use note_text::conflict::KeptSides;
 use std::rc::Rc;
 use ui::{Button, ButtonVariant, ControlSize};
 

@@ -8,6 +8,7 @@ const testState = vi.hoisted(() => ({
 	files: new Map<string, string>(),
 	dirs: new Map<string, { path: string; name: string; isDir: boolean }[]>(),
 	styles: new Map<string, string | null>(),
+	blocked: new Map<string, string>(),
 	platform: {
 		fs: {
 			listDir: vi.fn(async (path: string) => {
@@ -37,6 +38,7 @@ function createHost(): PluginHost {
 		getVaultPath: () => null,
 		community: {
 			isAllowed: () => true,
+			getBlockedReason: (pluginId: string) => testState.blocked.get(pluginId) ?? null,
 			styles: {
 				install: (pluginId: string, css: string | null) => testState.styles.set(pluginId, css),
 				remove: (pluginId: string) => testState.styles.delete(pluginId),
@@ -64,7 +66,12 @@ function registerPluginFiles(pluginId: string, main: string, styles?: string) {
 	testState.dirs.set(pluginsDir, [{ path: pluginDir, name: pluginId, isDir: true }])
 	testState.files.set(
 		`${pluginDir}/pitaya.json`,
-		JSON.stringify({ id: pluginId, main: "main.js", ...(styles && { styles: "styles.css" }) }),
+		JSON.stringify({
+			id: pluginId,
+			version: "0.1.0",
+			main: "main.js",
+			...(styles && { styles: "styles.css" }),
+		}),
 	)
 	testState.files.set(`${pluginDir}/main.js`, main)
 	if (styles) testState.files.set(`${pluginDir}/styles.css`, styles)
@@ -77,6 +84,7 @@ beforeEach(() => {
 	testState.files.clear()
 	testState.dirs.clear()
 	testState.styles.clear()
+	testState.blocked.clear()
 	delete (globalThis as ReloadGlobals).reloadEvents
 	host = createHost()
 })
@@ -185,6 +193,28 @@ describe("community plugins", () => {
 
 		expect((globalThis as ReloadGlobals).reloadEvents).toEqual(["load-v1", "unload-v1", "load-v2"])
 		expect(usePluginStore.getState().plugins["reload-plugin"].status).toBe("enabled")
+	})
+
+	it("never runs the code of a blocked plugin, and stops one that runs", async () => {
+		registerPluginFiles(
+			"bad",
+			`${recordEvent("evaluated")}\n${definitionSource("bad", `activation: "startup", activate: () => () => { ${recordEvent("stopped")} },`)}`,
+		)
+		testState.blocked.set("bad", "It reads secrets.")
+		await host.discoverCommunityPlugins(pluginsDir)
+
+		expect((globalThis as ReloadGlobals).reloadEvents).toBeUndefined()
+		expect(host.getCommunityPluginLoadError("bad")).toBe("It reads secrets.")
+
+		testState.blocked.clear()
+		await host.discoverCommunityPlugins(pluginsDir)
+		await host.enablePlugin("bad")
+		testState.blocked.set("bad", "It reads secrets.")
+		await host.syncBlockedPlugins()
+
+		expect((globalThis as ReloadGlobals).reloadEvents).toEqual(["evaluated", "stopped"])
+		expect(usePluginStore.getState().plugins.bad).toBeUndefined()
+		expect(host.getCommunityPluginLoadError("bad")).toBe("It reads secrets.")
 	})
 
 	it("does not enable discovered community plugins during reload", async () => {

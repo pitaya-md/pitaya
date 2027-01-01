@@ -80,6 +80,8 @@ export interface PluginHost {
 	discoverCommunityPlugins(pluginsDir: string, pluginDirs?: readonly string[]): Promise<void>
 	reloadCommunityPlugins(pluginsDir: string, pluginDirs?: readonly string[]): Promise<void>
 	syncCommunityAccess(): Promise<void>
+	/** Stops what is blocked now, and starts what is not blocked any more. */
+	syncBlockedPlugins(): Promise<void>
 	unregisterCommunityPlugin(pluginId: string): void
 	getPluginContext(pluginId: string): PluginContext | null
 	getPluginDefinition(pluginId: string): PluginDefinition | null
@@ -119,7 +121,11 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 	const vaultListeners = new Set<(event: VaultFileEvent) => void>()
 	let stopVaultWatcher: (() => void) | null = null
 	let vaultWatcherToken = 0
+	/** The folders of the blocked plugins. Their switches stay as they were. */
+	const blockedDirs = new Map<string, string>()
 	const isCommunityAllowed = () => services.community?.isAllowed() === true
+	const getBlockedReason = (pluginId: string, version: string) =>
+		services.community?.getBlockedReason(pluginId, version) ?? null
 
 	function subscribeVaultFiles(callback: (event: VaultFileEvent) => void): () => void {
 		vaultListeners.add(callback)
@@ -361,7 +367,7 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 		const entry = entries.get(pluginId)
 		if (!entry) throw new Error(`Plugin not found: ${pluginId}`)
 		if (entry.community && !isCommunityAllowed())
-			throw new Error("Community plugins are turned off")
+			throw new Error("Plugins from other people are off")
 		const plugin: ActivePlugin = {
 			id: pluginId,
 			entry,
@@ -426,6 +432,12 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 		const read = await readCommunityPluginFiles(directory, getPlatform().fs)
 		if ("error" in read) return read
 		const { pluginId, dirPath, files } = read
+		const reason = getBlockedReason(pluginId, files.manifest.version)
+		if (reason) {
+			blockedDirs.set(pluginId, dirPath)
+			return { pluginId, dirPath, error: reason }
+		}
+		blockedDirs.delete(pluginId)
 		try {
 			const definition = await evaluateCommunityPlugin(files.code, files.manifest.id)
 			assertCommunityStyles(files.styles, Boolean(definition.contributes?.markdown))
@@ -434,7 +446,7 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 				dirPath,
 				definition: {
 					...definition,
-					manifest: { ...definition.manifest, main: files.manifest.main },
+					manifest: { ...definition.manifest, ...files.manifest },
 				},
 				styles: files.styles,
 			}
@@ -459,10 +471,12 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 		if (scopedDirs) {
 			directories = directories.filter((entry) => scopedDirs.has(normalizePluginDir(entry.path)))
 		}
+		if (!scopedDirs) blockedDirs.clear()
 		const discoveries = await Promise.all(directories.map(discoverCommunityPlugin))
 		const discoveredIds = new Set(discoveries.map((discovery) => discovery.pluginId))
 		for (const discovery of discoveries) {
 			if ("error" in discovery) {
+				await disablePlugin(discovery.pluginId)
 				unregisterCommunityPlugin(discovery.pluginId)
 				setPluginLoadError(discovery.pluginId, discovery.error)
 				continue
@@ -482,6 +496,22 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 			await disablePlugin(pluginId)
 			unregisterCommunityPlugin(pluginId)
 		})
+	}
+
+	async function syncBlockedPlugins(): Promise<void> {
+		for (const [pluginId, { definition, community }] of Array.from(entries)) {
+			if (!community) continue
+			const reason = getBlockedReason(pluginId, definition.manifest.version)
+			if (!reason) continue
+			await disablePlugin(pluginId)
+			unregisterCommunityPlugin(pluginId)
+			blockedDirs.set(pluginId, community.dirPath)
+			setPluginLoadError(pluginId, reason)
+		}
+		const pluginsDir = getCommunityPluginsDir(services.getVaultPath())
+		if (!pluginsDir || blockedDirs.size === 0) return
+		await discoverCommunityPlugins(pluginsDir, Array.from(blockedDirs.values()))
+		await loadEnabledPlugins()
 	}
 
 	async function reloadCommunityPlugins(
@@ -559,10 +589,9 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 		const vaultPath = services.getVaultPath()
 		if (!vaultPath) return
 		const enabled = Array.from(active.keys())
-		if (!isCommunityAllowed()) {
-			const stored = (await readEnabledPluginIds(vaultPath)) ?? []
-			enabled.push(...stored.filter((pluginId) => !entries.has(pluginId)))
-		}
+		const stored = (await readEnabledPluginIds(vaultPath)) ?? []
+		const isWaiting = (pluginId: string) => !isCommunityAllowed() || blockedDirs.has(pluginId)
+		enabled.push(...stored.filter((pluginId) => !entries.has(pluginId) && isWaiting(pluginId)))
 		try {
 			await getLocalVaultState(vaultPath).update(
 				(state) => ({ ...state, enabledPlugins: enabled }),
@@ -597,6 +626,7 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 		discoverCommunityPlugins,
 		reloadCommunityPlugins,
 		syncCommunityAccess,
+		syncBlockedPlugins,
 		unregisterCommunityPlugin,
 		getPluginContext: (pluginId) => active.get(pluginId)?.context ?? null,
 		getPluginDefinition: (pluginId) => entries.get(pluginId)?.definition ?? null,

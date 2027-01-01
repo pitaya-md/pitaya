@@ -1,11 +1,12 @@
 //! The context menu of a note's text.
 
-use crate::{actions::*, callout::CalloutKind, note_editor::NoteEditor};
+use crate::{actions::*, note_editor::NoteEditor};
 use editor::actions::{Copy, CopyLine, Cut, DuplicateLine, Paste, PasteAsPlainText, SelectAll};
 use gpui::{
     Action, App, Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
     SharedString, Styled, Task, Window, div,
 };
+use note_text::CalloutKind;
 use std::rc::{Rc, Weak};
 use theme::CalloutTypes;
 use ui::{AddItems, ContextMenu, IconName, LateItems, Menu, MenuItem};

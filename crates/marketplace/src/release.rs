@@ -63,7 +63,7 @@ impl Manifest {
     pub fn read(kind: Kind, source: &[u8]) -> Result<Self, PackageError> {
         Ok(match kind {
             Kind::Plugin => {
-                let manifest: plugin_host::Manifest =
+                let manifest: plugin_manifest::Manifest =
                     serde_json::from_slice(source).map_err(PackageError::Plugin)?;
                 let mut needs = vec![VaultPath::parse(manifest.main_file())?];
                 if let Some(styles) = &manifest.styles {
