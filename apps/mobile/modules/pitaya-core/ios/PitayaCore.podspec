@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.dependency 'ExpoModulesCore'
   # What the core links to, by `cargo rustc -- --print native-static-libs`.
-  s.frameworks     = 'CoreFoundation', 'Security'
+  s.frameworks     = 'CoreFoundation', 'CoreText', 'Foundation', 'Security'
   s.libraries      = 'iconv'
   s.source_files   = '**/*.{h,swift}'
   s.script_phase   = {
