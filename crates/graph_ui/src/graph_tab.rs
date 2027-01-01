@@ -15,7 +15,7 @@ use gpui::{
 use graph::{Filters, Graph, Layout, NodeKind, Place};
 use live_index::{LiveIndex, title};
 use rustc_hash::FxHashMap;
-use search::{CancelToken, Filter};
+use search::{CancelToken, Filter, PreparedFilter};
 use serde_json::{Value, json};
 use sync_ui::VaultSync;
 use tags_ui::VaultTags;
@@ -85,6 +85,8 @@ pub struct GraphTab {
     /// The search of each group when the last question was asked, and the group of each node.
     searches: Vec<String>,
     groups: Arc<[Option<u32>]>,
+    /// The searches of the last answer.
+    prepared: Arc<[PreparedFilter]>,
     places: Arc<[Place]>,
     known: Arc<FxHashMap<Key, Place>>,
     /// Nothing while a step runs.
@@ -195,6 +197,7 @@ impl GraphTab {
             shown: None,
             searches: Vec::new(),
             groups: Arc::default(),
+            prepared: Arc::default(),
             places: Arc::default(),
             known: Arc::default(),
             layout: None,
@@ -213,8 +216,8 @@ impl GraphTab {
         &self.options
     }
 
-    /// Shows the graph another way, and the next time too. A search with an operator that is not
-    /// there yet leaves what shows, and the panel says so.
+    /// Shows the graph another way, and the next time too. A search that cannot work leaves what
+    /// shows, and the panel says why.
     pub fn set_options(&mut self, options: Options, cx: &mut Context<Self>) {
         if self.options == options {
             return;
@@ -292,6 +295,7 @@ impl GraphTab {
         (self.running, self.stepping, self.layout) = (None, None, None);
         (self.whole, self.shown, self.places) = (None, None, Arc::default());
         (self.groups, self.known) = (Arc::default(), Arc::default());
+        self.prepared = Arc::default();
         self.animation = None;
         self.let_go();
         self.source_changed(cx);
@@ -316,6 +320,7 @@ impl GraphTab {
     fn question(&self, cx: &App) -> Option<Question> {
         let vault = self.vault.read(cx);
         let source = Source {
+            vault: vault.vault().clone(),
             files: vault.files().clone(),
             exclusions: vault.exclusions().clone(),
             notes: self.index.read(cx).snapshot()?.clone(),
@@ -345,6 +350,7 @@ impl GraphTab {
             whole: self.whole.clone().filter(|_| is_read),
             search: self.search.clone(),
             groups: groups.collect(),
+            prepared: self.prepared.clone(),
             filters: Filters {
                 search: None,
                 tags: self.options.tags,
@@ -404,6 +410,7 @@ impl GraphTab {
         self.answered = Some(versions);
         self.whole = Some(answer.whole);
         (self.groups, self.searches) = (answer.groups, searches);
+        self.prepared = answer.prepared;
         if let Some(animation) = &mut self.animation {
             animation.timeline = answer.timeline;
             if let Some(change) = &mut answer.change {

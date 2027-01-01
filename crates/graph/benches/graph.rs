@@ -13,17 +13,22 @@ use std::{
 use graph::{Filters, Forces, Graph, Layout, Timeline};
 use notes_index::Index;
 use search::{CancelToken, Document, Filter};
-use vault::Vault;
+use vault::{Vault, VaultPath};
 
 const NOTES: usize = 50_000;
 const NOTES_PER_FOLDER: usize = 100;
 const RUNS: usize = 9;
-const FILTERS: [&str; 5] = [
+const FILTERS: [&str; 10] = [
     "sentence",
     "\"links to\" -path:3",
     "tag:area/7 OR [status:done]",
     "path:\"Project 1\" -(tag:topic3 file:4)",
     "-a",
+    "line:(links sentence)",
+    "section:sentence",
+    "task:\"\"",
+    "/\\d{3}\\]\\]/",
+    "path:\"Project 1/\" /links/",
 ];
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -54,7 +59,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let (vault, _events) = Vault::open(folder.path())?;
     let files = vault.snapshot();
-    let mut index = Index::open(vault, &files)?;
+    let mut index = Index::open(vault.clone(), &files)?;
     while index.read_batch() {}
     let notes = index.snapshot();
     let mut words = search::Index::new();
@@ -65,11 +70,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     report("read the graph", || {
         Graph::read(files.entries(), &notes).with_missing(&notes)
     });
+    let read = |path: &str| {
+        let path = VaultPath::parse(path).ok()?;
+        Some(vault.read(&path).ok()?.text)
+    };
     for raw in FILTERS {
         let filter = Filter::parse(raw)?;
         let filtered = || -> Result<_, Box<dyn Error>> {
             let filters = Filters {
-                search: Some(filter.prepare(&words, &CancelToken::new())?),
+                search: Some(filter.prepare(&words, &[], read, &CancelToken::new())?),
                 tags: true,
                 ..Filters::default()
             };
