@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use gpui::{App, AppContext, Context, Entity, Subscription, WeakEntity};
 use notes_index::Snapshot;
-use workspace::{IdTaken, NoteIcons, OpenVault, note_icon};
+use properties::note_icon;
+use workspace::{IdTaken, NoteIcons, OpenVault};
 
 use crate::{Answered, IndexQuery, LiveIndex};
 
@@ -49,7 +50,11 @@ impl VaultIcons {
 
 fn icons(notes: &Snapshot) -> NoteIcons {
     let icons = notes.notes();
-    let icons =
-        icons.filter_map(|(path, note)| Some((path.clone(), note_icon(note.properties())?)));
+    let icons = icons.filter_map(|(path, note)| {
+        Some((
+            path.clone(),
+            note_icon(note.properties())?.to_owned().into(),
+        ))
+    });
     Arc::new(icons.collect())
 }

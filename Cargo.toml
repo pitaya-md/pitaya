@@ -25,6 +25,7 @@ diagram_ui = { path = "crates/diagram_ui" }
 dom_view = { path = "crates/dom_view" }
 drawing = { path = "crates/drawing" }
 editor = { path = "crates/editor" }
+emoji = { path = "crates/emoji" }
 emoji_picker = { path = "crates/emoji_picker" }
 exchange_ui = { path = "crates/exchange_ui" }
 file_lock = { path = "crates/file_lock" }
@@ -306,6 +307,7 @@ comments = { opt-level = "s" }
 comments_ui = { opt-level = "s" }
 date_picker = { opt-level = "s" }
 diagram_ui = { opt-level = "s" }
+emoji = { opt-level = "s" }
 emoji_picker = { opt-level = "s" }
 exchange_ui = { opt-level = "s" }
 export = { opt-level = "s" }

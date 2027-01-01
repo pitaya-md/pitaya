@@ -1,6 +1,7 @@
 import { useRef, useState } from "react"
 import { Alert, Platform, Pressable, StyleSheet, Text, TextInput } from "react-native"
 
+import { SCROLLED_PRESS } from "@/components/ui/scrolledBy"
 import { renameNote } from "@/features/note/noteRename"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { MobileColors } from "@/theme/themeLook"
@@ -84,6 +85,7 @@ export function NoteTitle({
 			accessibilityRole="header"
 			disabled={!editable || !filePath}
 			onPress={() => onEditingChange(true)}
+			pressRetentionOffset={SCROLLED_PRESS}
 		>
 			<Text style={[styles.title, { color: colors.label }]}>{title}</Text>
 		</Pressable>

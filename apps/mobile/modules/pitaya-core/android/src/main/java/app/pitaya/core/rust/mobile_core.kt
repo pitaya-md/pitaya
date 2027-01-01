@@ -833,6 +833,8 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_mobile_core_checksum_func_find_emoji(
+    ): Int
     external fun uniffi_mobile_core_checksum_func_permission_words(
     ): Int
     external fun uniffi_mobile_core_checksum_func_table_columns(
@@ -1850,6 +1852,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_synclistener_tell(`ptr`: Long,`event`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_func_find_emoji(`query`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_permission_words(`names`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_table_columns(`wanted`: RustBuffer.ByValue,`least`: Float,`room`: Float,uniffi_out_err: Pointer, 
@@ -2029,6 +2033,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_mobile_core_checksum_func_find_emoji() and 0xFFFF) != 16536) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_func_permission_words() and 0xFFFF) != 5670) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -19686,6 +19693,21 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
         }
     }
 }
+        /**
+         * The emoji that every phone draws: all of them in groups, or the best fits for a query.
+         */
+    @Throws(CoreException::class) fun `findEmoji`(`query`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_find_emoji(
+    
+        
+        FfiConverterString.lower(`query`),_status)
+}
+    )
+    }
+    
+
         /**
          * What permissions of a manifest let a plugin do, in plain words. One that this version does not know
          * keeps its name.

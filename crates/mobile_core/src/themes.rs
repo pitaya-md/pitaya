@@ -192,7 +192,7 @@ fn colors(theme: &Theme) -> Vec<(&'static str, Color)> {
 }
 
 /// Glass floats over the page: a surface that is lighter at its top, with an edge and a shadow.
-fn glass(theme: &Theme) -> [(&'static str, Color); 14] {
+fn glass(theme: &Theme) -> [(&'static str, Color); 10] {
     const WHITE: Color = Color::rgb(0xffffff);
     let semantic = &theme.tokens.semantic;
     let (ink, surface) = (semantic.text.primary, semantic.bg.elevated);
@@ -204,12 +204,8 @@ fn glass(theme: &Theme) -> [(&'static str, Color); 14] {
             ("glass", faded(semantic.bg.tertiary, 0.72)),
             ("glassEdge", faded(ink, 0.12)),
             ("glassHairline", hairline),
-            ("glassShine", faded(ink, 0.14)),
             ("glassControl", raised(8.)),
-            ("glassControlTop", raised(10.5)),
-            ("glassControlBottom", raised(5.)),
-            ("glassMenuTop", raised(8.5)),
-            ("glassMenuBottom", raised(4.)),
+            ("glassMenu", raised(4.)),
             ("glassSegment", raised(14.)),
             ("shadow", shadow(0.35)),
             ("shadowNear", shadow(0.5)),
@@ -223,12 +219,8 @@ fn glass(theme: &Theme) -> [(&'static str, Color); 14] {
             ("glass", faded(surface, 0.74)),
             ("glassEdge", faded(semantic.border.default, 0.7)),
             ("glassHairline", hairline),
-            ("glassShine", Color::TRANSPARENT),
             ("glassControl", surface),
-            ("glassControlTop", top),
-            ("glassControlBottom", raised(2.)),
-            ("glassMenuTop", top),
-            ("glassMenuBottom", raised(2.)),
+            ("glassMenu", raised(2.)),
             ("glassSegment", top),
             ("shadow", shadow(0.12)),
             ("shadowNear", shadow(0.1)),

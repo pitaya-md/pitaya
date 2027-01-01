@@ -1,12 +1,13 @@
 import { executeCommand } from "@pitaya/commands"
-import { type EditorMode, useSyncStore } from "@pitaya/core"
+import { type EditorMode, useSyncStore, useVaultStore, useWorkspaceStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
 
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { useIsBookmarked } from "@/features/bookmarks/bookmarksStore"
 import { toggleNoteBookmark } from "@/features/bookmarks/toggleNoteBookmark"
 import { toast } from "@/features/feedback/useToast"
-import { openVersionHistory, presentSheet } from "@/features/navigation/routes"
+import { openSearch, openVersionHistory, presentSheet } from "@/features/navigation/routes"
+import { captureNote } from "@/features/note/noteCapture"
 import type { NoteDialog } from "@/features/note/NoteDialogs"
 import { buildNoteMenuGroups } from "@/features/note/noteMenu"
 import { usePluginStatusItems } from "@/features/plugins/pluginMenus"
@@ -14,20 +15,24 @@ import { usePluginStatusItems } from "@/features/plugins/pluginMenus"
 export function useNoteMenu({
 	filePath,
 	mode,
-	onAddProperty,
+	hasIcon,
+	hasProperties,
 	onChangeMode,
 	onDialog,
 	onFind,
+	onProperties,
 	onRename,
 	relativePath,
 	title,
 }: {
 	filePath: string | null
 	mode: EditorMode
-	onAddProperty?: () => void
+	hasIcon: boolean
+	hasProperties: boolean
 	onChangeMode: (mode: EditorMode) => void
 	onDialog: (dialog: NoteDialog) => void
 	onFind: () => void
+	onProperties: () => void
 	onRename: () => void
 	relativePath: string
 	title: string
@@ -38,6 +43,8 @@ export function useNoteMenu({
 	)
 	const toggleExcludedPath = useSyncStore((state) => state.toggleExcludedPath)
 	const pluginItems = usePluginStatusItems()
+	const tabCount = useWorkspaceStore((state) => state.panes[state.activePaneId]?.tabs.length ?? 0)
+	const vaultPath = useVaultStore((state) => state.vault?.path)
 	const sheetParams = filePath ? { filePath } : undefined
 
 	return buildNoteMenuGroups({
@@ -45,9 +52,18 @@ export function useNoteMenu({
 		excluded,
 		mode,
 		pluginItems,
-		onAddProperty,
+		hasIcon,
+		hasProperties,
+		tabCount,
+		onProperties,
+		onIcon: () => presentSheet("note-icon", sheetParams),
 		onChangeMode,
 		onFind,
+		onNewNote: () => {
+			if (vaultPath) void captureNote(vaultPath)
+		},
+		onFindNote: () => openSearch(),
+		onTabs: () => presentSheet("tabs"),
 		onToggleBookmark: () => {
 			if (filePath) void toggleNoteBookmark(filePath)
 		},

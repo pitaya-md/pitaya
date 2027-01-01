@@ -14,6 +14,7 @@ import {
 	View,
 	type ViewInstance,
 } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { NoteEditor } from "@/features/editor/NoteEditor"
 import type { WritingContext } from "@/features/editor/noteEditors"
@@ -71,17 +72,31 @@ function useIsSettled(): boolean {
 	return isSettled
 }
 
-export function NoteEditorScreen({
-	bottom,
-	filePath,
-	onWritingContext,
-	top,
-}: {
+interface NoteEditorScreenProps {
+	/** Stands above the text and scrolls with it. */
+	above?: ReactNode
+	/** Floats over the start of the note, on a screen without a bar of its own. */
+	bar?: { content: ReactNode; height: number }
 	bottom?: ReactNode
 	filePath: string | null
+	onScrolled?: (offset: number) => void
 	onWritingContext?: (context: WritingContext) => void
+	/** Fills what `bottom` leaves of the note. */
+	overlay?: ReactNode
 	top?: ReactNode
-}) {
+}
+
+export function NoteEditorScreen({
+	above,
+	bar,
+	bottom,
+	filePath,
+	onScrolled,
+	onWritingContext,
+	overlay,
+	top,
+}: NoteEditorScreenProps) {
+	const insets = useSafeAreaInsets()
 	const { colors } = useMobileColors()
 	const rootRef = useRef<ViewInstance>(null)
 	const keyboardCover = useKeyboardCover(rootRef)
@@ -100,29 +115,46 @@ export function NoteEditorScreen({
 		<View
 			collapsable={false}
 			ref={rootRef}
-			style={[styles.root, { backgroundColor: colors.background, paddingBottom: keyboardCover }]}
+			style={[
+				styles.root,
+				{
+					backgroundColor: colors.background,
+					paddingBottom: keyboardCover,
+					paddingTop: bar ? insets.top : 0,
+				},
+			]}
 		>
 			{top}
 			<View style={styles.editorFrame}>
 				{filePath === null || problem ? (
-					<View style={styles.messageFrame}>
-						<Text selectable style={[styles.messageTitle, { color: colors.label }]}>
-							Could not open note
-						</Text>
-						<Text selectable style={[styles.messageBody, { color: colors.secondaryLabel }]}>
-							{problem}
-						</Text>
+					<View style={[styles.unreadable, { paddingTop: bar?.height }]}>
+						{above}
+						<View style={styles.messageFrame}>
+							<Text selectable style={[styles.messageTitle, { color: colors.label }]}>
+								Could not open note
+							</Text>
+							<Text selectable style={[styles.messageBody, { color: colors.secondaryLabel }]}>
+								{problem}
+							</Text>
+						</View>
 					</View>
 				) : (
 					<NoteEditor
+						above={above}
+						coveredAbove={bar?.height ?? 0}
 						coveredBelow={bottomHeight}
 						filePath={filePath}
 						isInFront={isInFront}
 						isSettled={isSettled}
+						onScrolled={onScrolled}
 						onUnreadable={(error) => setUnreadable({ filePath, reason: getErrorMessage(error) })}
 						onWritingContext={onWritingContext}
 					/>
 				)}
+				{bar?.content}
+				{overlay ? (
+					<View style={[styles.overlay, { bottom: bottomHeight }]}>{overlay}</View>
+				) : null}
 				<View
 					onLayout={({ nativeEvent }) => setBottomHeight(nativeEvent.layout.height)}
 					pointerEvents="box-none"
@@ -165,7 +197,16 @@ const styles = StyleSheet.create({
 		lineHeight: 28,
 		textAlign: "center",
 	},
+	overlay: {
+		left: 0,
+		position: "absolute",
+		right: 0,
+		top: 0,
+	},
 	root: {
+		flex: 1,
+	},
+	unreadable: {
 		flex: 1,
 	},
 })

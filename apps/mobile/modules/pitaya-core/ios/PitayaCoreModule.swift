@@ -376,6 +376,8 @@ public final class PitayaCoreModule: Module {
 
 		Function("defaultSettings") { try core { try defaultSettings() } }
 
+		Function("findEmoji") { (query: String) in try core { try findEmoji(query: query) } }
+
 		Function("readTeamTemplate") { (bundle: String, remote: String, updatedAt: String) in
 			try core { try readTeamTemplate(bundle: bundle, remote: remote, updatedAt: updatedAt) }
 		}

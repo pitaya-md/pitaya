@@ -413,7 +413,7 @@ SOFTWARE.
 
 ## Emoji
 
-`crates/emoji_picker/assets/emoji.txt` lists the names and keywords of emoji from the data files of
+`crates/emoji/assets/emoji.txt` lists the names and keywords of emoji from the data files of
 Unicode 18 and CLDR 49.
 
 ```text

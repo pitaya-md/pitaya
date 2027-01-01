@@ -6,6 +6,7 @@ mod account;
 #[cfg(target_os = "android")]
 mod android;
 mod drawn_sources;
+mod emoji_list;
 mod error;
 mod known_access;
 mod live_note;

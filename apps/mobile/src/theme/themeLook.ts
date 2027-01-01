@@ -27,30 +27,22 @@ export interface Palette {
 export const BUILTIN_LOOKS: BySchemes<ThemeLook> = builtinThemes
 
 function createGlass(colors: MobileColors) {
-	const shine = `inset 0 1px 0 ${colors.glassShine}`
-	const hairline = `0 0 0 1px ${colors.glassHairline}`
-	const control = {
-		backgroundColor: colors.glassControl,
-		experimental_backgroundImage: `linear-gradient(${colors.glassControlTop}, ${colors.glassControlBottom})`,
-	}
 	return {
 		control: {
-			...control,
-			boxShadow: `${shine}, ${hairline}, 0 1px 2px ${colors.shadowNear}, 0 8px 24px -4px ${colors.shadowFar}`,
+			backgroundColor: colors.glassControl,
+			boxShadow: `0 1px 2px ${colors.shadowNear}, 0 6px 20px -4px ${colors.shadowFar}`,
 		},
 		/** For the header, which cuts everything outside its buttons. */
 		header: {
-			...control,
-			boxShadow: `${shine}, ${hairline}, 0 1px 3px ${colors.shadowNear}`,
+			backgroundColor: colors.fill,
 		},
 		menu: {
-			backgroundColor: colors.glassMenuBottom,
-			boxShadow: `${shine}, ${hairline}, 0 18px 48px -8px ${colors.shadowDeep}`,
-			experimental_backgroundImage: `linear-gradient(${colors.glassMenuTop}, ${colors.glassMenuBottom})`,
+			backgroundColor: colors.glassMenu,
+			boxShadow: `0 0 0 1px ${colors.glassHairline}, 0 18px 48px -8px ${colors.shadowDeep}`,
 		},
 		segment: {
 			backgroundColor: colors.glassSegment,
-			boxShadow: `${shine}, 0 2px 6px ${colors.shadow}`,
+			boxShadow: `0 2px 6px ${colors.shadow}`,
 		},
 	} satisfies Record<string, ViewStyle>
 }
