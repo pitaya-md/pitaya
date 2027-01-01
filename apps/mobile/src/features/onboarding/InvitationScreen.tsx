@@ -27,14 +27,15 @@ export function InvitationScreen() {
 			if (invite.server) await chooseServer(invite.server)
 			if (!signedIn) {
 				rememberInvite(invite)
+				setBusy(false)
 				router.push("/start/browser")
 				return
 			}
 			await acceptInvite(invite.token, invite.linkKey)
+			setBusy(false)
 			router.replace("/start/vaults")
 		} catch (error) {
 			setProblem(describeProblem(error))
-		} finally {
 			setBusy(false)
 		}
 	}

@@ -8,14 +8,8 @@ import {
 	type AddVaultPath,
 	type AddVaultState,
 	createAddVaultState,
-	type PickedVaultFolder,
+	takePickedFolder,
 } from "@/features/vault/addVaultState"
-
-let pendingFolder: PickedVaultFolder | null = null
-
-export function rememberPickedFolder(folder: PickedVaultFolder): void {
-	pendingFolder = folder
-}
 
 export function VaultFlowProvider({
 	base,
@@ -32,9 +26,8 @@ export function VaultFlowProvider({
 }) {
 	const [state, setState] = useState<AddVaultState>(() => {
 		const next = createAddVaultState(start, remoteId)
-		if (!pendingFolder) return next
-		const folder = pendingFolder
-		pendingFolder = null
+		const folder = takePickedFolder()
+		if (!folder) return next
 		return { ...next, folder, name: folder.name, path: "open" }
 	})
 	const [contents, setContents] = useState<FolderContents | null>(null)

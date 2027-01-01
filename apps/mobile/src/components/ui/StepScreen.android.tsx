@@ -1,6 +1,5 @@
 import {
 	ActivityIndicator,
-	Image,
 	Pressable,
 	ScrollView,
 	StyleSheet,
@@ -10,6 +9,7 @@ import {
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
+import { PitayaLogo } from "@/components/ui/PitayaLogo"
 import type {
 	StepAction,
 	StepChoiceProps,
@@ -58,11 +58,7 @@ export function StepScreen({
 		<View style={[styles.root, { backgroundColor: colors.groupedBackground }]}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 				{logo ? (
-					<Image
-						accessibilityIgnoresInvertColors
-						source={require("../../../assets/images/logo-glow.png")}
-						style={styles.logo}
-					/>
+					<PitayaLogo />
 				) : symbol ? (
 					<SymbolIcon color={colors.tint} name={symbol.name} size={48} style={styles.symbol} />
 				) : null}
@@ -272,10 +268,6 @@ const styles = StyleSheet.create({
 	},
 	linkLabel: {
 		fontSize: 17,
-	},
-	logo: {
-		height: 72,
-		width: 72,
 	},
 	note: {
 		fontSize: 13,

@@ -16,10 +16,10 @@ export function ServerScreen() {
 		setProblem(null)
 		try {
 			await chooseServer(address)
+			setBusy(false)
 			router.push("/start/browser")
 		} catch (error) {
 			setProblem(describeProblem(error))
-		} finally {
 			setBusy(false)
 		}
 	}

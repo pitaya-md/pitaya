@@ -46,6 +46,18 @@ export function createAddVaultState(
 	}
 }
 
+let pendingFolder: PickedVaultFolder | null = null
+
+export function rememberPickedFolder(folder: PickedVaultFolder): void {
+	pendingFolder = folder
+}
+
+export function takePickedFolder(): PickedVaultFolder | null {
+	const folder = pendingFolder
+	pendingFolder = null
+	return folder
+}
+
 export function isNewRemote(state: AddVaultState): boolean {
 	return state.remoteId === NEW_REMOTE
 }

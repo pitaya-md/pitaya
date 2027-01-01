@@ -20,17 +20,21 @@ export function BrowserScreen() {
 		setProblem(null)
 		try {
 			const signed = account ?? (await signIn("signIn"))
-			if (!signed) return
+			if (!signed) {
+				setBusy(false)
+				return
+			}
 			const invite = takeInvite()
 			if (invite) {
 				await acceptInvite(invite.token, invite.linkKey)
+				setBusy(false)
 				router.replace("/start/vaults")
 				return
 			}
+			setBusy(false)
 			router.replace(signed.hasKeys ? "/start/vaults" : "/start/keys")
 		} catch (error) {
 			setProblem(describeProblem(error))
-		} finally {
 			setBusy(false)
 		}
 	}

@@ -6,7 +6,7 @@ import { useState } from "react"
 import { router } from "expo-router"
 
 import { goToStart } from "@/features/navigation/routes"
-import { rememberPickedFolder } from "@/features/vault/VaultFlowProvider"
+import { rememberPickedFolder } from "@/features/vault/addVaultState"
 import { openRegisteredVault } from "@/features/vault/vaultAccess"
 import { showVaultError } from "@/features/vault/vaultErrors"
 import { getMobileVaultFolderName } from "@/platform/vaultAccess"

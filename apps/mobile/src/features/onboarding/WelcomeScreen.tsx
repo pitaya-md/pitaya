@@ -25,15 +25,18 @@ export function WelcomeScreen({ startupError }: { startupError?: string | null }
 	async function openRecent(entry: VaultRegistryEntry) {
 		triggerSelectionHaptic()
 		setBusy(true)
+		let failure: unknown
 		try {
 			await openRegisteredVault(entry)
 		} catch (error) {
-			showVaultError(`Couldn't open “${entry.name}”`, error)
-			if (error instanceof Error && /not found|missing/iu.test(error.message)) {
+			failure = error
+		}
+		setBusy(false)
+		if (failure !== undefined) {
+			showVaultError(`Couldn't open “${entry.name}”`, failure)
+			if (failure instanceof Error && /not found|missing/iu.test(failure.message)) {
 				await removeRecentVault(entry.uuid)
 			}
-		} finally {
-			setBusy(false)
 		}
 	}
 

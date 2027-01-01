@@ -35,8 +35,9 @@ import {
 	textSelection,
 	tint,
 } from "@expo/ui/swift-ui/modifiers"
-import { Image as Logo, Platform } from "react-native"
+import { Platform } from "react-native"
 
+import { PitayaLogo } from "@/components/ui/PitayaLogo"
 import type {
 	StepAction,
 	StepChoiceProps,
@@ -103,11 +104,7 @@ export function StepScreen({
 					>
 						{logo ? (
 							<RNHostView matchContents>
-								<Logo
-									accessibilityIgnoresInvertColors
-									source={require("../../../assets/images/logo-glow.png")}
-									style={{ height: 72, width: 72 }}
-								/>
+								<PitayaLogo />
 							</RNHostView>
 						) : symbol ? (
 							<Image
