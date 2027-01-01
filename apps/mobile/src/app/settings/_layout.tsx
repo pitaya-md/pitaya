@@ -16,7 +16,7 @@ export default function SettingsLayout() {
 			<Stack.Screen name="import-export" options={{ title: "Import & Export" }} />
 			<Stack.Screen name="account" options={{ title: "Account" }} />
 			<Stack.Screen name="general" options={{ title: "General" }} />
-			<Stack.Screen name="keys" options={{ title: "Private vaults" }} />
+			<Stack.Screen name="keys" options={{ title: "" }} />
 			<Stack.Screen name="vaults" options={{ title: "Vaults" }} />
 			<Stack.Screen name="appearance" options={{ title: "Appearance" }} />
 			<Stack.Screen name="editor" options={{ title: "Editor" }} />

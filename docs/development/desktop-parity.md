@@ -31,7 +31,7 @@ Change the row in the commit that changes the state.
 | Window | Native window effects and toolbar | done |
 | Window | Back and forward between notes (new in Pitaya) | done |
 | Window | Command line and deep links | partly: vaults, folders and notes on the command line, `--help` and `--version`; links for a new password, the end of a purchase, invitations, public notes, templates and the marketplace. The pages of an invitation and of a public note on the server do not open this app yet, so their addresses are pasted |
-| Window | Onboarding and first run | done, without a color for a vault |
+| Window | Onboarding and first run | done, without a color for a vault. The phone follows the same steps; choosing what shows of a folder, the list of waiting invitations, and the notice of an unconfirmed email are screens or hidden sections until the phone core does them |
 | Window | Writing mode, with the line of the caret near the middle | done |
 | Window | Command palette with recent commands | done |
 | Window | Shortcuts: defaults, rebinding, scopes | done |
