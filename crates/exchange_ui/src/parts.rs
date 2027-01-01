@@ -2,15 +2,18 @@
 
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
+use anyhow::{Context as _, Result};
 use gpui::{
     App, AppContext, AsyncWindowContext, Context, Div, Entity, FocusHandle, FontWeight,
     InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Styled, Task, WeakEntity,
     Window, div, px,
 };
 use import::{LeftOut, Progress};
+use live_index::LiveIndex;
+use notes_index::Snapshot;
 use settings_ui::DialogHeader;
 use ui::{Button, ButtonVariant, Label, ProgressBar, TextField, ThemeContext, Tone, rems_from_px};
-use vault::VaultPath;
+use vault::{Vault, VaultPath};
 use workspace::{OpenVault, Workspace};
 
 const TICK: Duration = Duration::from_millis(50);
@@ -41,6 +44,22 @@ pub(crate) fn choose<F: Future<Output = ()>>(
         }
     })
     .detach();
+}
+
+/// The files of the open vault, and what its index knows once it read all notes.
+pub(crate) async fn vault_and_index(
+    vault: &Entity<OpenVault>,
+    cx: &mut AsyncWindowContext,
+) -> Result<(Vault, Snapshot)> {
+    let (files, settled) = cx.update(|_, cx| {
+        let files = vault.read(cx).vault().clone();
+        let index = LiveIndex::of(vault, cx);
+        (files, index.update(cx, |index, _| index.settled()))
+    })?;
+    let index = settled
+        .await
+        .context("The notes of this vault are not read")?;
+    Ok((files, index))
 }
 
 /// Draws the view again and again, for as long as the task lives.
