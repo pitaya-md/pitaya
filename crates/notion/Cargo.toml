@@ -1,6 +1,6 @@
 [package]
 name = "notion"
-description = "Reads what Notion exports as HTML, or gives over its API, and turns it into notes of Pitaya."
+description = "Reads what Notion exports, or gives over its API, and turns it into notes of Pitaya."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
