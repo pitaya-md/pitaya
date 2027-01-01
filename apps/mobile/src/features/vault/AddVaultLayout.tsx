@@ -40,7 +40,7 @@ export function AddVaultLayout() {
 				<Stack.Screen name="name" options={{ title: "New vault" }} />
 				<Stack.Screen name="sync" options={{ title: "Sync" }} />
 				<Stack.Screen name="remote" options={{ title: "Remote vault" }} />
-				<Stack.Screen name="keys" options={{ title: "Private vaults" }} />
+				<Stack.Screen name="keys" options={{ title: "" }} />
 				<Stack.Screen
 					name="done"
 					options={{ gestureEnabled: false, headerBackVisible: false, title: "Ready" }}
