@@ -31,6 +31,7 @@ use crate::{
     live_note::{Heard, Inbox},
     old_sync_state,
     open_vault::{milliseconds, parse},
+    vault_plugins::PluginsSlot,
 };
 
 const UPLOADS_AT_ONCE: usize = 4;
@@ -198,7 +199,7 @@ struct ActivityLine {
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
-enum FileChange {
+pub(crate) enum FileChange {
     Created {
         path: String,
     },
@@ -556,21 +557,27 @@ fn tell(listener: &dyn SyncListener, event: &Event<'_>) {
     }
 }
 
-/// Hands every event of the vault to the engine, in order, and to the app while sync is on.
+/// Hands every event of the vault to the engine, in order, and to the app while sync is on. The
+/// plugins get them too.
 pub(crate) fn follow_vault(
     events: Receiver<VaultEvent>,
     state: &Arc<SyncState>,
+    plugins: &Arc<PluginsSlot>,
 ) -> Result<(), CoreError> {
-    let state = Arc::clone(state);
+    let (state, plugins) = (Arc::clone(state), Arc::clone(plugins));
     spawn("vault events", move || {
         while let Ok(event) = events.recv_blocking() {
             state.vault_changed(&event);
+            plugins.vault_changed(event);
         }
     })
     .map(drop)
 }
 
-fn spawn(name: &str, work: impl FnOnce() + Send + 'static) -> Result<JoinHandle<()>, CoreError> {
+pub(crate) fn spawn(
+    name: &str,
+    work: impl FnOnce() + Send + 'static,
+) -> Result<JoinHandle<()>, CoreError> {
     let thread = thread::Builder::new().name(name.to_owned()).spawn(work);
     thread.map_err(|error: io::Error| CoreError::Failed {
         problem: Problem::Other,
@@ -578,7 +585,7 @@ fn spawn(name: &str, work: impl FnOnce() + Send + 'static) -> Result<JoinHandle<
     })
 }
 
-fn changes_in(event: &VaultEvent) -> Vec<FileChange> {
+pub(crate) fn changes_in(event: &VaultEvent) -> Vec<FileChange> {
     let path = |path: &VaultPath| path.as_str().to_owned();
     match event {
         VaultEvent::Changed { changes, .. } => changes
@@ -653,6 +660,10 @@ impl SyncState {
         if !changes.is_empty() {
             tell(&*listener, &Event::Files { changes });
         }
+    }
+
+    pub(crate) fn is_active(&self) -> bool {
+        self.run.lock().active.is_some()
     }
 
     /// Ends what syncs now. What ends goes on for as long as one request.
