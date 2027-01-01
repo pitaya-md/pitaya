@@ -1,19 +1,15 @@
 //! The tasks of the vault. They stay lines in the notes: a page shows what is due and what comes, a
 //! dialog adds or changes a task, and reminders come as notifications of the system.
 
-mod dated_tasks;
-mod days;
 mod due_badge;
 mod edit;
-mod quick_add_text;
-mod remind_plan;
 mod reminders;
 mod status;
 mod task_dialog;
-mod task_lists;
 mod task_row;
 mod tasks_page;
 mod time_editor;
+mod todays_tasks;
 
 use gpui::App;
 use native_ui::Notifications;
@@ -25,11 +21,10 @@ use workspace::{
     VaultSearch,
 };
 
-pub use quick_add_text::QuickAddText;
 pub use reminders::Reminders;
-pub use task_lists::{TaskItem, TaskKey, TaskLists, TodaysTasks};
 pub use task_row::TaskRow;
 pub use tasks_page::{TasksPage, TasksTab, open_tasks};
+pub use todays_tasks::TodaysTasks;
 
 /// The settings that the tasks act on, besides the sound, which not every system lets the app choose.
 const FIELDS: [Field; 5] = [

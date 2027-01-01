@@ -1,12 +1,8 @@
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{collections::HashMap, sync::Arc};
 
-use gpui::{App, AppContext, Context, Entity, EventEmitter, SharedString, Subscription, Task};
-use live_index::{Answered, IndexQuery, LiveIndex, title};
 use markdown::{Date, Document};
 use notes_index::{INBOX, NoteTask, Schedule, Snapshot};
 use vault::VaultPath;
-
-const DAY_CHECK: Duration = Duration::from_secs(30);
 
 /// A task in a note, or in the inbox.
 #[derive(Clone, Debug, PartialEq)]
@@ -25,7 +21,7 @@ pub struct TaskItem {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct TaskKey {
     pub note: VaultPath,
-    pub title: SharedString,
+    pub title: Arc<str>,
     /// How many tasks with this title are before it in the note.
     pub(crate) copy: usize,
 }
@@ -36,7 +32,7 @@ impl TaskItem {
         Self {
             key: TaskKey {
                 note: (*path).clone(),
-                title: task.title.to_owned().into(),
+                title: task.title.into(),
                 copy,
             },
             is_done: task.is_done,
@@ -47,8 +43,8 @@ impl TaskItem {
         }
     }
 
-    pub fn title(&self) -> SharedString {
-        self.key.title.clone()
+    pub fn title(&self) -> &str {
+        &self.key.title
     }
 
     pub fn is_in_inbox(&self) -> bool {
@@ -56,10 +52,10 @@ impl TaskItem {
     }
 
     /// The name of the note that has it.
-    pub fn source_name(&self) -> SharedString {
+    pub fn source_name(&self) -> &str {
         match self.is_in_inbox() {
-            true => "Inbox".into(),
-            false => title(&self.key.note).to_owned().into(),
+            true => "Inbox",
+            false => self.key.note.split_extension().0,
         }
     }
 
@@ -112,7 +108,7 @@ pub(crate) fn tasks_in(note: &VaultPath, text: &str) -> Vec<TaskItem> {
         TaskItem {
             key: TaskKey {
                 note: note.clone(),
-                title: fields.title.clone().into(),
+                title: fields.title.as_str().into(),
                 copy: *copies - 1,
             },
             is_done: found.checked,
@@ -147,72 +143,5 @@ impl TaskLists {
             upcoming: items(groups.upcoming),
             undated: items(groups.undated),
         }
-    }
-}
-
-/// What the index says about the tasks of today, which is something else after midnight.
-pub struct TodaysTasks<T> {
-    query: Entity<IndexQuery<Option<T>>>,
-    read: fn(&Snapshot, Date) -> T,
-    today: Option<Date>,
-    _subscriptions: [Subscription; 2],
-    _midnight: Task<()>,
-}
-
-impl<T: 'static> EventEmitter<Answered> for TodaysTasks<T> {}
-
-impl<T: PartialEq + Send + 'static> TodaysTasks<T> {
-    pub fn new(
-        index: &Entity<LiveIndex>,
-        read: fn(&Snapshot, Date) -> T,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let today = date_picker::today();
-        let query = cx.new(|cx| IndexQuery::new(index, Self::question(read, today), cx));
-        Self {
-            _subscriptions: [
-                cx.observe(&query, |_, _, cx| cx.notify()),
-                cx.subscribe(&query, |_, _, _: &Answered, cx| cx.emit(Answered)),
-            ],
-            query,
-            read,
-            today,
-            _midnight: cx.spawn(async move |this, cx| {
-                loop {
-                    cx.background_executor().timer(DAY_CHECK).await;
-                    let checked = this.update(cx, |this, cx| {
-                        if this.today != date_picker::today() {
-                            cx.notify();
-                        }
-                    });
-                    if checked.is_err() {
-                        return;
-                    }
-                }
-            }),
-        }
-    }
-
-    fn question(
-        read: fn(&Snapshot, Date) -> T,
-        today: Option<Date>,
-    ) -> impl Fn(&Snapshot) -> Option<T> + Send + Sync + use<T> {
-        move |notes| Some(read(notes, today?))
-    }
-
-    pub fn latest<'a>(&self, cx: &'a App) -> Option<&'a T> {
-        self.query.read(cx).latest()?.as_ref()
-    }
-
-    /// Call it from `render`, as [`IndexQuery::refresh`].
-    pub fn refresh(&mut self, cx: &mut Context<Self>) {
-        let today = date_picker::today();
-        self.query.update(cx, |query, cx| {
-            if self.today != today {
-                self.today = today;
-                query.ask(Self::question(self.read, today), cx);
-            }
-            query.refresh(cx);
-        });
     }
 }

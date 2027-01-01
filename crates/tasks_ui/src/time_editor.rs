@@ -10,7 +10,7 @@ use ui::{
     TextFieldEvent, Tone, rems_from_px,
 };
 
-use crate::quick_add_text::QuickAddText;
+use tasks::QuickAddText;
 
 /// The hours that a click sets. The field above them takes any other time.
 const HOURS: [u8; 4] = [9, 12, 15, 18];
