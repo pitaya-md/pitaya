@@ -308,13 +308,6 @@ export {
 	useRemoteVaultStore,
 } from "./stores/remoteVaultStore"
 export {
-	createSubscriptionRequiredStatus,
-	type SubscriptionBlock,
-	type SubscriptionCacheEntry,
-	type SubscriptionState,
-	useSubscriptionStore,
-} from "./stores/subscriptionStore"
-export {
 	type SyncLogEntry,
 	type SyncLogLevel,
 	type SyncLogState,
@@ -442,7 +435,6 @@ export {
 	describeServerUrl,
 	getSyncServerLabel,
 	normalizeServerUrl,
-	requiresCloudEntitlement,
 	resolveSyncServerUrl,
 	syncServerConfig,
 } from "./sync/serverConfig"

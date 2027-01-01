@@ -179,22 +179,14 @@ mod tests {
     use sync_test_server::TestServer;
 
     use super::*;
-    use crate::{Protection, test_phone::connect};
+    use crate::{Protection, test_phone::signed_in};
 
     const VAULT: &str = "0193d1c2-0000-7000-8000-000000000001";
-
-    fn signed_in(server: &TestServer, email: &str) -> Server {
-        let phone = connect(server, &Arc::default());
-        let page = phone.begin_sign_in(true).unwrap();
-        let link = server.browse(&page, email, "a long password").unwrap();
-        phone.finish_sign_in(&link).unwrap();
-        phone
-    }
 
     #[test]
     fn a_phone_manages_who_shares_a_vault() {
         let server = TestServer::new(Arc::new(SystemClock));
-        let phone = signed_in(&server, "ada@example.org");
+        let phone = signed_in(&server, "ada@example.org", true);
         let vault = || VAULT.to_owned();
         phone
             .create_vault(vault(), "Team", Protection::Standard)
@@ -207,7 +199,7 @@ mod tests {
         };
         let token = invite("first", "bob@example.org");
         invite("second", "eve@example.org");
-        let friend = signed_in(&server, "bob@example.org");
+        let friend = signed_in(&server, "bob@example.org", true);
         let preview = friend.preview_invite(token.clone()).unwrap();
         assert_eq!(
             (preview.vault_name.as_str(), preview.role.as_str()),

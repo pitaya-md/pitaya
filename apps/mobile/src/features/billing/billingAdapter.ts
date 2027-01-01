@@ -1,46 +1,48 @@
-import {
-	requiresCloudEntitlement,
-	resolveSyncServerUrl,
-	useAuthStore,
-	useRemoteVaultStore,
-	useSubscriptionStore,
-} from "@pitaya/core"
-import { useEffect } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 
-import { HOSTED_SYNC_PLAN, type HostedSyncPlan } from "@/features/billing/billingPlan"
-import { type PurchaseResult, selectPurchaseProvider } from "@/features/billing/purchaseProvider"
+import { getAccountState, useAccount } from "@/features/account/account"
+import { DRAGON_PLAN } from "@/features/billing/billingPlan"
+import { askCore } from "@/platform/core"
+import type { AccountPlan } from "../../../modules/pitaya-core"
 
-export interface HostedSyncEntitlement {
-	entitled: boolean
-	planLabel: string
-	locked: boolean
+const LABELS: Record<AccountPlan, string> = {
+	dragon: DRAGON_PLAN.name,
+	free: "Free",
+	unknown: "Your plan",
 }
 
-export function getHostedSyncPlan(): HostedSyncPlan {
-	return HOSTED_SYNC_PLAN
-}
+const listeners = new Set<() => void>()
+/** Nothing for a server without plans. */
+const plans = new Map<string, AccountPlan | null>()
 
-export function useHostedSyncEntitlement(): HostedSyncEntitlement {
-	const syncConfig = useRemoteVaultStore((state) => state.syncConfig)
-	const statusByServer = useSubscriptionStore((state) => state.statusByServer)
-	const authenticated = useAuthStore((state) => state.authenticated)
-	const serverUrl = resolveSyncServerUrl(syncConfig)
-	const cached = statusByServer[serverUrl]?.status
-	useEffect(() => {
-		if (!authenticated || cached) return
-		void useSubscriptionStore
-			.getState()
-			.refreshStatus(serverUrl)
-			.catch(() => undefined)
-	}, [authenticated, cached, serverUrl])
-	const entitled = cached?.entitled ?? false
-	return {
-		entitled,
-		locked: requiresCloudEntitlement(syncConfig) && !entitled,
-		planLabel: entitled ? HOSTED_SYNC_PLAN.name : "Free",
+function subscribe(listener: () => void): () => void {
+	listeners.add(listener)
+	return () => {
+		listeners.delete(listener)
 	}
 }
 
-export function openUpgradeCheckout(): Promise<PurchaseResult> {
-	return selectPurchaseProvider().purchase("hosted-sync")
+function keyOf(server: string, userId: string): string {
+	return `${server}\n${userId}`
+}
+
+export async function refreshPlan(): Promise<AccountPlan | null> {
+	const { account, server } = getAccountState()
+	if (!account) return null
+	const plan = await askCore((core) => core.plan(server))
+	plans.set(keyOf(server, account.userId), plan)
+	for (const listener of listeners) listener()
+	return plan
+}
+
+/** The name of the plan, or nothing until the server told it. */
+export function usePlanLabel(): string | undefined {
+	const { account, server } = useAccount()
+	const key = account ? keyOf(server, account.userId) : null
+	const plan = useSyncExternalStore(subscribe, () => (key ? plans.get(key) : undefined))
+	useEffect(() => {
+		if (!key) return
+		refreshPlan().catch((error) => console.warn("[Plan unavailable]", error))
+	}, [key])
+	return plan ? LABELS[plan] : undefined
 }

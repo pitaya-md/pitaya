@@ -2,6 +2,7 @@
 //! which the Expo module `pitaya-core` takes care of. Rules live in the crates that the desktop uses
 //! too, so this one only puts them into types that Swift and Kotlin can hold.
 
+mod account;
 #[cfg(target_os = "android")]
 mod android;
 mod error;
@@ -25,6 +26,7 @@ mod vault_search;
 mod vault_sync;
 mod vault_tasks;
 
+pub use account::{AccountDevice, AccountPlan};
 pub use error::{CoreError, Problem};
 pub use marketplace::{
     BlockedItem, InstalledItem, ItemGroup, ItemGroupKind, ItemKind, ItemListing, ItemOrder,

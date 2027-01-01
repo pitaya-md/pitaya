@@ -20,7 +20,6 @@ import type { NoteIndex } from "./interfaces/NoteIndex"
 import type { Notifications } from "./interfaces/Notifications"
 import type { Shares } from "./interfaces/Shares"
 import type { Storage } from "./interfaces/Storage"
-import type { Subscription } from "./interfaces/Subscription"
 import type { Sync } from "./interfaces/Sync"
 import type { TemplateShares } from "./interfaces/TemplateShares"
 import type { Vault } from "./interfaces/Vault"
@@ -68,7 +67,7 @@ export type {
 	CollabWelcome,
 } from "./interfaces/Collab"
 export type { Device, DeviceInfo } from "./interfaces/Device"
-export type { DeviceEntry, Devices } from "./interfaces/Devices"
+export type { AccountDevice, Devices } from "./interfaces/Devices"
 export type {
 	AlertDialogOptions,
 	ConfirmDialogOptions,
@@ -164,12 +163,6 @@ export type {
 } from "./interfaces/Shares"
 export type { Storage } from "./interfaces/Storage"
 export type {
-	Subscription,
-	SubscriptionBlockCode,
-	SubscriptionStatus,
-	SubscriptionStatusKind,
-} from "./interfaces/Subscription"
-export type {
 	ConflictResolution,
 	ConflictTexts,
 	DeletedFileInfo,
@@ -219,7 +212,6 @@ export interface Platform {
 	http: Http
 	device: Device
 	account: Account
-	subscription: Subscription
 	sync: Sync
 	members: Members
 	shares: Shares

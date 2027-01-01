@@ -25,7 +25,7 @@ export function describeProblem(error: unknown): string {
 		case "noAccess":
 			return "You don't have access to this."
 		case "tooManyVaults":
-			return "Your account has no room for another vault."
+			return "Your account has as many vaults on the server as it can have."
 		case "tooManyDevices":
 			return "Your account has too many devices. Remove one on the account page."
 		case "serverTooOld":

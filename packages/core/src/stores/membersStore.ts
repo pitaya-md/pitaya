@@ -10,10 +10,7 @@ import { getPlatform } from "@pitaya/platform"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
-import { requiresCloudEntitlement, resolveSyncServerUrl } from "../sync/serverConfig"
 import { useAccessStore } from "./accessStore"
-import { useRemoteVaultStore } from "./remoteVaultStore"
-import { useSubscriptionStore } from "./subscriptionStore"
 
 export interface MembersState {
 	/** The vault that the rest is about, also while it loads. */
@@ -39,12 +36,6 @@ export interface MembersState {
 const NOBODY: VaultPeople = { members: [], groups: [], invites: [], presence: [] }
 
 let lastLoad: { vaultId: string; done: Promise<void> } | null = null
-
-async function ensureMemberMutationAllowed(): Promise<void> {
-	const syncConfig = useRemoteVaultStore.getState().syncConfig
-	if (!requiresCloudEntitlement(syncConfig)) return
-	await useSubscriptionStore.getState().ensureCloudEntitlement(resolveSyncServerUrl(syncConfig))
-}
 
 export const useMembersStore = create<MembersState>()(
 	devtools(
@@ -82,7 +73,6 @@ export const useMembersStore = create<MembersState>()(
 				},
 
 				createGroup: async (vaultId, name) => {
-					await ensureMemberMutationAllowed()
 					const group = await getPlatform().members.createGroup(vaultId, name)
 					set((state) => {
 						if (!state.groups.some(({ id }) => id === group.id)) state.groups.push(group)
@@ -90,7 +80,6 @@ export const useMembersStore = create<MembersState>()(
 				},
 
 				deleteGroup: async (vaultId, groupId) => {
-					await ensureMemberMutationAllowed()
 					await getPlatform().members.deleteGroup(vaultId, groupId)
 					set((state) => {
 						state.groups = state.groups.filter((group) => group.id !== groupId)
@@ -98,7 +87,6 @@ export const useMembersStore = create<MembersState>()(
 				},
 
 				setRole: async (vaultId, userId, role) => {
-					await ensureMemberMutationAllowed()
 					await getPlatform().members.setRole(vaultId, userId, role)
 					set((state) => {
 						const member = state.members.find((member) => member.userId === userId)
@@ -107,7 +95,6 @@ export const useMembersStore = create<MembersState>()(
 				},
 
 				removeMember: async (vaultId, userId) => {
-					await ensureMemberMutationAllowed()
 					await getPlatform().members.remove(vaultId, userId)
 					set((state) => {
 						state.members = state.members.filter((member) => member.userId !== userId)
@@ -118,7 +105,6 @@ export const useMembersStore = create<MembersState>()(
 				},
 
 				cancelInvite: async (vaultId, inviteId) => {
-					await ensureMemberMutationAllowed()
 					await getPlatform().members.cancelInvite(vaultId, inviteId)
 					set((state) => {
 						state.invites = state.invites.filter((invite) => invite.id !== inviteId)

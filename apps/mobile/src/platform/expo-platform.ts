@@ -12,7 +12,7 @@ import { fsApi } from "./fs"
 import { httpApi } from "./http"
 import { noteIndexApi } from "./noteIndex"
 import { notificationsApi } from "./notifications"
-import { accountApi, devicesApi, membersApi, subscriptionApi } from "./serverApi"
+import { accountApi, devicesApi, membersApi } from "./serverApi"
 import { sharesApi, templateSharesApi } from "./shares"
 import { storageApi } from "./storage"
 import { syncApi } from "./sync"
@@ -46,7 +46,6 @@ export const expoPlatform: Platform = {
 	noteIndex: noteIndexApi,
 	notifications: notificationsApi,
 	storage: storageApi,
-	subscription: subscriptionApi,
 	sync: syncApi,
 	templateShares: templateSharesApi,
 	vault: vaultApi,

@@ -949,6 +949,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_remove(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_server_devices(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_plan(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_server_cancel_invite(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_create_group(
@@ -1210,6 +1214,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_server_new(`address`: RustBuffer.ByValue,`deviceName`: RustBuffer.ByValue,`system`: RustBuffer.ByValue,`keychain`: Long,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_server_devices(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_plan(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_cancel_invite(`ptr`: Long,`vault`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_server_create_group(`ptr`: Long,`vault`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1649,6 +1657,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_remove() and 0xFFFF) != 59246) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_devices() and 0xFFFF) != 7005) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_plan() and 0xFFFF) != 35314) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_cancel_invite() and 0xFFFF) != 38550) {
@@ -5141,6 +5155,13 @@ public object FfiConverterTypePhoneKeychain: FfiConverter<PhoneKeychain, Long> {
  */
 public interface ServerInterface {
     
+    fun `devices`(): List<AccountDevice>
+    
+    /**
+     * Nothing on a server without plans.
+     */
+    fun `plan`(): AccountPlan?
+    
     fun `cancelInvite`(`vault`: kotlin.String, `id`: kotlin.String)
     
     fun `createGroup`(`vault`: kotlin.String, `name`: kotlin.String): MemberGroup
@@ -5389,6 +5410,37 @@ open class Server: Disposable, AutoCloseable, ServerInterface
             }
         }
     }
+
+    
+    @Throws(CoreException::class)override fun `devices`(): List<AccountDevice> {
+            return FfiConverterSequenceTypeAccountDevice.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_devices(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Nothing on a server without plans.
+     */
+    @Throws(CoreException::class)override fun `plan`(): AccountPlan? {
+            return FfiConverterOptionalTypeAccountPlan.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_plan(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
 
     
     @Throws(CoreException::class)override fun `cancelInvite`(`vault`: kotlin.String, `id`: kotlin.String)
@@ -6256,6 +6308,62 @@ public object FfiConverterTypeAccount: FfiConverterRustBuffer<Account> {
             FfiConverterString.write(value.`email`, buf)
             FfiConverterOptionalString.write(value.`displayName`, buf)
             FfiConverterBoolean.write(value.`hasKeys`, buf)
+    }
+}
+
+
+
+/**
+ * A device that is signed in to the account.
+ */
+data class AccountDevice (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `lastSeenAt`: kotlin.String?
+    , 
+    var `isRevoked`: kotlin.Boolean
+    , 
+    var `isThisOne`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountDevice: FfiConverterRustBuffer<AccountDevice> {
+    override fun read(buf: ByteBuffer): AccountDevice {
+        return AccountDevice(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountDevice) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterOptionalString.allocationSize(value.`lastSeenAt`) +
+            FfiConverterBoolean.allocationSize(value.`isRevoked`) +
+            FfiConverterBoolean.allocationSize(value.`isThisOne`)
+    )
+
+    override fun write(value: AccountDevice, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterOptionalString.write(value.`lastSeenAt`, buf)
+            FfiConverterBoolean.write(value.`isRevoked`, buf)
+            FfiConverterBoolean.write(value.`isThisOne`, buf)
     }
 }
 
@@ -8639,6 +8747,44 @@ public object FfiConverterTypeVaultTag: FfiConverterRustBuffer<VaultTag> {
 
 
 /**
+ * What an account pays for.
+ */
+
+enum class AccountPlan {
+    
+    FREE,
+    DRAGON,
+    UNKNOWN;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountPlan: FfiConverterRustBuffer<AccountPlan> {
+    override fun read(buf: ByteBuffer) = try {
+        AccountPlan.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AccountPlan) = 4UL
+
+    override fun write(value: AccountPlan, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * Why a note got another text.
  */
 
@@ -9851,6 +9997,38 @@ public object FfiConverterOptionalTypeTextFile: FfiConverterRustBuffer<TextFile?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeAccountPlan: FfiConverterRustBuffer<AccountPlan?> {
+    override fun read(buf: ByteBuffer): AccountPlan? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAccountPlan.read(buf)
+    }
+
+    override fun allocationSize(value: AccountPlan?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAccountPlan.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AccountPlan?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAccountPlan.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeLiveRole: FfiConverterRustBuffer<LiveRole?> {
     override fun read(buf: ByteBuffer): LiveRole? {
         if (buf.get().toInt() == 0) {
@@ -9965,6 +10143,34 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAccountDevice: FfiConverterRustBuffer<List<AccountDevice>> {
+    override fun read(buf: ByteBuffer): List<AccountDevice> {
+        val len = buf.getInt()
+        return List<AccountDevice>(len) {
+            FfiConverterTypeAccountDevice.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AccountDevice>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAccountDevice.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AccountDevice>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAccountDevice.write(it, buf)
         }
     }
 }
