@@ -1,8 +1,9 @@
-import { type ComponentRef, type ReactNode, useRef, useState } from "react"
+import { type ComponentRef, type ReactNode, useContext, useRef, useState } from "react"
 import { Pressable, type StyleProp, type View, type ViewStyle } from "react-native"
 
 import { GlassMenu, type MenuAnchor } from "@/components/ui/GlassMenu"
 import type { MenuGroup } from "@/components/ui/menuTypes"
+import { SCROLLED_PRESS, ScrolledBy } from "@/components/ui/scrolledBy"
 
 /** A button of Android that opens a glass menu beside itself. */
 export function MenuTrigger({
@@ -10,22 +11,17 @@ export function MenuTrigger({
 	children,
 	groups,
 	header,
-	onOpenChange,
 	style,
 }: {
 	accessibilityLabel: string
 	children: ReactNode
 	groups: MenuGroup[]
 	header?: string
-	onOpenChange?: (isOpen: boolean) => void
 	style: StyleProp<ViewStyle>
 }) {
 	const buttonRef = useRef<ComponentRef<typeof View>>(null)
+	const scrolledBy = useContext(ScrolledBy)
 	const [anchor, setAnchor] = useState<MenuAnchor | null>(null)
-	const open = (next: MenuAnchor | null) => {
-		setAnchor(next)
-		onOpenChange?.(next !== null)
-	}
 	return (
 		<>
 			<Pressable
@@ -34,9 +30,10 @@ export function MenuTrigger({
 				accessibilityState={{ expanded: anchor !== null }}
 				onPress={() =>
 					buttonRef.current?.measureInWindow((x, y, width, height) =>
-						open({ height, width, x, y }),
+						setAnchor({ height, width, x, y: y - (scrolledBy?.current ?? 0) }),
 					)
 				}
+				pressRetentionOffset={scrolledBy ? SCROLLED_PRESS : undefined}
 				ref={buttonRef}
 				style={({ pressed }) => [style, { opacity: pressed ? 0.5 : 1 }]}
 			>
@@ -47,7 +44,7 @@ export function MenuTrigger({
 					anchor={anchor}
 					groups={groups}
 					header={header}
-					onClose={() => open(null)}
+					onClose={() => setAnchor(null)}
 				/>
 			) : null}
 		</>

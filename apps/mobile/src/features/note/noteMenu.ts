@@ -10,7 +10,12 @@ export interface NoteMenuHandlers {
 	mode: EditorMode
 	pluginItems: { key: string; label: string; onPress?: () => void }[]
 	onFind: () => void
-	onAddProperty?: () => void
+	hasProperties: boolean
+	tabCount: number
+	onProperties: () => void
+	onNewNote: () => void
+	onFindNote: () => void
+	onTabs: () => void
 	onChangeMode: (mode: EditorMode) => void
 	onToggleBookmark: () => void
 	onShare: () => void
@@ -51,16 +56,12 @@ export function buildNoteMenuGroups(handlers: NoteMenuHandlers): MenuGroup[] {
 				icon: { name: "list-tree", sf: "list.bullet.indent" },
 				onPress: handlers.onOutline,
 			},
-			...(handlers.onAddProperty
-				? [
-						{
-							key: "add-property",
-							label: "Add property",
-							icon: { name: "clipboard-list", sf: "list.bullet.rectangle" } satisfies SymbolName,
-							onPress: handlers.onAddProperty,
-						},
-					]
-				: []),
+			{
+				key: "properties",
+				label: handlers.hasProperties ? "Properties" : "Add property",
+				icon: { name: "clipboard-list", sf: "list.bullet.rectangle" },
+				onPress: handlers.onProperties,
+			},
 		],
 		[
 			{
@@ -141,6 +142,26 @@ export function buildNoteMenuGroups(handlers: NoteMenuHandlers): MenuGroup[] {
 			},
 		],
 	]
+	groups.push([
+		{
+			key: "new",
+			label: "New note",
+			icon: { name: "pencil-line", sf: "square.and.pencil" },
+			onPress: handlers.onNewNote,
+		},
+		{
+			key: "find-note",
+			label: "Find or create a note",
+			icon: { name: "file-text", sf: "doc.text.magnifyingglass" },
+			onPress: handlers.onFindNote,
+		},
+		{
+			key: "tabs",
+			label: `Open tabs (${handlers.tabCount})`,
+			icon: { name: "layers", sf: "square.on.square" },
+			onPress: handlers.onTabs,
+		},
+	])
 	if (handlers.pluginItems.length > 0) {
 		groups.push(
 			handlers.pluginItems.map((item) => ({
@@ -167,44 +188,3 @@ export function buildNoteMenuGroups(handlers: NoteMenuHandlers): MenuGroup[] {
 export const NOTE_MENU_LABEL = Platform.OS === "ios" ? "Note actions" : "More options"
 
 export const NOTE_MENU_ICON: SymbolName = { name: "more-horizontal", sf: "ellipsis" }
-
-export const NOTE_BOTTOM_MENU_LABEL = "Notes"
-
-export const NOTE_BOTTOM_MENU_ICON: SymbolName = { name: "pencil-line", sf: "square.and.pencil" }
-
-export function buildNoteBottomMenuGroups({
-	onFind,
-	onNewNote,
-	onTabs,
-	tabCount,
-}: {
-	onFind: () => void
-	onNewNote: () => void
-	onTabs: () => void
-	tabCount: number
-}): MenuGroup[] {
-	return [
-		[
-			{
-				key: "find",
-				label: "Find or create a note",
-				icon: { name: "search", sf: "magnifyingglass" },
-				onPress: onFind,
-			},
-			{
-				key: "new",
-				label: "New note",
-				icon: { name: "pencil-line", sf: "square.and.pencil" },
-				onPress: onNewNote,
-			},
-		],
-		[
-			{
-				key: "tabs",
-				label: `Open tabs (${tabCount})`,
-				icon: { name: "layers", sf: "square.on.square" },
-				onPress: onTabs,
-			},
-		],
-	]
-}

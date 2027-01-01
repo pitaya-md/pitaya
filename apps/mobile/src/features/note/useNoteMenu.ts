@@ -1,5 +1,5 @@
 import { executeCommand } from "@pitaya/commands"
-import { type EditorMode, useSyncStore } from "@pitaya/core"
+import { type EditorMode, useSyncStore, useVaultStore, useWorkspaceStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
 import { selectVisibleStatusBarItems, usePluginStore } from "@pitaya/plugin-host-core"
 
@@ -7,27 +7,30 @@ import type { MenuGroup } from "@/components/ui/menuTypes"
 import { useIsBookmarked } from "@/features/bookmarks/bookmarksStore"
 import { toggleNoteBookmark } from "@/features/bookmarks/toggleNoteBookmark"
 import { toast } from "@/features/feedback/useToast"
-import { openVersionHistory, presentSheet } from "@/features/navigation/routes"
+import { openSearch, openVersionHistory, presentSheet } from "@/features/navigation/routes"
+import { captureNote } from "@/features/note/noteCapture"
 import type { NoteDialog } from "@/features/note/NoteDialogs"
 import { buildNoteMenuGroups } from "@/features/note/noteMenu"
 
 export function useNoteMenu({
 	filePath,
 	mode,
-	onAddProperty,
+	hasProperties,
 	onChangeMode,
 	onDialog,
 	onFind,
+	onProperties,
 	onRename,
 	relativePath,
 	title,
 }: {
 	filePath: string | null
 	mode: EditorMode
-	onAddProperty?: () => void
+	hasProperties: boolean
 	onChangeMode: (mode: EditorMode) => void
 	onDialog: (dialog: NoteDialog) => void
 	onFind: () => void
+	onProperties: () => void
 	onRename: () => void
 	relativePath: string
 	title: string
@@ -37,6 +40,8 @@ export function useNoteMenu({
 		state.syncPreferences.excludedPaths.includes(relativePath),
 	)
 	const toggleExcludedPath = useSyncStore((state) => state.toggleExcludedPath)
+	const tabCount = useWorkspaceStore((state) => state.panes[state.activePaneId]?.tabs.length ?? 0)
+	const vaultPath = useVaultStore((state) => state.vault?.path)
 	const statusBarItems = usePluginStore((state) => state.statusBarItems)
 	const settingsValues = usePluginStore((state) => state.settingsValues)
 	const sheetParams = filePath ? { filePath } : undefined
@@ -50,9 +55,16 @@ export function useNoteMenu({
 			label: item.text ?? item.tooltip ?? item.id,
 			onPress: item.onClick,
 		})),
-		onAddProperty,
+		hasProperties,
+		tabCount,
+		onProperties,
 		onChangeMode,
 		onFind,
+		onNewNote: () => {
+			if (vaultPath) void captureNote(vaultPath)
+		},
+		onFindNote: () => openSearch(),
+		onTabs: () => presentSheet("tabs"),
 		onToggleBookmark: () => {
 			if (filePath) void toggleNoteBookmark(filePath)
 		},

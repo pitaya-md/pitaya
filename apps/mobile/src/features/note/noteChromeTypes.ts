@@ -1,8 +1,9 @@
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import type { SymbolName } from "@/components/ui/Symbol"
 
-export interface NoteBottomMenuProps {
+export interface FormatMenuProps {
 	groups: MenuGroup[]
+	onClose: () => void
 }
 
 export interface KeyboardToolbarAction {
@@ -15,6 +16,7 @@ export interface KeyboardToolbarAction {
 export interface KeyboardToolbarProps {
 	actions: KeyboardToolbarAction[]
 	more: MenuGroup[]
+	isMenuOpen: boolean
 	onHideKeyboard: () => void
-	onMenuOpenChange: (isOpen: boolean) => void
+	onToggleMenu: () => void
 }

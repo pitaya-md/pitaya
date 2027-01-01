@@ -1,9 +1,18 @@
 import { getErrorMessage, useAuthStore, useEditorStore, useVaultStore } from "@pitaya/core"
 import { useHotkeysStore } from "@pitaya/commands/hotkeys"
 import { getPlatform } from "@pitaya/platform"
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import {
+	type ReactNode,
+	useEffect,
+	useEffectEvent,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react"
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 
+import { ScrolledBy } from "@/components/ui/scrolledBy"
 import {
 	copiesText,
 	foldsLines,
@@ -67,6 +76,8 @@ async function runCommand(
 			return field.insert(String(payload), false)
 		case "mobile.replace-selection":
 			return field.insert(String(payload), true)
+		case "mobile.show-top":
+			return field.showTop()
 		case "mobile.reveal-line":
 			return field.showLine(Number(payload))
 		default:
@@ -90,6 +101,10 @@ async function copyCode(code: string): Promise<void> {
 }
 
 interface NoteEditorProps {
+	/** Stands above the text and scrolls with it. */
+	above?: ReactNode
+	/** How much of its start the buttons of the screen cover. */
+	coveredAbove: number
 	/** How much of its end the bar of the screen covers. */
 	coveredBelow: number
 	filePath: string
@@ -97,20 +112,26 @@ interface NoteEditorProps {
 	isInFront: boolean
 	/** Whether the screen stopped moving, because the keyboard would close with it. */
 	isSettled: boolean
+	onScrolled?: (offset: number) => void
 	onUnreadable: (error: unknown) => void
 	onWritingContext?: (context: WritingContext) => void
 }
 
 /** The native text view with the note of a screen. */
 export function NoteEditor({
+	above,
+	coveredAbove,
 	coveredBelow,
 	filePath,
 	isInFront,
 	isSettled,
+	onScrolled,
 	onUnreadable,
 	onWritingContext,
 }: NoteEditorProps) {
 	const { colors } = useMobileColors()
+	const scrolledRef = useRef(0)
+	const [spaceAbove, setSpaceAbove] = useState(0)
 	const theme = useSyncExternalStore(themeStore.subscribe, themeStore.getState)
 	const mode = useEditorStore((state) => state.mode)
 	const isSource = mode === "source"
@@ -264,6 +285,7 @@ export function NoteEditor({
 				<Text
 					style={[
 						styles.problem,
+						{ marginTop: coveredAbove },
 						{ backgroundColor: colors.errorBackground, color: colors.destructiveText },
 					]}
 				>
@@ -286,6 +308,10 @@ export function NoteEditor({
 				onPictureWanted={({ nativeEvent }) =>
 					void showPicture(nativeEvent.name).catch(reportFailure)
 				}
+				onScrolled={({ nativeEvent: { offset } }) => {
+					scrolledRef.current = offset
+					onScrolled?.(offset)
+				}}
 				onShortcut={({ nativeEvent }) => {
 					const field = fieldRef.current
 					if (field) runCommand(field, nativeEvent.command).catch(reportFailure)
@@ -294,8 +320,16 @@ export function NoteEditor({
 				onWritingContext={({ nativeEvent }) => onWritingContext?.(nativeEvent.context)}
 				ref={fieldRef}
 				shortcuts={shortcuts}
+				spaceAbove={spaceAbove}
 				style={styles.field}
-			/>
+			>
+				<View
+					onLayout={({ nativeEvent }) => setSpaceAbove(nativeEvent.layout.height)}
+					style={[styles.above, { paddingTop: problem ? 0 : coveredAbove }]}
+				>
+					<ScrolledBy value={scrolledRef}>{above}</ScrolledBy>
+				</View>
+			</NoteField>
 			{isFilling ? (
 				<ActivityIndicator
 					accessibilityLabel="Loading the note"
@@ -308,6 +342,12 @@ export function NoteEditor({
 }
 
 const styles = StyleSheet.create({
+	above: {
+		left: 0,
+		position: "absolute",
+		right: 0,
+		top: 0,
+	},
 	field: {
 		flex: 1,
 	},

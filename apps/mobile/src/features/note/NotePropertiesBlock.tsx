@@ -11,6 +11,7 @@ import {
 } from "react-native"
 
 import { SymbolIcon } from "@/components/ui/Symbol"
+import { SCROLLED_PRESS } from "@/components/ui/scrolledBy"
 import { ValueMenu } from "@/components/ui/ValueMenu"
 import { OptionPill } from "@/features/database/DatabaseCells"
 import { toast } from "@/features/feedback/useToast"
@@ -173,6 +174,7 @@ function TextValue({ onEditingChange, properties, property }: PropertyRowProps) 
 				accessibilityLabel={`${property.name}, ${property.text || "Empty"}`}
 				accessibilityRole="button"
 				onPress={() => change(true)}
+				pressRetentionOffset={SCROLLED_PRESS}
 				style={styles.valueButton}
 			>
 				<PropertyValue property={property} />
@@ -182,6 +184,7 @@ function TextValue({ onEditingChange, properties, property }: PropertyRowProps) 
 					accessibilityLabel={`Open ${property.name}`}
 					accessibilityRole="link"
 					onPress={() => void getPlatform().app.openExternalUrl(link)}
+					pressRetentionOffset={SCROLLED_PRESS}
 					style={styles.openButton}
 				>
 					<SymbolIcon color={colors.secondaryLabel} name="external-link" size={18} />
@@ -229,6 +232,7 @@ function PropertyEditorCell(props: PropertyRowProps) {
 					presentPropertyRoute(properties.filePath, route, { key: property.key })
 				}
 			}}
+			pressRetentionOffset={SCROLLED_PRESS}
 			style={({ pressed }) => [styles.valueButton, pressed ? styles.pressed : null]}
 		>
 			<PropertyValue property={property} />
@@ -250,6 +254,7 @@ function PropertyRow(props: PropertyRowProps) {
 				onPress={() => {
 					if (filePath) presentPropertyRoute(filePath, "edit", { key: property.key })
 				}}
+				pressRetentionOffset={SCROLLED_PRESS}
 				style={({ pressed }) => [styles.name, pressed ? styles.pressed : null]}
 			>
 				<SymbolIcon
@@ -286,78 +291,70 @@ export function NotePropertiesBlock({
 			)
 		: shown
 
+	const fold = () => {
+		triggerSelectionHaptic()
+		toggleCollapsed()
+	}
+	const card = [styles.card, { backgroundColor: colors.secondaryBackground }]
+
+	if (isCollapsed) {
+		return (
+			<Pressable
+				accessibilityLabel={`Properties, ${shown.length}`}
+				accessibilityRole="button"
+				accessibilityState={{ expanded: false }}
+				onPress={fold}
+				pressRetentionOffset={SCROLLED_PRESS}
+				style={({ pressed }) => [card, styles.folded, pressed ? styles.pressed : null]}
+			>
+				<SymbolIcon color={colors.secondaryLabel} name="chevron-right" size={16} />
+				<Text style={[styles.nameText, { color: colors.secondaryLabel }]}>Properties</Text>
+			</Pressable>
+		)
+	}
 	return (
-		<View style={styles.block}>
-			<View style={styles.header}>
+		<View style={card}>
+			{rows.map((property) => (
+				<PropertyRow
+					key={`${filePath}:${property.key}`}
+					onEditingChange={onEditingChange}
+					properties={properties}
+					property={property}
+				/>
+			))}
+			<View style={styles.footer}>
 				<Pressable
-					accessibilityLabel={`Properties, ${shown.length}`}
 					accessibilityRole="button"
-					accessibilityState={{ expanded: !isCollapsed }}
-					onPress={() => {
-						triggerSelectionHaptic()
-						toggleCollapsed()
-					}}
-					style={styles.collapse}
+					onPress={() => presentPropertyRoute(filePath, "add")}
+					pressRetentionOffset={SCROLLED_PRESS}
+					style={({ pressed }) => [styles.add, styles.grow, pressed ? styles.pressed : null]}
 				>
-					<Text style={[styles.headerText, { color: colors.secondaryLabel }]}>
-						{isCollapsed ? `Properties · ${shown.length}` : "Properties"}
-					</Text>
-					<SymbolIcon
-						color={colors.tertiaryLabel}
-						name={isCollapsed ? "chevron-right" : "chevron-down"}
-						size={11}
-					/>
+					<SymbolIcon color={colors.secondaryLabel} name="plus" size={16} />
+					<Text style={[styles.nameText, { color: colors.secondaryLabel }]}>Add a Property</Text>
 				</Pressable>
-				{isCollapsed ? null : (
+				{shown.length > PREVIEW_ROWS + 1 ? (
 					<Pressable
-						accessibilityLabel="Property settings"
 						accessibilityRole="button"
-						onPress={() => presentPropertyRoute(filePath)}
-						style={({ pressed }) => [styles.settings, pressed ? styles.pressed : null]}
+						onPress={() => setExpandedPath(expanded ? null : filePath)}
+						pressRetentionOffset={SCROLLED_PRESS}
+						style={({ pressed }) => [styles.add, pressed ? styles.pressed : null]}
 					>
-						<SymbolIcon color={colors.secondaryLabel} name="slider-3" size={18} />
+						<Text style={[styles.nameText, { color: colors.secondaryLabel }]}>
+							{expanded ? "Show less" : `Show all (${shown.length})`}
+						</Text>
 					</Pressable>
-				)}
+				) : null}
+				<Pressable
+					accessibilityLabel="Fold the properties"
+					accessibilityRole="button"
+					accessibilityState={{ expanded: true }}
+					onPress={fold}
+					pressRetentionOffset={SCROLLED_PRESS}
+					style={({ pressed }) => [styles.fold, pressed ? styles.pressed : null]}
+				>
+					<SymbolIcon color={colors.secondaryLabel} name="chevron-up" size={16} />
+				</Pressable>
 			</View>
-			{isCollapsed ? null : (
-				<>
-					<View style={[styles.box, { borderColor: colors.border }]}>
-						{rows.map((property) => (
-							<PropertyRow
-								key={`${filePath}:${property.key}`}
-								onEditingChange={onEditingChange}
-								properties={properties}
-								property={property}
-							/>
-						))}
-					</View>
-					<View style={styles.footer}>
-						<Pressable
-							accessibilityRole="button"
-							hitSlop={6}
-							onPress={() => presentPropertyRoute(filePath, "add")}
-							style={styles.footerButton}
-						>
-							<SymbolIcon color={colors.secondaryLabel} name="plus" size={14} />
-							<Text style={[styles.footerText, { color: colors.secondaryLabel }]}>
-								Add property
-							</Text>
-						</Pressable>
-						{shown.length > PREVIEW_ROWS + 1 ? (
-							<Pressable
-								accessibilityRole="button"
-								hitSlop={6}
-								onPress={() => setExpandedPath(expanded ? null : filePath)}
-								style={styles.footerButton}
-							>
-								<Text style={[styles.footerText, { color: colors.secondaryLabel }]}>
-									{expanded ? "Show less" : `Show all (${shown.length})`}
-								</Text>
-							</Pressable>
-						) : null}
-					</View>
-				</>
-			)}
 		</View>
 	)
 }
@@ -366,54 +363,48 @@ const ROW_FONT = IS_IOS ? 15 : 14
 const INSET = 16
 
 const styles = StyleSheet.create({
-	block: {
-		marginHorizontal: INSET,
-		paddingBottom: 4,
-	},
-	box: {
-		borderCurve: "continuous",
-		borderRadius: 14,
-		borderWidth: StyleSheet.hairlineWidth,
-		paddingHorizontal: 4,
-		paddingVertical: 2,
-	},
-	collapse: {
+	add: {
 		alignItems: "center",
 		flexDirection: "row",
-		gap: 6,
+		gap: 8,
 		minHeight: 44,
-		paddingRight: 24,
+	},
+	card: {
+		borderCurve: "continuous",
+		borderRadius: 18,
+		marginBottom: 8,
+		marginHorizontal: INSET,
+		paddingHorizontal: 4,
+		paddingVertical: 4,
 	},
 	field: {
 		alignSelf: "stretch",
 		flex: 1,
 		padding: 0,
 	},
+	fold: {
+		alignItems: "center",
+		height: 44,
+		justifyContent: "center",
+		width: 44,
+	},
+	folded: {
+		alignItems: "center",
+		alignSelf: "flex-start",
+		flexDirection: "row",
+		gap: 8,
+		minHeight: 44,
+		paddingLeft: 12,
+		paddingRight: 16,
+	},
 	footer: {
 		alignItems: "center",
 		flexDirection: "row",
-		justifyContent: "space-between",
-		minHeight: 36,
-		paddingHorizontal: 10,
+		gap: 16,
+		paddingLeft: 10,
 	},
-	footerButton: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: 6,
-		minHeight: 32,
-	},
-	footerText: {
-		fontSize: ROW_FONT,
-		fontWeight: "500",
-	},
-	header: {
-		alignItems: "center",
-		flexDirection: "row",
-		justifyContent: "space-between",
-	},
-	headerText: {
-		fontSize: 13,
-		fontWeight: "600",
+	grow: {
+		flex: 1,
 	},
 	more: {
 		fontSize: 13,
@@ -452,12 +443,6 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		minHeight: 44,
 		paddingLeft: 10,
-	},
-	settings: {
-		alignItems: "center",
-		height: 44,
-		justifyContent: "center",
-		width: 44,
 	},
 	tag: {
 		borderRadius: 11,

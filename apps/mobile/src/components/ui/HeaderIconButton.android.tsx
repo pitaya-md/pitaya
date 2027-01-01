@@ -22,7 +22,7 @@ export function HeaderIconButton({
 			style={({ pressed }) => [
 				styles.button,
 				glass,
-				prominent ? { backgroundColor: colors.tintFill, experimental_backgroundImage: "none" } : null,
+				prominent ? { backgroundColor: colors.tintFill } : null,
 				{ opacity: pressed ? 0.5 : 1 },
 			]}
 		>
