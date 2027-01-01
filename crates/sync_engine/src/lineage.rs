@@ -169,9 +169,20 @@ impl Engine {
     /// after this computer lost them and the app closed. What this device last agreed on with the
     /// server is older.
     pub(crate) fn start_from_shared(&mut self, path: &SyncPath, there: &RemoteFile) -> Result<()> {
-        let known = self.store.file(path).and_then(|record| record.version);
-        if self.live.contains_key(path) || known.is_none() || known >= Some(there.version) {
+        if self.live.contains_key(path) {
             return Ok(());
+        }
+        let held = self.held_texts.remove(path).unwrap_or_default();
+        let known = self.store.file(path).and_then(|record| record.version);
+        if known.is_none() || known >= Some(there.version) {
+            return Ok(());
+        }
+        // The file continues this text, and has all of it.
+        if let Some(content) = there.checksum.filter(|content| held.contains(content))
+            && self.store.adopted(path)?.is_none()
+        {
+            self.settle(path, content, there.version)?;
+            return self.store.forget_shared(path);
         }
         let Some(content) = self.store.shared(path) else {
             return Ok(());
@@ -362,6 +373,13 @@ impl Engine {
         }
     }
 
+    /// Tells sync which texts a shared note had here, oldest first, before its sharing ends. The
+    /// file continues each of them, so a version on the server that is one of them has no news.
+    pub fn hear_held(&mut self, path: &SyncPath, texts: Vec<ContentHash>) {
+        let path = self.live_name(path);
+        self.held_texts.insert(path, texts);
+    }
+
     pub(crate) fn forget_heard(&mut self, path: &SyncPath) {
         self.live_words.remove(path);
         self.missed_lines.remove(path);
@@ -382,9 +400,25 @@ impl Engine {
             self.hear_room(path, &text.bytes);
             if self.store.adopted(path)?.is_none() {
                 self.hear_words(path, &text.bytes);
+                self.remember_shared(path, &text.bytes)?;
             }
         }
         Ok(())
+    }
+
+    /// The app can be closed at any moment, without a word to the others or to sync.
+    fn remember_shared(&mut self, path: &SyncPath, text: &[u8]) -> Result<()> {
+        let content = ContentHash::of(text);
+        let before = self.store.shared(path);
+        if before == Some(content) {
+            return Ok(());
+        }
+        self.store.set_shared(path, content)?;
+        self.seal_start(content, text)?;
+        match before {
+            Some(_) => self.release_starts(None),
+            None => Ok(()),
+        }
     }
 
     /// Keeps in mind what a shared text had.

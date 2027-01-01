@@ -1718,3 +1718,39 @@ fn a_line_that_came_back_and_was_sent_can_be_deleted() {
     world.settle(&mut devices[..1]);
     assert_eq!(devices[0].text(NOTE), "top\n\nend\nlast\n");
 }
+
+#[test]
+fn who_leaves_before_looking_at_the_last_file_makes_no_conflict() {
+    let world = World::new();
+    let mut devices = live(&world);
+    write_all(&devices, "bacone\ntwo\n");
+    world.settle(&mut devices[..1]);
+    set_role(&mut devices[0], None);
+    devices[1].write(NOTE, "dbacone\ntwo\n");
+    let held = vec![ContentHash::of(b"bacone\ntwo\n")];
+    devices[1].engine().hear_held(&path(), held);
+    set_role(&mut devices[1], None);
+    set_role(&mut devices[2], None);
+    world.settle(&mut devices);
+    assert_all_have(&devices, "dbacone\ntwo\n");
+}
+
+#[test]
+fn what_others_had_before_the_app_was_killed_is_not_new() {
+    let world = World::new();
+    let mut devices = live(&world);
+    write_all(&devices, "Akept last\n\nB\n\nC\n");
+    world.settle(&mut devices);
+    write_all(&devices, "Akept EVENlast\n\nB\n\nC\n");
+    world.settle(&mut devices[1..2]);
+    devices[1].restart();
+    world.settle(&mut devices[..1]);
+    devices[1].write(NOTE, "Akept EVENlast\n\nB\n\nC mine\n");
+    for device in [0, 2] {
+        devices[device].write(NOTE, "Akept EVENSERVERlast\n\nB\n\nC\n");
+    }
+    world.settle(&mut devices[..1]);
+    world.settle(&mut devices);
+    let text = devices[1].text(NOTE);
+    assert_eq!(text, "Akept EVENSERVERlast\n\nB\n\nC mine\n");
+}

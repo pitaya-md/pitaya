@@ -5,6 +5,7 @@
 use std::{
     collections::{BTreeSet, VecDeque},
     env,
+    ops::Range,
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{
         Arc, Mutex,
@@ -37,6 +38,8 @@ const THREADS: u64 = 4;
 const STEPS: usize = 10;
 const NOTE: &str = "note.md";
 const MARKER: &str = "<<<<<<<";
+/// No word has it at first.
+const LETTER: char = 'x';
 
 const SERVER_PING: Duration = Duration::from_secs(10);
 const SERVER_PATIENCE: Duration = Duration::from_secs(40);
@@ -148,6 +151,32 @@ struct Simulation {
     unclear: BTreeSet<String>,
     conflicts: usize,
     is_shown: bool,
+}
+
+fn plain(text: &str) -> String {
+    text.replace(LETTER, "")
+}
+
+/// Also when the word of someone else stands right beside it.
+fn is_within(text: &str, word: &str) -> bool {
+    let mut after = text
+        .match_indices(word)
+        .map(|(at, _)| &text[at + word.len()..]);
+    after.any(|after| !after.starts_with(|character: char| character.is_ascii_digit()))
+}
+
+/// Of a person who types a letter, the others get only that, and not the whole word.
+fn typed(before: &str, (range, text): (Range<usize>, String)) -> Edit {
+    let old = &before[range.clone()];
+    let same = old.chars().zip(text.chars());
+    let at = same.take_while(|(old, new)| old == new).count();
+    if text[at..].strip_prefix(LETTER) != Some(&old[at..]) {
+        return Edit { range, text };
+    }
+    Edit {
+        range: range.start + at..range.start + at,
+        text: LETTER.to_string(),
+    }
 }
 
 fn path() -> SyncPath {
@@ -313,7 +342,7 @@ impl Simulation {
         let session = &mut sharing.session;
         if open.text != text {
             let edits = text_edits(&open.text, &text).into_iter();
-            let edits = edits.map(|(range, text)| Edit { range, text }).collect();
+            let edits = edits.map(|edit| typed(&open.text, edit)).collect();
             assert!(session.edit_all(edits, now));
             open.text = text;
         }
@@ -345,12 +374,16 @@ impl Simulation {
                 Step::Compact { state, up_to } => self.say(device, Up::Compact(state, up_to)),
                 Step::Close => self.say(device, Up::Close),
                 Step::Role(role) => {
-                    let role = role.map(|role| match role {
+                    let role = match role {
                         FileRole::Leader => LiveRole::Leader,
                         FileRole::Follower => LiveRole::Follower,
                         FileRole::Waiting => LiveRole::Waiting,
-                    });
-                    self.set_role(device, role);
+                    };
+                    self.set_role(device, Some(role));
+                }
+                Step::Leave(held) => {
+                    self.devices[device].engine().hear_held(&path(), held);
+                    self.set_role(device, None);
                 }
                 Step::LeaveStamps(_) | Step::KeepCopy(_) | Step::Report(_) => {}
                 Step::Adopt(shared) => {
@@ -540,6 +573,20 @@ impl Simulation {
         self.follow(device);
     }
 
+    /// Writes one letter into a word of anybody, also of someone who writes there at the same time.
+    fn type_a_letter(&mut self, lines: &mut [String]) -> bool {
+        let written: Vec<usize> = (0..lines.len())
+            .filter(|&line| lines[line].starts_with("- p"))
+            .collect();
+        if written.is_empty() {
+            return false;
+        }
+        let line = &mut lines[*self.dice.pick(&written)];
+        let start = line.rfind(' ').unwrap() + 1;
+        line.insert(start + self.dice.below(line.len() - start + 1), LETTER);
+        true
+    }
+
     fn changed(&mut self, device: usize, before: &str) -> String {
         let mut lines: Vec<String> = before.lines().map(str::to_owned).collect();
         let own = format!("- p{device} ");
@@ -547,15 +594,18 @@ impl Simulation {
         let mine: Vec<usize> = (0..lines.len())
             .filter(|&line| lines[line].starts_with(&own))
             .collect();
+        if !marked && self.dice.percent(25) && self.type_a_letter(&mut lines) {
+            return lines.iter().map(|line| format!("{line}\n")).collect();
+        }
         match self.dice.below(10) {
             6..8 if !mine.is_empty() && !marked => {
                 let line = *self.dice.pick(&mine);
-                self.removed.extend(words(&lines[line]));
+                self.removed.extend(words(&plain(&lines[line])));
                 lines.remove(line);
             }
             4..6 if !mine.is_empty() && !marked => {
                 let line = *self.dice.pick(&mine);
-                self.removed.extend(words(&lines[line]));
+                self.removed.extend(words(&plain(&lines[line])));
                 lines[line] = format!("{own}{} instead", self.word());
             }
             2..4 if !mine.is_empty() && !marked => {
@@ -593,8 +643,11 @@ impl Simulation {
         self.show(device, "is killed");
         let text = self.pages[device].lock().unwrap().text.clone();
         let file = self.devices[device].text(NOTE);
-        self.unclear
-            .extend(words(&text).symmetric_difference(&words(&file)).cloned());
+        self.unclear.extend(
+            words(&plain(&text))
+                .symmetric_difference(&words(&plain(&file)))
+                .cloned(),
+        );
         self.open[device] = None;
         *self.pages[device].lock().unwrap() = Page::default();
         self.forget_line(device);
@@ -681,7 +734,7 @@ impl Simulation {
         for line in before.lines() {
             is_marked |= line.starts_with(MARKER);
             if is_marked {
-                self.unclear.extend(words(line));
+                self.unclear.extend(words(&plain(line)));
             }
             is_marked &= !line.starts_with(">>>>>>>");
             if ![MARKER, "=======", ">>>>>>>"]
@@ -788,6 +841,7 @@ impl Simulation {
             let is_removed = self.removed.contains(word);
             let is_unclear = self.unclear.contains(word);
             match copies(text, word) {
+                0 if is_within(&plain(text), word) => {}
                 0 if !is_removed && !is_unclear => found.lost.push(word.clone()),
                 1 if is_removed && !is_unclear => found.back.push(word.clone()),
                 2.. => found.repeated.push(word.clone()),
