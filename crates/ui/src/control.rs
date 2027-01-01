@@ -18,7 +18,7 @@ pub enum ControlSize {
 }
 
 impl ControlSize {
-    pub(crate) fn height(self, theme: &ActiveTheme) -> Pixels {
+    pub fn height(self, theme: &ActiveTheme) -> Pixels {
         let metrics = &theme.metrics;
         match self {
             Self::Mini => metrics.control_height_mini,
