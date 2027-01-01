@@ -92,6 +92,8 @@ pub struct PublicTemplate {
     pub description: String,
     #[serde(default, deserialize_with = "null_as_default")]
     pub owner_name: String,
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub file_count: u64,
     pub version: u64,
     pub updated_at: String,
 }

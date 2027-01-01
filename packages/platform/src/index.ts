@@ -184,8 +184,6 @@ export type {
 	TemplateShareInfo,
 	TemplateShareInput,
 	TemplateShareKind,
-	TemplateSharePatch,
-	TemplateShareStatus,
 	TemplateShares,
 } from "./interfaces/TemplateShares"
 export type {

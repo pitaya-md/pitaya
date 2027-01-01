@@ -338,6 +338,61 @@ public final class PitayaCoreModule: Module {
 			try self.on(server) { try $0.deleteGroup(vault: vault, id: id) }
 		}.runOnQueue(work)
 
+		AsyncFunction("publicNotes") { (server: String, vault: String) in
+			try self.on(server) { try $0.publicNotes(vault: vault).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("publishNote") {
+			(server: String, vault: String, path: String, page: String) in
+			try self.on(server) { try $0.publishNote(vault: vault, path: path, page: page).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("publishNoteAgain") {
+			(server: String, vault: String, id: String, path: String, link: String?, page: String) in
+			try self.on(server) {
+				let note = PublicNote(id: id, path: path, link: link)
+				return try $0.publishNoteAgain(vault: vault, note: note, page: page).fields
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("stopPublishing") { (server: String, vault: String, id: String) in
+			try self.on(server) { try $0.stopPublishing(vault: vault, id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("sharedPage") { (server: String, id: String, key: String) in
+			try self.on(server) { try $0.sharedPage(id: id, key: key) }
+		}.runOnQueue(work)
+
+		AsyncFunction("teamTemplates") { (server: String, vault: String) in
+			try self.on(server) { try $0.teamTemplates(vault: vault).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("teamTemplateContent") { (server: String, vault: String, id: String) in
+			try self.on(server) { try $0.teamTemplateContent(vault: vault, id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("shareTemplate") {
+			(server: String, vault: String, template: TemplateToShare) in
+			try self.on(server) {
+				try $0.shareTemplate(vault: vault, template: template.inCore).fields
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("changeSharedTemplate") {
+			(server: String, vault: String, id: String, template: TemplateToShare) in
+			try self.on(server) {
+				try $0.changeSharedTemplate(vault: vault, id: id, template: template.inCore).fields
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("publicTemplates") { (server: String) in
+			try self.on(server) { try $0.publicTemplates().map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("openPublicTemplate") { (server: String, slug: String) in
+			try self.on(server) { try $0.openPublicTemplate(slug: slug).fields }
+		}.runOnQueue(work)
+
 		AsyncFunction("deviceId") { (server: String) in
 			try self.on(server) { try $0.deviceId() }
 		}.runOnQueue(work)
@@ -457,6 +512,51 @@ private enum InvitedRole: String, Enumerable {
 		case .viewer: .viewer
 		case .guest: .guest
 		}
+	}
+}
+
+private enum OfferedKind: String, Enumerable {
+	case note, database
+
+	var inCore: TemplateKind {
+		switch self {
+		case .note: .note
+		case .database: .database
+		}
+	}
+}
+
+private enum OfferedAudience: String, Enumerable {
+	case team, link, market
+
+	var inCore: TemplateAudience {
+		switch self {
+		case .team: .team
+		case .link: .link
+		case .market: .market
+		}
+	}
+}
+
+private struct TemplateToShare: Record {
+	@Field var kind: OfferedKind = .note
+	@Field var audience: OfferedAudience = .team
+	@Field var groupId: String?
+	@Field var name: String = ""
+	@Field var description: String = ""
+	@Field var includesSamples: Bool = false
+	@Field var content: String = ""
+
+	var inCore: NewTemplate {
+		NewTemplate(
+			kind: kind.inCore,
+			audience: audience.inCore,
+			groupId: groupId,
+			name: name,
+			description: description,
+			includesSamples: includesSamples,
+			content: content
+		)
 	}
 }
 
@@ -822,6 +922,58 @@ extension NotePresence {
 			"userId": userId,
 			"path": path,
 			"canWrite": canWrite,
+		]
+	}
+}
+
+extension PublicNote {
+	fileprivate var fields: [String: Any?] {
+		[
+			"id": id,
+			"path": path,
+			"link": link,
+		]
+	}
+}
+
+extension SharedTemplate {
+	fileprivate var fields: [String: Any?] {
+		[
+			"id": id,
+			"kind": "\(kind)",
+			"audience": "\(audience)",
+			"groupId": groupId,
+			"groupName": groupName,
+			"ownerName": ownerName,
+			"name": name,
+			"description": description,
+			"version": version,
+			"link": link,
+			"updatedAt": updatedAt,
+		]
+	}
+}
+
+extension PublicTemplate {
+	fileprivate var fields: [String: Any?] {
+		[
+			"slug": slug,
+			"kind": "\(kind)",
+			"name": name,
+			"description": description,
+			"ownerName": ownerName,
+			"version": version,
+			"fileCount": fileCount,
+			"updatedAt": updatedAt,
+		]
+	}
+}
+
+extension OpenedTemplate {
+	fileprivate var fields: [String: Any?] {
+		[
+			"template": template.fields,
+			"content": content,
 		]
 	}
 }

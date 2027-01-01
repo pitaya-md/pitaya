@@ -68,7 +68,7 @@ function toMarketplaceTemplate(info: PublicTemplateInfo): MarketplaceTemplate {
 }
 
 function loadMarketTemplates(): Promise<void> {
-	loading ??= listMarketTemplates({})
+	loading ??= listMarketTemplates()
 		.then((templates) => setState({ templates: templates.map(toMarketplaceTemplate) }))
 		.catch(() => {
 			loading = null

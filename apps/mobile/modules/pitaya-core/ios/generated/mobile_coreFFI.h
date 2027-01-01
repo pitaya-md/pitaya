@@ -771,6 +771,31 @@ void uniffi_mobile_core_fn_method_server_set_member_role(uint64_t ptr, RustBuffe
 RustBuffer uniffi_mobile_core_fn_method_server_vault_people(uint64_t ptr, RustBuffer vault, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PUBLIC_NOTES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PUBLIC_NOTES
+RustBuffer uniffi_mobile_core_fn_method_server_public_notes(uint64_t ptr, RustBuffer vault, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PUBLISH_NOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PUBLISH_NOTE
+RustBuffer uniffi_mobile_core_fn_method_server_publish_note(uint64_t ptr, RustBuffer vault, RustBuffer path, RustBuffer page, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PUBLISH_NOTE_AGAIN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PUBLISH_NOTE_AGAIN
+RustBuffer uniffi_mobile_core_fn_method_server_publish_note_again(uint64_t ptr, RustBuffer vault, RustBuffer note, RustBuffer page, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_SHARED_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_SHARED_PAGE
+RustBuffer uniffi_mobile_core_fn_method_server_shared_page(uint64_t ptr, RustBuffer id, RustBuffer key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_STOP_PUBLISHING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_STOP_PUBLISHING
+void uniffi_mobile_core_fn_method_server_stop_publishing(uint64_t ptr, RustBuffer vault, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_ACCEPT_INVITE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_ACCEPT_INVITE
 RustBuffer uniffi_mobile_core_fn_method_server_accept_invite(uint64_t ptr, RustBuffer token, RustBuffer key, RustCallStatus *_Nonnull out_status
@@ -864,6 +889,36 @@ RustBuffer uniffi_mobile_core_fn_method_server_vault_key(uint64_t ptr, RustBuffe
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_VAULTS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_VAULTS
 RustBuffer uniffi_mobile_core_fn_method_server_vaults(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_CHANGE_SHARED_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_CHANGE_SHARED_TEMPLATE
+RustBuffer uniffi_mobile_core_fn_method_server_change_shared_template(uint64_t ptr, RustBuffer vault, RustBuffer id, RustBuffer template, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_OPEN_PUBLIC_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_OPEN_PUBLIC_TEMPLATE
+RustBuffer uniffi_mobile_core_fn_method_server_open_public_template(uint64_t ptr, RustBuffer slug, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PUBLIC_TEMPLATES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PUBLIC_TEMPLATES
+RustBuffer uniffi_mobile_core_fn_method_server_public_templates(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_SHARE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_SHARE_TEMPLATE
+RustBuffer uniffi_mobile_core_fn_method_server_share_template(uint64_t ptr, RustBuffer vault, RustBuffer template, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_TEAM_TEMPLATE_CONTENT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_TEAM_TEMPLATE_CONTENT
+RustBuffer uniffi_mobile_core_fn_method_server_team_template_content(uint64_t ptr, RustBuffer vault, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_TEAM_TEMPLATES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_TEAM_TEMPLATES
+RustBuffer uniffi_mobile_core_fn_method_server_team_templates(uint64_t ptr, RustBuffer vault, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_SYNCLISTENER
@@ -1736,6 +1791,36 @@ uint16_t uniffi_mobile_core_checksum_method_server_vault_people(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PUBLIC_NOTES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PUBLIC_NOTES
+uint16_t uniffi_mobile_core_checksum_method_server_public_notes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PUBLISH_NOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PUBLISH_NOTE
+uint16_t uniffi_mobile_core_checksum_method_server_publish_note(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PUBLISH_NOTE_AGAIN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PUBLISH_NOTE_AGAIN
+uint16_t uniffi_mobile_core_checksum_method_server_publish_note_again(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_SHARED_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_SHARED_PAGE
+uint16_t uniffi_mobile_core_checksum_method_server_shared_page(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_STOP_PUBLISHING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_STOP_PUBLISHING
+uint16_t uniffi_mobile_core_checksum_method_server_stop_publishing(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_ACCEPT_INVITE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_ACCEPT_INVITE
 uint16_t uniffi_mobile_core_checksum_method_server_accept_invite(void
@@ -1847,6 +1932,42 @@ uint16_t uniffi_mobile_core_checksum_method_server_vault_key(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_VAULTS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_VAULTS
 uint16_t uniffi_mobile_core_checksum_method_server_vaults(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_CHANGE_SHARED_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_CHANGE_SHARED_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_server_change_shared_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_OPEN_PUBLIC_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_OPEN_PUBLIC_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_server_open_public_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PUBLIC_TEMPLATES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PUBLIC_TEMPLATES
+uint16_t uniffi_mobile_core_checksum_method_server_public_templates(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_SHARE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_SHARE_TEMPLATE
+uint16_t uniffi_mobile_core_checksum_method_server_share_template(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_TEAM_TEMPLATE_CONTENT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_TEAM_TEMPLATE_CONTENT
+uint16_t uniffi_mobile_core_checksum_method_server_team_template_content(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_TEAM_TEMPLATES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_TEAM_TEMPLATES
+uint16_t uniffi_mobile_core_checksum_method_server_team_templates(void
     
 );
 #endif

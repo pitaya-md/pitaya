@@ -15,8 +15,10 @@ mod old_sync_state;
 mod open_note;
 mod open_vault;
 mod phone_keychain;
+mod public_links;
 mod recent_notes;
 mod server;
+mod shared_templates;
 #[cfg(test)]
 mod test_phone;
 mod themes;
@@ -42,8 +44,12 @@ pub use note_patch::{NoteLines, NotePatch, NoteSpan, SpanContent};
 pub use open_note::{NoteEdit, NoteRange, NoteText, NoteUpdate, OpenNote, WritingContext};
 pub use open_vault::{ChangeReason, KeptVersion, OpenVault, TextFile, VaultEntry, VaultIdentity};
 pub use phone_keychain::{KeychainFailure, PhoneKeychain};
+pub use public_links::PublicNote;
 pub use recent_notes::{NoteSummary, recent_notes};
 pub use server::{Account, InviteRole, Protection, Server, ServerVault, VaultAccess};
+pub use shared_templates::{
+    NewTemplate, OpenedTemplate, PublicTemplate, SharedTemplate, TemplateAudience, TemplateKind,
+};
 pub use themes::{ThemeManifest, builtin_themes, community_themes, read_theme_manifest};
 pub use typed_text::join_typed_text;
 pub use vault_notes::{Backlink, PropertyUse, TaggedNote, VaultTag};

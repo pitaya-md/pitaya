@@ -3,12 +3,19 @@ import type { CollabChannelEvent, Platform } from "@pitaya/platform"
 import * as ExpoCrypto from "expo-crypto"
 
 import { activeServerUrl } from "./activeServer"
+import { fromBase64 } from "./base64"
 import { accountApi, serverClient } from "./serverApi"
 import { loadVaultKey } from "./session"
-import { decodeVaultKey } from "./shareCrypto"
 import { connectionHeard, setLiveRole } from "./sync"
 
 const OWNER_ID = 1
+const VAULT_KEY_LENGTH = 32
+
+function decodeVaultKey(encoded: string): Uint8Array {
+	const key = fromBase64(encoded)
+	if (key.length !== VAULT_KEY_LENGTH) throw new Error("Invalid vault key")
+	return key
+}
 
 const transport = createCollabTransport({
 	client: () => serverClient(),

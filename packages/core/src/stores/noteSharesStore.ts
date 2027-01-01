@@ -11,13 +11,8 @@ export interface NoteSharesState {
 	error: string | null
 
 	fetchShares: (vaultId: string) => Promise<void>
-	publish: (
-		vaultId: string,
-		filePath: string,
-		bundle: SharedNoteBundle,
-		expiresAt?: string | null,
-	) => Promise<NoteShareInfo>
-	updateExpiry: (vaultId: string, shareId: string, expiresAt: string | null) => Promise<void>
+	publish: (vaultId: string, filePath: string, bundle: SharedNoteBundle) => Promise<NoteShareInfo>
+	publishAgain: (share: NoteShareInfo, bundle: SharedNoteBundle) => Promise<void>
 	revoke: (vaultId: string, shareId: string) => Promise<void>
 	movePath: (oldPath: string, newPath: string) => void
 	clear: () => void
@@ -76,16 +71,14 @@ export const useNoteSharesStore = create<NoteSharesState>()(
 					}
 				},
 
-				publish: async (vaultId, filePath, bundle, expiresAt) => {
-					const share = await run(() =>
-						getPlatform().shares.publish(vaultId, filePath, bundle, expiresAt),
-					)
+				publish: async (vaultId, filePath, bundle) => {
+					const share = await run(() => getPlatform().shares.publish(vaultId, filePath, bundle))
 					store(share)
 					return share
 				},
 
-				updateExpiry: async (vaultId, shareId, expiresAt) => {
-					store(await run(() => getPlatform().shares.updateExpiry(vaultId, shareId, expiresAt)))
+				publishAgain: async (share, bundle) => {
+					store(await run(() => getPlatform().shares.publishAgain(share, bundle)))
 				},
 
 				revoke: async (vaultId, shareId) => {
