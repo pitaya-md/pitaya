@@ -10,6 +10,7 @@ import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/no
 import { followNoteLink } from "@/features/workspace/noteLinks"
 import { type NoteFieldEditor, workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { findPicture } from "@/platform/noteIndex"
 import { NoteField, type NoteFieldHandle } from "../../../modules/pitaya-core/noteField"
 
 /** Only test builds have the native editor until it can do all that the one in the WebView does. */
@@ -126,6 +127,16 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		else placeRef.current = { filePath, line }
 	}
 
+	async function showPicture(name: string): Promise<void> {
+		const note = filePathRef.current
+		if (!note) return
+		const location = await findPicture(note, name).catch((error) => {
+			console.warn("[Picture not found]", error)
+			return null
+		})
+		if (note === filePathRef.current) await fieldRef.current?.showPicture(name, location)
+	}
+
 	const problem = commitProblem ?? frontmatterProblem
 	return (
 		<View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
@@ -148,6 +159,9 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				onLink={({ nativeEvent }) => {
 					if (filePathRef.current) followNoteLink(filePathRef.current, nativeEvent, showLineOf)
 				}}
+				onPictureWanted={({ nativeEvent }) =>
+					void showPicture(nativeEvent.name).catch(reportFailure)
+				}
 				onWritingContext={({ nativeEvent }) =>
 					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })
 				}

@@ -51,8 +51,8 @@ pub use members::{
 pub use note_icon::{IconStep, NoteIcon};
 pub use note_links::{LinkEnd, NoteLink};
 pub use note_look::{
-    CommunityTheme, NoteBar, NoteBorder, NoteBox, NoteCalloutTitle, NoteCheckbox, NoteCorners,
-    NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTextStyle,
+    CommunityTheme, NoteBar, NoteBorder, NoteBox, NoteCalloutTitle, NoteCard, NoteCheckbox,
+    NoteCorners, NoteEmbed, NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTextStyle,
 };
 pub use note_patch::{NoteLines, NotePatch, NoteSpan, SpanContent};
 pub use open_note::{NoteEdit, NoteRange, NoteTap, NoteText, NoteUpdate, OpenNote, WritingContext};

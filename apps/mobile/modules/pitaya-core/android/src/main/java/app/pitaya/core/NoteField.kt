@@ -36,7 +36,7 @@ class NoteFieldModule : Module() {
     Name("PitayaNoteField")
 
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext", "onLink", "onCopyCode")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted")
 
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
@@ -68,6 +68,10 @@ class NoteFieldModule : Module() {
 
       AsyncFunction("stopWriting") { view: NoteField -> view.text.stopWriting() }
 
+      AsyncFunction("showPicture") { view: NoteField, name: String, location: String? ->
+        view.text.pictures.locate(name, location)
+      }
+
       AsyncFunction("showLine") { view: NoteField, number: Int -> view.showLine(number) }
 
       AsyncFunction("find") { view: NoteField, query: String, steps: Int? ->
@@ -86,6 +90,7 @@ class NoteField(context: Context, appContext: AppContext) :
   private val onWritingContext by EventDispatcher<Map<String, String>>()
   private val onLink by EventDispatcher<Map<String, Any>>()
   private val onCopyCode by EventDispatcher<Map<String, String>>()
+  private val onPictureWanted by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
 
@@ -118,7 +123,8 @@ class NoteField(context: Context, appContext: AppContext) :
     val community = if (manifest == null || stylesheet == null) null else {
       CommunityTheme(manifest, stylesheet)
     }
-    val sheet = NoteSheet(NoteLook(theme.appearance, community, theme.isDark), context)
+    val look = NoteLook(theme.appearance, community, theme.isDark)
+    val sheet = NoteSheet(look, text.pictures, context)
     setBackgroundColor(sheet.page.background.toInt())
     text.setSheet(sheet)
   }
@@ -168,6 +174,8 @@ class NoteField(context: Context, appContext: AppContext) :
   )
 
   override fun onCopyCode(code: String) = onCopyCode(mapOf("code" to code))
+
+  override fun onPictureWanted(name: String) = onPictureWanted(mapOf("name" to name))
 
   /** A drag that scrolls puts the keyboard away, as in the other lists of the app. */
   private inner class NoteScroll(context: Context) : ScrollView(context) {

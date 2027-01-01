@@ -5,11 +5,12 @@ use database_ui::DatabasePage;
 use export::{Canceller, CsvRow, Page, Table, csv, html, pdf, plain_text, read_page, view_rows};
 use gpui::{App, AppContext, AsyncApp, Context, Entity, Window};
 use note_edit::Progress;
+use notes_index::find_picture;
 use plugin_ui::Exported;
 use property_ui::VaultProperties;
 use ui::{Toast, ToastKind};
 use vault::{Vault, VaultPath};
-use workspace::{HeldError, OpenVault, Workspace, find_picture};
+use workspace::{HeldError, OpenVault, Workspace};
 
 use crate::write_file::write_file;
 

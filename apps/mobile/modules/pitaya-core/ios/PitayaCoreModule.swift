@@ -105,6 +105,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.followLink(from: note, target: target, isWiki: isWiki).fields }
 		}.runOnQueue(work)
 
+		AsyncFunction("findPicture") { (vault: String, note: String, destination: String) in
+			try within(vault) { try $0.findPicture(from: note, destination: destination) }
+		}.runOnQueue(work)
+
 		AsyncFunction("taskLists") { (vault: String, today: String) in
 			try within(vault) { try $0.taskLists(today: today) }
 		}.runOnQueue(work)

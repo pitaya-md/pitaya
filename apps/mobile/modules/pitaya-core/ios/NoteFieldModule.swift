@@ -13,7 +13,7 @@ public final class NoteFieldModule: Module {
 		Name("PitayaNoteField")
 
 		View(NoteField.self) {
-			Events("onEdit", "onWritingContext", "onLink", "onCopyCode")
+			Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted")
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
 				view.setTheme(theme)
@@ -61,6 +61,10 @@ public final class NoteFieldModule: Module {
 				_ = view.text.resignFirstResponder()
 			}
 
+			AsyncFunction("showPicture") { (view: NoteField, name: String, location: String?) in
+				view.text.pictures.locate(name, location)
+			}
+
 			AsyncFunction("showLine") { (view: NoteField, number: Int) in
 				view.text.showLine(number)
 			}
@@ -79,6 +83,7 @@ final class NoteField: ExpoView {
 	let onWritingContext = EventDispatcher()
 	let onLink = EventDispatcher()
 	let onCopyCode = EventDispatcher()
+	let onPictureWanted = EventDispatcher()
 	let text = NoteTextView.make()
 	/// Whether the person asked to write before the text could take the keyboard.
 	private var wantsToWrite = false
@@ -92,6 +97,7 @@ final class NoteField: ExpoView {
 		}
 		text.onLink = { [weak self] link in self?.onLink(link.fields) }
 		text.onCopyCode = { [weak self] code in self?.onCopyCode(["code": code]) }
+		text.pictures.onWanted = { [weak self] name in self?.onPictureWanted(["name": name]) }
 		addSubview(text)
 	}
 
@@ -107,7 +113,7 @@ final class NoteField: ExpoView {
 		}
 		let look = NoteLook(
 			appearance: theme.appearance, community: community, isDark: theme.isDark)
-		text.setSheet(NoteSheet(look: look))
+		text.setSheet(NoteSheet(look: look, pictures: text.pictures))
 	}
 
 	/// Without it the text takes neither the cursor nor the keyboard.

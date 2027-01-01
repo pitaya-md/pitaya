@@ -6,7 +6,7 @@ use markdown::ListKind;
 use note_style::{
     CheckboxLook, Corners, Fill, ItemMarker, LineBorder, LineStyle, Mark, NoteStyle, Sides,
 };
-use note_text::{CalloutKind, CodeLook, LineLook, Token};
+use note_text::{CalloutKind, CodeLook, InlineElement, LineLook, Token};
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use settings::AppearanceSettings;
@@ -38,6 +38,7 @@ pub struct NoteLook {
     text_styles: Mutex<Styles<TextKey, NoteTextStyle>>,
     line_styles: Mutex<Styles<LineKey, NoteLineStyle>>,
     callout_titles: Mutex<Styles<CalloutKey, NoteCalloutTitle>>,
+    embeds: Mutex<Styles<NoteEmbed, NoteEmbed>>,
 }
 
 /// The manifest of a community theme with its stylesheet for the wanted variant.
@@ -92,6 +93,8 @@ pub struct NoteLineStyle {
     /// For a line with a button that copies the code below it. The name shows before the button, and
     /// can be empty.
     pub code_language: Option<String>,
+    /// Whether a row is as high as the highest embed in it.
+    pub has_embeds: bool,
 }
 
 /// What is behind the text of a line. Lines that follow each other draw one box together.
@@ -135,6 +138,19 @@ pub struct NoteBar {
     pub color: u32,
 }
 
+/// A picture, or a note that is shown in another.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, uniffi::Record)]
+pub struct NoteEmbed {
+    pub label: String,
+    /// The web address of the picture, or what [`OpenVault::find_picture`] takes. `None` for a note.
+    ///
+    /// [`OpenVault::find_picture`]: crate::OpenVault::find_picture
+    pub picture: Option<String>,
+    /// As the source gives them.
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+}
+
 /// What a callout shows in place of its type.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct NoteCalloutTitle {
@@ -172,6 +188,22 @@ pub struct NotePage {
     pub copy_label_size: f32,
     /// Of the button that copies code, and of the name of the language.
     pub copy_color: u32,
+    pub card: NoteCard,
+    /// Of a picture whose source gives no size.
+    pub max_picture_height: f32,
+    /// Above and below a picture.
+    pub picture_gap: f32,
+}
+
+/// Stands for an embedded note, or for a picture that cannot show.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct NoteCard {
+    pub background: u32,
+    pub text: u32,
+    /// Of a picture too.
+    pub radius: f32,
+    /// Beside its text.
+    pub padding: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
@@ -205,6 +237,8 @@ pub(crate) enum LineLayer {
     },
     TableHeader,
     TableRow,
+    /// The line has a picture, which can be higher than a row.
+    Embed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -311,6 +345,7 @@ impl NoteLook {
             text_styles: Styles::with_plain(text_style(&style, &theme, &TextKey::default())),
             line_styles: Styles::with_plain(line_style(&style, &LineKey::default())),
             callout_titles: Styles::new(),
+            embeds: Styles::new(),
             style,
             theme,
         }
@@ -336,6 +371,14 @@ impl NoteLook {
             copy_size: parts.icon_size,
             copy_label_size: parts.label_size,
             copy_color: argb(parts.faint),
+            card: NoteCard {
+                background: argb(parts.card),
+                text: argb(parts.card_text),
+                radius: parts.radius,
+                padding: parts.icon_size / 2.,
+            },
+            max_picture_height: parts.max_image_height,
+            picture_gap: parts.icon_size / 4.,
         }
     }
 
@@ -349,6 +392,12 @@ impl NoteLook {
     /// The same for the styles of lines.
     pub fn line_styles(&self, first: u32) -> Vec<NoteLineStyle> {
         let styles = &self.line_styles.lock().styles;
+        styles.iter().skip(first as usize).cloned().collect()
+    }
+
+    /// The same for pictures and embedded notes.
+    pub fn embeds(&self, first: u32) -> Vec<NoteEmbed> {
+        let styles = &self.embeds.lock().styles;
         styles.iter().skip(first as usize).cloned().collect()
     }
 
@@ -368,6 +417,30 @@ impl NoteLook {
     pub(crate) fn line_number(&self, key: LineKey) -> u32 {
         let mut styles = self.line_styles.lock();
         styles.number(key, |key| line_style(&self.style, key))
+    }
+
+    pub(crate) fn embed_number(&self, element: InlineElement) -> u32 {
+        let embed = match element {
+            InlineElement::Note(label) => NoteEmbed {
+                label,
+                picture: None,
+                width: None,
+                height: None,
+            },
+            InlineElement::Image(image) => {
+                let (width, height) = image.size.unzip();
+                NoteEmbed {
+                    label: match image.alt.is_empty() {
+                        true => image.destination.clone(),
+                        false => image.alt,
+                    },
+                    picture: Some(image.destination),
+                    width,
+                    height: height.flatten(),
+                }
+            }
+        };
+        self.embeds.lock().number(embed, NoteEmbed::clone)
     }
 
     pub(crate) fn callout_title_number(
@@ -516,7 +589,7 @@ fn line_box(style: &NoteStyle, layer: LineLayer) -> Option<&LineStyle> {
             let item = items.get(marker, outer);
             if is_first { &item.first } else { &item.rest }
         }
-        LineLayer::TableHeader | LineLayer::TableRow => return None,
+        LineLayer::TableHeader | LineLayer::TableRow | LineLayer::Embed => return None,
     })
 }
 
@@ -615,6 +688,7 @@ fn line_style(style: &NoteStyle, key: &LineKey) -> NoteLineStyle {
         indent: 0.,
         boxes: Vec::new(),
         code_language: None,
+        has_embeds: key.layers.contains(&LineLayer::Embed),
     };
     if key.is_hidden {
         return line;

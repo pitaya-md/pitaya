@@ -72,7 +72,7 @@ pub use note_icon::{NOTE_ICON, is_note_icon, note_icon};
 pub use note_preview::NotePreview;
 pub use note_status::NoteStatus;
 pub use note_text::FileLink;
-pub use note_view::{NoteView, find_picture, title as note_title};
+pub use note_view::{NoteView, title as note_title};
 pub use open_vault::{
     ChangeWait, FolderPage, FolderPages, HeldError, LoadedVault, NoteIcons, OpenVault,
     OpenVaultEvent, OpenedDocument, RunningChange, moved_path,

@@ -980,6 +980,11 @@ public protocol NoteLookProtocol: AnyObject, Sendable {
     func calloutTitles(first: UInt32)  -> [NoteCalloutTitle]
     
     /**
+     * The same for pictures and embedded notes.
+     */
+    func embeds(first: UInt32)  -> [NoteEmbed]
+    
+    /**
      * The same for the styles of lines.
      */
     func lineStyles(first: UInt32)  -> [NoteLineStyle]
@@ -1072,6 +1077,19 @@ open func calloutTitles(first: UInt32) -> [NoteCalloutTitle]  {
     return try!  FfiConverterSequenceTypeNoteCalloutTitle.lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_mobile_core_fn_method_notelook_callout_titles(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(first),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The same for pictures and embedded notes.
+     */
+open func embeds(first: UInt32) -> [NoteEmbed]  {
+    return try!  FfiConverterSequenceTypeNoteEmbed.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_notelook_embeds(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(first),uniffiCallStatus
     )
@@ -1607,6 +1625,11 @@ public func FfiConverterTypeOpenNote_lift(_ handle: UInt64) throws -> OpenNote {
 public protocol OpenVaultProtocol: AnyObject, Sendable {
     
     /**
+     * The file of a picture that the note `from` shows, as a path of the system.
+     */
+    func findPicture(from: String, destination: String) throws  -> String?
+    
+    /**
      * The file that a link in the note `from` leads to.
      */
     func followLink(from: String, target: String, isWiki: Bool) throws  -> LinkEnd
@@ -2064,6 +2087,20 @@ public convenience init(location: String)throws  {
 
     
 
+    
+    /**
+     * The file of a picture that the note `from` shows, as a path of the system.
+     */
+open func findPicture(from: String, destination: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_find_picture(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(from),
+        FfiConverterString.lower(destination),uniffiCallStatus
+    )
+})
+}
     
     /**
      * The file that a link in the note `from` leads to.
@@ -6156,6 +6193,83 @@ public func FfiConverterTypeNoteCalloutTitle_lift(_ buf: RustBuffer) throws -> N
 }
 
 
+/**
+ * Stands for an embedded note, or for a picture that cannot show.
+ */
+public struct NoteCard: Equatable, Hashable {
+    public var background: UInt32
+    public var text: UInt32
+    /**
+     * Of a picture too.
+     */
+    public var radius: Float
+    /**
+     * Beside its text.
+     */
+    public var padding: Float
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(background: UInt32, text: UInt32, 
+        /**
+         * Of a picture too.
+         */radius: Float, 
+        /**
+         * Beside its text.
+         */padding: Float) {
+        self.background = background
+        self.text = text
+        self.radius = radius
+        self.padding = padding
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteCard: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteCard: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteCard {
+        return
+            try NoteCard(
+                background: FfiConverterUInt32.read(from: &buf), 
+                text: FfiConverterUInt32.read(from: &buf), 
+                radius: FfiConverterFloat.read(from: &buf), 
+                padding: FfiConverterFloat.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteCard, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.background, into: &buf)
+        FfiConverterUInt32.write(value.text, into: &buf)
+        FfiConverterFloat.write(value.radius, into: &buf)
+        FfiConverterFloat.write(value.padding, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteCard_lift(_ buf: RustBuffer) throws -> NoteCard {
+    return try FfiConverterTypeNoteCard.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteCard_lower(_ value: NoteCard) -> RustBuffer {
+    return FfiConverterTypeNoteCard.lower(value)
+}
+
+
 public struct NoteCheckbox: Equatable, Hashable {
     public var fill: UInt32
     public var border: UInt32
@@ -6352,6 +6466,87 @@ public func FfiConverterTypeNoteEdit_lift(_ buf: RustBuffer) throws -> NoteEdit 
 
 
 /**
+ * A picture, or a note that is shown in another.
+ */
+public struct NoteEmbed: Equatable, Hashable {
+    public var label: String
+    /**
+     * The web address of the picture, or what [`OpenVault::find_picture`] takes. `None` for a note.
+     *
+     * [`OpenVault::find_picture`]: crate::OpenVault::find_picture
+     */
+    public var picture: String?
+    /**
+     * As the source gives them.
+     */
+    public var width: UInt32?
+    public var height: UInt32?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(label: String, 
+        /**
+         * The web address of the picture, or what [`OpenVault::find_picture`] takes. `None` for a note.
+         *
+         * [`OpenVault::find_picture`]: crate::OpenVault::find_picture
+         */picture: String?, 
+        /**
+         * As the source gives them.
+         */width: UInt32?, height: UInt32?) {
+        self.label = label
+        self.picture = picture
+        self.width = width
+        self.height = height
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteEmbed: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteEmbed: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteEmbed {
+        return
+            try NoteEmbed(
+                label: FfiConverterString.read(from: &buf), 
+                picture: FfiConverterOptionString.read(from: &buf), 
+                width: FfiConverterOptionUInt32.read(from: &buf), 
+                height: FfiConverterOptionUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteEmbed, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterOptionString.write(value.picture, into: &buf)
+        FfiConverterOptionUInt32.write(value.width, into: &buf)
+        FfiConverterOptionUInt32.write(value.height, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteEmbed_lift(_ buf: RustBuffer) throws -> NoteEmbed {
+    return try FfiConverterTypeNoteEmbed.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteEmbed_lower(_ value: NoteEmbed) -> RustBuffer {
+    return FfiConverterTypeNoteEmbed.lower(value)
+}
+
+
+/**
  * An icon as lines, in a frame of 1 by 1.
  */
 public struct NoteIcon: Equatable, Hashable {
@@ -6438,6 +6633,10 @@ public struct NoteLineStyle: Equatable, Hashable {
      * can be empty.
      */
     public var codeLanguage: String?
+    /**
+     * Whether a row is as high as the highest embed in it.
+     */
+    public var hasEmbeds: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -6457,7 +6656,10 @@ public struct NoteLineStyle: Equatable, Hashable {
         /**
          * For a line with a button that copies the code below it. The name shows before the button, and
          * can be empty.
-         */codeLanguage: String?) {
+         */codeLanguage: String?, 
+        /**
+         * Whether a row is as high as the highest embed in it.
+         */hasEmbeds: Bool) {
         self.rowHeight = rowHeight
         self.spaceAbove = spaceAbove
         self.spaceBelow = spaceBelow
@@ -6465,6 +6667,7 @@ public struct NoteLineStyle: Equatable, Hashable {
         self.indent = indent
         self.boxes = boxes
         self.codeLanguage = codeLanguage
+        self.hasEmbeds = hasEmbeds
     }
 
     
@@ -6489,7 +6692,8 @@ public struct FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer {
                 firstIndent: FfiConverterFloat.read(from: &buf), 
                 indent: FfiConverterFloat.read(from: &buf), 
                 boxes: FfiConverterSequenceTypeNoteBox.read(from: &buf), 
-                codeLanguage: FfiConverterOptionString.read(from: &buf)
+                codeLanguage: FfiConverterOptionString.read(from: &buf), 
+                hasEmbeds: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -6501,6 +6705,7 @@ public struct FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer {
         FfiConverterFloat.write(value.indent, into: &buf)
         FfiConverterSequenceTypeNoteBox.write(value.boxes, into: &buf)
         FfiConverterOptionString.write(value.codeLanguage, into: &buf)
+        FfiConverterBool.write(value.hasEmbeds, into: &buf)
     }
 }
 
@@ -6608,13 +6813,28 @@ public struct NotePage: Equatable, Hashable {
      * Of the button that copies code, and of the name of the language.
      */
     public var copyColor: UInt32
+    public var card: NoteCard
+    /**
+     * Of a picture whose source gives no size.
+     */
+    public var maxPictureHeight: Float
+    /**
+     * Above and below a picture.
+     */
+    public var pictureGap: Float
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(background: UInt32, caret: UInt32, selection: UInt32, searchMatch: UInt32, selectedSearchMatch: UInt32, maxTextWidth: Float, bullet: UInt32, bulletSize: Float, checkboxSize: Float, toDo: NoteCheckbox, done: NoteCheckbox, rule: UInt32, ruleWidth: Float, copy: NoteIcon, copySize: Float, copyLabelSize: Float, 
         /**
          * Of the button that copies code, and of the name of the language.
-         */copyColor: UInt32) {
+         */copyColor: UInt32, card: NoteCard, 
+        /**
+         * Of a picture whose source gives no size.
+         */maxPictureHeight: Float, 
+        /**
+         * Above and below a picture.
+         */pictureGap: Float) {
         self.background = background
         self.caret = caret
         self.selection = selection
@@ -6632,6 +6852,9 @@ public struct NotePage: Equatable, Hashable {
         self.copySize = copySize
         self.copyLabelSize = copyLabelSize
         self.copyColor = copyColor
+        self.card = card
+        self.maxPictureHeight = maxPictureHeight
+        self.pictureGap = pictureGap
     }
 
     
@@ -6666,7 +6889,10 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
                 copy: FfiConverterTypeNoteIcon.read(from: &buf), 
                 copySize: FfiConverterFloat.read(from: &buf), 
                 copyLabelSize: FfiConverterFloat.read(from: &buf), 
-                copyColor: FfiConverterUInt32.read(from: &buf)
+                copyColor: FfiConverterUInt32.read(from: &buf), 
+                card: FfiConverterTypeNoteCard.read(from: &buf), 
+                maxPictureHeight: FfiConverterFloat.read(from: &buf), 
+                pictureGap: FfiConverterFloat.read(from: &buf)
         )
     }
 
@@ -6688,6 +6914,9 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
         FfiConverterFloat.write(value.copySize, into: &buf)
         FfiConverterFloat.write(value.copyLabelSize, into: &buf)
         FfiConverterUInt32.write(value.copyColor, into: &buf)
+        FfiConverterTypeNoteCard.write(value.card, into: &buf)
+        FfiConverterFloat.write(value.maxPictureHeight, into: &buf)
+        FfiConverterFloat.write(value.pictureGap, into: &buf)
     }
 }
 
@@ -10224,6 +10453,14 @@ public enum SpanContent: Equatable, Hashable {
          * For [`NoteLook::callout_titles`].
          */number: UInt32
     )
+    /**
+     * A picture, or a card with the name of an embedded note.
+     */
+    case embed(
+        /**
+         * For [`NoteLook::embeds`].
+         */number: UInt32
+    )
 
 
 
@@ -10259,6 +10496,9 @@ public struct FfiConverterTypeSpanContent: FfiConverterRustBuffer {
         case 6: return .calloutTitle(number: try FfiConverterUInt32.read(from: &buf)
         )
         
+        case 7: return .embed(number: try FfiConverterUInt32.read(from: &buf)
+        )
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -10290,6 +10530,11 @@ public struct FfiConverterTypeSpanContent: FfiConverterRustBuffer {
         
         case let .calloutTitle(number):
             writeInt(&buf, Int32(6))
+            FfiConverterUInt32.write(number, into: &buf)
+            
+        
+        case let .embed(number):
+            writeInt(&buf, Int32(7))
             FfiConverterUInt32.write(number, into: &buf)
             
         }
@@ -11533,6 +11778,31 @@ fileprivate struct FfiConverterSequenceTypeNoteEdit: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeNoteEmbed: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteEmbed]
+
+    public static func write(_ value: [NoteEmbed], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteEmbed.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteEmbed] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteEmbed]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteEmbed.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeNoteLineStyle: FfiConverterRustBuffer {
     typealias SwiftType = [NoteLineStyle]
 
@@ -12573,6 +12843,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_notelook_callout_titles() != 32844) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_notelook_embeds() != 62528) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_notelook_line_styles() != 47682) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -12631,6 +12904,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_writing_context() != 1632) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_find_picture() != 21629) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_follow_link() != 11540) {

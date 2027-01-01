@@ -381,6 +381,11 @@ uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, R
 RustBuffer uniffi_mobile_core_fn_method_notelook_callout_titles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_EMBEDS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_EMBEDS
+RustBuffer uniffi_mobile_core_fn_method_notelook_embeds(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
 RustBuffer uniffi_mobile_core_fn_method_notelook_line_styles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
@@ -509,6 +514,11 @@ void uniffi_mobile_core_fn_free_openvault(uint64_t handle, RustCallStatus *_Nonn
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_OPENVAULT_NEW
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_OPENVAULT_NEW
 uint64_t uniffi_mobile_core_fn_constructor_openvault_new(RustBuffer location, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FIND_PICTURE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FIND_PICTURE
+RustBuffer uniffi_mobile_core_fn_method_openvault_find_picture(uint64_t ptr, RustBuffer from, RustBuffer destination, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_LINK
@@ -1790,6 +1800,12 @@ uint16_t uniffi_mobile_core_checksum_method_notelook_callout_titles(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_EMBEDS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_EMBEDS
+uint16_t uniffi_mobile_core_checksum_method_notelook_embeds(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_LINE_STYLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_LINE_STYLES
 uint16_t uniffi_mobile_core_checksum_method_notelook_line_styles(void
@@ -1907,6 +1923,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_text(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_WRITING_CONTEXT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_WRITING_CONTEXT
 uint16_t uniffi_mobile_core_checksum_method_opennote_writing_context(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FIND_PICTURE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FIND_PICTURE
+uint16_t uniffi_mobile_core_checksum_method_openvault_find_picture(void
     
 );
 #endif

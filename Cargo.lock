@@ -8850,6 +8850,7 @@ dependencies = [
  "log",
  "markdown",
  "markdown_ui",
+ "notes_index",
  "picture_limits",
  "plugin_host",
  "plugin_ui",
