@@ -390,4 +390,8 @@
     <domain includeSubdomains="true">zycatrustevtlsg3r31ca.crl.certum.pl</domain>
     <domain includeSubdomains="true">zycatrustovtlsg3r31ca.crl.certum.pl</domain>
 </domain-config>
+  <!-- Ours, not from the copy: every list of Let's Encrypt, also of issuers that do not exist yet. -->
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="true">c.lencr.org</domain>
+  </domain-config>
 </network-security-config>
