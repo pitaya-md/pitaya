@@ -31,7 +31,7 @@ internal class EmbedLook(embed: NoteEmbed, private val sheet: NoteSheet) {
     it.typeface = plain.typeface
     it.color = card.text.toInt()
   }
-  private val textWidth = paint.measureText(label)
+  private val textWidth = ceil(paint.measureText(label)) + 1
 
   private val isCard
     get() = picture == null || sheet.pictures.isBroken(picture)

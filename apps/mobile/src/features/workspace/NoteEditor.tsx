@@ -128,7 +128,10 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 	async function showPicture(name: string): Promise<void> {
 		const note = filePathRef.current
 		if (!note) return
-		const location = await findPicture(note, name)
+		const location = await findPicture(note, name).catch((error) => {
+			console.warn("[Picture not found]", error)
+			return null
+		})
 		if (note === filePathRef.current) await fieldRef.current?.showPicture(name, location)
 	}
 

@@ -92,12 +92,19 @@ internal class NotePictures(private val listener: Listener) {
     WORKERS.execute {
       val read = try {
         read(source, shownWidth)
-      } catch (error: IOException) {
-        Log.w("PitayaNote", "A picture cannot show", error)
-        null
+      } catch (error: Exception) {
+        broken(error)
+      } catch (error: OutOfMemoryError) {
+        broken(error)
       }
       MAIN.post { if (asked == generation) finish(name, source, read) }
     }
+  }
+
+  /** An address, a file or its size can fail in many ways, and none of them may close the app. */
+  private fun broken(error: Throwable): Nothing? {
+    Log.w("PitayaNote", "A picture cannot show", error)
+    return null
   }
 
   private fun finish(name: String, source: Source, read: Pair<Size, Bitmap>?) {
