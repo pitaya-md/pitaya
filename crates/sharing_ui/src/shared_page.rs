@@ -2,12 +2,12 @@ use anyhow::Result;
 use base64ct::{Base64, Encoding};
 use export::{Canceller, PictureFormat, fragment, plain_markdown, read_page};
 use markdown::Document;
+use notes_index::find_picture;
 use plugin_ui::Exported;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use sync::SyncRules;
 use vault::{Vault, VaultPath};
-use workspace::find_picture;
 
 /// All pictures of one page together. The others show as their names.
 const MAX_PICTURES: usize = 20 * 1024 * 1024;

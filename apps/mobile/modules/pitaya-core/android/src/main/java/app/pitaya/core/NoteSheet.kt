@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
 private const val BOLD = 600
 
 /** The styles of a look in the pixels of this screen, with the font size of the system. */
-internal class NoteSheet(val look: NoteLook, context: Context) {
+internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context: Context) {
   val density = context.resources.displayMetrics.density
   val scale = density * context.resources.configuration.fontScale
   val page = look.page()
@@ -29,6 +29,7 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
   private val texts = mutableListOf<TextLook>()
   private val lines = mutableListOf<LineLook>()
   private val titles = mutableListOf<TitleLook>()
+  private val embeds = mutableListOf<EmbedLook>()
   private val copyButtons = mutableMapOf<String, CopyLook>()
 
   fun text(number: UInt): TextLook {
@@ -50,6 +51,13 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
       look.calloutTitles(titles.size.toUInt()).mapTo(titles) { titleLook(it) }
     }
     return titles[number.toInt()]
+  }
+
+  fun embed(number: UInt): EmbedLook {
+    if (number.toInt() >= embeds.size) {
+      look.embeds(embeds.size.toUInt()).mapTo(embeds) { EmbedLook(it, this) }
+    }
+    return embeds[number.toInt()]
   }
 
   fun copyButton(language: String): CopyLook = copyButtons.getOrPut(language) {
@@ -78,6 +86,7 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
     indent = (style.indent * scale).roundToInt(),
     boxes = style.boxes.map(::boxLook),
     codeLanguage = style.codeLanguage,
+    hasEmbeds = style.hasEmbeds,
   )
 
   private fun boxLook(box: NoteBox) = BoxLook(
@@ -224,4 +233,6 @@ internal data class LineLook(
   val boxes: List<BoxLook>,
   /** For a line with the button of [CopyLook]. */
   val codeLanguage: String?,
+  /** Whether a row is as high as the highest embed in it. */
+  val hasEmbeds: Boolean,
 )

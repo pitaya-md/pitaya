@@ -206,6 +206,10 @@ class PitayaCoreModule : Module() {
       within(vault) { it.followLink(note, target, isWiki).fields() }
     }
 
+    AsyncFunction("findPicture") Coroutine { vault: String, note: String, destination: String ->
+      within(vault) { it.findPicture(note, destination) }
+    }
+
     AsyncFunction("taskLists") Coroutine { vault: String, today: String ->
       within(vault) { it.taskLists(today) }
     }

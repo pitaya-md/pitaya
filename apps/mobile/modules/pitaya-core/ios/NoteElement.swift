@@ -6,6 +6,7 @@ final class NoteElement: NSObject {
 	private let page: NotePage
 	private let scale: CGFloat
 	private let title: CalloutTitle?
+	let embed: NoteEmbedLook?
 
 	init(_ content: SpanContent, sheet: NoteSheet) {
 		self.content = content
@@ -16,15 +17,16 @@ final class NoteElement: NSObject {
 		} else {
 			title = nil
 		}
+		if case .embed(let number) = content { embed = sheet.embed(number) } else { embed = nil }
 	}
 
 	/// What a title takes of its row.
 	var width: CGFloat { title?.width ?? 0 }
 
 	/// What a finger can tap. `nil` for what is no button.
-	var buttonWidth: CGFloat? {
+	func buttonWidth(in row: CGRect) -> CGFloat? {
 		if case .checkbox = content { return CGFloat(page.checkboxSize) * scale }
-		return title?.width
+		return embed?.size(room: row.width).width ?? title?.width
 	}
 
 	/// `row` begins where the element does and ends with the room for text.
@@ -44,6 +46,8 @@ final class NoteElement: NSObject {
 			context.fill(line)
 		case .calloutTitle:
 			title?.draw(in: row, context)
+		case .embed:
+			embed?.draw(in: row, context)
 		case .text, .hidden:
 			break
 		}
@@ -214,7 +218,7 @@ final class NoteParagraph: NSTextLayoutFragment {
 			return .copyButton
 		}
 		for (element, row, place) in elements where row.minY..<row.maxY ~= point.y {
-			guard let width = element.buttonWidth else { continue }
+			guard let width = element.buttonWidth(in: row) else { continue }
 			let area = (row.minX - Self.reach)...(row.minX + width + Self.reach)
 			if area ~= point.x { return .character(place) }
 		}

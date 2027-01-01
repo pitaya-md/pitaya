@@ -4,6 +4,7 @@ import UIKit
 final class NoteSheet {
 	let look: NoteLook
 	let page: NotePage
+	let pictures: NotePictures
 	let scale = UIFontMetrics(forTextStyle: .body).scaledValue(for: 1000) / 1000
 	private var texts: [NoteTextStyle] = []
 	private var lines: [NoteLineStyle] = []
@@ -12,7 +13,14 @@ final class NoteSheet {
 	private var boxes: [UInt32: NoteBoxes] = [:]
 	private var copyButtons: [UInt32: NoteCopyButton] = [:]
 	private var titles: [NoteCalloutTitle] = []
+	private var embeds: [NoteEmbedLook] = []
 	private var known: [Look: [NSAttributedString.Key: Any]] = [:]
+	private var nextLook = 0
+
+	/// The room for text between both margins.
+	var textWidth: CGFloat = 0 {
+		didSet { if textWidth != oldValue { forgetEmbeds { _ in true } } }
+	}
 
 	/// What decides the attributes of a stretch of text.
 	struct Look: Hashable {
@@ -23,16 +31,18 @@ final class NoteSheet {
 		let isEnd: Bool
 	}
 
-	init(look: NoteLook) {
+	init(look: NoteLook, pictures: NotePictures) {
 		self.look = look
+		self.pictures = pictures
 		page = look.page()
 	}
 
 	func attributes(_ look: Look) -> [NSAttributedString.Key: Any] {
 		if let attributes = known[look] { return attributes }
 		let line = lineStyle(look.line)
+		nextLook += 1
 		var attributes: [NSAttributedString.Key: Any] = [
-			.noteLook: known.count, .paragraphStyle: paragraph(look.line),
+			.noteLook: nextLook, .paragraphStyle: paragraph(look.line),
 		]
 		if look.content == .text {
 			let style = textStyle(look.style)
@@ -55,6 +65,10 @@ final class NoteSheet {
 					attributes[.kern] = CGFloat(line.indent - line.firstIndent) * scale
 				case .calloutTitle:
 					attributes[.kern] = element.width
+				case .embed(let number):
+					let size = embed(number).size(room: textWidth - CGFloat(line.indent) * scale)
+					attributes[.kern] = size.width
+					attributes[.baselineOffset] = size.height
 				case .text, .hidden, .rule:
 					break
 				}
@@ -76,6 +90,20 @@ final class NoteSheet {
 	func title(_ number: UInt32) -> NoteCalloutTitle {
 		if number >= titles.count { titles += look.calloutTitles(first: UInt32(titles.count)) }
 		return titles[Int(number)]
+	}
+
+	func embed(_ number: UInt32) -> NoteEmbedLook {
+		if number >= embeds.count {
+			embeds += look.embeds(first: UInt32(embeds.count)).map { NoteEmbedLook($0, self) }
+		}
+		return embeds[Int(number)]
+	}
+
+	/// The next attributes of these embeds count as others, because their size or picture changed.
+	func forgetEmbeds(where isGone: (NoteEmbedLook) -> Bool) {
+		for look in known.keys {
+			if case .embed(let number) = look.content, isGone(embed(number)) { known[look] = nil }
+		}
 	}
 
 	func textColor(_ number: UInt32) -> UIColor { UIColor(argb: textStyle(number).color) }
@@ -123,7 +151,7 @@ final class NoteSheet {
 		// Zero would mean that the font decides.
 		let height = max(CGFloat(line.rowHeight) * scale, 0.01)
 		paragraph.minimumLineHeight = height
-		paragraph.maximumLineHeight = height
+		if !line.hasEmbeds { paragraph.maximumLineHeight = height }
 		paragraph.paragraphSpacingBefore = CGFloat(line.spaceAbove) * scale
 		paragraph.paragraphSpacing = CGFloat(line.spaceBelow) * scale
 		paragraph.firstLineHeadIndent = CGFloat(line.firstIndent) * scale

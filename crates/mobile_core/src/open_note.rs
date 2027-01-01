@@ -974,6 +974,22 @@ mod tests {
     }
 
     #[test]
+    fn each_picture_shows_until_the_cursor_is_in_its_source() {
+        let source = "![a](b.png)![a](b.png)\n![[c.png|300]] and ![[note]]";
+        let view = View::new(source);
+        let embeds = |patch: &NotePatch| {
+            let spans = patch.spans.iter();
+            let embeds = spans.filter(|span| matches!(span.content, SpanContent::Embed { .. }));
+            embeds.map(|span| span.length).collect::<Vec<_>>()
+        };
+        assert_eq!(embeds(&view.whole()), [11, 11, 14, 9]);
+
+        let inside = source.find("c.png").unwrap();
+        view.note.select(Some(NoteRange::from(inside..inside)));
+        assert_eq!(embeds(&view.whole()), [11, 11, 9]);
+    }
+
+    #[test]
     fn a_tap_checks_a_task_folds_a_callout_and_follows_a_link() {
         let mut view = View::new(
             "é\n- [ ] one 🔁 every day 📅 2027-01-31\n- [x] two\n\n> [!tip]- Title\n> body\n\n\

@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.text.Layout
+import android.text.Spanned
 import android.text.TextPaint
 import android.text.style.LeadingMarginSpan
 import android.text.style.LineHeightSpan
@@ -38,8 +39,16 @@ internal data class ElementSpan(
   val line: LineLook,
   val sheet: NoteSheet,
 ) : ReplacementSpan(), NoteSpan {
+  val embed
+    get() = (content as? SpanContent.Embed)?.let { sheet.embed(it.number) }
+
+  /** For an embed. */
+  val room
+    get() = sheet.textWidth - maxOf(line.indent, line.firstIndent)
+
   val width
     get() = when (content) {
+      is SpanContent.Embed -> sheet.embed(content.number).width(room)
       is SpanContent.Bullet, is SpanContent.Checkbox -> line.indent - line.firstIndent
       is SpanContent.CalloutTitle -> sheet.title(content.number).width.roundToInt()
       else -> 0
@@ -118,11 +127,17 @@ internal data class LineSpan(val look: LineLook) :
     val isFirst = start == 0 || text[start - 1] == '\n'
     if (isFirst) drop = (look.rowHeight + metrics.descent + metrics.ascent) / 2
     metrics.descent = drop
-    metrics.ascent = drop - look.rowHeight
+    metrics.ascent = drop - rowHeight(text, start, end)
     if (isFirst) metrics.ascent -= look.above
     if (end == text.length || text[end - 1] == '\n') metrics.descent += look.below
     metrics.top = metrics.ascent
     metrics.bottom = metrics.descent
+  }
+
+  private fun rowHeight(text: CharSequence, start: Int, end: Int): Int {
+    if (!look.hasEmbeds) return look.rowHeight
+    val elements = (text as Spanned).getSpans(start, end, ElementSpan::class.java)
+    return maxOf(look.rowHeight, elements.maxOfOrNull { it.embed?.rowHeight(it.room) ?: 0 } ?: 0)
   }
 
   override fun getLeadingMargin(first: Boolean) = if (first) look.firstIndent else look.indent

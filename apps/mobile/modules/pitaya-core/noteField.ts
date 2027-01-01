@@ -27,6 +27,8 @@ export interface NoteFieldHandle {
 	stopWriting(): Promise<void>
 	/** Scrolls to a line of the note, from zero. */
 	showLine(line: number): Promise<void>
+	/** Answers `onPictureWanted`. `location` is a path of the system, or `null` for a picture that is missing. */
+	showPicture(name: string, location: string | null): Promise<void>
 	/** Without `steps`, goes to the first match after the cursor. */
 	find(query: string, steps: number | null): Promise<{ current: number; total: number }>
 }
@@ -57,6 +59,8 @@ export interface NoteFieldProps extends ViewProps {
 	coveredBelow: number
 	onEdit: () => void
 	onLink: (event: NativeSyntheticEvent<NoteLink>) => void
+	/** The note shows a picture that is not on the web. */
+	onPictureWanted: (event: NativeSyntheticEvent<{ name: string }>) => void
 	onCopyCode: (event: NativeSyntheticEvent<{ code: string }>) => void
 	onWritingContext: (
 		event: NativeSyntheticEvent<{ context: "text" | "list" | "selection" }>,

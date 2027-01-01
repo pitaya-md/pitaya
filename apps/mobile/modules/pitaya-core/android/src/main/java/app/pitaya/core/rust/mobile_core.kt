@@ -851,6 +851,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_callout_titles(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_notelook_embeds(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_line_styles(
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_page(
@@ -890,6 +892,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_opennote_text(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_writing_context(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_find_picture(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_follow_link(
     ): Int
@@ -1188,6 +1192,8 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_mobile_core_fn_method_notelook_callout_titles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_notelook_embeds(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_line_styles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_page(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1240,6 +1246,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_openvault_new(`location`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_openvault_find_picture(`ptr`: Long,`from`: RustBuffer.ByValue,`destination`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_follow_link(`ptr`: Long,`from`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`isWiki`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_create_folder(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1736,6 +1744,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_notelook_callout_titles() and 0xFFFF) != 32844) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_notelook_embeds() and 0xFFFF) != 62528) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_notelook_line_styles() and 0xFFFF) != 47682) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1794,6 +1805,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_writing_context() and 0xFFFF) != 1632) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_find_picture() and 0xFFFF) != 21629) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_follow_link() and 0xFFFF) != 11540) {
@@ -3132,6 +3146,11 @@ public interface NoteLookInterface {
     fun `calloutTitles`(`first`: kotlin.UInt): List<NoteCalloutTitle>
     
     /**
+     * The same for pictures and embedded notes.
+     */
+    fun `embeds`(`first`: kotlin.UInt): List<NoteEmbed>
+    
+    /**
      * The same for the styles of lines.
      */
     fun `lineStyles`(`first`: kotlin.UInt): List<NoteLineStyle>
@@ -3280,6 +3299,23 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_mobile_core_fn_method_notelook_callout_titles(
+        it,
+        
+        FfiConverterUInt.lower(`first`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The same for pictures and embedded notes.
+     */override fun `embeds`(`first`: kotlin.UInt): List<NoteEmbed> {
+            return FfiConverterSequenceTypeNoteEmbed.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_notelook_embeds(
         it,
         
         FfiConverterUInt.lower(`first`),_status)
@@ -4128,6 +4164,11 @@ public object FfiConverterTypeOpenNote: FfiConverter<OpenNote, Long> {
 public interface OpenVaultInterface {
     
     /**
+     * The file of a picture that the note `from` shows, as a path of the system.
+     */
+    fun `findPicture`(`from`: kotlin.String, `destination`: kotlin.String): kotlin.String?
+    
+    /**
      * The file that a link in the note `from` leads to.
      */
     fun `followLink`(`from`: kotlin.String, `target`: kotlin.String, `isWiki`: kotlin.Boolean): LinkEnd
@@ -4590,6 +4631,25 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
             }
         }
     }
+
+    
+    /**
+     * The file of a picture that the note `from` shows, as a path of the system.
+     */
+    @Throws(CoreException::class)override fun `findPicture`(`from`: kotlin.String, `destination`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_find_picture(
+        it,
+        
+        FfiConverterString.lower(`from`),
+        FfiConverterString.lower(`destination`),_status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -9039,6 +9099,63 @@ public object FfiConverterTypeNoteCalloutTitle: FfiConverterRustBuffer<NoteCallo
 
 
 
+/**
+ * Stands for an embedded note, or for a picture that cannot show.
+ */
+data class NoteCard (
+    var `background`: kotlin.UInt
+    , 
+    var `text`: kotlin.UInt
+    , 
+    /**
+     * Of a picture too.
+     */
+    var `radius`: kotlin.Float
+    , 
+    /**
+     * Beside its text.
+     */
+    var `padding`: kotlin.Float
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteCard: FfiConverterRustBuffer<NoteCard> {
+    override fun read(buf: ByteBuffer): NoteCard {
+        return NoteCard(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteCard) = (
+            FfiConverterUInt.allocationSize(value.`background`) +
+            FfiConverterUInt.allocationSize(value.`text`) +
+            FfiConverterFloat.allocationSize(value.`radius`) +
+            FfiConverterFloat.allocationSize(value.`padding`)
+    )
+
+    override fun write(value: NoteCard, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`background`, buf)
+            FfiConverterUInt.write(value.`text`, buf)
+            FfiConverterFloat.write(value.`radius`, buf)
+            FfiConverterFloat.write(value.`padding`, buf)
+    }
+}
+
+
+
 data class NoteCheckbox (
     var `fill`: kotlin.UInt
     , 
@@ -9190,6 +9307,65 @@ public object FfiConverterTypeNoteEdit: FfiConverterRustBuffer<NoteEdit> {
 
 
 /**
+ * A picture, or a note that is shown in another.
+ */
+data class NoteEmbed (
+    var `label`: kotlin.String
+    , 
+    /**
+     * The web address of the picture, or what [`OpenVault::find_picture`] takes. `None` for a note.
+     *
+     * [`OpenVault::find_picture`]: crate::OpenVault::find_picture
+     */
+    var `picture`: kotlin.String?
+    , 
+    /**
+     * As the source gives them.
+     */
+    var `width`: kotlin.UInt?
+    , 
+    var `height`: kotlin.UInt?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteEmbed: FfiConverterRustBuffer<NoteEmbed> {
+    override fun read(buf: ByteBuffer): NoteEmbed {
+        return NoteEmbed(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteEmbed) = (
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterOptionalString.allocationSize(value.`picture`) +
+            FfiConverterOptionalUInt.allocationSize(value.`width`) +
+            FfiConverterOptionalUInt.allocationSize(value.`height`)
+    )
+
+    override fun write(value: NoteEmbed, buf: ByteBuffer) {
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterOptionalString.write(value.`picture`, buf)
+            FfiConverterOptionalUInt.write(value.`width`, buf)
+            FfiConverterOptionalUInt.write(value.`height`, buf)
+    }
+}
+
+
+
+/**
  * An icon as lines, in a frame of 1 by 1.
  */
 data class NoteIcon (
@@ -9263,6 +9439,11 @@ data class NoteLineStyle (
      * can be empty.
      */
     var `codeLanguage`: kotlin.String?
+    , 
+    /**
+     * Whether a row is as high as the highest embed in it.
+     */
+    var `hasEmbeds`: kotlin.Boolean
     
 ){
     
@@ -9286,6 +9467,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.read(buf),
             FfiConverterSequenceTypeNoteBox.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -9296,7 +9478,8 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.allocationSize(value.`firstIndent`) +
             FfiConverterFloat.allocationSize(value.`indent`) +
             FfiConverterSequenceTypeNoteBox.allocationSize(value.`boxes`) +
-            FfiConverterOptionalString.allocationSize(value.`codeLanguage`)
+            FfiConverterOptionalString.allocationSize(value.`codeLanguage`) +
+            FfiConverterBoolean.allocationSize(value.`hasEmbeds`)
     )
 
     override fun write(value: NoteLineStyle, buf: ByteBuffer) {
@@ -9307,6 +9490,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.write(value.`indent`, buf)
             FfiConverterSequenceTypeNoteBox.write(value.`boxes`, buf)
             FfiConverterOptionalString.write(value.`codeLanguage`, buf)
+            FfiConverterBoolean.write(value.`hasEmbeds`, buf)
     }
 }
 
@@ -9398,6 +9582,18 @@ data class NotePage (
      * Of the button that copies code, and of the name of the language.
      */
     var `copyColor`: kotlin.UInt
+    , 
+    var `card`: NoteCard
+    , 
+    /**
+     * Of a picture whose source gives no size.
+     */
+    var `maxPictureHeight`: kotlin.Float
+    , 
+    /**
+     * Above and below a picture.
+     */
+    var `pictureGap`: kotlin.Float
     
 ){
     
@@ -9431,6 +9627,9 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterUInt.read(buf),
+            FfiConverterTypeNoteCard.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
         )
     }
 
@@ -9451,7 +9650,10 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterTypeNoteIcon.allocationSize(value.`copy`) +
             FfiConverterFloat.allocationSize(value.`copySize`) +
             FfiConverterFloat.allocationSize(value.`copyLabelSize`) +
-            FfiConverterUInt.allocationSize(value.`copyColor`)
+            FfiConverterUInt.allocationSize(value.`copyColor`) +
+            FfiConverterTypeNoteCard.allocationSize(value.`card`) +
+            FfiConverterFloat.allocationSize(value.`maxPictureHeight`) +
+            FfiConverterFloat.allocationSize(value.`pictureGap`)
     )
 
     override fun write(value: NotePage, buf: ByteBuffer) {
@@ -9472,6 +9674,9 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterFloat.write(value.`copySize`, buf)
             FfiConverterFloat.write(value.`copyLabelSize`, buf)
             FfiConverterUInt.write(value.`copyColor`, buf)
+            FfiConverterTypeNoteCard.write(value.`card`, buf)
+            FfiConverterFloat.write(value.`maxPictureHeight`, buf)
+            FfiConverterFloat.write(value.`pictureGap`, buf)
     }
 }
 
@@ -12178,6 +12383,21 @@ sealed class SpanContent {
         companion object
     }
     
+    /**
+     * A picture, or a card with the name of an embedded note.
+     */
+    data class Embed(
+        /**
+         * For [`NoteLook::embeds`].
+         */
+        val `number`: kotlin.UInt) : SpanContent()
+        
+    {
+        
+
+        companion object
+    }
+    
 
     
 
@@ -12202,6 +12422,9 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
                 )
             5 -> SpanContent.Rule
             6 -> SpanContent.CalloutTitle(
+                FfiConverterUInt.read(buf),
+                )
+            7 -> SpanContent.Embed(
                 FfiConverterUInt.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -12247,6 +12470,13 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
                 + FfiConverterUInt.allocationSize(value.`number`)
             )
         }
+        is SpanContent.Embed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUInt.allocationSize(value.`number`)
+            )
+        }
     }
 
     override fun write(value: SpanContent, buf: ByteBuffer) {
@@ -12274,6 +12504,11 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
             }
             is SpanContent.CalloutTitle -> {
                 buf.putInt(6)
+                FfiConverterUInt.write(value.`number`, buf)
+                Unit
+            }
+            is SpanContent.Embed -> {
+                buf.putInt(7)
                 FfiConverterUInt.write(value.`number`, buf)
                 Unit
             }
@@ -13571,6 +13806,34 @@ public object FfiConverterSequenceTypeNoteEdit: FfiConverterRustBuffer<List<Note
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeNoteEdit.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteEmbed: FfiConverterRustBuffer<List<NoteEmbed>> {
+    override fun read(buf: ByteBuffer): List<NoteEmbed> {
+        val len = buf.getInt()
+        return List<NoteEmbed>(len) {
+            FfiConverterTypeNoteEmbed.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteEmbed>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteEmbed.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteEmbed>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteEmbed.write(it, buf)
         }
     }
 }
