@@ -5,7 +5,8 @@ use jiff::{Timestamp, tz::TimeZone};
 use markdown::Date;
 use markdown_ui::WholeLink;
 use properties::{
-    Actor, BaseType, BuiltInType, PropertyType, ResolvedProperty, Value, is_empty, value_list,
+    Actor, BaseType, BuiltInType, PropertyType, ResolvedProperty, Value, is_empty, tag_list,
+    value_list,
 };
 use ui::{Icon, IconName, IconSize, Label, ThemeContext, Tone, rems_from_px};
 use uuid::Uuid;
@@ -13,7 +14,6 @@ use uuid::Uuid;
 use crate::{
     ValueContext,
     look::{Chip, near_date, option_color, person, short_date},
-    value_edit::tag_list,
 };
 
 fn text(text: impl Into<SharedString>) -> AnyElement {

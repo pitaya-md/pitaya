@@ -8,10 +8,9 @@ use gpui::{
 use live_index::LiveIndex;
 use markdown_ui::actions::Find;
 use properties::{
-    ResolvedProperty,
+    ResolvedProperty, ValueEdit,
     database::{View, ViewKind, is_database_note_path},
 };
-use property_ui::ValueEdit;
 use serde_json::{Value, json};
 use ui::{
     Alert, AlertButton, Button, ButtonRole, ButtonVariant, ContextMenu, ControlSize, IconName,

@@ -7,10 +7,9 @@ use gpui::{
     size,
 };
 use properties::{
-    Value,
+    Value, ValueEdit,
     database::{GroupKey, RowId},
 };
-use property_ui::ValueEdit;
 use ui::{
     Button, ButtonVariant, ControlSize, IconName, Label, LabelSize, Menu, ThemeContext, Tone,
     rems_from_px,
