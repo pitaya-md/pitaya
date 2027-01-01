@@ -48,11 +48,12 @@ pub struct Filled<T> {
     pub left_out: Vec<LeftOut>,
 }
 
-/// Writes `files` and the empty `folders` into the new folder `folder` of `vault`. The folder appears
-/// when everything is in it, and not at all when this fails or is cancelled.
+/// Writes `files` into the new folder `folder` of `vault`. The folder appears when everything is in
+/// it, and not at all when this fails or is cancelled.
 ///
-/// `write` puts one file at a location where nothing is yet, on many threads at once. It answers a
-/// reason when that file cannot come, which does not stop the others.
+/// `folders` are all folders inside the new one, also those that only hold files: each is there before
+/// the first file is written. `write` puts one file at a location where nothing is yet, on many threads
+/// at once. It answers a reason when that file cannot come, which does not stop the others.
 pub fn fill_folder<F: Incoming, T: Send>(
     vault: &Vault,
     folder: &VaultPath,
