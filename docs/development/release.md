@@ -31,13 +31,15 @@ script or a variable.
    export PITAYA_UPDATES_KEY=<public key>
    ```
 
-   Say where the official sync server is too, and the page with its plans. Nothing warns about a
-   build without them: it only syncs with a server that the person names, and has no "Meet the Dragon".
+   Say where the page with the plans is too, once it is online. Nothing warns about a build without it,
+   which has no "Meet the Dragon".
 
    ```bash
-   export PITAYA_SYNC_SERVER=https://api.pitaya.software
    export PITAYA_PLANS_PAGE=https://pitaya.software/pricing
    ```
+
+   The official sync server is `https://api.pitaya.software`. Only a build for another one sets
+   `PITAYA_SYNC_SERVER`.
 
 3. Make the packages of each platform.
 4. Measure the app in the packages, see [Benchmarks](#benchmarks).

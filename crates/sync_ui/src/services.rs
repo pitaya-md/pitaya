@@ -5,6 +5,10 @@ use secrets::{Keychain, SecretStore, services};
 use sync_client::{Clock, DeviceInfo, HttpTransport, ServerUrl, SystemClock, Transport};
 use sync_engine::link::Server;
 
+const OFFICIAL_SERVER: &str = match option_env!("PITAYA_SYNC_SERVER") {
+    Some(address) => address,
+    None => "https://api.pitaya.software",
+};
 const USER_AGENT: &str = concat!("Pitaya/", env!("CARGO_PKG_VERSION"));
 
 /// What sync needs from outside. Tests set their own before [`init`](crate::init).
@@ -23,18 +27,15 @@ pub struct SyncServices {
 impl Global for SyncServices {}
 
 impl SyncServices {
-    /// The real network and keychain. The addresses of the official server and of its plans are
-    /// settings of the build, because they change with the name of the project.
+    /// The real network and keychain. A build can name another official server, and the page of its
+    /// plans.
     pub fn of_the_system() -> Self {
-        let official = option_env!("PITAYA_SYNC_SERVER").and_then(|address| {
-            let parsed = address.parse();
-            if let Err(error) = &parsed {
-                log::error!("PITAYA_SYNC_SERVER of this build cannot be used: {error}");
-            }
-            parsed.ok()
-        });
+        let official = OFFICIAL_SERVER.parse();
+        if let Err(error) = &official {
+            log::error!("PITAYA_SYNC_SERVER of this build cannot be used: {error}");
+        }
         Self {
-            official,
+            official: official.ok(),
             plans: option_env!("PITAYA_PLANS_PAGE").map(Into::into),
             device: DeviceInfo {
                 name: computer_name(),
