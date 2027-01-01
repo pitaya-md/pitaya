@@ -94,9 +94,8 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   decisions. Never duplicate a log, never log tokens or secrets.
 - Access-denied marks the engine `denied` and never unlinks the vault. Logout stops and disables
   sync for that server only. Enabling sync requires a valid session for the selected server.
-- Pitaya Cloud entitlement is checked only at workflow boundaries (login, enable, link, Sync
-  settings), never in watcher, queue, save, or per-file paths. Self-hosted never needs a plan.
-  `pitaya://sync/checkout-complete` only triggers a refresh; it is not proof of payment.
+- Nothing here asks for a plan before it syncs or changes a vault. Only the server refuses, and
+  `syncStore.limit` says what ran out: the `space` of the vault or the `plan` of the account.
 - Self-host settings models (`src/sync`) stay framework-free; secrets stay keychain-backed.
 - Members, groups, invites and presence load through one request (`membersStore.fetchPeople`), which
   the server takes only about once a second; access checks use `createAccessEvaluator` (deepest rule

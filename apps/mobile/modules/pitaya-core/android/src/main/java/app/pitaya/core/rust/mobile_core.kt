@@ -857,6 +857,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_reload(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_restart(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_run(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_select(
@@ -972,6 +974,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_phonekeychain_write(
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_remove(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_devices(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_plan(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_cancel_invite(
     ): Int
@@ -1116,6 +1122,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_reload(`ptr`: Long,`text`: RustBuffer.ByValue,`version`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_restart(`ptr`: Long,`shown`: RustBuffer.ByValue,`cursor`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_run(`ptr`: Long,`command`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_select(`ptr`: Long,`cursor`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1250,6 +1258,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_server_new(`address`: RustBuffer.ByValue,`deviceName`: RustBuffer.ByValue,`system`: RustBuffer.ByValue,`keychain`: Long,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_server_devices(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_plan(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_cancel_invite(`ptr`: Long,`vault`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_server_create_group(`ptr`: Long,`vault`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1552,13 +1564,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_find() and 0xFFFF) != 31218) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 51041) {
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 12811) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_paint() and 0xFFFF) != 20670) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_reload() and 0xFFFF) != 33488) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_restart() and 0xFFFF) != 29350) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_run() and 0xFFFF) != 19336) {
@@ -1735,6 +1750,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_remove() and 0xFFFF) != 59246) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_server_devices() and 0xFFFF) != 7005) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_plan() and 0xFFFF) != 35314) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_server_cancel_invite() and 0xFFFF) != 38550) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1819,7 +1840,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_constructor_marketplace_new() and 0xFFFF) != 60142) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 48457) {
+    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 63533) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_opennote_new() and 0xFFFF) != 9610) {
@@ -2849,12 +2870,12 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
         this.cleanable = null
     }
     /**
-     * `appearance` is that part of `app.json`. The built-in theme stands in without a community
-     * theme.
+     * `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
+     * because a note without a look would not show at all.
      */
     constructor(`appearance`: kotlin.String, `community`: CommunityTheme?, `isDark`: kotlin.Boolean) :
         this(UniffiWithHandle, 
-    uniffiRustCallWithError(CoreException) { _status ->
+    uniffiRustCall() { _status ->
     UniffiLib.uniffi_mobile_core_fn_constructor_notelook_new(
     
         
@@ -3149,7 +3170,7 @@ public interface OpenNoteInterface {
     fun `find`(`text`: kotlin.String): List<NoteRange>
     
     /**
-     * Puts a text in place of the selected one.
+     * Puts a text at the cursor, before the selected one.
      */
     fun `insert`(`text`: kotlin.String): NoteUpdate?
     
@@ -3164,6 +3185,12 @@ public interface OpenNoteInterface {
      * first. Undo does not take back what others wrote.
      */
     fun `reload`(`text`: kotlin.String, `version`: kotlin.UInt): NoteUpdate?
+    
+    /**
+     * Starts again from the text that the view shows, after the note refused a change. What is on
+     * the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+     */
+    fun `restart`(`shown`: kotlin.String, `cursor`: NoteRange?): NoteUpdate
     
     /**
      * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
@@ -3352,7 +3379,7 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
-     * Puts a text in place of the selected one.
+     * Puts a text at the cursor, before the selected one.
      */
     @Throws(CoreException::class)override fun `insert`(`text`: kotlin.String): NoteUpdate? {
             return FfiConverterOptionalTypeNoteUpdate.lift(
@@ -3400,6 +3427,26 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         
         FfiConverterString.lower(`text`),
         FfiConverterUInt.lower(`version`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Starts again from the text that the view shows, after the note refused a change. What is on
+     * the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+     */
+    @Throws(CoreException::class)override fun `restart`(`shown`: kotlin.String, `cursor`: NoteRange?): NoteUpdate {
+            return FfiConverterTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_restart(
+        it,
+        
+        FfiConverterString.lower(`shown`),
+        FfiConverterOptionalTypeNoteRange.lower(`cursor`),_status)
 }
     }
     )
@@ -5424,6 +5471,13 @@ public object FfiConverterTypePhoneKeychain: FfiConverter<PhoneKeychain, Long> {
  */
 public interface ServerInterface {
     
+    fun `devices`(): List<AccountDevice>
+    
+    /**
+     * Nothing on a server without plans.
+     */
+    fun `plan`(): AccountPlan?
+    
     fun `cancelInvite`(`vault`: kotlin.String, `id`: kotlin.String)
     
     fun `createGroup`(`vault`: kotlin.String, `name`: kotlin.String): MemberGroup
@@ -5672,6 +5726,37 @@ open class Server: Disposable, AutoCloseable, ServerInterface
             }
         }
     }
+
+    
+    @Throws(CoreException::class)override fun `devices`(): List<AccountDevice> {
+            return FfiConverterSequenceTypeAccountDevice.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_devices(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Nothing on a server without plans.
+     */
+    @Throws(CoreException::class)override fun `plan`(): AccountPlan? {
+            return FfiConverterOptionalTypeAccountPlan.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_plan(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
 
     
     @Throws(CoreException::class)override fun `cancelInvite`(`vault`: kotlin.String, `id`: kotlin.String)
@@ -6539,6 +6624,62 @@ public object FfiConverterTypeAccount: FfiConverterRustBuffer<Account> {
             FfiConverterString.write(value.`email`, buf)
             FfiConverterOptionalString.write(value.`displayName`, buf)
             FfiConverterBoolean.write(value.`hasKeys`, buf)
+    }
+}
+
+
+
+/**
+ * A device that is signed in to the account.
+ */
+data class AccountDevice (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `lastSeenAt`: kotlin.String?
+    , 
+    var `isRevoked`: kotlin.Boolean
+    , 
+    var `isThisOne`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountDevice: FfiConverterRustBuffer<AccountDevice> {
+    override fun read(buf: ByteBuffer): AccountDevice {
+        return AccountDevice(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AccountDevice) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterOptionalString.allocationSize(value.`lastSeenAt`) +
+            FfiConverterBoolean.allocationSize(value.`isRevoked`) +
+            FfiConverterBoolean.allocationSize(value.`isThisOne`)
+    )
+
+    override fun write(value: AccountDevice, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterOptionalString.write(value.`lastSeenAt`, buf)
+            FfiConverterBoolean.write(value.`isRevoked`, buf)
+            FfiConverterBoolean.write(value.`isThisOne`, buf)
     }
 }
 
@@ -7543,8 +7684,6 @@ data class NotePage (
     , 
     var `selectedSearchMatch`: kotlin.UInt
     , 
-    var `gutter`: kotlin.Float
-    , 
     var `maxTextWidth`: kotlin.Float
     , 
     var `bullet`: kotlin.UInt
@@ -7582,7 +7721,6 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterFloat.read(buf),
-            FfiConverterFloat.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
@@ -7599,7 +7737,6 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.allocationSize(value.`selection`) +
             FfiConverterUInt.allocationSize(value.`searchMatch`) +
             FfiConverterUInt.allocationSize(value.`selectedSearchMatch`) +
-            FfiConverterFloat.allocationSize(value.`gutter`) +
             FfiConverterFloat.allocationSize(value.`maxTextWidth`) +
             FfiConverterUInt.allocationSize(value.`bullet`) +
             FfiConverterFloat.allocationSize(value.`bulletSize`) +
@@ -7616,7 +7753,6 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.write(value.`selection`, buf)
             FfiConverterUInt.write(value.`searchMatch`, buf)
             FfiConverterUInt.write(value.`selectedSearchMatch`, buf)
-            FfiConverterFloat.write(value.`gutter`, buf)
             FfiConverterFloat.write(value.`maxTextWidth`, buf)
             FfiConverterUInt.write(value.`bullet`, buf)
             FfiConverterFloat.write(value.`bulletSize`, buf)
@@ -8927,6 +9063,44 @@ public object FfiConverterTypeVaultTag: FfiConverterRustBuffer<VaultTag> {
 
 
 /**
+ * What an account pays for.
+ */
+
+enum class AccountPlan {
+    
+    FREE,
+    DRAGON,
+    UNKNOWN;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccountPlan: FfiConverterRustBuffer<AccountPlan> {
+    override fun read(buf: ByteBuffer) = try {
+        AccountPlan.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AccountPlan) = 4UL
+
+    override fun write(value: AccountPlan, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * Why a note got another text.
  */
 
@@ -9486,13 +9660,13 @@ sealed class SpanContent {
     
     
     /**
-     * Drawn in the room before the text of its line.
+     * Takes the room from the first indent of its line to the other one.
      */
     object Bullet : SpanContent()
     
     
     /**
-     * Drawn in the room before the text of its line.
+     * Takes the same room as a bullet.
      */
     data class Checkbox(
         val `isChecked`: kotlin.Boolean) : SpanContent()
@@ -10139,6 +10313,38 @@ public object FfiConverterOptionalTypeTextFile: FfiConverterRustBuffer<TextFile?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeAccountPlan: FfiConverterRustBuffer<AccountPlan?> {
+    override fun read(buf: ByteBuffer): AccountPlan? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAccountPlan.read(buf)
+    }
+
+    override fun allocationSize(value: AccountPlan?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAccountPlan.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AccountPlan?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAccountPlan.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeLiveRole: FfiConverterRustBuffer<LiveRole?> {
     override fun read(buf: ByteBuffer): LiveRole? {
         if (buf.get().toInt() == 0) {
@@ -10253,6 +10459,34 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAccountDevice: FfiConverterRustBuffer<List<AccountDevice>> {
+    override fun read(buf: ByteBuffer): List<AccountDevice> {
+        val len = buf.getInt()
+        return List<AccountDevice>(len) {
+            FfiConverterTypeAccountDevice.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AccountDevice>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAccountDevice.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AccountDevice>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAccountDevice.write(it, buf)
         }
     }
 }

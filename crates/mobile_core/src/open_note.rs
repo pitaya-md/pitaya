@@ -84,14 +84,26 @@ impl OpenNote {
     #[uniffi::constructor]
     pub fn new(text: &str, look: Arc<NoteLook>) -> Result<Self, CoreError> {
         Ok(Self {
-            state: Mutex::new(State {
-                buffer: Buffer::new(text),
-                source: text.to_owned(),
-                document: Document::parse(text)?,
-                look,
-                cursor: None,
-                version: 0,
-            }),
+            state: Mutex::new(State::new(text, look, 0)?),
+        })
+    }
+
+    /// Starts again from the text that the view shows, after the note refused a change. What is on
+    /// the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+    pub fn restart(&self, shown: &str, cursor: Option<NoteRange>) -> Result<NoteUpdate, CoreError> {
+        let mut state = self.state.lock();
+        *state = State::new(shown, state.look.clone(), state.version + 1)?;
+        let text = state.buffer.snapshot();
+        state.cursor = cursor.map(|cursor| {
+            let range = text.range_from_utf16(&cursor.units());
+            Selection::new(range.start, range.end)
+        });
+        let whole = state.joined(std::iter::once(0..text.len()));
+        Ok(NoteUpdate {
+            edits: Vec::new(),
+            cursor,
+            patches: state.paint(whole),
+            version: state.version,
         })
     }
 
@@ -120,12 +132,13 @@ impl OpenNote {
     /// the next marker of a list. It changes nothing more while an input method `is_composing`.
     pub fn edit(&self, edit: NoteEdit, is_composing: bool) -> Result<NoteUpdate, CoreError> {
         let mut state = self.state.lock();
-        let range = state.bytes(edit.start, edit.length)?;
         let text = state.buffer.snapshot();
-        let typed = ChangeSet::new(&text, [(range.clone(), &*edit.text)])?;
-        let end = range.start + edit.text.len();
+        let range = state.bytes(edit.start, edit.length)?;
+        let (range, inserted) = narrowed(range.start, &text.slice(range), &edit.text);
+        let typed = ChangeSet::new(&text, [(range.clone(), inserted)])?;
+        let end = range.start + inserted.len();
         let before = state.cursor.unwrap_or(Selection::caret(range.end));
-        let is_break = edit.text == "\n" && !is_composing && before.range() == range;
+        let is_break = inserted == "\n" && !is_composing && before.range() == range;
         if is_break
             && let Some(edited) = insert_newline(state.note()?, &before.into())?
             && !edited.changes.is_empty()
@@ -136,7 +149,7 @@ impl OpenNote {
             update.edits = difference(&shown, &state.source);
             return Ok(update);
         }
-        let kind = match edit.text.is_empty() {
+        let kind = match inserted.is_empty() {
             true => EditKind::Deleting,
             false => EditKind::Typing,
         };
@@ -190,7 +203,7 @@ impl OpenNote {
         state.apply(answer)
     }
 
-    /// Puts a text in place of the selected one.
+    /// Puts a text at the cursor, before the selected one.
     pub fn insert(&self, text: &str) -> Result<Option<NoteUpdate>, CoreError> {
         let mut state = self.state.lock();
         let Some(cursor) = state.cursor else {
@@ -243,6 +256,19 @@ impl OpenNote {
     }
 }
 
+/// Only what differs between two texts at `start`. Keyboards replace the whole word for each letter.
+fn narrowed<'a>(start: usize, old: &str, new: &'a str) -> (Range<usize>, &'a str) {
+    fn same(pairs: impl Iterator<Item = (char, char)>) -> usize {
+        let same = pairs.take_while(|(old, new)| old == new);
+        same.map(|(character, _)| character.len_utf8()).sum()
+    }
+    let before = same(old.chars().zip(new.chars()));
+    let (old, new) = (&old[before..], &new[before..]);
+    let after = same(old.chars().rev().zip(new.chars().rev()));
+    let start = start + before;
+    (start..start + old.len() - after, &new[..new.len() - after])
+}
+
 fn is_list_item(line: &str) -> bool {
     let line = line.trim_start();
     let digits = line.trim_start_matches(|character: char| character.is_ascii_digit());
@@ -255,6 +281,17 @@ fn is_list_item(line: &str) -> bool {
 }
 
 impl State {
+    fn new(text: &str, look: Arc<NoteLook>, version: u32) -> Result<Self, CoreError> {
+        Ok(Self {
+            buffer: Buffer::new(text),
+            source: text.to_owned(),
+            document: Document::parse(text)?,
+            look,
+            cursor: None,
+            version,
+        })
+    }
+
     fn bytes(&self, start: u32, length: u32) -> Result<Range<usize>, CoreError> {
         let text = self.buffer.snapshot();
         let units = start as usize..start as usize + length as usize;
@@ -457,7 +494,7 @@ mod tests {
         ```rust\nfn main() {}\n```\n\nTitle\n===\n\n| a | b |\n|---|---|\n| ![x](y.png) | [[z]] |\n\n---\nend";
 
     fn look() -> Arc<NoteLook> {
-        Arc::new(NoteLook::new("{}", None, false).unwrap())
+        Arc::new(NoteLook::new("{}", None, false))
     }
 
     /// A text view that does what it is told and nothing else.
@@ -622,6 +659,21 @@ mod tests {
     }
 
     #[test]
+    fn a_keyboard_that_replaces_the_word_for_each_letter_types_one_letter() {
+        let mut view = View::new("one h");
+        view.select(Some(5..5));
+        for word in ["he", "hel", "hell"] {
+            view.type_at(4..view.units.len(), word);
+        }
+        view.type_at(4..8, "help");
+        view.check();
+        assert_eq!(view.text(), "one help");
+        view.run("mobile.undo");
+        view.check();
+        assert_eq!(view.text(), "one h");
+    }
+
+    #[test]
     fn a_text_from_elsewhere_waits_for_what_the_person_typed_and_outlives_undo() {
         let mut view = View::new("one\ntwo\n");
         view.select(Some(3..3));
@@ -634,6 +686,31 @@ mod tests {
         view.run("mobile.undo");
         view.check();
         assert_eq!(view.text(), "zero\none\nother\n");
+    }
+
+    #[test]
+    fn a_note_that_refuses_a_change_starts_again_from_the_text_of_the_screen() {
+        let mut view = View::new("one 🍵\nother");
+        let refused = NoteEdit {
+            start: 5,
+            length: 1,
+            text: String::new(),
+        };
+        assert!(view.note.edit(refused, false).is_err());
+
+        view.change(&NoteEdit {
+            start: 4,
+            length: 2,
+            text: "**tea**".to_owned(),
+        });
+        let cursor = Some(NoteRange::from(11..11));
+        let update = view.note.restart(&view.text(), cursor).unwrap();
+        assert!(update.version > view.version);
+        view.follow(&update);
+        view.check();
+        view.type_at(11..11, "!");
+        view.check();
+        assert_eq!(view.text(), "one **tea**!\nother");
     }
 
     #[test]

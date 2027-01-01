@@ -1105,11 +1105,8 @@ fn another_protection_makes_a_new_vault_and_keeps_the_old_one(cx: &mut TestAppCo
         |computer, _| computer.window.on_disk("Late.md").is_some(),
         cx,
     );
-    computer.wait_for_summary("Synced", cx);
     let mut page = computer.page(cx);
-    page.click("sync.recreate");
-    page.enter_password(PASSWORD);
-    page.wait_for("sync.replaced");
+    page.recreate();
     computer.wait_for_summary("Synced", cx);
 
     let vaults = other.client.vaults().unwrap();

@@ -1,14 +1,4 @@
-use std::{
-    cell::Cell,
-    collections::BTreeMap,
-    ops::Range,
-    rc::Rc,
-    sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    },
-    thread,
-};
+use std::{cell::Cell, collections::BTreeMap, ops::Range, rc::Rc, sync::Arc};
 
 use gpui::{
     AnyElement, App, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement, Pixels,
@@ -16,7 +6,7 @@ use gpui::{
 };
 use markdown::Frontmatter;
 use rustc_hash::FxHashSet;
-use search::{CancelToken, FilterKey, Query, Snippet, TokenKind};
+use search::{CancelToken, FilterKey, Snippet, TextSearch};
 use serde::{Deserialize, Serialize};
 use ui::{
     Button, ControlSize, FindChips, IconName, Label, LabelSize, ListRow, ListRowKind, Menu,
@@ -37,7 +27,6 @@ use crate::{
 pub type VaultSearch = Picker<TextDelegate>;
 
 const MOST_NOTES: usize = 100;
-const MOST_READERS: usize = 4;
 const MOST_SNIPPETS: usize = 3;
 const MOST_RECENT: usize = 10;
 const MOST_SUGGESTIONS: usize = 6;
@@ -295,60 +284,38 @@ pub(crate) fn find(
     order: SearchOrder,
     cancel: &CancelToken,
 ) -> Vec<FoundNote> {
-    let query = Query::parse(query);
-    if query.is_empty() {
-        return Vec::new();
-    }
+    let search = match TextSearch::parse(query) {
+        Ok(search) if !search.is_empty() => search,
+        // The list says what is wrong.
+        Ok(_) | Err(_) => return Vec::new(),
+    };
     let compare = |left: &search::Note, right: &search::Note| order.compare(left, right);
-    let Ok(results) = index.search_sorted(&query, most, cancel, compare) else {
+    let text = |path: &str| {
+        let note = vault.read(&VaultPath::parse(path).ok()?);
+        let note = note.inspect_err(|error| log::debug!("left out of the results: {error}"));
+        Some(note.ok()?.text)
+    };
+    let Ok(results) = search.run(index, most, text, cancel, compare) else {
         return Vec::new();
     };
     let paths = results.hits.iter();
     let paths: Vec<_> = paths
         .filter_map(|hit| VaultPath::parse(&hit.note.path).ok())
         .collect();
-    let next = AtomicUsize::new(0);
-    let read = || {
-        let mut found = Vec::new();
-        while !cancel.is_cancelled() {
-            let place = next.fetch_add(1, Ordering::Relaxed);
-            let Some(path) = paths.get(place) else {
-                break;
-            };
-            match vault.read(path) {
-                Ok(note) => found.push((place, find_in_note(&query, path.clone(), &note.text))),
-                Err(error) => log::debug!("left out of the results: {error}"),
-            }
-        }
-        found
+    let read = |place: usize| {
+        let path: &VaultPath = &paths[place];
+        let note = vault.read(path);
+        let note = note.inspect_err(|error| log::debug!("left out of the results: {error}"));
+        Some(find_in_note(&search, path.clone(), &note.ok()?.text))
     };
-    // One core stays free for the window.
-    let cores = thread::available_parallelism().map_or(1, usize::from);
-    let readers = (cores - 1).clamp(1, MOST_READERS).min(paths.len());
-    let mut found = thread::scope(|scope| {
-        let others: Vec<_> = (1..readers)
-            .map_while(|_| thread::Builder::new().spawn_scoped(scope, read).ok())
-            .collect();
-        let mut found = read();
-        for other in others {
-            match other.join() {
-                Ok(more) => found.extend(more),
-                Err(panic) => std::panic::resume_unwind(panic),
-            }
-        }
-        found
-    });
-    if cancel.is_cancelled() {
-        return Vec::new();
-    }
-    found.sort_unstable_by_key(|(place, _)| *place);
-    found.into_iter().map(|(_, note)| note).collect()
+    let found = search::in_parallel(paths.len(), cancel, read);
+    found.unwrap_or_default().into_iter().flatten().collect()
 }
 
-fn find_in_note(query: &Query, path: VaultPath, text: &str) -> FoundNote {
+fn find_in_note(search: &TextSearch, path: VaultPath, text: &str) -> FoundNote {
     let body_start = Frontmatter::read(text).map_or(0, |frontmatter| frontmatter.range().end);
     let body = &text[body_start..];
-    let matches = query.matches(body, MOST_SNIPPETS);
+    let matches = search.matches(text, body_start, MOST_SNIPPETS);
     let mut line_starts = std::iter::once(0).chain(body.match_indices('\n').map(|(at, _)| at + 1));
     let mut next_line = 0;
     let mut places = Vec::with_capacity(matches.snippets.len());
@@ -375,7 +342,7 @@ fn find_in_note(query: &Query, path: VaultPath, text: &str) -> FoundNote {
         });
     }
     FoundNote {
-        marked_title: query.highlights(title(&path)),
+        marked_title: search.highlights(title(&path)),
         path,
         count: matches.ranges.len(),
         places,
@@ -555,7 +522,10 @@ impl PickerDelegate for TextDelegate {
             (_, Some(FilterKey::Path)) => "There are no folders",
             (_, Some(FilterKey::File)) => "Type a part of the name",
             (_, Some(FilterKey::Tag)) => "No note has a tag",
-            (_, None) => "No note has this text",
+            (_, None) => match TextSearch::parse(query) {
+                Ok(_) => "No note has this text",
+                Err(error) => return error.to_string().into(),
+            },
         }
         .into()
     }
@@ -765,10 +735,8 @@ impl PickerDelegate for TextDelegate {
 
     fn chips(&self) -> Option<FindChips> {
         Some(|query| {
-            let query = Query::parse(query);
-            let filters = query.tokens().iter();
-            let filters = filters.filter(|token| matches!(token.kind, TokenKind::Filter(_)));
-            filters.map(|token| token.range.clone()).collect()
+            let search = TextSearch::parse(query);
+            search.map_or_else(|_| Vec::new(), |search| search.chips().to_vec())
         })
     }
 

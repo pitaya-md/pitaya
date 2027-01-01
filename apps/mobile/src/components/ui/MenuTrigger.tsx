@@ -10,16 +10,22 @@ export function MenuTrigger({
 	children,
 	groups,
 	header,
+	onOpenChange,
 	style,
 }: {
 	accessibilityLabel: string
 	children: ReactNode
 	groups: MenuGroup[]
 	header?: string
+	onOpenChange?: (isOpen: boolean) => void
 	style: StyleProp<ViewStyle>
 }) {
 	const buttonRef = useRef<ComponentRef<typeof View>>(null)
 	const [anchor, setAnchor] = useState<MenuAnchor | null>(null)
+	const open = (next: MenuAnchor | null) => {
+		setAnchor(next)
+		onOpenChange?.(next !== null)
+	}
 	return (
 		<>
 			<Pressable
@@ -28,7 +34,7 @@ export function MenuTrigger({
 				accessibilityState={{ expanded: anchor !== null }}
 				onPress={() =>
 					buttonRef.current?.measureInWindow((x, y, width, height) =>
-						setAnchor({ height, width, x, y }),
+						open({ height, width, x, y }),
 					)
 				}
 				ref={buttonRef}
@@ -41,7 +47,7 @@ export function MenuTrigger({
 					anchor={anchor}
 					groups={groups}
 					header={header}
-					onClose={() => setAnchor(null)}
+					onClose={() => open(null)}
 				/>
 			) : null}
 		</>

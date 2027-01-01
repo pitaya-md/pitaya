@@ -5,14 +5,13 @@ import { noteCache } from "../noteCache"
 import { useAuthStore } from "../stores/authStore"
 import { useEditorStore } from "../stores/editorStore"
 import { useRemoteVaultStore } from "../stores/remoteVaultStore"
-import { useSubscriptionStore } from "../stores/subscriptionStore"
 import { useSyncLogStore } from "../stores/syncLogStore"
 import { useSyncStore } from "../stores/syncStore"
 import { useTagsStore } from "../stores/tagsStore"
 import { useUIStore } from "../stores/uiStore"
 import { useVaultStore } from "../stores/vaultStore"
 import { inferFileTabKind, useWorkspaceStore, type WorkspaceState } from "../stores/workspaceStore"
-import { requiresCloudEntitlement, resolveSyncServerUrl } from "../sync/serverConfig"
+import { resolveSyncServerUrl } from "../sync/serverConfig"
 import { completeFirstRunOnboarding } from "./appStartup"
 import { startCommentsRuntime } from "./commentsRuntime"
 
@@ -30,23 +29,19 @@ export interface SyncStartInput {
 	syncConfig: SyncConfig
 	vaultPath: string | null
 	linkedVaultId: string | null
-	subscriptionBlocked: boolean
 }
 
 const WORKSPACE_PERSIST_DELAY_MS = 500
 
 export function canStartSync(input: SyncStartInput): boolean {
 	const serverUrl = resolveSyncServerUrl(input.syncConfig)
-	const cloudSubscriptionBlocked =
-		requiresCloudEntitlement(input.syncConfig) && input.subscriptionBlocked
 	return (
 		input.authenticated &&
 		input.authServerUrl === serverUrl &&
 		input.syncConfig.enabled &&
 		input.vaultPath !== null &&
 		input.linkedVaultId !== null &&
-		serverUrl !== "" &&
-		!cloudSubscriptionBlocked
+		serverUrl !== ""
 	)
 }
 
@@ -191,7 +186,6 @@ export function startSyncLifecycle(): () => void {
 			syncConfig,
 			vaultPath: vault?.path ?? null,
 			linkedVaultId,
-			subscriptionBlocked: useSubscriptionStore.getState().block !== null,
 		})
 
 		if (shouldSync && !syncActive && vault && linkedVaultId) {
@@ -215,7 +209,6 @@ export function startSyncLifecycle(): () => void {
 		}),
 		useAuthStore.subscribe(evaluate),
 		useRemoteVaultStore.subscribe(evaluate),
-		useSubscriptionStore.subscribe(evaluate),
 	]
 
 	return () => {

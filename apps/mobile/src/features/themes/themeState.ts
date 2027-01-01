@@ -19,7 +19,10 @@ type ColorSchemeChoice = ColorScheme | "system"
 /** The answer of the core as it came, which also is what the next launch starts with. */
 export interface ResolvedTheme {
 	json: string
-	/** The stylesheets of a community theme, which only WebViews read. */
+	/** What the core took besides the files of the theme, as JSON. */
+	appearance: string
+	/** The files of a community theme. */
+	manifest: string | null
 	sheets: BySchemes<string> | null
 	/** Why the chosen theme is not the one on screen. */
 	problem: string | null
@@ -51,6 +54,8 @@ const COLOR_ROLES = Object.keys(BUILTIN_LOOKS.light.colors)
 
 export const BUILTIN_THEME: ResolvedTheme = {
 	json: JSON.stringify(BUILTIN_LOOKS),
+	appearance: "{}",
+	manifest: null,
 	sheets: null,
 	problem: null,
 }

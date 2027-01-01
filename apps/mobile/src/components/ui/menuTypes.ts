@@ -27,6 +27,8 @@ export interface NativeMenuProps {
 	icon?: MenuIcon
 	title?: string
 	anchorStyle?: "glass" | "plain"
+	/** Only Android calls it, where an open menu puts the keyboard away. */
+	onOpenChange?: (isOpen: boolean) => void
 }
 
 export interface ValueMenuProps {

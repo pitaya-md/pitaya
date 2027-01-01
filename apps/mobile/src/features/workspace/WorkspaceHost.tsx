@@ -9,6 +9,7 @@ import {
 	useSyncExternalStore,
 } from "react"
 import { type LayoutChangeEvent, Platform, StyleSheet, View, type ViewInstance } from "react-native"
+import { NoteEditor, usesNoteField } from "@/features/workspace/NoteEditor"
 import WorkspaceWebView from "@/features/workspace/WorkspaceWebView"
 import { EDITOR_FRAME_ID, workspaceChannel } from "@/features/workspace/workspaceChannel"
 import type { WorkspaceViewHandle } from "@/features/workspace/workspaceProtocol"
@@ -79,11 +80,13 @@ export function WorkspaceHost() {
 		>
 			<View
 				collapsable={false}
-				nativeID={EDITOR_FRAME_ID}
 				pointerEvents={shown ? "auto" : "none"}
 				style={[frame ?? StyleSheet.absoluteFill, styles.layer, !shown && styles.hidden]}
 			>
-				<WorkspaceWebViewFrame viewRef={viewRef} />
+				<View collapsable={false} nativeID={EDITOR_FRAME_ID} style={StyleSheet.absoluteFill}>
+					<WorkspaceWebViewFrame viewRef={viewRef} />
+				</View>
+				{usesNoteField ? <NoteEditor isShown={shown} /> : null}
 			</View>
 			{shown && frame && chrome.owner === owner && chrome.node ? (
 				<View pointerEvents="box-none" style={[frame, styles.layer, styles.chromeFrame]}>

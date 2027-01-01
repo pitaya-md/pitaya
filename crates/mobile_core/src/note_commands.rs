@@ -50,11 +50,12 @@ pub(crate) fn insert_rule(text: &Snapshot, at: usize, line_ending: LineEnding) -
     edited(text, line.end..line.end, rule, cursor)
 }
 
-/// Puts a text in place of the selected one, with the cursor between `before` and `after`.
+/// Puts texts around the selected one, with the cursor before the second.
 pub(crate) fn insert(text: &Snapshot, at: Selection, before: &str, after: &str) -> Answer {
     let range = at.range();
-    let cursor = range.start + before.len();
-    edited(text, range, format!("{before}{after}"), cursor)
+    let new = format!("{before}{}{after}", text.slice(range.clone()));
+    let cursor = range.start + new.len() - after.len();
+    edited(text, range, new, cursor)
 }
 
 fn edited(text: &Snapshot, range: std::ops::Range<usize>, new: String, cursor: usize) -> Answer {

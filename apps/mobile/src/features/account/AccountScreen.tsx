@@ -5,7 +5,7 @@ import { openAccountPage, signOut, useAccount } from "@/features/account/account
 import { isCloudServer, serverLabel } from "@/features/account/accountServer"
 import { describeProblem } from "@/features/account/problems"
 import { SignInSection } from "@/features/account/SignInSection"
-import { useHostedSyncEntitlement } from "@/features/billing/billingAdapter"
+import { usePlanLabel } from "@/features/billing/billingAdapter"
 import { toast } from "@/features/feedback/useToast"
 import { openSettings } from "@/features/navigation/routes"
 import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
@@ -44,7 +44,7 @@ async function manageAccount(): Promise<void> {
 
 export function AccountScreen() {
 	const { account, isLoading, problem, server } = useAccount()
-	const { planLabel } = useHostedSyncEntitlement()
+	const planLabel = usePlanLabel()
 
 	if (!account) {
 		return (

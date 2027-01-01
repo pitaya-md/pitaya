@@ -431,6 +431,11 @@ RustBuffer uniffi_mobile_core_fn_method_opennote_paint(uint64_t ptr, RustBuffer 
 RustBuffer uniffi_mobile_core_fn_method_opennote_reload(uint64_t ptr, RustBuffer text, uint32_t version, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RESTART
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RESTART
+RustBuffer uniffi_mobile_core_fn_method_opennote_restart(uint64_t ptr, RustBuffer shown, RustBuffer cursor, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RUN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RUN
 RustBuffer uniffi_mobile_core_fn_method_opennote_run(uint64_t ptr, RustBuffer command, RustCallStatus *_Nonnull out_status
@@ -764,6 +769,16 @@ void uniffi_mobile_core_fn_free_server(uint64_t handle, RustCallStatus *_Nonnull
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_SERVER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_SERVER_NEW
 uint64_t uniffi_mobile_core_fn_constructor_server_new(RustBuffer address, RustBuffer device_name, RustBuffer system, uint64_t keychain, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DEVICES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DEVICES
+RustBuffer uniffi_mobile_core_fn_method_server_devices(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PLAN
+RustBuffer uniffi_mobile_core_fn_method_server_plan(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_CANCEL_INVITE
@@ -1457,6 +1472,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_reload(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RESTART
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RESTART
+uint16_t uniffi_mobile_core_checksum_method_opennote_restart(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RUN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RUN
 uint16_t uniffi_mobile_core_checksum_method_opennote_run(void
@@ -1802,6 +1823,18 @@ uint16_t uniffi_mobile_core_checksum_method_phonekeychain_write(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_PHONEKEYCHAIN_REMOVE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_PHONEKEYCHAIN_REMOVE
 uint16_t uniffi_mobile_core_checksum_method_phonekeychain_remove(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DEVICES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DEVICES
+uint16_t uniffi_mobile_core_checksum_method_server_devices(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PLAN
+uint16_t uniffi_mobile_core_checksum_method_server_plan(void
     
 );
 #endif

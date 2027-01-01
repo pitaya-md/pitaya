@@ -1,9 +1,9 @@
 {
 	"platforms": ["apple", "android"],
 	"apple": {
-		"modules": ["PitayaCoreModule"]
+		"modules": ["PitayaCoreModule", "NoteFieldModule"]
 	},
 	"android": {
-		"modules": ["app.pitaya.core.PitayaCoreModule"]
+		"modules": ["app.pitaya.core.PitayaCoreModule", "app.pitaya.core.NoteFieldModule"]
 	}
 }

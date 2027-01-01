@@ -431,6 +431,21 @@ impl Screen<'_> {
         self.cx.run_until_parked();
     }
 
+    /// Goes on with the new vault. A file that just came in can still hold it up, and then the page
+    /// asks the person to try again.
+    pub fn recreate(&mut self) {
+        let not_in_sync = "problem: This vault is not in sync now. Wait until it is, and decide \
+                           what needs a decision, so that nothing is left out.";
+        self.click("sync.recreate");
+        self.enter_password(PASSWORD);
+        until("sync.replaced", || {
+            if self.shows(not_in_sync) {
+                self.click("sync.recreate");
+            }
+            self.shows("sync.replaced")
+        });
+    }
+
     pub fn wait_until_gone(&mut self, name: &'static str) {
         until(name, || !self.shows(name));
     }

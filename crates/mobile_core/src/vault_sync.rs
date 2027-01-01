@@ -365,7 +365,7 @@ impl From<&ServerError> for Failed {
         Self {
             problem: ProblemLine::new(kind, error),
             retry: match error {
-                ServerError::NoAccess(_) => Retry::Rarely,
+                ServerError::NoAccess(_) | ServerError::PlanLimit(_) => Retry::Rarely,
                 error if error.is_temporary() => Retry::Soon,
                 _ => Retry::WhenAsked,
             },
@@ -1142,7 +1142,7 @@ mod tests {
     use serde_json::Value;
     use sync::ContentHash;
     use sync_client::SystemClock;
-    use sync_test_server::{Rules, TestServer};
+    use sync_test_server::{PlanLimits, Rules, TestServer};
 
     use super::*;
     use crate::{
@@ -1338,6 +1338,43 @@ mod tests {
         assert!(has("two\n")(), "sent with the sign of an earlier text");
         bob.vault.set_live_role("note.md", None).unwrap();
         wait_until("the file goes when the note is left", has("three\n"));
+    }
+
+    #[test]
+    fn what_has_no_room_on_the_server_waits_until_there_is() {
+        let server = server();
+        let [ada, bob] = &two_phones(&server);
+        let allow = |bytes| {
+            server.set_rules(Rules {
+                plan_limits: Some(PlanLimits {
+                    bytes,
+                    vaults: 3,
+                    devices: 5,
+                }),
+                ..Rules::default()
+            });
+        };
+        allow(500);
+        let long = "word ".repeat(300);
+        ada.write("long.md", &long);
+        ada.start(None);
+        bob.start(None);
+        wait_until("ada hears of the full vault", || {
+            ada.status()["isFull"] == true
+        });
+        assert_eq!(ada.status()["problem"], Value::Null);
+        let longer = format!("{long}more\n");
+        ada.write("long.md", &longer);
+        assert_eq!(bob.text("long.md"), None);
+
+        allow(1 << 20);
+        ada.vault.sync_now();
+        wait_until("the note arrives", || {
+            bob.text("long.md").as_ref() == Some(&longer)
+        });
+        wait_until("the vault is no longer full", || {
+            ada.status()["isFull"] == false
+        });
     }
 
     #[test]

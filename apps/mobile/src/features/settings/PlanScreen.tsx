@@ -1,17 +1,15 @@
 import { getErrorMessage } from "@pitaya/core"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
-import {
-	getHostedSyncPlan,
-	openUpgradeCheckout,
-	useHostedSyncEntitlement,
-} from "@/features/billing/billingAdapter"
+import { usePlanLabel } from "@/features/billing/billingAdapter"
+import { DRAGON_PLAN as plan } from "@/features/billing/billingPlan"
+import { selectPurchaseProvider } from "@/features/billing/purchaseProvider"
 import { toast } from "@/features/feedback/useToast"
 
 async function upgrade(): Promise<void> {
 	try {
-		const result = await openUpgradeCheckout()
-		if (result === "purchased") toast("Hosted Sync is active")
+		const result = await selectPurchaseProvider().purchase("hosted-sync")
+		if (result === "purchased") toast("Dragon is active")
 		else if (result === "pending") toast("Checking your purchase…")
 	} catch (error) {
 		toast(getErrorMessage(error))
@@ -19,14 +17,13 @@ async function upgrade(): Promise<void> {
 }
 
 export function PlanScreen() {
-	const plan = getHostedSyncPlan()
-	const { entitled, planLabel } = useHostedSyncEntitlement()
+	const planLabel = usePlanLabel()
 
 	return (
 		<NativeForm>
 			<FormSection footer={plan.tagline}>
 				<FormRow subtitle={plan.body} title={plan.headline} />
-				<FormRow title="Current plan" value={entitled ? planLabel : "Plan required"} />
+				<FormRow title="Current plan" value={planLabel} />
 				<FormRow title={plan.name} value={`${plan.price} ${plan.period}`} />
 			</FormSection>
 			<FormSection footer={`${plan.selfHostingNote}\n${plan.purchaseNote}`}>

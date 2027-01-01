@@ -67,7 +67,9 @@ impl Notes {
 
     fn filtered(&self, search: &str, filters: Filters) -> Graph {
         let search = Filter::parse(search).unwrap();
-        let search = search.prepare(&self.words, &CancelToken::new()).unwrap();
+        let search = search
+            .prepare(&self.words, &[], |_| None, &CancelToken::new())
+            .unwrap();
         let filters = Filters {
             search: Some(search),
             ..filters

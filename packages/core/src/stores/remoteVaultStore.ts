@@ -2,11 +2,7 @@ import type { SyncConfig } from "@pitaya/platform"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
-import {
-	normalizeServerUrl,
-	requiresCloudEntitlement,
-	resolveSyncServerUrl,
-} from "../sync/serverConfig"
+import { normalizeServerUrl, resolveSyncServerUrl } from "../sync/serverConfig"
 import {
 	createDefaultSyncConfig,
 	linkRemoteVault,
@@ -16,7 +12,6 @@ import {
 } from "../sync/syncConfig"
 import { useAccessStore } from "./accessStore"
 import { useAuthStore } from "./authStore"
-import { useSubscriptionStore } from "./subscriptionStore"
 import { useSyncStore } from "./syncStore"
 
 export { DEFAULT_SYNC_SERVER_URL } from "../sync/serverConfig"
@@ -39,11 +34,6 @@ export interface RemoteVaultState {
 	saveServerUrl: (vaultPath: string, serverUrl: string) => Promise<void>
 }
 
-async function ensureRemoteMutationAllowed(config: SyncConfig): Promise<void> {
-	if (!requiresCloudEntitlement(config)) return
-	await useSubscriptionStore.getState().ensureCloudEntitlement(resolveSyncServerUrl(config))
-}
-
 export const useRemoteVaultStore = create<RemoteVaultState>()(
 	devtools(
 		immer((set, get) => ({
@@ -51,7 +41,6 @@ export const useRemoteVaultStore = create<RemoteVaultState>()(
 			syncConfig: createDefaultSyncConfig(),
 
 			linkVault: async (vaultPath, remoteVaultId) => {
-				await ensureRemoteMutationAllowed(get().syncConfig)
 				await linkRemoteVault(vaultPath, remoteVaultId)
 				set((state) => {
 					state.linkedVaultId = remoteVaultId
@@ -109,7 +98,6 @@ export const useRemoteVaultStore = create<RemoteVaultState>()(
 					if (!user) {
 						throw new Error("Sign in before enabling sync")
 					}
-					await ensureRemoteMutationAllowed(syncConfig)
 				}
 				await get().updateSyncConfigValue(vaultPath, "enabled", enabled)
 			},

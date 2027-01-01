@@ -7,7 +7,6 @@ import {
 	normalizeSyncConfig,
 	useRemoteVaultStore,
 } from "../../stores/remoteVaultStore"
-import { useSubscriptionStore } from "../../stores/subscriptionStore"
 import { DEFAULT_SELF_HOSTED_SYNC_SERVER_URL } from "../../sync/serverConfig"
 
 const { updateSyncConfig } = vi.hoisted(() => ({ updateSyncConfig: vi.fn() }))
@@ -17,7 +16,6 @@ vi.mock("../../sync/syncConfig", async (importOriginal) => ({
 	updateSyncConfig,
 }))
 const getUser = vi.fn()
-const getSubscriptionStatus = vi.fn()
 
 beforeEach(() => {
 	vi.clearAllMocks()
@@ -31,29 +29,11 @@ beforeEach(() => {
 		linkedVaultId: null,
 		syncConfig: createDefaultSyncConfig(),
 	})
-	useSubscriptionStore.setState({
-		statusByServer: {},
-		loading: false,
-		error: null,
-		block: null,
-	})
 	vi.mocked(getPlatform).mockReturnValue({
 		account: {
 			getUser,
 		},
-		subscription: {
-			getStatus: getSubscriptionStatus,
-		},
 	} as never)
-	getSubscriptionStatus.mockResolvedValue({
-		status: "active",
-		entitled: true,
-		currentPeriodStart: null,
-		currentPeriodEnd: null,
-		entitlementExpiresAt: null,
-		billingCycle: null,
-		planProductId: null,
-	})
 })
 
 describe("remoteVaultStore sync config", () => {
@@ -94,30 +74,5 @@ describe("remoteVaultStore sync config", () => {
 
 		expect(updateSyncConfig).toHaveBeenCalledWith("/vault", { enabled: true })
 		expect(useRemoteVaultStore.getState().syncConfig.enabled).toBe(true)
-	})
-
-	it("blocks enabling Pitaya Cloud sync without an active plan", async () => {
-		getUser.mockResolvedValue({
-			userId: "user-id",
-			email: "jane@example.com",
-			displayName: "Jane Doe",
-		})
-		getSubscriptionStatus.mockResolvedValue({
-			status: "none",
-			entitled: false,
-			currentPeriodStart: null,
-			currentPeriodEnd: null,
-			entitlementExpiresAt: null,
-			billingCycle: null,
-			planProductId: null,
-		})
-
-		await expect(useRemoteVaultStore.getState().setSyncEnabled("/vault", true)).rejects.toThrow(
-			"A Pitaya Cloud plan is required",
-		)
-
-		expect(updateSyncConfig).not.toHaveBeenCalled()
-		expect(useRemoteVaultStore.getState().syncConfig.enabled).toBe(false)
-		expect(useSubscriptionStore.getState().block?.code).toBe("subscription_required")
 	})
 })

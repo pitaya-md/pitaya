@@ -19,13 +19,8 @@ export const accountApi = {
 } satisfies Platform["account"]
 
 export const devicesApi = {
-	list: async () => await endpoints.listDevices(await serverClient()),
+	list: () => askCore((core) => core.devices(activeServerUrl())),
 } satisfies Platform["devices"]
-
-export const subscriptionApi = {
-	getStatus: async (serverUrl) =>
-		await endpoints.getSubscriptionStatus(await serverClient(serverUrl)),
-} satisfies Platform["subscription"]
 
 export const membersApi = {
 	getPeople: (vaultId) => askCore((core) => core.vaultPeople(activeServerUrl(), vaultId)),

@@ -1,12 +1,35 @@
-import type {
-	DeviceEntry,
-	RemoteVaultInfo,
-	ServerCapabilities,
-	SubscriptionStatus,
-	SubscriptionStatusKind,
-} from "@pitaya/platform"
+import type { RemoteVaultInfo, ServerCapabilities } from "@pitaya/platform"
 
 type RawRecord = Record<string, unknown>
+
+export type SubscriptionStatusKind =
+	| "active"
+	| "cancelled"
+	| "disabled"
+	| "expired"
+	| "none"
+	| "pending"
+	| "unknown"
+
+export interface SubscriptionStatus {
+	status: SubscriptionStatusKind
+	entitled: boolean
+	currentPeriodStart: string | null
+	currentPeriodEnd: string | null
+	entitlementExpiresAt: string | null
+	billingCycle: string | null
+	planProductId: string | null
+}
+
+export interface DeviceEntry {
+	id: string
+	deviceName: string
+	deviceType: string
+	lastSeenAt: string | null
+	createdAt: string
+	revoked: boolean
+	isCurrent: boolean | null
+}
 
 export interface InvitePreview {
 	vaultName: string
