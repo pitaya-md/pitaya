@@ -87,7 +87,7 @@ export function TodayScreen() {
 	const insets = useSafeAreaInsets()
 	const tabBarSpace = useTabBarSpace()
 	const [tab, setTab] = useState<TodayTabKey>("today")
-	const { dueCount, today, undated, upcoming } = useTasks()
+	const { dueCount, today, undated, upcoming, vaultPath } = useTasks()
 	const shown = { inbox: undated, today, upcoming }[tab]
 	const sections = useMemo(
 		() => shown.map((section) => ({ ...section, data: section.tasks, key: section.title })),
@@ -115,10 +115,12 @@ export function TodayScreen() {
 				contentInsetAdjustmentBehavior="automatic"
 				keyExtractor={(task) => task.id}
 				ListEmptyComponent={
-					<EmptyState
-						icon={{ name: "circle-check", sf: "checkmark.circle" }}
-						title={emptyTitles[tab]}
-					/>
+					vaultPath ? (
+						<EmptyState
+							icon={{ name: "circle-check", sf: "checkmark.circle" }}
+							title={emptyTitles[tab]}
+						/>
+					) : null
 				}
 				ListHeaderComponent={
 					<SegmentedControl
