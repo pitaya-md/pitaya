@@ -85,9 +85,8 @@ function NewRecoveryKey({
 			await onDone()
 		} catch (error) {
 			setProblem(describeProblem(error))
-		} finally {
-			setBusy(false)
 		}
+		setBusy(false)
 	}
 
 	return (
