@@ -208,6 +208,23 @@ fn a_local_graph_stays_beside_the_note_and_follows_it(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn an_animation_grows_back_to_the_same_graph(cx: &mut TestAppContext) {
+    let window = open(None, cx);
+    let graph = show(&window, cx);
+    let whole = names(&graph, cx);
+    graph.update(cx, |graph, cx| graph.animate(cx));
+    cx.run_until_parked();
+    let first = names(&graph, cx);
+    assert!(first.len() < whole.len(), "{first}");
+    until("the end of the animation", cx, |cx| {
+        // No screen asks a window of a test for the next frame.
+        graph.update(cx, |_, cx| cx.notify());
+        graph.read_with(cx, |graph, _| graph.is_still())
+    });
+    assert_eq!(names(&graph, cx), whole);
+}
+
+#[gpui::test]
 fn the_first_group_that_has_a_note_colors_it_and_the_options_stay(cx: &mut TestAppContext) {
     let window = open(None, cx);
     let graph = show(&window, cx);
