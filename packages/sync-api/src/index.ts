@@ -27,20 +27,11 @@ export {
 } from "./errors"
 export {
 	absoluteUrl,
-	mapAccessRule,
-	mapAccessRules,
 	mapDevice,
 	mapDevices,
-	mapEffectiveAccess,
-	mapGroup,
-	mapGroups,
-	mapInvite,
-	mapMember,
 	mapRemoteVault,
 	mapRemoteVaults,
 	mapSubscriptionStatus,
-	mapVaultOverview,
-	roleAccess,
 } from "./mappers"
 export {
 	createNoteSharesService,

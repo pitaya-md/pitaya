@@ -389,8 +389,6 @@ export {
 export {
 	type AccessEvaluator,
 	createAccessEvaluator,
-	findAccessRule,
-	findInheritedRestriction,
 	normalizeAccessPath,
 } from "./sync/access"
 export { type BuildSharedNoteBundle, startLiveNoteShares } from "./sync/liveNoteShares"

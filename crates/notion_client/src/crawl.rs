@@ -105,6 +105,7 @@ impl<'a> Crawl<'a> {
         if let Some(error) = failure {
             return Err(error);
         }
+        self.progress.check()?;
         summary.pages.sort();
         summary.databases.sort();
         summary
@@ -133,9 +134,11 @@ impl<'a> Crawl<'a> {
 
     fn work(&self) {
         while let Some(job) = self.next() {
+            // What is here already needs no request, which would notice the stop.
+            let go_on = self.progress.check();
             let (id, done) = match &job {
-                Job::Page { id, is_known } => (id, self.page(id, *is_known)),
-                Job::Database(id) => (id, self.database(id)),
+                Job::Page { id, is_known } => (id, go_on.and_then(|()| self.page(id, *is_known))),
+                Job::Database(id) => (id, go_on.and_then(|()| self.database(id))),
             };
             let mut queue = self.queue.lock();
             queue.working -= 1;

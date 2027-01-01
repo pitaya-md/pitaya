@@ -947,6 +947,20 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_remove(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_server_cancel_invite(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_create_group(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_delete_group(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_preview_invite(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_remove_member(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_set_member_role(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_server_vault_people(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_server_accept_invite(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_access_token(
@@ -1192,6 +1206,20 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_server_new(`address`: RustBuffer.ByValue,`deviceName`: RustBuffer.ByValue,`system`: RustBuffer.ByValue,`keychain`: Long,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_server_cancel_invite(`ptr`: Long,`vault`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_server_create_group(`ptr`: Long,`vault`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_delete_group(`ptr`: Long,`vault`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_server_preview_invite(`ptr`: Long,`token`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_server_remove_member(`ptr`: Long,`vault`: RustBuffer.ByValue,`member`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_server_set_member_role(`ptr`: Long,`vault`: RustBuffer.ByValue,`member`: RustBuffer.ByValue,`role`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_server_vault_people(`ptr`: Long,`vault`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_accept_invite(`ptr`: Long,`token`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_access_token(`ptr`: Long,`refused`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1614,6 +1642,27 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_remove() and 0xFFFF) != 59246) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_cancel_invite() and 0xFFFF) != 38550) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_create_group() and 0xFFFF) != 5154) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_delete_group() and 0xFFFF) != 447) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_preview_invite() and 0xFFFF) != 3154) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_remove_member() and 0xFFFF) != 16367) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_set_member_role() and 0xFFFF) != 7903) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_vault_people() and 0xFFFF) != 31001) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_accept_invite() and 0xFFFF) != 24840) {
@@ -5059,6 +5108,26 @@ public object FfiConverterTypePhoneKeychain: FfiConverter<PhoneKeychain, Long> {
  */
 public interface ServerInterface {
     
+    fun `cancelInvite`(`vault`: kotlin.String, `id`: kotlin.String)
+    
+    fun `createGroup`(`vault`: kotlin.String, `name`: kotlin.String): MemberGroup
+    
+    /**
+     * The access that the group gave goes too.
+     */
+    fun `deleteGroup`(`vault`: kotlin.String, `id`: kotlin.String)
+    
+    fun `previewInvite`(`token`: kotlin.String): InvitePreview
+    
+    /**
+     * Everyone can take themselves out of a vault, except its owner.
+     */
+    fun `removeMember`(`vault`: kotlin.String, `member`: kotlin.String)
+    
+    fun `setMemberRole`(`vault`: kotlin.String, `member`: kotlin.String, `role`: InviteRole)
+    
+    fun `vaultPeople`(`vault`: kotlin.String): VaultPeople
+    
     /**
      * Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
      * member has to share the key of a private vault first.
@@ -5287,6 +5356,119 @@ open class Server: Disposable, AutoCloseable, ServerInterface
             }
         }
     }
+
+    
+    @Throws(CoreException::class)override fun `cancelInvite`(`vault`: kotlin.String, `id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_cancel_invite(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `createGroup`(`vault`: kotlin.String, `name`: kotlin.String): MemberGroup {
+            return FfiConverterTypeMemberGroup.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_create_group(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`name`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The access that the group gave goes too.
+     */
+    @Throws(CoreException::class)override fun `deleteGroup`(`vault`: kotlin.String, `id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_delete_group(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `previewInvite`(`token`: kotlin.String): InvitePreview {
+            return FfiConverterTypeInvitePreview.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_preview_invite(
+        it,
+        
+        FfiConverterString.lower(`token`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Everyone can take themselves out of a vault, except its owner.
+     */
+    @Throws(CoreException::class)override fun `removeMember`(`vault`: kotlin.String, `member`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_remove_member(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`member`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `setMemberRole`(`vault`: kotlin.String, `member`: kotlin.String, `role`: InviteRole)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_set_member_role(
+        it,
+        
+        FfiConverterString.lower(`vault`),
+        FfiConverterString.lower(`member`),
+        FfiConverterTypeInviteRole.lower(`role`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `vaultPeople`(`vault`: kotlin.String): VaultPeople {
+            return FfiConverterTypeVaultPeople.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_vault_people(
+        it,
+        
+        FfiConverterString.lower(`vault`),_status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -6448,6 +6630,52 @@ public object FfiConverterTypeInstalledItem: FfiConverterRustBuffer<InstalledIte
 
 
 
+/**
+ * What an invitation link shows to anyone who has it.
+ */
+data class InvitePreview (
+    var `vaultName`: kotlin.String
+    , 
+    var `inviterName`: kotlin.String?
+    , 
+    var `role`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInvitePreview: FfiConverterRustBuffer<InvitePreview> {
+    override fun read(buf: ByteBuffer): InvitePreview {
+        return InvitePreview(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: InvitePreview) = (
+            FfiConverterString.allocationSize(value.`vaultName`) +
+            FfiConverterOptionalString.allocationSize(value.`inviterName`) +
+            FfiConverterString.allocationSize(value.`role`)
+    )
+
+    override fun write(value: InvitePreview, buf: ByteBuffer) {
+            FfiConverterString.write(value.`vaultName`, buf)
+            FfiConverterOptionalString.write(value.`inviterName`, buf)
+            FfiConverterString.write(value.`role`, buf)
+    }
+}
+
+
+
 data class ItemGroup (
     var `kind`: ItemGroupKind
     , 
@@ -6719,6 +6947,52 @@ public object FfiConverterTypeMarketplaceItem: FfiConverterRustBuffer<Marketplac
             FfiConverterBoolean.write(value.`canInstall`, buf)
             FfiConverterOptionalString.write(value.`refusal`, buf)
             FfiConverterSequenceTypeTakenBack.write(value.`takenBack`, buf)
+    }
+}
+
+
+
+/**
+ * Members who get access together.
+ */
+data class MemberGroup (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `memberIds`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMemberGroup: FfiConverterRustBuffer<MemberGroup> {
+    override fun read(buf: ByteBuffer): MemberGroup {
+        return MemberGroup(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MemberGroup) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterSequenceString.allocationSize(value.`memberIds`)
+    )
+
+    override fun write(value: MemberGroup, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterSequenceString.write(value.`memberIds`, buf)
     }
 }
 
@@ -7093,6 +7367,52 @@ public object FfiConverterTypeNotePatch: FfiConverterRustBuffer<NotePatch> {
             FfiConverterUInt.write(value.`length`, buf)
             FfiConverterSequenceTypeNoteSpan.write(value.`spans`, buf)
             FfiConverterSequenceTypeNoteLines.write(value.`lines`, buf)
+    }
+}
+
+
+
+/**
+ * Someone who has a note open for live editing, maybe this account on another device.
+ */
+data class NotePresence (
+    var `userId`: kotlin.String
+    , 
+    var `path`: kotlin.String
+    , 
+    var `canWrite`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNotePresence: FfiConverterRustBuffer<NotePresence> {
+    override fun read(buf: ByteBuffer): NotePresence {
+        return NotePresence(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NotePresence) = (
+            FfiConverterString.allocationSize(value.`userId`) +
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterBoolean.allocationSize(value.`canWrite`)
+    )
+
+    override fun write(value: NotePresence, buf: ByteBuffer) {
+            FfiConverterString.write(value.`userId`, buf)
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterBoolean.write(value.`canWrite`, buf)
     }
 }
 
@@ -7584,6 +7904,57 @@ public object FfiConverterTypePassagePart: FfiConverterRustBuffer<PassagePart> {
 
 
 /**
+ * An invitation that nobody accepted yet.
+ */
+data class PendingInvite (
+    var `id`: kotlin.String
+    , 
+    var `email`: kotlin.String
+    , 
+    var `role`: kotlin.String
+    , 
+    var `expiresAt`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePendingInvite: FfiConverterRustBuffer<PendingInvite> {
+    override fun read(buf: ByteBuffer): PendingInvite {
+        return PendingInvite(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PendingInvite) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`email`) +
+            FfiConverterString.allocationSize(value.`role`) +
+            FfiConverterOptionalString.allocationSize(value.`expiresAt`)
+    )
+
+    override fun write(value: PendingInvite, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`email`, buf)
+            FfiConverterString.write(value.`role`, buf)
+            FfiConverterOptionalString.write(value.`expiresAt`, buf)
+    }
+}
+
+
+
+/**
  * How the notes of a vault use a property, also when they spell it in another case.
  */
 data class PropertyUse (
@@ -8069,6 +8440,124 @@ public object FfiConverterTypeVaultIdentity: FfiConverterRustBuffer<VaultIdentit
 
 
 
+data class VaultMember (
+    var `userId`: kotlin.String
+    , 
+    var `email`: kotlin.String
+    , 
+    var `displayName`: kotlin.String
+    , 
+    /**
+     * A whole address, which everyone may read.
+     */
+    var `avatarUrl`: kotlin.String?
+    , 
+    /**
+     * As the server calls it, such as `owner`.
+     */
+    var `role`: kotlin.String
+    , 
+    var `joinedAt`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVaultMember: FfiConverterRustBuffer<VaultMember> {
+    override fun read(buf: ByteBuffer): VaultMember {
+        return VaultMember(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VaultMember) = (
+            FfiConverterString.allocationSize(value.`userId`) +
+            FfiConverterString.allocationSize(value.`email`) +
+            FfiConverterString.allocationSize(value.`displayName`) +
+            FfiConverterOptionalString.allocationSize(value.`avatarUrl`) +
+            FfiConverterString.allocationSize(value.`role`) +
+            FfiConverterOptionalString.allocationSize(value.`joinedAt`)
+    )
+
+    override fun write(value: VaultMember, buf: ByteBuffer) {
+            FfiConverterString.write(value.`userId`, buf)
+            FfiConverterString.write(value.`email`, buf)
+            FfiConverterString.write(value.`displayName`, buf)
+            FfiConverterOptionalString.write(value.`avatarUrl`, buf)
+            FfiConverterString.write(value.`role`, buf)
+            FfiConverterOptionalString.write(value.`joinedAt`, buf)
+    }
+}
+
+
+
+/**
+ * Who shares a vault, and who was asked to.
+ */
+data class VaultPeople (
+    var `members`: List<VaultMember>
+    , 
+    var `groups`: List<MemberGroup>
+    , 
+    /**
+     * Only for those who manage the vault.
+     */
+    var `invites`: List<PendingInvite>
+    , 
+    var `presence`: List<NotePresence>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVaultPeople: FfiConverterRustBuffer<VaultPeople> {
+    override fun read(buf: ByteBuffer): VaultPeople {
+        return VaultPeople(
+            FfiConverterSequenceTypeVaultMember.read(buf),
+            FfiConverterSequenceTypeMemberGroup.read(buf),
+            FfiConverterSequenceTypePendingInvite.read(buf),
+            FfiConverterSequenceTypeNotePresence.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VaultPeople) = (
+            FfiConverterSequenceTypeVaultMember.allocationSize(value.`members`) +
+            FfiConverterSequenceTypeMemberGroup.allocationSize(value.`groups`) +
+            FfiConverterSequenceTypePendingInvite.allocationSize(value.`invites`) +
+            FfiConverterSequenceTypeNotePresence.allocationSize(value.`presence`)
+    )
+
+    override fun write(value: VaultPeople, buf: ByteBuffer) {
+            FfiConverterSequenceTypeVaultMember.write(value.`members`, buf)
+            FfiConverterSequenceTypeMemberGroup.write(value.`groups`, buf)
+            FfiConverterSequenceTypePendingInvite.write(value.`invites`, buf)
+            FfiConverterSequenceTypeNotePresence.write(value.`presence`, buf)
+    }
+}
+
+
+
 /**
  * A tag in lower case and without `#`. `work/project` also gives `work`.
  */
@@ -8227,7 +8716,7 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
 
 
 /**
- * What someone can do in a vault that they are invited to.
+ * What someone can do in a vault. Nobody can be made the owner.
  */
 
 enum class InviteRole {
@@ -9682,6 +10171,34 @@ public object FfiConverterSequenceTypeMarketplaceItem: FfiConverterRustBuffer<Li
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeMemberGroup: FfiConverterRustBuffer<List<MemberGroup>> {
+    override fun read(buf: ByteBuffer): List<MemberGroup> {
+        val len = buf.getInt()
+        return List<MemberGroup>(len) {
+            FfiConverterTypeMemberGroup.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<MemberGroup>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMemberGroup.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<MemberGroup>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMemberGroup.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeNoteEdit: FfiConverterRustBuffer<List<NoteEdit>> {
     override fun read(buf: ByteBuffer): List<NoteEdit> {
         val len = buf.getInt()
@@ -9784,6 +10301,34 @@ public object FfiConverterSequenceTypeNotePatch: FfiConverterRustBuffer<List<Not
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeNotePatch.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNotePresence: FfiConverterRustBuffer<List<NotePresence>> {
+    override fun read(buf: ByteBuffer): List<NotePresence> {
+        val len = buf.getInt()
+        return List<NotePresence>(len) {
+            FfiConverterTypeNotePresence.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NotePresence>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNotePresence.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NotePresence>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNotePresence.write(it, buf)
         }
     }
 }
@@ -9962,6 +10507,34 @@ public object FfiConverterSequenceTypePassagePart: FfiConverterRustBuffer<List<P
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypePendingInvite: FfiConverterRustBuffer<List<PendingInvite>> {
+    override fun read(buf: ByteBuffer): List<PendingInvite> {
+        val len = buf.getInt()
+        return List<PendingInvite>(len) {
+            FfiConverterTypePendingInvite.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PendingInvite>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePendingInvite.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PendingInvite>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePendingInvite.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypePropertyUse: FfiConverterRustBuffer<List<PropertyUse>> {
     override fun read(buf: ByteBuffer): List<PropertyUse> {
         val len = buf.getInt()
@@ -10120,6 +10693,34 @@ public object FfiConverterSequenceTypeVaultEntry: FfiConverterRustBuffer<List<Va
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeVaultEntry.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVaultMember: FfiConverterRustBuffer<List<VaultMember>> {
+    override fun read(buf: ByteBuffer): List<VaultMember> {
+        val len = buf.getInt()
+        return List<VaultMember>(len) {
+            FfiConverterTypeVaultMember.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VaultMember>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVaultMember.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VaultMember>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVaultMember.write(it, buf)
         }
     }
 }

@@ -36,10 +36,9 @@
   denial events distinguish `kind: "subscription"` from `kind: "vault"` so shared stores can
   preserve links and queued work for billing issues while still unlinking true vault-access denials.
 - Sign-in, the account, its keys and the server vaults are not contracts of this package: the Rust core
-  owns them. `Account`, `Devices`, `Members` and `Subscription` cover what still runs over
-  `@pitaya/sync-api`. `Members.getVaultOverview` returns members, guest grants,
-  invites, member devices and presence in one request; `RemoteVault.updateSettings` edits tenant
-  settings (icon, allowed email domains, guests, public links, quota).
+  owns them. `Account`, `Devices` and `Subscription` cover what still runs over `@pitaya/sync-api`.
+  `Members` asks the Rust core; `getPeople` returns members, groups, invites and presence in one
+  request, and the server takes few of those, so share the answer through `membersStore`.
 - `Shares` publishes E2E public note links. Adapters that hold the vault key (desktop main) wrap a
   random link key with the VEK, encrypt the `SharedNoteBundle`, and return `link` with the key in
   the `#k=` fragment; `open(shareId, key)` fetches and decrypts a link. `SharedNoteBundle` carries

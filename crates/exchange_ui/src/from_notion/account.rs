@@ -244,13 +244,14 @@ impl AccountDialog {
     /// Asks which pages the key reaches.
     fn look(&mut self, client: Arc<Client>, window: &mut Window, cx: &mut Context<Self>) {
         let progress = self.be_busy("Looking for your pages…", false, window, cx);
-        let asked = client.clone();
+        let (asked, stop) = (client.clone(), progress.clone());
         let found = cx.background_spawn(async move {
             let account = asked.account(&progress)?;
             Ok((account, asked.items(&progress)?))
         });
         cx.spawn_in(window, async move |this, cx| {
             let found = found.await;
+            let found = found.and_then(|found| stop.check().map(|()| found));
             this.update_in(cx, |this, window, cx| match found {
                 Ok((_, items)) if items.is_empty() => {
                     this.ask_for_key(Purpose::Begin, Some(NOTHING_SHARED.to_owned()), window, cx);
@@ -320,6 +321,7 @@ impl AccountDialog {
         let progress = self.be_busy("Downloading from Notion", true, window, cx);
         let imports = self.services.imports.clone();
         let workspace = self.workspace.clone();
+        let stop = progress.clone();
         cx.spawn_in(window, async move |this, cx| {
             let begun = cx.background_spawn({
                 let (client, progress) = (client.clone(), progress.clone());
@@ -350,7 +352,7 @@ impl AccountDialog {
                 }
                 Err(error) => Err(error),
             };
-            match account {
+            match account.and_then(|origin| stop.check().map(|()| origin)) {
                 Ok(origin) => finish(origin, &this, &workspace, cx),
                 Err(error) => {
                     this.update_in(cx, |this, window, cx| {
@@ -437,8 +439,8 @@ impl AccountDialog {
             .child(card(
                 "notion.archive",
                 "An export file",
-                "A zip that Notion makes, with your pages in HTML. Needs no key, and is the quickest \
-                 way for a large workspace.",
+                "A zip that Notion makes, best as HTML. Needs no key, and is the quickest way for a \
+                 large workspace.",
                 Way::Archive,
             ))
             .child(card(

@@ -563,3 +563,23 @@ made-notion: 2026-03-01 22:05
         assert!(report.contains(part), "{part}\n{report}");
     }
 }
+
+#[test]
+fn a_page_of_an_account_can_start_with_a_divider() {
+    let mut notion = Notion::default();
+    notion.page(
+        page(
+            HOME,
+            "Home",
+            json!({"type": "workspace", "workspace": true}),
+        ),
+        &[
+            block(10, "divider", json!({})),
+            block(11, "paragraph", json!({"rich_text": rich("mine: 1")})),
+            block(12, "divider", json!({})),
+        ],
+    );
+    let target = Target::new(&[]);
+    notion.import(&[], &target);
+    assert_eq!(target.read("Notion/Home.md"), "***\n\nmine: 1\n\n---\n");
+}

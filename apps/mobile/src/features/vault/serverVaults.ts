@@ -1,11 +1,9 @@
 import { resolveSyncServerUrl, useRemoteVaultStore, useSubscriptionStore } from "@pitaya/core"
 import type { InvitePreview } from "@pitaya/platform"
-import { removeMember, previewInvite as requestInvitePreview } from "@pitaya/sync-api"
 import { useEffect, useSyncExternalStore } from "react"
 import { getAccountState, useAccount } from "@/features/account/account"
 import { getAccountServer, isCloudServer } from "@/features/account/accountServer"
 import { askCore, CoreProblem } from "@/platform/core"
-import { serverClient } from "@/platform/serverApi"
 import type { InviteRole, Protection, ServerVault, VaultAccess } from "../../../modules/pitaya-core"
 
 export type { InviteRole, Protection, ServerVault, VaultAccess }
@@ -128,7 +126,7 @@ export async function deleteServerVault(vaultId: string): Promise<void> {
 export async function leaveServerVault(vaultId: string): Promise<void> {
 	const { account, server } = getAccountState()
 	if (!account) throw new Error("Sign in to leave this vault.")
-	await removeMember(await serverClient(server), vaultId, account.userId)
+	await askCore((core) => core.removeMember(server, vaultId, account.userId))
 	await refreshServerVaults(server)
 }
 
@@ -150,8 +148,8 @@ export async function inviteToVault(
 	return link
 }
 
-export async function previewInvite(token: string): Promise<InvitePreview> {
-	return await requestInvitePreview(await serverClient(getAccountServer()), token)
+export function previewInvite(token: string): Promise<InvitePreview> {
+	return askCore((core) => core.previewInvite(getAccountServer(), token))
 }
 
 export async function acceptInvite(token: string, key: string | null): Promise<ServerVault> {

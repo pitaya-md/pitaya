@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use graph::{Around, Filters, Forces, Graph, Layout, Node, NodeKind, Place};
+use graph::{Around, Filters, Forces, Graph, Layout, Node, NodeKind, Place, Timeline};
 use rustc_hash::FxHashMap;
 use search::{CancelToken, Cancelled, Filter};
 use settings::Exclusions;
@@ -57,6 +57,19 @@ impl Shown {
     }
 }
 
+/// How much of the graph shows while it grows again.
+pub(crate) struct Moment {
+    /// Nothing until it was made from this source and these filters.
+    pub timeline: Option<Arc<Timeline>>,
+    /// The part of the files that are there, from 0 to 1.
+    pub part: f32,
+}
+
+/// At least one, as there is nothing to see otherwise.
+pub(crate) fn files_at(part: f32, timeline: &Timeline) -> usize {
+    (part * timeline.files() as f32).ceil().max(1.) as usize
+}
+
 pub(crate) struct Question {
     pub source: Source,
     /// Everything in the vault, when it was read already from this source.
@@ -66,6 +79,8 @@ pub(crate) struct Question {
     pub groups: Vec<Filter>,
     /// Nothing for the graph of the whole vault.
     pub local: Option<Near>,
+    /// Nothing for the graph of today.
+    pub moment: Option<Moment>,
     /// Without the search, which has to be prepared, and what is near the note.
     pub filters: Filters,
     pub forces: Forces,
@@ -78,6 +93,8 @@ pub(crate) struct Question {
 
 pub(crate) struct Answer {
     pub whole: Arc<Graph>,
+    /// Only for a question about a moment.
+    pub timeline: Option<Arc<Timeline>>,
     /// Nothing when the same nodes and links show already.
     pub change: Option<Change>,
     /// The group of each node that shows.
@@ -102,22 +119,17 @@ impl Source {
 }
 
 impl Near {
-    fn part(
-        &self,
-        whole: &Graph,
-        filters: Filters,
-        notes: &notes_index::Snapshot,
-    ) -> (Graph, Option<usize>) {
-        let note = self.note.as_ref().map(VaultPath::as_str);
-        let find = |graph: &Graph| {
-            let mut nodes = graph.nodes().iter();
-            nodes.position(|node| {
-                matches!(node.kind, NodeKind::Note | NodeKind::Attachment)
-                    && Some(&*node.name) == note
-            })
-        };
-        let Some(center) = find(whole) else {
-            return (Graph::default(), None);
+    fn find(&self, graph: &Graph) -> Option<usize> {
+        let note = self.note.as_ref()?.as_str();
+        let mut nodes = graph.nodes().iter();
+        nodes.position(|node| {
+            matches!(node.kind, NodeKind::Note | NodeKind::Attachment) && &*node.name == note
+        })
+    }
+
+    fn part(&self, whole: &Graph, filters: Filters, notes: &notes_index::Snapshot) -> Graph {
+        let Some(center) = self.find(whole) else {
+            return Graph::default();
         };
         let around = Some(Around {
             center: center as u32,
@@ -126,9 +138,7 @@ impl Near {
             outgoing: self.links.outgoing,
             neighbors: self.links.neighbors,
         });
-        let graph = whole.filtered(&Filters { around, ..filters }, notes);
-        let center = find(&graph);
-        (graph, center)
+        whole.filtered(&Filters { around, ..filters }, notes)
     }
 }
 
@@ -136,23 +146,24 @@ impl Question {
     pub fn answer(self, cancel: &CancelToken) -> Result<Answer, Cancelled> {
         let whole = self.whole.clone();
         let whole = whole.unwrap_or_else(|| Arc::new(self.source.read()));
-        let search = match self.search.is_empty() {
-            true => None,
-            false => Some(self.search.prepare(&self.source.words, cancel)?),
+        let (graph, timeline) = match &self.moment {
+            None => (self.filtered(&whole, cancel)?, None),
+            Some(moment) => {
+                let timeline = match &moment.timeline {
+                    Some(timeline) => timeline.clone(),
+                    None => Arc::new(Timeline::new(self.filtered(&whole, cancel)?)),
+                };
+                let graph = timeline.first(files_at(moment.part, &timeline));
+                (graph, Some(timeline))
+            }
         };
-        let filters = Filters {
-            search,
-            ..self.filters
-        };
-        let (graph, center) = match &self.local {
-            None => (whole.filtered(&filters, &self.source.notes), None),
-            Some(near) => near.part(&whole, filters, &self.source.notes),
-        };
+        let center = self.local.as_ref().and_then(|near| near.find(&graph));
         let groups = self.groups(&graph, cancel)?;
         let shown = self.shown.as_deref();
         if shown.is_some_and(|shown| shown.is_same(&graph, center)) {
             return Ok(Answer {
                 whole,
+                timeline,
                 change: None,
                 groups,
             });
@@ -176,8 +187,25 @@ impl Question {
         });
         Ok(Answer {
             whole,
+            timeline,
             change,
             groups,
+        })
+    }
+
+    fn filtered(&self, whole: &Graph, cancel: &CancelToken) -> Result<Graph, Cancelled> {
+        let search = match self.search.is_empty() {
+            true => None,
+            false => Some(self.search.prepare(&self.source.words, cancel)?),
+        };
+        let filters = Filters {
+            search,
+            ..self.filters.clone()
+        };
+        let notes = &self.source.notes;
+        Ok(match &self.local {
+            None => whole.filtered(&filters, notes),
+            Some(near) => near.part(whole, filters, notes),
         })
     }
 
@@ -233,6 +261,7 @@ mod tests {
             search: Filter::parse(search).unwrap(),
             groups: Vec::new(),
             local: None,
+            moment: None,
             filters: Filters {
                 search: None,
                 tags: true,

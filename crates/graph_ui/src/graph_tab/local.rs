@@ -127,6 +127,7 @@ impl GraphTab {
     fn set_note(&mut self, note: Option<VaultPath>, cx: &mut Context<Self>) {
         // The places of other graphs would pull this one out of shape.
         self.known = Arc::default();
+        self.animation = None;
         self.camera = None;
         self.rename_note(note, cx);
     }
