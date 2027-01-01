@@ -1,5 +1,5 @@
-import { getErrorMessage, joinPath, type TagEntry, useVaultStore } from "@pitaya/core"
-import type { FileEntry } from "@pitaya/platform"
+import { getErrorMessage, joinPath, useVaultStore } from "@pitaya/core"
+import type { FileEntry, VaultTag } from "@pitaya/platform"
 import type { ReactNode } from "react"
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native"
 
@@ -82,7 +82,7 @@ export function SearchResults({
 	onRemoveFilter: (filter: SearchFilter) => void
 	/** The whole query, with its filters. */
 	raw: string
-	tags: readonly TagEntry[]
+	tags: readonly VaultTag[]
 	text: string
 	vaultName: string
 }) {
@@ -186,7 +186,7 @@ export function SearchResults({
 					{matchingTags.length > 0 ? (
 						<Section title="Tags">
 							<GroupedList>
-								{matchingTags.map(({ filePaths, tag }) => (
+								{matchingTags.map(({ notes: noteCount, tag }) => (
 									<GroupedRow
 										key={tag}
 										leading={
@@ -194,7 +194,7 @@ export function SearchResults({
 										}
 										onPress={() => openTagPage(tag)}
 										title={tag}
-										value={String(filePaths.length)}
+										value={String(noteCount)}
 									/>
 								))}
 							</GroupedList>

@@ -1,4 +1,5 @@
-import type { FolderNoteCount, TagEntry } from "@pitaya/core"
+import type { FolderNoteCount } from "@pitaya/core"
+import type { VaultTag } from "@pitaya/platform"
 
 import type { SearchFilter } from "@/features/search/searchQuery"
 
@@ -19,7 +20,7 @@ export interface SearchHeaderProps {
 	onSubmit: () => void
 	onToggleTag: (tag: string) => void
 	request: SearchFieldRequest | null
-	tags: readonly TagEntry[]
+	tags: readonly VaultTag[]
 	text: string
 }
 

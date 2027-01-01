@@ -1,0 +1,38 @@
+import type { NoteIndex } from "@pitaya/platform"
+import { joinPath } from "@pitaya/platform/utils"
+
+import type { PitayaCoreModule } from "../../modules/pitaya-core"
+import { askVault, toCorePath } from "./coreVaults"
+
+async function ask<T>(
+	vaultPath: string,
+	question: (core: PitayaCoreModule, vault: string) => Promise<T>,
+): Promise<T> {
+	return askVault(await toCorePath(vaultPath), question)
+}
+
+function withWholePaths<T extends { path: string }>(vaultPath: string, found: T[]): T[] {
+	return found.map((item) => ({ ...item, path: joinPath(vaultPath, item.path) }))
+}
+
+export const noteIndexApi: NoteIndex = {
+	tags: (vaultPath) => ask(vaultPath, (core, vault) => core.vaultTags(vault)),
+
+	taggedNotes: async (vaultPath, tag) =>
+		withWholePaths(
+			vaultPath,
+			await ask(vaultPath, (core, vault) => core.taggedNotes(vault, tag)),
+		),
+
+	backlinks: async (vaultPath, notePath) => {
+		const note = await toCorePath(notePath)
+		const found = await askVault(note, (core, vault) => core.backlinks(vault, note.path))
+		return withWholePaths(vaultPath, found)
+	},
+
+	tasks: async (vaultPath) =>
+		withWholePaths(vaultPath, await ask(vaultPath, (core, vault) => core.vaultTasks(vault))),
+
+	propertyUses: (vaultPath, keys) =>
+		ask(vaultPath, (core, vault) => core.propertyUses(vault, keys)),
+}

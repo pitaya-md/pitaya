@@ -883,6 +883,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_write_text(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_backlinks(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_property_uses(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_tagged_notes(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_tags(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_tasks(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_search(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_search_names(
@@ -1103,6 +1113,16 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_write_bytes(`ptr`: Long,`path`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_write_text(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`isTyping`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_backlinks(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_property_uses(`ptr`: Long,`keys`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_tagged_notes(`ptr`: Long,`tag`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_tags(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_tasks(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_search(`ptr`: Long,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1476,6 +1496,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_write_text() and 0xFFFF) != 32723) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_backlinks() and 0xFFFF) != 16900) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_property_uses() and 0xFFFF) != 63359) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_tagged_notes() and 0xFFFF) != 49387) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_tags() and 0xFFFF) != 44358) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_tasks() and 0xFFFF) != 39548) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_search() and 0xFFFF) != 48050) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1800,6 +1835,33 @@ private class JavaLangRefCleanable(
     val cleanable: java.lang.ref.Cleaner.Cleanable
 ) : UniffiCleaner.Cleanable {
     override fun clean() = cleanable.clean()
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterUByte: FfiConverter<UByte, Byte> {
+    override fun lift(value: Byte): UByte {
+        return value.toUByte()
+    }
+
+    fun lift(value: Int): UByte {
+        return value.toUByte()
+    }
+
+    override fun read(buf: ByteBuffer): UByte {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: UByte): Byte {
+        return value.toByte()
+    }
+
+    override fun allocationSize(value: UByte) = 1UL
+
+    override fun write(value: UByte, buf: ByteBuffer) {
+        buf.put(value.toByte())
+    }
 }
 
 /**
@@ -3478,6 +3540,31 @@ public interface OpenVaultInterface {
     fun `writeText`(`path`: kotlin.String, `text`: kotlin.String, `isTyping`: kotlin.Boolean): TextFile
     
     /**
+     * The other notes that link to a note.
+     */
+    fun `backlinks`(`path`: kotlin.String): List<Backlink>
+    
+    /**
+     * The use of each of these properties.
+     */
+    fun `propertyUses`(`keys`: List<kotlin.String>): List<PropertyUse>
+    
+    /**
+     * The notes with this tag or one below it.
+     */
+    fun `taggedNotes`(`tag`: kotlin.String): List<TaggedNote>
+    
+    /**
+     * Each tag before those below it, the most used first.
+     */
+    fun `tags`(): List<VaultTag>
+    
+    /**
+     * Every task with a title, those of the inbox of the vault first.
+     */
+    fun `tasks`(): List<NoteTask>
+    
+    /**
      * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
      * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
      */
@@ -3969,6 +4056,94 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         FfiConverterString.lower(`path`),
         FfiConverterString.lower(`text`),
         FfiConverterBoolean.lower(`isTyping`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The other notes that link to a note.
+     */
+    @Throws(CoreException::class)override fun `backlinks`(`path`: kotlin.String): List<Backlink> {
+            return FfiConverterSequenceTypeBacklink.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_backlinks(
+        it,
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The use of each of these properties.
+     */
+    @Throws(CoreException::class)override fun `propertyUses`(`keys`: List<kotlin.String>): List<PropertyUse> {
+            return FfiConverterSequenceTypePropertyUse.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_property_uses(
+        it,
+        
+        FfiConverterSequenceString.lower(`keys`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The notes with this tag or one below it.
+     */
+    @Throws(CoreException::class)override fun `taggedNotes`(`tag`: kotlin.String): List<TaggedNote> {
+            return FfiConverterSequenceTypeTaggedNote.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_tagged_notes(
+        it,
+        
+        FfiConverterString.lower(`tag`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Each tag before those below it, the most used first.
+     */
+    @Throws(CoreException::class)override fun `tags`(): List<VaultTag> {
+            return FfiConverterSequenceTypeVaultTag.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_tags(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Every task with a title, those of the inbox of the vault first.
+     */
+    @Throws(CoreException::class)override fun `tasks`(): List<NoteTask> {
+            return FfiConverterSequenceTypeNoteTask.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_tasks(
+        it,
+        _status)
 }
     }
     )
@@ -5832,6 +6007,55 @@ public object FfiConverterTypeAccount: FfiConverterRustBuffer<Account> {
 
 
 /**
+ * Another note with links to a note.
+ */
+data class Backlink (
+    var `path`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    /**
+     * The line of the first link.
+     */
+    var `passage`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBacklink: FfiConverterRustBuffer<Backlink> {
+    override fun read(buf: ByteBuffer): Backlink {
+        return Backlink(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Backlink) = (
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`passage`)
+    )
+
+    override fun write(value: Backlink, buf: ByteBuffer) {
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`passage`, buf)
+    }
+}
+
+
+
+/**
  * A plugin or theme that must not run.
  */
 data class BlockedItem (
@@ -7029,6 +7253,93 @@ public object FfiConverterTypeNoteSummary: FfiConverterRustBuffer<NoteSummary> {
 
 
 
+/**
+ * Dates are `2026-10-05` and times are `09:30`.
+ */
+data class NoteTask (
+    var `path`: kotlin.String
+    , 
+    /**
+     * Counts from zero, from the start of the file.
+     */
+    var `line`: kotlin.UInt
+    , 
+    /**
+     * The whole line.
+     */
+    var `source`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    var `isDone`: kotlin.Boolean
+    , 
+    var `due`: kotlin.String?
+    , 
+    var `time`: kotlin.String?
+    , 
+    var `reminder`: TaskReminder?
+    , 
+    var `repeat`: TaskRepeat?
+    , 
+    var `done`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteTask: FfiConverterRustBuffer<NoteTask> {
+    override fun read(buf: ByteBuffer): NoteTask {
+        return NoteTask(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypeTaskReminder.read(buf),
+            FfiConverterOptionalTypeTaskRepeat.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteTask) = (
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterUInt.allocationSize(value.`line`) +
+            FfiConverterString.allocationSize(value.`source`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterBoolean.allocationSize(value.`isDone`) +
+            FfiConverterOptionalString.allocationSize(value.`due`) +
+            FfiConverterOptionalString.allocationSize(value.`time`) +
+            FfiConverterOptionalTypeTaskReminder.allocationSize(value.`reminder`) +
+            FfiConverterOptionalTypeTaskRepeat.allocationSize(value.`repeat`) +
+            FfiConverterOptionalString.allocationSize(value.`done`)
+    )
+
+    override fun write(value: NoteTask, buf: ByteBuffer) {
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterUInt.write(value.`line`, buf)
+            FfiConverterString.write(value.`source`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterBoolean.write(value.`isDone`, buf)
+            FfiConverterOptionalString.write(value.`due`, buf)
+            FfiConverterOptionalString.write(value.`time`, buf)
+            FfiConverterOptionalTypeTaskReminder.write(value.`reminder`, buf)
+            FfiConverterOptionalTypeTaskRepeat.write(value.`repeat`, buf)
+            FfiConverterOptionalString.write(value.`done`, buf)
+    }
+}
+
+
+
 data class NoteText (
     var `text`: kotlin.String
     , 
@@ -7320,6 +7631,50 @@ public object FfiConverterTypePassagePart: FfiConverterRustBuffer<PassagePart> {
 
 
 /**
+ * How the notes of a vault use a property, also when they spell it in another case.
+ */
+data class PropertyUse (
+    var `notes`: kotlin.UInt
+    , 
+    /**
+     * How many notes have each text. Every item of a list is one.
+     */
+    var `values`: Map<kotlin.String, kotlin.UInt>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePropertyUse: FfiConverterRustBuffer<PropertyUse> {
+    override fun read(buf: ByteBuffer): PropertyUse {
+        return PropertyUse(
+            FfiConverterUInt.read(buf),
+            FfiConverterMapStringUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PropertyUse) = (
+            FfiConverterUInt.allocationSize(value.`notes`) +
+            FfiConverterMapStringUInt.allocationSize(value.`values`)
+    )
+
+    override fun write(value: PropertyUse, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`notes`, buf)
+            FfiConverterMapStringUInt.write(value.`values`, buf)
+    }
+}
+
+
+
+/**
  * A vault on the server that the account is a member of.
  */
 data class ServerVault (
@@ -7457,6 +7812,44 @@ public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersio
 
 
 
+data class TaggedNote (
+    var `path`: kotlin.String
+    , 
+    var `tags`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTaggedNote: FfiConverterRustBuffer<TaggedNote> {
+    override fun read(buf: ByteBuffer): TaggedNote {
+        return TaggedNote(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TaggedNote) = (
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterSequenceString.allocationSize(value.`tags`)
+    )
+
+    override fun write(value: TaggedNote, buf: ByteBuffer) {
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterSequenceString.write(value.`tags`, buf)
+    }
+}
+
+
+
 data class TakenBack (
     var `versions`: List<kotlin.String>
     , 
@@ -7490,6 +7883,101 @@ public object FfiConverterTypeTakenBack: FfiConverterRustBuffer<TakenBack> {
     override fun write(value: TakenBack, buf: ByteBuffer) {
             FfiConverterSequenceString.write(value.`versions`, buf)
             FfiConverterString.write(value.`reason`, buf)
+    }
+}
+
+
+
+data class TaskReminder (
+    /**
+     * `None` when it is on the due date.
+     */
+    var `date`: kotlin.String?
+    , 
+    var `time`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTaskReminder: FfiConverterRustBuffer<TaskReminder> {
+    override fun read(buf: ByteBuffer): TaskReminder {
+        return TaskReminder(
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TaskReminder) = (
+            FfiConverterOptionalString.allocationSize(value.`date`) +
+            FfiConverterString.allocationSize(value.`time`)
+    )
+
+    override fun write(value: TaskReminder, buf: ByteBuffer) {
+            FfiConverterOptionalString.write(value.`date`, buf)
+            FfiConverterString.write(value.`time`, buf)
+    }
+}
+
+
+
+data class TaskRepeat (
+    /**
+     * `day`, `week`, `month` or `year`.
+     */
+    var `unit`: kotlin.String
+    , 
+    var `interval`: kotlin.UInt
+    , 
+    var `dayOfMonth`: kotlin.UByte?
+    , 
+    /**
+     * Counts from the day the task was done instead of from its due date.
+     */
+    var `whenDone`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTaskRepeat: FfiConverterRustBuffer<TaskRepeat> {
+    override fun read(buf: ByteBuffer): TaskRepeat {
+        return TaskRepeat(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalUByte.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TaskRepeat) = (
+            FfiConverterString.allocationSize(value.`unit`) +
+            FfiConverterUInt.allocationSize(value.`interval`) +
+            FfiConverterOptionalUByte.allocationSize(value.`dayOfMonth`) +
+            FfiConverterBoolean.allocationSize(value.`whenDone`)
+    )
+
+    override fun write(value: TaskRepeat, buf: ByteBuffer) {
+            FfiConverterString.write(value.`unit`, buf)
+            FfiConverterUInt.write(value.`interval`, buf)
+            FfiConverterOptionalUByte.write(value.`dayOfMonth`, buf)
+            FfiConverterBoolean.write(value.`whenDone`, buf)
     }
 }
 
@@ -7718,6 +8206,58 @@ public object FfiConverterTypeVaultIdentity: FfiConverterRustBuffer<VaultIdentit
     override fun write(value: VaultIdentity, buf: ByteBuffer) {
             FfiConverterString.write(value.`id`, buf)
             FfiConverterOptionalString.write(value.`name`, buf)
+    }
+}
+
+
+
+/**
+ * A tag in lower case and without `#`. `work/project` also gives `work`.
+ */
+data class VaultTag (
+    var `tag`: kotlin.String
+    , 
+    /**
+     * How many notes have exactly this tag.
+     */
+    var `notes`: kotlin.UInt
+    , 
+    /**
+     * How many have this tag or one below it.
+     */
+    var `notesWithin`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVaultTag: FfiConverterRustBuffer<VaultTag> {
+    override fun read(buf: ByteBuffer): VaultTag {
+        return VaultTag(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VaultTag) = (
+            FfiConverterString.allocationSize(value.`tag`) +
+            FfiConverterUInt.allocationSize(value.`notes`) +
+            FfiConverterUInt.allocationSize(value.`notesWithin`)
+    )
+
+    override fun write(value: VaultTag, buf: ByteBuffer) {
+            FfiConverterString.write(value.`tag`, buf)
+            FfiConverterUInt.write(value.`notes`, buf)
+            FfiConverterUInt.write(value.`notesWithin`, buf)
     }
 }
 
@@ -8488,6 +9028,38 @@ public object FfiConverterTypeWritingContext: FfiConverterRustBuffer<WritingCont
 /**
  * @suppress
  */
+public object FfiConverterOptionalUByte: FfiConverterRustBuffer<kotlin.UByte?> {
+    override fun read(buf: ByteBuffer): kotlin.UByte? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterUByte.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.UByte?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterUByte.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.UByte?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterUByte.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
     override fun read(buf: ByteBuffer): kotlin.UInt? {
         if (buf.get().toInt() == 0) {
@@ -8904,6 +9476,70 @@ public object FfiConverterOptionalTypeNoteUpdate: FfiConverterRustBuffer<NoteUpd
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeTaskReminder: FfiConverterRustBuffer<TaskReminder?> {
+    override fun read(buf: ByteBuffer): TaskReminder? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeTaskReminder.read(buf)
+    }
+
+    override fun allocationSize(value: TaskReminder?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeTaskReminder.allocationSize(value)
+        }
+    }
+
+    override fun write(value: TaskReminder?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeTaskReminder.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeTaskRepeat: FfiConverterRustBuffer<TaskRepeat?> {
+    override fun read(buf: ByteBuffer): TaskRepeat? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeTaskRepeat.read(buf)
+    }
+
+    override fun allocationSize(value: TaskRepeat?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeTaskRepeat.allocationSize(value)
+        }
+    }
+
+    override fun write(value: TaskRepeat?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeTaskRepeat.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeTextFile: FfiConverterRustBuffer<TextFile?> {
     override fun read(buf: ByteBuffer): TextFile? {
         if (buf.get().toInt() == 0) {
@@ -9050,6 +9686,34 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeBacklink: FfiConverterRustBuffer<List<Backlink>> {
+    override fun read(buf: ByteBuffer): List<Backlink> {
+        val len = buf.getInt()
+        return List<Backlink>(len) {
+            FfiConverterTypeBacklink.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Backlink>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeBacklink.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Backlink>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeBacklink.write(it, buf)
         }
     }
 }
@@ -9452,6 +10116,34 @@ public object FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer<List<N
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeNoteTask: FfiConverterRustBuffer<List<NoteTask>> {
+    override fun read(buf: ByteBuffer): List<NoteTask> {
+        val len = buf.getInt()
+        return List<NoteTask>(len) {
+            FfiConverterTypeNoteTask.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteTask>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteTask.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteTask>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteTask.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer<List<NoteTextStyle>> {
     override fun read(buf: ByteBuffer): List<NoteTextStyle> {
         val len = buf.getInt()
@@ -9536,6 +10228,34 @@ public object FfiConverterSequenceTypePassagePart: FfiConverterRustBuffer<List<P
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypePropertyUse: FfiConverterRustBuffer<List<PropertyUse>> {
+    override fun read(buf: ByteBuffer): List<PropertyUse> {
+        val len = buf.getInt()
+        return List<PropertyUse>(len) {
+            FfiConverterTypePropertyUse.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PropertyUse>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePropertyUse.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PropertyUse>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePropertyUse.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer<List<ServerVault>> {
     override fun read(buf: ByteBuffer): List<ServerVault> {
         val len = buf.getInt()
@@ -9582,6 +10302,34 @@ public object FfiConverterSequenceTypeSyncedVersion: FfiConverterRustBuffer<List
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeSyncedVersion.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTaggedNote: FfiConverterRustBuffer<List<TaggedNote>> {
+    override fun read(buf: ByteBuffer): List<TaggedNote> {
+        val len = buf.getInt()
+        return List<TaggedNote>(len) {
+            FfiConverterTypeTaggedNote.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TaggedNote>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTaggedNote.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TaggedNote>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTaggedNote.write(it, buf)
         }
     }
 }
@@ -9648,6 +10396,34 @@ public object FfiConverterSequenceTypeVaultEntry: FfiConverterRustBuffer<List<Va
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeVaultTag: FfiConverterRustBuffer<List<VaultTag>> {
+    override fun read(buf: ByteBuffer): List<VaultTag> {
+        val len = buf.getInt()
+        return List<VaultTag>(len) {
+            FfiConverterTypeVaultTag.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VaultTag>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVaultTag.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VaultTag>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVaultTag.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceOptionalTypeTextFile: FfiConverterRustBuffer<List<TextFile?>> {
     override fun read(buf: ByteBuffer): List<TextFile?> {
         val len = buf.getInt()
@@ -9666,6 +10442,45 @@ public object FfiConverterSequenceOptionalTypeTextFile: FfiConverterRustBuffer<L
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterOptionalTypeTextFile.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.String, kotlin.UInt>> {
+    override fun read(buf: ByteBuffer): Map<kotlin.String, kotlin.UInt> {
+        val len = buf.getInt()
+        return buildMap<kotlin.String, kotlin.UInt>(len) {
+            repeat(len) {
+                val k = FfiConverterString.read(buf)
+                val v = FfiConverterUInt.read(buf)
+                this[k] = v
+            }
+        }
+    }
+
+    override fun allocationSize(value: Map<kotlin.String, kotlin.UInt>): ULong {
+        val spaceForMapSize = 4UL
+        val spaceForChildren = value.map { (k, v) ->
+            FfiConverterString.allocationSize(k) +
+            FfiConverterUInt.allocationSize(v)
+        }.sum()
+        return spaceForMapSize + spaceForChildren
+    }
+
+    override fun write(value: Map<kotlin.String, kotlin.UInt>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        // The parens on `(k, v)` here ensure we're calling the right method,
+        // which is important for compatibility with older android devices.
+        // Ref https://blog.danlew.net/2017/03/16/kotlin-puzzler-whose-line-is-it-anyways/
+        value.forEach { (k, v) ->
+            FfiConverterString.write(k, buf)
+            FfiConverterUInt.write(v, buf)
         }
     }
 }

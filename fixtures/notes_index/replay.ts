@@ -1,10 +1,8 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { record } from "./record"
+import { record, recorders } from "./record"
 
-export const names = readdirSync(import.meta.dirname)
-	.filter((file) => file.endsWith(".json"))
-	.map((file) => file.slice(0, -".json".length))
+export const names = Object.keys(recorders)
 
 /** Runs the recorder again on every input of a file. */
 export function replay(name: string): { results: unknown[]; expected: unknown[] } {

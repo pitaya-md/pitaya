@@ -1,78 +1,45 @@
-import type { FileEntry } from "@pitaya/platform"
-import { type FileFingerprint, mapWithConcurrency } from "@pitaya/platform/utils"
+import { getPlatform, type VaultTag } from "@pitaya/platform"
+import { mapWithConcurrency } from "@pitaya/platform/utils"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
-import { noteMetadataIndex } from "../indexing/noteMetadataIndex"
+import { noteCache } from "../noteCache"
 import { mutateNote } from "../notes/mutateNote"
-import {
-	addTagToFrontmatter,
-	removeTagFromFrontmatter,
-	renameTagInContent,
-	setTagsInFrontmatter,
-} from "../utils/frontmatter"
-import { isTagOrDescendant } from "../utils/tagHierarchy"
+import { renameTagInContent, setTagsInFrontmatter } from "../utils/frontmatter"
+import { oneAtATime } from "../utils/oneAtATime"
 import { getLocalVaultState } from "../vault/vaultStateFiles"
 import { assertVaultPathWritable, canWriteVaultPath } from "./accessStore"
-
-export interface TagColor {
-	tag: string
-	color: string | null
-}
-
-export interface TagEntry {
-	tag: string
-	color: string | null
-	filePaths: string[]
-}
+import { useVaultStore } from "./vaultStore"
 
 export interface TagsState {
-	tagIndex: Record<string, string[]>
+	/** Each tag before those below it. Empty until the notes were read. */
+	tags: readonly VaultTag[]
 	tagColors: Record<string, string>
-	fileTags: Record<string, string[]>
-	activeTagFilter: string | null
 
-	buildIndexFromFiles: (vaultPath: string, files: FileEntry[]) => Promise<void>
-	updateFileInIndex: (filePath: string, rawContent: string, fingerprint?: FileFingerprint) => void
-	removeFileFromIndex: (filePath: string) => void
-	setActiveTagFilter: (tag: string | null) => void
-	getAllTags: () => TagEntry[]
-	getTagsForFile: (filePath: string) => string[]
-	getFilesForTag: (tag: string) => string[]
-	getTagColor: (tag: string) => string | null
+	/** Reads the tags that the notes have on the disk now. */
+	refresh: () => Promise<void>
 	setTagColor: (vaultPath: string, tag: string, color: string | null) => Promise<void>
 	loadTagColors: (vaultPath: string) => Promise<void>
-	addTagToFile: (filePath: string, tag: string) => Promise<void>
-	removeTagFromFile: (filePath: string, tag: string) => Promise<void>
 	setTagsForFile: (filePath: string, tags: string[]) => Promise<void>
 	renameTag: (vaultPath: string, oldTag: string, newTag: string) => Promise<number>
-	cancelIndexing: () => void
-	reset: () => void
 }
 
 const TAG_RENAME_CONCURRENCY = 4
 
-let sortedTagsCache: {
-	tagIndex: Record<string, string[]>
-	tagColors: Record<string, string>
-	entries: TagEntry[]
-} | null = null
+let usedTagsCache: { tags: readonly VaultTag[]; used: readonly VaultTag[] } | null = null
 
-export function selectSortedTags(state: Pick<TagsState, "tagIndex" | "tagColors">): TagEntry[] {
-	if (
-		sortedTagsCache?.tagIndex === state.tagIndex &&
-		sortedTagsCache.tagColors === state.tagColors
-	) {
-		return sortedTagsCache.entries
+/** The tags that a note has, without those that exist only for the ones below them. */
+export function selectUsedTags({ tags }: Pick<TagsState, "tags">): readonly VaultTag[] {
+	if (usedTagsCache?.tags !== tags) {
+		const used = tags
+			.filter(({ notes }) => notes > 0)
+			.sort((a, b) => b.notes - a.notes || a.tag.localeCompare(b.tag))
+		usedTagsCache = { tags, used }
 	}
-	const entries = Object.entries(state.tagIndex)
-		.map(([tag, filePaths]) => ({ tag, color: state.tagColors[tag] ?? null, filePaths }))
-		.sort((a, b) => b.filePaths.length - a.filePaths.length || a.tag.localeCompare(b.tag))
-	sortedTagsCache = { tagIndex: state.tagIndex, tagColors: state.tagColors, entries }
-	return entries
+	return usedTagsCache.used
 }
 
-async function loadTagColorsFromDisk(vaultPath: string): Promise<Record<string, string>> {
-	return (await getLocalVaultState(vaultPath).read()).tagColors
+function isTagOrDescendant(candidate: string, tag: string): boolean {
+	return candidate === tag || candidate.startsWith(`${tag}/`)
 }
 
 function saveTagColorsToDisk(vaultPath: string, colors: Record<string, string>): void {
@@ -84,39 +51,15 @@ function saveTagColorsToDisk(vaultPath: string, colors: Record<string, string>):
 export const useTagsStore = create<TagsState>()(
 	devtools(
 		(set, get) => ({
-			tagIndex: {},
+			tags: [],
 			tagColors: {},
-			fileTags: {},
-			activeTagFilter: null,
 
-			buildIndexFromFiles: (vaultPath, files) => noteMetadataIndex.build(vaultPath, files),
-
-			updateFileInIndex: (filePath, rawContent, fingerprint) => {
-				noteMetadataIndex.update(filePath, rawContent, fingerprint)
-			},
-
-			removeFileFromIndex: (filePath) => {
-				noteMetadataIndex.remove(filePath)
-			},
-
-			setActiveTagFilter: (tag) => {
-				set({ activeTagFilter: tag })
-			},
-
-			getAllTags: () => selectSortedTags(get()),
-
-			getTagsForFile: (filePath) => {
-				return get().fileTags[filePath] ?? []
-			},
-
-			getFilesForTag: (tag) => {
-				const { tagIndex } = get()
-				return tagIndex[tag] ?? []
-			},
-
-			getTagColor: (tag) => {
-				return get().tagColors[tag] ?? null
-			},
+			refresh: oneAtATime(async () => {
+				const vaultPath = useVaultStore.getState().vault?.path
+				if (!vaultPath) return
+				const tags = await getPlatform().noteIndex.tags(vaultPath)
+				if (useVaultStore.getState().vault?.path === vaultPath) set({ tags })
+			}),
 
 			setTagColor: async (vaultPath, tag, color) => {
 				const { tagColors } = get()
@@ -131,65 +74,39 @@ export const useTagsStore = create<TagsState>()(
 			},
 
 			loadTagColors: async (vaultPath) => {
-				const colors = await loadTagColorsFromDisk(vaultPath)
-				set({ tagColors: colors })
-			},
-
-			addTagToFile: async (filePath, tag) => {
-				assertVaultPathWritable(filePath)
-				const mutation = await mutateNote(filePath, (content) => addTagToFrontmatter(content, tag))
-				if (mutation) get().updateFileInIndex(filePath, mutation.next)
-			},
-
-			removeTagFromFile: async (filePath, tag) => {
-				assertVaultPathWritable(filePath)
-				const mutation = await mutateNote(filePath, (content) =>
-					removeTagFromFrontmatter(content, tag),
-				)
-				if (mutation) get().updateFileInIndex(filePath, mutation.next)
+				set({ tagColors: (await getLocalVaultState(vaultPath).read()).tagColors })
 			},
 
 			setTagsForFile: async (filePath, tags) => {
 				assertVaultPathWritable(filePath)
-				const mutation = await mutateNote(filePath, (content) =>
-					setTagsInFrontmatter(content, tags),
-				)
-				if (mutation) get().updateFileInIndex(filePath, mutation.next)
+				await mutateNote(filePath, (content) => setTagsInFrontmatter(content, tags))
 			},
 
 			renameTag: async (vaultPath, oldTag, newTag) => {
 				const from = oldTag.trim().replace(/^#/, "").toLowerCase()
 				const to = newTag.trim().replace(/^#/, "")
 				if (!from || !to || from === to.toLowerCase()) return 0
-				const { tagIndex, tagColors } = get()
-				const filePaths = new Set<string>()
-				for (const [tag, paths] of Object.entries(tagIndex)) {
-					if (isTagOrDescendant(tag, from)) for (const path of paths) filePaths.add(path)
-				}
+				await noteCache.flushAll()
+				const tagged = await getPlatform().noteIndex.taggedNotes(vaultPath, from)
 				let renamed = 0
-				await mapWithConcurrency([...filePaths], TAG_RENAME_CONCURRENCY, async (filePath) => {
-					if (!canWriteVaultPath(filePath)) return
-					const mutation = await mutateNote(filePath, (content) =>
+				await mapWithConcurrency(tagged, TAG_RENAME_CONCURRENCY, async ({ path }) => {
+					if (!canWriteVaultPath(path)) return
+					const mutation = await mutateNote(path, (content) =>
 						renameTagInContent(content, from, to),
 					)
 					if (!mutation) return
-					get().updateFileInIndex(filePath, mutation.next)
+					await noteCache.flush(path)
 					renamed++
 				})
-				for (const [tag, color] of Object.entries(tagColors)) {
+				for (const [tag, color] of Object.entries(get().tagColors)) {
 					if (!isTagOrDescendant(tag, from)) continue
 					await get().setTagColor(vaultPath, `${to.toLowerCase()}${tag.slice(from.length)}`, color)
 					await get().setTagColor(vaultPath, tag, null)
 				}
+				await get()
+					.refresh()
+					.catch((error) => console.warn("[tags] the tags were not read after an edit:", error))
 				return renamed
-			},
-
-			cancelIndexing: () => {
-				noteMetadataIndex.cancel()
-			},
-
-			reset: () => {
-				noteMetadataIndex.reset()
 			},
 		}),
 		{ name: "tagsStore" },

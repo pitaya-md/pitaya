@@ -1,6 +1,6 @@
 import { type BookmarkEntry, useBookmarksStore } from "./stores/bookmarksStore"
 import { useEditorStore } from "./stores/editorStore"
-import { useTagsStore } from "./stores/tagsStore"
+import { selectUsedTags, useTagsStore } from "./stores/tagsStore"
 import { useVaultStore } from "./stores/vaultStore"
 import { type OpenTabOptions, useWorkspaceStore } from "./stores/workspaceStore"
 import { requireBookmarkPath } from "./utils/bookmarkPaths"
@@ -145,10 +145,7 @@ export function createCoreServices() {
 				parseNoteFrontmatter(content).frontmatter as Record<string, unknown> | null,
 			extractTags: extractAllTags,
 			getAllTags: () =>
-				useTagsStore
-					.getState()
-					.getAllTags()
-					.map((entry) => ({ tag: entry.tag, count: entry.filePaths.length })),
+				selectUsedTags(useTagsStore.getState()).map(({ notes, tag }) => ({ tag, count: notes })),
 		},
 	}
 }

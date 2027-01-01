@@ -1,25 +1,17 @@
 import {
-	createWikiLinkResolver,
 	extractHeadings,
 	type NoteHeading,
 	noteCache,
-	selectBacklinks,
-	useLinksStore,
+	useNoteIndexStore,
 	useVaultStore,
 } from "@pitaya/core"
-import { getNoteTitle, joinPath, toVaultRelativePath } from "@pitaya/platform/utils"
+import { type Backlink, getPlatform } from "@pitaya/platform"
+import { joinPath, toVaultRelativePath } from "@pitaya/platform/utils"
 import { extractFrontmatterBody } from "@pitaya/properties"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 
-import { ensureVaultIndexed } from "@/features/search/vaultIndexing"
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { findUnlinkedMentions } from "@/platform/search"
-
-export interface BacklinkView {
-	sourcePath: string
-	title: string
-	context: string
-}
 
 export interface UnlinkedMentionView {
 	sourcePath: string
@@ -53,38 +45,56 @@ export function useNoteHeadings(filePath: string | null): NoteHeading[] {
 	return state.filePath === filePath ? state.headings : []
 }
 
-export function useNoteBacklinks(filePath: string | null): BacklinkView[] {
-	const outgoing = useLinksStore((state) => state.outgoing)
-	const files = useVaultStore((state) => state.files)
+interface BacklinksState {
+	backlinks: readonly Backlink[]
+	filePath: string | null
+}
+
+const NO_BACKLINKS: readonly Backlink[] = []
+
+/** `null` until they are known. */
+export function useNoteBacklinks(filePath: string | null): readonly Backlink[] | null {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
-	return useMemo(() => {
-		if (!filePath || !vaultPath) return []
-		const resolve = createWikiLinkResolver(files, vaultPath)
-		return selectBacklinks(outgoing, filePath, resolve).map((backlink) => ({
-			sourcePath: backlink.sourcePath,
-			title: getNoteTitle(backlink.sourcePath),
-			context: backlink.links[0]?.context ?? "",
-		}))
-	}, [filePath, files, outgoing, vaultPath])
+	const version = useNoteIndexStore((state) => state.version)
+	const [state, setState] = useState<BacklinksState>({ backlinks: NO_BACKLINKS, filePath: null })
+
+	// A new version asks again.
+	useEffect(() => {
+		if (!filePath || !vaultPath) return
+		let canceled = false
+		getPlatform()
+			.noteIndex.backlinks(vaultPath, filePath)
+			.catch((error: unknown) => {
+				console.warn("The links to a note were not read", error)
+				return NO_BACKLINKS
+			})
+			.then((backlinks) => {
+				if (!canceled) setState({ backlinks, filePath })
+			})
+		return () => {
+			canceled = true
+		}
+	}, [filePath, vaultPath, version])
+
+	return state.filePath === filePath ? state.backlinks : null
 }
 
 const UNLINKED_LIMIT = 20
 
 export function useUnlinkedMentions(
 	filePath: string | null,
-	backlinks: readonly BacklinkView[],
+	backlinks: readonly Backlink[] | null,
 ): UnlinkedMentionView[] {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
 	const [state, setState] = useState<{ key: string; mentions: UnlinkedMentionView[] } | null>(null)
-	const key = `${filePath ?? ""}|${backlinks.map((backlink) => backlink.sourcePath).join("|")}`
+	const key = `${filePath ?? ""}|${backlinks?.map((backlink) => backlink.path).join("|")}`
 
 	useEffect(() => {
-		if (!filePath || !vaultPath) return
+		if (!filePath || !vaultPath || !backlinks) return
 		let canceled = false
 		const toId = (path: string) => toVaultRelativePath(path, vaultPath) ?? path
-		const linked = backlinks.map((backlink) => toId(backlink.sourcePath))
-		ensureVaultIndexed()
-			.then(() => findUnlinkedMentions(vaultPath, toId(filePath), linked, UNLINKED_LIMIT))
+		const linked = backlinks.map((backlink) => toId(backlink.path))
+		findUnlinkedMentions(vaultPath, toId(filePath), linked, UNLINKED_LIMIT)
 			.then((results) => {
 				if (canceled) return
 				setState({

@@ -1,6 +1,7 @@
 //! What is downloaded so far. Each file is written whole or not at all, so what is there is complete.
 
 use std::{
+    collections::BTreeMap,
     fs::{self, File},
     io::{self, BufReader, BufWriter, Write},
     path::{Path, PathBuf},
@@ -15,6 +16,7 @@ use tempfile::NamedTempFile;
 use crate::{Error, FileState, Id, Result, StoredFile};
 
 const ABOUT: &str = "about.json";
+const PEOPLE: &str = "people.json";
 const PAGES: &str = "pages";
 const DATABASES: &str = "databases";
 const FILES: &str = "files";
@@ -54,6 +56,7 @@ pub struct Block {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DatabaseRecord {
     pub database: Value,
+    /// Empty for one that only shows the rows of others. Its views say of which.
     pub sources: Vec<SourceRecord>,
     /// With their filters, sorting and columns.
     pub views: Vec<Value>,
@@ -198,6 +201,14 @@ impl Folder {
 
     pub(crate) fn keep_database(&self, id: &Id, record: &DatabaseRecord) -> Result<()> {
         write(&self.place(DATABASES, id), record)
+    }
+
+    pub(crate) fn people(&self) -> Result<Option<BTreeMap<Id, String>>> {
+        read(&self.path.join(PEOPLE))
+    }
+
+    pub(crate) fn keep_people(&self, people: &BTreeMap<Id, String>) -> Result<()> {
+        write(&self.path.join(PEOPLE), people)
     }
 
     fn place(&self, folder: &str, id: &Id) -> PathBuf {

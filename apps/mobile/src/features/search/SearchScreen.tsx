@@ -1,6 +1,6 @@
 import {
 	getFolderNoteCounts,
-	selectSortedTags,
+	selectUsedTags,
 	useTagsStore,
 	useVaultStore,
 } from "@pitaya/core"
@@ -23,7 +23,6 @@ import {
 	type SearchFilter,
 	type SearchQueryState,
 } from "@/features/search/searchQuery"
-import { useEnsureVaultIndexed } from "@/features/search/vaultIndexing"
 
 const EMPTY_QUERY: SearchQueryState = { filters: [], text: "" }
 
@@ -31,12 +30,10 @@ export function SearchScreen() {
 	const params = useLocalSearchParams<{ request?: string; tag?: string; text?: string }>()
 	const vault = useVaultStore((state) => state.vault)
 	const files = useVaultStore((state) => state.files)
-	const tagIndex = useTagsStore((state) => state.tagIndex)
-	const tagColors = useTagsStore((state) => state.tagColors)
+	const tags = useTagsStore(selectUsedTags)
 	const [query, setQuery] = useState<SearchQueryState>(EMPTY_QUERY)
 	const [openedRequest, setOpenedRequest] = useState<string | undefined>(undefined)
 	const [fieldRequest, setFieldRequest] = useState<SearchFieldRequest | null>(null)
-	useEnsureVaultIndexed()
 
 	const setFieldText = (text: string, focus = false) => {
 		setFieldRequest((current) => ({ focus, id: (current?.id ?? 0) + 1, text }))
@@ -57,7 +54,6 @@ export function SearchScreen() {
 		() => (vault ? getFolderNoteCounts(files, vault.path) : []),
 		[files, vault],
 	)
-	const tags = useMemo(() => selectSortedTags({ tagIndex, tagColors }), [tagColors, tagIndex])
 
 	const applyQuery = (next: SearchQueryState) => {
 		const extracted = extractCompleteFilters(next.filters, next.text)

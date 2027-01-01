@@ -21,7 +21,6 @@ export interface Task {
 	id: string
 	path: string
 	line: number
-	bodyLine: number
 	raw: string
 	status: TaskStatus
 	title: string

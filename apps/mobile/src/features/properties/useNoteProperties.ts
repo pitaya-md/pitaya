@@ -1,12 +1,11 @@
 import { getErrorMessage, noteCache, useVaultStore } from "@pitaya/core"
+import { getPlatform, type PropertyUse } from "@pitaya/platform"
 import {
 	createEmptyNotePropertiesSnapshot,
-	getPropertyValueUsage,
 	loadNotePropertiesSnapshot,
 	type NotePropertiesSnapshot,
 	onVaultSchemaChange,
 	type PropertyDefinition,
-	type PropertyValueUsage,
 	projectRawNote,
 	removeProperty,
 	schemaWithRegisteredProperty,
@@ -31,7 +30,7 @@ interface ScopedSnapshot {
 }
 
 const EMPTY_SNAPSHOT = createEmptyNotePropertiesSnapshot()
-const EMPTY_USAGE: PropertyValueUsage = { notes: 0, values: {} }
+const EMPTY_USAGE: PropertyUse = { notes: 0, values: {} }
 
 async function runPropertyWrite(task: () => Promise<void>): Promise<boolean> {
 	try {
@@ -49,7 +48,7 @@ export function useNoteProperties(
 ) {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
 	const [scoped, setScoped] = useState<ScopedSnapshot | null>(null)
-	const [usage, setUsage] = useState<Record<string, PropertyValueUsage>>({})
+	const [usage, setUsage] = useState<Record<string, PropertyUse>>({})
 	const revealedKeys = useRevealedProperties(filePath)
 	const snapshot = scoped && scoped.filePath === filePath ? scoped.snapshot : EMPTY_SNAPSHOT
 	const sharedDefinitions = useSharedProperties(filePath, snapshot.schema)
@@ -86,10 +85,13 @@ export function useNoteProperties(
 		if (!vaultPath || !trackUsage) return
 		let cancelled = false
 		const keys = snapshot.schema.properties.map((definition) => definition.key)
-		void Promise.all(keys.map((key) => getPropertyValueUsage(vaultPath, key))).then((results) => {
-			if (cancelled) return
-			setUsage(Object.fromEntries(keys.map((key, index) => [key, results[index]])))
-		})
+		getPlatform()
+			.noteIndex.propertyUses(vaultPath, keys)
+			.then((uses) => {
+				if (cancelled) return
+				setUsage(Object.fromEntries(keys.map((key, index) => [key, uses[index] ?? EMPTY_USAGE])))
+			})
+			.catch((error: unknown) => console.warn("The use of the properties was not read", error))
 		return () => {
 			cancelled = true
 		}

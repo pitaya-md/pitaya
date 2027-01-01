@@ -23,7 +23,6 @@ import { sortRecentVaults } from "@pitaya/platform/vault"
 import {
 	createNoteWithPropertyDefaults,
 	getOptionalPropertiesRuntime,
-	invalidatePropertySuggestions,
 	notifyVaultSchemaChanged,
 	prepareDuplicatedNote,
 	removeNotePropertiesUiState,
@@ -285,14 +284,10 @@ async function flushAffectedNotes(oldPath: string): Promise<void> {
 	await Promise.all(getAffectedNotePaths(oldPath).map((path) => noteCache.flush(path)))
 }
 
-async function renameAfterFlushingAffectedNotes(
-	oldPath: string,
-	newPath: string,
-): Promise<string[]> {
+async function renameAfterFlushingAffectedNotes(oldPath: string, newPath: string): Promise<void> {
 	const affectedNotePaths = getAffectedNotePaths(oldPath)
 	await Promise.all(affectedNotePaths.map((path) => noteCache.flush(path)))
 	await getPlatform().fs.renameFile(oldPath, newPath)
-	return affectedNotePaths
 }
 
 async function migrateVaultPathReferences(
@@ -424,8 +419,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 	const handleWatchEvent = (vaultPath: string, event: WatchEvent): void => {
 		if (toVaultRelativePath(event.path, vaultPath) === VAULT_FILES.propertySchema) {
 			notifyVaultSchemaChanged(vaultPath)
-		} else if (isMarkdownPath(event.path)) {
-			invalidatePropertySuggestions(vaultPath)
 		}
 		if ((event.kind === "created" || event.kind === "modified") && noteCache.getEntry(event.path)) {
 			void refreshOpenNote(event.path)
@@ -629,7 +622,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				createNoteWithPropertyDefaults(vaultPath ?? parentPath, createDefaultFrontmatter()),
 			])
 			await writeCleanNoteAndTrack(filePath, content)
-			invalidatePropertySuggestions(vaultPath)
 			return filePath
 		},
 
@@ -672,7 +664,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 					: undefined,
 				vaultPath ? useCommentsStore.getState().removeNoteComments(vaultPath, filePath) : undefined,
 			])
-			if (vaultPath && isMarkdownPath(filePath)) invalidatePropertySuggestions(vaultPath)
 		},
 
 		renameFile: async (oldPath, newName) => {
@@ -698,9 +689,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			if (isMarkdownPath(oldPath)) databaseActions.renameDatabaseRowOrder(oldPath, newPath)
 			if (known) get().applyFileChanges(changes)
 			else await get().refreshFiles()
-			if (vaultPath && (isMarkdownPath(oldPath) || isMarkdownPath(newPath))) {
-				invalidatePropertySuggestions(vaultPath)
-			}
 			return newPath
 		},
 
@@ -734,16 +722,9 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 			const { flushDatabaseConfigWrites } = await import("../runtime/databaseActions")
 			await flushDatabaseConfigWrites()
-			const affectedNotePaths = await renameAfterFlushingAffectedNotes(oldPath, newPath)
+			await renameAfterFlushingAffectedNotes(oldPath, newPath)
 			get().applyFileChanges([{ kind: "rename", from: oldPath, to: newPath }])
 			await migrateVaultPathReferences(vault.path, oldPath, newPath)
-			if (
-				isMarkdownPath(oldPath) ||
-				isMarkdownPath(newPath) ||
-				affectedNotePaths.some(isMarkdownPath)
-			) {
-				invalidatePropertySuggestions(vault.path)
-			}
 			return newPath
 		},
 
@@ -760,7 +741,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				? await prepareDuplicatedNote(vaultPath, content)
 				: content
 			await writeCleanNoteAndTrack(newPath, duplicatedContent)
-			if (vaultPath && isMarkdownPath(newPath)) invalidatePropertySuggestions(vaultPath)
 			return newPath
 		},
 
@@ -787,7 +767,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				content,
 				dailyDirExists ? [] : [{ kind: "upsert", entry: createdFolderEntry(dailyDir) }],
 			)
-			invalidatePropertySuggestions(vault.path)
 			return filePath
 		},
 	}

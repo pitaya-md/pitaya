@@ -99,6 +99,31 @@ impl Index {
         }
     }
 
+    /// Follows a vault whose events nobody hears: `files` is the vault as it is now. Notes that
+    /// are new or changed wait for [`read_batch`](Self::read_batch).
+    pub fn reconcile(&mut self, files: &vault::Snapshot) {
+        let is_gone = |path: &VaultPath| files.entry(path).is_none_or(|entry| entry.is_folder());
+        let gone = self.snapshot.paths.iter();
+        let gone: Vec<_> = gone
+            .filter(|(path, _)| is_gone(path))
+            .map(|(path, id)| (path.clone(), *id))
+            .collect();
+        for (path, id) in gone {
+            self.snapshot.remove_file(id);
+            self.waiting.remove(&path);
+            self.unsaved += 1;
+        }
+        for entry in files.entries().filter(|entry| !entry.is_folder()) {
+            let id = self.snapshot.add_file(entry.path());
+            let file = self.snapshot.file(id);
+            let read = file.and_then(|file| Some(file.note.as_ref()?.stamp));
+            if read != entry.stamp().map(Stamp::from) {
+                self.wait_for(entry.path());
+            }
+        }
+        self.read_inbox();
+    }
+
     fn apply_change(&mut self, change: &Change, files: &vault::Snapshot) {
         match change {
             Change::Added(entry) | Change::Modified { entry, .. } if !entry.is_folder() => {
@@ -160,6 +185,7 @@ impl Index {
             }
             notes
         });
+        self.unsaved += notes.iter().filter(|(_, note)| note.is_some()).count();
         for (path, note) in notes {
             if let Some(id) = self.snapshot.id(path) {
                 self.snapshot.set_note(id, note);
@@ -168,7 +194,6 @@ impl Index {
         for path in &batch {
             self.waiting.remove(path);
         }
-        self.unsaved += batch.len();
         !self.waiting.is_empty()
     }
 

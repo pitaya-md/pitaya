@@ -40,10 +40,6 @@ export function createTestPropertiesRuntime(
 				files.set(path, update(await read(path)))
 			},
 			resolveVaultPath: (filePath) => (filePath.startsWith("/vault/") ? "/vault" : null),
-			listMarkdownFiles: async (vaultPath) =>
-				Array.from(files.keys()).filter(
-					(path) => path.startsWith(`${vaultPath}/`) && path.endsWith(".md"),
-				),
 		},
 		identity: {
 			getAuthorContext: async () => authorContext,

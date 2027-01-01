@@ -9,6 +9,10 @@ use gpui::{
 use markdown::{ClockTime, Repeat, RepeatUnit};
 use notes_index::Schedule;
 use settings::TasksSettings;
+use tasks::{
+    QuickAddText, RemindMe, ScheduleChange, ScheduleField, TaskChange, TaskItem, describe_repeat,
+    relative_day,
+};
 use ui::{
     Button, ButtonVariant, ControlSize, Icon, IconName, IconSize, Label, LabelSize, MenuItem,
     ModalKind, Popover, TextField, TextFieldEvent, Toast, ToastKind, Tone, rems_from_px,
@@ -16,10 +20,7 @@ use ui::{
 use workspace::{OpenVault, Workspace};
 
 use crate::{
-    days::{RemindMe, ScheduleChange, ScheduleField, describe_repeat, relative_day},
-    edit::{self, TaskChange, TaskError},
-    quick_add_text::QuickAddText,
-    task_lists::TaskItem,
+    edit::{self, TaskError},
     tasks_page::open_task,
     time_editor::TimeEditor,
 };
@@ -112,7 +113,7 @@ impl TaskDialog {
                 Some(task) => {
                     let mut field = field.placeholder("Task");
                     let title = task.title();
-                    field.set_text(&title, cx);
+                    field.set_text(title, cx);
                     // The caret goes to the end, so that a key does not replace the name.
                     field.select(title.len()..title.len(), cx);
                     field

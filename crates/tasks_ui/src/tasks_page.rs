@@ -6,15 +6,15 @@ use gpui::{
 use live_index::{Answered, LiveIndex};
 use row_list::{RowList, RowListEvent};
 use serde_json::{Value, json};
+use tasks::{TaskItem, TaskLists, relative_day};
 use ui::{Button, IconName, Label, LabelSize, SegmentedControl, Tone, rems_from_px};
 use workspace::{Commands, Item, ItemEvent, ItemKind, Location, OpenItem, OpenVault, Workspace};
 
 use crate::{
-    days::relative_day,
     edit,
     task_dialog::edit_task,
-    task_lists::{TaskItem, TaskLists, TodaysTasks},
     task_row::{OVERDUE, TaskRow},
+    todays_tasks::TodaysTasks,
 };
 
 const PAGE_WIDTH: f32 = 720.;

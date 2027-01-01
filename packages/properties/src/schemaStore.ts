@@ -1,5 +1,4 @@
 import { validateVaultSchema } from "./definitions"
-import { invalidatePropertySuggestionSchema } from "./discovery/suggestions"
 import { getPropertiesRuntime } from "./runtime"
 import {
 	getVaultSchema,
@@ -17,7 +16,6 @@ const vaultSchemaChangeListeners = new Map<string, Set<VaultSchemaChangeListener
 
 export function notifyVaultSchemaChanged(vaultPath: string): void {
 	invalidateVaultSchemaCache(vaultPath)
-	invalidatePropertySuggestionSchema(vaultPath)
 	for (const listener of vaultSchemaChangeListeners.get(vaultPath) ?? []) listener()
 }
 

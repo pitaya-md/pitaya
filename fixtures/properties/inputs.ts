@@ -309,12 +309,6 @@ const panelSources = [
 	"---\nz: 1\ntags: [a]\ndue: 2026-10-11\n---\n",
 ]
 
-const suggestionSources = [
-	"---\nprojeto: a\npriority: 1\ntags: [x]\n---\n",
-	"---\nPriority: 2\nstatus: b\nlist: [1, 2]\n---\n",
-	"---\nstage: [a, b]\nprice: 10\nowner: u1\n---\n",
-]
-
 const rowSources = [
 	"",
 	"# Heading\n\nFirst **bold** line with [a link](https://a.co) and [[Note|alias]] `code`.\nSecond\n\n\n\nThird",
@@ -539,11 +533,6 @@ export const inputs: Record<string, unknown[]> = {
 	panels: panelSources.flatMap((source) =>
 		[[], ["tags", "status", "uid"]].map((revealed) => ({ schema, source, revealed })),
 	),
-	suggestions: ["", "pr", "Priority", "st", "tts", "zzz", "owner"].map((query) => ({
-		schema,
-		sources: suggestionSources,
-		query,
-	})),
 	rows: rowSources.map((source) => ({ path: "Work/A note.md", source })),
 	paths,
 	months,

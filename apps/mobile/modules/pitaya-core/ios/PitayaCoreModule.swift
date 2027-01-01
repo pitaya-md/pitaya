@@ -85,6 +85,26 @@ public final class PitayaCoreModule: Module {
 			}
 		}.runOnQueue(work)
 
+		AsyncFunction("vaultTags") { (vault: String) in
+			try within(vault) { try $0.tags().map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("taggedNotes") { (vault: String, tag: String) in
+			try within(vault) { try $0.taggedNotes(tag: tag).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("backlinks") { (vault: String, note: String) in
+			try within(vault) { try $0.backlinks(path: note).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("vaultTasks") { (vault: String) in
+			try within(vault) { try $0.tasks().map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("propertyUses") { (vault: String, keys: [String]) in
+			try within(vault) { try $0.propertyUses(keys: keys).map(\.fields) }
+		}.runOnQueue(work)
+
 		AsyncFunction("noteVersions") { (vault: String, note: String) in
 			try within(vault) { try $0.versions(note: note).map(\.fields) }
 		}.runOnQueue(work)
@@ -573,6 +593,59 @@ extension FoundNote {
 				] as [String: Any]
 			},
 		]
+	}
+}
+
+extension VaultTag {
+	fileprivate var fields: [String: Any] {
+		["tag": tag, "notes": notes, "notesWithin": notesWithin]
+	}
+}
+
+extension TaggedNote {
+	fileprivate var fields: [String: Any] {
+		["path": path, "tags": tags]
+	}
+}
+
+extension Backlink {
+	fileprivate var fields: [String: Any] {
+		["path": path, "title": title, "passage": passage]
+	}
+}
+
+extension NoteTask {
+	fileprivate var fields: [String: Any?] {
+		[
+			"path": path,
+			"line": line,
+			"source": source,
+			"title": title,
+			"isDone": isDone,
+			"due": due,
+			"time": time,
+			"reminder": reminder?.fields,
+			"repeat": `repeat`?.fields,
+			"done": done,
+		]
+	}
+}
+
+extension TaskReminder {
+	fileprivate var fields: [String: Any?] {
+		["date": date, "time": time]
+	}
+}
+
+extension TaskRepeat {
+	fileprivate var fields: [String: Any?] {
+		["unit": unit, "interval": interval, "dayOfMonth": dayOfMonth, "whenDone": whenDone]
+	}
+}
+
+extension PropertyUse {
+	fileprivate var fields: [String: Any] {
+		["notes": notes, "values": values]
 	}
 }
 

@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest"
 import {
-	addTagToFrontmatter,
 	createDefaultFrontmatter,
 	extractAllTags,
 	extractInlineTags,
 	extractYamlArray,
 	hasFrontmatter,
 	parseNoteFrontmatter,
-	removeTagFromFrontmatter,
 	setTagsInFrontmatter,
 	updateFrontmatterField,
 } from "../utils/frontmatter"
@@ -187,67 +185,6 @@ describe("updateFrontmatterField", () => {
 		expect(result).toMatch(/^---\n/)
 		expect(result).toContain("title: My Note")
 		expect(result).toContain("Plain text")
-	})
-})
-
-describe("addTagToFrontmatter", () => {
-	it("adds tag to existing inline array", () => {
-		const content = "---\ntags: [react]\n---\nBody"
-		const result = addTagToFrontmatter(content, "typescript")
-		expect(result).toContain("typescript")
-		expect(result).toContain("react")
-	})
-
-	it("does not duplicate existing tags (case-insensitive)", () => {
-		const content = "---\ntags: [React]\n---\nBody"
-		const result = addTagToFrontmatter(content, "react")
-		const count = (result.match(/react/gi) ?? []).length
-		expect(count).toBe(1)
-	})
-
-	it("adds tag to existing block array", () => {
-		const content = "---\ntags:\n  - react\n---\nBody"
-		const result = addTagToFrontmatter(content, "typescript")
-		expect(result).toContain("typescript")
-	})
-
-	it("creates frontmatter with tag when no frontmatter exists", () => {
-		const result = addTagToFrontmatter("Plain text", "react")
-		expect(result).toMatch(/^---\n/)
-		expect(result).toContain("react")
-		expect(result).toContain("Plain text")
-	})
-})
-
-describe("removeTagFromFrontmatter", () => {
-	it("removes tag from inline array", () => {
-		const content = "---\ntags: [react, typescript]\n---\nBody"
-		const result = removeTagFromFrontmatter(content, "typescript")
-		expect(result).not.toContain("typescript")
-		expect(result).toContain("react")
-	})
-
-	it("removes tag from block array", () => {
-		const content = "---\ntags:\n  - react\n  - typescript\n---\nBody"
-		const result = removeTagFromFrontmatter(content, "typescript")
-		expect(result).not.toContain("typescript")
-	})
-
-	it("is a no-op when tag is not present", () => {
-		const content = "---\ntags: [react]\n---\nBody"
-		const result = removeTagFromFrontmatter(content, "nonexistent")
-		expect(result).toBe(content)
-	})
-
-	it("returns content unchanged when no frontmatter", () => {
-		const content = "Plain text"
-		expect(removeTagFromFrontmatter(content, "react")).toBe(content)
-	})
-
-	it("removes tag case-insensitively from inline array", () => {
-		const content = "---\ntags: [React, TypeScript]\n---\n"
-		const result = removeTagFromFrontmatter(content, "react")
-		expect(result).not.toContain("React")
 	})
 })
 

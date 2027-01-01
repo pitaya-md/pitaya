@@ -41,16 +41,13 @@ import {
 	validateVaultSchema,
 } from "../../packages/properties/src/definitions"
 import { getObservedPropertyDefinitions } from "../../packages/properties/src/discovery/observed"
-import { suggestProperties } from "../../packages/properties/src/discovery/suggestions"
 import {
 	parseFrontmatter,
 	removeFrontmatterValue,
 	setFrontmatterValue,
 } from "../../packages/properties/src/frontmatter"
 import { getPropertyType } from "../../packages/properties/src/registry"
-import { initializeProperties } from "../../packages/properties/src/runtime"
 import type {
-	PropertiesRuntime,
 	PropertyDefinition,
 	PropertyFactoryOptions,
 	PropertyMap,
@@ -187,15 +184,6 @@ export const recorders: Record<string, Recorder> = {
 			visible: visible.map((property) => property.key),
 			hidden: getHiddenPropertyDefinitions(properties, visible).map((property) => property.key),
 		}
-	},
-
-	async suggestions({ schema, sources, query }) {
-		const notes = sources.map((source: string) => parseFrontmatter(source).meta)
-		initializeProperties({
-			files: { readFile: async () => JSON.stringify(schema) },
-			noteIndex: { getNoteProperties: () => ({ version: 1, notes }) },
-		} as unknown as PropertiesRuntime)
-		return (await suggestProperties(query, "/vault")).map((property) => property.key)
 	},
 
 	rows(input) {

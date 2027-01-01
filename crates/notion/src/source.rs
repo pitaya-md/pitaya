@@ -16,7 +16,7 @@ use crate::{
     column::{Seen, cells},
     database::{Collection, Database, Group, PageFacts, groups},
     dom::Dom,
-    names::{Names, portable, split_id},
+    names::{Names, file_name, portable, split_id},
 };
 
 /// The head of a page, with its styles, its title and the start of its content.
@@ -24,8 +24,7 @@ const HEAD: u64 = 64 * 1024;
 /// More than this is not a page that anyone wrote.
 pub(crate) const LARGEST_PAGE: u64 = 64 << 20;
 /// The note that says what became of the databases.
-const REPORT: &str = "Notion import";
-const LONGEST_ENDING: usize = 20;
+pub(crate) const REPORT: &str = "Notion import";
 
 #[derive(Debug, thiserror::Error)]
 pub enum SourceError {
@@ -581,13 +580,8 @@ impl Folders {
     fn attachment(&mut self, file: &Found, index: usize, found: &[Found]) -> Option<()> {
         let folder = self.folder(found, folder_of(&file.entry.path))?;
         let name = decoded(name_of(&file.entry.path));
-        let (stem, ending) = match name.rsplit_once('.') {
-            Some((stem, ending)) if ending.len() <= LONGEST_ENDING && !stem.is_empty() => {
-                (stem, format!(".{}", portable(ending)))
-            }
-            _ => (&*name, String::new()),
-        };
-        let path = self.names.take(&folder, &portable(stem), &[&ending])?;
+        let (stem, ending) = file_name(&name);
+        let path = self.names.take(&folder, &stem, &[&ending])?;
         self.paths.insert(index, path);
         Some(())
     }
