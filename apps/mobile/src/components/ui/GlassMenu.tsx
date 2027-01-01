@@ -75,9 +75,11 @@ export function GlassMenu({
 	const insets = useSafeAreaInsets()
 	const window = useWindowDimensions()
 	const [height, setHeight] = useState(0)
+	/** On Android the window of the app is told without the bars of the system, which the menu covers. */
+	const [screenHeight, setScreenHeight] = useState(window.height)
 
 	const top = insets.top + EDGE
-	const bottom = window.height - insets.bottom - EDGE
+	const bottom = screenHeight - insets.bottom - EDGE
 	const below = anchor.y + anchor.height + GAP
 	const opensBelow = below + height <= bottom || anchor.y - top < bottom - below
 	const alignsRight = anchor.x + anchor.width / 2 > window.width / 2
@@ -94,14 +96,19 @@ export function GlassMenu({
 			transparent
 			visible
 		>
-			<Pressable accessibilityLabel="Close menu" onPress={onClose} style={StyleSheet.absoluteFill} />
+			<Pressable
+				accessibilityLabel="Close menu"
+				onLayout={({ nativeEvent }) => setScreenHeight(nativeEvent.layout.height)}
+				onPress={onClose}
+				style={StyleSheet.absoluteFill}
+			/>
 			<View
 				accessibilityViewIsModal
 				onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
 				style={[
 					styles.menu,
 					glass.menu,
-					opensBelow ? { top: below } : { bottom: window.height - anchor.y + GAP },
+					opensBelow ? { top: below } : { bottom: screenHeight - anchor.y + GAP },
 					{ left, maxHeight },
 				]}
 			>
