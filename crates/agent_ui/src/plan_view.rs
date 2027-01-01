@@ -4,7 +4,8 @@ use agent_setup::Plan;
 use gpui::{
     App, Div, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, div, relative,
 };
-use history_ui::{Changes, change_row};
+use history_ui::change_row;
+use text_changes::Changes;
 use ui::{Label, LabelSize, ThemeContext, ThemeFont, Tone, rems_from_px};
 
 /// What would change outside the vault, word for word. Nothing when nothing would.

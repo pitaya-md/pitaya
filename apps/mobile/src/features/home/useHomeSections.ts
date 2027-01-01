@@ -1,7 +1,6 @@
 import {
 	getBaseName,
 	getFileTreeNodeTitle,
-	useBookmarksStore,
 	useFolderEntries,
 	useVaultStore,
 } from "@pitaya/core"
@@ -16,6 +15,7 @@ import {
 	type FilesNoteItem,
 	useFolderNoteCounts,
 } from "@/features/files/useFilesScreenModel"
+import { useBookmarks } from "@/features/bookmarks/bookmarksStore"
 import { noteFolderName, RECENT_NOTES, selectBookmarkedNotes } from "@/features/home/homeModel"
 import { type RecentNote, useRecentNotes } from "@/features/home/useRecentNotes"
 
@@ -78,7 +78,7 @@ function usePluginItems(): HomePluginItem[] {
 export function useHomeSections(now: number): HomeSection[] {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? "")
 	const files = useVaultStore((state) => state.files)
-	const bookmarks = useBookmarksStore((state) => state.bookmarks)
+	const bookmarks = useBookmarks()
 	const databases = useDatabases()
 	const rootEntries = useFolderEntries(vaultPath)
 	const noteCounts = useFolderNoteCounts()

@@ -3,7 +3,7 @@ use gpui::{
     IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window,
     div, prelude::FluentBuilder, relative,
 };
-use history_ui::{ChangeList, Changes, sheet};
+use history_ui::{ChangeList, sheet};
 use markdown_ui::ReadingText;
 use memory::{
     Status,
@@ -11,6 +11,7 @@ use memory::{
         Action, Change, Doubt, OpenSuggestion, PastState, Stored, SuggestionReview, Unreviewed,
     },
 };
+use text_changes::Changes;
 use ui::{
     Button, ButtonVariant, Icon, IconName, IconSize, Label, LabelSize, ThemeContext, Tone,
     rems_from_px,

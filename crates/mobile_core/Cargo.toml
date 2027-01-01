@@ -23,6 +23,7 @@ bindgen = ["uniffi/cli"]
 
 [dependencies]
 async-channel.workspace = true
+comments.workspace = true
 css.workspace = true
 icons.workspace = true
 indexmap.workspace = true
@@ -34,6 +35,7 @@ marketplace.workspace = true
 merge.workspace = true
 note_style.workspace = true
 note_text.workspace = true
+text_changes.workspace = true
 notes_index.workspace = true
 parking_lot.workspace = true
 properties.workspace = true

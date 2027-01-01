@@ -4,8 +4,9 @@ use gpui::{
     AnyElement, App, InteractiveElement, IntoElement, ListAlignment, ListSizingBehavior, ListState,
     ParentElement, Styled, Window, div, list, prelude::FluentBuilder, px,
 };
-use history_ui::{ChangeRow, Changes, LineKind, change_row};
+use history_ui::change_row;
 use memory::store::{DifferenceKind, DifferenceLine, SuggestionReview};
+use text_changes::{ChangeRow, Changes, LineKind};
 use ui::{Checkbox, rems_from_px};
 
 /// Unchanged lines that stay around a hunk.

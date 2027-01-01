@@ -1,9 +1,7 @@
-import { type BookmarkEntry, useBookmarksStore } from "./stores/bookmarksStore"
 import { useEditorStore } from "./stores/editorStore"
 import { selectUsedTags, useTagsStore } from "./stores/tagsStore"
 import { useVaultStore } from "./stores/vaultStore"
 import { type OpenTabOptions, useWorkspaceStore } from "./stores/workspaceStore"
-import { requireBookmarkPath } from "./utils/bookmarkPaths"
 import { extractAllTags, parseNoteFrontmatter } from "./utils/frontmatter"
 
 export const PLUGIN_MARKDOWN_NOTE_VIEW_ID = "plugin-markdown-note"
@@ -77,14 +75,6 @@ export function openPluginMarkdownTab(
 	})
 }
 
-function withBookmarkPath<T>(path: string, run: (vaultPath: string, bookmarkPath: string) => T): T {
-	const { vaultPath, bookmarkPath } = requireBookmarkPath(
-		useVaultStore.getState().vault?.path,
-		path,
-	)
-	return run(vaultPath, bookmarkPath)
-}
-
 /**
  * Plugin host services backed by core stores. Hosts spread this into `createPluginHost({...})`,
  * complete `activeEditor` from its `getFilePath`, and add their platform services (editor runtime,
@@ -116,29 +106,6 @@ export function createCoreServices() {
 		},
 		activeEditor: {
 			getFilePath: () => useEditorStore.getState().activeFilePath,
-		},
-		bookmarks: {
-			list: () => useBookmarksStore.getState().bookmarks,
-			add: (path: string) =>
-				withBookmarkPath(path, (vaultPath, bookmarkPath) =>
-					useBookmarksStore.getState().addBookmark(vaultPath, bookmarkPath),
-				),
-			remove: (path: string) =>
-				withBookmarkPath(path, (vaultPath, bookmarkPath) =>
-					useBookmarksStore.getState().removeBookmark(vaultPath, bookmarkPath),
-				),
-			toggle: (path: string, force?: boolean) =>
-				withBookmarkPath(path, (vaultPath, bookmarkPath) =>
-					useBookmarksStore.getState().toggleBookmark(vaultPath, bookmarkPath, force),
-				),
-			isBookmarked: (path: string) =>
-				withBookmarkPath(path, (vaultPath, bookmarkPath) =>
-					useBookmarksStore.getState().isBookmarked(vaultPath, bookmarkPath),
-				),
-			subscribe: (callback: (bookmarks: BookmarkEntry[]) => void) =>
-				useBookmarksStore.subscribe((state, previousState) => {
-					if (state.bookmarks !== previousState.bookmarks) callback(state.bookmarks)
-				}),
 		},
 		metadata: {
 			parseFrontmatter: (content: string) =>

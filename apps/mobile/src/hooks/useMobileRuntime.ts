@@ -13,6 +13,8 @@ import { AppState } from "react-native"
 
 import { startAccount } from "@/features/account/account"
 import { startAccountServerSync } from "@/features/account/accountServer"
+import { startBookmarks } from "@/features/bookmarks/bookmarksStore"
+import { startComments } from "@/features/comments/startComments"
 import { startMobileExtensionSync } from "@/features/extensions/extensionSync"
 import { startBlockedPlugins } from "@/features/marketplace/blockedPlugins"
 import { startInstallationCleanUp } from "@/features/marketplace/marketplaceStore"
@@ -51,6 +53,8 @@ export function useMobileRuntime(): MobileRuntimeState {
 		})
 		const stopDatabases = startDatabases()
 		const stopTasks = startTasks()
+		const stopBookmarks = startBookmarks()
+		const stopComments = startComments()
 		const stopTaskReminders = startTaskReminders()
 		const stopSyncLifecycle = startSyncLifecycle()
 		const stopAccount = startAccount()
@@ -92,6 +96,8 @@ export function useMobileRuntime(): MobileRuntimeState {
 			stopTaskReminders()
 			stopDatabases()
 			stopTasks()
+			stopComments()
+			stopBookmarks()
 			stopAppRuntime()
 		}
 	}, [])

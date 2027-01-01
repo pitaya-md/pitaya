@@ -616,6 +616,51 @@ void uniffi_mobile_core_fn_method_openvault_write_bytes(uint64_t ptr, RustBuffer
 RustBuffer uniffi_mobile_core_fn_method_openvault_write_text(uint64_t ptr, RustBuffer path, RustBuffer text, int8_t is_typing, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_BOOKMARKS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_BOOKMARKS
+RustBuffer uniffi_mobile_core_fn_method_openvault_bookmarks(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_MOVE_BOOKMARK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_MOVE_BOOKMARK
+RustBuffer uniffi_mobile_core_fn_method_openvault_move_bookmark(uint64_t ptr, RustBuffer from, RustBuffer to, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_REORDER_BOOKMARK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_REORDER_BOOKMARK
+RustBuffer uniffi_mobile_core_fn_method_openvault_reorder_bookmark(uint64_t ptr, RustBuffer path, uint32_t index, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_BOOKMARK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_BOOKMARK
+RustBuffer uniffi_mobile_core_fn_method_openvault_set_bookmark(uint64_t ptr, RustBuffer path, int8_t is_bookmarked, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_COMMENT_NEWS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_COMMENT_NEWS
+RustBuffer uniffi_mobile_core_fn_method_openvault_comment_news(uint64_t ptr, RustBuffer path, RustBuffer person, int64_t since, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_NOTE_COMMENTS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_NOTE_COMMENTS
+RustBuffer uniffi_mobile_core_fn_method_openvault_note_comments(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_NOTE_MENTIONS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_NOTE_MENTIONS
+int8_t uniffi_mobile_core_fn_method_openvault_note_mentions(uint64_t ptr, RustBuffer note, RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_REPLY_TO_COMMENT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_REPLY_TO_COMMENT
+RustBuffer uniffi_mobile_core_fn_method_openvault_reply_to_comment(uint64_t ptr, RustBuffer note, RustBuffer thread, RustBuffer author, RustBuffer text, RustBuffer people, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_RESOLVE_COMMENT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_RESOLVE_COMMENT
+RustBuffer uniffi_mobile_core_fn_method_openvault_resolve_comment(uint64_t ptr, RustBuffer note, RustBuffer thread, RustBuffer author, int8_t is_resolved, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ADD_DATABASE_ROW
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ADD_DATABASE_ROW
 RustBuffer uniffi_mobile_core_fn_method_openvault_add_database_row(uint64_t ptr, RustBuffer folder, RustBuffer view, RustBuffer group, RustBuffer template, RustBuffer reader, RustCallStatus *_Nonnull out_status
@@ -1146,6 +1191,16 @@ RustBuffer uniffi_mobile_core_fn_func_permission_words(RustBuffer names, RustCal
 RustBuffer uniffi_mobile_core_fn_func_recent_notes(RustBuffer vault, uint32_t limit, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_CHANGED_WORDS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_CHANGED_WORDS
+RustBuffer uniffi_mobile_core_fn_func_changed_words(RustBuffer before, RustBuffer after, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_TEXT_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_TEXT_CHANGES
+RustBuffer uniffi_mobile_core_fn_func_text_changes(RustBuffer before, RustBuffer after, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_BUILTIN_THEMES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_BUILTIN_THEMES
 RustBuffer uniffi_mobile_core_fn_func_builtin_themes(RustBuffer appearance, RustCallStatus *_Nonnull out_status
@@ -1502,6 +1557,18 @@ uint16_t uniffi_mobile_core_checksum_func_permission_words(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_RECENT_NOTES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_RECENT_NOTES
 uint16_t uniffi_mobile_core_checksum_func_recent_notes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_CHANGED_WORDS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_CHANGED_WORDS
+uint16_t uniffi_mobile_core_checksum_func_changed_words(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_TEXT_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_TEXT_CHANGES
+uint16_t uniffi_mobile_core_checksum_func_text_changes(void
     
 );
 #endif
@@ -1922,6 +1989,60 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_write_bytes(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_WRITE_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_WRITE_TEXT
 uint16_t uniffi_mobile_core_checksum_method_openvault_write_text(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_BOOKMARKS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_BOOKMARKS
+uint16_t uniffi_mobile_core_checksum_method_openvault_bookmarks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_MOVE_BOOKMARK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_MOVE_BOOKMARK
+uint16_t uniffi_mobile_core_checksum_method_openvault_move_bookmark(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_REORDER_BOOKMARK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_REORDER_BOOKMARK
+uint16_t uniffi_mobile_core_checksum_method_openvault_reorder_bookmark(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_BOOKMARK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_BOOKMARK
+uint16_t uniffi_mobile_core_checksum_method_openvault_set_bookmark(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_COMMENT_NEWS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_COMMENT_NEWS
+uint16_t uniffi_mobile_core_checksum_method_openvault_comment_news(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_NOTE_COMMENTS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_NOTE_COMMENTS
+uint16_t uniffi_mobile_core_checksum_method_openvault_note_comments(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_NOTE_MENTIONS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_NOTE_MENTIONS
+uint16_t uniffi_mobile_core_checksum_method_openvault_note_mentions(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_REPLY_TO_COMMENT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_REPLY_TO_COMMENT
+uint16_t uniffi_mobile_core_checksum_method_openvault_reply_to_comment(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_RESOLVE_COMMENT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_RESOLVE_COMMENT
+uint16_t uniffi_mobile_core_checksum_method_openvault_resolve_comment(void
     
 );
 #endif

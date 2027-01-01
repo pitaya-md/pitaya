@@ -24,8 +24,11 @@ mod server;
 mod shared_templates;
 #[cfg(test)]
 mod test_phone;
+mod text_rows;
 mod themes;
 mod typed_text;
+mod vault_bookmarks;
+mod vault_comments;
 mod vault_databases;
 mod vault_notes;
 mod vault_properties;
@@ -59,6 +62,7 @@ pub use server::{Account, InviteRole, Protection, Server, ServerVault, VaultAcce
 pub use shared_templates::{
     NewTemplate, OpenedTemplate, PublicTemplate, SharedTemplate, TemplateAudience, TemplateKind,
 };
+pub use text_rows::{changed_words, text_changes};
 pub use themes::{ThemeManifest, builtin_themes, community_themes, read_theme_manifest};
 pub use typed_text::join_typed_text;
 pub use vault_databases::{

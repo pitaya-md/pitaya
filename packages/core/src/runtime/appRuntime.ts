@@ -13,7 +13,6 @@ import { useVaultStore } from "../stores/vaultStore"
 import { inferFileTabKind, useWorkspaceStore, type WorkspaceState } from "../stores/workspaceStore"
 import { resolveSyncServerUrl } from "../sync/serverConfig"
 import { completeFirstRunOnboarding } from "./appStartup"
-import { startCommentsRuntime } from "./commentsRuntime"
 
 export interface AppRuntimeOptions {
 	persistWorkspace?: boolean
@@ -221,12 +220,7 @@ export function startSyncLifecycle(): () => void {
 
 export function startAppRuntime(options: AppRuntimeOptions = {}): () => void {
 	noteCache.start()
-	const disposers = [
-		startVaultSession(options),
-		startCollabRuntime(),
-		startCommentsRuntime(),
-		startNoteIndex(),
-	]
+	const disposers = [startVaultSession(options), startCollabRuntime(), startNoteIndex()]
 	if (options.trackActiveFile !== false) disposers.push(startActiveFileTracking())
 	return () => {
 		for (const dispose of disposers.reverse()) dispose()

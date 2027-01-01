@@ -1,6 +1,7 @@
-import { useBookmarksStore } from "@pitaya/core"
+import { isMarkdownPath } from "@pitaya/platform/utils"
 import { useSettingsStore } from "@pitaya/settings"
 
+import { getBookmarks, setBookmark } from "@/features/bookmarks/bookmarksStore"
 import { refreshTemplates } from "@/features/templates/templatesStore"
 import { createTemplate, readTemplates } from "@/platform/templates"
 
@@ -44,14 +45,10 @@ async function importTemplates(
 	return created
 }
 
-async function importBookmarks(vaultPath: string, paths: readonly string[]): Promise<number> {
-	const store = useBookmarksStore.getState()
-	let added = 0
-	for (const path of paths) {
-		if (store.isBookmarked(vaultPath, path)) continue
-		if (await useBookmarksStore.getState().addBookmark(vaultPath, path)) added++
-	}
-	return added
+async function importBookmarks(paths: readonly string[]): Promise<number> {
+	const before = getBookmarks().bookmarks.length
+	for (const path of paths.filter(isMarkdownPath)) await setBookmark(path, true)
+	return getBookmarks().bookmarks.length - before
 }
 
 async function importDailyNotes(
@@ -85,7 +82,7 @@ export async function applyVaultSettingsImport(
 ): Promise<VaultSettingsImportResult> {
 	const [templates, bookmarks] = await Promise.all([
 		importTemplates(vaultPath, input.templates),
-		importBookmarks(vaultPath, input.bookmarks),
+		importBookmarks(input.bookmarks),
 	])
 	const attachments = options.applyVaultSettings ? input.attachments : undefined
 	const dailyNotes = options.applyVaultSettings ? input.dailyNotes : undefined

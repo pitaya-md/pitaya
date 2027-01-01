@@ -1,9 +1,10 @@
 import { executeCommand } from "@pitaya/commands"
-import { FILE_COMMAND_IDS, useBookmarksStore, useVaultStore } from "@pitaya/core"
+import { FILE_COMMAND_IDS } from "@pitaya/core"
 import type { Href } from "expo-router"
 import { Platform, StyleSheet, View } from "react-native"
 
-import { toast } from "@/features/feedback/useToast"
+import { useIsBookmarked } from "@/features/bookmarks/bookmarksStore"
+import { toggleNoteBookmark } from "@/features/bookmarks/toggleNoteBookmark"
 import { useEntryMenuGroups } from "@/features/file-explorer/useEntryMenuGroups"
 import { FolderRow, NoteRow } from "@/features/files/FileRow"
 import type { FilesItem } from "@/features/files/useFilesScreenModel"
@@ -15,14 +16,10 @@ import { triggerDeleteHaptic } from "@/utils/haptics"
 const IS_IOS = Platform.OS === "ios"
 
 function NoteItem({ item }: { item: Extract<FilesItem, { kind: "note" }> }) {
-	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
-	const bookmarked = useBookmarksStore((state) =>
-		vaultPath ? state.isBookmarked(vaultPath, item.entry.path) : false,
-	)
+	const bookmarked = useIsBookmarked(item.entry.path)
 	const readsNote = !item.pdf && item.excerpt === undefined
 	const read = useNoteExcerpt(readsNote ? item.entry.path : null, item.entry.mtime)
 	const excerpt = item.excerpt ?? (read ? excerptBelowTitle(read, item.title) : undefined)
-	const toggleBookmark = useBookmarksStore((state) => state.toggleBookmark)
 	const menuGroups = useEntryMenuGroups()
 
 	return (
@@ -35,12 +32,7 @@ function NoteItem({ item }: { item: Extract<FilesItem, { kind: "note" }> }) {
 			}
 			icon={item.pdf ? { name: "book", sf: "doc.richtext" } : undefined}
 			menuGroups={menuGroups(item.entry)}
-			onBookmark={() => {
-				if (!vaultPath) return
-				void toggleBookmark(vaultPath, item.entry.path).then((result) =>
-					toast(result.bookmarked ? "Bookmarked" : "Removed bookmark"),
-				)
-			}}
+			onBookmark={() => void toggleNoteBookmark(item.entry.path)}
 			onDelete={() => {
 				triggerDeleteHaptic()
 				executeCommand(FILE_COMMAND_IDS.delete, {

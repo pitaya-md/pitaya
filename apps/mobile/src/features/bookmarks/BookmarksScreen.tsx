@@ -2,8 +2,7 @@ import {
 	getErrorMessage,
 	getNoteTitle,
 	getParentPath,
-	resolveBookmarkPath,
-	useBookmarksStore,
+	joinPath,
 	useVaultStore,
 } from "@pitaya/core"
 import { type Href, Stack } from "expo-router"
@@ -14,6 +13,7 @@ import { EmptyState } from "@/components/ui/EmptyState"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import { SearchBar } from "@/components/ui/SearchBar"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
+import { reorderBookmark, setBookmark, useBookmarks } from "@/features/bookmarks/bookmarksStore"
 import { toast } from "@/features/feedback/useToast"
 import { openNote, presentSheet } from "@/features/navigation/routes"
 import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
@@ -69,7 +69,7 @@ export function BookmarksScreen() {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
 	const vaultName = useVaultStore((state) => state.vault?.name ?? "Vault")
 	const files = useVaultStore((state) => state.files)
-	const bookmarks = useBookmarksStore((state) => state.bookmarks)
+	const bookmarks = useBookmarks()
 	const [editing, setEditing] = useState(false)
 	const [filter, setFilter] = useState("")
 
@@ -77,7 +77,7 @@ export function BookmarksScreen() {
 	const rows = useMemo<BookmarkRowModel[]>(() => {
 		if (!vaultPath) return []
 		return bookmarks.map((bookmark, index) => {
-			const filePath = resolveBookmarkPath(vaultPath, bookmark.path)
+			const filePath = joinPath(vaultPath, bookmark.path)
 			const folder = getParentPath(bookmark.path)
 			return {
 				key: bookmark.path,
@@ -95,22 +95,17 @@ export function BookmarksScreen() {
 	const isEditing = editing && rows.length > 0
 
 	const removeRow = (row: BookmarkRowModel) => {
-		if (!vaultPath) return
-		void useBookmarksStore.getState().removeBookmark(vaultPath, row.filePath).catch(reportFailure)
+		void setBookmark(row.key, false).catch(reportFailure)
 	}
 
 	const moveRow = (row: BookmarkRowModel, offset: number) => {
-		if (!vaultPath) return
 		const target = row.index + offset
 		if (target < 0 || target >= rows.length) return
-		void useBookmarksStore
-			.getState()
-			.reorderBookmark(vaultPath, row.filePath, target)
-			.catch(reportFailure)
+		void reorderBookmark(row.key, target).catch(reportFailure)
 	}
 
 	const relink = (row: BookmarkRowModel) => {
-		presentSheet("find-note", { bookmark: row.filePath, query: row.title })
+		presentSheet("find-note", { bookmark: row.key, query: row.title })
 	}
 
 	const activate = (row: BookmarkRowModel) => {

@@ -1,6 +1,7 @@
-use std::{borrow::Cow, ops::Range, time::Duration};
+//! What changed from one text to the next: the lines around each change, with the words that differ.
 
-use gpui::SharedString;
+use std::{borrow::Cow, ops::Range, sync::Arc, time::Duration};
+
 use similar::{ChangeTag, TextDiff};
 
 /// Unchanged lines that stay around a change.
@@ -20,7 +21,7 @@ pub enum ChangeRow {
     Hidden(usize),
     Line {
         kind: LineKind,
-        text: SharedString,
+        text: Arc<str>,
         /// The words that differ from the line that this one replaces.
         changed: Vec<Range<usize>>,
     },
@@ -81,5 +82,61 @@ impl Changes {
             text: text.into(),
             changed,
         });
+    }
+}
+
+/// How many words came and went from one text to the next.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WordCount {
+    pub added: usize,
+    pub removed: usize,
+}
+
+impl WordCount {
+    pub fn between(before: &str, after: &str) -> Self {
+        let lines = TextDiff::configure()
+            .timeout(LONGEST_DIFF)
+            .diff_lines(before, after);
+        let mut count = Self::default();
+        for op in lines.ops() {
+            let side = |tag| {
+                let changes = lines.iter_changes(op);
+                let changes = changes.filter(move |change| change.tag() == tag);
+                changes.map(|change| change.value()).collect::<String>()
+            };
+            let (removed, added) = (side(ChangeTag::Delete), side(ChangeTag::Insert));
+            let words = TextDiff::configure()
+                .timeout(LONGEST_DIFF)
+                .diff_words(&removed, &added);
+            for change in words.iter_all_changes() {
+                if change.value().trim().is_empty() {
+                    continue;
+                }
+                match change.tag() {
+                    ChangeTag::Equal => {}
+                    ChangeTag::Insert => count.added += 1,
+                    ChangeTag::Delete => count.removed += 1,
+                }
+            }
+        }
+        count
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_words_that_changed_are_counted() {
+        let count = WordCount::between(
+            "one two three\nsame\n",
+            "one 2 three four\nsame\nnew line\n",
+        );
+        let expected = WordCount {
+            added: 4,
+            removed: 1,
+        };
+        assert_eq!(count, expected);
     }
 }

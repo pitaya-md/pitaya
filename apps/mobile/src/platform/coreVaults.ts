@@ -1,4 +1,4 @@
-import type { FileEntry, FileMetadata, NoteHistory } from "@pitaya/platform"
+import type { FileEntry, FileMetadata } from "@pitaya/platform"
 import { joinPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/utils"
 import { toFileEntry } from "@pitaya/platform/vault"
 
@@ -6,7 +6,6 @@ import type { PitayaCoreModule, VaultEntry } from "../../modules/pitaya-core"
 import { askCore, CoreProblem } from "./core"
 import { hasFolderAccess } from "./deviceFolders"
 import { MobileReauthorizationRequiredError } from "./errors"
-import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import {
 	findMobileVaultRootByPath,
 	getDiskLocation,
@@ -81,28 +80,4 @@ export async function scanCoreVault(vault: CorePath): Promise<FileEntry[]> {
 		}
 		return file
 	})
-}
-
-export async function getNoteHistory(vaultPath: string): Promise<NoteHistory | null> {
-	if (!isMobileVaultLogicalPath(vaultPath)) return null
-	const vault = await toCorePath(vaultPath)
-	const noteOf = (path: string) => {
-		const note = toVaultRelativePath(path, vault.root.logicalPath)
-		if (!note) throw new Error(`${path} is not a note of ${vault.root.logicalPath}`)
-		return note
-	}
-	return {
-		list: async (path) => {
-			const versions = await askVault(vault, (core, location) =>
-				core.noteVersions(location, noteOf(path)),
-			)
-			return versions.map(({ saved, ...version }) => ({ ...version, timestamp: saved }))
-		},
-		read: (path, id) =>
-			askVault(vault, (core, location) => core.readNoteVersion(location, noteOf(path), id)),
-		keep: (path, content, reason) =>
-			askVault(vault, (core, location) =>
-				core.keepNoteVersion(location, noteOf(path), content, reason),
-			),
-	}
 }

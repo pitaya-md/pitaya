@@ -23,7 +23,7 @@ the library root. The binary crate is `pitaya`.
 | `updates` | new versions of the app: the signed manifest, channels, the download, and the way into the place of the version that runs | `settings` |
 | `updates_ui` | the updates on the General page of the settings, the item in the status bar while something happens, the tab with what is new after an update, and the command that looks for a version | GPUI, `markdown_ui`, `settings_ui`, `updates`, `workspace` |
 | `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk | `file_lock` |
-| `comments` | comment threads on parts of a note, in the format of `@pitaya/comments`: anchors, mentions, files | `vault` |
+| `comments` | comment threads on parts of a note: anchors, mentions, files | `vault` |
 | `collab` | one note that several people edit at once: the shared text, who is there, and the protocol between them, without network or threads | `merge`, `sync` |
 | `agent_tools` | what an agent can do in a vault: the tools, their schemas and whether they read, write memories or only suggest. It knows no protocol and no model | `memory`, `vault` |
 | `agent` | one conversation with Pip: asks the model, runs its tools, stops at once, and keeps conversations on this device. No screen and no network | `agent_tools`, `language_model`, `memory`, `vault` |
@@ -63,8 +63,9 @@ the library root. The binary crate is `pitaya`.
 | `marketplace` | the list of plugins and themes that other people made: what is in it, what is blocked, and downloading, checking, installing, updating and removing | `css`, `font_files`, `icon_files`, `picture_files`, `plugin_manifest`, `theme`, `vault` |
 | `marketplace_ui` | the Marketplace tab: finding, installing, updating and removing plugins and themes, and the templates that everyone can use | GPUI, `markdown_ui`, `marketplace`, `plugin_ui`, `settings_ui`, `sync_client`, `sync_ui`, `templates`, `templates_ui`, `workspace` |
 | `text` | the text of a document: snapshots, changes, selections, undo history and search, for any app that edits notes | |
+| `text_changes` | what changed from one text to the next, by lines and by words | |
 | `editor` | the text editor of the desktop: a `text` buffer that tells its views about changes, input, text layout, decorations | GPUI, `text` |
-| `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `marketplace`, `merge`, `note_style`, `note_text`, `notes_index`, `plugin_manifest`, `properties`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `text`, `theme`, `theme_settings`, `vault` |
+| `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `comments`, `markdown`, `marketplace`, `merge`, `note_style`, `note_text`, `notes_index`, `plugin_manifest`, `properties`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `tasks`, `templates`, `text`, `text_changes`, `theme`, `theme_settings`, `vault` |
 | `note_style` | how the parts of a note look under a theme, in plain colors and pixels: headings, callouts, code, lists, tables and inline marks | `css`, `markdown`, `theme` |
 | `note_text` | what Markdown means while a note is edited, without a toolkit: editing commands, link targets, folds, conflicts, code colors, and the parts of a preview, for any app that edits notes | `markdown`, `note_style`, `text`, `theme` |
 | `markdown_ui` | Markdown as interface: Live Preview for the editor, find and replace, the list of suggestions at the caret, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `note_text`, `theme`, `ui` |
@@ -100,7 +101,7 @@ the library root. The binary crate is `pitaya`.
 | `mermaid` | turns Mermaid diagrams into SVG in the colors of the app, and tells where their links are | `formula`, `merman`, `usvg` |
 | `diagram_ui` | drawings and Mermaid diagrams in notes, in place of their code blocks, the window that shows a diagram large, and the board that changes a drawing | GPUI, `drawing`, `editor`, `markdown`, `markdown_ui`, `mermaid`, `workspace` |
 | `formula_ui` | drawn formulas in notes, in place of their source until the caret goes there. Each is laid out once per note and painted once per size and color | GPUI, `editor`, `formula`, `markdown`, `workspace` |
-| `history_ui` | earlier versions of a note, here and on the server, and the deleted notes: a look into them, comparing, restoring, deleting for good | GPUI, `editor`, `markdown_ui`, `note_edit`, `row_list`, `vault`, `workspace` |
+| `history_ui` | earlier versions of a note, here and on the server, and the deleted notes: a look into them, comparing, restoring, deleting for good | GPUI, `editor`, `markdown_ui`, `note_edit`, `row_list`, `text_changes`, `vault`, `workspace` |
 | `agent_ui` | the AI page of the settings, with what each agent may do and the dialog that connects it, the Memory tab with what agents suggest and remember, and how much waits in the status bar. It decides nothing about access: `memory` does | GPUI, `agent_setup`, `history_ui`, `markdown_ui`, `memory`, `property_ui`, `settings_ui`, `sync_ui`, `vault`, `workspace` |
 | `pip_ui` | Pip in the right sidebar: the account that answers, the conversations of each vault, and the panel | GPUI, `agent`, `agent_ui`, `language_model`, `language_models`, `live_index`, `markdown_ui`, `memory`, `notes_index`, `secrets`, `workspace` |
 | `font_files` | checks the fonts that themes bring, unpacks WOFF and WOFF2, takes single weights out of a font with many, and gives each font a name of its own | `ttf-parser`, `wuff` |

@@ -1,5 +1,5 @@
 import { getPlatform } from "@pitaya/platform"
-import { captureLocalVersion, type LocalVersionReason } from "../history/localHistory"
+import { keepNoteVersion, type VersionReason } from "../history/keepNoteVersion"
 import { noteCache } from "../noteCache"
 import { pathExists } from "../utils/createdNote"
 
@@ -35,7 +35,7 @@ async function readNote(path: string, allowMissing: boolean): Promise<string> {
 export function mutateNote(
 	path: string,
 	transform: (content: string) => string | Promise<string>,
-	options: { allowMissing?: boolean; historyReason?: LocalVersionReason } = {},
+	options: { allowMissing?: boolean; historyReason?: VersionReason } = {},
 ): Promise<NoteMutation | null> {
 	return enqueue(path, async () => {
 		while (true) {
@@ -46,7 +46,7 @@ export function mutateNote(
 			if (next === previous) return null
 			if (entry) noteCache.writeExternal(path, next)
 			else if (!(await getPlatform().fs.editFile(path, previous, next))) continue
-			void captureLocalVersion(path, previous, options.historyReason ?? "external")
+			keepNoteVersion(path, previous, options.historyReason ?? "external")
 			return { previous, next }
 		}
 	})

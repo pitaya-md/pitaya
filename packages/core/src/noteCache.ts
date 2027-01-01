@@ -1,6 +1,6 @@
 import { type FileMetadata, type FileSnapshot, getPlatform } from "@pitaya/platform"
 import { isMarkdownPath, isPathOrDescendant, replacePathPrefix } from "@pitaya/platform/utils"
-import { captureLocalVersion } from "./history/localHistory"
+import { keepNoteVersion } from "./history/keepNoteVersion"
 import { stampNote } from "./notes/stampNote"
 
 export type SnapshotTrigger = "auto" | "manual" | "pre-save" | "pre-sync"
@@ -409,7 +409,7 @@ class NoteCache {
 			const { content: typed, diskContent, hash } = entry
 			const joined = await fs.joinTypedText(diskContent, typed, disk.content)
 			if (entry.content !== typed || entry.hash !== hash) continue
-			if (joined !== typed) void captureLocalVersion(filePath, disk.content, "external")
+			if (joined !== typed) keepNoteVersion(filePath, disk.content, "external")
 			entry.content = joined
 			entry.diskContent = disk.content
 			entry.hash = disk.hash
@@ -445,7 +445,6 @@ class NoteCache {
 		}
 
 		this.takeSnapshot(filePath, "pre-save")
-		void captureLocalVersion(filePath, entry.diskContent, "edit")
 		const snapshot = await writeNoteSnapshot(filePath, preparedContent)
 		entry.diskContent = preparedContent
 		entry.hash = snapshot.hash
@@ -650,7 +649,10 @@ class NoteCache {
 			return this.processExternalChanges(filePath, load, targetHash)
 		}
 		if (entry.dirty) {
-			void captureLocalVersion(filePath, () => getPlatform().fs.readFile(filePath), "external")
+			getPlatform()
+				.fs.readFile(filePath)
+				.then((text) => keepNoteVersion(filePath, text, "external"))
+				.catch((error) => console.error("[history] a note was not read:", { error, filePath }))
 			const snapshot = this.takeSnapshot(filePath, "pre-sync")
 			if (snapshot) this.notifyExternalChange({ filePath, kind: "conflict", snapshot })
 			return
@@ -661,7 +663,7 @@ class NoteCache {
 		const content = snapshot.content
 		const actualHash = snapshot.hash
 		const contentChanged = content !== entry.content
-		if (contentChanged) void captureLocalVersion(filePath, entry.content, "external")
+		if (contentChanged) keepNoteVersion(filePath, entry.content, "external")
 		entry.content = content
 		entry.diskContent = content
 		entry.hash = actualHash

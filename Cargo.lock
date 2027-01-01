@@ -230,6 +230,7 @@ dependencies = [
  "sync_ui",
  "tempfile",
  "test_window",
+ "text_changes",
  "ui",
  "vault",
  "workspace",
@@ -3876,8 +3877,8 @@ dependencies = [
  "note_edit",
  "pretty_assertions",
  "row_list",
- "similar",
  "test_window",
+ "text_changes",
  "theme",
  "ui",
  "vault",
@@ -5655,6 +5656,7 @@ name = "mobile_core"
 version = "0.1.0"
 dependencies = [
  "async-channel",
+ "comments",
  "css",
  "icons",
  "indexmap",
@@ -5688,6 +5690,7 @@ dependencies = [
  "tempfile",
  "templates",
  "text",
+ "text_changes",
  "theme",
  "theme_settings",
  "thiserror 2.0.24",
@@ -9364,6 +9367,7 @@ dependencies = [
  "sync_test_server",
  "tempfile",
  "test_window",
+ "text_changes",
  "thiserror 2.0.24",
  "ui",
  "vault",
@@ -9647,6 +9651,13 @@ dependencies = [
  "smallvec",
  "thiserror 2.0.24",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "text_changes"
+version = "0.1.0"
+dependencies = [
+ "similar",
 ]
 
 [[package]]
