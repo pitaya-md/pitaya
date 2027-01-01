@@ -1,13 +1,9 @@
+import { useVaultStore } from "@pitaya/core"
 import { Stack, useGlobalSearchParams } from "expo-router"
-import { useMemo, useState } from "react"
 
 import { useStackScreenOptions } from "@/features/navigation/useStackScreenOptions"
-import { AddVaultContext } from "@/features/vault/addVaultContext"
-import {
-	type AddVaultPath,
-	type AddVaultState,
-	createAddVaultState,
-} from "@/features/vault/addVaultState"
+import { VaultFlowProvider } from "@/features/vault/VaultFlowProvider"
+import type { AddVaultPath } from "@/features/vault/addVaultState"
 
 const START_VALUES = new Set<string>(["choose", "create", "open", "download"])
 
@@ -18,34 +14,30 @@ function first(value: string | string[] | undefined): string | undefined {
 export function AddVaultLayout() {
 	const params = useGlobalSearchParams<{ start?: string; remoteVaultId?: string }>()
 	const screenOptions = useStackScreenOptions()
-	const [state, setState] = useState<AddVaultState>(() => {
-		const start = first(params.start) ?? "choose"
-		return createAddVaultState(
-			START_VALUES.has(start) ? (start as AddVaultPath | "choose") : "choose",
-			first(params.remoteVaultId) ?? null,
-		)
-	})
-	const value = useMemo(
-		() => ({
-			patch: (next: Partial<AddVaultState>) => setState((current) => ({ ...current, ...next })),
-			state,
-		}),
-		[state],
-	)
+	const recentCount = useVaultStore((state) => state.recentVaults.length)
+	const start = first(params.start) ?? "choose"
+	const path = START_VALUES.has(start) ? (start as AddVaultPath | "choose") : "choose"
 
 	return (
-		<AddVaultContext value={value}>
+		<VaultFlowProvider
+			base="/add-vault"
+			isFirst={recentCount === 0}
+			remoteId={first(params.remoteVaultId) ?? null}
+			start={path}
+		>
 			<Stack screenOptions={screenOptions}>
 				<Stack.Screen name="index" options={{ title: "Add vault" }} />
 				<Stack.Screen name="name" options={{ title: "New vault" }} />
+				<Stack.Screen name="folder" options={{ title: "" }} />
 				<Stack.Screen name="sync" options={{ title: "Sync" }} />
 				<Stack.Screen name="remote" options={{ title: "Remote vault" }} />
-				<Stack.Screen name="keys" options={{ title: "Private vaults" }} />
-				<Stack.Screen
-					name="done"
-					options={{ gestureEnabled: false, headerBackVisible: false, title: "Ready" }}
-				/>
+				<Stack.Screen name="keys" options={{ title: "" }} />
+				<Stack.Screen name="scheme" options={{ title: "" }} />
+				<Stack.Screen name="protection" options={{ title: "" }} />
+				<Stack.Screen name="get" options={{ title: "" }} />
+				<Stack.Screen name="waiting" options={{ title: "" }} />
+				<Stack.Screen name="download" options={{ title: "" }} />
 			</Stack>
-		</AddVaultContext>
+		</VaultFlowProvider>
 	)
 }

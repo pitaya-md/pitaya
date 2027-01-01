@@ -276,10 +276,6 @@ export function presentSheet(name: SheetName, params?: Params): void {
 	router.push(href(`/${name}`, params))
 }
 
-export function openOnboarding(params?: Params): void {
-	router.push(href("/onboarding", params))
-}
-
 export function goToStart(): void {
 	router.replace(href("/"))
 }

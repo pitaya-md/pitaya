@@ -167,7 +167,6 @@ export function FormCheckRow({
 	checked,
 	disabled = false,
 	icon,
-	iconColor,
 	onPress,
 	subtitle,
 	title,
@@ -181,7 +180,7 @@ export function FormCheckRow({
 			onPress={onPress}
 		>
 			<HStack modifiers={[contentShape(shapes.rectangle())]} spacing={12}>
-				{icon ? <Image color={iconColor ?? colors.tint} systemName={icon.sf} /> : null}
+				{icon ? <Image color={colors.tint} systemName={icon.sf} /> : null}
 				<VStack alignment="leading" spacing={2}>
 					<Text modifiers={[disabled ? theme.secondary : theme.label]}>{title}</Text>
 					{subtitle ? (

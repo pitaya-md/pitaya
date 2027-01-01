@@ -39,6 +39,12 @@ export interface MobileRuntimeState {
 	startupError: string | null
 }
 
+let startupError: string | null = null
+
+export function getStartupError(): string | null {
+	return startupError
+}
+
 async function describeStartupError(error: unknown): Promise<string | null> {
 	const lastVault = useVaultStore.getState().recentVaults[0]
 	if (lastVault && (await getMobileVaultAccess(lastVault.path)) === "needsAccess") return null
@@ -105,10 +111,11 @@ export function useMobileRuntime(): MobileRuntimeState {
 				() => null,
 				(error: unknown) => describeStartupError(error),
 			)
-			.then((startupError) => {
+			.then((nextError) => {
 				if (canceled) return
 				themeSync.settle()
-				setState({ ready: true, startupError })
+				startupError = nextError
+				setState({ ready: true, startupError: nextError })
 			})
 
 		return () => {

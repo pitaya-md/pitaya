@@ -36,8 +36,6 @@ export interface VaultRegistryInput {
 	uuid: string
 	path: string
 	name: string
-	icon?: string | null
-	color?: string | null
 	displayPath?: string | null
 }
 
@@ -219,8 +217,6 @@ export function upsertRegistryEntry(
 		path: normalizePath(input.path),
 		name: input.name,
 		lastOpened: nowMs,
-		icon: input.icon === undefined ? (existing?.icon ?? null) : input.icon,
-		color: input.color === undefined ? (existing?.color ?? null) : input.color,
 		displayPath: input.displayPath ?? existing?.displayPath ?? null,
 	}
 	return existing
@@ -234,12 +230,8 @@ export function patchRegistryEntry(
 	patch: VaultRegistryPatch,
 ): VaultRegistryEntry[] {
 	return entries.map((entry) =>
-		entry.uuid === uuid
-			? {
-					...entry,
-					path: patch.path === undefined ? entry.path : normalizePath(patch.path),
-					color: patch.color === undefined ? (entry.color ?? null) : patch.color,
-				}
+		entry.uuid === uuid && patch.path !== undefined
+			? { ...entry, path: normalizePath(patch.path) }
 			: entry,
 	)
 }

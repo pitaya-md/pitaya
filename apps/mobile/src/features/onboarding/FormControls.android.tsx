@@ -179,7 +179,6 @@ export function FormCheckRow({
 	checked,
 	disabled = false,
 	icon,
-	iconColor,
 	onPress,
 	subtitle,
 	title,
@@ -201,7 +200,7 @@ export function FormCheckRow({
 			{icon ? (
 				<ListItem.LeadingContent>
 					<RNHostView matchContents>
-						<SymbolIcon color={iconColor ?? colors.secondaryLabel} name={icon.name} size={24} />
+						<SymbolIcon color={colors.secondaryLabel} name={icon.name} size={24} />
 					</RNHostView>
 				</ListItem.LeadingContent>
 			) : null}
