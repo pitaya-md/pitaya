@@ -120,7 +120,7 @@ export function TodayScreen() {
 							icon={{ name: "circle-check", sf: "checkmark.circle" }}
 							title={emptyTitles[tab]}
 						/>
-					) : null
+					) : undefined
 				}
 				ListHeaderComponent={
 					<SegmentedControl
