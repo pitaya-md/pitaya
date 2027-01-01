@@ -12,7 +12,8 @@ pub struct InvalidJson;
 
 /// Merges objects key by key and prints the result as `JSON.stringify(value, null, 2)` does. When
 /// both sides changed a value that is not an object, the remote one wins. A deleted key stays deleted
-/// unless the other side changed its value.
+/// unless the other side changed its value. When both sides added an object under one key, the remote
+/// one wins whole, unless both have only texts, such as the color of each tag.
 pub fn merge_json(ancestor: &[u8], local: &[u8], remote: &[u8]) -> Result<Vec<u8>, InvalidJson> {
     let ancestor = Json::parse(ancestor)?;
     let local = Json::parse(local)?;
@@ -33,10 +34,17 @@ fn merge(ancestor: Option<&Json>, local: Option<&Json>, remote: Option<&Json>) -
     if remote == ancestor {
         return local.cloned();
     }
-    let (Some(Json::Object(ancestor)), Some(Json::Object(local)), Some(Json::Object(remote))) =
-        (ancestor, local, remote)
-    else {
-        return remote.or(local).cloned();
+    let nothing = Members::default();
+    let (ancestor, local, remote) = match (ancestor, local, remote) {
+        (Some(Json::Object(ancestor)), Some(Json::Object(local)), Some(Json::Object(remote))) => {
+            (ancestor, local, remote)
+        }
+        (None, Some(Json::Object(local)), Some(Json::Object(remote)))
+            if local.has_only_texts() && remote.has_only_texts() =>
+        {
+            (&nothing, local, remote)
+        }
+        _ => return remote.or(local).cloned(),
     };
     let sides = [&ancestor.0, &local.0, &remote.0];
     let mut merged = Members::default();
@@ -67,6 +75,12 @@ enum Json {
 struct Members(IndexMap<String, Json>);
 
 impl Members {
+    fn has_only_texts(&self) -> bool {
+        self.0
+            .values()
+            .all(|value| matches!(value, Json::String(_)))
+    }
+
     /// JavaScript objects list array indices first, in ascending order.
     fn order_like_javascript(&mut self) {
         if self.0.keys().any(|key| array_index(key).is_some()) {

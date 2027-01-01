@@ -2,6 +2,7 @@ import { joinPath, toVaultRelativePath } from "@pitaya/platform/utils"
 
 import { askCoreNow } from "./core"
 import { askVault, toCorePath } from "./coreVaults"
+import { toFileUri } from "./fileUri"
 import { describeReader } from "./reader"
 
 export interface DatabaseFolder {
@@ -73,6 +74,8 @@ export interface DatabaseRow {
 	path: string
 	title: string
 	excerpt: string
+	/** The color behind a card without a picture, one of the palette. */
+	tint: string
 	/** One for each column. */
 	cells: DatabaseCell[]
 	status: DatabaseOption | null
@@ -106,6 +109,8 @@ export interface DatabasePage {
 	filters: DatabaseFilter[]
 	properties: DatabaseProperty[]
 	columns: DatabaseColumn[]
+	/** The property with the picture of each card of a gallery. */
+	cover: string | null
 	status: { key: string; holdsMany: boolean; choices: DatabaseOption[] } | null
 	groups: DatabaseGroup[]
 	rows: DatabaseRow[]
@@ -190,6 +195,21 @@ export async function readDatabasePage(
 		...page,
 		rows: page.rows.map((row) => ({ ...row, path: joinPath(vaultPath, row.path) })),
 	}
+}
+
+/** The address of the picture of each card, by the path of its note. */
+export async function readGalleryPictures(
+	vaultPath: string,
+	{ cover, rows }: Pick<DatabasePage, "cover" | "rows">,
+): Promise<Map<string, string>> {
+	const vault = await toCorePath(vaultPath)
+	const notes = rows.flatMap((row) => toVaultRelativePath(row.path, vaultPath) ?? [])
+	const found = await askVault(vault, (core, location) =>
+		core.galleryPictures(location, notes, cover),
+	)
+	return new Map(
+		Object.entries(found).map(([note, file]) => [joinPath(vaultPath, note), toFileUri(file)]),
+	)
 }
 
 /** Returns the path of a new note that shows in this group of the view. */

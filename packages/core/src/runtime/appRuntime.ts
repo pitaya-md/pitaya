@@ -6,7 +6,6 @@ import { useEditorStore } from "../stores/editorStore"
 import { useRemoteVaultStore } from "../stores/remoteVaultStore"
 import { useSyncLogStore } from "../stores/syncLogStore"
 import { useSyncStore } from "../stores/syncStore"
-import { useTagsStore } from "../stores/tagsStore"
 import { useUIStore } from "../stores/uiStore"
 import { useVaultStore } from "../stores/vaultStore"
 import { inferFileTabKind, useWorkspaceStore, type WorkspaceState } from "../stores/workspaceStore"
@@ -120,7 +119,6 @@ function startVaultSession(options: AppRuntimeOptions): () => void {
 	let active = true
 
 	const openVaultSession = (vault: VaultMetadata) => {
-		void useTagsStore.getState().loadTagColors(vault.path)
 		completeFirstRunOnboarding()
 		options.onVaultOpened?.(vault)
 		if (options.persistWorkspace === false) return

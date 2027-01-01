@@ -122,11 +122,11 @@ desktop gate) and `Mobile and Web` by hand.
 | Path | Purpose | Synced |
 | --- | --- | --- |
 | `vault.json` | vault id, name, creation time (identity; never regenerate an existing id) | no |
-| `local.json` | device-local state (tag colors, search history, enabled plugins, UI state) | no |
+| `local.json` | device-local state (search history, enabled plugins, UI state) | no |
 | `sync.json` | sync config (`config`, with the person whose account syncs the vault) and preferences (`preferences`) | no |
 | `app.json`, `hotkeys.json`, `workspace.json`, `bookmarks.json` | settings, overrides, layout, bookmarks | opt-in per toggle |
 | `plugins.sync.json`, `themes.sync.json` | extension manifests | opt-in per toggle |
-| `schema/properties.json`, `inbox.md`, `comments/` | property schema, task inbox, comment sidecars | always |
+| `schema/properties.json`, `inbox.md`, `comments/` | property schema with the colors of tags, task inbox, comment sidecars | always |
 | `history/`, `plugins/`, `themes/`, `templates/`, `sync.db` | local history, extensions, templates, sync DB | no |
 | `plugin-data/<id>/` | what a plugin keeps on this device: `storage.json` for its `localStorage`, `database.redb` for its `indexedDB`. It cannot be made again, and goes with the plugin | never |
 | `memory/changes/`, `memory/suggestions/` | what agents changed and what they propose, one file each, only with agent memory on | not yet |

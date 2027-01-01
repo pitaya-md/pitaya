@@ -3,7 +3,7 @@ use indexmap::IndexMap;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use settings::{AppearanceSettings, SettingsFile, VaultSettings};
-use theme::{Manifest, OptionStyles, Scale, Theme};
+use theme::{Manifest, OptionStyles, Theme};
 use theme_settings::{option_choices, theme_for};
 
 use crate::{CoreError, Problem, error::json};
@@ -144,8 +144,6 @@ fn colors(theme: &Theme) -> Vec<(&'static str, Color)> {
         let callout = tokens.markdown.callouts.get(kind);
         callout.map_or(accent.default, |callout| callout.color)
     };
-    let shade = |scale: &Scale, step| scale.get(step).unwrap_or(text.muted);
-    let primitive = &tokens.primitive;
     let mut colors = vec![
         ("background", bg.primary),
         ("groupedBackground", bg.primary),
@@ -187,9 +185,7 @@ fn colors(theme: &Theme) -> Vec<(&'static str, Color)> {
         ("inverseOnSurface", tokens.component.tooltip_text),
         ("blue", callout("note")),
         ("violet", callout("example")),
-        ("swatchGreen", shade(&primitive.green, "400")),
-        ("swatchYellow", shade(&primitive.yellow, "400")),
-        ("swatchRed", shade(&primitive.red, "400")),
+        ("pink", status.error.with_hue(315.)),
     ];
     colors.extend(glass(theme));
     colors

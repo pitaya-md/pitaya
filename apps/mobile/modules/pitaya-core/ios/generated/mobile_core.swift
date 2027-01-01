@@ -1816,6 +1816,11 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      */
     func isPairKey(part: NoteRange, text: String)  -> Bool
     
+    /**
+     * Whether the person writes code, which a keyboard must not correct.
+     */
+    func isWritingCode()  -> Bool
+    
     func length()  -> UInt32
     
     /**
@@ -2110,6 +2115,18 @@ open func isPairKey(part: NoteRange, text: String) -> Bool  {
             self.uniffiCloneHandle(),
         FfiConverterTypeNoteRange_lower(part),
         FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Whether the person writes code, which a keyboard must not correct.
+     */
+open func isWritingCode() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_is_writing_code(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -2592,6 +2609,12 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func detachedDatabase(folder: String) throws  -> String?
     
     /**
+     * The pictures of the cards of a gallery, by the path of the note: a file of the system that a
+     * property names, or the first one in the note.
+     */
+    func galleryPictures(notes: [String], property: String?) throws  -> [String: String]
+    
+    /**
      * The folders that can become databases, those with more notes first.
      */
     func plainFolders(most: UInt32) throws  -> String
@@ -2850,6 +2873,17 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      * The versions of a file that the server still has.
      */
     func syncedVersions(path: String) throws  -> [SyncedVersion]
+    
+    /**
+     * Takes the color of some tags away and then gives others theirs, for everyone in the vault.
+     * Returns all colors.
+     */
+    func changeTagColors(cleared: [String], chosen: [String: String]) throws  -> [String: String]
+    
+    /**
+     * The color of each tag, in lower case.
+     */
+    func tagColors() throws  -> [String: String]
     
     /**
      * The messages that come next, and those of the last hours.
@@ -3510,6 +3544,21 @@ open func detachedDatabase(folder: String)throws  -> String?  {
     uniffi_mobile_core_fn_method_openvault_detached_database(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(folder),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The pictures of the cards of a gallery, by the path of the note: a file of the system that a
+     * property names, or the first one in the note.
+     */
+open func galleryPictures(notes: [String], property: String?)throws  -> [String: String]  {
+    return try  FfiConverterDictionaryStringString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_gallery_pictures(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceString.lower(notes),
+        FfiConverterOptionString.lower(property),uniffiCallStatus
     )
 })
 }
@@ -4199,6 +4248,33 @@ open func syncedVersions(path: String)throws  -> [SyncedVersion]  {
     uniffi_mobile_core_fn_method_openvault_synced_versions(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Takes the color of some tags away and then gives others theirs, for everyone in the vault.
+     * Returns all colors.
+     */
+open func changeTagColors(cleared: [String], chosen: [String: String])throws  -> [String: String]  {
+    return try  FfiConverterDictionaryStringString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_change_tag_colors(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceString.lower(cleared),
+        FfiConverterDictionaryStringString.lower(chosen),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The color of each tag, in lower case.
+     */
+open func tagColors()throws  -> [String: String]  {
+    return try  FfiConverterDictionaryStringString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_tag_colors(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -10867,6 +10943,63 @@ public func FfiConverterTypeSyncedVersion_lift(_ buf: RustBuffer) throws -> Sync
 }
 
 
+/**
+ * A color that the menus of both apps offer for a tag.
+ */
+public struct TagColor: Equatable, Hashable {
+    public var name: String
+    public var color: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, color: String) {
+        self.name = name
+        self.color = color
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TagColor: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTagColor: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TagColor {
+        return
+            try TagColor(
+                name: FfiConverterString.read(from: &buf), 
+                color: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TagColor, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.color, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTagColor_lift(_ buf: RustBuffer) throws -> TagColor {
+    return try FfiConverterTypeTagColor.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTagColor_lower(_ value: TagColor) -> RustBuffer {
+    return FfiConverterTypeTagColor.lower(value)
+}
+
+
 public struct TaggedNote: Equatable, Hashable {
     public var path: String
     public var tags: [String]
@@ -15425,6 +15558,31 @@ fileprivate struct FfiConverterSequenceTypeSyncedVersion: FfiConverterRustBuffer
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeTagColor: FfiConverterRustBuffer {
+    typealias SwiftType = [TagColor]
+
+    public static func write(_ value: [TagColor], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTagColor.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TagColor] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TagColor]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTagColor.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeTaggedNote: FfiConverterRustBuffer {
     typealias SwiftType = [TaggedNote]
 
@@ -15642,6 +15800,32 @@ fileprivate struct FfiConverterDictionaryStringUInt32: FfiConverterRustBuffer {
         for _ in 0..<len {
             let key = try FfiConverterString.read(from: &buf)
             let value = try FfiConverterUInt32.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringString: FfiConverterRustBuffer {
+    public static func write(_ value: [String: String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterString.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: String] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: String]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterString.read(from: &buf)
             dict[key] = value
         }
         return dict
@@ -15877,6 +16061,13 @@ public func deviceSettings(folder: String)throws  -> String  {
     )
 })
 }
+public func tagPalette() -> [TagColor]  {
+    return try!  FfiConverterSequenceTypeTagColor.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_tag_palette(uniffiCallStatus
+    )
+})
+}
 /**
  * The inbox with one more task at its end. `None` when the text names no task.
  */
@@ -16073,6 +16264,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_func_device_settings() != 56463) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_func_tag_palette() != 1811) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_func_add_task() != 49532) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -16194,6 +16388,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_is_pair_key() != 44260) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_is_writing_code() != 61438) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_length() != 54530) {
@@ -16370,6 +16567,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_detached_database() != 37398) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_openvault_gallery_pictures() != 7646) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_openvault_plain_folders() != 12987) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -16527,6 +16727,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_synced_versions() != 3638) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_change_tag_colors() != 30606) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_tag_colors() != 44694) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_plan_reminders() != 61119) {

@@ -1,20 +1,30 @@
+import { canChangeTagColors, useAccessStore } from "@pitaya/core"
+
+import { askCoreNow } from "@/platform/core"
 import type { MobileColors } from "@/theme/themeLook"
 
-export interface TagColorOption {
-	key: string
+export interface TagColorChoice {
 	label: string
-	value: string
+	value: string | null
 }
 
-export function getTagColorOptions(colors: MobileColors): TagColorOption[] {
-	return [
-		{ key: "red", label: "Red", value: colors.swatchRed },
-		{ key: "yellow", label: "Yellow", value: colors.swatchYellow },
-		{ key: "green", label: "Green", value: colors.swatchGreen },
-		{ key: "blue", label: "Blue", value: colors.blue },
-		{ key: "violet", label: "Violet", value: colors.violet },
-		{ key: "accent", label: "Accent", value: colors.tintFill },
+let choices: TagColorChoice[] | null = null
+
+/** The colors of the desktop, and none. */
+export function getTagColorChoices(): TagColorChoice[] {
+	choices ??= [
+		...askCoreNow((core) => core.tagPalette()).map(({ color, name }) => ({
+			label: name,
+			value: color,
+		})),
+		{ label: "No colour", value: null },
 	]
+	return choices
+}
+
+/** A color counts for everyone in the vault, so who only views it chooses none. */
+export function useCanChangeTagColors(vaultPath: string): boolean {
+	return useAccessStore(() => canChangeTagColors(vaultPath))
 }
 
 export function resolveTagColor(color: string | null | undefined, colors: MobileColors): string {

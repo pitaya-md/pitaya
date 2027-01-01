@@ -29,6 +29,14 @@ export interface PropertyUse {
 export interface NoteIndex {
 	/** Each tag before those below it, the most used first. */
 	tags(vaultPath: string): Promise<VaultTag[]>
+	/** The color of each tag. Everyone in the vault shares them. */
+	tagColors(vaultPath: string): Promise<Record<string, string>>
+	/** Returns all colors after the change. */
+	changeTagColors(
+		vaultPath: string,
+		cleared: string[],
+		chosen: Record<string, string>,
+	): Promise<Record<string, string>>
 	/** The notes with this tag or one below it. */
 	taggedNotes(vaultPath: string, tag: string): Promise<TaggedNote[]>
 	backlinks(vaultPath: string, notePath: string): Promise<Backlink[]>

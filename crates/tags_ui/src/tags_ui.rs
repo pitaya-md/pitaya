@@ -22,7 +22,7 @@ pub use tag_menu::search_in_tag;
 pub use tag_page::{NoteRow, TagPage, open_tag};
 pub use tag_picker::{FoundTag, TagPicker, TagState};
 pub use tags_panel::{TagRow, TagsPanel};
-pub use vault_tags::{COLORS, ColorError, TagRenamed, VaultTags};
+pub use vault_tags::{TagRenamed, VaultTags};
 
 /// Adds the panel, the page and the commands. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {

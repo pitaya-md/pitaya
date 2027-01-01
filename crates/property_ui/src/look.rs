@@ -214,15 +214,9 @@ const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-/// The colors that tell people and notes without a picture apart.
-const TINTS: [Color; 4] = [Color::Pink, Color::Amber, Color::Purple, Color::Green];
-
 /// A color that the same name always has.
 pub fn tint(name: &str, theme: &ActiveTheme) -> Hsla {
-    let sum = name.bytes().fold(0usize, |sum, byte| {
-        sum.wrapping_mul(31).wrapping_add(usize::from(byte))
-    });
-    option_color(TINTS[sum % TINTS.len()], theme)
+    option_color(Color::for_name(name), theme)
 }
 
 fn initials(name: &str) -> SharedString {

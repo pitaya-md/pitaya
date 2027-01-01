@@ -2,49 +2,21 @@ use std::collections::BTreeMap;
 
 use gpui::{
     App, AppContext, Context, Entity, EntityId, EventEmitter, Global, Hsla, IntoElement, Rgba,
-    Styled, Task, div,
+    Styled, Subscription, Task, div,
 };
-use serde::{Deserialize, Serialize};
+use tags::{ColorError, TagColors, change_colors, holds_colors, may_change_colors, read_colors};
 use ui::rems_from_px;
-use vault::{StatePath, StatePathError};
-use workspace::OpenVault;
+use vault::VaultEvent;
+use workspace::{OpenVault, OpenVaultEvent};
 
 use crate::tag_edit::{TagName, renamed};
-
-const LOCAL_STATE: &str = "local.json";
-
-/// The colors that a tag can have, as the user reads them and as the file has them.
-pub const COLORS: [(&str, &str); 9] = [
-    ("Red", "#ef4444"),
-    ("Orange", "#f97316"),
-    ("Yellow", "#f59e0b"),
-    ("Green", "#22c55e"),
-    ("Teal", "#14b8a6"),
-    ("Blue", "#3b82f6"),
-    ("Purple", "#a855f7"),
-    ("Pink", "#ec4899"),
-    ("Gray", "#78716c"),
-];
-
-#[derive(Debug, thiserror::Error)]
-pub enum ColorError {
-    #[error(transparent)]
-    Path(#[from] StatePathError),
-    #[error(transparent)]
-    Vault(#[from] vault::Error),
-}
-
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-struct LocalState {
-    tag_colors: BTreeMap<String, String>,
-}
 
 /// What a vault knows about its tags besides the notes that have them.
 pub struct VaultTags {
     vault: vault::Vault,
-    colors: BTreeMap<String, String>,
-    _load: Task<()>,
+    colors: TagColors,
+    load: Task<()>,
+    _vault_events: Subscription,
 }
 
 /// A tag and those below it have another name in every note.
@@ -68,7 +40,7 @@ impl VaultTags {
             return tags.clone();
         }
         let files = vault.read(cx).vault().clone();
-        let tags = cx.new(|cx| Self::new(files, cx));
+        let tags = cx.new(|cx| Self::new(vault, files, cx));
         cx.default_global::<Vaults>().0.insert(id, tags.clone());
         cx.observe_release(vault, move |_, cx| {
             cx.default_global::<Vaults>().0.remove(&id);
@@ -77,23 +49,38 @@ impl VaultTags {
         tags
     }
 
-    fn new(vault: vault::Vault, cx: &mut Context<Self>) -> Self {
-        let files = vault.clone();
-        let read = cx.background_spawn(async move { read(&files) });
-        Self {
+    fn new(open: &Entity<OpenVault>, vault: vault::Vault, cx: &mut Context<Self>) -> Self {
+        let vault_events = cx.subscribe(open, |this, _, event, cx| {
+            if let OpenVaultEvent::Vault(event) = event
+                && let VaultEvent::ConfigChanged(paths) = &**event
+                && paths.iter().any(holds_colors)
+            {
+                this.reload(cx);
+            }
+        });
+        let mut this = Self {
             vault,
-            colors: BTreeMap::new(),
-            _load: cx.spawn(async move |this, cx| match read.await {
-                Ok(colors) => {
-                    this.update(cx, |this, cx| {
-                        this.colors = colors;
-                        cx.notify();
-                    })
-                    .ok();
-                }
-                Err(error) => log::warn!("tags have no colors: {error}"),
-            }),
-        }
+            colors: TagColors::new(),
+            load: Task::ready(()),
+            _vault_events: vault_events,
+        };
+        this.reload(cx);
+        this
+    }
+
+    fn reload(&mut self, cx: &mut Context<Self>) {
+        let vault = self.vault.clone();
+        let read = cx.background_spawn(async move { read_colors(&vault) });
+        self.load = cx.spawn(async move |this, cx| match read.await {
+            Ok(colors) => {
+                this.update(cx, |this, cx| {
+                    this.colors = colors;
+                    cx.notify();
+                })
+                .ok();
+            }
+            Err(error) => log::warn!("the colors of the tags were not read: {error}"),
+        });
     }
 
     pub fn color(&self, tag: &str) -> Option<Hsla> {
@@ -101,9 +88,14 @@ impl VaultTags {
         Some(color.into())
     }
 
-    /// The color as the file has it, one of [`COLORS`] or another one.
+    /// The color as the file has it, one of [`tags::COLORS`] or another one.
     pub fn color_code(&self, tag: &str) -> Option<&str> {
         self.colors.get(tag).map(String::as_str)
+    }
+
+    /// Whether this person may choose colors, which count for everyone in the vault.
+    pub fn may_change_colors(&self) -> bool {
+        may_change_colors(&self.vault)
     }
 
     pub fn set_color(
@@ -134,6 +126,9 @@ impl VaultTags {
             from: from.clone(),
             to: to.clone(),
         });
+        if !self.may_change_colors() {
+            return Task::ready(Ok(()));
+        }
         self.change(cx, move |colors| {
             let moved: Vec<_> = colors
                 .keys()
@@ -147,27 +142,22 @@ impl VaultTags {
         })
     }
 
+    /// What is on the disk comes back when the change was not kept.
     fn change(
         &mut self,
         cx: &mut Context<Self>,
-        change: impl Fn(&mut BTreeMap<String, String>) + Send + 'static,
+        change: impl Fn(&mut TagColors) + Send + 'static,
     ) -> Task<Result<(), ColorError>> {
         change(&mut self.colors);
         cx.notify();
         let vault = self.vault.clone();
-        cx.background_spawn(async move {
-            let path = StatePath::parse(LOCAL_STATE)?;
-            vault.update_state(&path, |state: &mut LocalState| {
-                change(&mut state.tag_colors)
-            })?;
-            Ok(())
+        let changed = cx.background_spawn(async move { change_colors(&vault, change) });
+        cx.spawn(async move |this, cx| {
+            let result = changed.await;
+            this.update(cx, |this, cx| this.reload(cx)).ok();
+            result.map(drop)
         })
     }
-}
-
-fn read(vault: &vault::Vault) -> Result<BTreeMap<String, String>, ColorError> {
-    let state: Option<LocalState> = vault.read_state(&StatePath::parse(LOCAL_STATE)?)?;
-    Ok(state.unwrap_or_default().tag_colors)
 }
 
 /// The mark of a tag that has a color.

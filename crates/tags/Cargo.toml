@@ -1,0 +1,24 @@
+[package]
+name = "tags"
+description = "The colors of the tags of a vault, in a file that everyone in the vault shares."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/tags.rs"
+
+[dependencies]
+properties.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+vault.workspace = true
+
+[dev-dependencies]
+merge.workspace = true
+pretty_assertions.workspace = true
+tempfile.workspace = true
