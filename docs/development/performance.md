@@ -87,6 +87,7 @@ A `cargo bench` names what it measures in the comment at its top.
 | `cargo bench -p vault` | opening and changing a vault of 50,000 notes |
 | `cargo bench -p search` | the full text index |
 | `cargo bench -p notes_index` | the index of links, tags and tasks |
+| `cargo bench -p graph` | the notes graph: reading it, filters, and one step of the forces |
 | `cargo bench -p markdown` | parsing notes of 1 MB |
 | `cargo bench -p editor`, `cargo bench -p markdown_ui` | keystrokes, find and replace |
 | `cargo bench -p properties` | a database view of 20,000 rows |

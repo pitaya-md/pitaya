@@ -3558,6 +3558,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "graph"
+version = "0.1.0"
+dependencies = [
+ "notes_index",
+ "pretty_assertions",
+ "properties",
+ "rustc-hash 2.1.5",
+ "search",
+ "tempfile",
+ "vault",
+]
+
+[[package]]
 name = "guillotiere"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
