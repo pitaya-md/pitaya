@@ -93,6 +93,7 @@ export function StepScreen({
 
 export function StepField({
 	autoFocus = false,
+	defaultValue,
 	error,
 	onChangeText,
 	onSubmit,
@@ -108,6 +109,7 @@ export function StepField({
 				autoComplete={secure ? "current-password" : "off"}
 				autoCorrect={false}
 				autoFocus={autoFocus}
+				defaultValue={defaultValue}
 				onChangeText={onChangeText}
 				onSubmitEditing={onSubmit}
 				placeholder={placeholder}

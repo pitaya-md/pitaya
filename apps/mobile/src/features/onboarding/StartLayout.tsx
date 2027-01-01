@@ -23,11 +23,10 @@ export function StartLayout() {
 				<Stack.Screen name="sync" options={{ title: "" }} />
 				<Stack.Screen name="remote" options={{ title: "" }} />
 				<Stack.Screen name="scheme" options={{ title: "" }} />
+				<Stack.Screen name="protection" options={{ title: "" }} />
+				<Stack.Screen name="get" options={{ title: "" }} />
+				<Stack.Screen name="waiting" options={{ title: "" }} />
 				<Stack.Screen name="download" options={{ gestureEnabled: false, title: "" }} />
-				<Stack.Screen
-					name="done"
-					options={{ gestureEnabled: false, headerBackVisible: false, title: "" }}
-				/>
 			</Stack>
 		</VaultFlowProvider>
 	)

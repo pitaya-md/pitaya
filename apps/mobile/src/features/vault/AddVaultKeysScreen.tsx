@@ -2,6 +2,7 @@ import { KeysForm } from "@/features/account/KeysForm"
 import { finishSyncedVault } from "@/features/vault/addVaultActions"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
+import { isNewRemote } from "@/features/vault/addVaultState"
 
 export function AddVaultKeysScreen() {
 	const flow = useAddVault()
@@ -10,8 +11,11 @@ export function AddVaultKeysScreen() {
 		const finished = await finishSyncedVault(flow.state, flow.patch)
 		if (finished.result !== "done") return
 		if (finished.entry) flow.patch({ entry: finished.entry })
-		if (flow.isFirst) pushAddVaultStep("scheme")
-		else pushAddVaultStep("done")
+		if (isNewRemote(flow.state) || flow.state.path === "download") {
+			pushAddVaultStep("download")
+			return
+		}
+		pushAddVaultStep("protection")
 	}
 
 	return <KeysForm onDone={() => void finish()} />

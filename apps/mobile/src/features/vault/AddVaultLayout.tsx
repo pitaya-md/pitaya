@@ -33,11 +33,10 @@ export function AddVaultLayout() {
 				<Stack.Screen name="remote" options={{ title: "Remote vault" }} />
 				<Stack.Screen name="keys" options={{ title: "" }} />
 				<Stack.Screen name="scheme" options={{ title: "" }} />
+				<Stack.Screen name="protection" options={{ title: "" }} />
+				<Stack.Screen name="get" options={{ title: "" }} />
+				<Stack.Screen name="waiting" options={{ title: "" }} />
 				<Stack.Screen name="download" options={{ title: "" }} />
-				<Stack.Screen
-					name="done"
-					options={{ gestureEnabled: false, headerBackVisible: false, title: "Ready" }}
-				/>
 			</Stack>
 		</VaultFlowProvider>
 	)

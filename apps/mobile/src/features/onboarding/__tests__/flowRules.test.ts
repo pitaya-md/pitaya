@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest"
 
 import {
 	asksScheme,
+	asksSyncChoice,
 	folderQuestion,
-	stepAfterName,
-	stepWhenReady,
+	stepAfterQuestions,
 } from "@/features/onboarding/flowRules"
 
 describe("onboarding steps", () => {
@@ -14,15 +14,15 @@ describe("onboarding steps", () => {
 		expect(asksScheme(false, false)).toBe(false)
 	})
 
-	it("keeps the first vault on this phone when there is no account", () => {
-		expect(stepAfterName(true, false)).toBe("scheme")
-		expect(stepAfterName(true, true)).toBe("sync")
-		expect(stepAfterName(false, false)).toBe("sync")
+	it("puts the sync choice on create and folder, except the first vault with no account", () => {
+		expect(asksSyncChoice(true, false)).toBe(false)
+		expect(asksSyncChoice(true, true)).toBe(true)
+		expect(asksSyncChoice(false, false)).toBe(true)
 	})
 
-	it("asks for the look before the vault opens", () => {
+	it("asks for the look, then the protection, before the vault opens", () => {
 		expect(
-			stepWhenReady({
+			stepAfterQuestions({
 				isFirst: true,
 				signedIn: false,
 				usesObsidianSettings: false,
@@ -30,21 +30,29 @@ describe("onboarding steps", () => {
 			}),
 		).toBe("scheme")
 		expect(
-			stepWhenReady({
+			stepAfterQuestions({
 				isFirst: true,
 				signedIn: true,
 				usesObsidianSettings: true,
 				wantsSync: true,
 			}),
-		).toBe("remote")
+		).toBe("protection")
 		expect(
-			stepWhenReady({
+			stepAfterQuestions({
 				isFirst: false,
 				signedIn: false,
 				usesObsidianSettings: false,
 				wantsSync: false,
 			}),
 		).toBe("open")
+		expect(
+			stepAfterQuestions({
+				isFirst: false,
+				signedIn: true,
+				usesObsidianSettings: false,
+				wantsSync: true,
+			}),
+		).toBe("protection")
 	})
 
 	it("names the folder question from what is in it", () => {

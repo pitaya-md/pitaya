@@ -158,6 +158,7 @@ export function StepScreen({
 
 export function StepField({
 	autoFocus = false,
+	defaultValue = "",
 	error,
 	onChangeText,
 	onSubmit,
@@ -165,7 +166,7 @@ export function StepField({
 	secure = false,
 }: StepFieldProps) {
 	const { colors } = useMobileColors()
-	const text = useNativeState("")
+	const text = useNativeState(defaultValue)
 	const modifiers = [
 		textInputAutocapitalization("never"),
 		autocorrectionDisabled(true),

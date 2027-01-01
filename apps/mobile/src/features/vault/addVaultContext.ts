@@ -10,9 +10,11 @@ export type AddVaultRoute =
 	| "sync"
 	| "remote"
 	| "keys"
-	| "done"
 	| "folder"
 	| "scheme"
+	| "protection"
+	| "get"
+	| "waiting"
 	| "download"
 
 export type VaultFlowBase = "/add-vault" | "/start"

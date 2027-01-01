@@ -1,12 +1,29 @@
 import { useEffect, useState } from "react"
 
-import { StepChoice, StepNote, StepScreen, StepSpinner, StepToggle } from "@/components/ui/StepScreen"
+import {
+	StepChoice,
+	StepNote,
+	StepScreen,
+	StepSpinner,
+	StepToggle,
+} from "@/components/ui/StepScreen"
 import { useAccount } from "@/features/account/account"
-import { folderCountLabel, itemDetail, readFolderContents } from "@/features/onboarding/folderContents"
-import { folderQuestion, stepWhenReady } from "@/features/onboarding/flowRules"
+import {
+	folderCountLabel,
+	itemDetail,
+	readFolderContents,
+} from "@/features/onboarding/folderContents"
+import { openFinishedVault, usesObsidianSettings } from "@/features/onboarding/finishStart"
+import {
+	asksSyncChoice,
+	folderQuestion,
+	stepAfterQuestions,
+	syncChoiceLabel,
+} from "@/features/onboarding/flowRules"
 import { saveFolderExclusions } from "@/features/onboarding/unwired"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
+import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
 import { openRegisteredVault } from "@/features/vault/vaultAccess"
 import { showVaultError } from "@/features/vault/vaultErrors"
 import { useVaultStore } from "@pitaya/core"
@@ -17,6 +34,8 @@ export function FolderScreen() {
 	const signedIn = useAccount().account !== null
 	const [problem, setProblem] = useState<string | null>(null)
 	const folder = state.folder
+	const showSync = asksSyncChoice(flow.isFirst, signedIn)
+	const wantsSync = state.mode === "sync"
 
 	useEffect(() => {
 		if (!folder) return
@@ -31,7 +50,11 @@ export function FolderScreen() {
 				}
 				setContents(contents)
 				setUsesObsidian(contents.isObsidian)
-				patch({ name: folder.name || state.name, usesObsidian: contents.isObsidian })
+				patch({
+					mode: signedIn ? "sync" : "keep",
+					name: folder.name || state.name,
+					usesObsidian: contents.isObsidian,
+				})
 			},
 			(error: unknown) => {
 				if (!canceled) {
@@ -43,7 +66,7 @@ export function FolderScreen() {
 		return () => {
 			canceled = true
 		}
-	}, [folder, patch, setContents, setUsesObsidian, state.name])
+	}, [folder, patch, setContents, setUsesObsidian, signedIn, state.name])
 
 	if (!folder) {
 		return (
@@ -78,24 +101,26 @@ export function FolderScreen() {
 		flow.setHidden([...next])
 	}
 
-	function continueOn() {
-		const next = stepWhenReady({
+	async function continueOn() {
+		const mode = showSync && wantsSync ? "sync" : "keep"
+		patch({ mode })
+		const next = stepAfterQuestions({
 			isFirst: flow.isFirst,
 			signedIn,
-			usesObsidianSettings: contents?.isObsidian === true && flow.usesObsidian,
-			wantsSync: flow.state.mode === "sync",
+			usesObsidianSettings: usesObsidianSettings(flow),
+			wantsSync: mode === "sync",
 		})
-		if (next === "scheme") pushAddVaultStep("scheme")
-		else if (next === "remote") pushAddVaultStep("remote")
-		else if (next === "sync") pushAddVaultStep("sync")
-		else if (flow.isFirst) pushAddVaultStep("scheme")
-		else pushAddVaultStep("done")
+		if (next === "scheme" || next === "protection") {
+			pushAddVaultStep(next)
+			return
+		}
+		await openFinishedVault({ ...flow, state: { ...flow.state, mode } }, { signedIn })
 	}
 
 	return (
 		<StepScreen
 			message={question.message}
-			primary={{ label: "Continue", onPress: continueOn }}
+			primary={{ busy: state.busy, label: "Continue", onPress: () => void continueOn() }}
 			symbol={{ name: "folder-open", sf: "folder" }}
 			title={question.title}
 		>
@@ -132,6 +157,16 @@ export function FolderScreen() {
 					Brings its look, templates, bookmarks and types of properties. The files of Obsidian do
 					not change.
 				</StepNote>
+			) : null}
+			{showSync ? (
+				<StepToggle
+					label={syncChoiceLabel(signedIn)}
+					onValueChange={(on) => patch({ mode: on ? "sync" : "keep" })}
+					value={wantsSync}
+				/>
+			) : null}
+			{showSync ? (
+				<StepNote>{`Otherwise the notes are only on this ${DEVICE_LABEL}. You can turn on sync at any time.`}</StepNote>
 			) : null}
 		</StepScreen>
 	)

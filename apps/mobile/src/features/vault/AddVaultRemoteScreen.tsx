@@ -1,46 +1,15 @@
-import { Stack } from "expo-router"
-
-import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
-import { serverLabel, useAccountServer } from "@/features/account/accountServer"
+import { StepChoice, StepNote, StepScreen, StepSpinner } from "@/components/ui/StepScreen"
 import { describeProblem } from "@/features/account/problems"
-import { FormButton, FormCheckRow, FormTextField } from "@/features/onboarding/FormControls"
-import { AddVaultCancelButton } from "@/features/vault/AddVaultCancelButton"
-import { finishLocalVault, finishSyncedVault } from "@/features/vault/addVaultActions"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
-import { isNewRemote, localVaultName, NEW_REMOTE } from "@/features/vault/addVaultState"
-import { ProtectionSection } from "@/features/vault/ProtectionSection"
 import { type ServerVault, useServerVaults } from "@/features/vault/serverVaults"
 import { DEVICE_LABEL, useVaultListItems } from "@/features/vault/useVaultListItems"
 import { canLinkVault, describeServerVault } from "@/features/vault/vaultStatus"
 
-export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
+export function AddVaultRemoteScreen({ first: _first = false }: { first?: boolean }) {
 	const flow = useAddVault()
-	const { patch, state } = flow
 	const { items } = useVaultListItems()
-	const server = useAccountServer()
 	const { isLoading, problem, vaults } = useServerVaults()
-	const isDownload = state.path === "download"
-	const serverName = serverLabel(server)
-	const isNew = isNewRemote(state)
-	const name = localVaultName(state)
-	const picked = vaults.find((vault) => vault.id === state.remoteId) ?? null
-
-	async function keepLocal() {
-		if (await finishLocalVault(state, patch)) pushAddVaultStep("done")
-	}
-
-	async function startSync() {
-		const finished = await finishSyncedVault({ ...state, remote: picked }, patch)
-		if (finished.result === "failed") return
-		if (finished.result === "keys") {
-			pushAddVaultStep("keys")
-			return
-		}
-		if (finished.entry) patch({ entry: finished.entry, remote: state.remote })
-		if (flow.isFirst) pushAddVaultStep("scheme")
-		else pushAddVaultStep("done")
-	}
 
 	function describe(vault: ServerVault): string {
 		const takenBy = items.find((item) => item.remoteVaultId === vault.id)
@@ -48,74 +17,47 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 		return describeServerVault(vault)
 	}
 
+	if (isLoading && vaults.length === 0) {
+		return (
+			<StepScreen
+				message="Asking the server."
+				symbol={{ name: "cloud", sf: "icloud" }}
+				title="Your vaults"
+			>
+				<StepSpinner label="Asking the server" />
+			</StepScreen>
+		)
+	}
+
 	return (
-		<>
-			<Stack.Screen options={{ title: isDownload ? "Get a vault" : "Remote vault" }} />
-			{first ? <AddVaultCancelButton /> : null}
-			<NativeForm>
-				<FormSection
-					footer={problem ? describeProblem(problem) : undefined}
-					title={`Vaults on ${serverName}`}
-				>
-					{isLoading && vaults.length === 0 ? <FormRow disabled title="Loading…" /> : null}
-					{vaults.map((vault) => (
-						<FormCheckRow
-							checked={state.remoteId === vault.id}
-							disabled={
-								!canLinkVault(vault) || items.some((item) => item.remoteVaultId === vault.id)
-							}
-							key={vault.id}
-							onPress={() => patch({ remoteId: vault.id })}
-							subtitle={describe(vault)}
-							title={vault.name}
-						/>
-					))}
-					{isDownload ? null : (
-						<FormCheckRow
-							checked={isNew}
-							onPress={() =>
-								patch({
-									newRemoteName: state.newRemoteName || name,
-									remoteId: NEW_REMOTE,
-								})
-							}
-							subtitle={`Upload this vault to ${serverName}`}
-							title="Create a new remote vault"
-						/>
-					)}
-				</FormSection>
-				{isNew ? (
-					<FormSection title="Remote name">
-						<FormTextField
-							autoCapitalize="words"
-							defaultValue={state.newRemoteName}
-							label="Remote name"
-							onChangeText={(newRemoteName) => patch({ newRemoteName })}
-						/>
-					</FormSection>
-				) : null}
-				{isNew ? (
-					<ProtectionSection
-						onChange={(protection) => patch({ protection })}
-						value={state.protection}
+		<StepScreen
+			message="The others stay in your account for later."
+			symbol={{ name: "download", sf: "icloud.and.arrow.down" }}
+			title="Which vault do you want to open?"
+		>
+			{problem ? <StepNote>{describeProblem(problem)}</StepNote> : null}
+			{vaults.map((vault) => {
+				const taken = items.some((item) => item.remoteVaultId === vault.id)
+				return (
+					<StepChoice
+						detail={describe(vault)}
+						disabled={!canLinkVault(vault) || taken}
+						key={vault.id}
+						onPress={() => {
+							flow.patch({
+								mode: "sync",
+								name: vault.name,
+								path: "download",
+								remote: vault,
+								remoteId: vault.id,
+							})
+							pushAddVaultStep(vault.access === "waiting" ? "waiting" : "get")
+						}}
+						symbol={{ name: "folder", sf: "folder" }}
+						title={vault.name}
 					/>
-				) : null}
-				<FormSection>
-					<FormButton
-						disabled={state.busy || !(isNew ? state.newRemoteName.trim() : picked)}
-						label={isDownload ? "Download" : isNew ? "Create and sync" : "Sync"}
-						onPress={() => void startSync()}
-					/>
-					{isDownload ? null : (
-						<FormButton
-							disabled={state.busy}
-							label={`Keep on this ${DEVICE_LABEL} instead`}
-							onPress={() => void keepLocal()}
-							variant="plain"
-						/>
-					)}
-				</FormSection>
-			</NativeForm>
-		</>
+				)
+			})}
+		</StepScreen>
 	)
 }

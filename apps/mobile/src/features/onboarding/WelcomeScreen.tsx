@@ -107,8 +107,8 @@ export function WelcomeScreen({ startupError }: { startupError?: string | null }
 							flow.patch({
 								entry: null,
 								folder: null,
-								mode: null,
-								name: "",
+								mode: signedIn ? "sync" : "keep",
+								name: "My Notes",
 								path: "create",
 								remoteId: null,
 							})

@@ -6,7 +6,6 @@ import { describeProblem } from "@/features/account/problems"
 import { listPendingInvites, unconfirmedEmail } from "@/features/onboarding/unwired"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
-import { NEW_REMOTE } from "@/features/vault/addVaultState"
 import { useServerVaults } from "@/features/vault/serverVaults"
 import { describeServerVault } from "@/features/vault/vaultStatus"
 
@@ -29,7 +28,11 @@ export function AccountVaultsScreen() {
 
 	if (isLoading && vaults.length === 0) {
 		return (
-			<StepScreen message="Asking the server." symbol={{ name: "cloud", sf: "icloud" }} title="Your vaults">
+			<StepScreen
+				message="Asking the server."
+				symbol={{ name: "cloud", sf: "icloud" }}
+				title="Your vaults"
+			>
 				<StepSpinner label="Asking the server" />
 			</StepScreen>
 		)
@@ -75,7 +78,7 @@ export function AccountVaultsScreen() {
 							remote: vault,
 							remoteId: vault.id,
 						})
-						pushAddVaultStep(vault.access === "waiting" ? "download" : "remote")
+						pushAddVaultStep(vault.access === "waiting" ? "waiting" : "get")
 					}}
 					symbol={{ name: "folder", sf: "folder" }}
 					title={vault.name}
@@ -86,7 +89,14 @@ export function AccountVaultsScreen() {
 			<StepChoice
 				detail="Start from nothing, with the name that you want"
 				onPress={() => {
-					flow.patch({ mode: "sync", path: "create", remoteId: NEW_REMOTE })
+					flow.patch({
+						entry: null,
+						folder: null,
+						mode: "sync",
+						name: "",
+						path: "create",
+						remoteId: null,
+					})
 					pushAddVaultStep("name")
 				}}
 				symbol={{ name: "plus", sf: "plus" }}

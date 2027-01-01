@@ -1,6 +1,6 @@
 import type { StepScheme } from "@/components/ui/stepScreenTypes"
 
-export type FlowStep = "sync" | "scheme" | "open" | "remote" | "folder" | "name"
+export type FlowStep = "scheme" | "protection" | "open"
 
 export interface FolderQuestion {
 	message: string
@@ -12,21 +12,24 @@ export function asksScheme(isFirst: boolean, usesObsidianSettings: boolean): boo
 	return isFirst && !usesObsidianSettings
 }
 
-/** After the name of a new vault. The first vault without an account stays on this phone. */
-export function stepAfterName(isFirst: boolean, signedIn: boolean): FlowStep {
-	if (isFirst && !signedIn) return asksScheme(true, false) ? "scheme" : "open"
-	return "sync"
+/** Desktop puts the sync choice on create and folder, except the first vault with no account. */
+export function asksSyncChoice(isFirst: boolean, signedIn: boolean): boolean {
+	return signedIn || !isFirst
 }
 
-/** After the folder, the sync choice, or the look. The vault opens only at the end. */
-export function stepWhenReady(input: {
+export function syncChoiceLabel(signedIn: boolean): string {
+	return signedIn ? "Sync with my account" : "Set up sync next"
+}
+
+/** After the name, the folder, or the look. The vault opens only at the end. */
+export function stepAfterQuestions(input: {
 	isFirst: boolean
 	signedIn: boolean
 	usesObsidianSettings: boolean
 	wantsSync: boolean
 }): FlowStep {
 	if (asksScheme(input.isFirst, input.usesObsidianSettings)) return "scheme"
-	if (input.wantsSync) return input.signedIn ? "remote" : "sync"
+	if (input.wantsSync && input.signedIn) return "protection"
 	return "open"
 }
 

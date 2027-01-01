@@ -25,6 +25,7 @@ export interface StepScreenProps {
 
 export interface StepFieldProps {
 	autoFocus?: boolean
+	defaultValue?: string
 	error?: string | null
 	onChangeText: (value: string) => void
 	onSubmit?: () => void

@@ -1,12 +1,10 @@
 import { useAccount } from "@/features/account/account"
 import { StepChoice, StepNote, StepScreen } from "@/components/ui/StepScreen"
-import { stepWhenReady } from "@/features/onboarding/flowRules"
-import { openPreparedVault } from "@/features/onboarding/openPreparedVault"
-import { finishLocalVault } from "@/features/vault/addVaultActions"
+import { openFinishedVault } from "@/features/onboarding/finishStart"
+import { stepAfterQuestions } from "@/features/onboarding/flowRules"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
 import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
-import { showVaultError } from "@/features/vault/vaultErrors"
 
 export function AddVaultSyncScreen() {
 	const flow = useAddVault()
@@ -15,7 +13,7 @@ export function AddVaultSyncScreen() {
 
 	async function keepHere() {
 		patch({ mode: "keep" })
-		const next = stepWhenReady({
+		const next = stepAfterQuestions({
 			isFirst: flow.isFirst,
 			signedIn,
 			usesObsidianSettings: flow.contents?.isObsidian === true && flow.usesObsidian,
@@ -25,20 +23,7 @@ export function AddVaultSyncScreen() {
 			pushAddVaultStep("scheme")
 			return
 		}
-		const entry = await finishLocalVault({ ...state, mode: "keep" }, patch)
-		if (!entry) return
-		if (flow.isFirst) {
-			try {
-				await openPreparedVault(entry, {
-					scheme: flow.scheme,
-					usesObsidianSettings: flow.contents?.isObsidian === true && flow.usesObsidian,
-				})
-			} catch (error) {
-				showVaultError("Couldn't open the vault", error)
-			}
-			return
-		}
-		pushAddVaultStep("done")
+		await openFinishedVault({ ...flow, state: { ...state, mode: "keep" } }, { signedIn })
 	}
 
 	return (
@@ -54,10 +39,12 @@ export function AddVaultSyncScreen() {
 				title={`Keep it on this ${DEVICE_LABEL}`}
 			/>
 			<StepChoice
-				detail={signedIn ? "Link it to a vault in your account" : "Sign in to link it to your account"}
+				detail={
+					signedIn ? "Link it to a vault in your account" : "Sign in to link it to your account"
+				}
 				onPress={() => {
 					patch({ mode: "sync" })
-					pushAddVaultStep("remote")
+					pushAddVaultStep(signedIn ? "protection" : "scheme")
 				}}
 				selected={state.mode === "sync"}
 				title="Sync it"

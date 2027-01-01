@@ -38,7 +38,7 @@ export function LocalScreen() {
 						entry: null,
 						folder: null,
 						mode: "keep",
-						name: "",
+						name: "My Notes",
 						path: "create",
 						remoteId: null,
 					})
