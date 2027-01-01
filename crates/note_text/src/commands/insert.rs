@@ -200,6 +200,49 @@ fn insert(
     note.finish(Selection::new(start + caret.start, start + caret.end).into())
 }
 
+/// What a fence has before its last character is typed.
+const ALMOST_FENCE: &str = "``";
+
+/// Types the last character of a fence, and closes the block that it opens. `None` where it opens none.
+pub fn open_fence(mut note: Note, caret: usize) -> Answer {
+    let line = note.line(caret);
+    let place = note.place(caret);
+    let start = note.line_text_start(&place, &line);
+    if place.is_verbatim()
+        || caret != line.end
+        || start > caret
+        || note.source()[start..caret] != *ALMOST_FENCE
+    {
+        return Ok(None);
+    }
+    let prefix = note.content_prefix(&place.levels);
+    let text = format!("`{}{prefix}{ALMOST_FENCE}`", note.line_break());
+    note.edit(vec![(caret..caret, text)])?;
+    note.finish(Selection::caret(caret + 1).into())
+}
+
+/// Deletes the last character of a fence together with the one that closes it, when nothing is in the
+/// block. `None` for any other character.
+pub fn delete_fence(mut note: Note, caret: usize) -> Answer {
+    let place = note.place(caret);
+    let Some((section, block)) = place.leaf else {
+        return Ok(None);
+    };
+    let BlockKind::Code(code) = &block.kind else {
+        return Ok(None);
+    };
+    let Some(closing) = code.fence.and_then(|fence| fence.closing) else {
+        return Ok(None);
+    };
+    let (range, closing) = (section.resolve(block.span), section.resolve(closing));
+    let is_empty = code.lines.is_empty() && note.line(caret).end == caret;
+    if !is_empty || note.source()[range.start..caret] != *"```" || closing.end != range.end {
+        return Ok(None);
+    }
+    note.edit(vec![(caret - 1..range.end, String::new())])?;
+    note.finish(Selection::caret(caret - 1).into())
+}
+
 /// The end of the table that the selection starts or ends in without having all of it. Its rows
 /// cannot go into another block.
 fn cut_table_end(note: &Note, selection: Selection) -> Option<usize> {

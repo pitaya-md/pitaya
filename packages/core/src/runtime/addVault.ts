@@ -11,21 +11,10 @@ import { useVaultStore } from "../stores/vaultStore"
 import { syncServerConfig } from "../sync/serverConfig"
 import { readSyncConfig, unlinkRemoteVault, updateSyncConfig } from "../sync/syncConfig"
 
-export const VAULT_COLORS = [
-	"#fb7185",
-	"#d97706",
-	"#16a34a",
-	"#0d9488",
-	"#0ea5e9",
-	"#7c3aed",
-	"#64748b",
-] as const
-
 export type VaultListStatus = "synced" | "paused" | "local" | "missing"
 
 export interface VaultListItem {
 	entry: VaultRegistryEntry
-	color: string
 	status: VaultListStatus
 	remoteVaultId: string | null
 	syncConfig: SyncConfig | null
@@ -33,16 +22,7 @@ export interface VaultListItem {
 
 export interface RegisterVaultFolderOptions {
 	name: string
-	color?: string | null
-	icon?: string | null
 	syncPreferences?: SyncPreferences
-}
-
-export function resolveVaultColor(entry: Pick<VaultRegistryEntry, "uuid" | "color">): string {
-	if (entry.color) return entry.color
-	let hash = 0
-	for (const char of entry.uuid) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-	return VAULT_COLORS[hash % VAULT_COLORS.length] ?? VAULT_COLORS[0]
 }
 
 export function resolveVaultListStatus(
@@ -64,7 +44,6 @@ export async function loadVaultListItems(
 			const syncConfig = exists ? await readSyncConfig(entry.path).catch(() => null) : null
 			return {
 				entry,
-				color: resolveVaultColor(entry),
 				status: resolveVaultListStatus(exists, syncConfig),
 				remoteVaultId: syncConfig?.remoteVaultId ?? null,
 				syncConfig,
@@ -85,14 +64,13 @@ export async function createVaultFolder(parentPath: string | null, name: string)
 
 export async function registerVaultFolder(
 	folderPath: string,
-	{ name, color, icon, syncPreferences }: RegisterVaultFolderOptions,
+	{ name, syncPreferences }: RegisterVaultFolderOptions,
 ): Promise<VaultRegistryEntry> {
 	const vaultName = name.trim()
 	if (!vaultName) throw new Error("Vault name cannot be empty.")
 	const platform = getPlatform()
 	const metadata = await platform.vault.getVaultMetadata(folderPath)
-	await platform.vault.updateVaultRegistry(metadata.uuid, metadata.path, vaultName, icon)
-	if (color) await platform.vault.patchVaultRegistry?.(metadata.uuid, { color })
+	await platform.vault.updateVaultRegistry(metadata.uuid, metadata.path, vaultName)
 	if (syncPreferences) {
 		await writeSyncPreferences(metadata.path, normalizeSyncPreferences(syncPreferences))
 	}
@@ -104,8 +82,6 @@ export async function registerVaultFolder(
 			path: metadata.path,
 			name: vaultName,
 			lastOpened: Date.now(),
-			icon: icon ?? null,
-			color: color ?? null,
 		}
 	)
 }

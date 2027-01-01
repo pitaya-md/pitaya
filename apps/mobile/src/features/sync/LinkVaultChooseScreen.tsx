@@ -72,15 +72,22 @@ export function LinkVaultChooseScreen() {
 	if (needsKeys) {
 		return (
 			<>
-				<Stack.Screen options={{ headerLargeTitleEnabled: false, title: "Private vaults" }} />
-				<KeysForm onDone={() => void link()} />
+				<Stack.Screen options={{ headerLargeTitleEnabled: false, title: "" }} />
+				<KeysForm onDone={link} />
 			</>
 		)
 	}
 
 	return (
 		<>
-			<Stack.Screen options={{ headerLargeTitleEnabled: false, title: "Link vault" }} />
+			<Stack.Screen
+				options={{
+					gestureEnabled: true,
+					headerBackVisible: true,
+					headerLargeTitleEnabled: false,
+					title: "Link vault",
+				}}
+			/>
 			<NativeForm>
 				<FormSection
 					footer={error ?? (problem ? describeProblem(problem) : undefined)}

@@ -662,10 +662,23 @@ final class NoteTextView: UITextView {
 			self.typed = typed
 			onTyped(typed)
 		}
+		correct(!note.isWritingCode())
 		let context = note.writingContext()
 		guard context != writingContext else { return }
 		writingContext = context
 		onWritingContext(context)
+	}
+
+	/// Code is not for the keyboard to correct.
+	private func correct(_ isProse: Bool) {
+		guard isProse != (autocorrectionType == .default) else { return }
+		autocorrectionType = isProse ? .default : .no
+		autocapitalizationType = isProse ? .sentences : .none
+		// Not inside of the change that the keyboard makes.
+		DispatchQueue.main.async { [weak self] in
+			guard let self, isFirstResponder, markedTextRange == nil else { return }
+			reloadInputViews()
+		}
 	}
 
 	private func findAgain() {

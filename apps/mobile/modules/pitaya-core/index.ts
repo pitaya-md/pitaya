@@ -11,6 +11,14 @@ import type {
 	VaultPeople,
 	VersionInfo,
 } from "@pitaya/platform"
+import type {
+	PluginContextMenuItemContribution,
+	PluginManifest,
+	PluginSettingsSchema,
+	PluginSidebarItemContribution,
+	PluginViewContribution,
+	ViewDescriptor,
+} from "@pitaya.md/api"
 import { type EventSubscription, requireOptionalNativeModule } from "expo"
 
 export interface NoteSummary {
@@ -152,6 +160,12 @@ export interface NoteSuggestion {
 }
 
 /** A tag in lower case and without `#`. `work/project` also gives `work`. */
+/** A color that the menus offer for a tag. */
+export interface TagColor {
+	name: string
+	color: string
+}
+
 export interface VaultTag {
 	tag: string
 	/** How many notes have exactly this tag. */
@@ -250,6 +264,127 @@ export type SyncEvent =
 	| { type: "save"; note: string }
 	/** A rename changed what is excluded. The app has to store it. */
 	| { type: "preferences"; preferences: SyncPreferences }
+
+/** What plugins learn about the phone. */
+export interface PluginPhone {
+	isAndroid: boolean
+	isTablet: boolean
+	language: string
+	timeZone: string
+	appVersion: string
+	viewport: { width: number; height: number; pixelRatio: number }
+}
+
+/** What decides whether plugins may run. */
+export interface PluginRules {
+	allowsPlugins: boolean
+	blocked: BlockedItem[]
+}
+
+/** What is on the screen, with paths inside the vault. */
+export interface PluginScreen {
+	activeFile: string | null
+	openFiles: string[]
+	theme: string
+	isDark: boolean
+}
+
+/** What a plugin that runs adds to the screens. */
+export interface PluginContributed {
+	settings: PluginSettingsSchema
+	contextMenuItems: PluginContextMenuItemContribution<string>[]
+	views: Pick<PluginViewContribution<string, never>, "id" | "label" | "icon" | "location">[]
+	sidebarItems: PluginSidebarItemContribution<string>[]
+}
+
+export interface PluginStatusItem {
+	id: string
+	text: string | null
+	tooltip: string | null
+	icon: string | null
+	command: string | null
+	isLeft: boolean
+}
+
+/** A plugin of the vault. */
+export interface VaultPlugin {
+	manifest: PluginManifest
+	isOn: boolean
+	isRunning: boolean
+	/**
+	 * What the person has not agreed to yet, for a plugin that is on. It is empty when they agreed to
+	 * nothing so far.
+	 */
+	waitsFor: string[] | null
+	/** Why it does not run. */
+	problem: string | null
+	contributed: PluginContributed | null
+	/** Their ids begin with the one of the plugin. `hotkey` is like `Mod+Shift+K`. */
+	commands: { id: string; name: string; icon: string | null; hotkey: string | null }[]
+	statusItems: PluginStatusItem[]
+}
+
+export interface PluginsState {
+	plugins: VaultPlugin[]
+	/** Folders without a plugin that Pitaya can read. */
+	broken: { id: string; reason: string }[]
+}
+
+/** `null` for a plugin without settings, or one that is off. */
+export type PluginSettings = {
+	schema: PluginSettingsSchema
+	values: Record<string, unknown>
+} | null
+
+export type PluginViewContent =
+	| { status: "loading" }
+	| { status: "ready"; descriptor: ViewDescriptor }
+	| { status: "failed"; message: string }
+
+/** What a plugin asks the app for, by the name of the question. */
+export interface PluginQuestions {
+	/** The note on the screen, or `null`. Offsets count UTF-16 code units. */
+	note: { details: null; answer: { path: string; text: string; from: number; to: number } | null }
+	insertText: { details: { text: string; replaces: boolean }; answer: null }
+	/** Puts the text that waits on the disk, before a plugin changes a file. */
+	saveNotes: { details: null; answer: null }
+	openFile: { details: { path: string }; answer: null }
+	openMarkdown: { details: { title: string; content: string }; answer: null }
+	readClipboard: { details: null; answer: string }
+	writeClipboard: { details: { text: string }; answer: null }
+	openExternal: { details: { url: string }; answer: null }
+	notificationPermission: {
+		details: null
+		answer: "granted" | "denied" | "prompt" | "unsupported"
+	}
+	notify: {
+		details: { plugin: string; title: string; body: string | null; details: unknown }
+		answer: null
+	}
+}
+
+type PluginQuestion = {
+	[What in keyof PluginQuestions]: {
+		type: "asked"
+		id: number
+		what: What
+		details: PluginQuestions[What]["details"]
+	}
+}[keyof PluginQuestions]
+
+export type PluginEvent =
+	/** `pluginState` answers something else now. */
+	| { type: "changed" }
+	/** Waits for `answerPlugin`. */
+	| PluginQuestion
+	| { type: "bookmarksChanged" }
+	| { type: "viewRequested"; plugin: string; view: string }
+	| { type: "modalOpened"; plugin: string; id: string; view: string; title: string | null }
+	| { type: "viewChanged"; plugin: string; id: string; content: PluginViewContent }
+	| { type: "viewClosed"; plugin: string; id: string }
+	| { type: "commandFailed"; plugin: string; name: string; reason: string }
+	/** Like the one of sync, for the time that sync is off. */
+	| { type: "files"; changes: CoreFileChange[] }
 
 /** What someone can do in a vault that they are invited to. */
 export type InviteRole = "admin" | "editor" | "viewer" | "guest"
@@ -394,6 +529,12 @@ export interface PitayaCoreModule {
 	/** What has many parts about databases goes as JSON, in the shapes of `src/platform/databases.ts`. */
 	databases(vault: string): Promise<string>
 	plainFolders(vault: string, most: number): Promise<string>
+	/** Files of the system by the path of their note. */
+	galleryPictures(
+		vault: string,
+		notes: string[],
+		property: string | null,
+	): Promise<Record<string, string>>
 	databasePage(
 		vault: string,
 		folder: string,
@@ -432,6 +573,14 @@ export interface PitayaCoreModule {
 	editProperty(vault: string, text: string, key: string, edit: string): Promise<string>
 	/** Returns the text with what only the app writes, such as when the note was made. */
 	stampNote(vault: string, text: string, write: NoteWrite, author: string | null): Promise<string>
+	/** The color of each tag, in lower case. */
+	tagColors(vault: string): Promise<Record<string, string>>
+	/** Returns all colors. */
+	changeTagColors(
+		vault: string,
+		cleared: string[],
+		chosen: Record<string, string>,
+	): Promise<Record<string, string>>
 	/** Returns the key. */
 	defineProperty(vault: string, name: string, kind: string): Promise<string>
 	/** Returns the id of a new option. */
@@ -520,6 +669,7 @@ export interface PitayaCoreModule {
 	sharePreset(preset: string): string
 	templatePage(text: string): string
 	changeDatabase(text: string, change: string): string
+	tagPalette(): TagColor[]
 	isDatabaseText(text: string): boolean
 	databasePresets(): string
 	readDatabasePreset(text: string): string | null
@@ -601,6 +751,55 @@ export interface PitayaCoreModule {
 	deletedFiles(vault: string): Promise<DeletedFileInfo[]>
 	/** `null` for a file that the server does not have. */
 	fileOrigin(vault: string, path: string): Promise<NoteSyncMetadata | null>
+
+	/** `event` is a `PluginEvent` as JSON. */
+	addListener(
+		name: "plugins",
+		listener: (sent: { vault: string; event: string }) => void,
+	): EventSubscription
+	/**
+	 * Lets the plugins of the vault run until `closePlugins`. Takes `PluginPhone`, `PluginRules` and
+	 * `PluginScreen` as JSON.
+	 */
+	openPlugins(vault: string, phone: string, rules: string, screen: string): Promise<void>
+	/** They stay turned on. */
+	closePlugins(vault: string): Promise<void>
+	/** Takes `PluginRules` as JSON, and starts or ends plugins. */
+	setPluginRules(vault: string, rules: string): Promise<void>
+	/** Takes `PluginScreen` as JSON. */
+	setPluginScreen(vault: string, screen: string): Promise<void>
+	/** `PluginsState` as JSON. */
+	pluginState(vault: string): Promise<string>
+	/** Reads the folders of the plugins again, and starts those that are on. */
+	lookForPlugins(vault: string): Promise<void>
+	/** `accepted` has the permissions that the person agreed to. */
+	turnPluginOn(vault: string, plugin: string, accepted: string[]): Promise<void>
+	turnPluginOff(vault: string, plugin: string): Promise<void>
+	/** Ends a plugin while its files change, until `lookForPlugins`. */
+	pausePlugin(vault: string, plugin: string): Promise<void>
+	/** Deletes what a plugin kept on this phone, and turns it off. */
+	forgetPlugin(vault: string, plugin: string): Promise<void>
+	/** `PluginSettings` as JSON. */
+	pluginSettings(vault: string, plugin: string): Promise<string>
+	/** `value` is JSON. */
+	setPluginSetting(vault: string, plugin: string, key: string, value: string): Promise<void>
+	/** `payload` is JSON. */
+	runPluginCommand(vault: string, plugin: string, command: string, payload: string): Promise<void>
+	/** `shown` is an id that the app chooses. What the view shows comes as `viewChanged`. */
+	showPluginView(vault: string, plugin: string, shown: string, view: string): Promise<void>
+	/** `payload` is JSON. */
+	actInPluginView(
+		vault: string,
+		plugin: string,
+		shown: string,
+		action: string,
+		payload: string,
+	): Promise<void>
+	hidePluginView(vault: string, plugin: string, shown: string): Promise<void>
+	/** Settles what the event `asked` asked for. `answer` is JSON. */
+	answerPlugin(vault: string, id: number, answer: string, error: string | null): Promise<void>
+	/** Puts on the disk what plugins keep, before the system may end the app. */
+	savePlugins(vault: string): Promise<boolean>
 
 	/** Whether this app can use what answers there. Returns the address as it is stored. */
 	checkServer(server: string): Promise<string>

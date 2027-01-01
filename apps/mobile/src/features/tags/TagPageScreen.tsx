@@ -20,13 +20,12 @@ import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { ListCell, ListSectionHeader } from "@/features/search/ListCell"
 import { useNoteExcerpt } from "@/features/search/noteExcerpts"
 import {
-	getTagColorChoices,
 	getTagNameError,
 	promptRenameTag,
 	renameTagInVault,
 	setTagColorInVault,
 } from "@/features/tags/tagActions"
-import { getTagColorOptions } from "@/features/tags/tagColors"
+import { getTagColorChoices, useCanChangeTagColors } from "@/features/tags/tagColors"
 import { type TagPageNote, useTagPage } from "@/features/tags/useTagPage"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { useMobileColors } from "@/hooks/useMobileColors"
@@ -100,7 +99,7 @@ export function TagPageScreen() {
 	const noteCount = useTagsStore(
 		(state) => state.tags.find((other) => other.tag === tag.toLowerCase())?.notesWithin ?? 0,
 	)
-	const tagColor = useTagsStore((state) => state.tagColors[tag] ?? null)
+	const tagColor = useTagsStore((state) => state.tagColors[tag.toLowerCase()] ?? null)
 	const [childTag, setChildTag] = useState<string | null>(null)
 	const [renaming, setRenaming] = useState(false)
 	const [renameError, setRenameError] = useState<string | null>(null)
@@ -110,7 +109,8 @@ export function TagPageScreen() {
 		{ title: "Recently edited", data: page.recent },
 		{ title: "Older", data: page.older },
 	].filter((section) => section.data.length > 0)
-	const colorChoices = getTagColorChoices(getTagColorOptions(colors))
+	const colorChoices = getTagColorChoices()
+	const canChangeColor = useCanChangeTagColors(vaultPath)
 	const hasChildren = page.childTags.length > 0
 
 	const searchInTag = () => openSearch({ tag })
@@ -167,9 +167,10 @@ export function TagPageScreen() {
 		],
 		colorChoices.map((choice) => ({
 			checked: tagColor === choice.value,
-			key: `colour:${choice.key}`,
+			disabled: !canChangeColor,
+			key: `colour:${choice.label}`,
 			label: choice.label,
-			onPress: () => setTagColorInVault(vaultPath, tag, choice.value),
+			onPress: () => setTagColorInVault(vaultPath, tag.toLowerCase(), choice.value),
 		})),
 	]
 
@@ -233,9 +234,10 @@ export function TagPageScreen() {
 						>
 							{colorChoices.map((choice) => (
 								<Stack.Toolbar.MenuAction
+									disabled={!canChangeColor}
 									isOn={tagColor === choice.value}
-									key={choice.key}
-									onPress={() => setTagColorInVault(vaultPath, tag, choice.value)}
+									key={choice.label}
+									onPress={() => setTagColorInVault(vaultPath, tag.toLowerCase(), choice.value)}
 								>
 									{choice.label}
 								</Stack.Toolbar.MenuAction>

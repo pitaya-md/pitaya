@@ -1,9 +1,8 @@
 import { getBaseName } from "@pitaya/core"
-import { useState } from "react"
 import {
-	Animated,
 	Platform,
 	Pressable,
+	ScrollView,
 	StyleSheet,
 	Text,
 	useWindowDimensions,
@@ -78,12 +77,10 @@ function TableRow({
 	columns,
 	database,
 	row,
-	scrollX,
 }: {
 	columns: TableColumn[]
 	database: OpenDatabase
 	row: DatabaseRow
-	scrollX: Animated.Value
 }) {
 	const { colors } = useMobileColors()
 	return (
@@ -99,16 +96,11 @@ function TableRow({
 						{ backgroundColor: colors.background, borderBottomColor: colors.separator },
 					]}
 				>
-					<Animated.View
-						style={[
-							styles.nameCell,
-							{ backgroundColor: colors.background, transform: [{ translateX: scrollX }] },
-						]}
-					>
+					<View style={styles.nameCell}>
 						<Text numberOfLines={1} style={[styles.nameText, { color: colors.label }]}>
 							{row.title}
 						</Text>
-					</Animated.View>
+					</View>
 					{columns.map(({ key, place, width }) => (
 						<View key={key} style={[styles.cell, { width }]}>
 							<DatabaseCellValue cell={row.cells[place]} />
@@ -128,7 +120,6 @@ export function DatabaseTableView({
 }: DatabaseCollectionProps) {
 	const { colors } = useMobileColors()
 	const { width: windowWidth } = useWindowDimensions()
-	const [scrollX] = useState(() => new Animated.Value(0))
 	const { page } = database
 	const { group: groupKey, rows, sort } = page
 	const grouped = groupKey !== null
@@ -138,18 +129,10 @@ export function DatabaseTableView({
 		NAME_WIDTH + columns.reduce((sum, { width }) => sum + width, 0),
 	)
 	const groups = grouped ? page.groups.filter((group) => group.rows.length > 0) : page.groups
-	const sticky = { transform: [{ translateX: scrollX }] }
-	const stickyWidth = { width: windowWidth }
+	const screenWide = { width: windowWidth }
 
 	return (
-		<Animated.ScrollView
-			horizontal
-			onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-				useNativeDriver: true,
-			})}
-			scrollEventThrottle={16}
-			showsHorizontalScrollIndicator={false}
-		>
+		<ScrollView horizontal showsHorizontalScrollIndicator={false}>
 			<View accessibilityLabel={getBaseName(database.folderPath)} style={{ width: tableWidth }}>
 				<View
 					style={[
@@ -158,15 +141,9 @@ export function DatabaseTableView({
 						{ backgroundColor: colors.background, borderBottomColor: colors.separator },
 					]}
 				>
-					<Animated.View
-						style={[
-							styles.nameCell,
-							sticky,
-							{ backgroundColor: colors.background, height: HEADER_HEIGHT },
-						]}
-					>
+					<View style={[styles.nameCell, { height: HEADER_HEIGHT }]}>
 						<Text style={[styles.headerText, { color: colors.secondaryLabel }]}>Name</Text>
-					</Animated.View>
+					</View>
 					{columns.map(({ key, name, width }) => {
 						const sorted = sort?.key === key
 						return (
@@ -198,14 +175,7 @@ export function DatabaseTableView({
 					return (
 						<View key={group.id}>
 							{grouped ? (
-								<Animated.View
-									style={[
-										sticky,
-										stickyWidth,
-										styles.groupHeader,
-										{ backgroundColor: colors.background },
-									]}
-								>
+								<View style={[screenWide, styles.groupHeader]}>
 									<Pressable
 										accessibilityRole="button"
 										accessibilityState={{ expanded: !isCollapsed }}
@@ -233,7 +203,7 @@ export function DatabaseTableView({
 									>
 										<SymbolIcon color={colors.secondaryLabel} name="plus" size={18} />
 									</Pressable>
-								</Animated.View>
+								</View>
 							) : null}
 							{isCollapsed
 								? null
@@ -243,11 +213,10 @@ export function DatabaseTableView({
 											key={row.path}
 											database={database}
 											row={row}
-											scrollX={scrollX}
 										/>
 									))}
 							{grouped ? null : (
-								<Animated.View style={[sticky, stickyWidth]}>
+								<View style={screenWide}>
 									<Pressable
 										accessibilityLabel="New note"
 										accessibilityRole="button"
@@ -257,13 +226,13 @@ export function DatabaseTableView({
 										<SymbolIcon color={colors.secondaryLabel} name="plus" size={16} />
 										<Text style={[styles.addLabel, { color: colors.secondaryLabel }]}>New</Text>
 									</Pressable>
-								</Animated.View>
+								</View>
 							)}
 						</View>
 					)
 				})}
 			</View>
-		</Animated.ScrollView>
+		</ScrollView>
 	)
 }
 
@@ -331,7 +300,6 @@ const styles = StyleSheet.create({
 		paddingLeft: 20,
 		paddingRight: 10,
 		width: NAME_WIDTH,
-		zIndex: 1,
 	},
 	nameText: {
 		fontSize: IS_IOS ? 17 : 16,

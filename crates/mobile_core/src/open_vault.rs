@@ -15,6 +15,7 @@ use vault::{
 use crate::{
     CoreError,
     vault_notes::NotesIndex,
+    vault_plugins::PluginsSlot,
     vault_search::SearchIndex,
     vault_sync::{self, SyncState},
 };
@@ -32,6 +33,7 @@ pub struct OpenVault {
     pub(crate) sync: Arc<SyncState>,
     pub(crate) search: Mutex<SearchIndex>,
     pub(crate) notes: Mutex<NotesIndex>,
+    pub(crate) plugins: Arc<PluginsSlot>,
     /// The notes that a person types in, with what the last of these writes put on the disk.
     typed: Mutex<HashMap<VaultPath, Revision>>,
 }
@@ -92,12 +94,14 @@ impl OpenVault {
     pub fn new(location: &str) -> Result<Self, CoreError> {
         let (vault, events) = Vault::open_unwatched(location)?;
         let sync = Arc::<SyncState>::default();
-        vault_sync::follow_vault(events, &sync)?;
+        let plugins = Arc::<PluginsSlot>::default();
+        vault_sync::follow_vault(events, &sync, &plugins)?;
         Ok(Self {
             vault,
             sync,
             search: Mutex::default(),
             notes: Mutex::default(),
+            plugins,
             typed: Mutex::default(),
         })
     }

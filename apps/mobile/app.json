@@ -51,6 +51,14 @@
 				}
 			],
 			[
+				"expo-notifications",
+				{
+					"icon": "./assets/images/notification-icon.png",
+					"color": "#fe4c77",
+					"enableRemoteNotifications": false
+				}
+			],
+			[
 				"expo-image-picker",
 				{
 					"photosPermission": "Pitaya inserts the photos you choose into your notes.",
@@ -64,6 +72,7 @@
 						"deploymentTarget": "16.4"
 					},
 					"android": {
+						"buildArchs": ["arm64-v8a", "x86_64"],
 						"minSdkVersion": 24
 					}
 				}

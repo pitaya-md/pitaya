@@ -65,6 +65,9 @@ pub enum StartError {
     /// The app asks the person, and calls [`PhonePlugins::turn_on`] when they agree.
     #[error("the person has not agreed to what the plugin asks for")]
     Unaccepted(Unaccepted),
+    /// The rules of [`PhonePlugins::follow_rules`] keep it off.
+    #[error("{0}")]
+    Refused(String),
     #[error("the plugin is not installed")]
     NotInstalled,
     #[error(transparent)]
@@ -75,11 +78,15 @@ pub enum StartError {
     Plugin(#[from] PluginError),
 }
 
+/// Why a plugin may not run, for the person to read.
+type Refusal = Box<dyn Fn(&Manifest) -> Option<String> + Send + Sync>;
+
 pub struct PhonePlugins {
     shared: Arc<Shared>,
     running: Arc<Running>,
     device: Mutex<Device>,
     runs: AtomicU32,
+    refuses: Mutex<Refusal>,
     /// Plugins start and end one after the other.
     turn: Mutex<()>,
 }
@@ -107,6 +114,7 @@ impl PhonePlugins {
             running: Arc::default(),
             device: Mutex::new(device),
             runs: AtomicU32::new(0),
+            refuses: Mutex::new(Box::new(|_| None)),
             turn: Mutex::default(),
         })
     }
@@ -123,20 +131,42 @@ impl PhonePlugins {
         found
     }
 
+    /// Says which plugins may run, from the next start on.
+    pub fn follow_rules(
+        &self,
+        refuses: impl Fn(&Manifest) -> Option<String> + Send + Sync + 'static,
+    ) {
+        *self.refuses.lock() = Box::new(refuses);
+    }
+
+    fn refusal(&self, manifest: &Manifest) -> Option<StartError> {
+        (self.refuses.lock())(manifest).map(StartError::Refused)
+    }
+
     /// Starts every plugin that is turned on and does not run, and answers with those that could not.
+    /// What is gone from the vault, or may not run any more, ends.
     pub fn start(&self) -> Vec<(Manifest, StartError)> {
         let _turn = self.turn.lock();
         let found = self.installed();
+        for id in self.running.ids() {
+            let plugin = found.plugins.iter().find(|plugin| plugin.manifest.id == id);
+            let stays = plugin.is_some_and(|plugin| {
+                found.switches.is_on(id.as_str()) && self.refusal(&plugin.manifest).is_none()
+            });
+            if !stays {
+                self.end(&id);
+            }
+        }
         let on = found.plugins.into_iter().filter(|plugin| {
             let id = &plugin.manifest.id;
             found.switches.is_on(id.as_str()) && self.running.plugin(id).is_none()
         });
         let loading: Vec<_> = on
             .map(|plugin| {
-                let spawned = match found.switches.unaccepted(&plugin) {
-                    Some(unaccepted) => Err(StartError::Unaccepted(unaccepted)),
-                    None => self.spawn(&plugin),
-                };
+                let unaccepted = found.switches.unaccepted(&plugin);
+                let refusal = (self.refusal(&plugin.manifest))
+                    .or_else(|| unaccepted.map(StartError::Unaccepted));
+                let spawned = refusal.map_or_else(|| self.spawn(&plugin), Err);
                 let loading = spawned.map(|running| (running.load(), running));
                 (plugin.manifest, loading)
             })
@@ -163,6 +193,9 @@ impl PhonePlugins {
         let mut plugins = found.plugins.into_iter();
         let plugin = plugins.find(|plugin| plugin.manifest.id == *id);
         let plugin = plugin.ok_or(StartError::NotInstalled)?;
+        if let Some(refusal) = self.refusal(&plugin.manifest) {
+            return Err(refusal);
+        }
         let switch = Switch::on(id.clone(), accepted);
         switch.save(self.vault())?;
         found.switches.apply(&switch);
@@ -178,6 +211,13 @@ impl PhonePlugins {
         let _turn = self.turn.lock();
         self.end(id);
         Switch::off(id.clone()).save(self.vault())
+    }
+
+    /// Ends a plugin while its files change. It stays turned on, and [`PhonePlugins::start`] goes on
+    /// with it.
+    pub fn pause(&self, id: &PluginId) {
+        let _turn = self.turn.lock();
+        self.end(id);
     }
 
     /// Ends every plugin, before the vault closes. They stay turned on.
@@ -201,6 +241,10 @@ impl PhonePlugins {
     pub fn save(&self) -> bool {
         self.shared.storage.save_all();
         self.shared.queue.finish(SAVE_PATIENCE)
+    }
+
+    pub fn is_any_on(&self) -> bool {
+        !self.running.ids().is_empty()
     }
 
     /// For its commands and settings. Holding it for long would keep a plugin that ended.

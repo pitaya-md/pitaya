@@ -5688,7 +5688,10 @@ dependencies = [
  "notes_index",
  "obsidian",
  "parking_lot 0.13.0",
+ "phone_plugins",
+ "plugin_host",
  "plugin_manifest",
+ "plugin_vault",
  "pretty_assertions",
  "properties",
  "resvg 0.47.0",
@@ -5706,6 +5709,7 @@ dependencies = [
  "sync_engine",
  "sync_test_server",
  "system_fonts",
+ "tags",
  "tasks",
  "tempfile",
  "templates",
@@ -9496,6 +9500,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tags"
+version = "0.1.0"
+dependencies = [
+ "merge",
+ "pretty_assertions",
+ "properties",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.24",
+ "vault",
+]
+
+[[package]]
 name = "tags_ui"
 version = "0.1.0"
 dependencies = [
@@ -9511,6 +9528,7 @@ dependencies = [
  "row_list",
  "serde",
  "serde_json",
+ "tags",
  "test_window",
  "theme",
  "thiserror 2.0.24",

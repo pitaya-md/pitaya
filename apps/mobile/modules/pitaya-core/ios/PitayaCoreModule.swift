@@ -13,7 +13,7 @@ public final class PitayaCoreModule: Module {
 	public func definition() -> ModuleDefinition {
 		Name("PitayaCore")
 
-		Events("sync")
+		Events("sync", "plugins")
 
 		AsyncFunction("recentNotes") { (vault: String, limit: UInt32) in
 			try core { try recentNotes(vault: vault, limit: limit).map(\.fields) }
@@ -130,6 +130,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.plainFolders(most: most) }
 		}.runOnQueue(work)
 
+		AsyncFunction("galleryPictures") { (vault: String, notes: [String], property: String?) in
+			try within(vault) { try $0.galleryPictures(notes: notes, property: property) }
+		}.runOnQueue(work)
+
 		AsyncFunction("databasePage") {
 			(vault: String, folder: String, view: String?, search: String, reader: String) in
 			try within(vault) {
@@ -187,6 +191,15 @@ public final class PitayaCoreModule: Module {
 		AsyncFunction("stampNote") {
 			(vault: String, text: String, write: Write, author: String?) in
 			try within(vault) { try $0.stampNote(text: text, write: write.inCore, author: author) }
+		}.runOnQueue(work)
+
+		AsyncFunction("tagColors") { (vault: String) in
+			try within(vault) { try $0.tagColors() }
+		}.runOnQueue(work)
+
+		AsyncFunction("changeTagColors") {
+			(vault: String, cleared: [String], chosen: [String: String]) in
+			try within(vault) { try $0.changeTagColors(cleared: cleared, chosen: chosen) }
 		}.runOnQueue(work)
 
 		AsyncFunction("defineProperty") { (vault: String, name: String, kind: String) in
@@ -377,6 +390,10 @@ public final class PitayaCoreModule: Module {
 
 		Function("changeDatabase") { (text: String, change: String) in
 			try core { try changeDatabase(text: text, change: change) }
+		}
+
+		Function("tagPalette") {
+			tagPalette().map { ["name": $0.name, "color": $0.color] }
 		}
 
 		Function("isDatabaseText") { (text: String) in
@@ -772,6 +789,83 @@ public final class PitayaCoreModule: Module {
 		AsyncFunction("cleanUpInstallations") { (vault: String) in
 			try within(vault) { try marketplace.get().cleanUp(vault: $0) }
 		}.runOnQueue(work)
+
+		AsyncFunction("openPlugins") { (vault: String, phone: String, rules: String, screen: String) in
+			let listener = PluginEvents { [weak self] event in
+				self?.sendEvent("plugins", ["vault": vault, "event": event])
+			}
+			try within(vault) {
+				try $0.openPlugins(phone: phone, rules: rules, screen: screen, listener: listener)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("closePlugins") { (vault: String) in
+			try within(vault) { $0.closePlugins() }
+		}.runOnQueue(work)
+
+		AsyncFunction("setPluginRules") { (vault: String, rules: String) in
+			try within(vault) { try $0.setPluginRules(rules: rules) }
+		}.runOnQueue(work)
+
+		AsyncFunction("setPluginScreen") { (vault: String, screen: String) in
+			try within(vault) { try $0.setPluginScreen(screen: screen) }
+		}.runOnQueue(work)
+
+		AsyncFunction("pluginState") { (vault: String) in
+			try within(vault) { try $0.pluginState() }
+		}.runOnQueue(work)
+
+		AsyncFunction("lookForPlugins") { (vault: String) in
+			try within(vault) { try $0.lookForPlugins() }
+		}.runOnQueue(work)
+
+		AsyncFunction("turnPluginOn") { (vault: String, plugin: String, accepted: [String]) in
+			try within(vault) { try $0.turnPluginOn(plugin: plugin, accepted: accepted) }
+		}.runOnQueue(work)
+
+		AsyncFunction("turnPluginOff") { (vault: String, plugin: String) in
+			try within(vault) { try $0.turnPluginOff(plugin: plugin) }
+		}.runOnQueue(work)
+
+		AsyncFunction("pausePlugin") { (vault: String, plugin: String) in
+			try within(vault) { try $0.pausePlugin(plugin: plugin) }
+		}.runOnQueue(work)
+
+		AsyncFunction("forgetPlugin") { (vault: String, plugin: String) in
+			try within(vault) { try $0.forgetPlugin(plugin: plugin) }
+		}.runOnQueue(work)
+
+		AsyncFunction("pluginSettings") { (vault: String, plugin: String) in
+			try within(vault) { try $0.pluginSettings(plugin: plugin) }
+		}.runOnQueue(work)
+
+		AsyncFunction("setPluginSetting") { (vault: String, plugin: String, key: String, value: String) in
+			try within(vault) { try $0.setPluginSetting(plugin: plugin, key: key, value: value) }
+		}.runOnQueue(work)
+
+		AsyncFunction("runPluginCommand") { (vault: String, plugin: String, command: String, payload: String) in
+			try within(vault) { try $0.runPluginCommand(plugin: plugin, command: command, payload: payload) }
+		}.runOnQueue(work)
+
+		AsyncFunction("showPluginView") { (vault: String, plugin: String, shown: String, view: String) in
+			try within(vault) { try $0.showPluginView(plugin: plugin, shown: shown, view: view) }
+		}.runOnQueue(work)
+
+		AsyncFunction("actInPluginView") { (vault: String, plugin: String, shown: String, action: String, payload: String) in
+			try within(vault) { try $0.actInPluginView(plugin: plugin, shown: shown, action: action, payload: payload) }
+		}.runOnQueue(work)
+
+		AsyncFunction("hidePluginView") { (vault: String, plugin: String, shown: String) in
+			try within(vault) { try $0.hidePluginView(plugin: plugin, shown: shown) }
+		}.runOnQueue(work)
+
+		AsyncFunction("answerPlugin") { (vault: String, id: UInt32, answer: String, error: String?) in
+			try within(vault) { try $0.answerPlugin(id: id, answer: answer, error: error) }
+		}.runOnQueue(work)
+
+		AsyncFunction("savePlugins") { (vault: String) in
+			try within(vault) { $0.savePlugins() }
+		}.runOnQueue(work)
 	}
 
 	private func on<T>(_ address: String, _ ask: (Server) throws -> T) throws -> T {
@@ -968,6 +1062,19 @@ extension ItemListing {
 
 /// Rust calls it from its own threads.
 private final class SyncEvents: SyncListener, @unchecked Sendable {
+	private let send: (String) -> Void
+
+	init(_ send: @escaping (String) -> Void) {
+		self.send = send
+	}
+
+	func tell(event: String) {
+		send(event)
+	}
+}
+
+/// Rust calls it from its own threads.
+private final class PluginEvents: PluginListener, @unchecked Sendable {
 	private let send: (String) -> Void
 
 	init(_ send: @escaping (String) -> Void) {

@@ -23,6 +23,20 @@ impl Color {
     pub const BLACK: Self = Self::rgb(0x000000);
     pub const TRANSPARENT: Self = Self::rgba(0x000000, 0.0);
 
+    /// The same saturation and lightness of HSL in another hue.
+    pub fn with_hue(self, degrees: f32) -> Self {
+        let channels = [self.red, self.green, self.blue].map(f64::from);
+        let [_, saturation, lightness] = convert::srgb_to_hsl(channels);
+        let rotated = convert::hsl_to_srgb([degrees.into(), saturation, lightness]);
+        let [red, green, blue] = rotated.map(|channel| channel as f32);
+        Self {
+            red,
+            green,
+            blue,
+            alpha: self.alpha,
+        }
+    }
+
     pub const fn rgb(hex: u32) -> Self {
         Self::rgba(hex, 1.0)
     }
