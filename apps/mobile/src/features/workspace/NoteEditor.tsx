@@ -1,8 +1,8 @@
-import { getErrorMessage, noteCache, useAuthStore, useEditorStore } from "@pitaya/core"
+import { getErrorMessage, noteCache, useAuthStore, useEditorStore, useVaultStore } from "@pitaya/core"
 import { useHotkeysStore } from "@pitaya/commands/hotkeys"
 import { getPlatform } from "@pitaya/platform"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { StyleSheet, Text, View } from "react-native"
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 
 import { copiesText, foldsLines, noteShortcuts } from "@/features/editor/noteCommands"
 import { toast } from "@/features/feedback/useToast"
@@ -107,6 +107,7 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 	const userId = useAuthStore((state) => state.user?.userId)
 	const [commitProblem, setCommitProblem] = useState<string | null>(null)
 	const [frontmatterProblem, setFrontmatterProblem] = useState<string | null>(null)
+	const [isFilling, setIsFilling] = useState(false)
 	const fieldRef = useRef<NoteFieldHandle>(null)
 	const textRef = useRef<NoteFieldText | null>(null)
 	const filePathRef = useRef<string | null>(null)
@@ -184,6 +185,16 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		textRef.current?.shareAgain().catch(reportFailure)
 	}, [userId])
 
+	/** A picture can arrive after the note that shows it. */
+	useEffect(
+		() =>
+			useVaultStore.subscribe((state, before) => {
+				if (state.fileTreeVersion === before.fileTreeVersion) return
+				fieldRef.current?.wantMissingPictures().catch(reportFailure)
+			}),
+		[],
+	)
+
 	/** Others can write without a pause, so only the person here puts the commit off. */
 	function handleEdit(isTyped: boolean): void {
 		const text = textRef.current
@@ -241,6 +252,7 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				noteTheme={noteTheme}
 				onCopyCode={({ nativeEvent }) => void copyCode(nativeEvent.code).catch(reportFailure)}
 				onEdit={({ nativeEvent }) => handleEdit(nativeEvent.isTyped)}
+				onFilling={({ nativeEvent }) => setIsFilling(nativeEvent.isWaiting)}
 				onLink={({ nativeEvent }) => {
 					if (filePathRef.current) followNoteLink(filePathRef.current, nativeEvent, showLineOf)
 				}}
@@ -271,6 +283,13 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				shortcuts={shortcuts}
 				style={styles.field}
 			/>
+			{isFilling ? (
+				<ActivityIndicator
+					accessibilityLabel="Loading the note"
+					color={colors.secondaryLabel}
+					style={styles.filling}
+				/>
+			) : null}
 		</View>
 	)
 }
@@ -278,6 +297,11 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 const styles = StyleSheet.create({
 	field: {
 		flex: 1,
+	},
+	filling: {
+		alignSelf: "center",
+		position: "absolute",
+		top: 16,
 	},
 	problem: {
 		fontSize: 12,

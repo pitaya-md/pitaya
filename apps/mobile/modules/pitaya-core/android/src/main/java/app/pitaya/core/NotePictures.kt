@@ -115,8 +115,21 @@ internal class NotePictures(private val listener: Listener) {
   fun locate(name: String, location: String?) {
     val key = PictureKey.Named(name)
     val shownWidth = loading[key] ?: return
-    if (key in pictures) return
-    if (location == null) finish(key, Source.Missing, null) else load(key, Source.Local(File(location)), shownWidth)
+    val known = pictures[key]
+    when {
+      location != null -> load(key, Source.Local(File(location)), shownWidth)
+      known == null -> finish(key, Source.Missing, null)
+      else -> loading.remove(key)
+    }
+  }
+
+  /** Asks again for the pictures that had no file, after the files changed. */
+  fun wantMissing() {
+    for ((key, picture) in pictures) {
+      if (picture.source !is Source.Missing || key !is PictureKey.Named || key in loading) continue
+      loading[key] = { it.width }
+      listener.onPictureWanted(key.name)
+    }
   }
 
   private fun load(key: PictureKey, source: Source, shownWidth: (Size) -> Int) {
@@ -141,7 +154,7 @@ internal class NotePictures(private val listener: Listener) {
 
   private fun finish(key: PictureKey, source: Source, read: Pair<Size, Bitmap>?) {
     val shownWidth = loading.remove(key)
-    val isNew = key !in pictures
+    val isNew = pictures[key]?.size == null
     val picture = Picture(source, read?.first)
     pictures[key] = picture
     if (read != null) {

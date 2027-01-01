@@ -57,6 +57,8 @@ export interface NoteFieldHandle {
 	 * missing.
 	 */
 	showPicture(name: string, location: string | null): Promise<void>
+	/** Fires `onPictureWanted` again for each picture that was missing. */
+	wantMissingPictures(): Promise<void>
 	/** Without `steps`, goes to the first match after the cursor. */
 	find(query: string, steps: number | null): Promise<{ current: number; total: number }>
 }
@@ -121,6 +123,8 @@ export interface NoteFieldProps extends ViewProps {
 	onPicturePasted: (
 		event: NativeSyntheticEvent<{ note: string; location: string; mimeType: string }>,
 	) => void
+	/** Somebody waits for a part of a long note that a slow view does not have yet. */
+	onFilling: (event: NativeSyntheticEvent<{ isWaiting: boolean }>) => void
 	onShortcut: (event: NativeSyntheticEvent<{ command: string }>) => void
 	/** Without fields when there is nothing to finish. */
 	onTyped: (event: NativeSyntheticEvent<Partial<TypedStart>>) => void

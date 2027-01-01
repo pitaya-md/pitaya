@@ -242,11 +242,12 @@ final class NoteParagraph: NSTextLayoutFragment {
 		return .character(line.characterIndex(for: inside))
 	}
 
-	/// A table under a finger that is wider than its room.
-	func wideTable(at point: CGPoint) -> (table: TableLook, room: CGFloat)? {
+	/// What is under a finger and wider than its room.
+	func wideLook(at point: CGPoint) -> (look: NoteSidewaysLook, room: CGFloat)? {
 		for (element, row, _, _) in elements where row.minY..<row.maxY ~= point.y && point.x >= row.minX {
-			guard let table = element.embed as? TableLook, table.isWider(than: row.width) else { continue }
-			return (table, row.width)
+			guard let look = element.embed as? NoteSidewaysLook, look.isWider(than: row.width)
+			else { continue }
+			return (look, row.width)
 		}
 		return nil
 	}

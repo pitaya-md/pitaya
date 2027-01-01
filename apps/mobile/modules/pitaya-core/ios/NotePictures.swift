@@ -118,9 +118,24 @@ final class NotePictures {
 	/// `location` is the path of the file, or `nil` when there is none.
 	func locate(_ name: String, _ location: String?) {
 		let key = PictureKey.named(name)
-		guard let shownWidth = loading[key], pictures[key] == nil else { return }
-		guard let location else { return finish(key, .missing, nil) }
-		load(key, .address(URL(fileURLWithPath: location)), shownWidth)
+		guard let shownWidth = loading[key] else { return }
+		if let location {
+			load(key, .address(URL(fileURLWithPath: location)), shownWidth)
+		} else if pictures[key] == nil {
+			finish(key, .missing, nil)
+		} else {
+			loading[key] = nil
+		}
+	}
+
+	/// Asks again for the pictures that had no file, after the files changed.
+	func wantMissing() {
+		for (key, picture) in pictures {
+			guard case .missing = picture.source, case .named(let name) = key, loading[key] == nil
+			else { continue }
+			loading[key] = { $0.width }
+			onWanted(name)
+		}
 	}
 
 	private func load(_ key: PictureKey, _ source: Source, _ shownWidth: @escaping ShownWidth) {
@@ -141,17 +156,16 @@ final class NotePictures {
 		case .address(let address) where address.isFileURL:
 			work.async { done(readFile(address, shownWidth)) }
 		case .address(let address):
-			URLSession.shared.dataTask(with: address) { [work] data, response, error in
-				if let error { warn(error) }
+			PictureDownload.start(address) { [work] data, type in
 				work.async {
-					guard let data, data.count <= mostBytes else { return done(nil) }
-					if response?.mimeType == "image/svg+xml" {
+					guard let data else { return done(nil) }
+					if type == "image/svg+xml" {
 						return done(draw(shownWidth) { try SvgPicture.read(svg: data) })
 					}
 					let source = CGImageSourceCreateWithData(data as CFData, nil)
 					done(source.flatMap { read($0, shownWidth) })
 				}
-			}.resume()
+			}
 		}
 	}
 
@@ -165,6 +179,44 @@ final class NotePictures {
 		}
 		pictures[key] = picture
 		onRead(key)
+	}
+}
+
+/// Stops as soon as the picture turns out to be too large.
+private final class PictureDownload: NSObject, URLSessionDataDelegate {
+	typealias Done = (_ data: Data?, _ type: String?) -> Void
+
+	private var data = Data()
+	private let done: Done
+
+	private init(_ done: @escaping Done) {
+		self.done = done
+	}
+
+	static func start(_ address: URL, _ done: @escaping Done) {
+		let session = URLSession(
+			configuration: .default, delegate: PictureDownload(done), delegateQueue: nil)
+		session.dataTask(with: address).resume()
+		session.finishTasksAndInvalidate()
+	}
+
+	func urlSession(
+		_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+		completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+	) {
+		completionHandler(response.expectedContentLength > Int64(mostBytes) ? .cancel : .allow)
+	}
+
+	func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive part: Data) {
+		data.append(part)
+		if data.count > mostBytes { dataTask.cancel() }
+	}
+
+	func urlSession(
+		_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?
+	) {
+		if let error { warn(error) }
+		done(error == nil ? data : nil, task.response?.mimeType)
 	}
 }
 

@@ -72,6 +72,9 @@ private const val REVEAL_DELAY = 250L
 /** The colors of long code come when the person stops typing for this long. */
 private const val COLOR_DELAY = 300L
 
+/** The rest of a long note comes when the person stops typing and scrolling for this long. */
+private const val FILL_DELAY = 400L
+
 /** How much of a long note the view takes at a time, which is more than a screen shows. */
 private const val PART = 4_000
 
@@ -99,6 +102,9 @@ internal interface NoteTextViewListener {
   fun onPictureWanted(name: String)
 
   fun onPicturePasted(picture: PastedPicture)
+
+  /** Whether the person waits for a part of a long note that the view does not have yet. */
+  fun onFilling(isWaiting: Boolean)
 
   /** `null` when suggestions cannot finish what the person types. */
   fun onTyped(typed: TypedStart?)
@@ -148,6 +154,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   /** How much of the end of the note the view does not have yet. The core always has all of it. */
   private var missing = 0
   private val filling = MessageQueue.IdleHandler { showMore() }
+  private val fillAgain = Runnable { fill() }
 
   /** What waits for a part of the note, and how much of the note it needs. */
   private var waiting: Pair<Int, () -> Unit>? = null
@@ -156,11 +163,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     override fun onSingleTapUp(event: MotionEvent) = tap(event.x, event.y)
 
     override fun onScroll(from: MotionEvent?, to: MotionEvent, across: Float, down: Float) =
-      moveTable(from ?: to, across, down)
+      moveSideways(from ?: to, across, down)
   }).apply { setOnDoubleTapListener(null) }
 
-  /** The table that the finger moves, and its room. */
-  private var sideways: Pair<TableLook, Int>? = null
+  /** The table or diagram that the finger moves, and its room. */
+  private var sideways: Pair<SidewaysLook, Int>? = null
 
   private var live: LiveNote? = null
   private var people = emptyList<LivePerson>()
@@ -247,7 +254,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     pictures.clear()
     diagrams.clear()
     stopWaiting()
-    Looper.myQueue().removeIdleHandler(filling)
+    stopFilling()
     search("", null)
     return true
   }
@@ -484,17 +491,22 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   /** Waits until the view has the text at `offset` and what the screen shows after it. */
   private fun whenShown(offset: Int, act: () -> Unit) {
     val needed = offset + PART
-    if (missing == 0 || needed <= text.length) act() else waiting = needed to act
+    if (missing == 0 || needed <= text.length) return act()
+    if (waiting == null) listener.onFilling(true)
+    waiting = needed to act
+    fill()
   }
 
   fun stopWaiting() {
+    if (waiting == null) return
     waiting = null
+    listener.onFilling(false)
   }
 
   private fun actOnWaiting() {
     val (needed, act) = waiting ?: return
     if (missing > 0 && needed > text.length) return
-    waiting = null
+    stopWaiting()
     act()
   }
 
@@ -520,8 +532,24 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private fun show(note: OpenNote, sheet: NoteSheet, length: Int) {
     val start = nextPart(note, sheet, 0, length)
     following { setText(NoteEditable(start), BufferType.EDITABLE) }
-    Looper.myQueue().removeIdleHandler(filling)
+    fill()
+  }
+
+  private fun fill() {
+    stopFilling()
     if (missing > 0) Looper.myQueue().addIdleHandler(filling)
+  }
+
+  private fun stopFilling() {
+    removeCallbacks(fillAgain)
+    Looper.myQueue().removeIdleHandler(filling)
+  }
+
+  /** Each part takes the time of some frames, so a person who types or scrolls goes first. */
+  private fun fillLater() {
+    if (missing == 0 || waiting != null) return
+    stopFilling()
+    postDelayed(fillAgain, FILL_DELAY)
   }
 
   /** Returns whether there is more to do. */
@@ -809,6 +837,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   fun onScreenMoved() {
     val shown = visibleArea()
     if (shown.top < painted.first || shown.bottom > painted.last) invalidate()
+    val isNearEnd = shown.bottom + shown.height() > height
+    if (!isNearEnd) fillLater()
   }
 
   private fun measureAgain(picture: PictureKey) = keepingPlace {
@@ -903,17 +933,17 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     return true
   }
 
-  private fun moveTable(from: MotionEvent, across: Float, down: Float): Boolean {
+  private fun moveSideways(from: MotionEvent, across: Float, down: Float): Boolean {
     if (sideways == null) {
       val layout = layout?.takeIf { abs(across) > abs(down) } ?: return false
-      val (x, y) = from.x - totalPaddingLeft to (from.y - totalPaddingTop).toInt()
-      val (table, place) = tableAt(layout, x, y) ?: return false
-      if (!table.isWider(place.room)) return false
-      sideways = table to place.room
+      val row = layout.getLineForVertical((from.y - totalPaddingTop).toInt())
+      val element = elementAt(layout, text, row, from.x - totalPaddingLeft, 0f) ?: return false
+      val wide = (element.embed as? SidewaysLook)?.takeIf { it.isWider(element.room) } ?: return false
+      sideways = wide to element.room
       parent?.requestDisallowInterceptTouchEvent(true)
     }
-    val (table, room) = sideways ?: return false
-    table.moveBy(across, room)
+    val (wide, room) = sideways ?: return false
+    wide.moveBy(across, room)
     invalidate()
     return true
   }
@@ -988,6 +1018,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       if (isFollowing) return
       val note = note ?: return
       stopWaiting()
+      fillLater()
       val typed = NoteEdit(
         start.toUInt(),
         before.toUInt(),

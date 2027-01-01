@@ -431,14 +431,14 @@ final class NoteTextView: UITextView {
 		}
 	}
 
-	fileprivate func wideTable(at point: CGPoint) -> (table: TableLook, room: CGFloat)? {
+	fileprivate func wideLook(at point: CGPoint) -> (look: NoteSidewaysLook, room: CGFloat)? {
 		guard let (paragraph, inside, _) = paragraph(at: point) else { return nil }
-		return paragraph.wideTable(at: inside)
+		return paragraph.wideLook(at: inside)
 	}
 
-	fileprivate func move(_ table: TableLook, by distance: CGFloat, room: CGFloat) {
-		table.move(by: distance, room: room)
-		paintEmbeds { $0 === table }
+	fileprivate func move(_ look: NoteSidewaysLook, by distance: CGFloat, room: CGFloat) {
+		look.move(by: distance, room: room)
+		paintEmbeds { $0 === look }
 	}
 
 	fileprivate func press(_ button: NoteButton) {
@@ -745,12 +745,12 @@ private enum NoteButton {
 	case source(UInt32)
 }
 
-/// Takes the taps that do more than move the cursor, and the finger that moves a table, before the
-/// gestures of the system see them.
+/// Takes the taps that do more than move the cursor, and the finger that moves a wide table or
+/// diagram, before the gestures of the system see them.
 private final class NoteTaps: NSObject, UIGestureRecognizerDelegate {
 	private weak var view: NoteTextView?
 	private let sideways = UIPanGestureRecognizer()
-	private var moved: (table: TableLook, room: CGFloat)?
+	private var moved: (look: NoteSidewaysLook, room: CGFloat)?
 
 	func attach(to view: NoteTextView) {
 		self.view = view
@@ -764,8 +764,8 @@ private final class NoteTaps: NSObject, UIGestureRecognizerDelegate {
 	}
 
 	@objc private func move(_ recognizer: UIPanGestureRecognizer) {
-		guard let view, let (table, room) = moved else { return }
-		view.move(table, by: recognizer.translation(in: view).x, room: room)
+		guard let view, let (look, room) = moved else { return }
+		view.move(look, by: recognizer.translation(in: view).x, room: room)
 		recognizer.setTranslation(.zero, in: view)
 	}
 
@@ -779,7 +779,7 @@ private final class NoteTaps: NSObject, UIGestureRecognizerDelegate {
 			return view?.button(at: recognizer.location(in: view)) != nil
 		}
 		let speed = sideways.velocity(in: view)
-		moved = abs(speed.x) > abs(speed.y) ? view?.wideTable(at: sideways.location(in: view)) : nil
+		moved = abs(speed.x) > abs(speed.y) ? view?.wideLook(at: sideways.location(in: view)) : nil
 		return moved != nil
 	}
 

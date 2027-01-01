@@ -53,7 +53,7 @@ class NoteFieldModule : Module() {
     Name("PitayaNoteField")
 
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside", "onTextUnkept", "onShortcut")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside", "onTextUnkept", "onShortcut", "onFilling")
 
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
@@ -124,6 +124,8 @@ class NoteFieldModule : Module() {
         view.text.pictures.locate(name, location)
       }
 
+      AsyncFunction("wantMissingPictures") { view: NoteField -> view.text.pictures.wantMissing() }
+
       AsyncFunction("showLine") { view: NoteField, number: Int -> view.showLine(number) }
 
       AsyncFunction("find") { view: NoteField, query: String, steps: Int? ->
@@ -148,6 +150,7 @@ class NoteField(context: Context, appContext: AppContext) :
   private val onSaveWanted by EventDispatcher<Map<String, Long>>()
   private val onTextSetAside by EventDispatcher<Unit>()
   private val onTextUnkept by EventDispatcher<Map<String, String>>()
+  private val onFilling by EventDispatcher<Map<String, Boolean>>()
   private val onShortcut by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
@@ -230,6 +233,8 @@ class NoteField(context: Context, appContext: AppContext) :
   override fun onTextSetAside() = onTextSetAside(Unit)
 
   override fun onTextUnkept(text: String) = onTextUnkept(mapOf("text" to text))
+
+  override fun onFilling(isWaiting: Boolean) = onFilling(mapOf("isWaiting" to isWaiting))
 
   override fun onShortcut(command: String) = onShortcut(mapOf("command" to command))
 

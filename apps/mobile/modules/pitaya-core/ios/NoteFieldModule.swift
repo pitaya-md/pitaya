@@ -25,7 +25,7 @@ public final class NoteFieldModule: Module {
 			Events(
 				"onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted",
 				"onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside",
-				"onTextUnkept", "onShortcut")
+				"onTextUnkept", "onShortcut", "onFilling")
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
 				view.setTheme(theme)
@@ -123,6 +123,10 @@ public final class NoteFieldModule: Module {
 				view.text.pictures.locate(name, location)
 			}
 
+			AsyncFunction("wantMissingPictures") { (view: NoteField) in
+				view.text.pictures.wantMissing()
+			}
+
 			AsyncFunction("showLine") { (view: NoteField, number: Int) in
 				view.text.showLine(number)
 			}
@@ -147,6 +151,8 @@ final class NoteField: ExpoView {
 	let onSaveWanted = EventDispatcher()
 	let onTextSetAside = EventDispatcher()
 	let onTextUnkept = EventDispatcher()
+	/// Never, because this system takes a long note at once.
+	let onFilling = EventDispatcher()
 	let onShortcut = EventDispatcher()
 	let text = NoteTextView.make()
 	/// What the app calls the open note.

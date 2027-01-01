@@ -1,7 +1,7 @@
 import UIKit
 
 /// A table, which moves sideways under the finger when it is wider than the page.
-final class TableLook: NoteEmbedLook {
+final class TableLook: NoteSidewaysLook {
 	private struct Row {
 		let frame: CGRect
 		let cells: [CellText]
