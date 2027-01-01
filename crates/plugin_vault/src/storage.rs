@@ -3,20 +3,15 @@
 
 use std::{collections::BTreeMap, fs, io, path::PathBuf, sync::Arc, time::Duration};
 
-use gpui::BackgroundExecutor;
 use parking_lot::Mutex;
 use plugin_host::{HostError, HostResult, PluginId};
 use rustc_hash::FxHashMap;
 use vault::{StatePath, Vault, VaultPath, create_config_folder};
 
-/// How long a value waits for others before all of them are written.
-const DELAY: Duration = Duration::from_millis(300);
-
 type Values = BTreeMap<String, String>;
 
-pub(crate) struct Storage {
+pub struct Storage {
     vault: Vault,
-    executor: BackgroundExecutor,
     plugins: Mutex<FxHashMap<PluginId, Arc<Stored>>>,
 }
 
@@ -54,6 +49,25 @@ impl Stored {
     }
 }
 
+/// A save that writes every value that came until then.
+#[must_use = "the values only reach the disk when it is saved"]
+pub struct DueSave {
+    vault: Vault,
+    plugin: PluginId,
+    stored: Arc<Stored>,
+}
+
+impl DueSave {
+    /// How long a value waits for others before all of them are written.
+    pub const DELAY: Duration = Duration::from_millis(300);
+
+    pub fn save(self) {
+        if let Err(error) = self.stored.save(&self.vault) {
+            log::error!("cannot save the values of plugin {}: {error}", self.plugin);
+        }
+    }
+}
+
 /// The folder of a plugin, from the folder of Pitaya.
 fn folder(plugin: &PluginId) -> String {
     format!("plugin-data/{plugin}")
@@ -64,10 +78,9 @@ fn failed(error: impl ToString) -> HostError {
 }
 
 impl Storage {
-    pub(crate) fn new(vault: Vault, executor: BackgroundExecutor) -> Self {
+    pub fn new(vault: Vault) -> Self {
         Self {
             vault,
-            executor,
             plugins: Mutex::default(),
         }
     }
@@ -94,22 +107,23 @@ impl Storage {
         Ok(stored)
     }
 
-    pub(crate) fn value(&self, plugin: &PluginId, key: &str) -> HostResult<Option<String>> {
+    pub fn value(&self, plugin: &PluginId, key: &str) -> HostResult<Option<String>> {
         Ok(self.stored(plugin)?.content.lock().values.get(key).cloned())
     }
 
-    pub(crate) fn keys(&self, plugin: &PluginId) -> HostResult<Vec<String>> {
+    pub fn keys(&self, plugin: &PluginId) -> HostResult<Vec<String>> {
         let stored = self.stored(plugin)?;
         let content = stored.content.lock();
         Ok(content.values.keys().cloned().collect())
     }
 
-    pub(crate) fn store(
+    /// Keeps the value in memory. The first change since the last save answers with the next save.
+    pub fn store(
         &self,
         plugin: &PluginId,
         key: &str,
         value: Option<String>,
-    ) -> HostResult<()> {
+    ) -> HostResult<Option<DueSave>> {
         let stored = self.stored(plugin)?;
         {
             let mut content = stored.content.lock();
@@ -118,27 +132,22 @@ impl Storage {
                 None => content.values.remove(key),
             };
             if before == value {
-                return Ok(());
+                return Ok(None);
             }
             content.is_saved = false;
             if std::mem::replace(&mut content.is_due, true) {
-                return Ok(());
+                return Ok(None);
             }
         }
-        let (vault, plugin) = (self.vault.clone(), plugin.clone());
-        let delay = self.executor.timer(DELAY);
-        let save = async move {
-            delay.await;
-            if let Err(error) = stored.save(&vault) {
-                log::error!("cannot save the values of plugin {plugin}: {error}");
-            }
-        };
-        self.executor.spawn(save).detach();
-        Ok(())
+        Ok(Some(DueSave {
+            vault: self.vault.clone(),
+            plugin: plugin.clone(),
+            stored,
+        }))
     }
 
     /// Writes what is not on the disk yet.
-    pub(crate) fn save_all(&self) {
+    pub fn save_all(&self) {
         for (plugin, stored) in &*self.plugins.lock() {
             if let Err(error) = stored.save(&self.vault) {
                 log::error!("cannot save the values of plugin {plugin}: {error}");
@@ -146,7 +155,7 @@ impl Storage {
         }
     }
 
-    pub(crate) fn database(&self, plugin: &PluginId) -> HostResult<PathBuf> {
+    pub fn database(&self, plugin: &PluginId) -> HostResult<PathBuf> {
         create_config_folder(&self.locate(&folder(plugin))?).map_err(failed)?;
         self.locate(&format!("{}/database.redb", folder(plugin)))
     }
@@ -157,7 +166,7 @@ impl Storage {
     }
 
     /// Forgets everything that a plugin kept on this device. The plugin must not run.
-    pub(crate) fn delete(&self, plugin: &PluginId) -> HostResult<()> {
+    pub fn delete(&self, plugin: &PluginId) -> HostResult<()> {
         let stored = self.plugins.lock().remove(plugin);
         // A save that is still due must not bring the file back.
         let _file = stored.as_ref().map(|stored| {
@@ -182,13 +191,13 @@ impl Drop for Storage {
 mod tests {
     use super::*;
 
-    #[gpui::test]
-    fn a_database_does_not_bring_back_a_vault_that_was_moved(cx: &mut gpui::TestAppContext) {
+    #[test]
+    fn a_database_does_not_bring_back_a_vault_that_was_moved() {
         let folder = tempfile::tempdir().unwrap();
         let (old, new) = (folder.path().join("Old"), folder.path().join("New"));
         fs::create_dir(&old).unwrap();
         let (vault, _events) = Vault::open_unwatched(&old).unwrap();
-        let storage = Storage::new(vault, cx.executor());
+        let storage = Storage::new(vault);
         let id = PluginId::parse("counter").unwrap();
         let database = storage.database(&id).unwrap();
         assert!(database.parent().unwrap().is_dir());

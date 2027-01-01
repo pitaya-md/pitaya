@@ -19,8 +19,13 @@ final class NoteTextView: UITextView {
 	var onEdit: (_ isTyped: Bool) -> Void = { _ in }
 	/// The app saves the note, and then calls `noteIsSaved` with the number.
 	var onSaveWanted: (UInt32) -> Void = { _ in }
+	/// Without it a tap on a task does nothing, also while nobody writes.
+	var mayChange = false
+	var shortcuts: [NoteShortcut] = []
+	var onShortcut: (String) -> Void = { _ in }
 	/// Text of the person here went to the history of the note.
 	var onTextSetAside: () -> Void = {}
+	var onTextUnkept: (String) -> Void = { _ in }
 	var onWritingContext: (WritingContext) -> Void = { _ in }
 	var onLink: (NoteLink) -> Void = { _ in }
 	var onCopyCode: (String) -> Void = { _ in }
@@ -183,6 +188,7 @@ final class NoteTextView: UITextView {
 		if !turn.updates.isEmpty { onEdit(false) }
 		if let number = turn.savesFor { onSaveWanted(number) }
 		if turn.hasSetTextAside { onTextSetAside() }
+		turn.unkeptTexts.forEach(onTextUnkept)
 	}
 
 	/// What the screen shows stays where it is when others write above it.
@@ -238,6 +244,26 @@ final class NoteTextView: UITextView {
 		write { try $0.run(command: command) }
 	}
 
+	/// Folds or opens lines, by default those of the cursor.
+	func fold(_ command: String, at place: NSRange? = nil) {
+		guard let note else { return }
+		let place = NoteRange(place ?? selectedRange)
+		guard let update = note.fold(command: command, at: place) else { return }
+		unmarkText()
+		follow(update)
+	}
+
+	func copied(_ command: String) throws -> String? {
+		try note?.copied(command: command, at: NoteRange(selectedRange))
+	}
+
+	/// Opens what hides a place of the note.
+	private func reveal(_ offset: Int) {
+		guard let update = note?.reveal(offset: UInt32(offset)) else { return }
+		unmarkText()
+		follow(update)
+	}
+
 	func insertInNote(_ text: String) {
 		write { try $0.insert(text: text) }
 	}
@@ -257,8 +283,13 @@ final class NoteTextView: UITextView {
 			let next = matches.firstIndex { $0.location >= selectedRange.location }
 			match = matches.isEmpty ? -1 : next ?? 0
 		}
+		let found = matches.indices.contains(match) ? matches[match] : nil
+		if let update = note?.showFound(found: found.map { NoteRange($0) }) {
+			unmarkText()
+			follow(update)
+		}
 		showMatches()
-		if matches.indices.contains(match) { scrollRangeToVisible(matches[match]) }
+		if let found { scrollRangeToVisible(found) }
 		return (match + 1, matches.count)
 	}
 
@@ -275,6 +306,7 @@ final class NoteTextView: UITextView {
 	}
 
 	private func showPlace(_ start: Int) {
+		reveal(start)
 		// The start of a line comes to the top when the end of the text was on the screen before.
 		scrollRangeToVisible(NSRange(location: textStorage.length, length: 0))
 		scrollRangeToVisible(NSRange(location: start, length: 0))
@@ -309,6 +341,24 @@ final class NoteTextView: UITextView {
 		// The keyboard holds on to the text that it composes.
 		guard markedTextRange == nil else { return postpone(patches.map(\.range)) }
 		paint(patches)
+	}
+
+	override var keyCommands: [UIKeyCommand]? {
+		shortcuts.map { shortcut in
+			var modifiers: UIKeyModifierFlags = .command
+			if shortcut.withAlt { modifiers.insert(.alternate) }
+			if shortcut.withShift { modifiers.insert(.shift) }
+			let key = UIKeyCommand(
+				title: shortcut.label, action: #selector(runShortcut),
+				input: shortcut.key == "enter" ? "\r" : shortcut.key, modifierFlags: modifiers,
+				propertyList: shortcut.command)
+			key.wantsPriorityOverSystemBehavior = true
+			return key
+		}
+	}
+
+	@objc private func runShortcut(_ key: UIKeyCommand) {
+		if let command = key.propertyList as? String { onShortcut(command) }
 	}
 
 	override func becomeFirstResponder() -> Bool {
@@ -367,8 +417,10 @@ final class NoteTextView: UITextView {
 	fileprivate func button(at point: CGPoint) -> NoteButton? {
 		guard let note, let (paragraph, inside, start) = paragraph(at: point) else { return nil }
 		switch paragraph.hit(inside) {
-		case .copyButton:
+		case .button(.copy):
 			return note.code(offset: UInt32(start)).map(NoteButton.copy)
+		case .button(.unfold):
+			return .unfold(UInt32(start))
 		case .character(let place):
 			let offset = UInt32(start + place)
 			return note.takesTap(offset: offset) ? .place(offset) : nil
@@ -381,14 +433,14 @@ final class NoteTextView: UITextView {
 		}
 	}
 
-	fileprivate func wideTable(at point: CGPoint) -> (table: TableLook, room: CGFloat)? {
+	fileprivate func wideLook(at point: CGPoint) -> (look: NoteSidewaysLook, room: CGFloat)? {
 		guard let (paragraph, inside, _) = paragraph(at: point) else { return nil }
-		return paragraph.wideTable(at: inside)
+		return paragraph.wideLook(at: inside)
 	}
 
-	fileprivate func move(_ table: TableLook, by distance: CGFloat, room: CGFloat) {
-		table.move(by: distance, room: room)
-		paintEmbeds { $0 === table }
+	fileprivate func move(_ look: NoteSidewaysLook, by distance: CGFloat, room: CGFloat) {
+		look.move(by: distance, room: room)
+		paintEmbeds { $0 === look }
 	}
 
 	fileprivate func press(_ button: NoteButton) {
@@ -396,13 +448,15 @@ final class NoteTextView: UITextView {
 		switch button {
 		case .copy(let code):
 			onCopyCode(code)
+		case .unfold(let start):
+			fold("editor.unfold-current", at: NSRange(location: Int(start), length: 0))
 		case .source(let offset):
 			selectedRange = NSRange(location: Int(offset), length: 0)
 			becomeFirstResponder()
 		case .place(let offset):
 			unmarkText()
 			do {
-				switch try note.tap(offset: offset) {
+				switch try note.tap(offset: offset, mayChange: mayChange) {
 				case .update(let update):
 					follow(update)
 					if !update.edits.isEmpty { onEdit(true) }
@@ -688,16 +742,17 @@ private final class LiveWake: LiveNoteListener, @unchecked Sendable {
 
 private enum NoteButton {
 	case copy(String)
+	case unfold(UInt32)
 	case place(UInt32)
 	case source(UInt32)
 }
 
-/// Takes the taps that do more than move the cursor, and the finger that moves a table, before the
-/// gestures of the system see them.
+/// Takes the taps that do more than move the cursor, and the finger that moves a wide table or
+/// diagram, before the gestures of the system see them.
 private final class NoteTaps: NSObject, UIGestureRecognizerDelegate {
 	private weak var view: NoteTextView?
 	private let sideways = UIPanGestureRecognizer()
-	private var moved: (table: TableLook, room: CGFloat)?
+	private var moved: (look: NoteSidewaysLook, room: CGFloat)?
 
 	func attach(to view: NoteTextView) {
 		self.view = view
@@ -711,8 +766,8 @@ private final class NoteTaps: NSObject, UIGestureRecognizerDelegate {
 	}
 
 	@objc private func move(_ recognizer: UIPanGestureRecognizer) {
-		guard let view, let (table, room) = moved else { return }
-		view.move(table, by: recognizer.translation(in: view).x, room: room)
+		guard let view, let (look, room) = moved else { return }
+		view.move(look, by: recognizer.translation(in: view).x, room: room)
 		recognizer.setTranslation(.zero, in: view)
 	}
 
@@ -726,7 +781,7 @@ private final class NoteTaps: NSObject, UIGestureRecognizerDelegate {
 			return view?.button(at: recognizer.location(in: view)) != nil
 		}
 		let speed = sideways.velocity(in: view)
-		moved = abs(speed.x) > abs(speed.y) ? view?.wideTable(at: sideways.location(in: view)) : nil
+		moved = abs(speed.x) > abs(speed.y) ? view?.wideLook(at: sideways.location(in: view)) : nil
 		return moved != nil
 	}
 

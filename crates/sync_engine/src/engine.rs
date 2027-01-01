@@ -1,5 +1,4 @@
 use std::{
-    collections::BTreeSet,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -115,8 +114,8 @@ pub struct Engine {
     pub(crate) asked_again: PathSet,
     pub(crate) unsynced: Unsynced,
     pub(crate) live: FxHashMap<SyncPath, Live>,
-    /// The words that shared files had here, also those that someone deleted.
-    pub(crate) live_words: FxHashMap<SyncPath, BTreeSet<Vec<u8>>>,
+    /// The lines that shared files had here, also those that someone deleted.
+    pub(crate) live_lines: FxHashMap<SyncPath, FxHashSet<Vec<u8>>>,
     /// The lines that shared files had while this computer was away from the others, and the most
     /// copies of each one.
     pub(crate) missed_lines: FxHashMap<SyncPath, FxHashMap<Vec<u8>, usize>>,
@@ -245,7 +244,7 @@ impl Engine {
             asked_again: PathSet::default(),
             unsynced,
             live: FxHashMap::default(),
-            live_words: FxHashMap::default(),
+            live_lines: FxHashMap::default(),
             missed_lines: FxHashMap::default(),
             held_texts: FxHashMap::default(),
             room_texts: FxHashMap::default(),

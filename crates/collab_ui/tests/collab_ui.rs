@@ -4,6 +4,7 @@
 )]
 
 use std::{
+    fs,
     sync::{Arc, mpsc},
     thread,
     time::{Duration, Instant},
@@ -21,7 +22,7 @@ use sync::{
 };
 use sync_client::{Client, ClientOptions, DeviceInfo, Room, RoomEvent, SystemClock, VaultFiles};
 use sync_test_server::{Socket, TestServer};
-use sync_ui::{RemoteChoice, SyncServices, VaultSync, VersionKept};
+use sync_ui::{RemoteChoice, SyncServices, TextSetAside, VaultSync};
 use test_window::{TestWindow, vault_path};
 use vault::{TrashedContent, Vault};
 
@@ -627,12 +628,53 @@ fn a_text_that_is_only_in_the_history_makes_a_notice(cx: &mut TestAppContext) {
     let app = App::new(false, cx);
     app.window.write_outside("Other.md", "Text\n", cx);
     app.window.open_note("Other.md", cx);
-    app.sync
-        .update(cx, |_, cx| cx.emit(VersionKept(vault_path("Plan.md"))));
+    app.sync.update(cx, |_, cx| {
+        cx.emit(TextSetAside {
+            note: vault_path("Plan.md"),
+            text: "Mine".into(),
+            is_kept: true,
+        })
+    });
     cx.run_until_parked();
     app.window.click("toast.action", cx);
     until("the note", cx, |cx| app.window.text(cx) == NOTE);
     until("its history", cx, |cx| app.window.shows("note-history", cx));
+}
+
+#[gpui::test]
+fn a_text_that_the_history_does_not_take_waits_after_the_note_is_closed(cx: &mut TestAppContext) {
+    let app = left_alone(cx);
+    let open = app.window.vault(cx);
+    let vault = cx.read(|cx| open.read(cx).vault().clone());
+    let history = vault.location().join(".pitaya/history");
+    fs::remove_dir_all(&history).ok();
+    fs::write(&history, "in the way").unwrap();
+
+    let access = Access::Limited {
+        base: AccessLevel::View,
+        rules: Vec::new(),
+    };
+    app.server
+        .set_access(&app.files.vault().clone(), EMAIL, access);
+    app.set_offline(false, cx);
+    until("the notice", cx, |cx| {
+        app.window.shows("toast.action", cx) && !app.window.text(cx).contains("Alone. ")
+    });
+    app.window.click("toast.action", cx);
+    let copied = cx.read_from_clipboard().and_then(|item| item.text());
+    assert!(copied.unwrap().contains("Alone. "));
+
+    app.window.write_outside("Other.md", "Text\n", cx);
+    app.window.open_note("Other.md", cx);
+    fs::remove_file(&history).unwrap();
+    until("the version", cx, |_| {
+        let note = vault_path("Plan.md");
+        let versions = vault.versions(&note).unwrap();
+        let mut texts = versions
+            .iter()
+            .map(|version| vault.read_version(&note, &version.id).unwrap());
+        texts.any(|text| text.contains("Alone. "))
+    });
 }
 
 #[gpui::test]

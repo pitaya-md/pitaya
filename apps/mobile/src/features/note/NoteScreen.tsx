@@ -118,7 +118,11 @@ function NoteBottomBar({
 				<KeyboardToolbar
 					{...toolbar}
 					onHideKeyboard={hideKeyboard}
-					onMenuOpenChange={setMenuOpen}
+					onMenuOpenChange={(isOpen) => {
+						setMenuOpen(isOpen)
+						// The menu of Android closes the keyboard.
+						if (!isOpen && !IS_IOS) runEditorCommand("mobile.focus")
+					}}
 				/>
 			</>
 		)

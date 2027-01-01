@@ -7,12 +7,13 @@ use futures::{FutureExt, future::join_all, pin_mut, select_biased};
 use gpui::{App, AppContext, Context, DismissEvent, Entity, Task, WeakEntity, point, px};
 use markdown_ui::MenuSource;
 use plugin_host::{Menu, MenuEntry, MenuKind, PluginId, VaultPath};
+use plugin_vault::plugin_path;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ui::{AddItems, IconName, MenuItem};
 use workspace::{Document, FileMenuExtension, ShownNote, TabMenuExtension};
 
-use crate::{contributions::view_id, files::plugin_path, plugins::Plugins};
+use crate::{contributions::view_id, plugins::Plugins};
 
 /// How long a context menu waits for the plugins.
 const PATIENCE: Duration = Duration::from_millis(50);

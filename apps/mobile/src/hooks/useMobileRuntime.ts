@@ -1,3 +1,4 @@
+import { commandRegistry } from "@pitaya/commands"
 import { useHotkeysStore } from "@pitaya/commands/hotkeys"
 import {
 	bootstrapApp,
@@ -48,6 +49,12 @@ async function opensByItself(vaultPath: string): Promise<boolean> {
 	return settings?.general.autoOpenLastVault ?? true
 }
 
+function startHotkeys(): () => void {
+	const sync = () => useHotkeysStore.getState().syncCommands(commandRegistry.getAll())
+	sync()
+	return commandRegistry.subscribe(sync)
+}
+
 export function useMobileRuntime(): MobileRuntimeState {
 	const [state, setState] = useState<MobileRuntimeState>({ ready: false, startupError: null })
 
@@ -60,6 +67,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 				void loadRecentSearches(vault.path)
 			},
 		})
+		const stopHotkeys = startHotkeys()
 		const stopSettings = startSettings()
 		const stopDatabases = startDatabases()
 		const stopTasks = startTasks()
@@ -112,6 +120,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 			stopTaskReminders()
 			stopDatabases()
 			stopSettings()
+			stopHotkeys()
 			stopTasks()
 			stopComments()
 			stopBookmarks()

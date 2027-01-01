@@ -84,6 +84,8 @@ pub struct LiveTurn {
     /// Whether text of the person here went to the history of the note, because the shared one took
     /// its place.
     pub has_set_text_aside: bool,
+    /// Those that the history did not take, for the app to hold until it does.
+    pub unkept_texts: Vec<String>,
 }
 
 /// The number of the last question. An answer to an older one, or to one of another note, comes too
@@ -219,6 +221,7 @@ struct State {
     places: Places,
     updates: Vec<NoteUpdate>,
     has_set_text_aside: bool,
+    unkept_texts: Vec<String>,
 }
 
 enum Part {
@@ -304,6 +307,7 @@ impl OpenVault {
                 },
                 updates: Vec::new(),
                 has_set_text_aside: false,
+                unkept_texts: Vec::new(),
                 shown,
                 note,
             }),
@@ -746,7 +750,12 @@ impl State {
         let note = &self.inbox.note;
         match (self.vault).keep_version(note, text, VersionReason::External) {
             Ok(()) => self.has_set_text_aside |= is_own,
-            Err(error) => log::error!("a text of {note:?} was not kept: {error}"),
+            Err(error) => {
+                log::error!("a text of {note:?} was not kept: {error}");
+                if is_own {
+                    self.unkept_texts.push(text.to_owned());
+                }
+            }
         }
     }
 
@@ -1048,6 +1057,7 @@ impl State {
             wait: due.map(|due| due.saturating_duration_since(now).as_millis() as u32 + 1),
             saves_for,
             has_set_text_aside: mem::take(&mut self.has_set_text_aside),
+            unkept_texts: mem::take(&mut self.unkept_texts),
         }
     }
 
@@ -1127,7 +1137,7 @@ mod tests {
     impl<'a> Screen<'a> {
         fn open(phone: &'a Phone) -> Self {
             let text = phone.text(NOTE).unwrap();
-            let look = Arc::new(NoteLook::new("{}", None, false));
+            let look = Arc::new(NoteLook::new("{}", None, false, false));
             let note = Arc::new(OpenNote::new(&text, look).unwrap());
             let (id, name) = ("me".to_owned(), "Ada".to_owned());
             let wakes = Arc::new(Wakes::default());
@@ -1243,8 +1253,10 @@ mod tests {
         thread::sleep(TYPING_PAUSE / 5);
         bob.type_at(1, "c");
         assert!(!bob.shown.lock().contains('b'), "it came while bob typed");
-        bob.turn(true);
-        assert!(bob.shown.lock().contains('b'), "it did not come at the end");
+        wait_until("it comes at the end", || {
+            bob.turn(true);
+            bob.shown.lock().contains('b')
+        });
 
         let text = format!("---\ntags: [a]\n---\n{}", ada.shown.lock());
         ada.note.reload(&text, ada.note.text().version).unwrap();

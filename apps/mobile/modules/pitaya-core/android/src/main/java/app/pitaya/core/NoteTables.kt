@@ -15,7 +15,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** A table, which moves sideways under the finger when it is wider than the page. */
-internal class TableLook(private val table: NoteTable, private val sheet: NoteSheet) : EmbedLook {
+internal class TableLook(private val table: NoteTable, private val sheet: NoteSheet) : SidewaysLook {
   private class Row(val top: Int, val bottom: Int, val cells: List<StaticLayout>)
 
   private class Laid(val room: Int, val columns: List<Int>, val rows: List<Row>) {
@@ -52,9 +52,9 @@ internal class TableLook(private val table: NoteTable, private val sheet: NoteSh
 
   private fun embeds(cell: NoteCell) = cell.spans.mapNotNull { sheet.embed(it.content) }
 
-  fun isWider(room: Int) = laid(room).width > room
+  override fun isWider(room: Int) = laid(room).width > room
 
-  fun moveBy(distance: Float, room: Int) {
+  override fun moveBy(distance: Float, room: Int) {
     hidden = (hidden + distance).coerceIn(0f, maxOf(laid(room).width - room, 0).toFloat())
   }
 

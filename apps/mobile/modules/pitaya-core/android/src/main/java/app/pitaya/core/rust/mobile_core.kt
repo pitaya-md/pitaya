@@ -921,9 +921,13 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_color(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_copied(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_edit(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_find(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_fold(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_insert(
     ): Int
@@ -943,6 +947,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_restart(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_reveal(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_run(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_select(
@@ -950,6 +956,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_opennote_set_look(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_show_diagram(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_show_found(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_takes_tap(
     ): Int
@@ -1335,7 +1343,7 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_mobile_core_fn_free_notelook(`handle`: Long,uniffi_out_err: Pointer, 
     ): Unit
-    external fun uniffi_mobile_core_fn_constructor_notelook_new(`appearance`: RustBuffer.ByValue,`community`: RustBuffer.ByValue,`isDark`: Byte,uniffi_out_err: Pointer, 
+    external fun uniffi_mobile_core_fn_constructor_notelook_new(`appearance`: RustBuffer.ByValue,`community`: RustBuffer.ByValue,`isDark`: Byte,`isSource`: Byte,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_method_notelook_draw_diagram(`ptr`: Long,`source`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1361,9 +1369,13 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_color(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_copied(`ptr`: Long,`command`: RustBuffer.ByValue,`at`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_edit(`ptr`: Long,`edit`: RustBuffer.ByValue,`isComposing`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_find(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_fold(`ptr`: Long,`command`: RustBuffer.ByValue,`at`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_insert(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1383,6 +1395,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_restart(`ptr`: Long,`shown`: RustBuffer.ByValue,`cursor`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_reveal(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_run(`ptr`: Long,`command`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_select(`ptr`: Long,`cursor`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1391,9 +1405,11 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_opennote_show_diagram(`ptr`: Long,`source`: RustBuffer.ByValue,`picture`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_show_found(`ptr`: Long,`found`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_takes_tap(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
     ): Byte
-    external fun uniffi_mobile_core_fn_method_opennote_tap(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
+    external fun uniffi_mobile_core_fn_method_opennote_tap(`ptr`: Long,`offset`: Int,`mayChange`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_text(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -2061,10 +2077,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_color() and 0xFFFF) != 48319) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_copied() and 0xFFFF) != 59317) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_edit() and 0xFFFF) != 56788) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_find() and 0xFFFF) != 31218) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_fold() and 0xFFFF) != 58971) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 12811) {
@@ -2094,6 +2116,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_restart() and 0xFFFF) != 29350) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_reveal() and 0xFFFF) != 40319) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_run() and 0xFFFF) != 19336) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2106,10 +2131,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_show_diagram() and 0xFFFF) != 28041) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_show_found() and 0xFFFF) != 18390) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_takes_tap() and 0xFFFF) != 34124) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_opennote_tap() and 0xFFFF) != 47222) {
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_tap() and 0xFFFF) != 54413) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_text() and 0xFFFF) != 23045) {
@@ -2544,7 +2572,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_constructor_marketplace_new() and 0xFFFF) != 60142) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 63533) {
+    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 59721) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_opennote_new() and 0xFFFF) != 38107) {
@@ -4604,7 +4632,7 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
      * `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
      * because a note without a look would not show at all.
      */
-    constructor(`appearance`: kotlin.String, `community`: CommunityTheme?, `isDark`: kotlin.Boolean) :
+    constructor(`appearance`: kotlin.String, `community`: CommunityTheme?, `isDark`: kotlin.Boolean, `isSource`: kotlin.Boolean) :
         this(UniffiWithHandle, 
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_mobile_core_fn_constructor_notelook_new(
@@ -4612,7 +4640,8 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
         
         FfiConverterString.lower(`appearance`),
         FfiConverterOptionalTypeCommunityTheme.lower(`community`),
-        FfiConverterBoolean.lower(`isDark`),_status)
+        FfiConverterBoolean.lower(`isDark`),
+        FfiConverterBoolean.lower(`isSource`),_status)
 }
     )
 
@@ -4957,6 +4986,11 @@ public interface OpenNoteInterface {
     fun `color`(): NotePatch?
     
     /**
+     * The text that a command puts on the clipboard. `at` is where the cursor is or was last.
+     */
+    fun `copied`(`command`: kotlin.String, `at`: NoteRange): kotlin.String?
+    
+    /**
      * Follows a change that the view already made, and says what else changes because of it, such as
      * the next marker of a list. It changes nothing more while an input method `is_composing`.
      */
@@ -4966,6 +5000,12 @@ public interface OpenNoteInterface {
      * Where a text is in the note, whatever its case.
      */
     fun `find`(`text`: kotlin.String): List<NoteRange>
+    
+    /**
+     * Runs a command that only folds or opens lines, also while nobody writes. `at` is where the
+     * cursor is or was last. `None` when nothing looks different.
+     */
+    fun `fold`(`command`: kotlin.String, `at`: NoteRange): NoteUpdate?
     
     /**
      * Puts a text at the cursor, before the selected one.
@@ -5017,6 +5057,11 @@ public interface OpenNoteInterface {
     fun `restart`(`shown`: kotlin.String, `cursor`: NoteRange?): NoteUpdate
     
     /**
+     * Opens what hides the text at `offset`, such as a heading.
+     */
+    fun `reveal`(`offset`: kotlin.UInt): NoteUpdate?
+    
+    /**
      * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
      */
     fun `run`(`command`: kotlin.String): NoteUpdate?
@@ -5038,15 +5083,22 @@ public interface OpenNoteInterface {
     fun `showDiagram`(`source`: kotlin.String, `picture`: SvgPicture?): List<NotePatch>
     
     /**
+     * Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+     * table, has no place for it, so its source shows.
+     */
+    fun `showFound`(`found`: NoteRange?): NoteUpdate?
+    
+    /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
      * there, as it does into syntax that shows.
      */
     fun `takesTap`(`offset`: kotlin.UInt): kotlin.Boolean
     
     /**
-     * Follows a tap on the character at `offset`.
+     * Follows a tap on the character at `offset`. A task stays as it is unless the person `may_change`
+     * the note.
      */
-    fun `tap`(`offset`: kotlin.UInt): NoteTap?
+    fun `tap`(`offset`: kotlin.UInt, `mayChange`: kotlin.Boolean): NoteTap?
     
     fun `text`(): NoteText
     
@@ -5248,6 +5300,25 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
+     * The text that a command puts on the clipboard. `at` is where the cursor is or was last.
+     */
+    @Throws(CoreException::class)override fun `copied`(`command`: kotlin.String, `at`: NoteRange): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_copied(
+        it,
+        
+        FfiConverterString.lower(`command`),
+        FfiConverterTypeNoteRange.lower(`at`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Follows a change that the view already made, and says what else changes because of it, such as
      * the next marker of a list. It changes nothing more while an input method `is_composing`.
      */
@@ -5278,6 +5349,25 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         it,
         
         FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Runs a command that only folds or opens lines, also while nobody writes. `at` is where the
+     * cursor is or was last. `None` when nothing looks different.
+     */override fun `fold`(`command`: kotlin.String, `at`: NoteRange): NoteUpdate? {
+            return FfiConverterOptionalTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_fold(
+        it,
+        
+        FfiConverterString.lower(`command`),
+        FfiConverterTypeNoteRange.lower(`at`),_status)
 }
     }
     )
@@ -5449,6 +5539,23 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
+     * Opens what hides the text at `offset`, such as a heading.
+     */override fun `reveal`(`offset`: kotlin.UInt): NoteUpdate? {
+            return FfiConverterOptionalTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_reveal(
+        it,
+        
+        FfiConverterUInt.lower(`offset`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
      */
     @Throws(CoreException::class)override fun `run`(`command`: kotlin.String): NoteUpdate? {
@@ -5519,6 +5626,24 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
+     * Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+     * table, has no place for it, so its source shows.
+     */override fun `showFound`(`found`: NoteRange?): NoteUpdate? {
+            return FfiConverterOptionalTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_show_found(
+        it,
+        
+        FfiConverterOptionalTypeNoteRange.lower(`found`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
      * there, as it does into syntax that shows.
      */override fun `takesTap`(`offset`: kotlin.UInt): kotlin.Boolean {
@@ -5537,16 +5662,18 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
-     * Follows a tap on the character at `offset`.
+     * Follows a tap on the character at `offset`. A task stays as it is unless the person `may_change`
+     * the note.
      */
-    @Throws(CoreException::class)override fun `tap`(`offset`: kotlin.UInt): NoteTap? {
+    @Throws(CoreException::class)override fun `tap`(`offset`: kotlin.UInt, `mayChange`: kotlin.Boolean): NoteTap? {
             return FfiConverterOptionalTypeNoteTap.lift(
     callWithHandle {
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.uniffi_mobile_core_fn_method_opennote_tap(
         it,
         
-        FfiConverterUInt.lower(`offset`),_status)
+        FfiConverterUInt.lower(`offset`),
+        FfiConverterBoolean.lower(`mayChange`),_status)
 }
     }
     )
@@ -11083,6 +11210,11 @@ data class LiveTurn (
      * its place.
      */
     var `hasSetTextAside`: kotlin.Boolean
+    , 
+    /**
+     * Those that the history did not take, for the app to hold until it does.
+     */
+    var `unkeptTexts`: List<kotlin.String>
     
 ){
     
@@ -11104,6 +11236,7 @@ public object FfiConverterTypeLiveTurn: FfiConverterRustBuffer<LiveTurn> {
             FfiConverterOptionalUInt.read(buf),
             FfiConverterOptionalUInt.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
         )
     }
 
@@ -11112,7 +11245,8 @@ public object FfiConverterTypeLiveTurn: FfiConverterRustBuffer<LiveTurn> {
             FfiConverterSequenceTypeLivePerson.allocationSize(value.`people`) +
             FfiConverterOptionalUInt.allocationSize(value.`wait`) +
             FfiConverterOptionalUInt.allocationSize(value.`savesFor`) +
-            FfiConverterBoolean.allocationSize(value.`hasSetTextAside`)
+            FfiConverterBoolean.allocationSize(value.`hasSetTextAside`) +
+            FfiConverterSequenceString.allocationSize(value.`unkeptTexts`)
     )
 
     override fun write(value: LiveTurn, buf: ByteBuffer) {
@@ -11121,6 +11255,7 @@ public object FfiConverterTypeLiveTurn: FfiConverterRustBuffer<LiveTurn> {
             FfiConverterOptionalUInt.write(value.`wait`, buf)
             FfiConverterOptionalUInt.write(value.`savesFor`, buf)
             FfiConverterBoolean.write(value.`hasSetTextAside`, buf)
+            FfiConverterSequenceString.write(value.`unkeptTexts`, buf)
     }
 }
 
@@ -12056,11 +12191,7 @@ data class NoteLineStyle (
      */
     var `boxes`: List<NoteBox>
     , 
-    /**
-     * For a line with a button that copies the code below it. The name shows before the button, and
-     * can be empty.
-     */
-    var `codeLanguage`: kotlin.String?
+    var `button`: NoteLineButton?
     , 
     /**
      * Whether a row is as high as the highest embed in it.
@@ -12088,7 +12219,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterSequenceTypeNoteBox.read(buf),
-            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypeNoteLineButton.read(buf),
             FfiConverterBoolean.read(buf),
         )
     }
@@ -12100,7 +12231,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.allocationSize(value.`firstIndent`) +
             FfiConverterFloat.allocationSize(value.`indent`) +
             FfiConverterSequenceTypeNoteBox.allocationSize(value.`boxes`) +
-            FfiConverterOptionalString.allocationSize(value.`codeLanguage`) +
+            FfiConverterOptionalTypeNoteLineButton.allocationSize(value.`button`) +
             FfiConverterBoolean.allocationSize(value.`hasEmbeds`)
     )
 
@@ -12111,7 +12242,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.write(value.`firstIndent`, buf)
             FfiConverterFloat.write(value.`indent`, buf)
             FfiConverterSequenceTypeNoteBox.write(value.`boxes`, buf)
-            FfiConverterOptionalString.write(value.`codeLanguage`, buf)
+            FfiConverterOptionalTypeNoteLineButton.write(value.`button`, buf)
             FfiConverterBoolean.write(value.`hasEmbeds`, buf)
     }
 }
@@ -12196,6 +12327,11 @@ data class NotePage (
     , 
     var `copy`: NoteIcon
     , 
+    /**
+     * Also as large and in the color of the one that copies.
+     */
+    var `unfold`: NoteIcon
+    , 
     var `copySize`: kotlin.Float
     , 
     var `copyLabelSize`: kotlin.Float
@@ -12248,6 +12384,7 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterTypeNoteIcon.read(buf),
+            FfiConverterTypeNoteIcon.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterUInt.read(buf),
@@ -12273,6 +12410,7 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.allocationSize(value.`rule`) +
             FfiConverterFloat.allocationSize(value.`ruleWidth`) +
             FfiConverterTypeNoteIcon.allocationSize(value.`copy`) +
+            FfiConverterTypeNoteIcon.allocationSize(value.`unfold`) +
             FfiConverterFloat.allocationSize(value.`copySize`) +
             FfiConverterFloat.allocationSize(value.`copyLabelSize`) +
             FfiConverterUInt.allocationSize(value.`copyColor`) +
@@ -12297,6 +12435,7 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.write(value.`rule`, buf)
             FfiConverterFloat.write(value.`ruleWidth`, buf)
             FfiConverterTypeNoteIcon.write(value.`copy`, buf)
+            FfiConverterTypeNoteIcon.write(value.`unfold`, buf)
             FfiConverterFloat.write(value.`copySize`, buf)
             FfiConverterFloat.write(value.`copyLabelSize`, buf)
             FfiConverterUInt.write(value.`copyColor`, buf)
@@ -15205,6 +15344,88 @@ public object FfiConverterTypeLiveRole: FfiConverterRustBuffer<LiveRole> {
 
 
 /**
+ * At the end of a line.
+ */
+sealed class NoteLineButton {
+    
+    /**
+     * Copies the code below it. The name shows before the button, and can be empty.
+     */
+    data class Copy(
+        val `language`: kotlin.String) : NoteLineButton()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Opens the lines that are folded after it.
+     */
+    object Unfold : NoteLineButton()
+    
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteLineButton : FfiConverterRustBuffer<NoteLineButton>{
+    override fun read(buf: ByteBuffer): NoteLineButton {
+        return when(buf.getInt()) {
+            1 -> NoteLineButton.Copy(
+                FfiConverterString.read(buf),
+                )
+            2 -> NoteLineButton.Unfold
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: NoteLineButton): ULong = when(value) {
+        is NoteLineButton.Copy -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`language`)
+            )
+        }
+        is NoteLineButton.Unfold -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: NoteLineButton, buf: ByteBuffer) {
+        when(value) {
+            is NoteLineButton.Copy -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`language`, buf)
+                Unit
+            }
+            is NoteLineButton.Unfold -> {
+                buf.putInt(2)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * Where a link leads that leaves its note.
  */
 sealed class NoteLink {
@@ -16910,6 +17131,38 @@ public object FfiConverterOptionalTypeLiveRole: FfiConverterRustBuffer<LiveRole?
         } else {
             buf.put(1)
             FfiConverterTypeLiveRole.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeNoteLineButton: FfiConverterRustBuffer<NoteLineButton?> {
+    override fun read(buf: ByteBuffer): NoteLineButton? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNoteLineButton.read(buf)
+    }
+
+    override fun allocationSize(value: NoteLineButton?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNoteLineButton.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NoteLineButton?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNoteLineButton.write(value, buf)
         }
     }
 }

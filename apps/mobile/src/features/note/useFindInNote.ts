@@ -1,5 +1,6 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
+import { findRequest } from "@/features/note/findRequest"
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import type { WorkspaceFindResult } from "@/features/workspace/workspaceProtocol"
 
@@ -10,6 +11,8 @@ export function useFindInNote() {
 	const [query, setQueryState] = useState("")
 	const [result, setResult] = useState<WorkspaceFindResult>(EMPTY_RESULT)
 	const requestRef = useRef(0)
+
+	useEffect(() => findRequest.answerWith(() => setOpen(true)), [])
 
 	function track(promise: Promise<WorkspaceFindResult>) {
 		const request = ++requestRef.current
