@@ -16,7 +16,6 @@
 *.wasm binary
 
 bun.lock linguist-generated=true
-apps/web/src/routeTree.gen.ts linguist-generated=true
 apps/mobile/modules/pitaya-core/ios/generated/* linguist-generated=true
 apps/mobile/modules/pitaya-core/android/src/main/java/app/pitaya/core/rust/* linguist-generated=true
 apps/mobile/modules/pitaya-core/android/src/main/java/org/rustls/** linguist-vendored=true

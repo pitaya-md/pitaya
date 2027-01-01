@@ -55,7 +55,7 @@ bun run check:boundaries # workspace dependency boundaries
 bun run test             # Vitest suites
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for mobile and web scripts, testing policy and the pull
+See [CONTRIBUTING.md](CONTRIBUTING.md) for mobile scripts, testing policy and the pull
 request workflow.
 
 ## Repository Map
@@ -64,7 +64,6 @@ request workflow.
 crates/             Rust and GPUI desktop app (docs/development/architecture.md)
 apps/
   mobile/           Expo app (iOS, Android)
-  web/              Website, docs, account and Marketplace pages
 packages/
   core/             App logic: stores, vault index, note cache, indexing, sync state
   platform/         Platform interfaces (filesystem, dialogs, windows) and vault file rules

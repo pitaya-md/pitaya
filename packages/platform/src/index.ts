@@ -136,10 +136,7 @@ export type {
 	Notifications,
 	ScheduledNotificationRequest,
 } from "./interfaces/Notifications"
-export type {
-	RemoteVaultInfo,
-	SyncConfig,
-} from "./interfaces/RemoteVault"
+export type { SyncConfig } from "./interfaces/RemoteVault"
 export type {
 	NoteShareInfo,
 	SharedNoteAttachment,

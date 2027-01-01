@@ -67,7 +67,7 @@
 - Mobile adapters may use Expo APIs for app storage, appearance, deep links, external URLs, device
   metadata, and native directory picking. If a mobile adapter maps logical vault paths to provider
   URIs, the mapping belongs in the app adapter, not in shared platform interfaces or core stores.
-  They must not import React UI code, `@pitaya/ui`, Electron IPC, Node filesystem modules, or
+  They must not import React UI code, Electron IPC, Node filesystem modules, or
   desktop-only assumptions into this package.
 - `@pitaya/platform/utils` is the single home for pure path helpers (separator-safe
   `toVaultRelativePath`/`isPathOrDescendant`, `getParentPath`, `getBaseName`, `getNoteTitle`,

@@ -12,12 +12,11 @@ bun run check:fix
 ```
 
 The default `check` scope covers `apps/desktop`, desktop-owned shared packages, and
-desktop benchmark tooling. It intentionally does not block on `apps/mobile` or `apps/web`.
+desktop benchmark tooling. It intentionally does not block on `apps/mobile`.
 
 Use explicit scopes when needed:
 
 ```bash
-bun run check:web
 bun run check:mobile
 ```
 
@@ -29,7 +28,7 @@ The default TypeScript gate builds the desktop projects (`apps/desktop`, its Ele
 bun run typecheck
 ```
 
-Use the full monorepo typecheck only when you are intentionally validating mobile and web too:
+Use the full monorepo typecheck only when you are intentionally validating mobile too:
 
 ```bash
 bun run typecheck:all
@@ -98,8 +97,8 @@ bun run doctor:mobile
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
 | `ci.yml` | Pushes and pull requests | `check`, `typecheck`, `check:boundaries`, `test`, and React Doctor on pull requests |
-| `apps.yml` | Changes under `apps/mobile`, `apps/web`, `packages`, or `bun.lock` | Mobile and web lint, types, and tests |
+| `apps.yml` | Changes under `apps/mobile`, `packages`, or `bun.lock` | Mobile lint, types, and tests |
 | `perf.yml` | Weekly and on demand | `bun run perf` budgets against the built app |
 
 Run the desktop gate locally before opening a pull request. The full monorepo gates
-(`typecheck:all`, `check:mobile`, `check:web`) are for changes that touch mobile or web.
+(`typecheck:all`, `check:mobile`) are for changes that touch mobile.

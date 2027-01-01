@@ -44,4 +44,3 @@ changed-files-labels-limit: 4
   - changed-files:
       - any-glob-to-any-file:
           - crates/{exchange_ui,export,native_ui,obsidian,onboarding,pitaya,settings,settings_ui,ui,updates,updates_ui,vault,workspace}/**
-          - packages/ui/**
