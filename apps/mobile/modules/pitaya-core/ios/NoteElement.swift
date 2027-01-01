@@ -186,8 +186,8 @@ final class NoteParagraph: NSTextLayoutFragment {
 		case copyButton
 		/// Counted from where this paragraph begins.
 		case character(Int)
-		/// The same for the cell of a table, where the system finds no place for the cursor.
-		case cell(Int)
+		/// The same for what stands for a part of the source, where the cursor goes into that part.
+		case embed(Int)
 	}
 
 	override var renderingSurfaceBounds: CGRect {
@@ -218,9 +218,10 @@ final class NoteParagraph: NSTextLayoutFragment {
 			guard let width = element.buttonWidth(in: row) else { continue }
 			let area = (row.minX - Self.reach)...(row.minX + width + Self.reach)
 			guard area ~= point.x else { continue }
-			guard let table = element.embed as? TableLook else { return .character(place) }
+			guard let embed = element.embed else { return .character(place) }
+			guard let table = embed as? TableLook else { return .embed(place) }
 			// The element is on the last character of the first line.
-			return .cell(place + 1 + table.character(in: row, at: point))
+			return .embed(place + 1 + table.character(in: row, at: point))
 		}
 		let line = textLineFragments.last { $0.typographicBounds.minY <= point.y }
 		guard let line, line.characterRange.length > 0 else { return nil }

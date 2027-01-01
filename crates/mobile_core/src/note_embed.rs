@@ -1,16 +1,22 @@
+use std::sync::Arc;
+
+use css::Color;
 use formula::{Display, Paint, Segment};
+use mermaid::{Canceller, Look, render_with_fonts};
 use note_text::InlineElement;
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
+use system_fonts::system_fonts;
 
 use crate::{
-    NoteTable,
+    NoteTable, SvgPicture,
     note_icon::{IconStep, curve},
     note_look::{LineLayer, NoteLook, Styles, TextKey, argb},
 };
 
 /// What the source calls a drawing that cannot show.
 const DRAWING: &str = "Drawing";
+const DIAGRAM: &str = "Mermaid diagram";
 
 /// What shows in place of a part of the source.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -41,6 +47,10 @@ pub enum EmbedContent {
         ///
         /// [`SvgPicture::drawing`]: crate::SvgPicture::drawing
         source: String,
+    },
+    /// A Mermaid diagram.
+    Diagram {
+        picture: Arc<SvgPicture>,
     },
     Table {
         table: NoteTable,
@@ -81,6 +91,7 @@ enum EmbedKey {
     },
     Formula(FormulaKey),
     Drawing(String),
+    Diagram(String),
     Table(NoteTable),
 }
 
@@ -96,6 +107,8 @@ pub(crate) struct Embeds {
     styles: Mutex<Styles<EmbedKey, NoteEmbed>>,
     /// The ones that cannot be drawn have no number.
     formulas: Mutex<FxHashMap<FormulaKey, Option<u32>>>,
+    /// `None` for one that cannot be drawn.
+    diagrams: Mutex<FxHashMap<String, Option<Arc<SvgPicture>>>>,
 }
 
 impl Embeds {
@@ -103,6 +116,7 @@ impl Embeds {
         Self {
             styles: Styles::new(),
             formulas: Mutex::default(),
+            diagrams: Mutex::default(),
         }
     }
 }
@@ -112,6 +126,25 @@ impl NoteLook {
     /// Like [`Self::text_styles`], for what shows in place of the source.
     pub fn embeds(&self, first: u32) -> Vec<NoteEmbed> {
         self.embeds.styles.lock().after(first)
+    }
+
+    /// Draws a Mermaid diagram, which can take seconds. `None` when it cannot be drawn.
+    pub fn draw_diagram(&self, source: &str) -> Option<Arc<SvgPicture>> {
+        let Color {
+            red, green, blue, ..
+        } = self.background();
+        let background = Color {
+            red,
+            green,
+            blue,
+            alpha: 1.,
+        };
+        let look = Look::of(self.theme(), background);
+        let drawn = render_with_fonts(source, &look, &Canceller::default(), system_fonts());
+        let drawn = drawn.inspect_err(|error| log::info!("a diagram shows its source: {error}"));
+        let picture = SvgPicture::read(drawn.ok()??.markup.into_bytes());
+        let picture = picture.inspect_err(|error| log::error!("a diagram cannot be read: {error}"));
+        picture.ok().map(Arc::new)
     }
 }
 
@@ -141,7 +174,10 @@ impl NoteLook {
                 label: label.clone(),
                 content: EmbedContent::Note,
             },
-            EmbedKey::Formula(_) | EmbedKey::Drawing(_) | EmbedKey::Table(_) => {
+            EmbedKey::Formula(_)
+            | EmbedKey::Drawing(_)
+            | EmbedKey::Diagram(_)
+            | EmbedKey::Table(_) => {
                 unreachable!("made from an element")
             }
         })
@@ -156,6 +192,24 @@ impl NoteLook {
             label: DRAWING.to_owned(),
             content,
         })
+    }
+
+    pub(crate) fn knows_diagram(&self, source: &str) -> bool {
+        self.embeds.diagrams.lock().contains_key(source)
+    }
+
+    pub(crate) fn keep_diagram(&self, source: String, picture: Option<Arc<SvgPicture>>) {
+        self.embeds.diagrams.lock().insert(source, picture);
+    }
+
+    /// `None` for a diagram that is not drawn yet, and for one that cannot be.
+    pub(crate) fn diagram_number(&self, source: String) -> Option<u32> {
+        let picture = self.embeds.diagrams.lock().get(&source).cloned()??;
+        let mut styles = self.embeds.styles.lock();
+        Some(styles.number(EmbedKey::Diagram(source), |_| NoteEmbed {
+            label: DIAGRAM.to_owned(),
+            content: EmbedContent::Diagram { picture },
+        }))
     }
 
     pub(crate) fn table_number(&self, table: NoteTable) -> u32 {

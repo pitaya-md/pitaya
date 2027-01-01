@@ -31,6 +31,9 @@ func embedLook(_ embed: NoteEmbed, _ sheet: NoteSheet) -> NoteEmbedLook {
 		return PictureLook(embed.label, sheet, .named(name), width: width, height: height)
 	case .drawing(let source):
 		return PictureLook(embed.label, sheet, .drawing(source), isBlock: true)
+	case .diagram(let picture):
+		let width = UInt32(picture.width().rounded(.up))
+		return PictureLook(embed.label, sheet, .diagram(picture), width: width, isBlock: true)
 	case .formula(let formula):
 		return FormulaLook(formula, sheet)
 	case .table(let table):

@@ -869,6 +869,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_uninstall(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_notelook_draw_diagram(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_embeds(
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_callout_titles(
@@ -895,6 +897,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_part(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_place_in_source(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_reload(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_restart(
@@ -905,11 +909,15 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_set_look(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_show_diagram(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_takes_tap(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_tap(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_text(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_undrawn_diagrams(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_writing_context(
     ): Int
@@ -1260,6 +1268,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_notelook_new(`appearance`: RustBuffer.ByValue,`community`: RustBuffer.ByValue,`isDark`: Byte,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_notelook_draw_diagram(`ptr`: Long,`source`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_embeds(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_callout_titles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
@@ -1292,6 +1302,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_part(`ptr`: Long,`wanted`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_place_in_source(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
+    ): Int
     external fun uniffi_mobile_core_fn_method_opennote_reload(`ptr`: Long,`text`: RustBuffer.ByValue,`version`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_restart(`ptr`: Long,`shown`: RustBuffer.ByValue,`cursor`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1302,11 +1314,15 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_set_look(`ptr`: Long,`look`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_method_opennote_show_diagram(`ptr`: Long,`source`: RustBuffer.ByValue,`picture`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_takes_tap(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_mobile_core_fn_method_opennote_tap(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_text(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_undrawn_diagrams(`ptr`: Long,`part`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_writing_context(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1919,6 +1935,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_marketplace_uninstall() and 0xFFFF) != 45345) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_notelook_draw_diagram() and 0xFFFF) != 966) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_notelook_embeds() and 0xFFFF) != 44956) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1958,6 +1977,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_part() and 0xFFFF) != 36828) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_place_in_source() and 0xFFFF) != 15858) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_reload() and 0xFFFF) != 33488) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1973,6 +1995,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_set_look() and 0xFFFF) != 28104) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_show_diagram() and 0xFFFF) != 28041) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_takes_tap() and 0xFFFF) != 34124) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1980,6 +2005,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_text() and 0xFFFF) != 23045) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_undrawn_diagrams() and 0xFFFF) != 12294) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_writing_context() and 0xFFFF) != 1632) {
@@ -3711,6 +3739,11 @@ public object FfiConverterTypeMarketplace: FfiConverter<Marketplace, Long> {
 public interface NoteLookInterface {
     
     /**
+     * Draws a Mermaid diagram, which can take seconds. `None` when it cannot be drawn.
+     */
+    fun `drawDiagram`(`source`: kotlin.String): SvgPicture?
+    
+    /**
      * Like [`Self::text_styles`], for what shows in place of the source.
      */
     fun `embeds`(`first`: kotlin.UInt): List<NoteEmbed>
@@ -3860,6 +3893,23 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
             }
         }
     }
+
+    
+    /**
+     * Draws a Mermaid diagram, which can take seconds. `None` when it cannot be drawn.
+     */override fun `drawDiagram`(`source`: kotlin.String): SvgPicture? {
+            return FfiConverterOptionalTypeSvgPicture.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_notelook_draw_diagram(
+        it,
+        
+        FfiConverterString.lower(`source`),_status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -4128,6 +4178,12 @@ public interface OpenNoteInterface {
     fun `part`(`wanted`: NoteRange): NotePart
     
     /**
+     * Where the cursor goes after a tap on what stands for the source at `offset`. In a block that is
+     * the end of the first line between its fences, because a letter beside a fence would break it.
+     */
+    fun `placeInSource`(`offset`: kotlin.UInt): kotlin.UInt
+    
+    /**
      * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
      * sends it knows. `None` when the person wrote since then: their text has to go into the new one
      * first. Undo does not take back what others wrote.
@@ -4157,6 +4213,11 @@ public interface OpenNoteInterface {
     fun `setLook`(`look`: NoteLook)
     
     /**
+     * Shows a diagram from now on, or its source for good when there is no `picture`.
+     */
+    fun `showDiagram`(`source`: kotlin.String, `picture`: SvgPicture?): List<NotePatch>
+    
+    /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
      * there, as it does into syntax that shows.
      */
@@ -4168,6 +4229,12 @@ public interface OpenNoteInterface {
     fun `tap`(`offset`: kotlin.UInt): NoteTap?
     
     fun `text`(): NoteText
+    
+    /**
+     * The Mermaid diagrams in a part of the note that show their source because nobody drew them yet,
+     * without the one that the person writes. They are for [`NoteLook::draw_diagram`].
+     */
+    fun `undrawnDiagrams`(`part`: NoteRange): List<kotlin.String>
     
     fun `writingContext`(): WritingContext
     
@@ -4438,6 +4505,24 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
+     * Where the cursor goes after a tap on what stands for the source at `offset`. In a block that is
+     * the end of the first line between its fences, because a letter beside a fence would break it.
+     */override fun `placeInSource`(`offset`: kotlin.UInt): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_place_in_source(
+        it,
+        
+        FfiConverterUInt.lower(`offset`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
      * sends it knows. `None` when the person wrote since then: their text has to go into the new one
      * first. Undo does not take back what others wrote.
@@ -4531,6 +4616,24 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
+     * Shows a diagram from now on, or its source for good when there is no `picture`.
+     */override fun `showDiagram`(`source`: kotlin.String, `picture`: SvgPicture?): List<NotePatch> {
+            return FfiConverterSequenceTypeNotePatch.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_show_diagram(
+        it,
+        
+        FfiConverterString.lower(`source`),
+        FfiConverterOptionalTypeSvgPicture.lower(`picture`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
      * there, as it does into syntax that shows.
      */override fun `takesTap`(`offset`: kotlin.UInt): kotlin.Boolean {
@@ -4572,6 +4675,24 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
     UniffiLib.uniffi_mobile_core_fn_method_opennote_text(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The Mermaid diagrams in a part of the note that show their source because nobody drew them yet,
+     * without the one that the person writes. They are for [`NoteLook::draw_diagram`].
+     */override fun `undrawnDiagrams`(`part`: NoteRange): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_undrawn_diagrams(
+        it,
+        
+        FfiConverterTypeNoteRange.lower(`part`),_status)
 }
     }
     )
@@ -10659,11 +10780,20 @@ data class NoteEmbed (
     , 
     var `content`: EmbedContent
     
-){
+): Disposable{
     
 
     
 
+    
+    @Suppress("UNNECESSARY_SAFE_CALL") // codegen is much simpler if we unconditionally emit safe calls here
+    override fun destroy() {
+        
+    Disposable.destroy(
+        this.`label`,
+        this.`content`
+    )
+    }
     
     companion object
 }
@@ -13130,7 +13260,7 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
 
 
 
-sealed class EmbedContent {
+sealed class EmbedContent: Disposable  {
     
     /**
      * A note that is shown in another, as a card.
@@ -13180,6 +13310,18 @@ sealed class EmbedContent {
         companion object
     }
     
+    /**
+     * A Mermaid diagram.
+     */
+    data class Diagram(
+        val `picture`: app.pitaya.core.rust.SvgPicture) : EmbedContent()
+        
+    {
+        
+
+        companion object
+    }
+    
     data class Table(
         val `table`: app.pitaya.core.rust.NoteTable) : EmbedContent()
         
@@ -13190,6 +13332,51 @@ sealed class EmbedContent {
     }
     
 
+    
+    @Suppress("UNNECESSARY_SAFE_CALL") // codegen is much simpler if we unconditionally emit safe calls here
+    override fun destroy() {
+        when(this) {
+            is EmbedContent.Note -> {// Nothing to destroy
+            }
+            is EmbedContent.Picture -> {
+                
+    Disposable.destroy(
+        this.`name`,
+        this.`width`,
+        this.`height`
+    )
+                
+            }
+            is EmbedContent.Formula -> {
+                
+    Disposable.destroy(
+        this.`formula`
+    )
+                
+            }
+            is EmbedContent.Drawing -> {
+                
+    Disposable.destroy(
+        this.`source`
+    )
+                
+            }
+            is EmbedContent.Diagram -> {
+                
+    Disposable.destroy(
+        this.`picture`
+    )
+                
+            }
+            is EmbedContent.Table -> {
+                
+    Disposable.destroy(
+        this.`table`
+    )
+                
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
     
 
     
@@ -13217,7 +13404,10 @@ public object FfiConverterTypeEmbedContent : FfiConverterRustBuffer<EmbedContent
             4 -> EmbedContent.Drawing(
                 FfiConverterString.read(buf),
                 )
-            5 -> EmbedContent.Table(
+            5 -> EmbedContent.Diagram(
+                FfiConverterTypeSvgPicture.read(buf),
+                )
+            6 -> EmbedContent.Table(
                 FfiConverterTypeNoteTable.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -13254,6 +13444,13 @@ public object FfiConverterTypeEmbedContent : FfiConverterRustBuffer<EmbedContent
                 + FfiConverterString.allocationSize(value.`source`)
             )
         }
+        is EmbedContent.Diagram -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeSvgPicture.allocationSize(value.`picture`)
+            )
+        }
         is EmbedContent.Table -> {
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
@@ -13286,8 +13483,13 @@ public object FfiConverterTypeEmbedContent : FfiConverterRustBuffer<EmbedContent
                 FfiConverterString.write(value.`source`, buf)
                 Unit
             }
-            is EmbedContent.Table -> {
+            is EmbedContent.Diagram -> {
                 buf.putInt(5)
+                FfiConverterTypeSvgPicture.write(value.`picture`, buf)
+                Unit
+            }
+            is EmbedContent.Table -> {
+                buf.putInt(6)
                 FfiConverterTypeNoteTable.write(value.`table`, buf)
                 Unit
             }
@@ -14714,6 +14916,38 @@ public object FfiConverterOptionalTypeOpenVault: FfiConverterRustBuffer<OpenVaul
         } else {
             buf.put(1)
             FfiConverterTypeOpenVault.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeSvgPicture: FfiConverterRustBuffer<SvgPicture?> {
+    override fun read(buf: ByteBuffer): SvgPicture? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSvgPicture.read(buf)
+    }
+
+    override fun allocationSize(value: SvgPicture?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSvgPicture.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SvgPicture?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSvgPicture.write(value, buf)
         }
     }
 }

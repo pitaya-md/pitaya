@@ -1,5 +1,6 @@
 //! Turns Mermaid diagrams into SVG in the colors of the app.
 
+mod fonts;
 mod formulas;
 mod look;
 mod sealed;
@@ -12,6 +13,7 @@ use merman::{
 };
 use std::{sync::Arc, time::Duration};
 
+pub use fonts::render_with_fonts;
 use formulas::Formulas;
 pub use look::Look;
 use sealed::Sealed;

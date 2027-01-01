@@ -13,8 +13,11 @@ workspace = true
 path = "src/mermaid.rs"
 
 [dependencies]
+css.workspace = true
 formula.workspace = true
+html-escape.workspace = true
 merman.workspace = true
 serde_json.workspace = true
+theme.workspace = true
 thiserror.workspace = true
 usvg.workspace = true

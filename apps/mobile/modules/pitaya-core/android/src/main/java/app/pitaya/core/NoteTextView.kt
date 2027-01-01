@@ -39,6 +39,7 @@ import app.pitaya.core.rust.NoteText
 import app.pitaya.core.rust.NoteUpdate
 import app.pitaya.core.rust.OpenNote
 import app.pitaya.core.rust.SpanContent
+import app.pitaya.core.rust.SvgPicture
 import app.pitaya.core.rust.WritingContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -94,6 +95,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
     override fun onPictureReady() = invalidate()
   })
+
+  private val diagrams = NoteDiagrams(::showDiagram)
 
   /** Whether the text or the cursor changes because the core said so. */
   private var isFollowing = false
@@ -166,6 +169,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     setMargins()
     val note = note ?: return
     note.setLook(next.look)
+    diagrams.clear()
     val (start, end) = selectionStart to selectionEnd
     show(note, next, text.length)
     following { setSelection(start, end) }
@@ -189,6 +193,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     revealed = null
     missing = 0
     pictures.clear()
+    diagrams.clear()
     stopWaiting()
     Looper.myQueue().removeIdleHandler(filling)
     search("", null)
@@ -598,16 +603,26 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     if (shown.top < painted.first || shown.bottom > painted.last) invalidate()
   }
 
-  /** What the screen shows stays where it is when a picture above it turns out higher or lower. */
-  private fun measureAgain(picture: PictureKey) {
-    val first = layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
-    val before = first?.let(::topOf)
+  private fun measureAgain(picture: PictureKey) = keepingPlace {
     changingHeights {
       for (span in text.getSpans(0, text.length, ElementSpan::class.java)) {
         if (span.embed?.forget(picture) != true) continue
         set(text, span, text.getSpanStart(span), text.getSpanEnd(span))
       }
     }
+  }
+
+  private fun showDiagram(source: String, picture: SvgPicture?) {
+    val patches = note?.showDiagram(source, picture) ?: return
+    if (patches.isEmpty()) return
+    keepingPlace { following { for (patch in patches) paint(patch, text) } }
+  }
+
+  /** What the screen shows stays where it is when something above it turns out higher or lower. */
+  private inline fun keepingPlace(change: () -> Unit) {
+    val first = layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
+    val before = first?.let(::topOf)
+    change()
     if (first != null && before != null) (parent as? View)?.scrollBy(0, topOf(first) - before)
     invalidate()
   }
@@ -635,6 +650,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       canvas.drawPath(area, paint)
     }
     canvas.restore()
+    val (note, look) = (note ?: return) to (sheet?.look ?: return)
+    diagrams.want(note.undrawnDiagrams(NoteRange(first.toUInt(), (last - first).toUInt())), look)
   }
 
   override fun onTextContextMenuItem(id: Int): Boolean {
@@ -699,8 +716,9 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       return true
     }
     val table = tableAt(layout, across, down)
+    val reach = REACH * resources.displayMetrics.density
     val character = table?.let { (table, place, start) -> start + table.characterAt(place, across, down.toFloat()) }
-      ?: characterAt(layout, text, row, across, REACH * resources.displayMetrics.density)
+      ?: characterAt(layout, text, row, across, reach)
     val answer = try {
       note.tap(character.toUInt())
     } catch (error: Exception) {
@@ -714,9 +732,9 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       is NoteTap.Place -> whenTopIsKnown(answer.start.toInt(), listener::onPlace)
       is NoteTap.Link -> listener.onLink(answer.link)
       null -> {
-        if (table == null || !isFocusable) return false
-        // The system knows no place in a table but its ends.
-        setSelection(character)
+        if (!isFocusable || elementAt(layout, text, row, across, reach)?.embed == null) return false
+        // The system looks for the place again after the source shows, which has another height.
+        setSelection(if (table != null) character else note.placeInSource(character.toUInt()).toInt())
         startWriting()
       }
     }

@@ -15,7 +15,7 @@ use text::{
 };
 
 use crate::{
-    CoreError, NoteLook, NotePatch, Problem,
+    CoreError, NoteLook, NotePatch, Problem, SvgPicture,
     note_commands::{insert, insert_rule, run, today},
     note_links::NoteLink,
     note_patch::{Button, Moved, Painted, Painter, union},
@@ -254,6 +254,45 @@ impl OpenNote {
         state.paint(ranges, &before, None, None)
     }
 
+    /// The Mermaid diagrams in a part of the note that show their source because nobody drew them yet,
+    /// without the one that the person writes. They are for [`NoteLook::draw_diagram`].
+    pub fn undrawn_diagrams(&self, part: NoteRange) -> Vec<String> {
+        let state = self.state.lock();
+        let range = state.buffer.snapshot().range_from_utf16(&part.units());
+        let cursor = state.cursor.map(|cursor| cursor.range());
+        let painter = state.painter();
+        let diagrams = painter.diagrams(range).filter(|(range, source)| {
+            let is_written = (cursor.as_ref())
+                .is_some_and(|cursor| cursor.start <= range.end && range.start <= cursor.end);
+            !is_written && !state.look.knows_diagram(source)
+        });
+        diagrams.map(|(_, source)| source).collect()
+    }
+
+    /// Shows a diagram from now on, or its source for good when there is no `picture`.
+    pub fn show_diagram(&self, source: String, picture: Option<Arc<SvgPicture>>) -> Vec<NotePatch> {
+        let mut state = self.state.lock();
+        let is_drawn = picture.is_some();
+        state.look.keep_diagram(source.clone(), picture);
+        if !is_drawn {
+            return Vec::new();
+        }
+        let painter = state.painter();
+        let diagrams = painter.diagrams(0..state.source.len());
+        let places = diagrams.filter_map(|(range, other)| (other == source).then_some(range));
+        let ranges = state.joined(places);
+        let patches = ranges
+            .iter()
+            .map(|range| painter.paint(&painter.look_at(range.clone())));
+        let patches = patches.collect();
+        let is_known = |painted: &Painted| {
+            let known = &painted.range;
+            (ranges.iter()).all(|range| range.end <= known.start || known.end <= range.start)
+        };
+        state.painted = state.painted.take().filter(is_known);
+        patches
+    }
+
     /// The colors of long code, which do not come with each letter. The view asks for them when the
     /// person pauses.
     pub fn color(&self) -> Option<NotePatch> {
@@ -278,6 +317,17 @@ impl OpenNote {
         let state = self.state.lock();
         let offset = state.buffer.snapshot().offset_from_utf16(offset as usize);
         state.painter().button_at(offset).is_some() || state.follow_link(offset).is_some()
+    }
+
+    /// Where the cursor goes after a tap on what stands for the source at `offset`. In a block that is
+    /// the end of the first line between its fences, because a letter beside a fence would break it.
+    pub fn place_in_source(&self, offset: u32) -> u32 {
+        let state = self.state.lock();
+        let text = state.buffer.snapshot();
+        let place = state
+            .painter()
+            .first_line_in(text.offset_from_utf16(offset as usize));
+        place.map_or(offset, |place| text.offset_to_utf16(place) as u32)
     }
 
     /// Follows a tap on the character at `offset`.
@@ -1062,6 +1112,47 @@ mod tests {
         view.select(Some(at..at));
         view.check();
         assert_eq!(view.looks[at].unwrap().1, SpanContent::Text);
+    }
+
+    #[test]
+    fn a_diagram_shows_its_source_until_it_is_drawn() {
+        let diagram = "```mermaid\nflowchart TD\nA[Café] --> B\n```";
+        let broken = "```mermaid\nflowchart TD\nA -->\n```";
+        let mut view = View::new(&format!(
+            "é\n\n{diagram}\n\n{broken}\n\n> {}\n",
+            diagram.replace('\n', "\n> ")
+        ));
+        let look = view.note.state.lock().look.clone();
+        let whole = NoteRange::from(0..view.units.len());
+        assert_eq!(view.looks[14].unwrap().1, SpanContent::Text);
+        view.select(Some(5..5));
+        for source in view.note.undrawn_diagrams(whole) {
+            let picture = look.draw_diagram(&source);
+            for patch in view.note.show_diagram(source, picture) {
+                view.paint(&patch);
+            }
+            view.check();
+        }
+        assert_eq!(view.looks[14].unwrap().1, SpanContent::Text);
+        let place = 3 + "```mermaid\nflowchart TD".len() as u32;
+        assert_eq!(view.note.place_in_source(3), place);
+        assert_eq!(view.note.place_in_source(0), 0);
+        view.select(None);
+        view.check();
+        let at = |text: &str| {
+            let text = view.text().split(text).next().unwrap().to_owned();
+            text.encode_utf16().count()
+        };
+        assert!(matches!(
+            view.looks[3].unwrap().1,
+            SpanContent::Embed { .. }
+        ));
+        assert!(matches!(
+            view.looks[at("> ```") + 2].unwrap().1,
+            SpanContent::Embed { .. }
+        ));
+        assert_eq!(view.looks[at("A -->\n")].unwrap().1, SpanContent::Text);
+        assert_eq!(view.note.undrawn_diagrams(whole), Vec::<String>::new());
     }
 
     #[test]

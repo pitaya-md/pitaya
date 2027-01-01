@@ -36,7 +36,13 @@ internal sealed interface PictureKey {
 
   /** The text of its block. */
   data class Drawing(val source: String) : PictureKey
+
+  data class Diagram(val picture: SvgPicture) : PictureKey {
+    val size = sizeOf(picture)
+  }
 }
+
+private fun sizeOf(picture: SvgPicture) = Size(ceil(picture.width()).toInt(), ceil(picture.height()).toInt())
 
 /** The pictures and drawings of the open note. They load when they come near the screen. */
 internal class NotePictures(private val listener: Listener) {
@@ -62,6 +68,8 @@ internal class NotePictures(private val listener: Listener) {
 
     class Drawing(val source: String) : Source
 
+    class Diagram(val picture: SvgPicture) : Source
+
     data object Missing : Source
   }
 
@@ -82,7 +90,7 @@ internal class NotePictures(private val listener: Listener) {
   }
 
   /** In its own pixels. `null` until the picture was read. */
-  fun size(key: PictureKey): Size? = pictures[key]?.size
+  fun size(key: PictureKey): Size? = (key as? PictureKey.Diagram)?.size ?: pictures[key]?.size
 
   fun isBroken(key: PictureKey) = pictures[key]?.let { it.size == null } ?: false
 
@@ -96,6 +104,7 @@ internal class NotePictures(private val listener: Listener) {
     loading[key] = shownWidth
     val source = known?.source ?: when (key) {
       is PictureKey.Drawing -> Source.Drawing(key.source)
+      is PictureKey.Diagram -> Source.Diagram(key.picture)
       is PictureKey.Named -> Source.Web(key.name).takeIf { WEB.any(key.name::startsWith) }
     }
     if (source != null) load(key, source, shownWidth) else listener.onPictureWanted((key as PictureKey.Named).name)
@@ -172,11 +181,12 @@ internal class NotePictures(private val listener: Listener) {
         decode(shownWidth) { BitmapFactory.decodeFile(source.file.path, it) }
       }
       is Source.Drawing -> SvgPicture.drawing(source.source).use { draw(it, shownWidth) }
+      is Source.Diagram -> draw(source.picture, shownWidth)
       is Source.Missing -> throw IOException("There is no such picture")
     }
 
     private fun draw(picture: SvgPicture, shownWidth: (Size) -> Int): Pair<Size, Bitmap> {
-      val size = Size(ceil(picture.width()).toInt(), ceil(picture.height()).toInt())
+      val size = sizeOf(picture)
       val pixels = picture.pixels(shownWidth(size).coerceAtLeast(1).toUInt())
         ?: throw IOException("The picture is too large")
       val bitmap = Bitmap.createBitmap(pixels.width.toInt(), pixels.height.toInt(), Bitmap.Config.ARGB_8888)

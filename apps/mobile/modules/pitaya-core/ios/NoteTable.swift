@@ -189,8 +189,10 @@ private final class CellText {
 		guard let paragraph = paragraphs.first else { return 0 }
 		let frame = paragraph.layoutFragmentFrame
 		let inside = CGPoint(x: max(point.x - frame.minX, 0), y: max(point.y - frame.minY, 0))
-		guard case .character(let place) = paragraph.hit(inside) else { return 0 }
-		return place
+		switch paragraph.hit(inside) {
+		case .character(let place), .embed(let place): return place
+		case .copyButton, nil: return 0
+		}
 	}
 
 	/// A cell has one line of the source.

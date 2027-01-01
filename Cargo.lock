@@ -5192,9 +5192,12 @@ dependencies = [
 name = "mermaid"
 version = "0.1.0"
 dependencies = [
+ "css",
  "formula",
+ "html-escape",
  "merman",
  "serde_json",
+ "theme",
  "thiserror 2.0.24",
  "usvg 0.47.0",
 ]
@@ -5678,6 +5681,7 @@ dependencies = [
  "markdown",
  "marketplace",
  "merge",
+ "mermaid",
  "note_style",
  "note_text",
  "notes_index",
