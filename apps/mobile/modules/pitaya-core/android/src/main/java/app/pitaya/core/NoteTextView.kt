@@ -52,6 +52,9 @@ private const val REACH = 8
 /** Syntax that a selection reaches waits this long, so that the text stays still under the finger. */
 private const val REVEAL_DELAY = 250L
 
+/** The colors of long code come when the person stops typing for this long. */
+private const val COLOR_DELAY = 300L
+
 /** How much of a long note the view takes at a time, which is more than a screen shows. */
 private const val PART = 4_000
 
@@ -84,6 +87,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private var pending: NoteUpdate? = null
   private var revealed: IntRange? = null
   private val reveal = Runnable { paintRevealed() }
+  private val color = Runnable { paintColors() }
   private var writingContext: WritingContext? = null
   private var wantsKeyboard = false
 
@@ -159,6 +163,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   fun close() {
     removeCallbacks(reveal)
+    removeCallbacks(color)
     note?.destroy()
     note = null
     pending = null
@@ -391,6 +396,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       }
       endBatchEdit()
     }
+    removeCallbacks(color)
+    postDelayed(color, COLOR_DELAY)
     if (query.isNotEmpty()) findAgain()
     reportContext()
   }
@@ -444,7 +451,10 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     }
   }
 
-  /** Changes only what looks different, because the layout follows every change by itself. */
+  /**
+   * Changes only what looks different, because the layout follows every change by itself. To move a
+   * span is faster than to remove it and add another, which counts all of the next ones again.
+   */
   private fun paint(patch: NotePatch, text: Spannable) {
     val sheet = sheet ?: return
     val start = patch.start.toInt()
@@ -453,14 +463,18 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     eachLook(patch, text, 0, sheet) { look, from, to ->
       wanted.getOrPut(from to to, ::mutableListOf).add(look)
     }
+    val spare = HashMap<NoteSpan, MutableList<NoteSpan>>()
     for (old in text.getSpans(start, end, NoteSpan::class.java)) {
       val (from, to) = text.getSpanStart(old) to text.getSpanEnd(old)
       if (wanted[from to to]?.remove(old) == true) continue
-      text.removeSpan(old)
+      spare.getOrPut(old, ::mutableListOf).add(old)
       if (from < start) set(text, copyOf(old), from, start)
       if (to > end) set(text, copyOf(old), end, to)
     }
-    for ((range, looks) in wanted) for (look in looks) set(text, look, range.first, range.second)
+    for ((range, looks) in wanted) for (look in looks) {
+      set(text, spare[look]?.removeLastOrNull() ?: look, range.first, range.second)
+    }
+    spare.values.forEach { it.forEach(text::removeSpan) }
   }
 
   /** A text can hold each object only once. */
@@ -515,6 +529,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val start = minOf(part.first, text.length)
     val length = minOf(part.last, text.length) - start
     following { paint(note.paint(NoteRange(start.toUInt(), length.toUInt())), text) }
+  }
+
+  private fun paintColors() {
+    val patch = note?.color() ?: return
+    following { paint(patch, text) }
   }
 
   private fun reportContext() {

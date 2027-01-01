@@ -8,6 +8,9 @@ private let marginBelow: CGFloat = 24
 /// Syntax that a selection reaches waits this long, so that the text stays still under the finger.
 private let revealDelay: TimeInterval = 0.25
 
+/// The colors of long code come when the person stops typing for this long.
+private let colorDelay: TimeInterval = 0.3
+
 private let logger = Logger(subsystem: "app.pitaya", category: "note")
 
 /// Shows the source of a note with the look that the core gives it, and tells the core each change.
@@ -27,6 +30,7 @@ final class NoteTextView: UITextView {
 	/// What gets its look later, because a keyboard composes text or a finger selects it.
 	private var stale: NSRange?
 	private var reveal: DispatchWorkItem?
+	private var color: DispatchWorkItem?
 	private var writingContext: WritingContext?
 
 	private var query = ""
@@ -92,6 +96,7 @@ final class NoteTextView: UITextView {
 
 	func close() {
 		reveal?.cancel()
+		color?.cancel()
 		note = nil
 		pending = []
 		stale = nil
@@ -290,6 +295,7 @@ final class NoteTextView: UITextView {
 			paint(update.patches)
 			if let cursor = update.cursor { selectedRange = cursor.range }
 		}
+		colorLater()
 		findAndShowAgain()
 		reportContext()
 	}
@@ -350,6 +356,7 @@ final class NoteTextView: UITextView {
 		let isLate = !pending.isEmpty || stale != nil || markedTextRange != nil
 		// Dictation does not always tell the delegate of the view.
 		DispatchQueue.main.async { [weak self] in self?.finishEdit() }
+		colorLater()
 		guard isLate else {
 			pending = update?.patches ?? []
 			return
@@ -382,6 +389,19 @@ final class NoteTextView: UITextView {
 		let start = min(stale.location, textStorage.length)
 		let length = min(stale.upperBound, textStorage.length) - start
 		paint([note.paint(part: NoteRange(start: UInt32(start), length: UInt32(length)))])
+	}
+
+	private func colorLater() {
+		color?.cancel()
+		let work = DispatchWorkItem { [weak self] in self?.paintColors() }
+		color = work
+		DispatchQueue.main.asyncAfter(deadline: .now() + colorDelay, execute: work)
+	}
+
+	private func paintColors() {
+		finishEdit()
+		guard let patch = note?.color() else { return }
+		if markedTextRange == nil { paint([patch]) } else { postpone([patch.range]) }
 	}
 
 	private func followCursor() {

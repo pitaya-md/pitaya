@@ -62,6 +62,9 @@ pub struct NoteLines {
     pub style: u32,
 }
 
+/// How much code gets its colors with each letter. In longer code they follow when the person pauses.
+const MOST_CODE_AT_ONCE: usize = 4_000;
+
 /// A part of a note with all that decides how it looks.
 pub(crate) struct Painted {
     pub range: Range<usize>,
@@ -69,7 +72,7 @@ pub(crate) struct Painted {
 }
 
 /// The edits between two looks at a note, as one.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Moved {
     pub replaced: Range<usize>,
     pub inserted: Range<usize>,
@@ -86,7 +89,7 @@ impl Moved {
         }
     }
 
-    fn range(&self, range: &Range<usize>) -> Range<usize> {
+    pub fn range(&self, range: &Range<usize>) -> Range<usize> {
         self.offset(range.start)..self.offset(range.end)
     }
 }
@@ -114,7 +117,7 @@ fn differing<'a, T: PartialEq>(
     after.chain(before).map(|(range, _)| range).reduce(union)
 }
 
-fn union(one: Range<usize>, other: Range<usize>) -> Range<usize> {
+pub(crate) fn union(one: Range<usize>, other: Range<usize>) -> Range<usize> {
     one.start.min(other.start)..one.end.max(other.end)
 }
 
@@ -338,6 +341,12 @@ impl Painter<'_> {
         self.line_start(start)..next.map_or(len, |next| self.line_start(next).max(end))
     }
 
+    /// Whether no piece goes over the edges of `range`.
+    pub fn has_whole_pieces(&self, range: &Range<usize>) -> bool {
+        let inside = range.start..range.end.saturating_sub(1).max(range.start);
+        !range.is_empty() && self.around(inside) == *range
+    }
+
     fn line_start(&self, offset: usize) -> usize {
         self.text.line_start_before(offset)
     }
@@ -432,11 +441,34 @@ impl Painter<'_> {
         Painted { range, parts }
     }
 
+    /// Like [`Self::look_at`], with the colors that `before` has where nothing else can be right, or
+    /// where it would take long to find them again. Returns whether all the colors are right.
+    pub fn look_again(
+        &self,
+        range: Range<usize>,
+        before: &Painted,
+        moved: Option<&Moved>,
+    ) -> (Painted, bool) {
+        let same = moved.cloned().unwrap_or_default();
+        let mut parts = self.parts(range.clone());
+        let lines = parts.code.iter().flat_map(|code| &code.lines);
+        let length: usize = lines.map(|line| line.len()).sum();
+        if moved.is_some() && length <= MOST_CODE_AT_ONCE {
+            return (self.look_at(range), true);
+        }
+        let has_code = !parts.code.is_empty();
+        let marks = before.parts.marks.iter().filter(|_| has_code);
+        let tokens = marks.filter(|(_, layer)| matches!(layer, TextLayer::Token(_)));
+        let tokens = tokens.map(|(range, token)| (same.range(range), *token));
+        (parts.marks).extend(tokens.filter(|(range, _)| !range.is_empty()));
+        (Painted { range, parts }, !has_code || moved.is_none())
+    }
+
     pub fn paint(&self, painted: &Painted) -> NotePatch {
         self.patch(painted, painted.range.clone())
     }
 
-    /// The lines of `painted` that changed since `before`, if any. A block of code is one part, and
+    /// The lines of `painted` that changed since `before`, which had the same range, if any. A block of code is one part, and
     /// both systems take long to lay out thousands of lines for each letter.
     pub fn paint_changes(
         &self,
@@ -445,14 +477,7 @@ impl Painter<'_> {
         moved: Option<&Moved>,
         typed: Option<Range<usize>>,
     ) -> Option<NotePatch> {
-        let still = Moved {
-            replaced: 0..0,
-            inserted: 0..0,
-        };
-        let same = moved.unwrap_or(&still);
-        if same.range(&before.range) != painted.range {
-            return Some(self.paint(painted));
-        }
+        let same = moved.cloned().unwrap_or_default();
         let (new, old) = (&painted.parts, &before.parts);
         let marks = differing(
             new.marks
@@ -477,9 +502,12 @@ impl Painter<'_> {
             (old.languages.iter()).map(|(start, language)| name((same.offset(*start), language))),
         );
         let edited = moved.map(|moved| moved.inserted.clone());
-        let typed = typed.filter(|typed| touches(typed, &painted.range));
-        let changed = [edited, typed, marks, covers, lines, languages];
-        let changed = changed.into_iter().flatten().reduce(union)?;
+        let written = [edited, typed].into_iter().flatten();
+        let written = written.filter(|range| touches(range, &painted.range));
+        let changed = [marks, covers, lines, languages];
+        let changed = (changed.into_iter().flatten())
+            .chain(written)
+            .reduce(union)?;
         let start = self.line_start(changed.start).max(painted.range.start);
         let end = changed.end.min(painted.range.end);
         let end = self.whole_line(self.line_start(end)).end;
@@ -487,7 +515,7 @@ impl Painter<'_> {
     }
 
     /// `range` has whole lines of `painted`.
-    fn patch(&self, painted: &Painted, range: Range<usize>) -> NotePatch {
+    pub fn patch(&self, painted: &Painted, range: Range<usize>) -> NotePatch {
         let units = self.text.range_to_utf16(&range);
         NotePatch {
             start: units.start as u32,

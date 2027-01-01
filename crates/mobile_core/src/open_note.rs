@@ -4,7 +4,7 @@ use markdown::{Document, Edit};
 use merge::text_edits;
 use note_text::{
     LinkTarget, LinkedPlace,
-    code::code_at,
+    code::{code_at, widened},
     commands::{Answer, CommandError, Note, complete_task, insert_newline},
     find_place, link_at, target_of,
 };
@@ -18,7 +18,7 @@ use crate::{
     CoreError, NoteLook, NotePatch, Problem,
     note_commands::{insert, insert_rule, run, today},
     note_links::NoteLink,
-    note_patch::{Button, Moved, Painted, Painter},
+    note_patch::{Button, Moved, Painted, Painter, union},
 };
 
 /// The text of a note while a text view of the system shows it. The view draws the source itself,
@@ -42,8 +42,10 @@ struct State {
     cursor: Option<Selection>,
     /// Where the callouts start that are not folded as their source says.
     toggled: Vec<usize>,
-    /// The last part that the view got, as long as nothing else changed.
+    /// The part with the cursor as the view has it.
     painted: Option<Painted>,
+    /// Where code still has the colors of before an edit.
+    uncolored: Option<Range<usize>>,
     /// How often the text changed.
     version: u32,
 }
@@ -85,7 +87,7 @@ pub struct NoteText {
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct NotePart {
     pub text: String,
-    /// How the text looks. It can begin before the text and end after it, with whole blocks.
+    /// How the text looks.
     pub patch: NotePatch,
     /// How much of the note comes after the text.
     pub missing: u32,
@@ -174,7 +176,7 @@ impl OpenNote {
         };
         NotePart {
             text: state.source[wanted.start..end].to_owned(),
-            patch: painter.paint(&painter.look_at(blocks)),
+            patch: painter.patch(&painter.look_at(blocks), wanted.start..end),
             missing: (text.offset_to_utf16(text.len()) - text.offset_to_utf16(end)) as u32,
         }
     }
@@ -240,16 +242,34 @@ impl OpenNote {
             return Vec::new();
         }
         let ranges = state.parts([state.cursor, cursor].into_iter().flatten());
-        let before = match state.painted.take() {
-            Some(painted) if ranges == [painted.range.clone()] => vec![painted],
-            _ => {
-                let painter = state.painter();
-                let ranges = ranges.iter().cloned();
-                ranges.map(|range| painter.look_at(range)).collect()
+        let mut before: Vec<_> = state.painted.take().into_iter().collect();
+        before.retain(|painted| ranges.contains(&painted.range));
+        let painter = state.painter();
+        for range in &ranges {
+            if before.iter().all(|painted| painted.range != *range) {
+                before.push(painter.look_at(range.clone()));
             }
-        };
+        }
         state.cursor = cursor;
         state.paint(ranges, &before, None, None)
+    }
+
+    /// The colors of long code, which do not come with each letter. The view asks for them when the
+    /// person pauses.
+    pub fn color(&self) -> Option<NotePatch> {
+        let mut state = self.state.lock();
+        let uncolored = state.uncolored.take()?;
+        let before = state.painted.take();
+        let painter = state.painter();
+        let painted = painter.look_at(painter.around(uncolored));
+        let patch = match &before {
+            Some(before) if before.range == painted.range => {
+                painter.paint_changes(&painted, before, None, None)
+            }
+            _ => Some(painter.paint(&painted)),
+        };
+        state.painted = Some(painted);
+        patch
     }
 
     /// Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
@@ -394,6 +414,7 @@ impl State {
             cursor: None,
             toggled: Vec::new(),
             painted: None,
+            uncolored: None,
             version,
         })
     }
@@ -558,6 +579,7 @@ impl State {
             for callout in &mut self.toggled {
                 *callout = edited.changes.map_offset(*callout, Bias::Right);
             }
+            self.uncolored = (self.uncolored.take()).map(|range| widened(&range, &edited.changes));
             self.toggled.retain(|callout| {
                 (self.source.get(*callout..)).is_some_and(|rest| rest.starts_with("[!"))
             });
@@ -617,20 +639,50 @@ impl State {
         typed: Option<Range<usize>>,
     ) -> Vec<NotePatch> {
         let painter = self.painter();
-        let is_same = ranges.len() == before.len();
+        let same = moved.cloned().unwrap_or_default();
+        let mut parts = Vec::new();
+        for range in ranges {
+            let known = before.iter().find_map(|before| {
+                let known = same.range(&before.range);
+                let is_inside = range.start <= known.start && known.end <= range.end;
+                let is_whole = || known == range || painter.has_whole_pieces(&known);
+                (is_inside && is_whole()).then_some((known, before))
+            });
+            match known {
+                Some((known, before)) => parts.extend([
+                    (range.start..known.start, None),
+                    (known.clone(), Some(before)),
+                    (known.end..range.end, None),
+                ]),
+                None => parts.push((range, None)),
+            }
+        }
         let mut patches = Vec::new();
         let mut painted = Vec::new();
-        for (index, range) in ranges.into_iter().enumerate() {
-            let part = painter.look_at(range);
-            match before.get(index).filter(|_| is_same) {
-                Some(before) => {
-                    patches.extend(painter.paint_changes(&part, before, moved, typed.clone()))
-                }
-                None => patches.push(painter.paint(&part)),
+        let mut uncolored = self.uncolored.clone();
+        for (range, before) in parts {
+            if range.is_empty() {
+                continue;
             }
-            painted.push(part);
+            painted.push(match before {
+                Some(before) => {
+                    let (part, is_colored) = painter.look_again(range.clone(), before, moved);
+                    if !is_colored {
+                        uncolored = uncolored.into_iter().chain([range]).reduce(union);
+                    }
+                    patches.extend(painter.paint_changes(&part, before, moved, typed.clone()));
+                    part
+                }
+                None => {
+                    let part = painter.look_at(range);
+                    patches.push(painter.paint(&part));
+                    part
+                }
+            });
         }
-        self.painted = painted.pop().filter(|_| painted.is_empty());
+        let at = self.cursor.map_or(0, |cursor| cursor.head);
+        self.painted = painted.into_iter().rfind(|part| part.range.start <= at);
+        self.uncolored = uncolored;
         patches
     }
 }
@@ -894,6 +946,30 @@ mod tests {
         view.type_at(at..at + 1, "/");
         view.check();
         assert!(typed(&mut view, at + 1, "*") > 200);
+    }
+
+    #[test]
+    fn long_code_gets_its_colors_after_the_letter() {
+        let code = "let a = 1;\n".repeat(1_000);
+        let mut view = View::new(&format!("one\n\n```rust\n{code}```\n"));
+        let at = "one\n\n```rust\n".len() + 11 * 500;
+        view.select(Some(at..at));
+        for (at, text) in [(at, "/"), (at + 1, "*")] {
+            let edit = NoteEdit {
+                start: at as u32,
+                length: 0,
+                text: text.to_owned(),
+            };
+            view.change(&edit);
+            let update = view.note.edit(edit, true).unwrap();
+            assert!(update.patches.iter().all(|patch| patch.length < 30));
+            view.follow(&update);
+        }
+        view.select(Some(1..1));
+        let colors = view.note.color().unwrap();
+        view.paint(&colors);
+        view.check();
+        assert_eq!(view.note.color(), None);
     }
 
     #[test]
