@@ -34,9 +34,9 @@ pub enum SpanContent {
     Text,
     /// Syntax that takes no room, because the cursor is not in what it belongs to.
     Hidden,
-    /// Drawn in the room before the text of its line.
+    /// Takes the room from the first indent of its line to the other one.
     Bullet,
-    /// Drawn in the room before the text of its line.
+    /// Takes the same room as a bullet.
     Checkbox {
         is_checked: bool,
     },
@@ -274,13 +274,6 @@ impl Painter<'_> {
                 + self.source[line.clone()]
                     .trim_end_matches(['\r', '\n'])
                     .len();
-            let has_marker = active.iter().any(|cover| {
-                let is_marker = matches!(
-                    cover.content,
-                    SpanContent::Bullet | SpanContent::Checkbox { .. }
-                );
-                is_marker && cover.range.start >= line.start
-            });
             let is_hidden = active.iter().any(|cover| {
                 cover.content == SpanContent::Hidden
                     && cover.range.start < line.start
@@ -288,7 +281,6 @@ impl Painter<'_> {
             });
             let style = self.look.line_number(LineKey {
                 layers: layers.clone(),
-                has_marker,
                 is_hidden,
             });
             if style == 0 {

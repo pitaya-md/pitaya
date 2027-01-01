@@ -1,0 +1,188 @@
+package app.pitaya.core
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Build
+import android.view.MotionEvent
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.ScrollView
+import app.pitaya.core.rust.CommunityTheme
+import app.pitaya.core.rust.NoteLook
+import app.pitaya.core.rust.WritingContext
+import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.records.Field
+import expo.modules.kotlin.records.Record
+import expo.modules.kotlin.viewevent.EventDispatcher
+import expo.modules.kotlin.views.ExpoView
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** How far a finger scrolls before the keyboard goes away. */
+private const val DISMISS_DISTANCE = 24
+
+class NoteTheme : Record {
+  @Field val appearance = "{}"
+  @Field val manifest: String? = null
+  @Field val stylesheet: String? = null
+  @Field val isDark = false
+}
+
+class NoteFieldModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("PitayaNoteField")
+
+    View(NoteField::class) {
+      Events("onEdit", "onWritingContext")
+
+      Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
+
+      Prop("isWritable") { view: NoteField, isWritable: Boolean -> view.setWritable(isWritable) }
+
+      Prop("coveredBelow") { view: NoteField, height: Float -> view.setCoveredBelow(height) }
+
+      OnViewDestroys { view: NoteField -> view.text.close() }
+
+      AsyncFunction("open") { view: NoteField, source: String -> view.open(source) }
+
+      AsyncFunction("close") { view: NoteField -> view.text.close() }
+
+      AsyncFunction("read") { view: NoteField ->
+        view.text.read()?.let { (note, cursor) ->
+          mapOf("text" to note.text, "version" to note.version.toLong(), "cursor" to cursor)
+        }
+      }
+
+      AsyncFunction("reload") { view: NoteField, source: String, version: Int ->
+        view.text.reload(source, version.toUInt())?.toLong()
+      }
+
+      AsyncFunction("run") { view: NoteField, command: String -> view.text.run(command) }
+
+      AsyncFunction("insert") { view: NoteField, text: String -> view.text.insert(text) }
+
+      AsyncFunction("startWriting") { view: NoteField -> view.startWriting() }
+
+      AsyncFunction("stopWriting") { view: NoteField -> view.text.stopWriting() }
+
+      AsyncFunction("showLine") { view: NoteField, number: Int -> view.showLine(number) }
+
+      AsyncFunction("find") { view: NoteField, query: String, steps: Int? ->
+        val (current, total) = view.text.search(query, steps)
+        mapOf("current" to current, "total" to total)
+      }
+    }
+  }
+}
+
+/** The text of a note, which scrolls in the room that the screen gives it. */
+@SuppressLint("ViewConstructor")
+class NoteField(context: Context, appContext: AppContext) :
+  ExpoView(context, appContext), NoteTextViewListener {
+  private val onEdit by EventDispatcher<Unit>()
+  private val onWritingContext by EventDispatcher<Map<String, String>>()
+  internal val text = NoteTextView(context, this)
+  private val scroll = NoteScroll(context)
+
+  /** Whether the person asked to write before the text could take the focus. */
+  private var wantsToWrite = false
+
+  override val shouldUseAndroidLayout = true
+
+  init {
+    scroll.addView(text, MATCH_PARENT, WRAP_CONTENT)
+    addView(scroll, MATCH_PARENT, MATCH_PARENT)
+    keepFreeFocus()
+    setWritable(false)
+  }
+
+  /**
+   * The system gives a focus that nobody has to the first view that takes one. Without this the
+   * text would take it, and the keyboard of a field that is about to open.
+   */
+  private fun keepFreeFocus() {
+    isFocusable = true
+    isFocusableInTouchMode = true
+    descendantFocusability = FOCUS_BEFORE_DESCENDANTS
+    importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) defaultFocusHighlightEnabled = false
+  }
+
+  fun setTheme(theme: NoteTheme) {
+    val (manifest, stylesheet) = theme.manifest to theme.stylesheet
+    val community = if (manifest == null || stylesheet == null) null else {
+      CommunityTheme(manifest, stylesheet)
+    }
+    val sheet = NoteSheet(NoteLook(theme.appearance, community, theme.isDark), context)
+    setBackgroundColor(sheet.page.background.toInt())
+    text.setSheet(sheet)
+  }
+
+  /** Without it the text takes neither the focus nor the keyboard. */
+  fun setWritable(isWritable: Boolean) {
+    if (!isWritable && text.isFocused) text.stopWriting()
+    text.isFocusable = isWritable
+    text.isFocusableInTouchMode = isWritable
+    if (isWritable && wantsToWrite) startWriting()
+  }
+
+  fun startWriting() {
+    wantsToWrite = !text.isFocusable
+    if (!wantsToWrite) text.startWriting()
+  }
+
+  fun setCoveredBelow(height: Float) {
+    val covered = (height * resources.displayMetrics.density).roundToInt()
+    text.coveredBelow = covered
+    // The text measures the whole note again when its own padding changes.
+    scroll.setPadding(0, 0, 0, covered)
+  }
+
+  fun open(source: String) {
+    text.open(source)
+    scroll.scrollTo(0, 0)
+  }
+
+  fun showLine(number: Int) = scroll.smoothScrollTo(0, text.topOfLine(number))
+
+  override fun onEdit() = onEdit(Unit)
+
+  override fun onWritingContext(context: WritingContext) =
+    onWritingContext(mapOf("context" to context.name.lowercase()))
+
+  /** A drag that scrolls puts the keyboard away, as in the other lists of the app. */
+  private inner class NoteScroll(context: Context) : ScrollView(context) {
+    private var start: Int? = null
+
+    init {
+      isFillViewport = true
+      clipToPadding = false
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+      when (event.actionMasked) {
+        MotionEvent.ACTION_DOWN -> start = scrollY
+        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> start = null
+      }
+      return super.dispatchTouchEvent(event)
+    }
+
+    override fun onScrollChanged(x: Int, y: Int, oldX: Int, oldY: Int) {
+      super.onScrollChanged(x, y, oldX, oldY)
+      val from = start ?: return
+      if (!text.isFocused || text.hasSelection()) return
+      if (abs(y - from) < DISMISS_DISTANCE * resources.displayMetrics.density) return
+      start = null
+      text.stopWriting()
+    }
+
+    /** The system would show the middle of the text, which is the view with the focus. */
+    override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+      if (height < oldHeight && text.isFocused) {
+        post { text.bringPointIntoView(text.selectionEnd) }
+      }
+    }
+  }
+}

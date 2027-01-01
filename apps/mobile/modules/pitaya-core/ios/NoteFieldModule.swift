@@ -1,0 +1,120 @@
+import ExpoModulesCore
+import UIKit
+
+struct NoteTheme: Record {
+	@Field var appearance = "{}"
+	@Field var manifest: String?
+	@Field var stylesheet: String?
+	@Field var isDark = false
+}
+
+public final class NoteFieldModule: Module {
+	public func definition() -> ModuleDefinition {
+		Name("PitayaNoteField")
+
+		View(NoteField.self) {
+			Events("onEdit", "onWritingContext")
+
+			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
+				view.setTheme(theme)
+			}
+
+			Prop("isWritable") { (view: NoteField, isWritable: Bool) in
+				view.setWritable(isWritable)
+			}
+
+			Prop("coveredBelow") { (view: NoteField, height: Double) in
+				view.text.coveredBelow = height
+			}
+
+			AsyncFunction("open") { (view: NoteField, source: String) in
+				try view.text.open(source)
+			}
+
+			AsyncFunction("close") { (view: NoteField) in
+				view.text.close()
+			}
+
+			AsyncFunction("read") { (view: NoteField) -> [String: Any]? in
+				view.text.read().map { note, cursor in
+					["text": note.text, "version": Int(note.version), "cursor": cursor]
+				}
+			}
+
+			AsyncFunction("reload") { (view: NoteField, source: String, version: Int) -> Int? in
+				try view.text.reload(source, version: UInt32(version)).map(Int.init)
+			}
+
+			AsyncFunction("run") { (view: NoteField, command: String) in
+				view.text.run(command)
+			}
+
+			AsyncFunction("insert") { (view: NoteField, text: String) in
+				view.text.insertInNote(text)
+			}
+
+			AsyncFunction("startWriting") { (view: NoteField) in
+				view.startWriting()
+			}
+
+			AsyncFunction("stopWriting") { (view: NoteField) in
+				_ = view.text.resignFirstResponder()
+			}
+
+			AsyncFunction("showLine") { (view: NoteField, number: Int) in
+				view.text.showLine(number)
+			}
+
+			AsyncFunction("find") { (view: NoteField, query: String, steps: Int?) -> [String: Int] in
+				let (current, total) = view.text.search(query, steps: steps)
+				return ["current": current, "total": total]
+			}
+		}
+	}
+}
+
+/// The text of a note, in the room that the screen gives it.
+final class NoteField: ExpoView {
+	let onEdit = EventDispatcher()
+	let onWritingContext = EventDispatcher()
+	let text = NoteTextView.make()
+	/// Whether the person asked to write before the text could take the keyboard.
+	private var wantsToWrite = false
+
+	required init(appContext: AppContext? = nil) {
+		super.init(appContext: appContext)
+		text.isEditable = false
+		text.onEdit = { [weak self] in self?.onEdit() }
+		text.onWritingContext = { [weak self] context in
+			self?.onWritingContext(["context": "\(context)"])
+		}
+		addSubview(text)
+	}
+
+	override func layoutSubviews() {
+		super.layoutSubviews()
+		text.frame = bounds
+	}
+
+	func setTheme(_ theme: NoteTheme) {
+		var community: CommunityTheme?
+		if let manifest = theme.manifest, let stylesheet = theme.stylesheet {
+			community = CommunityTheme(manifest: manifest, stylesheet: stylesheet)
+		}
+		let look = NoteLook(
+			appearance: theme.appearance, community: community, isDark: theme.isDark)
+		text.setSheet(NoteSheet(look: look))
+	}
+
+	/// Without it the text takes neither the cursor nor the keyboard.
+	func setWritable(_ isWritable: Bool) {
+		if !isWritable { _ = text.resignFirstResponder() }
+		text.isEditable = isWritable
+		if isWritable, wantsToWrite { startWriting() }
+	}
+
+	func startWriting() {
+		wantsToWrite = !text.isEditable
+		if !wantsToWrite { _ = text.becomeFirstResponder() }
+	}
+}

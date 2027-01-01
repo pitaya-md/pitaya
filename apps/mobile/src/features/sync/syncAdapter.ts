@@ -7,7 +7,7 @@ import {
 	useSyncLogStore,
 	useSyncStore,
 } from "@pitaya/core"
-import type { DeviceEntry, FileEntry, SyncConfig } from "@pitaya/platform"
+import type { AccountDevice, FileEntry, SyncConfig } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 
 import {
@@ -70,20 +70,20 @@ export async function unlinkRemoteVault(vaultPath: string): Promise<void> {
 }
 
 export function listSyncDevices(
-	deviceEntries: readonly DeviceEntry[],
+	deviceEntries: readonly AccountDevice[],
 	lastSyncedAt: number | null,
 ): SyncDevice[] {
 	return deviceEntries
-		.filter((device) => !device.revoked)
+		.filter((device) => !device.isRevoked)
 		.map((device) => ({
 			id: device.id,
-			name: device.deviceName || CURRENT_DEVICE_NAME,
-			lastSyncedLabel: device.isCurrent
+			name: device.name || CURRENT_DEVICE_NAME,
+			lastSyncedLabel: device.isThisOne
 				? formatLastSyncedAt(lastSyncedAt)
 				: device.lastSeenAt
 					? formatLastSyncedAt(Date.parse(device.lastSeenAt))
 					: "Not synced yet",
-			isCurrent: Boolean(device.isCurrent),
+			isCurrent: device.isThisOne,
 		}))
 }
 

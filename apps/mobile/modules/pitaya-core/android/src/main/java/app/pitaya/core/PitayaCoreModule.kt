@@ -1,6 +1,7 @@
 package app.pitaya.core
 
 import app.pitaya.core.rust.Account
+import app.pitaya.core.rust.AccountDevice
 import app.pitaya.core.rust.Backlink
 import app.pitaya.core.rust.BlockedItem
 import app.pitaya.core.rust.ChangeReason
@@ -356,6 +357,14 @@ class PitayaCoreModule : Module() {
       on(server) { it.cancelInvite(vault, id) }
     }
 
+    AsyncFunction("plan") Coroutine { server: String ->
+      on(server) { it.plan()?.inScript() }
+    }
+
+    AsyncFunction("devices") Coroutine { server: String ->
+      on(server) { it.devices().map { device -> device.fields() } }
+    }
+
     AsyncFunction("vaultPeople") Coroutine { server: String, vault: String ->
       on(server) { it.vaultPeople(vault).fields() }
     }
@@ -645,6 +654,14 @@ private fun InvitePreview.fields() = mapOf(
   "vaultName" to vaultName,
   "inviterName" to inviterName,
   "role" to role,
+)
+
+private fun AccountDevice.fields() = mapOf(
+  "id" to id,
+  "name" to name,
+  "lastSeenAt" to lastSeenAt,
+  "isRevoked" to isRevoked,
+  "isThisOne" to isThisOne,
 )
 
 private fun VaultPeople.fields() = mapOf(

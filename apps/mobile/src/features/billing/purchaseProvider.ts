@@ -1,10 +1,7 @@
-import {
-	BILLING_URL,
-	resolveSyncServerUrl,
-	useRemoteVaultStore,
-	useSubscriptionStore,
-} from "@pitaya/core"
+import { BILLING_URL } from "@pitaya/core"
 import * as WebBrowser from "expo-web-browser"
+
+import { refreshPlan } from "@/features/billing/billingAdapter"
 
 export type PurchaseProviderId = "web-checkout" | "app-store" | "play-billing"
 
@@ -17,10 +14,8 @@ export interface PurchaseProvider {
 	restore(): Promise<void>
 }
 
-async function refreshEntitlement(): Promise<boolean> {
-	const serverUrl = resolveSyncServerUrl(useRemoteVaultStore.getState().syncConfig)
-	const status = await useSubscriptionStore.getState().refreshStatus(serverUrl, { force: true })
-	return status.entitled
+async function hasDragon(): Promise<boolean> {
+	return (await refreshPlan()) === "dragon"
 }
 
 export const webCheckoutProvider: PurchaseProvider = {
@@ -29,12 +24,12 @@ export const webCheckoutProvider: PurchaseProvider = {
 	purchase: async () => {
 		const result = await WebBrowser.openBrowserAsync(BILLING_URL)
 		if (result.type === "cancel" || result.type === "dismiss") {
-			return (await refreshEntitlement()) ? "purchased" : "cancelled"
+			return (await hasDragon()) ? "purchased" : "cancelled"
 		}
-		return (await refreshEntitlement()) ? "purchased" : "pending"
+		return (await hasDragon()) ? "purchased" : "pending"
 	},
 	restore: async () => {
-		await refreshEntitlement()
+		await hasDragon()
 	},
 }
 

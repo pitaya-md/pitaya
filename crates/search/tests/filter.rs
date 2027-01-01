@@ -1,8 +1,12 @@
-use std::{borrow::Cow, time::UNIX_EPOCH};
+use std::{
+    borrow::Cow,
+    sync::atomic::{AtomicUsize, Ordering},
+    time::{Duration, UNIX_EPOCH},
+};
 
 use pretty_assertions::assert_eq;
 use proptest::prelude::*;
-use search::{CancelToken, Document, Filter, FilterError, Index, Subject};
+use search::{CancelToken, Document, Filter, Index, PreparedFilter, Subject};
 
 struct File {
     path: &'static str,
@@ -59,21 +63,29 @@ const FILES: [File; 5] = [
     },
 ];
 
+fn document(path: &str, body: &str, tags: &[&str]) -> Document {
+    Document {
+        id: path.to_owned(),
+        title: path.trim_end_matches(".md").to_owned(),
+        path: path.to_owned(),
+        body: body.to_owned(),
+        tags: tags.iter().map(|tag| (*tag).to_owned()).collect(),
+        properties: Vec::new(),
+        modified: UNIX_EPOCH,
+    }
+}
+
 /// The places in `FILES` of what the filter keeps. The picture is not in the index.
 fn kept(raw: &str) -> Vec<usize> {
     let mut index = Index::new();
     let notes = FILES.iter().filter(|file| file.path.ends_with(".md"));
-    index.insert(notes.map(|file| Document {
-        id: file.path.to_owned(),
-        title: file.path.trim_end_matches(".md").to_owned(),
-        path: file.path.to_owned(),
-        body: file.body.to_owned(),
-        tags: file.tags.iter().map(|tag| (*tag).to_owned()).collect(),
-        properties: Vec::new(),
-        modified: UNIX_EPOCH,
-    }));
+    index.insert(notes.map(|file| document(file.path, file.body, file.tags)));
     let filter = Filter::parse(raw).expect("the filter is supported");
-    let filter = filter.prepare(&index.snapshot(), &CancelToken::new());
+    let read = |path: &str| {
+        let file = FILES.iter().find(|file| file.path == path)?;
+        Some(file.body.into())
+    };
+    let filter = filter.prepare(&index.snapshot(), &[], read, &CancelToken::new());
     let filter = filter.expect("nothing cancels the filter");
     let files = FILES.iter().zip(0..);
     let kept = files.filter(|(file, _)| filter.accepts(*file));
@@ -82,7 +94,7 @@ fn kept(raw: &str) -> Vec<usize> {
 
 #[test]
 fn keeps_what_the_language_says() {
-    let cases: [(&str, &[usize]); 43] = [
+    let cases: [(&str, &[usize]); 56] = [
         ("", &[0, 1, 2, 3, 4]),
         ("happy cat", &[0, 1]),
         ("\"happy cat\"", &[0]),
@@ -126,34 +138,173 @@ fn keeps_what_the_language_says() {
         ("happy ) joao", &[0]),
         ("happy [", &[0, 1]),
         ("\"happy ca", &[0]),
+        ("match-case:cat", &[0, 1, 4]),
+        ("match-case:(Cat OR João)", &[0, 3]),
+        ("match-case:(joao OR ignore-case:PLAN)", &[1]),
+        ("match-case:tag:Work", &[2]),
+        ("match-case:[status:draft]", &[]),
+        ("/CA[TP] (that|met)/", &[0, 1]),
+        ("match-case:/CA[TP]/", &[]),
+        ("content:/cat/", &[0, 1]),
+        ("path:/^diary\\/\\d{4}-/", &[2]),
+        ("/Diary/Cat", &[3]),
+        ("/work/plan/", &[1]),
+        ("[status:/^d(raft|one)$/]", &[0, 1]),
+        ("-/a/ [status]", &[]),
     ];
     for (raw, expected) in cases {
         assert_eq!(kept(raw), expected, "{raw}");
     }
 }
 
+const NOTE: &str = "---
+status: Secret
+---
+Opening words
+
+# Trip to Rome
+- [ ] book the train
+- [x] pay the **hotel**
+  for two nights
+- pack a bag
+
+> A quote on
+> two lines
+
+## Food
+1. pizza
+   - gelato
+";
+
 #[test]
-fn says_what_it_does_not_support() {
-    for (raw, name) in [
-        ("cat -task-todo:call", "task-todo:"),
-        ("cat /ca[tp] x/", "/regular expression/"),
-        ("[status:/dra?ft/]", "/regular expression/"),
+fn looks_inside_one_part_of_the_text() {
+    let mut index = Index::new();
+    index.insert([document("Note.md", NOTE, &[])]);
+    let has = |raw: &str| {
+        let filter = Filter::parse(raw).expect("the filter is supported");
+        let read = |_: &str| Some(NOTE.into());
+        let filter = filter.prepare(&index.snapshot(), &[], read, &CancelToken::new());
+        let filter = filter.expect("nothing cancels the filter");
+        let file = File {
+            path: "Note.md",
+            body: NOTE,
+            tags: &[],
+            properties: &[],
+        };
+        filter.accepts(&file)
+    };
+    for raw in [
+        "line:(train book)",
+        "line:(pay -train)",
+        "line:\"the hotel\"",
+        "line:/^- pack/",
+        "line:(nights OR missing)",
+        "block:(pay nights)",
+        "block:(quote lines)",
+        "section:(rome bag lines)",
+        "section:(opening -rome)",
+        "section:task-todo:train",
+        "task:book",
+        "task:\"\"",
+        "task-todo:train",
+        "task-done:hotel",
+        "task:match-case:(book -Train)",
+        "/two nights\\n- pack/",
+        "secret",
+        "/^status: s/",
+        "train line:",
+        "-line:(train hotel)",
     ] {
-        let error = Filter::parse(raw);
-        assert_eq!(error, Err(FilterError::Unsupported(name)), "{raw}");
+        assert!(has(raw), "{raw}");
+    }
+    for raw in [
+        "line:(train hotel)",
+        "line:/train$\\n/",
+        "block:(train hotel)",
+        "block:(pizza gelato)",
+        "section:(rome food)",
+        "task:bag",
+        "task-todo:hotel",
+        "task-done:train",
+        "task:match-case:Book",
+        "line:secret",
+        "content:/^status/",
+        "line:block:quote",
+    ] {
+        assert!(!has(raw), "{raw}");
+    }
+}
+
+#[test]
+fn reads_only_the_notes_that_decide() {
+    let mut index = Index::new();
+    let body = "a cat and a dog";
+    let paths = ["Work/One.md", "Work/Two.md", "Home/Three.md"];
+    index.insert(paths.map(|path| document(path, body, &[])));
+    index.insert([document("Work/Four.md", "a bird", &[])]);
+    let reads = AtomicUsize::new(0);
+    let prepare = |raw: &str, index: &Index, earlier: &[PreparedFilter]| {
+        reads.store(0, Ordering::Relaxed);
+        let filter = Filter::parse(raw).expect("the filter is supported");
+        let read = |_: &str| {
+            reads.fetch_add(1, Ordering::Relaxed);
+            Some(body.into())
+        };
+        let filter = filter.prepare(&index.snapshot(), earlier, read, &CancelToken::new());
+        let filter = filter.expect("nothing cancels the filter");
+        (filter, reads.load(Ordering::Relaxed))
+    };
+    assert_eq!(prepare("cat path:work", &index, &[]).1, 0);
+    assert_eq!(prepare("path:work line:(cat dog)", &index, &[]).1, 2);
+    assert_eq!(prepare("file:two OR /d.g/", &index, &[]).1, 3);
+
+    let (known, _) = prepare("line:(cat dog)", &index, &[]);
+    let known = [known];
+    assert_eq!(prepare("line:(cat dog)", &index, &known).1, 0);
+    assert_eq!(prepare("line:(cat)", &index, &known).1, 3);
+    index.remove(paths[0]);
+    index.insert([Document {
+        modified: UNIX_EPOCH + Duration::from_secs(1),
+        ..document(paths[0], body, &[])
+    }]);
+    assert_eq!(prepare("line:(cat dog)", &index, &known).1, 1);
+}
+
+#[test]
+fn says_what_cannot_work() {
+    for (raw, message) in [
+        (
+            "cat line:(tag:call)",
+            "“tag:” is about files, so it cannot be inside “line:”, “task:” and the like",
+        ),
+        (
+            "cat /ca[tp x/",
+            "“/ca[tp x/” does not work: unclosed character class",
+        ),
+        (
+            "[status:/dra(ft/]",
+            "“/dra(ft/” does not work: unclosed group",
+        ),
+    ] {
+        let error = Filter::parse(raw).expect_err(raw);
+        assert_eq!(error.to_string(), message);
+    }
+    let paths = ["/home/user/", "/home", "path:/Work/Plans/", "and /or", "//"];
+    for path in paths {
+        Filter::parse(path).expect("a path is no expression");
     }
 }
 
 proptest! {
     #[test]
-    fn reads_any_text_to_its_end(raw in r#"([-()\[\]:"\\<>= ]|OR|tag:|path:|é|a){0,40}"#) {
-        Filter::parse(&raw).expect("no unsupported operator is in the text");
+    fn reads_any_text_to_its_end(raw in r#"([-()\[\]:"\\<>=/ ]|OR|tag:|path:|line:|match-case:|é|a){0,40}"#) {
+        Filter::parse(&raw).ok();
     }
 }
 
 #[test]
 fn deep_groups_do_not_fill_the_stack() {
-    for part in ["(", "path:", "-(", "[a:("] {
+    for part in ["(", "path:", "-(", "[a:(", "line:"] {
         Filter::parse(&part.repeat(100_000)).expect("the filter is supported");
     }
     Filter::parse(&format!("[a:{}", "(".repeat(100_000))).expect("the filter is supported");

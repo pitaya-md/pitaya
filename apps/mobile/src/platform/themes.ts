@@ -11,15 +11,11 @@ export function readThemeManifest(source: string): Promise<ThemeManifest> {
 	return askCore((core) => core.readThemeManifest(source))
 }
 
-/** Both variants as JSON, with what `appearance` of `app.json` changes in them. */
-export function resolveTheme(
-	appearance: Record<string, unknown>,
-	files: ThemeFiles | null,
-): Promise<string> {
-	const chosen = JSON.stringify(appearance)
+/** Both variants as JSON, with what `appearance` of `app.json`, also JSON, changes in them. */
+export function resolveTheme(appearance: string, files: ThemeFiles | null): Promise<string> {
 	return askCore((core) =>
 		files
-			? core.communityThemes(chosen, files.manifest, files.light, files.dark)
-			: core.builtinThemes(chosen),
+			? core.communityThemes(appearance, files.manifest, files.light, files.dark)
+			: core.builtinThemes(appearance),
 	)
 }

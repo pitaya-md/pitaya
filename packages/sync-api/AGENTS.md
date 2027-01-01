@@ -13,8 +13,8 @@ to `crates/mobile_core`; the caller brings the access token through a `TokenProv
 - `mappers.ts`: defensive snake_case → camelCase mappers over `unknown` payloads (accept bare arrays
   or `{ devices | vaults: [] }` wrappers; typed subscription `status`)
 - `endpoints.ts`: sign-in requests that only `apps/web` uses, capabilities, vaults,
-  invitation links, devices, and subscription status. Members, groups and invites of a vault are in
-  `crates/mobile_core`
+  invitation links, and, only for `apps/web`, devices and subscription status. Members, groups and
+  invites of a vault are in `crates/mobile_core`
 - `collab.ts`: `createCollabTicket(api, vaultId, filePath)` (`POST
   /sync/v1/vaults/{id}/collab/tickets` with `{ file_path }`, returns `{ ticket, expiresAt }`; tickets
   live one minute, so request one per connection attempt) and `collabSocketUrl(serverUrl, vaultId,

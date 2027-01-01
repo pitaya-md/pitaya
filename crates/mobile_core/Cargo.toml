@@ -25,7 +25,7 @@ bindgen = ["uniffi/cli"]
 async-channel.workspace = true
 css.workspace = true
 indexmap.workspace = true
-jiff.workspace = true
+jiff = { workspace = true, features = ["tzdb-concatenated"] }
 log.workspace = true
 markdown.workspace = true
 marketplace.workspace = true

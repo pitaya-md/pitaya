@@ -46,6 +46,16 @@ export interface WorkspaceLayout {
 	visible: boolean
 }
 
+/** A native editor in place of the one in the WebView. */
+export interface NoteFieldEditor {
+	show(document: WorkspaceDocument): void
+	/** Fails when the last text of the note was not accepted. */
+	close(filePath: string): Promise<void>
+	flush(): Promise<void>
+	run(commandId: string, payload?: JsonValue): void
+	find(query: string, direction?: "next" | "prev"): Promise<WorkspaceFindResult>
+}
+
 export interface WorkspaceChrome {
 	owner: object | null
 	node: ReactNode
@@ -65,10 +75,12 @@ const layoutListeners = new Set<() => void>()
 const styleListeners = new Set<() => void>()
 const chromeListeners = new Set<() => void>()
 const writingContextListeners = new Set<() => void>()
+const bottomInsetListeners = new Set<() => void>()
 
 let viewRef: RefObject<WorkspaceViewHandle | null> | null = null
 let publisher: WorkspaceStatePublisher | null = null
 let connected = false
+let noteField: NoteFieldEditor | null = null
 let queue: WorkspaceInboundMessage[] = []
 let shownDocument: WorkspaceDocument | null = null
 let layout: WorkspaceLayout = { owner: null, rect: null, visible: false }
@@ -128,12 +140,22 @@ function handleReady(): void {
 	const handle = viewRef?.current
 	if (!handle || !publisher) return
 	handle.receive({ type: "state", patch: publisher.snapshot() })
-	if (shownDocument) handle.receive({ type: "openDocument", document: shownDocument })
-	handle.receive({ type: "showEditor", visible: layout.visible })
+	if (!noteField) {
+		if (shownDocument) handle.receive({ type: "openDocument", document: shownDocument })
+		handle.receive({ type: "showEditor", visible: layout.visible })
+	}
 	handle.receive({ type: "bottomInset", value: bottomInset })
 	const queued = queue
 	queue = []
 	for (const message of queued) handle.receive(message)
+}
+
+function attachNoteField(editor: NoteFieldEditor): () => void {
+	noteField = editor
+	if (shownDocument) editor.show(shownDocument)
+	return () => {
+		if (noteField === editor) noteField = null
+	}
 }
 
 /** Returns the first revision that has the text. */
@@ -273,6 +295,10 @@ function sendCollab(message: CollabBridgeMessage): void {
 }
 
 function sendCommand(commandId: string, payload?: JsonValue): void {
+	if (noteField) {
+		noteField.run(commandId, payload)
+		return
+	}
 	post({ type: "command", commandId, payload })
 }
 
@@ -292,6 +318,7 @@ function focusEditor(): void {
 }
 
 function find(query: string, direction?: "next" | "prev"): Promise<WorkspaceFindResult> {
+	if (noteField) return noteField.find(query, direction)
 	if (!connected) return Promise.resolve({ current: 0, total: 0 })
 	return requests.request<WorkspaceFindResult>((id) => post({ type: "find", id, query, direction }))
 }
@@ -300,7 +327,7 @@ function attach(ref: RefObject<WorkspaceViewHandle | null>): () => void {
 	viewRef = ref
 	connected = false
 	publisher = startWorkspaceStatePublisher((patch) => post({ type: "state", patch }))
-	if (!layout.visible) setNativeFocus("blocked")
+	if (noteField || !layout.visible) setNativeFocus("blocked")
 	return () => {
 		if (viewRef !== ref) return
 		publisher?.stop()
@@ -330,8 +357,10 @@ function registerDocument(session: NoteDocumentSession): () => Promise<boolean> 
 			return false
 		}
 		if (shownDocument?.filePath === filePath) shownDocument = null
-		const flushed = await requests
-			.request((id) => post({ type: "closeDocument", id, filePath }))
+		const closed: Promise<unknown> = noteField
+			? noteField.close(filePath)
+			: requests.request((id) => post({ type: "closeDocument", id, filePath }))
+		const flushed = await closed
 			.then(() => true)
 			.catch(() => false)
 		remove()
@@ -341,7 +370,8 @@ function registerDocument(session: NoteDocumentSession): () => Promise<boolean> 
 
 function showDocument(document: WorkspaceDocument): void {
 	shownDocument = document
-	post({ type: "openDocument", document })
+	if (noteField) noteField.show(document)
+	else post({ type: "openDocument", document })
 }
 
 function setLayout(next: WorkspaceLayout): void {
@@ -349,7 +379,11 @@ function setLayout(next: WorkspaceLayout): void {
 	layout = next
 	for (const listener of layoutListeners) listener()
 	if (!visibilityChanged) return
-	setNativeFocus(next.visible ? "allowed" : "blocked")
+	setNativeFocus(next.visible && !noteField ? "allowed" : "blocked")
+	if (noteField) {
+		if (!next.visible) void noteField.flush()
+		return
+	}
 	post({ type: "showEditor", visible: next.visible })
 }
 
@@ -378,17 +412,21 @@ function setBottomInset(value: number): void {
 	const next = Math.round(value)
 	if (next === bottomInset) return
 	bottomInset = next
+	for (const listener of bottomInsetListeners) listener()
 	post({ type: "bottomInset", value: next })
 }
 
-/** Writes the WebView's debounced edits to the open note session. */
+/** Writes the debounced edits to the open note session. */
 function flush(): Promise<void> {
+	if (noteField) return noteField.flush()
 	if (!connected) return Promise.resolve()
 	return requests.request<void>((id) => post({ type: "flush", id }))
 }
 
 export const workspaceChannel = {
 	attach,
+	attachNoteField,
+	commitDocument,
 	receive,
 	pluginHost: pluginUiMirror.facade,
 	registerDocument,
@@ -415,6 +453,13 @@ export const workspaceChannel = {
 		writingContextListeners.add(listener)
 		return () => {
 			writingContextListeners.delete(listener)
+		}
+	},
+	getBottomInset: () => bottomInset,
+	subscribeBottomInset(listener: () => void) {
+		bottomInsetListeners.add(listener)
+		return () => {
+			bottomInsetListeners.delete(listener)
 		}
 	},
 	getChrome: () => chrome,

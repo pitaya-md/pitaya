@@ -8,7 +8,7 @@ import { SearchBar } from "@/components/ui/SearchBar"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import { useAccount, whySignedOut } from "@/features/account/account"
 import { isCloudServer, serverLabel } from "@/features/account/accountServer"
-import { useHostedSyncEntitlement } from "@/features/billing/billingAdapter"
+import { usePlanLabel } from "@/features/billing/billingAdapter"
 import { useUpdateCount } from "@/features/marketplace/marketplaceStore"
 import { openSettings, presentSheet, type SettingsPage } from "@/features/navigation/routes"
 import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
@@ -130,10 +130,12 @@ export function SettingsHomeScreen() {
 	const { colors } = useMobileColors()
 	const state = useAccount()
 	const { account: user, server } = state
-	const { planLabel } = useHostedSyncEntitlement()
+	const planLabel = usePlanLabel()
 	const values = useSettingsValues()
 	const accountSubtitle = user
-		? `${user.email} · ${isCloudServer(server) ? planLabel : serverLabel(server)}`
+		? [user.email, isCloudServer(server) ? planLabel : serverLabel(server)]
+				.filter(Boolean)
+				.join(" · ")
 		: (whySignedOut(state) ?? "Sync your vaults across devices")
 
 	const [query, setQuery] = useState("")

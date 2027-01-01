@@ -110,8 +110,8 @@ export function createPropertiesRuntime(options: PropertiesRuntimeOptions): Prop
 				currentDeviceId: deviceInfo.deviceId,
 				devices: devices.map((device) => ({
 					id: device.id,
-					label: device.deviceName,
-					current: device.isCurrent ?? device.id === deviceInfo.deviceId,
+					label: device.name,
+					current: device.isThisOne,
 				})),
 			}
 		} catch {

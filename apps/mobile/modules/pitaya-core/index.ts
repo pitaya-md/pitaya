@@ -1,4 +1,5 @@
 import type {
+	AccountDevice,
 	ConflictTexts,
 	DeletedFileInfo,
 	InvitePreview,
@@ -22,6 +23,8 @@ export interface NoteSummary {
 	/** The first line with text, without marks of Markdown. Empty when the note has none. */
 	firstLine: string
 }
+
+export type AccountPlan = "free" | "dragon" | "unknown"
 
 export interface Account {
 	userId: string
@@ -421,6 +424,10 @@ export interface PitayaCoreModule {
 	/** What the link shows to anyone who has it. */
 	previewInvite(server: string, token: string): Promise<InvitePreview>
 	cancelInvite(server: string, vault: string, id: string): Promise<void>
+
+	/** Nothing on a server without plans. */
+	plan(server: string): Promise<AccountPlan | null>
+	devices(server: string): Promise<AccountDevice[]>
 
 	vaultPeople(server: string, vault: string): Promise<VaultPeople>
 	setMemberRole(server: string, vault: string, member: string, role: InviteRole): Promise<void>

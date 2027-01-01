@@ -1,36 +1,59 @@
-use std::{borrow::Cow, cmp::Ordering, sync::Arc};
+mod parser;
+mod text;
+mod tree;
 
-use rustc_hash::FxHashSet;
+use std::{borrow::Cow, cmp::Ordering, ops::Range, sync::Arc, time::SystemTime};
+
+use rustc_hash::FxHashMap;
 
 use crate::{
     cancel::{CancelToken, Cancelled},
+    document::Note,
     fold::fold,
-    phrase::scan_phrase,
-    query::{Clause, TermMatch},
+    parallel::in_parallel,
     segment::Field,
-    snapshot::{PostingSink, Snapshot, scan_term},
+    snapshot::{PostingSink, Snapshot},
 };
-
-/// Deeper groups are read as if their parentheses were not there, so that no text that someone
-/// pastes can fill the stack.
-const MOST_NESTED: usize = 32;
+use parser::{Operators, Parser};
+use text::{Matcher, Notes, ReadText, TextTest};
+use tree::Tree;
 
 /// Says which files to keep: words that all have to be there, `"exact phrases"`, `OR`, `-` for what
 /// must not be there, groups in parentheses, `file:`, `path:`, `content:` and `tag:`, and
 /// `[property]` or `[property:value]`.
 ///
+/// `line:`, `block:`, `section:`, `task:`, `task-todo:` and `task-done:` want all of their words in
+/// one such part of the text. `/a regular expression/` goes where a word does, and `match-case:`
+/// and `ignore-case:` say whether capital letters and accents count.
+///
 /// A [`Query`](crate::Query) ranks notes that come close. A filter has no ranks and forgives no
 /// typos, because it also has to tell what to leave out.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Filter(Expression);
+pub struct Filter(Tree<FileTest>);
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum FilterError {
-    #[error("“{0}” is not supported here")]
-    Unsupported(&'static str),
+    #[error("“{0}” is about files, so it cannot be inside “line:”, “task:” and the like")]
+    AboutFiles(&'static str),
+    #[error("“[property]” does not work in this search")]
+    Property,
+    #[error("“/{pattern}/” does not work: {problem}")]
+    Pattern { pattern: String, problem: String },
 }
 
-/// A file as a filter sees it, apart from the text, which the index has.
+impl FilterError {
+    fn new(pattern: &str, error: &regex::Error) -> Self {
+        // The lines before the last one point at the place with spaces.
+        let error = error.to_string();
+        let problem = error.lines().next_back().unwrap_or_default();
+        Self::Pattern {
+            pattern: pattern.to_owned(),
+            problem: problem.trim_start_matches("error: ").to_owned(),
+        }
+    }
+}
+
+/// A file as a filter sees it, apart from the text.
 pub trait Subject {
     /// Relative to the vault, with `/` separators. The index knows a note by it.
     fn path(&self) -> &str;
@@ -43,217 +66,289 @@ pub trait Subject {
     fn property(&self, name: &str) -> Option<Vec<Cow<'_, str>>>;
 }
 
+/// A note of the index, which does not know its properties.
+impl Subject for Note {
+    fn path(&self) -> &str {
+        &self.path
+    }
+
+    fn tags(&self) -> impl Iterator<Item = &str> {
+        self.tags()
+    }
+
+    fn property(&self, _: &str) -> Option<Vec<Cow<'_, str>>> {
+        None
+    }
+}
+
 /// A filter with the notes that have its words, as of one snapshot of the index.
 #[derive(Clone, Debug)]
-pub struct PreparedFilter {
-    filter: Prepared,
-    /// Folded, without those that must not be there.
-    tags: Vec<String>,
+pub struct PreparedFilter(Arc<Answers>);
+
+#[derive(Debug)]
+struct Answers {
+    filter: Filter,
+    tests: Tree<Prepared>,
+    /// What the notes say that had to be read, by path.
+    read: FxHashMap<Arc<str>, Answer>,
+}
+
+/// What a note says to each test that the index cannot answer.
+#[derive(Clone, Debug)]
+struct Answer {
+    /// Of the note when it was read.
+    modified: SystemTime,
+    passes: Box<[bool]>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-enum Expression {
-    All(Vec<Self>),
-    Any(Vec<Self>),
-    Not(Box<Self>),
-    Text(TextTest),
-    Name(NameTest),
-    Property { name: String, value: ValueTest },
-}
-
-#[derive(Clone, Debug)]
-enum Prepared {
-    All(Vec<Self>),
-    Any(Vec<Self>),
-    Not(Box<Self>),
+enum FileTest {
     Text {
-        notes: FxHashSet<Arc<str>>,
-        /// Part of the name of a file, which the index may not have.
-        name: Option<String>,
+        test: TextTest,
+        /// Leaves out the title, the tags and the properties.
+        only_body: bool,
+        /// What is enough in the name of a file, which the index may not have.
+        name: Option<Matcher>,
     },
     Name(NameTest),
     Property {
         name: String,
-        value: ValueTest,
+        value: Tree<ValueTest>,
     },
 }
 
 #[derive(Clone, Debug, PartialEq)]
-struct TextTest {
-    clause: Clause,
-    /// Leaves out the title, the tags and the properties.
-    only_body: bool,
-    /// Folded.
-    text: String,
-}
-
-/// The texts are folded.
-#[derive(Clone, Debug, PartialEq, Eq)]
 enum NameTest {
-    File(String),
-    Path(String),
-    Tag(String),
+    File(Matcher),
+    Path(Matcher),
+    Tag(Matcher),
 }
 
-/// The texts are folded.
 #[derive(Clone, Debug, PartialEq)]
 enum ValueTest {
-    Exists,
     Empty,
-    Contains(String),
-    Is(String),
+    Contains(Matcher),
+    Is(Matcher),
     Compares {
+        /// Folded.
         with: String,
         order: Ordering,
         or_equal: bool,
     },
-    All(Vec<Self>),
-    Any(Vec<Self>),
-    Not(Box<Self>),
+}
+
+#[derive(Debug)]
+enum Prepared {
+    Found {
+        notes: Notes,
+        name: Option<Matcher>,
+    },
+    /// Only the text of a note tells.
+    Read {
+        /// The place of the test in the answers.
+        place: usize,
+        /// `None` when it can be any note.
+        candidates: Option<Notes>,
+        name: Option<Matcher>,
+    },
+    Name(NameTest),
+    Property {
+        name: String,
+        value: Tree<ValueTest>,
+    },
 }
 
 /// Keeps everything.
 impl Default for Filter {
     fn default() -> Self {
-        Self(Expression::All(Vec::new()))
+        Self(Tree::everything())
     }
 }
 
 impl Filter {
     /// Reads what somebody is still typing: what is not finished asks for nothing yet.
     pub fn parse(raw: &str) -> Result<Self, FilterError> {
-        let mut parser = Parser {
-            rest: raw,
-            depth: 0,
-        };
-        let mut parts = Vec::new();
-        while !parser.rest.is_empty() {
-            parts.extend(parser.any(Scope::Everything)?);
-            // Only a parenthesis that closes nothing is left.
-            parser.skip(')');
+        Parser::new(raw).read_all().map(Self)
+    }
+
+    /// Takes only the operators that are about text out of a search, and says where they are.
+    pub(crate) fn parse_operators(
+        raw: &str,
+    ) -> Result<(Option<Self>, Vec<Range<usize>>), FilterError> {
+        let Operators { tests, ranges } = Parser::read_operators(raw)?;
+        let filter = Tree::all(tests).map(Self);
+        if let Some(Self(tests)) = &filter {
+            tests.try_map(&mut |test| match test {
+                FileTest::Property { .. } => Err(FilterError::Property),
+                FileTest::Text { .. } | FileTest::Name(_) => Ok(()),
+            })?;
         }
-        Ok(Self(all(parts)))
+        Ok((filter, ranges))
+    }
+
+    /// Where the body of a note has what is asked of its text.
+    pub(crate) fn places(&self, text: &str) -> Vec<Range<usize>> {
+        let mut tests = Vec::new();
+        self.0.visit_wanted(&mut |test| {
+            if let FileTest::Text { test, .. } = test {
+                tests.push(test);
+            }
+        });
+        ReadText::new(text, &CancelToken::new()).places(tests)
     }
 
     /// Whether it keeps every file.
     pub fn is_empty(&self) -> bool {
-        matches!(&self.0, Expression::All(parts) if parts.is_empty())
+        matches!(&self.0, Tree::All(parts) if parts.is_empty())
     }
 
-    /// Looks the words up. Runs on the calling thread, so call it from a background one.
+    /// Finds the notes. Runs on the calling thread and a few others, so call it from a background
+    /// one.
+    ///
+    /// `read` gives the whole text of a note. It is only called for notes that the index cannot
+    /// decide about, and not for those that did not change since one of the `earlier` filters, if
+    /// that is the same one.
     pub fn prepare(
         &self,
         index: &Snapshot,
+        earlier: &[PreparedFilter],
+        read: impl Fn(&str) -> Option<Arc<str>> + Sync,
         cancel: &CancelToken,
     ) -> Result<PreparedFilter, Cancelled> {
-        let mut tags = Vec::new();
-        self.0.tags(&mut tags);
-        Ok(PreparedFilter {
-            filter: self.0.prepare(index, cancel)?,
-            tags,
-        })
+        let mut unread = Vec::new();
+        let tests = self.0.try_map(&mut |test| {
+            Ok(match test {
+                FileTest::Name(test) => Prepared::Name(test.clone()),
+                FileTest::Property { name, value } => Prepared::Property {
+                    name: name.clone(),
+                    value: value.clone(),
+                },
+                FileTest::Text {
+                    test: TextTest::Words(words),
+                    only_body,
+                    name,
+                } if words.spelled.is_none() => Prepared::Found {
+                    notes: words.notes(*only_body, index, cancel)?,
+                    name: name.clone(),
+                },
+                FileTest::Text {
+                    test,
+                    only_body,
+                    name,
+                } => {
+                    unread.push((test, *only_body));
+                    Prepared::Read {
+                        place: unread.len() - 1,
+                        candidates: test.candidates(*only_body, index, cancel)?,
+                        name: name.clone(),
+                    }
+                }
+            })
+        })?;
+        let mut answers = FxHashMap::default();
+        if !unread.is_empty() {
+            let mut earlier = earlier.iter().map(|PreparedFilter(answers)| answers);
+            let earlier = earlier.find(|answers| answers.filter == *self);
+            let mut stale = Vec::new();
+            for note in index.notes().filter(|note| is_undecided(&tests, note)) {
+                let known = earlier.and_then(|answers| answers.read.get(&note.id));
+                match known.filter(|answer| answer.modified == note.modified) {
+                    Some(answer) => {
+                        answers.insert(Arc::clone(&note.id), answer.clone());
+                    }
+                    None => stale.push(note),
+                }
+            }
+            let passes = in_parallel(stale.len(), cancel, |index| {
+                let text = read(&stale[index].path)?;
+                let text = ReadText::new(&text, cancel);
+                let passes = unread.iter();
+                let passes = passes.map(|(test, only_body)| text.has(test, *only_body));
+                Some(passes.collect())
+            })?;
+            let new = stale.iter().zip(passes).filter_map(|(note, passes)| {
+                let modified = note.modified;
+                Some((
+                    Arc::clone(&note.id),
+                    Answer {
+                        modified,
+                        passes: passes?,
+                    },
+                ))
+            });
+            answers.extend(new);
+        }
+        Ok(PreparedFilter(Arc::new(Answers {
+            filter: self.clone(),
+            tests,
+            read: answers,
+        })))
     }
+}
+
+/// Whether the answer depends on the text of the note, or on what the index does not know.
+fn is_undecided(tests: &Tree<Prepared>, note: &Note) -> bool {
+    let has_name = |name: &Option<Matcher>| {
+        let name = name.as_ref();
+        name.is_some_and(|name| name.is_in(file_name(&note.path)))
+    };
+    let answer = tests.decide(&|test| match test {
+        Prepared::Found { notes, name } => Some(notes.contains(&note.id) || has_name(name)),
+        Prepared::Read {
+            candidates, name, ..
+        } => {
+            let is_candidate = candidates
+                .as_ref()
+                .is_none_or(|notes| notes.contains(&note.id));
+            match has_name(name) {
+                true => Some(true),
+                false => (!is_candidate).then_some(false),
+            }
+        }
+        Prepared::Name(NameTest::File(name)) => Some(name.is_in(file_name(&note.path))),
+        Prepared::Name(NameTest::Path(name)) => Some(name.is_in(&note.path)),
+        Prepared::Name(NameTest::Tag(_)) | Prepared::Property { .. } => None,
+    });
+    answer.is_none()
 }
 
 impl PreparedFilter {
     pub fn accepts(&self, file: &impl Subject) -> bool {
-        self.filter.accepts(file)
+        let Self(answers) = self;
+        let has_name = |name: &Option<Matcher>| {
+            let name = name.as_ref();
+            name.is_some_and(|name| name.is_in(file_name(file.path())))
+        };
+        answers.tests.accepts(&|test| match test {
+            Prepared::Found { notes, name } => notes.contains(file.path()) || has_name(name),
+            Prepared::Read { place, name, .. } => {
+                let answer = answers.read.get(file.path());
+                answer.is_some_and(|answer| answer.passes[*place]) || has_name(name)
+            }
+            Prepared::Name(NameTest::File(name)) => name.is_in(file_name(file.path())),
+            Prepared::Name(NameTest::Path(name)) => name.is_in(file.path()),
+            Prepared::Name(NameTest::Tag(wanted)) => file.tags().any(|tag| wanted.has_tag(tag)),
+            Prepared::Property { name, value } => file
+                .property(name)
+                .is_some_and(|values| value.accepts(&|test| test.accepts(&values))),
+        })
     }
 
     /// Whether a tag is one that the filter asks for, or the filter asks for none.
     pub fn shows_tag(&self, tag: &str) -> bool {
-        self.tags.is_empty() || self.tags.iter().any(|wanted| is_within(tag, wanted))
-    }
-}
-
-/// Whether a tag is the wanted one, which is folded, or one below it.
-fn is_within(tag: &str, wanted: &str) -> bool {
-    let tag = fold(tag);
-    let below = tag.strip_prefix(wanted);
-    below.is_some_and(|below| below.is_empty() || below.starts_with('/'))
-}
-
-impl Expression {
-    fn tags(&self, tags: &mut Vec<String>) {
-        match self {
-            Self::All(parts) | Self::Any(parts) => parts.iter().for_each(|part| part.tags(tags)),
-            Self::Name(NameTest::Tag(tag)) => tags.push(tag.clone()),
-            Self::Name(_) | Self::Not(_) | Self::Text(_) | Self::Property { .. } => {}
-        }
-    }
-
-    fn prepare(&self, index: &Snapshot, cancel: &CancelToken) -> Result<Prepared, Cancelled> {
-        let each = |parts: &[Self]| -> Result<Vec<_>, _> {
-            let parts = parts.iter();
-            parts.map(|part| part.prepare(index, cancel)).collect()
-        };
-        Ok(match self {
-            Self::All(parts) => Prepared::All(each(parts)?),
-            Self::Any(parts) => Prepared::Any(each(parts)?),
-            Self::Not(part) => Prepared::Not(Box::new(part.prepare(index, cancel)?)),
-            Self::Text(test) => Prepared::Text {
-                notes: test.notes(index, cancel)?,
-                name: (!test.only_body).then(|| test.text.clone()),
-            },
-            Self::Name(test) => Prepared::Name(test.clone()),
-            Self::Property { name, value } => Prepared::Property {
-                name: name.clone(),
-                value: value.clone(),
-            },
-        })
-    }
-}
-
-impl Prepared {
-    fn accepts(&self, file: &impl Subject) -> bool {
-        match self {
-            Self::All(parts) => parts.iter().all(|part| part.accepts(file)),
-            Self::Any(parts) => parts.iter().any(|part| part.accepts(file)),
-            Self::Not(part) => !part.accepts(file),
-            Self::Text { notes, name } => {
-                let is_named = |name: &String| fold(file_name(file.path())).contains(name);
-                notes.contains(file.path()) || name.as_ref().is_some_and(is_named)
+        let (mut asks, mut is_wanted) = (false, false);
+        self.0.tests.visit_wanted(&mut |test| {
+            if let Prepared::Name(NameTest::Tag(wanted)) = test {
+                asks = true;
+                is_wanted = is_wanted || wanted.has_tag(tag);
             }
-            Self::Name(NameTest::File(text)) => fold(file_name(file.path())).contains(text),
-            Self::Name(NameTest::Path(text)) => fold(file.path()).contains(text),
-            Self::Name(NameTest::Tag(wanted)) => file.tags().any(|tag| is_within(tag, wanted)),
-            Self::Property { name, value } => file.property(name).is_some_and(|values| {
-                let values: Vec<_> = values.iter().map(|value| fold(value)).collect();
-                value.accepts(&values)
-            }),
-        }
+        });
+        is_wanted || !asks
     }
 }
 
 fn file_name(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
-}
-
-impl TextTest {
-    fn notes(
-        &self,
-        index: &Snapshot,
-        cancel: &CancelToken,
-    ) -> Result<FxHashSet<Arc<str>>, Cancelled> {
-        let mut found = FxHashSet::default();
-        for view in index.segments() {
-            cancel.check()?;
-            let segment = &view.segment;
-            let mut sink = Having {
-                only_body: self.only_body,
-                notes: vec![false; segment.notes.len()],
-            };
-            if self.clause.leading.is_empty() {
-                scan_term(segment, &self.clause, &mut sink, cancel)?;
-            } else {
-                scan_phrase(segment, &self.clause, &mut sink, cancel)?;
-            }
-            let notes = segment.notes.iter().zip(sink.notes).zip(0..);
-            let notes = notes.filter(|((_, has), index)| *has && view.is_live(*index));
-            found.extend(notes.map(|((note, _), _)| Arc::clone(&note.id)));
-        }
-        Ok(found)
-    }
 }
 
 struct Having {
@@ -273,23 +368,19 @@ impl PostingSink for Having {
 }
 
 impl ValueTest {
-    fn accepts(&self, values: &[String]) -> bool {
+    fn accepts(&self, values: &[Cow<'_, str>]) -> bool {
         match self {
-            Self::Exists => true,
-            Self::Empty => values.iter().all(String::is_empty),
-            Self::Contains(text) => values.iter().any(|value| value.contains(text)),
-            Self::Is(text) => values.contains(text),
+            Self::Empty => values.iter().all(|value| value.is_empty()),
+            Self::Contains(text) => values.iter().any(|value| text.is_in(value)),
+            Self::Is(text) => values.iter().any(|value| text.is(value)),
             Self::Compares {
                 with,
                 order,
                 or_equal,
             } => values.iter().any(|value| {
-                compare(value, with)
+                compare(&fold(value), with)
                     .is_some_and(|found| found == *order || *or_equal && found == Ordering::Equal)
             }),
-            Self::All(parts) => parts.iter().all(|part| part.accepts(values)),
-            Self::Any(parts) => parts.iter().any(|part| part.accepts(values)),
-            Self::Not(part) => !part.accepts(values),
         }
     }
 }
@@ -301,355 +392,5 @@ fn compare(left: &str, right: &str) -> Option<Ordering> {
         (Ok(left), Ok(right)) => left.partial_cmp(&right),
         (Err(_), Err(_)) if !left.is_empty() => Some(left.cmp(right)),
         _ => None,
-    }
-}
-
-/// What a word is compared with.
-#[derive(Clone, Copy)]
-enum Scope {
-    Everything,
-    Content,
-    File,
-    Path,
-    Tag,
-}
-
-enum Operator {
-    Scope(Scope),
-    Unsupported(&'static str),
-}
-
-const OPERATORS: [(&str, Operator); 12] = [
-    ("file", Operator::Scope(Scope::File)),
-    ("path", Operator::Scope(Scope::Path)),
-    ("content", Operator::Scope(Scope::Content)),
-    ("tag", Operator::Scope(Scope::Tag)),
-    ("match-case", Operator::Unsupported("match-case:")),
-    ("ignore-case", Operator::Unsupported("ignore-case:")),
-    ("line", Operator::Unsupported("line:")),
-    ("block", Operator::Unsupported("block:")),
-    ("section", Operator::Unsupported("section:")),
-    ("task", Operator::Unsupported("task:")),
-    ("task-todo", Operator::Unsupported("task-todo:")),
-    ("task-done", Operator::Unsupported("task-done:")),
-];
-
-struct Parser<'a> {
-    rest: &'a str,
-    depth: usize,
-}
-
-struct Word<'a> {
-    text: Cow<'a, str>,
-    is_quoted: bool,
-    /// A quote that is still open may end in the middle of a word.
-    is_open: bool,
-}
-
-impl<'a> Parser<'a> {
-    fn skip(&mut self, character: char) -> bool {
-        let rest = self.rest.trim_start().strip_prefix(character);
-        self.rest = rest.unwrap_or(self.rest);
-        rest.is_some()
-    }
-
-    fn skip_or(&mut self) -> bool {
-        let rest = self.rest.trim_start().strip_prefix("OR");
-        let rest = rest.filter(|rest| !rest.starts_with(|next| !ends_word(next)));
-        self.rest = rest.unwrap_or(self.rest);
-        rest.is_some()
-    }
-
-    fn is_at_end(&self) -> bool {
-        let rest = self.rest.trim_start();
-        rest.is_empty() || rest.starts_with([')', ']'])
-    }
-
-    /// Alternatives up to the end or to a closing parenthesis.
-    fn any(&mut self, scope: Scope) -> Result<Option<Expression>, FilterError> {
-        let mut alternatives = Vec::new();
-        let mut parts = Vec::new();
-        loop {
-            self.rest = self.rest.trim_start();
-            if self.skip_or() {
-                alternatives.extend(some_of(&mut parts));
-            } else if self.rest.is_empty() || self.rest.starts_with(')') {
-                break;
-            } else {
-                parts.extend(self.part(scope)?);
-            }
-        }
-        alternatives.extend(some_of(&mut parts));
-        Ok(match alternatives.len() {
-            0 | 1 => alternatives.pop(),
-            _ => Some(Expression::Any(alternatives)),
-        })
-    }
-
-    fn part(&mut self, scope: Scope) -> Result<Option<Expression>, FilterError> {
-        let is_excluded = self.minuses();
-        self.depth += 1;
-        let part = self.positive_part(scope);
-        self.depth -= 1;
-        let part = part?;
-        Ok(match part {
-            Some(part) if is_excluded => Some(Expression::Not(Box::new(part))),
-            part => part,
-        })
-    }
-
-    /// Two of them cancel each other.
-    fn minuses(&mut self) -> bool {
-        let rest = self.rest.trim_start_matches('-');
-        let count = self.rest.len() - rest.len();
-        self.rest = rest;
-        count % 2 == 1
-    }
-
-    fn positive_part(&mut self, scope: Scope) -> Result<Option<Expression>, FilterError> {
-        let is_deep = self.depth > MOST_NESTED;
-        if let Some(rest) = self.rest.strip_prefix('(') {
-            self.rest = rest;
-            if is_deep {
-                return Ok(None);
-            }
-            let group = self.any(scope)?;
-            self.skip(')');
-            return Ok(group);
-        }
-        if let Some(rest) = self.rest.strip_prefix('[') {
-            self.rest = rest;
-            return self.property();
-        }
-        if let Some(operator) = self.operator() {
-            return match operator {
-                Operator::Unsupported(name) => Err(FilterError::Unsupported(name)),
-                Operator::Scope(_)
-                    if is_deep
-                        || self.is_at_end()
-                        || self.rest.starts_with(char::is_whitespace) =>
-                {
-                    Ok(None)
-                }
-                Operator::Scope(scope) => self.part(*scope),
-            };
-        }
-        if matches!(scope, Scope::Everything | Scope::Content) {
-            self.refuse_regex()?;
-        }
-        Ok(self.word(ends_word).and_then(|word| leaf(&word, scope)))
-    }
-
-    /// A path has slashes too, so a word has to begin and end with one.
-    fn refuse_regex(&self) -> Result<(), FilterError> {
-        let pattern = self.rest.strip_prefix('/');
-        let is_regex = pattern.is_some_and(|pattern| {
-            pattern.match_indices('/').any(|(end, _)| {
-                let next = pattern[end + 1..].chars().next();
-                end > 0 && !pattern[..end].ends_with('\\') && next.is_none_or(ends_word)
-            })
-        });
-        match is_regex {
-            true => Err(FilterError::Unsupported("/regular expression/")),
-            false => Ok(()),
-        }
-    }
-
-    fn operator(&mut self) -> Option<&'static Operator> {
-        let (name, rest) = self.rest.split_once(':')?;
-        let (_, operator) = OPERATORS
-            .iter()
-            .find(|(known, _)| name.eq_ignore_ascii_case(known))?;
-        self.rest = rest;
-        Some(operator)
-    }
-
-    /// Takes at least one character, so that the parser always moves on.
-    fn word(&mut self, ends: impl Fn(char) -> bool) -> Option<Word<'a>> {
-        if let Some(typed) = self.rest.strip_prefix('"') {
-            let (text, end) = quoted(typed);
-            self.rest = end.map_or("", |end| &typed[end + 1..]);
-            return Some(Word {
-                text,
-                is_quoted: true,
-                is_open: end.is_none(),
-            });
-        }
-        let first = self.rest.chars().next()?.len_utf8();
-        let length = self.rest[first..].find(ends);
-        let (text, rest) = self
-            .rest
-            .split_at(length.map_or(self.rest.len(), |length| first + length));
-        self.rest = rest;
-        Some(Word {
-            text: text.into(),
-            is_quoted: false,
-            is_open: false,
-        })
-    }
-
-    /// What follows a `[`, with the `]`.
-    fn property(&mut self) -> Result<Option<Expression>, FilterError> {
-        self.rest = self.rest.trim_start();
-        let ends = |character| matches!(character, ':' | ']');
-        let name = match self.rest.starts_with(ends) {
-            true => None,
-            false => self.word(ends),
-        };
-        let value = match self.skip(':') {
-            true => self.any_value()?,
-            false => None,
-        };
-        let end = self.rest.find(']');
-        self.rest = end.map_or("", |end| &self.rest[end + 1..]);
-        let name = fold(name.map_or("".into(), |name| name.text).trim());
-        Ok((!name.is_empty()).then(|| Expression::Property {
-            name,
-            value: value.unwrap_or(ValueTest::Exists),
-        }))
-    }
-
-    fn any_value(&mut self) -> Result<Option<ValueTest>, FilterError> {
-        let mut alternatives = Vec::new();
-        let mut parts = Vec::new();
-        loop {
-            self.rest = self.rest.trim_start();
-            if self.skip_or() {
-                alternatives.extend(all_values(&mut parts));
-            } else if self.is_at_end() {
-                break;
-            } else {
-                parts.extend(self.value()?);
-            }
-        }
-        alternatives.extend(all_values(&mut parts));
-        Ok(match alternatives.len() {
-            0 | 1 => alternatives.pop(),
-            _ => Some(ValueTest::Any(alternatives)),
-        })
-    }
-
-    fn value(&mut self) -> Result<Option<ValueTest>, FilterError> {
-        let is_excluded = self.minuses();
-        self.depth += 1;
-        let value = self.positive_value();
-        self.depth -= 1;
-        Ok(match value? {
-            Some(value) if is_excluded => Some(ValueTest::Not(Box::new(value))),
-            value => value,
-        })
-    }
-
-    fn positive_value(&mut self) -> Result<Option<ValueTest>, FilterError> {
-        if let Some(rest) = self.rest.strip_prefix('(') {
-            self.rest = rest;
-            if self.depth > MOST_NESTED {
-                return Ok(None);
-            }
-            let group = self.any_value()?;
-            self.skip(')');
-            return Ok(group);
-        }
-        if let Some(rest) = self.rest.strip_prefix(['<', '>']) {
-            let order = match self.rest.starts_with('<') {
-                true => Ordering::Less,
-                false => Ordering::Greater,
-            };
-            self.rest = rest;
-            return Ok(self.comparison(order));
-        }
-        self.refuse_regex()?;
-        Ok(self.word(ends_word).map(|word| {
-            let text = fold(word.text.trim());
-            match word.is_quoted && !word.is_open {
-                true => ValueTest::Is(text),
-                false if matches!(&*word.text, "null" | "EMPTY") => ValueTest::Empty,
-                false => ValueTest::Contains(text),
-            }
-        }))
-    }
-
-    fn comparison(&mut self, order: Ordering) -> Option<ValueTest> {
-        let or_equal = self.skip('=');
-        self.rest = self.rest.trim_start();
-        if self.is_at_end() {
-            return None;
-        }
-        Some(ValueTest::Compares {
-            with: fold(self.word(ends_word)?.text.trim()),
-            order,
-            or_equal,
-        })
-    }
-}
-
-fn ends_word(character: char) -> bool {
-    character.is_whitespace() || matches!(character, '(' | ')' | '[' | ']' | '"')
-}
-
-/// The text up to the quote that ends it, and where that is. `\"` is a quote in the text.
-fn quoted(typed: &str) -> (Cow<'_, str>, Option<usize>) {
-    let mut is_escaped = false;
-    let end = typed.char_indices().find(|(_, character)| {
-        let ends = *character == '"' && !is_escaped;
-        is_escaped = *character == '\\' && !is_escaped;
-        ends
-    });
-    let end = end.map(|(end, _)| end);
-    let text = &typed[..end.unwrap_or(typed.len())];
-    match text.contains("\\\"") {
-        true => (text.replace("\\\"", "\"").into(), end),
-        false => (text.into(), end),
-    }
-}
-
-fn leaf(word: &Word<'_>, scope: Scope) -> Option<Expression> {
-    let text = fold(word.text.trim());
-    if text.is_empty() {
-        return None;
-    }
-    let name = match scope {
-        Scope::File => NameTest::File(text),
-        Scope::Path => NameTest::Path(text.trim_start_matches('/').to_owned()),
-        Scope::Tag => NameTest::Tag(
-            text.trim_start_matches('#')
-                .trim_end_matches('/')
-                .to_owned(),
-        ),
-        Scope::Everything | Scope::Content => {
-            let last_match = match word.is_quoted && !word.is_open {
-                true => TermMatch::Exact,
-                false => TermMatch::Prefix,
-            };
-            return Some(Expression::Text(TextTest {
-                clause: Clause::new(&word.text, last_match, true, None)?,
-                only_body: matches!(scope, Scope::Content),
-                text,
-            }));
-        }
-    };
-    let is_unfinished =
-        matches!(&name, NameTest::Path(text) | NameTest::Tag(text) if text.is_empty());
-    (!is_unfinished).then_some(Expression::Name(name))
-}
-
-fn all(mut parts: Vec<Expression>) -> Expression {
-    match parts.pop() {
-        Some(only) if parts.is_empty() => only,
-        last => {
-            parts.extend(last);
-            Expression::All(parts)
-        }
-    }
-}
-
-fn some_of(parts: &mut Vec<Expression>) -> Option<Expression> {
-    (!parts.is_empty()).then(|| all(std::mem::take(parts)))
-}
-
-fn all_values(parts: &mut Vec<ValueTest>) -> Option<ValueTest> {
-    match parts.len() {
-        0 | 1 => parts.pop(),
-        _ => Some(ValueTest::All(std::mem::take(parts))),
     }
 }

@@ -202,7 +202,6 @@ export function createWorkspaceRealm() {
 		http: unavailableDomain("http"),
 		device: unavailableDomain("device"),
 		account: unavailableDomain("account"),
-		subscription: unavailableDomain("subscription"),
 		sync: unavailableDomain("sync"),
 		members: unavailableDomain("members"),
 		shares: unavailableDomain("shares"),

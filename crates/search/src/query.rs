@@ -178,7 +178,7 @@ pub fn remove_token(raw: &str, token: &QueryToken) -> String {
         .join(" ")
 }
 
-fn read_filter(raw: &str, start: usize) -> Option<QueryToken> {
+pub(crate) fn read_filter(raw: &str, start: usize) -> Option<QueryToken> {
     if raw[..start].ends_with(char::is_alphanumeric) {
         return None;
     }
