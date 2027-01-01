@@ -1,12 +1,11 @@
 import { useAppStore } from "@pitaya/core"
-import { useSettingsStore } from "@pitaya/settings"
 
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
-import { updateSetting } from "@/features/settings/settingsPages"
+import { updateSetting, useSettings } from "@/features/settings/useSettings"
 
 export function GeneralSettingsScreen() {
 	const version = useAppStore((state) => state.version)
-	const autoOpenLastVault = useSettingsStore((state) => state.settings.general.autoOpenLastVault)
+	const autoOpenLastVault = useSettings((settings) => settings.general.autoOpenLastVault)
 
 	return (
 		<NativeForm>

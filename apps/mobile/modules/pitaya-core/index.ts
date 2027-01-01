@@ -469,6 +469,16 @@ export interface PitayaCoreModule {
 	): Promise<string>
 	commentNews(vault: string, path: string, person: string, since: number): Promise<string>
 	noteMentions(vault: string, note: string, name: string): Promise<boolean>
+	/**
+	 * Settings are JSON in the shape of `src/platform/settings.ts`. What changes some of them takes a
+	 * part of that shape and returns all of the file.
+	 */
+	settings(vault: string): Promise<string>
+	changeSettings(vault: string, changes: string): Promise<string>
+	/** `folder` is where the app keeps its own files. */
+	deviceSettings(folder: string): Promise<string>
+	changeDeviceSettings(folder: string, changes: string): Promise<string>
+	defaultSettings(): string
 	readTeamTemplate(bundle: string, remote: string, updatedAt: string): string | null
 	readSharedPreset(bundle: string): string | null
 	sharePreset(preset: string): string

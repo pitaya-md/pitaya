@@ -25,7 +25,7 @@ packages/properties  frontmatter and inline tags of a note, until the editor of 
 packages/plugin-api  public `@pitaya.md/api` contract for community plugins
 packages/plugin-host-core  portable plugin host and contribution store
 packages/sync-api     fetch-only server client shared by desktop main, mobile, web
-packages/…        settings, tasks, collab, import-export
+packages/…        tasks, collab, import-export
 tools/benchmarks  micro benchmarks of the TypeScript packages
 docs/             contributor and community (plugin/theme author) docs
 ```

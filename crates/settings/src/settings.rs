@@ -2,8 +2,7 @@
 //!
 //! A vault keeps its settings in `.pitaya/app.json` and its shortcuts in `.pitaya/hotkeys.json`, so
 //! they follow the notes to every device. What belongs to one computer is in the app's own folder.
-//! The TypeScript apps read and write the same files, and `fixtures/settings` holds what both agree
-//! on.
+//! `fixtures/settings` holds what the files of earlier versions look like.
 
 mod device;
 mod error;

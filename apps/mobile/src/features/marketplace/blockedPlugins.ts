@@ -1,8 +1,8 @@
-import { useSettingsStore } from "@pitaya/settings"
 import { AppState } from "react-native"
 
 import { askCore, hasCore } from "@/platform/core"
 import type { BlockedItem } from "../../../modules/pitaya-core"
+import { getSettings, subscribeSettings } from "@/platform/settingsState"
 
 const FRESH_FOR_MS = 6 * 60 * 60 * 1000
 const BETWEEN_LOOKS_MS = 10 * 60 * 1000
@@ -35,7 +35,7 @@ export async function followSavedBlocks(): Promise<void> {
 }
 
 async function refreshIfOld(): Promise<void> {
-	const { allowCommunity } = useSettingsStore.getState().settings.plugins
+	const { allowCommunity } = getSettings().plugins
 	if (!hasCore || !allowCommunity || Date.now() - readAt < FRESH_FOR_MS) return
 	const previous = readAt
 	readAt = Date.now()
@@ -55,8 +55,8 @@ export function startBlockedPlugins(): () => void {
 	const appState = AppState.addEventListener("change", (state) => {
 		if (state === "active") look()
 	})
-	const stopSettings = useSettingsStore.subscribe((state, previous) => {
-		if (state.settings.plugins !== previous.settings.plugins) look()
+	const stopSettings = subscribeSettings((settings, previous) => {
+		if (settings.plugins !== previous.plugins) look()
 	})
 	return () => {
 		clearInterval(timer)

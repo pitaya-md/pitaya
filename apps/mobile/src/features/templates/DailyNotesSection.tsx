@@ -1,14 +1,13 @@
-import { useSettingsStore } from "@pitaya/settings"
 
 import { FormSection } from "@/components/ui/Form"
 import { PropertyPicker, PropertyTextField } from "@/features/properties/PropertyControls"
 import type { Template } from "@/platform/templates"
+import { updateSetting, useSettings } from "@/features/settings/useSettings"
 
 const NO_TEMPLATE = ""
 
 export function DailyNotesSection({ templates }: { templates: readonly Template[] }) {
-	const settings = useSettingsStore((state) => state.settings.dailyNotes)
-	const updateSetting = useSettingsStore((state) => state.updateSetting)
+	const settings = useSettings((settings) => settings.dailyNotes)
 
 	return (
 		<FormSection footer="Where and how daily notes are created." title="Daily notes">
@@ -19,7 +18,7 @@ export function DailyNotesSection({ templates }: { templates: readonly Template[
 				label="Folder"
 				onCommit={(value) => {
 					const folder = value.trim()
-					if (folder !== settings.folder) void updateSetting("dailyNotes", "folder", folder)
+					if (folder !== settings.folder) updateSetting("dailyNotes", "folder", folder)
 				}}
 				placeholder="Vault root"
 			/>
@@ -31,14 +30,14 @@ export function DailyNotesSection({ templates }: { templates: readonly Template[
 				onCommit={(value) => {
 					const format = value.trim()
 					if (format && format !== settings.format) {
-						void updateSetting("dailyNotes", "format", format)
+						updateSetting("dailyNotes", "format", format)
 					}
 				}}
-				placeholder="YYYY-MM-DD"
+				placeholder="yyyy-MM-dd"
 			/>
 			<PropertyPicker
 				icon={{ name: "layout-template", sf: "doc.on.doc" }}
-				onChange={(value) => void updateSetting("dailyNotes", "templateId", value)}
+				onChange={(value) => updateSetting("dailyNotes", "templateId", value)}
 				options={[
 					{ label: "None", value: NO_TEMPLATE },
 					...templates.map((template) => ({ label: template.name, value: template.id })),

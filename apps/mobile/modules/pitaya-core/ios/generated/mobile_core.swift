@@ -1834,6 +1834,13 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      */
     func unlinkedMentions(path: String, linked: [String], limit: UInt32) throws  -> [FoundNote]
     
+    func changeSettings(changes: String) throws  -> String
+    
+    /**
+     * What belongs to the vault and follows it to every device.
+     */
+    func settings() throws  -> String
+    
     func conflictTexts(note: String) throws  -> ConflictTexts
     
     /**
@@ -2710,6 +2717,28 @@ open func unlinkedMentions(path: String, linked: [String], limit: UInt32)throws 
         FfiConverterString.lower(path),
         FfiConverterSequenceString.lower(linked),
         FfiConverterUInt32.lower(limit),uniffiCallStatus
+    )
+})
+}
+    
+open func changeSettings(changes: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_change_settings(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(changes),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * What belongs to the vault and follows it to every device.
+     */
+open func settings()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_settings(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -12232,6 +12261,38 @@ public func readDatabasePreset(text: String)throws  -> String?  {
     )
 })
 }
+public func changeDeviceSettings(folder: String, changes: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_change_device_settings(
+        FfiConverterString.lower(folder),
+        FfiConverterString.lower(changes),uniffiCallStatus
+    )
+})
+}
+/**
+ * The settings of the vault and of the device as they are before anyone changes them, in one JSON
+ * object.
+ */
+public func defaultSettings()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_default_settings(uniffiCallStatus
+    )
+})
+}
+/**
+ * What belongs to this device, whatever vault is open. `folder` is where the app keeps its own
+ * files.
+ */
+public func deviceSettings(folder: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_device_settings(
+        FfiConverterString.lower(folder),uniffiCallStatus
+    )
+})
+}
 /**
  * The inbox with one more task at its end. `None` when the text names no task.
  */
@@ -12402,6 +12463,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_read_database_preset() != 58939) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_change_device_settings() != 24982) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_default_settings() != 3574) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_device_settings() != 56463) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_add_task() != 49532) {
@@ -12675,6 +12745,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_unlinked_mentions() != 14828) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_change_settings() != 25218) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_settings() != 56263) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_conflict_texts() != 38432) {

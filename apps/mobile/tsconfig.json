@@ -36,9 +36,6 @@
 			"path": "../../packages/renderer"
 		},
 		{
-			"path": "../../packages/settings"
-		},
-		{
 			"path": "../../packages/sync-api"
 		},
 		{

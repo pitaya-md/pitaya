@@ -17,9 +17,6 @@
 			"path": "packages/properties"
 		},
 		{
-			"path": "packages/settings"
-		},
-		{
 			"path": "packages/core"
 		},
 		{

@@ -18,7 +18,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/properties": [],
 	"@pitaya/renderer": ["@pitaya/properties"],
 	"@pitaya/tasks": [],
-	"@pitaya/settings": ["@pitaya/platform"],
 	"@pitaya/sync-api": ["@pitaya/platform"],
 	"@pitaya/collab": ["@pitaya/platform"],
 	"@pitaya/core": [
@@ -26,7 +25,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/commands",
 		"@pitaya/platform",
 		"@pitaya/properties",
-		"@pitaya/settings",
 		"@pitaya/sync-api",
 	],
 	"@pitaya/editor": [
@@ -58,7 +56,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/plugin-host-core",
 		"@pitaya/properties",
 		"@pitaya/renderer",
-		"@pitaya/settings",
 		"@pitaya/sync-api",
 		"@pitaya/tasks",
 	],

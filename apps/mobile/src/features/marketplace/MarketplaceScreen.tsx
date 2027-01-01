@@ -1,4 +1,3 @@
-import { useSettingsStore } from "@pitaya/settings"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import {
@@ -42,6 +41,7 @@ import type {
 	MarketplaceKind,
 	MarketplaceOrder,
 } from "../../../modules/pitaya-core"
+import { useSettings } from "@/features/settings/useSettings"
 
 const IS_IOS = Platform.OS === "ios"
 const ARTWORK_SIZE = 40
@@ -240,7 +240,7 @@ export function MarketplaceScreen() {
 	const [installedOnly, setInstalledOnly] = useState(false)
 	const [order, setOrder] = useState<MarketplaceOrder>("downloads")
 	const [refreshing, setRefreshing] = useState(false)
-	const usedTheme = useSettingsStore((state) => state.settings.appearance.theme)
+	const usedTheme = useSettings((settings) => settings.appearance.theme)
 	const { hasList, isAvailable, problem } = useMarketplace()
 	const itemKind: MarketplaceKind = tab === "themes" ? "theme" : "plugin"
 	const key = `${itemKind} ${order} ${query}`

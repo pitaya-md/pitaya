@@ -1,5 +1,4 @@
 import { useVaultStore } from "@pitaya/core"
-import { useSettingsStore } from "@pitaya/settings"
 import { useMemo, useState } from "react"
 import { Platform, SectionList, StyleSheet, Text, View } from "react-native"
 
@@ -21,12 +20,13 @@ import {
 } from "@/features/settings/settingsPages"
 import { useSyncSummary } from "@/features/sync/syncStatus"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { useSettings } from "@/features/settings/useSettings"
 
 const IS_IOS = Platform.OS === "ios"
 
 function useSettingsValues(): Record<string, string | undefined> {
 	const vaultName = useVaultStore((state) => state.vault?.name)
-	const colorscheme = useSettingsStore((state) => state.settings.appearance.colorscheme)
+	const colorscheme = useSettings((settings) => settings.appearance.colorscheme)
 	const sync = useSyncSummary()
 	const updates = useUpdateCount()
 	return useMemo(() => {

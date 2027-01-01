@@ -6,7 +6,6 @@ import {
 	useVaultStore,
 } from "@pitaya/core"
 import { joinPath, VAULT_FILES } from "@pitaya/platform/utils"
-import { useSettingsStore } from "@pitaya/settings"
 import { type Href, router } from "expo-router"
 
 import { toast, toastWithUndo } from "@/features/feedback/useToast"
@@ -20,6 +19,7 @@ import {
 	type TaskAnswer,
 	type TaskChange,
 } from "@/platform/tasks"
+import { getSettings } from "@/platform/settingsState"
 
 const NOT_UPDATED = "Pitaya could not update this task. The note may have changed or be read-only."
 const NOT_DELETED = "Pitaya could not delete this task. The note may have changed or be read-only."
@@ -51,7 +51,7 @@ async function changeNote(
 	}
 }
 
-const tasksSettings = () => useSettingsStore.getState().settings.tasks
+const tasksSettings = () => getSettings().tasks
 
 type KnownTask = Pick<Task, "line" | "path" | "source">
 

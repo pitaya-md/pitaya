@@ -22,4 +22,12 @@ pub enum Error {
     },
     #[error("could not watch the settings for changes: {0}")]
     Watch(#[from] notify::Error),
+    #[error("the setting {0} does not exist or cannot have this value")]
+    InvalidSetting(String),
+}
+
+impl Error {
+    pub(crate) fn invalid_setting(section: &str, key: &str) -> Self {
+        Self::InvalidSetting(format!("{section}.{key}"))
+    }
 }

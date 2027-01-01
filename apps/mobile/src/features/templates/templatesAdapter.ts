@@ -1,6 +1,5 @@
 import { assertVaultPathWritable, useVaultStore, VAULT_FILES } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { useSettingsStore } from "@pitaya/settings"
 import { useMemo } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
@@ -21,6 +20,7 @@ import {
 	type Template,
 	type TemplateSource,
 } from "@/platform/templates"
+import { useSettings } from "@/features/settings/useSettings"
 
 export type { DatabaseTemplate, TeamTemplateMeta }
 
@@ -188,7 +188,7 @@ export function useTemplateSections(query: string): {
 } {
 	const { recent, templates, vault } = useVaultTemplates()
 	const databases = useTeamDatabaseTemplates()
-	const showTeam = useSettingsStore((state) => state.settings.templates.showTeam)
+	const showTeam = useSettings((settings) => settings.templates.showTeam)
 
 	const sections = useMemo<TemplateSection[]>(() => {
 		if (!vault) return []

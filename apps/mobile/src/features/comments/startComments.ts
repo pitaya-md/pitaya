@@ -1,12 +1,13 @@
 import { changesFileHere, getNoteTitle, useAuthStore, useVaultStore } from "@pitaya/core"
 import { getPlatform, type NotificationActivation } from "@pitaya/platform"
 import { isMarkdownPath, joinPath, VAULT_FILES } from "@pitaya/platform/utils"
-import { type TasksSettings, useSettingsStore } from "@pitaya/settings"
 
 import { getMemberName } from "@/features/collab/collabAdapter"
 import { getCommentAuthor, refreshComments } from "@/features/comments/commentsStore"
 import { openNote, presentSheet } from "@/features/navigation/routes"
 import { type CommentNews, isMentionedInNote, readCommentNews } from "@/platform/comments"
+import type { TasksSettings } from "@/platform/settings"
+import { getSettings } from "@/platform/settingsState"
 
 const NOTIFICATION_KIND = "comment"
 const PREVIEW_LENGTH = 140
@@ -27,7 +28,7 @@ function notify(message: {
 	body: string
 }): void {
 	const { notifications } = getPlatform()
-	const settings = useSettingsStore.getState().settings.tasks
+	const settings = getSettings().tasks
 	const vaultPath = useVaultStore.getState().vault?.path
 	const isWanted = settings.mentionsEnabled && !(settings.quietHoursEnabled && isQuiet(settings))
 	if (!vaultPath || !isWanted || !notifications.getCapabilities().supported) return

@@ -18,7 +18,6 @@ import {
 	toVaultRelativePath,
 } from "@pitaya/platform/utils"
 import { sortRecentVaults } from "@pitaya/platform/vault"
-import { getSettingsManager, useSettingsStore } from "@pitaya/settings"
 import { create } from "zustand"
 import { noteCache } from "../noteCache"
 import { stampNote } from "../notes/stampNote"
@@ -259,13 +258,6 @@ function migrateVaultPathReferences(oldPath: string, newPath: string): void {
 	useWorkspaceStore.getState().updateTabPath(oldPath, newPath)
 }
 
-async function loadVaultConfiguration(metadata: VaultMetadata): Promise<void> {
-	await Promise.all([
-		useSettingsStore.getState().loadSettings(metadata.path),
-		useSyncStore.getState().loadSyncPreferences(metadata.path),
-	])
-}
-
 async function createOnboardingNote(vaultPath: string): Promise<string | null> {
 	try {
 		return (await ensureVaultOnboardingNote(vaultPath)).notePath
@@ -391,7 +383,7 @@ export const useVaultStore = create<VaultState>((set, get) => {
 								? platform.vault.patchVaultRegistry?.(metadata.uuid, { color: options.color })
 								: undefined,
 						),
-					loadVaultConfiguration(metadata),
+					useSyncStore.getState().loadSyncPreferences(metadata.path),
 				])
 				const stopWatcher = await platform.fs.startWatching(metadata.path, (event) =>
 					handleWatchEvent(metadata.path, event),
@@ -434,7 +426,7 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				const metadata = await platform.vault.openVault(path)
 				const [files] = await Promise.all([
 					platform.vault.scanVault(metadata.path),
-					loadVaultConfiguration(metadata),
+					useSyncStore.getState().loadSyncPreferences(metadata.path),
 				])
 
 				set({
@@ -453,10 +445,7 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			stopWatcher?.()
 			clearWatcherBatch()
 			useAccessStore.getState().resetAccess()
-			await Promise.all([
-				getSettingsManager().flush(),
-				vault ? closeVaultStateFiles(vault.path) : undefined,
-			])
+			if (vault) await closeVaultStateFiles(vault.path)
 			set({
 				vault: null,
 				...resetVaultIndex("", []),

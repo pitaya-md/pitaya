@@ -761,6 +761,16 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_search_names(uint64_t ptr, Rus
 RustBuffer uniffi_mobile_core_fn_method_openvault_unlinked_mentions(uint64_t ptr, RustBuffer path, RustBuffer linked, uint32_t limit, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CHANGE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CHANGE_SETTINGS
+RustBuffer uniffi_mobile_core_fn_method_openvault_change_settings(uint64_t ptr, RustBuffer changes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SETTINGS
+RustBuffer uniffi_mobile_core_fn_method_openvault_settings(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CONFLICT_TEXTS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CONFLICT_TEXTS
 RustBuffer uniffi_mobile_core_fn_method_openvault_conflict_texts(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
@@ -1232,6 +1242,22 @@ int8_t uniffi_mobile_core_fn_func_is_database_text(RustBuffer text, RustCallStat
 RustBuffer uniffi_mobile_core_fn_func_read_database_preset(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_CHANGE_DEVICE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_CHANGE_DEVICE_SETTINGS
+RustBuffer uniffi_mobile_core_fn_func_change_device_settings(RustBuffer folder, RustBuffer changes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_DEFAULT_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_DEFAULT_SETTINGS
+RustBuffer uniffi_mobile_core_fn_func_default_settings(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_DEVICE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_DEVICE_SETTINGS
+RustBuffer uniffi_mobile_core_fn_func_device_settings(RustBuffer folder, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_ADD_TASK
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_ADD_TASK
 RustBuffer uniffi_mobile_core_fn_func_add_task(RustBuffer inbox, RustBuffer text, RustBuffer answers, RustBuffer today, RustBuffer settings, RustCallStatus *_Nonnull out_status
@@ -1607,6 +1633,24 @@ uint16_t uniffi_mobile_core_checksum_func_is_database_text(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_DATABASE_PRESET
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_DATABASE_PRESET
 uint16_t uniffi_mobile_core_checksum_func_read_database_preset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_CHANGE_DEVICE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_CHANGE_DEVICE_SETTINGS
+uint16_t uniffi_mobile_core_checksum_func_change_device_settings(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_DEFAULT_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_DEFAULT_SETTINGS
+uint16_t uniffi_mobile_core_checksum_func_default_settings(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_DEVICE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_DEVICE_SETTINGS
+uint16_t uniffi_mobile_core_checksum_func_device_settings(void
     
 );
 #endif
@@ -2153,6 +2197,18 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_search_names(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_UNLINKED_MENTIONS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_UNLINKED_MENTIONS
 uint16_t uniffi_mobile_core_checksum_method_openvault_unlinked_mentions(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CHANGE_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CHANGE_SETTINGS
+uint16_t uniffi_mobile_core_checksum_method_openvault_change_settings(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SETTINGS
+uint16_t uniffi_mobile_core_checksum_method_openvault_settings(void
     
 );
 #endif

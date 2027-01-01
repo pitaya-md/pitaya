@@ -15,6 +15,7 @@ import { readTextFile, writeTextFile } from "./fs"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import { normalizeFileEntry, routeStoragePath } from "./pathResolver"
 import { vaultRegistryApi } from "./registry"
+import { openSettings } from "./settingsState"
 import {
 	createInternalVaultRoot,
 	getDirectoryName,
@@ -110,7 +111,11 @@ async function pathExists(path: string): Promise<boolean> {
 export const vaultApi = {
 	createVaultFolder,
 	getVaultMetadata: (path) => describeVault(path, true),
-	openVault: (path) => describeVault(path, false),
+	openVault: async (path) => {
+		const vault = await describeVault(path, false)
+		await openSettings(vault.path)
+		return vault
+	},
 	pathExists,
 	scanVault,
 	...vaultRegistryApi,

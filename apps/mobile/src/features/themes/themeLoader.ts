@@ -1,6 +1,5 @@
 import { getErrorMessage } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { type AppearanceSettings, DEFAULT_APPEARANCE_SETTINGS } from "@pitaya/settings"
 
 import {
 	BUILTIN_THEME,
@@ -10,6 +9,7 @@ import {
 } from "@/features/themes/themeState"
 import type { ThemeStore } from "@/features/themes/themeStore"
 import { readThemeManifest, resolveTheme } from "@/platform/themes"
+import type { AppearanceSettings } from "@/platform/settings"
 
 interface InstalledTheme extends ThemeFamily {
 	manifest: string
@@ -58,18 +58,11 @@ async function readInstalledThemes(directory: string): Promise<InstalledTheme[]>
 	return themes.filter((theme): theme is InstalledTheme => theme !== null)
 }
 
-/** The defaults here differ from those of the core, where a default leaves the choice to the theme. */
-function chosenAppearance(appearance: AppearanceSettings): string {
-	const defaults: Record<string, unknown> = DEFAULT_APPEARANCE_SETTINGS
-	const chosen = Object.entries(appearance).filter(([key, value]) => value !== defaults[key])
-	return JSON.stringify(Object.fromEntries(chosen))
-}
-
 async function resolveBuiltin(
 	appearance: AppearanceSettings,
 	problem: string | null,
 ): Promise<ResolvedTheme> {
-	const chosen = chosenAppearance(appearance)
+	const chosen = JSON.stringify(appearance)
 	try {
 		const json = await resolveTheme(chosen, null)
 		return { json, appearance: chosen, manifest: null, sheets: null, problem }
@@ -88,7 +81,7 @@ async function resolveInstalled(
 		fs.readFile(sheetPaths.light),
 		fs.readFile(sheetPaths.dark),
 	])
-	const chosen = chosenAppearance(appearance)
+	const chosen = JSON.stringify(appearance)
 	const json = await resolveTheme(chosen, { manifest, light, dark })
 	return { json, appearance: chosen, manifest, sheets: { light, dark }, problem: null }
 }

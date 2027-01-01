@@ -19,6 +19,7 @@ import { startMobileExtensionSync } from "@/features/extensions/extensionSync"
 import { startBlockedPlugins } from "@/features/marketplace/blockedPlugins"
 import { startInstallationCleanUp } from "@/features/marketplace/marketplaceStore"
 import { loadRecentSearches } from "@/features/search/recentSearches"
+import { startSettings } from "@/features/settings/startSettings"
 import { startSyncAlerts } from "@/features/sync/syncAlerts"
 import { startMobileThemeSync } from "@/features/themes/themeSync"
 import { startTaskReminders } from "@/features/today/taskReminders"
@@ -26,6 +27,7 @@ import { startDatabases } from "@/features/database/startDatabases"
 import { startTasks } from "@/features/today/tasksStore"
 import { startExternalVaultRefresh } from "@/features/vault/externalVaultRefresh"
 import { cleanErrorMessage } from "@/features/vault/vaultErrors"
+import { readVaultSettings } from "@/platform/settings"
 import { getMobileVaultAccess } from "@/platform/vaultAccess"
 
 export interface MobileRuntimeState {
@@ -37,6 +39,12 @@ async function describeStartupError(error: unknown): Promise<string | null> {
 	const lastVault = useVaultStore.getState().recentVaults[0]
 	if (lastVault && (await getMobileVaultAccess(lastVault.path)) === "needsAccess") return null
 	return cleanErrorMessage(getErrorMessage(error))
+}
+
+/** A vault whose settings cannot be read opens, and says itself what is wrong. */
+async function opensByItself(vaultPath: string): Promise<boolean> {
+	const settings = await readVaultSettings(vaultPath).catch(() => null)
+	return settings?.general.autoOpenLastVault ?? true
 }
 
 export function useMobileRuntime(): MobileRuntimeState {
@@ -51,6 +59,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 				void loadRecentSearches(vault.path)
 			},
 		})
+		const stopSettings = startSettings()
 		const stopDatabases = startDatabases()
 		const stopTasks = startTasks()
 		const stopBookmarks = startBookmarks()
@@ -70,7 +79,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 		})
 
 		void bootstrapApp()
-			.then(openLastVault)
+			.then(() => openLastVault(opensByItself))
 			.then(
 				() => null,
 				(error: unknown) => describeStartupError(error),
@@ -95,6 +104,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 			stopExternalVaultRefresh()
 			stopTaskReminders()
 			stopDatabases()
+			stopSettings()
 			stopTasks()
 			stopComments()
 			stopBookmarks()

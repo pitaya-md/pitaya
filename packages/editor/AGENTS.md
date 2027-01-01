@@ -118,7 +118,7 @@ CodeMirror value imports stay behind `loadEditorRuntime()` (`src/runtime.ts`).
   is desktop-only).
 - `createEditorConfig(settings)` (`@pitaya/editor/editor-config`) is the only settings → `EditorConfig`
   mapping (desktop panes, template editor, mobile). It takes a structural slice of `AppSettings`
-  so the editor does not depend on `@pitaya/settings`, and imports no CodeMirror values.
+  so the editor does not know the settings of the app, and imports no CodeMirror values.
 - `resolveNoteAssetPath(src, notePath)` (`@pitaya/editor/note-assets`) is the single image/asset
   rule: `http(s):`, `data:`, and `blob:` are `{ kind: "url" }`; absolute paths and other URI
   schemes (`file:`, `content:`, `asset:`) are passed to the platform unchanged as

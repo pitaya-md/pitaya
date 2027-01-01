@@ -33,6 +33,7 @@ mod vault_databases;
 mod vault_notes;
 mod vault_properties;
 mod vault_search;
+mod vault_settings;
 mod vault_sync;
 mod vault_tasks;
 mod vault_templates;

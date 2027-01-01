@@ -297,6 +297,24 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.noteMentions(note: note, name: name) }
 		}.runOnQueue(work)
 
+		AsyncFunction("settings") { (vault: String) in
+			try within(vault) { try $0.settings() }
+		}.runOnQueue(work)
+
+		AsyncFunction("changeSettings") { (vault: String, changes: String) in
+			try within(vault) { try $0.changeSettings(changes: changes) }
+		}.runOnQueue(work)
+
+		AsyncFunction("deviceSettings") { (folder: String) in
+			try core { try deviceSettings(folder: folder) }
+		}.runOnQueue(work)
+
+		AsyncFunction("changeDeviceSettings") { (folder: String, changes: String) in
+			try core { try changeDeviceSettings(folder: folder, changes: changes) }
+		}.runOnQueue(work)
+
+		Function("defaultSettings") { try core { try defaultSettings() } }
+
 		Function("readTeamTemplate") { (bundle: String, remote: String, updatedAt: String) in
 			try core { try readTeamTemplate(bundle: bundle, remote: remote, updatedAt: updatedAt) }
 		}

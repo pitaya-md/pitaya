@@ -1,6 +1,3 @@
-import { reportAppError } from "@pitaya/core"
-import { type AppSettings, useSettingsStore } from "@pitaya/settings"
-
 import type { SymbolName } from "@/components/ui/Symbol"
 import type { SettingsPage } from "@/features/navigation/routes"
 
@@ -106,21 +103,3 @@ export const EXTENSION_SETTINGS_LINKS: SettingsLink[] = [
 		page: "marketplace",
 	},
 ]
-
-export function updateSetting<K extends keyof AppSettings>(
-	section: K,
-	key: keyof AppSettings[K],
-	value: unknown,
-): void {
-	void useSettingsStore
-		.getState()
-		.updateSetting(section, key, value)
-		.catch((cause: unknown) =>
-			reportAppError({
-				operation: "update-setting",
-				source: "mobile-settings",
-				cause,
-				userMessage: "Unable to save this setting.",
-			}),
-		)
-}

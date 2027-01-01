@@ -15,7 +15,6 @@
 		"@pitaya/plugin-host-core": "workspace:*",
 		"@pitaya/properties": "workspace:*",
 		"@pitaya/renderer": "workspace:*",
-		"@pitaya/settings": "workspace:*",
 		"@pitaya/sync-api": "workspace:*",
 		"@pitaya/tasks": "workspace:*",
 		"expo": "~58.1.5",

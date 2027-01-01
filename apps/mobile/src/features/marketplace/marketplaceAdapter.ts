@@ -1,5 +1,4 @@
-import { getErrorMessage, reportAppError, useVaultStore } from "@pitaya/core"
-import { useSettingsStore } from "@pitaya/settings"
+import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 
 import { toast } from "@/features/feedback/useToast"
@@ -7,6 +6,7 @@ import type { MarketplaceTemplate } from "@/features/marketplace/marketplaceType
 import { presentSheet } from "@/features/navigation/routes"
 import { fetchPublicTemplate } from "@/features/templates/publicTemplates"
 import { addOpenedTemplate } from "@/features/templates/templatesAdapter"
+import { updateSetting } from "@/features/settings/useSettings"
 import { useLoadedTemplates } from "@/features/templates/templatesStore"
 import { listPublicTemplates, type PublicTemplate } from "@/platform/templates"
 
@@ -85,17 +85,7 @@ export function useMarketplaceExtras(): MarketplaceExtras {
 }
 
 export function applyCommunityTheme(familyName: string): void {
-	void useSettingsStore
-		.getState()
-		.updateSetting("appearance", "theme", familyName)
-		.catch((cause: unknown) =>
-			reportAppError({
-				operation: "update-setting",
-				source: "mobile-marketplace",
-				cause,
-				userMessage: "Unable to change the theme.",
-			}),
-		)
+	updateSetting("appearance", "theme", familyName)
 }
 
 
