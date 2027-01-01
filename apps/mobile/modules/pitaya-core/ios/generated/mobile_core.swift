@@ -509,6 +509,22 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterFloat: FfiConverterPrimitive {
+    typealias FfiType = Float
+    typealias SwiftType = Float
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Float {
+        return try lift(readFloat(&buf))
+    }
+
+    public static func write(_ value: Float, into buf: inout [UInt8]) {
+        writeFloat(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterDouble: FfiConverterPrimitive {
     typealias FfiType = Double
     typealias SwiftType = Double
@@ -929,6 +945,491 @@ public func FfiConverterTypeMarketplace_lift(_ handle: UInt64) throws -> Marketp
 #endif
 @Sendable public func FfiConverterTypeMarketplace_lower(_ value: Marketplace) -> UInt64 {
     return FfiConverterTypeMarketplace.lower(value)
+}
+
+
+
+
+
+
+/**
+ * How notes look under a theme. Colors are `0xAARRGGBB`, and lengths are in pixels that do not
+ * depend on the density of the screen.
+ */
+public protocol NoteLookProtocol: AnyObject, Sendable {
+    
+    /**
+     * The same for the styles of lines.
+     */
+    func lineStyles(first: UInt32)  -> [NoteLineStyle]
+    
+    func page()  -> NotePage
+    
+    /**
+     * The text styles from number `first` on. New ones come as notes need them, and a number never
+     * changes its style.
+     */
+    func textStyles(first: UInt32)  -> [NoteTextStyle]
+    
+}
+/**
+ * How notes look under a theme. Colors are `0xAARRGGBB`, and lengths are in pixels that do not
+ * depend on the density of the screen.
+ */
+open class NoteLook: NoteLookProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_notelook(self.handle, $0) }
+    }
+    /**
+     * `appearance` is that part of `app.json`. The built-in theme stands in without a community
+     * theme.
+     */
+public convenience init(appearance: String, community: CommunityTheme?, isDark: Bool)throws  {
+    let handle =
+        try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_constructor_notelook_new(
+        FfiConverterString.lower(appearance),
+        FfiConverterOptionTypeCommunityTheme.lower(community),
+        FfiConverterBool.lower(isDark),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_notelook(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * The same for the styles of lines.
+     */
+open func lineStyles(first: UInt32) -> [NoteLineStyle]  {
+    return try!  FfiConverterSequenceTypeNoteLineStyle.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_notelook_line_styles(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(first),uniffiCallStatus
+    )
+})
+}
+    
+open func page() -> NotePage  {
+    return try!  FfiConverterTypeNotePage_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_notelook_page(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The text styles from number `first` on. New ones come as notes need them, and a number never
+     * changes its style.
+     */
+open func textStyles(first: UInt32) -> [NoteTextStyle]  {
+    return try!  FfiConverterSequenceTypeNoteTextStyle.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_notelook_text_styles(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(first),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteLook: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = NoteLook
+
+    public static func lift(_ handle: UInt64) throws -> NoteLook {
+        return NoteLook(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: NoteLook) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteLook {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: NoteLook, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteLook_lift(_ handle: UInt64) throws -> NoteLook {
+    return try FfiConverterTypeNoteLook.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteLook_lower(_ value: NoteLook) -> UInt64 {
+    return FfiConverterTypeNoteLook.lower(value)
+}
+
+
+
+
+
+
+/**
+ * The text of a note while a text view of the system shows it. The view draws the source itself,
+ * and this says how each part of it looks. Commands, undo and search are also here, so that both
+ * systems follow the rules of the desktop.
+ *
+ * Unlike the rest of this crate, its calls belong on the thread of the view. All offsets are in
+ * UTF-16 units.
+ */
+public protocol OpenNoteProtocol: AnyObject, Sendable {
+    
+    /**
+     * Follows a change that the view already made, and says what else changes because of it, such as
+     * the next marker of a list. It changes nothing more while an input method `is_composing`.
+     */
+    func edit(edit: NoteEdit, isComposing: Bool) throws  -> NoteUpdate
+    
+    /**
+     * Where a text is in the note, whatever its case.
+     */
+    func find(text: String) throws  -> [NoteRange]
+    
+    /**
+     * Puts a text in place of the selected one.
+     */
+    func insert(text: String) throws  -> NoteUpdate?
+    
+    /**
+     * How a part of the note looks, with the whole blocks that it touches.
+     */
+    func paint(part: NoteRange)  -> NotePatch
+    
+    /**
+     * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
+     * sends it knows. `None` when the person wrote since then: their text has to go into the new one
+     * first. Undo does not take back what others wrote.
+     */
+    func reload(text: String, version: UInt32) throws  -> NoteUpdate?
+    
+    /**
+     * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
+     */
+    func run(command: String) throws  -> NoteUpdate?
+    
+    /**
+     * Follows the cursor, or `None` when the person stops writing. Returns the parts whose syntax
+     * appears or disappears.
+     */
+    func select(cursor: NoteRange?)  -> [NotePatch]
+    
+    /**
+     * Draws the note with another look from now on. The view asks for all of it again.
+     */
+    func setLook(look: NoteLook) 
+    
+    func text()  -> NoteText
+    
+    func writingContext()  -> WritingContext
+    
+}
+/**
+ * The text of a note while a text view of the system shows it. The view draws the source itself,
+ * and this says how each part of it looks. Commands, undo and search are also here, so that both
+ * systems follow the rules of the desktop.
+ *
+ * Unlike the rest of this crate, its calls belong on the thread of the view. All offsets are in
+ * UTF-16 units.
+ */
+open class OpenNote: OpenNoteProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_opennote(self.handle, $0) }
+    }
+public convenience init(text: String, look: NoteLook)throws  {
+    let handle =
+        try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_constructor_opennote_new(
+        FfiConverterString.lower(text),
+        FfiConverterTypeNoteLook_lower(look),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_opennote(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Follows a change that the view already made, and says what else changes because of it, such as
+     * the next marker of a list. It changes nothing more while an input method `is_composing`.
+     */
+open func edit(edit: NoteEdit, isComposing: Bool)throws  -> NoteUpdate  {
+    return try  FfiConverterTypeNoteUpdate_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_edit(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeNoteEdit_lower(edit),
+        FfiConverterBool.lower(isComposing),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Where a text is in the note, whatever its case.
+     */
+open func find(text: String)throws  -> [NoteRange]  {
+    return try  FfiConverterSequenceTypeNoteRange.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_find(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Puts a text in place of the selected one.
+     */
+open func insert(text: String)throws  -> NoteUpdate?  {
+    return try  FfiConverterOptionTypeNoteUpdate.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_insert(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * How a part of the note looks, with the whole blocks that it touches.
+     */
+open func paint(part: NoteRange) -> NotePatch  {
+    return try!  FfiConverterTypeNotePatch_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_paint(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeNoteRange_lower(part),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
+     * sends it knows. `None` when the person wrote since then: their text has to go into the new one
+     * first. Undo does not take back what others wrote.
+     */
+open func reload(text: String, version: UInt32)throws  -> NoteUpdate?  {
+    return try  FfiConverterOptionTypeNoteUpdate.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_reload(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),
+        FfiConverterUInt32.lower(version),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
+     */
+open func run(command: String)throws  -> NoteUpdate?  {
+    return try  FfiConverterOptionTypeNoteUpdate.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_run(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(command),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Follows the cursor, or `None` when the person stops writing. Returns the parts whose syntax
+     * appears or disappears.
+     */
+open func select(cursor: NoteRange?) -> [NotePatch]  {
+    return try!  FfiConverterSequenceTypeNotePatch.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_select(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionTypeNoteRange.lower(cursor),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Draws the note with another look from now on. The view asks for all of it again.
+     */
+open func setLook(look: NoteLook)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_set_look(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeNoteLook_lower(look),uniffiCallStatus
+    )
+}
+}
+    
+open func text() -> NoteText  {
+    return try!  FfiConverterTypeNoteText_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_text(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func writingContext() -> WritingContext  {
+    return try!  FfiConverterTypeWritingContext_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_writing_context(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOpenNote: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = OpenNote
+
+    public static func lift(_ handle: UInt64) throws -> OpenNote {
+        return OpenNote(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: OpenNote) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OpenNote {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: OpenNote, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOpenNote_lift(_ handle: UInt64) throws -> OpenNote {
+    return try FfiConverterTypeOpenNote.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeOpenNote_lower(_ value: OpenNote) -> UInt64 {
+    return FfiConverterTypeOpenNote.lower(value)
 }
 
 
@@ -2691,6 +3192,63 @@ public func FfiConverterTypeBlockedItem_lift(_ buf: RustBuffer) throws -> Blocke
 }
 
 
+/**
+ * The manifest of a community theme with its stylesheet for the wanted variant.
+ */
+public struct CommunityTheme: Equatable, Hashable {
+    public var manifest: String
+    public var stylesheet: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(manifest: String, stylesheet: String) {
+        self.manifest = manifest
+        self.stylesheet = stylesheet
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CommunityTheme: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCommunityTheme: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CommunityTheme {
+        return
+            try CommunityTheme(
+                manifest: FfiConverterString.read(from: &buf), 
+                stylesheet: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CommunityTheme, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.manifest, into: &buf)
+        FfiConverterString.write(value.stylesheet, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCommunityTheme_lift(_ buf: RustBuffer) throws -> CommunityTheme {
+    return try FfiConverterTypeCommunityTheme.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCommunityTheme_lower(_ value: CommunityTheme) -> RustBuffer {
+    return FfiConverterTypeCommunityTheme.lower(value)
+}
+
+
 public struct ConflictTexts: Equatable, Hashable {
     public var local: String
     public var remote: String
@@ -3307,6 +3865,653 @@ public func FfiConverterTypeMarketplaceItem_lift(_ buf: RustBuffer) throws -> Ma
 }
 
 
+public struct NoteCheckbox: Equatable, Hashable {
+    public var fill: UInt32
+    public var border: UInt32
+    public var borderWidth: Float
+    public var radius: Float
+    /**
+     * The color of what is in the box.
+     */
+    public var mark: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(fill: UInt32, border: UInt32, borderWidth: Float, radius: Float, 
+        /**
+         * The color of what is in the box.
+         */mark: UInt32) {
+        self.fill = fill
+        self.border = border
+        self.borderWidth = borderWidth
+        self.radius = radius
+        self.mark = mark
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteCheckbox: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteCheckbox: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteCheckbox {
+        return
+            try NoteCheckbox(
+                fill: FfiConverterUInt32.read(from: &buf), 
+                border: FfiConverterUInt32.read(from: &buf), 
+                borderWidth: FfiConverterFloat.read(from: &buf), 
+                radius: FfiConverterFloat.read(from: &buf), 
+                mark: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteCheckbox, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.fill, into: &buf)
+        FfiConverterUInt32.write(value.border, into: &buf)
+        FfiConverterFloat.write(value.borderWidth, into: &buf)
+        FfiConverterFloat.write(value.radius, into: &buf)
+        FfiConverterUInt32.write(value.mark, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteCheckbox_lift(_ buf: RustBuffer) throws -> NoteCheckbox {
+    return try FfiConverterTypeNoteCheckbox.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteCheckbox_lower(_ value: NoteCheckbox) -> RustBuffer {
+    return FfiConverterTypeNoteCheckbox.lower(value)
+}
+
+
+/**
+ * `length` units from `start` become `text`.
+ */
+public struct NoteEdit: Equatable, Hashable {
+    public var start: UInt32
+    public var length: UInt32
+    public var text: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: UInt32, length: UInt32, text: String) {
+        self.start = start
+        self.length = length
+        self.text = text
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteEdit: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteEdit: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteEdit {
+        return
+            try NoteEdit(
+                start: FfiConverterUInt32.read(from: &buf), 
+                length: FfiConverterUInt32.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteEdit, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.start, into: &buf)
+        FfiConverterUInt32.write(value.length, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteEdit_lift(_ buf: RustBuffer) throws -> NoteEdit {
+    return try FfiConverterTypeNoteEdit.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteEdit_lower(_ value: NoteEdit) -> RustBuffer {
+    return FfiConverterTypeNoteEdit.lower(value)
+}
+
+
+public struct NoteLineStyle: Equatable, Hashable {
+    /**
+     * Of each row of the line. Zero for a line that is not shown.
+     */
+    public var rowHeight: Float
+    public var spaceAbove: Float
+    public var spaceBelow: Float
+    /**
+     * Where the first row starts.
+     */
+    public var firstIndent: Float
+    /**
+     * Where the rows after it start.
+     */
+    public var indent: Float
+    public var trailingIndent: Float
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Of each row of the line. Zero for a line that is not shown.
+         */rowHeight: Float, spaceAbove: Float, spaceBelow: Float, 
+        /**
+         * Where the first row starts.
+         */firstIndent: Float, 
+        /**
+         * Where the rows after it start.
+         */indent: Float, trailingIndent: Float) {
+        self.rowHeight = rowHeight
+        self.spaceAbove = spaceAbove
+        self.spaceBelow = spaceBelow
+        self.firstIndent = firstIndent
+        self.indent = indent
+        self.trailingIndent = trailingIndent
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteLineStyle: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteLineStyle {
+        return
+            try NoteLineStyle(
+                rowHeight: FfiConverterFloat.read(from: &buf), 
+                spaceAbove: FfiConverterFloat.read(from: &buf), 
+                spaceBelow: FfiConverterFloat.read(from: &buf), 
+                firstIndent: FfiConverterFloat.read(from: &buf), 
+                indent: FfiConverterFloat.read(from: &buf), 
+                trailingIndent: FfiConverterFloat.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteLineStyle, into buf: inout [UInt8]) {
+        FfiConverterFloat.write(value.rowHeight, into: &buf)
+        FfiConverterFloat.write(value.spaceAbove, into: &buf)
+        FfiConverterFloat.write(value.spaceBelow, into: &buf)
+        FfiConverterFloat.write(value.firstIndent, into: &buf)
+        FfiConverterFloat.write(value.indent, into: &buf)
+        FfiConverterFloat.write(value.trailingIndent, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteLineStyle_lift(_ buf: RustBuffer) throws -> NoteLineStyle {
+    return try FfiConverterTypeNoteLineStyle.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteLineStyle_lower(_ value: NoteLineStyle) -> RustBuffer {
+    return FfiConverterTypeNoteLineStyle.lower(value)
+}
+
+
+/**
+ * Whole lines that follow each other and have one look.
+ */
+public struct NoteLines: Equatable, Hashable {
+    public var start: UInt32
+    public var length: UInt32
+    /**
+     * For [`NoteLook::line_styles`].
+     */
+    public var style: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: UInt32, length: UInt32, 
+        /**
+         * For [`NoteLook::line_styles`].
+         */style: UInt32) {
+        self.start = start
+        self.length = length
+        self.style = style
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteLines: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteLines: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteLines {
+        return
+            try NoteLines(
+                start: FfiConverterUInt32.read(from: &buf), 
+                length: FfiConverterUInt32.read(from: &buf), 
+                style: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteLines, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.start, into: &buf)
+        FfiConverterUInt32.write(value.length, into: &buf)
+        FfiConverterUInt32.write(value.style, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteLines_lift(_ buf: RustBuffer) throws -> NoteLines {
+    return try FfiConverterTypeNoteLines.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteLines_lower(_ value: NoteLines) -> RustBuffer {
+    return FfiConverterTypeNoteLines.lower(value)
+}
+
+
+public struct NotePage: Equatable, Hashable {
+    public var background: UInt32
+    public var caret: UInt32
+    public var selection: UInt32
+    public var searchMatch: UInt32
+    public var selectedSearchMatch: UInt32
+    public var gutter: Float
+    public var maxTextWidth: Float
+    public var bullet: UInt32
+    public var bulletSize: Float
+    public var checkboxSize: Float
+    public var toDo: NoteCheckbox
+    public var done: NoteCheckbox
+    public var rule: UInt32
+    public var ruleWidth: Float
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(background: UInt32, caret: UInt32, selection: UInt32, searchMatch: UInt32, selectedSearchMatch: UInt32, gutter: Float, maxTextWidth: Float, bullet: UInt32, bulletSize: Float, checkboxSize: Float, toDo: NoteCheckbox, done: NoteCheckbox, rule: UInt32, ruleWidth: Float) {
+        self.background = background
+        self.caret = caret
+        self.selection = selection
+        self.searchMatch = searchMatch
+        self.selectedSearchMatch = selectedSearchMatch
+        self.gutter = gutter
+        self.maxTextWidth = maxTextWidth
+        self.bullet = bullet
+        self.bulletSize = bulletSize
+        self.checkboxSize = checkboxSize
+        self.toDo = toDo
+        self.done = done
+        self.rule = rule
+        self.ruleWidth = ruleWidth
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NotePage: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NotePage {
+        return
+            try NotePage(
+                background: FfiConverterUInt32.read(from: &buf), 
+                caret: FfiConverterUInt32.read(from: &buf), 
+                selection: FfiConverterUInt32.read(from: &buf), 
+                searchMatch: FfiConverterUInt32.read(from: &buf), 
+                selectedSearchMatch: FfiConverterUInt32.read(from: &buf), 
+                gutter: FfiConverterFloat.read(from: &buf), 
+                maxTextWidth: FfiConverterFloat.read(from: &buf), 
+                bullet: FfiConverterUInt32.read(from: &buf), 
+                bulletSize: FfiConverterFloat.read(from: &buf), 
+                checkboxSize: FfiConverterFloat.read(from: &buf), 
+                toDo: FfiConverterTypeNoteCheckbox.read(from: &buf), 
+                done: FfiConverterTypeNoteCheckbox.read(from: &buf), 
+                rule: FfiConverterUInt32.read(from: &buf), 
+                ruleWidth: FfiConverterFloat.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NotePage, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.background, into: &buf)
+        FfiConverterUInt32.write(value.caret, into: &buf)
+        FfiConverterUInt32.write(value.selection, into: &buf)
+        FfiConverterUInt32.write(value.searchMatch, into: &buf)
+        FfiConverterUInt32.write(value.selectedSearchMatch, into: &buf)
+        FfiConverterFloat.write(value.gutter, into: &buf)
+        FfiConverterFloat.write(value.maxTextWidth, into: &buf)
+        FfiConverterUInt32.write(value.bullet, into: &buf)
+        FfiConverterFloat.write(value.bulletSize, into: &buf)
+        FfiConverterFloat.write(value.checkboxSize, into: &buf)
+        FfiConverterTypeNoteCheckbox.write(value.toDo, into: &buf)
+        FfiConverterTypeNoteCheckbox.write(value.done, into: &buf)
+        FfiConverterUInt32.write(value.rule, into: &buf)
+        FfiConverterFloat.write(value.ruleWidth, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNotePage_lift(_ buf: RustBuffer) throws -> NotePage {
+    return try FfiConverterTypeNotePage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNotePage_lower(_ value: NotePage) -> RustBuffer {
+    return FfiConverterTypeNotePage.lower(value)
+}
+
+
+/**
+ * How a part of a note looks. It always has whole lines. Offsets and lengths are in UTF-16 units,
+ * as both systems count them.
+ */
+public struct NotePatch: Equatable, Hashable {
+    public var start: UInt32
+    public var length: UInt32
+    /**
+     * They follow each other from `start`, without gaps.
+     */
+    public var spans: [NoteSpan]
+    /**
+     * Lines that are not here have the line style 0.
+     */
+    public var lines: [NoteLines]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: UInt32, length: UInt32, 
+        /**
+         * They follow each other from `start`, without gaps.
+         */spans: [NoteSpan], 
+        /**
+         * Lines that are not here have the line style 0.
+         */lines: [NoteLines]) {
+        self.start = start
+        self.length = length
+        self.spans = spans
+        self.lines = lines
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NotePatch: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNotePatch: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NotePatch {
+        return
+            try NotePatch(
+                start: FfiConverterUInt32.read(from: &buf), 
+                length: FfiConverterUInt32.read(from: &buf), 
+                spans: FfiConverterSequenceTypeNoteSpan.read(from: &buf), 
+                lines: FfiConverterSequenceTypeNoteLines.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NotePatch, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.start, into: &buf)
+        FfiConverterUInt32.write(value.length, into: &buf)
+        FfiConverterSequenceTypeNoteSpan.write(value.spans, into: &buf)
+        FfiConverterSequenceTypeNoteLines.write(value.lines, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNotePatch_lift(_ buf: RustBuffer) throws -> NotePatch {
+    return try FfiConverterTypeNotePatch.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNotePatch_lower(_ value: NotePatch) -> RustBuffer {
+    return FfiConverterTypeNotePatch.lower(value)
+}
+
+
+public struct NoteRange: Equatable, Hashable {
+    public var start: UInt32
+    public var length: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: UInt32, length: UInt32) {
+        self.start = start
+        self.length = length
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteRange: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteRange: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteRange {
+        return
+            try NoteRange(
+                start: FfiConverterUInt32.read(from: &buf), 
+                length: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteRange, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.start, into: &buf)
+        FfiConverterUInt32.write(value.length, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteRange_lift(_ buf: RustBuffer) throws -> NoteRange {
+    return try FfiConverterTypeNoteRange.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteRange_lower(_ value: NoteRange) -> RustBuffer {
+    return FfiConverterTypeNoteRange.lower(value)
+}
+
+
+/**
+ * A stretch of the source with one look.
+ */
+public struct NoteSpan: Equatable, Hashable {
+    public var length: UInt32
+    /**
+     * For [`NoteLook::text_styles`].
+     */
+    public var style: UInt32
+    public var content: SpanContent
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(length: UInt32, 
+        /**
+         * For [`NoteLook::text_styles`].
+         */style: UInt32, content: SpanContent) {
+        self.length = length
+        self.style = style
+        self.content = content
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteSpan: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteSpan: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteSpan {
+        return
+            try NoteSpan(
+                length: FfiConverterUInt32.read(from: &buf), 
+                style: FfiConverterUInt32.read(from: &buf), 
+                content: FfiConverterTypeSpanContent.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteSpan, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.length, into: &buf)
+        FfiConverterUInt32.write(value.style, into: &buf)
+        FfiConverterTypeSpanContent.write(value.content, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteSpan_lift(_ buf: RustBuffer) throws -> NoteSpan {
+    return try FfiConverterTypeNoteSpan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteSpan_lower(_ value: NoteSpan) -> RustBuffer {
+    return FfiConverterTypeNoteSpan.lower(value)
+}
+
+
+public struct NoteStroke: Equatable, Hashable {
+    public var thickness: Float
+    public var color: UInt32
+    public var isWavy: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(thickness: Float, color: UInt32, isWavy: Bool) {
+        self.thickness = thickness
+        self.color = color
+        self.isWavy = isWavy
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteStroke: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteStroke: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteStroke {
+        return
+            try NoteStroke(
+                thickness: FfiConverterFloat.read(from: &buf), 
+                color: FfiConverterUInt32.read(from: &buf), 
+                isWavy: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteStroke, into buf: inout [UInt8]) {
+        FfiConverterFloat.write(value.thickness, into: &buf)
+        FfiConverterUInt32.write(value.color, into: &buf)
+        FfiConverterBool.write(value.isWavy, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteStroke_lift(_ buf: RustBuffer) throws -> NoteStroke {
+    return try FfiConverterTypeNoteStroke.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteStroke_lower(_ value: NoteStroke) -> RustBuffer {
+    return FfiConverterTypeNoteStroke.lower(value)
+}
+
+
 /**
  * What a list shows of a note.
  */
@@ -3391,6 +4596,275 @@ public func FfiConverterTypeNoteSummary_lift(_ buf: RustBuffer) throws -> NoteSu
 #endif
 @Sendable public func FfiConverterTypeNoteSummary_lower(_ value: NoteSummary) -> RustBuffer {
     return FfiConverterTypeNoteSummary.lower(value)
+}
+
+
+public struct NoteText: Equatable, Hashable {
+    public var text: String
+    public var version: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, version: UInt32) {
+        self.text = text
+        self.version = version
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteText: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteText: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteText {
+        return
+            try NoteText(
+                text: FfiConverterString.read(from: &buf), 
+                version: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteText, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterUInt32.write(value.version, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteText_lift(_ buf: RustBuffer) throws -> NoteText {
+    return try FfiConverterTypeNoteText.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteText_lower(_ value: NoteText) -> RustBuffer {
+    return FfiConverterTypeNoteText.lower(value)
+}
+
+
+public struct NoteTextStyle: Equatable, Hashable {
+    /**
+     * From the most wanted one on. Names such as `monospace` and `system-ui` stand for a font of
+     * the system.
+     */
+    public var families: [String]
+    public var size: Float
+    /**
+     * From 1 to 1000, where 400 is normal.
+     */
+    public var weight: Float
+    public var isItalic: Bool
+    public var color: UInt32
+    public var background: UInt32?
+    public var cornerRadius: Float
+    /**
+     * How far the background goes beyond both ends of the text, without taking room.
+     */
+    public var outset: Float
+    /**
+     * A line around the background.
+     */
+    public var border: UInt32?
+    /**
+     * How far the text stands above its row, or below it when negative.
+     */
+    public var rise: Float
+    public var underline: NoteStroke?
+    public var strikethrough: NoteStroke?
+    public var isLink: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * From the most wanted one on. Names such as `monospace` and `system-ui` stand for a font of
+         * the system.
+         */families: [String], size: Float, 
+        /**
+         * From 1 to 1000, where 400 is normal.
+         */weight: Float, isItalic: Bool, color: UInt32, background: UInt32?, cornerRadius: Float, 
+        /**
+         * How far the background goes beyond both ends of the text, without taking room.
+         */outset: Float, 
+        /**
+         * A line around the background.
+         */border: UInt32?, 
+        /**
+         * How far the text stands above its row, or below it when negative.
+         */rise: Float, underline: NoteStroke?, strikethrough: NoteStroke?, isLink: Bool) {
+        self.families = families
+        self.size = size
+        self.weight = weight
+        self.isItalic = isItalic
+        self.color = color
+        self.background = background
+        self.cornerRadius = cornerRadius
+        self.outset = outset
+        self.border = border
+        self.rise = rise
+        self.underline = underline
+        self.strikethrough = strikethrough
+        self.isLink = isLink
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteTextStyle: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteTextStyle: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteTextStyle {
+        return
+            try NoteTextStyle(
+                families: FfiConverterSequenceString.read(from: &buf), 
+                size: FfiConverterFloat.read(from: &buf), 
+                weight: FfiConverterFloat.read(from: &buf), 
+                isItalic: FfiConverterBool.read(from: &buf), 
+                color: FfiConverterUInt32.read(from: &buf), 
+                background: FfiConverterOptionUInt32.read(from: &buf), 
+                cornerRadius: FfiConverterFloat.read(from: &buf), 
+                outset: FfiConverterFloat.read(from: &buf), 
+                border: FfiConverterOptionUInt32.read(from: &buf), 
+                rise: FfiConverterFloat.read(from: &buf), 
+                underline: FfiConverterOptionTypeNoteStroke.read(from: &buf), 
+                strikethrough: FfiConverterOptionTypeNoteStroke.read(from: &buf), 
+                isLink: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteTextStyle, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.families, into: &buf)
+        FfiConverterFloat.write(value.size, into: &buf)
+        FfiConverterFloat.write(value.weight, into: &buf)
+        FfiConverterBool.write(value.isItalic, into: &buf)
+        FfiConverterUInt32.write(value.color, into: &buf)
+        FfiConverterOptionUInt32.write(value.background, into: &buf)
+        FfiConverterFloat.write(value.cornerRadius, into: &buf)
+        FfiConverterFloat.write(value.outset, into: &buf)
+        FfiConverterOptionUInt32.write(value.border, into: &buf)
+        FfiConverterFloat.write(value.rise, into: &buf)
+        FfiConverterOptionTypeNoteStroke.write(value.underline, into: &buf)
+        FfiConverterOptionTypeNoteStroke.write(value.strikethrough, into: &buf)
+        FfiConverterBool.write(value.isLink, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteTextStyle_lift(_ buf: RustBuffer) throws -> NoteTextStyle {
+    return try FfiConverterTypeNoteTextStyle.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteTextStyle_lower(_ value: NoteTextStyle) -> RustBuffer {
+    return FfiConverterTypeNoteTextStyle.lower(value)
+}
+
+
+/**
+ * What the view does to show the note again.
+ */
+public struct NoteUpdate: Equatable, Hashable {
+    /**
+     * What the view does not have yet. All of them are places in its text as it is now, in order,
+     * so the last one goes first.
+     */
+    public var edits: [NoteEdit]
+    /**
+     * Where the cursor goes after the edits.
+     */
+    public var cursor: NoteRange?
+    /**
+     * Every part that looks different after the edits.
+     */
+    public var patches: [NotePatch]
+    public var version: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * What the view does not have yet. All of them are places in its text as it is now, in order,
+         * so the last one goes first.
+         */edits: [NoteEdit], 
+        /**
+         * Where the cursor goes after the edits.
+         */cursor: NoteRange?, 
+        /**
+         * Every part that looks different after the edits.
+         */patches: [NotePatch], version: UInt32) {
+        self.edits = edits
+        self.cursor = cursor
+        self.patches = patches
+        self.version = version
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteUpdate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteUpdate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteUpdate {
+        return
+            try NoteUpdate(
+                edits: FfiConverterSequenceTypeNoteEdit.read(from: &buf), 
+                cursor: FfiConverterOptionTypeNoteRange.read(from: &buf), 
+                patches: FfiConverterSequenceTypeNotePatch.read(from: &buf), 
+                version: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteUpdate, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeNoteEdit.write(value.edits, into: &buf)
+        FfiConverterOptionTypeNoteRange.write(value.cursor, into: &buf)
+        FfiConverterSequenceTypeNotePatch.write(value.patches, into: &buf)
+        FfiConverterUInt32.write(value.version, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteUpdate_lift(_ buf: RustBuffer) throws -> NoteUpdate {
+    return try FfiConverterTypeNoteUpdate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteUpdate_lower(_ value: NoteUpdate) -> RustBuffer {
+    return FfiConverterTypeNoteUpdate.lower(value)
 }
 
 
@@ -4843,6 +6317,111 @@ public func FfiConverterTypeProtection_lift(_ buf: RustBuffer) throws -> Protect
 
 
 /**
+ * What shows where a stretch of the source is.
+ */
+
+public enum SpanContent: Equatable, Hashable {
+    
+    case text
+    /**
+     * Syntax that takes no room, because the cursor is not in what it belongs to.
+     */
+    case hidden
+    /**
+     * Drawn in the room before the text of its line.
+     */
+    case bullet
+    /**
+     * Drawn in the room before the text of its line.
+     */
+    case checkbox(isChecked: Bool
+    )
+    /**
+     * Drawn across the line.
+     */
+    case rule
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SpanContent: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSpanContent: FfiConverterRustBuffer {
+    typealias SwiftType = SpanContent
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SpanContent {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .text
+        
+        case 2: return .hidden
+        
+        case 3: return .bullet
+        
+        case 4: return .checkbox(isChecked: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 5: return .rule
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SpanContent, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .text:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .hidden:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .bullet:
+            writeInt(&buf, Int32(3))
+        
+        
+        case let .checkbox(isChecked):
+            writeInt(&buf, Int32(4))
+            FfiConverterBool.write(isChecked, into: &buf)
+            
+        
+        case .rule:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSpanContent_lift(_ buf: RustBuffer) throws -> SpanContent {
+    return try FfiConverterTypeSpanContent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSpanContent_lower(_ value: SpanContent) -> RustBuffer {
+    return FfiConverterTypeSpanContent.lower(value)
+}
+
+
+
+/**
  * What the account can do with the content of a vault.
  */
 
@@ -4930,6 +6509,82 @@ public func FfiConverterTypeVaultAccess_lift(_ buf: RustBuffer) throws -> VaultA
 #endif
 @Sendable public func FfiConverterTypeVaultAccess_lower(_ value: VaultAccess) -> RustBuffer {
     return FfiConverterTypeVaultAccess.lower(value)
+}
+
+
+
+/**
+ * What the cursor is in, which decides the actions above the keyboard.
+ */
+
+public enum WritingContext: Equatable, Hashable {
+    
+    case text
+    case list
+    case selection
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension WritingContext: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWritingContext: FfiConverterRustBuffer {
+    typealias SwiftType = WritingContext
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WritingContext {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .text
+        
+        case 2: return .list
+        
+        case 3: return .selection
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: WritingContext, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .text:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .list:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .selection:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWritingContext_lift(_ buf: RustBuffer) throws -> WritingContext {
+    return try FfiConverterTypeWritingContext.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeWritingContext_lower(_ value: WritingContext) -> RustBuffer {
+    return FfiConverterTypeWritingContext.lower(value)
 }
 
 
@@ -5056,6 +6711,30 @@ fileprivate struct FfiConverterOptionTypeAccount: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeCommunityTheme: FfiConverterRustBuffer {
+    typealias SwiftType = CommunityTheme?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeCommunityTheme.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeCommunityTheme.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeFileOrigin: FfiConverterRustBuffer {
     typealias SwiftType = FileOrigin?
 
@@ -5144,6 +6823,78 @@ fileprivate struct FfiConverterOptionTypeMarketplaceItem: FfiConverterRustBuffer
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeMarketplaceItem.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeNoteRange: FfiConverterRustBuffer {
+    typealias SwiftType = NoteRange?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNoteRange.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNoteRange.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeNoteStroke: FfiConverterRustBuffer {
+    typealias SwiftType = NoteStroke?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNoteStroke.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNoteStroke.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeNoteUpdate: FfiConverterRustBuffer {
+    typealias SwiftType = NoteUpdate?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNoteUpdate.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNoteUpdate.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -5423,6 +7174,156 @@ fileprivate struct FfiConverterSequenceTypeMarketplaceItem: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeNoteEdit: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteEdit]
+
+    public static func write(_ value: [NoteEdit], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteEdit.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteEdit] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteEdit]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteEdit.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteLineStyle: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteLineStyle]
+
+    public static func write(_ value: [NoteLineStyle], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteLineStyle.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteLineStyle] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteLineStyle]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteLineStyle.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteLines: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteLines]
+
+    public static func write(_ value: [NoteLines], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteLines.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteLines] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteLines]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteLines.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNotePatch: FfiConverterRustBuffer {
+    typealias SwiftType = [NotePatch]
+
+    public static func write(_ value: [NotePatch], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNotePatch.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NotePatch] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NotePatch]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNotePatch.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteRange: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteRange]
+
+    public static func write(_ value: [NoteRange], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteRange.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteRange] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteRange]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteRange.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteSpan: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteSpan]
+
+    public static func write(_ value: [NoteSpan], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteSpan.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteSpan] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteSpan]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteSpan.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer {
     typealias SwiftType = [NoteSummary]
 
@@ -5440,6 +7341,31 @@ fileprivate struct FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeNoteSummary.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteTextStyle]
+
+    public static func write(_ value: [NoteTextStyle], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteTextStyle.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteTextStyle] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteTextStyle]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteTextStyle.read(from: &buf))
         }
         return seq
     }
@@ -5693,6 +7619,45 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_marketplace_uninstall() != 45345) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_notelook_line_styles() != 47682) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_notelook_page() != 55585) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_notelook_text_styles() != 26229) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_edit() != 56788) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_find() != 31218) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_insert() != 51041) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_paint() != 20670) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_reload() != 33488) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_run() != 19336) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_select() != 51761) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_set_look() != 28104) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_text() != 23045) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_writing_context() != 1632) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_openvault_create_folder() != 20877) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -5856,6 +7821,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_marketplace_new() != 60142) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_constructor_notelook_new() != 48457) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_constructor_opennote_new() != 9610) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_openvault_new() != 33112) {

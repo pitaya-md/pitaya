@@ -1,0 +1,656 @@
+use std::{ops::Range, sync::Arc, time::Instant};
+
+use markdown::{Document, Edit};
+use merge::text_edits;
+use note_text::commands::{Answer, CommandError, Note, insert_newline};
+use parking_lot::Mutex;
+use text::{
+    Buffer, ChangeSet, EditError, EditKind, FindError, FindOptions, FindQuery, Selection,
+    Selections, Transaction,
+};
+
+use crate::{
+    CoreError, NoteLook, NotePatch, Problem,
+    note_commands::{insert, insert_rule, run},
+    note_patch::Painter,
+};
+
+/// The text of a note while a text view of the system shows it. The view draws the source itself,
+/// and this says how each part of it looks. Commands, undo and search are also here, so that both
+/// systems follow the rules of the desktop.
+///
+/// Unlike the rest of this crate, its calls belong on the thread of the view. All offsets are in
+/// UTF-16 units.
+#[derive(uniffi::Object)]
+pub struct OpenNote {
+    state: Mutex<State>,
+}
+
+struct State {
+    buffer: Buffer,
+    /// The text of the buffer in one piece, for the parser.
+    source: String,
+    document: Document,
+    look: Arc<NoteLook>,
+    /// `None` while nobody writes in the note, which then shows no syntax.
+    cursor: Option<Selection>,
+    /// How often the text changed.
+    version: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct NoteRange {
+    pub start: u32,
+    pub length: u32,
+}
+
+/// `length` units from `start` become `text`.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct NoteEdit {
+    pub start: u32,
+    pub length: u32,
+    pub text: String,
+}
+
+/// What the view does to show the note again.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct NoteUpdate {
+    /// What the view does not have yet. All of them are places in its text as it is now, in order,
+    /// so the last one goes first.
+    pub edits: Vec<NoteEdit>,
+    /// Where the cursor goes after the edits.
+    pub cursor: Option<NoteRange>,
+    /// Every part that looks different after the edits.
+    pub patches: Vec<NotePatch>,
+    pub version: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct NoteText {
+    pub text: String,
+    pub version: u32,
+}
+
+/// What the cursor is in, which decides the actions above the keyboard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum WritingContext {
+    Text,
+    List,
+    Selection,
+}
+
+#[uniffi::export]
+impl OpenNote {
+    #[uniffi::constructor]
+    pub fn new(text: &str, look: Arc<NoteLook>) -> Result<Self, CoreError> {
+        Ok(Self {
+            state: Mutex::new(State {
+                buffer: Buffer::new(text),
+                source: text.to_owned(),
+                document: Document::parse(text)?,
+                look,
+                cursor: None,
+                version: 0,
+            }),
+        })
+    }
+
+    pub fn text(&self) -> NoteText {
+        let state = self.state.lock();
+        NoteText {
+            text: state.source.clone(),
+            version: state.version,
+        }
+    }
+
+    /// Draws the note with another look from now on. The view asks for all of it again.
+    pub fn set_look(&self, look: Arc<NoteLook>) {
+        self.state.lock().look = look;
+    }
+
+    /// How a part of the note looks, with the whole blocks that it touches.
+    pub fn paint(&self, part: NoteRange) -> NotePatch {
+        let state = self.state.lock();
+        let range = state.buffer.snapshot().range_from_utf16(&part.units());
+        let painter = state.painter();
+        painter.paint(painter.around(range))
+    }
+
+    /// Follows a change that the view already made, and says what else changes because of it, such as
+    /// the next marker of a list. It changes nothing more while an input method `is_composing`.
+    pub fn edit(&self, edit: NoteEdit, is_composing: bool) -> Result<NoteUpdate, CoreError> {
+        let mut state = self.state.lock();
+        let range = state.bytes(edit.start, edit.length)?;
+        let text = state.buffer.snapshot();
+        let typed = ChangeSet::new(&text, [(range.clone(), &*edit.text)])?;
+        let end = range.start + edit.text.len();
+        let before = state.cursor.unwrap_or(Selection::caret(range.end));
+        let is_break = edit.text == "\n" && !is_composing && before.range() == range;
+        if is_break
+            && let Some(edited) = insert_newline(state.note()?, &before.into())?
+            && !edited.changes.is_empty()
+        {
+            let shown = text.apply(&typed).to_string();
+            let mut update =
+                state.transact(edited.changes, EditKind::Other, edited.selections.primary())?;
+            update.edits = difference(&shown, &state.source);
+            return Ok(update);
+        }
+        let kind = match edit.text.is_empty() {
+            true => EditKind::Deleting,
+            false => EditKind::Typing,
+        };
+        let mut update = state.transact(typed, kind, Selection::caret(end))?;
+        update.edits.clear();
+        Ok(update)
+    }
+
+    /// Follows the cursor, or `None` when the person stops writing. Returns the parts whose syntax
+    /// appears or disappears.
+    pub fn select(&self, cursor: Option<NoteRange>) -> Vec<NotePatch> {
+        let mut state = self.state.lock();
+        let text = state.buffer.snapshot();
+        let cursor = cursor.map(|cursor| {
+            let range = text.range_from_utf16(&cursor.units());
+            Selection::new(range.start, range.end)
+        });
+        if cursor == state.cursor {
+            return Vec::new();
+        }
+        let ranges = state.parts([state.cursor, cursor].into_iter().flatten());
+        let before = state.paint(ranges.clone());
+        state.cursor = cursor;
+        let after = state.paint(ranges);
+        let both = after.into_iter().zip(before);
+        both.filter(|(after, before)| after != before)
+            .map(|(after, _)| after)
+            .collect()
+    }
+
+    /// Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
+    pub fn run(&self, command: &str) -> Result<Option<NoteUpdate>, CoreError> {
+        let mut state = self.state.lock();
+        match command {
+            "mobile.undo" => return state.step(Buffer::undo),
+            "mobile.redo" => return state.step(Buffer::redo),
+            _ => {}
+        }
+        let Some(cursor) = state.cursor else {
+            return Ok(None);
+        };
+        let answer = match command {
+            "mobile.insert-divider" => {
+                let line_ending = state.buffer.line_ending();
+                insert_rule(&state.buffer.snapshot(), cursor.head, line_ending)
+            }
+            "mobile.insert-tag" => insert(&state.buffer.snapshot(), cursor, "#", ""),
+            "mobile.insert-wikilink" => insert(&state.buffer.snapshot(), cursor, "[[", "]]"),
+            _ => run(command, state.note()?, &cursor.into()),
+        };
+        state.apply(answer)
+    }
+
+    /// Puts a text in place of the selected one.
+    pub fn insert(&self, text: &str) -> Result<Option<NoteUpdate>, CoreError> {
+        let mut state = self.state.lock();
+        let Some(cursor) = state.cursor else {
+            return Ok(None);
+        };
+        let answer = insert(&state.buffer.snapshot(), cursor, text, "");
+        state.apply(answer)
+    }
+
+    /// Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
+    /// sends it knows. `None` when the person wrote since then: their text has to go into the new one
+    /// first. Undo does not take back what others wrote.
+    pub fn reload(&self, text: &str, version: u32) -> Result<Option<NoteUpdate>, CoreError> {
+        let mut state = self.state.lock();
+        if state.version != version {
+            return Ok(None);
+        }
+        let snapshot = state.buffer.snapshot();
+        let changes = ChangeSet::new(&snapshot, text_edits(&state.source, text))?;
+        let cursor = state.cursor.map(|cursor| cursor.map(&changes));
+        let received = state.buffer.receive(changes)?;
+        state.follow(received, cursor).map(Some)
+    }
+
+    /// Where a text is in the note, whatever its case.
+    pub fn find(&self, text: &str) -> Result<Vec<NoteRange>, CoreError> {
+        let snapshot = self.state.lock().buffer.snapshot();
+        let Some(query) = FindQuery::new(text, FindOptions::default())? else {
+            return Ok(Vec::new());
+        };
+        let found = query.find(&snapshot, 0);
+        let ranges = found.iter().map(|range| snapshot.range_to_utf16(range));
+        Ok(ranges.map(NoteRange::from).collect())
+    }
+
+    pub fn writing_context(&self) -> WritingContext {
+        let state = self.state.lock();
+        let Some(cursor) = state.cursor else {
+            return WritingContext::Text;
+        };
+        if !cursor.is_caret() {
+            return WritingContext::Selection;
+        }
+        let text = state.buffer.snapshot();
+        let line = text.slice(text.line_range(text.row_at(cursor.head)));
+        match is_list_item(&line) {
+            true => WritingContext::List,
+            false => WritingContext::Text,
+        }
+    }
+}
+
+fn is_list_item(line: &str) -> bool {
+    let line = line.trim_start();
+    let digits = line.trim_start_matches(|character: char| character.is_ascii_digit());
+    let markers: &[char] = match digits.len() == line.len() {
+        true => &['-', '*', '+'],
+        false => &['.', ')'],
+    };
+    let after = digits.strip_prefix(markers);
+    after.is_some_and(|after| after.starts_with([' ', '\t']))
+}
+
+impl State {
+    fn bytes(&self, start: u32, length: u32) -> Result<Range<usize>, CoreError> {
+        let text = self.buffer.snapshot();
+        let units = start as usize..start as usize + length as usize;
+        let range = text.range_from_utf16(&units);
+        if text.range_to_utf16(&range) == units {
+            return Ok(range);
+        }
+        Err(EditError::OutOfBounds {
+            range: units,
+            len: text.offset_to_utf16(text.len()),
+        }
+        .into())
+    }
+
+    fn note(&self) -> Result<Note, CommandError> {
+        Note::new(
+            &self.buffer.snapshot(),
+            self.document.clone(),
+            self.buffer.line_ending(),
+        )
+    }
+
+    fn apply(&mut self, answer: Answer) -> Result<Option<NoteUpdate>, CoreError> {
+        let Some(edited) = answer? else {
+            return Ok(None);
+        };
+        let cursor = edited.selections.primary();
+        self.transact(edited.changes, EditKind::Other, cursor)
+            .map(Some)
+    }
+
+    fn transact(
+        &mut self,
+        changes: ChangeSet,
+        kind: EditKind,
+        cursor: Selection,
+    ) -> Result<NoteUpdate, CoreError> {
+        let start = changes.edits().first().map_or(0, |edit| edit.range.start);
+        let before = self.cursor.unwrap_or(Selection::caret(start));
+        let now = Instant::now();
+        let edited = self
+            .buffer
+            .transact(changes, kind, before.into(), cursor.into(), now)?;
+        self.follow(edited, Some(cursor))
+    }
+
+    fn step(
+        &mut self,
+        step: fn(&mut Buffer, Instant) -> Option<(Transaction, Selections)>,
+    ) -> Result<Option<NoteUpdate>, CoreError> {
+        let Some((edited, cursor)) = step(&mut self.buffer, Instant::now()) else {
+            return Ok(None);
+        };
+        self.follow(Some(edited), Some(cursor.primary())).map(Some)
+    }
+
+    /// Parses again what a change of the buffer touched.
+    fn follow(
+        &mut self,
+        edited: Option<Transaction>,
+        cursor: Option<Selection>,
+    ) -> Result<NoteUpdate, CoreError> {
+        let mut touched = Vec::new();
+        let mut edits = Vec::new();
+        if let Some(edited) = edited {
+            let changes = edited.changes.edits();
+            edits.extend(changes.iter().map(|edit| {
+                let units = NoteRange::from(edited.before.range_to_utf16(&edit.range));
+                NoteEdit {
+                    start: units.start,
+                    length: units.length,
+                    text: edit.text.to_string(),
+                }
+            }));
+            if let (Some(first), Some(last)) = (changes.first(), changes.last()) {
+                let replaced = first.range.start..last.range.end;
+                let kept = self.source.len() - replaced.end;
+                let inserted = replaced.start..edited.after.len() - kept;
+                self.source
+                    .replace_range(replaced.clone(), &edited.after.slice(inserted.clone()));
+                let reparsed = self.document.edit(
+                    &self.source,
+                    &Edit {
+                        range: replaced,
+                        inserted: inserted.len(),
+                    },
+                )?;
+                touched.push(reparsed.edited);
+                touched.extend(reparsed.referring);
+            }
+            self.cursor = self.cursor.map(|cursor| cursor.map(&edited.changes));
+            self.version += 1;
+        }
+        let left = std::mem::replace(&mut self.cursor, cursor);
+        let cursors = self.parts([left, cursor].into_iter().flatten());
+        let ranges = self.joined(touched.into_iter().chain(cursors));
+        let text = self.buffer.snapshot();
+        Ok(NoteUpdate {
+            edits,
+            cursor: cursor.map(|cursor| text.range_to_utf16(&cursor.range()).into()),
+            patches: self.paint(ranges),
+            version: self.version,
+        })
+    }
+
+    fn painter(&self) -> Painter<'_> {
+        Painter {
+            source: &self.source,
+            text: self.buffer.snapshot(),
+            document: &self.document,
+            look: &self.look,
+            cursor: self.cursor.map(|cursor| cursor.range()),
+        }
+    }
+
+    /// The blocks that selections touch, where syntax can appear or disappear.
+    fn parts(&self, selections: impl Iterator<Item = Selection>) -> Vec<Range<usize>> {
+        self.joined(selections.map(|selection| selection.range()))
+    }
+
+    /// The blocks that `ranges` touch, each once.
+    fn joined(&self, ranges: impl Iterator<Item = Range<usize>>) -> Vec<Range<usize>> {
+        let painter = self.painter();
+        let mut ranges: Vec<_> = ranges.map(|range| painter.around(range)).collect();
+        ranges.sort_by_key(|range| range.start);
+        ranges.dedup_by(|next, last| {
+            let overlaps = next.start < last.end || next.start == last.start;
+            if overlaps {
+                last.end = last.end.max(next.end);
+            }
+            overlaps
+        });
+        ranges
+    }
+
+    fn paint(&self, ranges: Vec<Range<usize>>) -> Vec<NotePatch> {
+        let painter = self.painter();
+        ranges
+            .into_iter()
+            .map(|range| painter.paint(range))
+            .collect()
+    }
+}
+
+/// The edit that turns `old` into `new`, without what both have at their ends.
+fn difference(old: &str, new: &str) -> Vec<NoteEdit> {
+    if old == new {
+        return Vec::new();
+    }
+    let same = old.chars().zip(new.chars()).take_while(|(a, b)| a == b);
+    let start = same.map(|(character, _)| character.len_utf8()).sum();
+    let (old_rest, new_rest) = (&old[start..], &new[start..]);
+    let same = old_rest.chars().rev().zip(new_rest.chars().rev());
+    let same = same.take_while(|(a, b)| a == b);
+    let end: usize = same.map(|(character, _)| character.len_utf8()).sum();
+    let units = |text: &str| text.encode_utf16().count() as u32;
+    vec![NoteEdit {
+        start: units(&old[..start]),
+        length: units(&old_rest[..old_rest.len() - end]),
+        text: new_rest[..new_rest.len() - end].to_owned(),
+    }]
+}
+
+impl NoteRange {
+    fn units(self) -> Range<usize> {
+        let start = self.start as usize;
+        start..start + self.length as usize
+    }
+}
+
+impl From<Range<usize>> for NoteRange {
+    fn from(units: Range<usize>) -> Self {
+        Self {
+            start: units.start as u32,
+            length: units.len() as u32,
+        }
+    }
+}
+
+macro_rules! note_errors {
+    ($($error:ty),*) => {$(
+        impl From<$error> for CoreError {
+            fn from(error: $error) -> Self {
+                Self::new(Problem::Other, &error)
+            }
+        }
+    )*};
+}
+note_errors!(markdown::Error, EditError, CommandError, FindError);
+
+#[cfg(test)]
+mod tests {
+    use pretty_assertions::assert_eq;
+
+    use super::*;
+    use crate::SpanContent;
+
+    const NOTE: &str = "# Café 🍵 **plan**\n\nSome *text* with a [link](https://a.b) and `code`.\n\n\
+        - one\n  - [ ] two 🥝\n  - [x] **three**\n1. first\n\n> [!tip] Title\n> quoted ~~old~~\n\n\
+        ```rust\nfn main() {}\n```\n\nTitle\n===\n\n| a | b |\n|---|---|\n| ![x](y.png) | [[z]] |\n\n---\nend";
+
+    fn look() -> Arc<NoteLook> {
+        Arc::new(NoteLook::new("{}", None, false).unwrap())
+    }
+
+    /// A text view that does what it is told and nothing else.
+    struct View {
+        note: OpenNote,
+        units: Vec<u16>,
+        /// The style and the content of each unit, and the style of its line.
+        looks: Vec<Option<(u32, SpanContent, u32)>>,
+        version: u32,
+    }
+
+    impl View {
+        fn new(text: &str) -> Self {
+            let note = OpenNote::new(text, look()).unwrap();
+            let units: Vec<_> = text.encode_utf16().collect();
+            let mut view = Self {
+                looks: vec![None; units.len()],
+                units,
+                version: 0,
+                note,
+            };
+            view.paint(&view.whole());
+            view
+        }
+
+        fn whole(&self) -> NotePatch {
+            self.note.paint(NoteRange::from(0..self.units.len()))
+        }
+
+        fn change(&mut self, edit: &NoteEdit) {
+            let start = edit.start as usize;
+            let range = start..start + edit.length as usize;
+            let new: Vec<_> = edit.text.encode_utf16().collect();
+            self.looks.splice(range.clone(), vec![None; new.len()]);
+            self.units.splice(range, new);
+        }
+
+        fn paint(&mut self, patch: &NotePatch) {
+            let mut at = patch.start as usize;
+            for span in &patch.spans {
+                let end = at + span.length as usize;
+                self.looks[at..end].fill(Some((span.style, span.content, 0)));
+                at = end;
+            }
+            assert_eq!(at, (patch.start + patch.length) as usize);
+            for lines in &patch.lines {
+                let start = lines.start as usize;
+                for look in &mut self.looks[start..start + lines.length as usize] {
+                    look.as_mut().unwrap().2 = lines.style;
+                }
+            }
+        }
+
+        fn follow(&mut self, update: &NoteUpdate) {
+            for edit in update.edits.iter().rev() {
+                self.change(edit);
+            }
+            for patch in &update.patches {
+                self.paint(patch);
+            }
+            self.version = update.version;
+        }
+
+        fn type_at(&mut self, range: Range<usize>, text: &str) {
+            let edit = NoteEdit {
+                start: range.start as u32,
+                length: range.len() as u32,
+                text: text.to_owned(),
+            };
+            self.change(&edit);
+            let update = self.note.edit(edit, false).unwrap();
+            self.follow(&update);
+        }
+
+        fn select(&mut self, cursor: Option<Range<usize>>) {
+            for patch in self.note.select(cursor.map(NoteRange::from)) {
+                self.paint(&patch);
+            }
+        }
+
+        fn run(&mut self, command: &str) {
+            if let Some(update) = self.note.run(command).unwrap() {
+                self.follow(&update);
+            }
+        }
+
+        fn text(&self) -> String {
+            String::from_utf16(&self.units).unwrap()
+        }
+
+        fn check(&self) {
+            assert_eq!(self.text(), self.note.text().text);
+            let mut whole = Self {
+                looks: vec![None; self.units.len()],
+                units: self.units.clone(),
+                version: 0,
+                note: OpenNote::new("", look()).unwrap(),
+            };
+            whole.paint(&self.whole());
+            let pairs = whole.looks.iter().zip(&self.looks);
+            let other = pairs.enumerate().find(|(_, (whole, own))| whole != own);
+            assert_eq!(other, None, "{:?}", self.text());
+        }
+    }
+
+    #[test]
+    fn a_view_that_follows_the_updates_has_the_text_and_the_look_of_the_note() {
+        const TYPED: [&str; 14] = [
+            "a", "\n", "\n", " ", "*", "`", "```\n", "- ", "> ", "#", "", "é🥝", "[", "\n\n",
+        ];
+        const COMMANDS: [&str; 12] = [
+            "format.bold",
+            "format.link",
+            "format.heading-1",
+            "format.task-list",
+            "format.ordered-list",
+            "format.blockquote",
+            "format.code-block",
+            "mobile.indent",
+            "mobile.insert-divider",
+            "mobile.undo",
+            "mobile.undo",
+            "mobile.redo",
+        ];
+        let mut view = View::new(NOTE);
+        let mut state: u64 = 7;
+        let mut random = |limit: usize| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 33) as usize % limit.max(1)
+        };
+        for step in 0..300 {
+            if view.units.len() > 1200 {
+                let text = NOTE.encode_utf16().count();
+                view.type_at(text..view.units.len(), "");
+            }
+            let is_inside = |view: &View, at: usize| {
+                view.units
+                    .get(at)
+                    .is_some_and(|unit| (0xdc00..0xe000).contains(unit))
+            };
+            let mut ends = [random(view.units.len() + 1), 0];
+            ends[1] = (ends[0] + random(6)).min(view.units.len());
+            let [start, end] = ends.map(|end| end + usize::from(is_inside(&view, end)));
+            let cursor = start..if random(3) == 0 { end } else { start };
+            view.select(Some(cursor.clone()));
+            view.check();
+            match random(5) {
+                0 | 1 => view.type_at(cursor, TYPED[random(TYPED.len())]),
+                2 => view.type_at(start..end, TYPED[random(TYPED.len())]),
+                3 => view.run(COMMANDS[random(COMMANDS.len())]),
+                _ if step % 2 == 0 => view.select(None),
+                _ => {
+                    let text = view.text().replacen("text", "words\nand more", 1);
+                    let update = view.note.reload(&text, view.version).unwrap().unwrap();
+                    view.follow(&update);
+                }
+            }
+            view.check();
+        }
+    }
+
+    #[test]
+    fn a_text_from_elsewhere_waits_for_what_the_person_typed_and_outlives_undo() {
+        let mut view = View::new("one\ntwo\n");
+        view.select(Some(3..3));
+        view.type_at(3..3, "!");
+        assert_eq!(view.note.reload("one\nother\n", 0).unwrap(), None);
+        assert_eq!(view.note.text().text, "one!\ntwo\n");
+
+        let joined = view.note.reload("zero\none!\nother\n", view.version);
+        view.follow(&joined.unwrap().unwrap());
+        view.run("mobile.undo");
+        view.check();
+        assert_eq!(view.text(), "zero\none\nother\n");
+    }
+
+    #[test]
+    fn enter_goes_on_with_a_list_unless_a_word_is_composed() {
+        let mut view = View::new("- [ ] one");
+        view.select(Some(9..9));
+        view.type_at(9..9, "\n");
+        assert_eq!(view.text(), "- [ ] one\n- [ ] ");
+        view.run("mobile.undo");
+        assert_eq!(view.text(), "- [ ] one");
+
+        let edit = NoteEdit {
+            start: 9,
+            length: 0,
+            text: "\n".to_owned(),
+        };
+        let update = view.note.edit(edit, true).unwrap();
+        assert_eq!(update.edits, []);
+    }
+}
