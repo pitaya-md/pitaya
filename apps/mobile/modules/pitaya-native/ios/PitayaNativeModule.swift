@@ -42,14 +42,6 @@ public class PitayaNativeModule: Module {
       return (0..<document.pageCount).map { document.page(at: $0)?.string ?? "" }
     }
 
-    Function("aes256GcmSeal") { (key: Data, nonce: Data, plaintext: Data) -> Data in
-      try PitayaCrypto.aesGcmSeal(key: key, nonce: nonce, plaintext: plaintext)
-    }
-
-    Function("aes256GcmOpen") { (key: Data, nonce: Data, ciphertext: Data, tag: Data) -> Data in
-      try PitayaCrypto.aesGcmOpen(key: key, nonce: nonce, ciphertext: ciphertext, tag: tag)
-    }
-
     OnDestroy {
       for url in self.accessedUrls.values {
         url.stopAccessingSecurityScopedResource()

@@ -2,8 +2,6 @@ export type TemplateShareKind = "note" | "database"
 
 export type TemplateShareAudience = "team" | "link" | "market"
 
-export type TemplateShareStatus = "published" | "pending_review" | "rejected"
-
 export interface TemplateBundleFile {
 	path: string
 	content: string
@@ -17,19 +15,14 @@ export interface TemplateBundle {
 
 export interface TemplateShareInfo {
 	id: string
-	vaultId: string
 	kind: TemplateShareKind
 	audience: TemplateShareAudience
 	groupId: string | null
 	groupName: string | null
-	ownerId: string
 	ownerName: string
 	name: string
 	description: string
-	includeSamples: boolean
 	version: number
-	status: TemplateShareStatus
-	reviewNote: string
 	link: string | null
 	updatedAt: string
 }
@@ -55,27 +48,14 @@ export interface TemplateShareInput {
 	bundle: TemplateBundle
 }
 
-export interface TemplateSharePatch {
-	audience?: TemplateShareAudience
-	groupId?: string | null
-	name?: string
-	description?: string
-	includeSamples?: boolean
-	bundle?: TemplateBundle
-}
-
 export interface TemplateShares {
-	list(vaultId: string): Promise<TemplateShareInfo[]>
-	share(vaultId: string, input: TemplateShareInput): Promise<TemplateShareInfo>
-	update(vaultId: string, templateId: string, patch: TemplateSharePatch): Promise<TemplateShareInfo>
-	republish(
-		vaultId: string,
-		templateId: string,
-		audience: TemplateShareAudience,
-		bundle: TemplateBundle,
-	): Promise<TemplateShareInfo>
-	revoke(vaultId: string, templateId: string): Promise<void>
+	/** The templates for the team that this account can use. */
+	listTeam(vaultId: string): Promise<TemplateShareInfo[]>
 	fetch(vaultId: string, templateId: string): Promise<TemplateBundle>
-	market(query: { kind?: TemplateShareKind; text?: string }): Promise<PublicTemplateInfo[]>
+	share(vaultId: string, input: TemplateShareInput): Promise<TemplateShareInfo>
+	/** Replaces all but the kind. */
+	update(vaultId: string, templateId: string, input: TemplateShareInput): Promise<TemplateShareInfo>
+	/** The newest templates that everyone can use. */
+	listMarket(): Promise<PublicTemplateInfo[]>
 	open(slug: string): Promise<{ template: PublicTemplateInfo; bundle: TemplateBundle }>
 }

@@ -27,12 +27,17 @@ async function republish(
 	path: string,
 	buildSharedNoteBundle: BuildSharedNoteBundle,
 ): Promise<void> {
-	const { vaultId, sharesByPath, publish } = useNoteSharesStore.getState()
+	const { vaultId, sharesByPath, publishAgain, fetchShares } = useNoteSharesStore.getState()
 	const vaultPath = useVaultStore.getState().vault?.path
 	const share = sharesByPath[path]
 	if (!vaultId || !vaultPath || !share?.link) return
 	const bundle = await buildSharedNoteBundle(joinPath(vaultPath, path))
-	await publish(vaultId, path, bundle)
+	try {
+		await publishAgain(share, bundle)
+	} catch (error) {
+		await fetchShares(vaultId).catch(() => {})
+		throw error
+	}
 }
 
 export function startLiveNoteShares(buildSharedNoteBundle: BuildSharedNoteBundle): () => void {

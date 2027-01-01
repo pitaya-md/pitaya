@@ -37,9 +37,10 @@
   owns them. `Account.getCapabilities` still runs over `@pitaya/sync-api`. `Devices` and `Members` ask
   the Rust core; `getPeople` returns members, groups, invites and presence in one
   request, and the server takes few of those, so share the answer through `membersStore`.
-- `Shares` publishes E2E public note links. Adapters that hold the vault key (desktop main) wrap a
-  random link key with the VEK, encrypt the `SharedNoteBundle`, and return `link` with the key in
-  the `#k=` fragment; `open(shareId, key)` fetches and decrypts a link. `SharedNoteBundle` carries
+- `Shares` publishes E2E public note links through the Rust core, which encrypts the
+  `SharedNoteBundle` and returns `link` with the key in the `#k=` fragment; `open(shareId, key)`
+  fetches and decrypts a link. `publishAgain` is for changes of a note that is public already, because
+  `publish` would make a stopped link public again. `SharedNoteBundle` carries
   optional `author` (display name) and `tags` that the server viewer shows; they stay inside the
   encrypted bundle so the server never learns them. The `config` section of `.pitaya/sync.json`
   belongs to `@pitaya/core` (`sync/syncConfig.ts`), and vault config paths come from
@@ -118,5 +119,5 @@
 
 ## Template Shares
 
-- `templateShares` is optional on `Platform` (desktop implements it; mobile does not yet). Core code
-  must check for it and degrade with a "not available on this device" message.
+- `templateShares` is optional on `Platform`: mobile asks the Rust core. Core code must
+  check for it and degrade with a "not available on this device" message.

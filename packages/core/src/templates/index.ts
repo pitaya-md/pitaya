@@ -698,28 +698,6 @@ export interface NoteTemplateBundleFields {
 const noteTemplateMetaPath = "template.json"
 const noteTemplateBodyPath = "template.md"
 
-export function createNoteTemplateBundle(
-	fields: NoteTemplateBundleFields,
-	body: string,
-): TemplateBundleData {
-	const meta: NoteTemplateBundleFields = {
-		name: fields.name,
-		description: fields.description ?? "",
-		targetFolderPattern: fields.targetFolderPattern,
-		fileNamePattern: fields.fileNamePattern,
-		askName: fields.askName ?? true,
-		customPlaceholders: fields.customPlaceholders ?? {},
-	}
-	return {
-		format: 1,
-		kind: "note",
-		files: [
-			{ path: noteTemplateMetaPath, content: JSON.stringify(meta, null, 2) },
-			{ path: noteTemplateBodyPath, content: body },
-		],
-	}
-}
-
 export function readNoteTemplateBundle(
 	bundle: TemplateBundleData,
 ): { fields: NoteTemplateBundleFields; body: string } | null {
