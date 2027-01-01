@@ -1,8 +1,8 @@
 //! Finds out whether the file on the server still is the text that people shared live.
 
-use std::{cmp::Reverse, collections::BTreeMap, ops::Bound};
+use std::{cmp::Reverse, collections::BTreeMap};
 
-use merge::{LastWord, common_start, continues, words};
+use merge::{LastWord, common_start, continues};
 use rustc_hash::{FxHashMap, FxHashSet};
 use sync::{ContentHash, SyncPath, wire::RemoteFile};
 use sync_client::Error as ServerError;
@@ -214,7 +214,7 @@ impl Engine {
             let version = self.store.adopted(path)?.unwrap_or(version);
             self.store.mark_adopted(path, version)?;
             self.start_from(path, &start, version)?;
-            self.hear_words(path, shared.as_bytes());
+            self.hear_lines(path, shared.as_bytes());
         }
         Ok(())
     }
@@ -246,13 +246,9 @@ impl Engine {
         sent: &FxHashSet<Vec<u8>>,
         missing: &Missing,
     ) -> Vec<u8> {
-        let had = self.live_words.get(path);
-        let is_old = |word: &[u8]| {
-            had.is_some_and(|had| {
-                let next = had.range::<[u8], _>((Bound::Included(word), Bound::Unbounded));
-                next.take(1).any(|other| other.starts_with(word))
-            })
-        };
+        let had = self.live_lines.get(path);
+        let is_old =
+            |text: &[u8]| lines(text).all(|line| had.is_some_and(|had| had.contains(line)));
         let there: FxHashSet<_> = lines(changed).collect();
         let written_again = self.written_again(path, shared, changed);
         let is_known = |line: &[u8]| {
@@ -381,7 +377,7 @@ impl Engine {
     }
 
     pub(crate) fn forget_heard(&mut self, path: &SyncPath) {
-        self.live_words.remove(path);
+        self.live_lines.remove(path);
         self.missed_lines.remove(path);
     }
 
@@ -399,7 +395,7 @@ impl Engine {
             }
             self.hear_room(path, &text.bytes);
             if self.store.adopted(path)?.is_none() {
-                self.hear_words(path, &text.bytes);
+                self.hear_lines(path, &text.bytes);
                 self.remember_shared(path, &text.bytes)?;
             }
         }
@@ -422,9 +418,9 @@ impl Engine {
     }
 
     /// Keeps in mind what a shared text had.
-    pub(crate) fn hear_words(&mut self, path: &SyncPath, shared: &[u8]) {
-        let had = self.live_words.entry(path.clone()).or_default();
-        had.extend(words(shared).map(<[u8]>::to_vec));
+    pub(crate) fn hear_lines(&mut self, path: &SyncPath, shared: &[u8]) {
+        let had = self.live_lines.entry(path.clone()).or_default();
+        had.extend(lines(shared).map(<[u8]>::to_vec));
     }
 
     /// What the versions since the `known` one have of a shared text. With all of it, the file on
