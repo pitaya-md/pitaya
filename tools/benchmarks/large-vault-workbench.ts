@@ -1,6 +1,5 @@
 import { writeFile } from "node:fs/promises"
 import type { FileEntry } from "@pitaya/platform"
-import { SearchEngine } from "@pitaya/search"
 import {
 	buildFileTree,
 	type FileTreeNode,
@@ -11,15 +10,12 @@ import {
 import { createRenderer } from "../../packages/renderer/src/pipeline"
 
 type ScaleName = "smoke" | "large" | "stress"
-type WorkloadName = "file-tree" | "search" | "renderer"
+type WorkloadName = "file-tree" | "renderer"
 
 interface ScaleConfig {
 	noteCount: number
-	searchNoteCount: number
 	renderBlockCount: number
 	fileTreeIterations: number
-	searchIndexIterations: number
-	searchQueryIterations: number
 	renderIterations: number
 }
 
@@ -45,46 +41,29 @@ interface ParsedArgs {
 	jsonPath: string | null
 }
 
-interface SearchDocumentFixture {
-	id: string
-	title: string
-	content: string
-	folder: string
-	mtime: number
-}
-
 const scaleConfigs: Record<ScaleName, ScaleConfig> = {
 	smoke: {
 		noteCount: 5_000,
-		searchNoteCount: 3_000,
 		renderBlockCount: 500,
 		fileTreeIterations: 5,
-		searchIndexIterations: 1,
-		searchQueryIterations: 20,
 		renderIterations: 3,
 	},
 	large: {
 		noteCount: 50_000,
-		searchNoteCount: 20_000,
 		renderBlockCount: 2_000,
 		fileTreeIterations: 3,
-		searchIndexIterations: 1,
-		searchQueryIterations: 30,
 		renderIterations: 2,
 	},
 	stress: {
 		noteCount: 100_000,
-		searchNoteCount: 50_000,
 		renderBlockCount: 5_000,
 		fileTreeIterations: 2,
-		searchIndexIterations: 1,
-		searchQueryIterations: 20,
 		renderIterations: 1,
 	},
 }
 
 const rootPath = "/vault"
-const allWorkloads: WorkloadName[] = ["file-tree", "search", "renderer"]
+const allWorkloads: WorkloadName[] = ["file-tree", "renderer"]
 let blackhole = 0
 
 function parseArgs(argv: string[]): ParsedArgs {
@@ -133,7 +112,7 @@ function printHelp(): void {
 
 Options:
   --scale smoke|large|stress   Dataset size. Default: large.
-  --only file-tree,search      Comma-separated workloads. Default: all.
+  --only file-tree,renderer    Comma-separated workloads. Default: all.
   --json path                  Write raw measurements as JSON.
 
 The workbench reports review signals, not pass/fail claims. Use smoke for quick verification and
@@ -368,113 +347,6 @@ async function runFileTreeBenchmarks(config: ScaleConfig): Promise<TimedMeasurem
 	return measurements
 }
 
-function createSearchContent(index: number): string {
-	const tags = [`project-${index % 19}`, `area-${index % 7}`, index % 97 === 0 ? "rare" : "common"]
-	const aliases = [`alias-${index}`, `topic-${index % 31}`]
-	const bodySeed = `Pitaya local-first markdown note ${index}. common-term area-${
-		index % 7
-	}. ${index % 997 === 0 ? `rare-tail-${index}` : ""}`
-	const paragraphs = Array.from({ length: index % 11 === 0 ? 18 : 5 }, (_, paragraphIndex) => {
-		return `${bodySeed} Paragraph ${paragraphIndex} includes [[Wiki ${index % 200}]], #tag-${
-			index % 23
-		}, and repeated project language for ranking.`
-	}).join("\n\n")
-	return `---
-tags:
-${tags.map((tag) => `  - ${tag}`).join("\n")}
-aliases:
-${aliases.map((alias) => `  - ${alias}`).join("\n")}
----
-
-# Note ${index}
-
-${paragraphs}`
-}
-
-function createSearchDocuments(count: number): SearchDocumentFixture[] {
-	return Array.from({ length: count }, (_, index) => {
-		const folder = `area-${index % 7}/project-${Math.floor(index / 250)}`
-		return {
-			id: `${folder}/note-${index}.md`,
-			title: `Note ${index}`,
-			content: createSearchContent(index),
-			folder,
-			mtime: 1_700_000_000 + index,
-		}
-	})
-}
-
-function indexDocuments(documents: readonly SearchDocumentFixture[]): SearchEngine {
-	const engine = new SearchEngine()
-	for (const document of documents) {
-		engine.addDocument(
-			document.id,
-			document.title,
-			document.content,
-			document.folder,
-			document.mtime,
-		)
-	}
-	return engine
-}
-
-async function runSearchBenchmarks(config: ScaleConfig): Promise<TimedMeasurement[]> {
-	const documents = createSearchDocuments(config.searchNoteCount)
-	const measurements: TimedMeasurement[] = []
-	let engine = indexDocuments(documents)
-
-	measurements.push(
-		await measure(
-			"search",
-			"mixed-frontmatter",
-			"index all notes",
-			config.searchIndexIterations,
-			{ documents: documents.length },
-			() => {
-				engine = indexDocuments(documents)
-				blackhole += engine.documentCount
-			},
-		),
-	)
-
-	const queryCases = [
-		{ name: "common full-text query", run: () => engine.search("common-term") },
-		{ name: "rare full-text query", run: () => engine.search("rare-tail-997") },
-		{ name: "tag filtered query", run: () => engine.search("project", { tags: ["project-7"] }) },
-		{ name: "title query", run: () => engine.searchTitles("Note 42") },
-	]
-
-	for (const queryCase of queryCases) {
-		measurements.push(
-			await measure(
-				"search",
-				"mixed-frontmatter",
-				`query ${queryCase.name}`,
-				config.searchQueryIterations,
-				{ documents: documents.length },
-				() => {
-					blackhole += queryCase.run().length
-				},
-			),
-		)
-	}
-
-	measurements.push(
-		await measure(
-			"search",
-			"mixed-frontmatter",
-			"serialize index",
-			Math.max(3, config.searchIndexIterations * 3),
-			{ documents: documents.length },
-			() => {
-				blackhole += JSON.stringify(engine.toJSON()).length
-			},
-		),
-	)
-
-	return measurements
-}
-
 function createRenderDocument(blockCount: number): string {
 	const blocks = Array.from({ length: blockCount }, (_, index) => {
 		if (index % 29 === 0) {
@@ -603,7 +475,6 @@ async function main(): Promise<void> {
 	console.log("Signals are review hints, not pass/fail claims.")
 
 	if (args.only.has("file-tree")) measurements.push(...(await runFileTreeBenchmarks(config)))
-	if (args.only.has("search")) measurements.push(...(await runSearchBenchmarks(config)))
 	if (args.only.has("renderer")) measurements.push(...(await runRendererBenchmarks(config)))
 
 	printMeasurements(measurements)

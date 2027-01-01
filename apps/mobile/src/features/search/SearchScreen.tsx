@@ -4,12 +4,12 @@ import {
 	useTagsStore,
 	useVaultStore,
 } from "@pitaya/core"
-import { getActiveSearchWord, useSearchStore } from "@pitaya/search"
 import { useLocalSearchParams } from "expo-router"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 
 import { ActionResults } from "@/features/search/ActionResults"
 import { FilterValues } from "@/features/search/FilterValues"
+import { addRecentSearch } from "@/features/search/recentSearches"
 import { SearchHeader } from "@/features/search/SearchHeader"
 import { SearchResults } from "@/features/search/SearchResults"
 import { SearchStart } from "@/features/search/SearchStart"
@@ -18,13 +18,13 @@ import {
 	buildRawQuery,
 	extractCompleteFilters,
 	formatFilter,
+	getActiveWord,
 	getSearchMode,
 	type SearchFilter,
 	type SearchQueryState,
 } from "@/features/search/searchQuery"
 import { useEnsureVaultIndexed } from "@/features/search/vaultIndexing"
 
-const SEARCH_DEBOUNCE_MS = 150
 const EMPTY_QUERY: SearchQueryState = { filters: [], text: "" }
 
 export function SearchScreen() {
@@ -52,14 +52,6 @@ export function SearchScreen() {
 	const raw = buildRawQuery(query)
 	const mode = getSearchMode(query)
 	const vaultName = vault?.name ?? "Vault"
-
-	useEffect(() => {
-		if (mode.kind !== "results") return
-		const timer = setTimeout(() => {
-			void useSearchStore.getState().runQuery(raw)
-		}, SEARCH_DEBOUNCE_MS)
-		return () => clearTimeout(timer)
-	}, [mode.kind, raw])
 
 	const folders = useMemo(
 		() => (vault ? getFolderNoteCounts(files, vault.path) : []),
@@ -99,7 +91,7 @@ export function SearchScreen() {
 	}
 
 	const completeFilter = (filter: SearchFilter) => {
-		const start = query.text.length - getActiveSearchWord(query.text).length
+		const start = query.text.length - getActiveWord(query.text).length
 		applyQuery({
 			filters: query.filters,
 			text: `${query.text.slice(0, start)}${formatFilter(filter)} `,
@@ -107,9 +99,7 @@ export function SearchScreen() {
 	}
 
 	const submit = () => {
-		if (mode.kind !== "results") return
-		useSearchStore.getState().addRecentQuery(raw)
-		void useSearchStore.getState().runQuery(raw)
+		if (mode.kind === "results") addRecentSearch(raw)
 	}
 
 	return (

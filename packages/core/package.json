@@ -19,7 +19,6 @@
 		"@pitaya/comments": "workspace:*",
 		"@pitaya/platform": "workspace:*",
 		"@pitaya/properties": "workspace:*",
-		"@pitaya/search": "workspace:*",
 		"@pitaya/settings": "workspace:*",
 		"@pitaya/sync-api": "workspace:*",
 		"@pitaya/tasks": "workspace:*",

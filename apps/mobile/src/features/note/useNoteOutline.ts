@@ -9,11 +9,11 @@ import {
 } from "@pitaya/core"
 import { getNoteTitle, joinPath, toVaultRelativePath } from "@pitaya/platform/utils"
 import { extractFrontmatterBody } from "@pitaya/properties"
-import { useSearchStore } from "@pitaya/search"
 import { useEffect, useMemo, useState } from "react"
 
 import { ensureVaultIndexed } from "@/features/search/vaultIndexing"
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
+import { findUnlinkedMentions } from "@/platform/search"
 
 export interface BacklinkView {
 	sourcePath: string
@@ -81,29 +81,23 @@ export function useUnlinkedMentions(
 	useEffect(() => {
 		if (!filePath || !vaultPath) return
 		let canceled = false
-		const excludeIds = new Set(
-			[filePath, ...backlinks.map((backlink) => backlink.sourcePath)].map(
-				(path) => toVaultRelativePath(path, vaultPath) ?? path,
-			),
-		)
-		void ensureVaultIndexed()
-			.then(() =>
-				useSearchStore
-					.getState()
-					.findPhrase(getNoteTitle(filePath), { excludeIds, limit: UNLINKED_LIMIT }),
-			)
+		const toId = (path: string) => toVaultRelativePath(path, vaultPath) ?? path
+		const linked = backlinks.map((backlink) => toId(backlink.sourcePath))
+		ensureVaultIndexed()
+			.then(() => findUnlinkedMentions(vaultPath, toId(filePath), linked, UNLINKED_LIMIT))
 			.then((results) => {
 				if (canceled) return
 				setState({
 					key,
-					mentions: results.map((result) => ({
-						sourcePath: joinPath(vaultPath, result.id),
-						title: result.title,
-						context: result.snippets[0]?.text ?? "",
+					mentions: results.map(({ passages, path, title }) => ({
+						sourcePath: joinPath(vaultPath, path),
+						title,
+						context: passages[0]?.parts.map((part) => part.text).join("") ?? "",
 					})),
 				})
 			})
-			.catch(() => {
+			.catch((error: unknown) => {
+				console.warn("Mentions without a link were not found", error)
 				if (!canceled) setState({ key, mentions: [] })
 			})
 		return () => {

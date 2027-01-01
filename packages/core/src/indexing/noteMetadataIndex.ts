@@ -9,7 +9,6 @@ import {
 	VAULT_FILES,
 } from "@pitaya/platform/utils"
 import { extractFrontmatterBody, parseFrontmatter } from "@pitaya/properties"
-import { extractWikiLinks, type WikiLink } from "@pitaya/search"
 import { parseTasks, type Task } from "@pitaya/tasks"
 import { useLinksStore } from "../stores/linksStore"
 import { useTagsStore } from "../stores/tagsStore"
@@ -17,6 +16,7 @@ import { useTasksStore } from "../stores/tasksStore"
 import { createDebouncedWriter } from "../utils/createDebouncedWriter"
 import { collectNoteTags } from "../utils/frontmatter"
 import { readTextFilesInBatches } from "../utils/readTextFilesInBatches"
+import { extractWikiLinks, type WikiLink } from "../utils/wikiLinks"
 
 export interface NoteMetadata {
 	tags: string[]

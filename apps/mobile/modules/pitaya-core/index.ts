@@ -65,6 +65,23 @@ export interface VaultEntry {
 	created: number
 }
 
+/** A note that a search finds. `folder` is empty at the top of the vault. */
+export interface FoundNote {
+	path: string
+	title: string
+	folder: string
+	/** How often its text has what was searched, also past the passages. */
+	matches: number
+	passages: Passage[]
+}
+
+/** A part of a text without most marks of Markdown. */
+export interface Passage {
+	/** Counts from zero, after the properties of the note. */
+	line: number
+	parts: { text: string; isMatch: boolean }[]
+}
+
 /** `revision` is the BLAKE3 hash of the bytes on the disk. */
 export interface TextFile {
 	text: string
@@ -229,6 +246,20 @@ export interface PitayaCoreModule {
 	renameEntry(vault: string, from: string, to: string): Promise<string>
 	/** Moves to the trash of the vault. What the app keeps in `.pitaya` goes for good. */
 	deleteEntry(vault: string, path: string): Promise<void>
+	/**
+	 * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
+	 * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
+	 */
+	searchNotes(vault: string, query: string, limit: number): Promise<FoundNote[]>
+	/** The notes whose name, also with its folders, has every word of a query with these filters. */
+	searchNoteNames(vault: string, query: string, limit: number): Promise<FoundNote[]>
+	/** The notes with the name of `note` in their text, without those in `linked`. */
+	unlinkedMentions(
+		vault: string,
+		note: string,
+		linked: string[],
+		limit: number,
+	): Promise<FoundNote[]>
 	/** The latest first. */
 	noteVersions(vault: string, note: string): Promise<KeptVersion[]>
 	readNoteVersion(vault: string, note: string, id: string): Promise<string>

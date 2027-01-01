@@ -1,37 +1,17 @@
-import { type SearchSnippet, splitSnippet } from "@pitaya/search"
 import { StyleSheet, Text, type TextStyle } from "react-native"
 
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { Passage } from "@/platform/search"
 
-export function SearchSnippetText({
-	active = false,
-	numberOfLines = 2,
-	snippet,
-	style,
-}: {
-	active?: boolean
-	numberOfLines?: number
-	snippet: SearchSnippet
-	style?: TextStyle
-}) {
+export function PassageText({ passage }: { passage: Passage }) {
 	const { colors } = useMobileColors()
-	const parts = splitSnippet(snippet)
 	return (
-		<Text
-			numberOfLines={numberOfLines}
-			style={[styles.text, { color: colors.secondaryLabel }, style]}
-		>
-			{parts.map((part, index) =>
-				part.match ? (
+		<Text numberOfLines={2} style={[styles.text, { color: colors.secondaryLabel }]}>
+			{passage.parts.map((part, index) =>
+				part.isMatch ? (
 					<Text
 						key={index}
-						style={[
-							styles.mark,
-							{
-								backgroundColor: active ? colors.tintFill : colors.accentSubtle,
-								color: active ? colors.onTint : colors.tint,
-							},
-						]}
+						style={[styles.mark, { backgroundColor: colors.accentSubtle, color: colors.tint }]}
 					>
 						{part.text}
 					</Text>

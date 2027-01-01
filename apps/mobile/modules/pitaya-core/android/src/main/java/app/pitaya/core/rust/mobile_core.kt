@@ -883,6 +883,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_write_text(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_search(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_search_names(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_unlinked_mentions(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_conflict_texts(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_connection_heard(
@@ -1097,6 +1103,12 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_write_bytes(`ptr`: Long,`path`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_write_text(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`isTyping`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_search(`ptr`: Long,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_search_names(`ptr`: Long,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_unlinked_mentions(`ptr`: Long,`path`: RustBuffer.ByValue,`linked`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_conflict_texts(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1462,6 +1474,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_write_text() and 0xFFFF) != 32723) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_search() and 0xFFFF) != 48050) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_search_names() and 0xFFFF) != 62650) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_unlinked_mentions() and 0xFFFF) != 14828) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_conflict_texts() and 0xFFFF) != 38432) {
@@ -3456,6 +3477,23 @@ public interface OpenVaultInterface {
      */
     fun `writeText`(`path`: kotlin.String, `text`: kotlin.String, `isTyping`: kotlin.Boolean): TextFile
     
+    /**
+     * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
+     * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
+     */
+    fun `search`(`query`: kotlin.String, `limit`: kotlin.UInt): List<FoundNote>
+    
+    /**
+     * The notes whose name, also with its folders, has every word of a query with the same filters.
+     */
+    fun `searchNames`(`query`: kotlin.String, `limit`: kotlin.UInt): List<FoundNote>
+    
+    /**
+     * The notes with the name of the note at `path` in their text, each with the first passage.
+     * `linked` are the ones to leave out, because they link to it.
+     */
+    fun `unlinkedMentions`(`path`: kotlin.String, `linked`: List<kotlin.String>, `limit`: kotlin.UInt): List<FoundNote>
+    
     fun `conflictTexts`(`note`: kotlin.String): ConflictTexts
     
     /**
@@ -3931,6 +3969,66 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         FfiConverterString.lower(`path`),
         FfiConverterString.lower(`text`),
         FfiConverterBoolean.lower(`isTyping`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
+     * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
+     */
+    @Throws(CoreException::class)override fun `search`(`query`: kotlin.String, `limit`: kotlin.UInt): List<FoundNote> {
+            return FfiConverterSequenceTypeFoundNote.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_search(
+        it,
+        
+        FfiConverterString.lower(`query`),
+        FfiConverterUInt.lower(`limit`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The notes whose name, also with its folders, has every word of a query with the same filters.
+     */
+    @Throws(CoreException::class)override fun `searchNames`(`query`: kotlin.String, `limit`: kotlin.UInt): List<FoundNote> {
+            return FfiConverterSequenceTypeFoundNote.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_search_names(
+        it,
+        
+        FfiConverterString.lower(`query`),
+        FfiConverterUInt.lower(`limit`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The notes with the name of the note at `path` in their text, each with the first passage.
+     * `linked` are the ones to leave out, because they link to it.
+     */
+    @Throws(CoreException::class)override fun `unlinkedMentions`(`path`: kotlin.String, `linked`: List<kotlin.String>, `limit`: kotlin.UInt): List<FoundNote> {
+            return FfiConverterSequenceTypeFoundNote.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_unlinked_mentions(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterSequenceString.lower(`linked`),
+        FfiConverterUInt.lower(`limit`),_status)
 }
     }
     )
@@ -5961,6 +6059,68 @@ public object FfiConverterTypeFileOrigin: FfiConverterRustBuffer<FileOrigin> {
 
 
 /**
+ * A note that a search finds.
+ */
+data class FoundNote (
+    var `path`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    /**
+     * Empty at the top of the vault.
+     */
+    var `folder`: kotlin.String
+    , 
+    /**
+     * How often its text has what was searched, also past the passages.
+     */
+    var `matches`: kotlin.UInt
+    , 
+    var `passages`: List<Passage>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFoundNote: FfiConverterRustBuffer<FoundNote> {
+    override fun read(buf: ByteBuffer): FoundNote {
+        return FoundNote(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypePassage.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FoundNote) = (
+            FfiConverterString.allocationSize(value.`path`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`folder`) +
+            FfiConverterUInt.allocationSize(value.`matches`) +
+            FfiConverterSequenceTypePassage.allocationSize(value.`passages`)
+    )
+
+    override fun write(value: FoundNote, buf: ByteBuffer) {
+            FfiConverterString.write(value.`path`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`folder`, buf)
+            FfiConverterUInt.write(value.`matches`, buf)
+            FfiConverterSequenceTypePassage.write(value.`passages`, buf)
+    }
+}
+
+
+
+/**
  * A plugin or theme that is in a vault, as its manifest says.
  */
 data class InstalledItem (
@@ -7072,6 +7232,88 @@ public object FfiConverterTypeNoteUpdate: FfiConverterRustBuffer<NoteUpdate> {
             FfiConverterOptionalTypeNoteRange.write(value.`cursor`, buf)
             FfiConverterSequenceTypeNotePatch.write(value.`patches`, buf)
             FfiConverterUInt.write(value.`version`, buf)
+    }
+}
+
+
+
+/**
+ * A part of the text of a note around what was searched, without most marks of Markdown.
+ */
+data class Passage (
+    /**
+     * Counts from zero, after the properties of the note.
+     */
+    var `line`: kotlin.UInt
+    , 
+    var `parts`: List<PassagePart>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePassage: FfiConverterRustBuffer<Passage> {
+    override fun read(buf: ByteBuffer): Passage {
+        return Passage(
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypePassagePart.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Passage) = (
+            FfiConverterUInt.allocationSize(value.`line`) +
+            FfiConverterSequenceTypePassagePart.allocationSize(value.`parts`)
+    )
+
+    override fun write(value: Passage, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`line`, buf)
+            FfiConverterSequenceTypePassagePart.write(value.`parts`, buf)
+    }
+}
+
+
+
+data class PassagePart (
+    var `text`: kotlin.String
+    , 
+    var `isMatch`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePassagePart: FfiConverterRustBuffer<PassagePart> {
+    override fun read(buf: ByteBuffer): PassagePart {
+        return PassagePart(
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PassagePart) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterBoolean.allocationSize(value.`isMatch`)
+    )
+
+    override fun write(value: PassagePart, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterBoolean.write(value.`isMatch`, buf)
     }
 }
 
@@ -8874,6 +9116,34 @@ public object FfiConverterSequenceTypeDeletedFile: FfiConverterRustBuffer<List<D
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeFoundNote: FfiConverterRustBuffer<List<FoundNote>> {
+    override fun read(buf: ByteBuffer): List<FoundNote> {
+        val len = buf.getInt()
+        return List<FoundNote>(len) {
+            FfiConverterTypeFoundNote.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FoundNote>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFoundNote.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FoundNote>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFoundNote.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeInstalledItem: FfiConverterRustBuffer<List<InstalledItem>> {
     override fun read(buf: ByteBuffer): List<InstalledItem> {
         val len = buf.getInt()
@@ -9200,6 +9470,62 @@ public object FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer<List
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeNoteTextStyle.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePassage: FfiConverterRustBuffer<List<Passage>> {
+    override fun read(buf: ByteBuffer): List<Passage> {
+        val len = buf.getInt()
+        return List<Passage>(len) {
+            FfiConverterTypePassage.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Passage>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePassage.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Passage>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePassage.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePassagePart: FfiConverterRustBuffer<List<PassagePart>> {
+    override fun read(buf: ByteBuffer): List<PassagePart> {
+        val len = buf.getInt()
+        return List<PassagePart>(len) {
+            FfiConverterTypePassagePart.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PassagePart>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePassagePart.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PassagePart>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePassagePart.write(it, buf)
         }
     }
 }

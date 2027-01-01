@@ -1,10 +1,10 @@
 import type { FileEntry } from "@pitaya/platform"
 import type { FileFingerprint } from "@pitaya/platform/utils"
-import type { WikiLink } from "@pitaya/search"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { noteMetadataIndex } from "../indexing/noteMetadataIndex"
 import type { WikiLinkResolver } from "../utils/links"
+import type { WikiLink } from "../utils/wikiLinks"
 
 export interface Backlink {
 	sourcePath: string
