@@ -14,6 +14,10 @@ use crate::{LeftOut, LeftOutReason, Progress};
 pub enum ImportError {
     #[error("the import was cancelled")]
     Cancelled,
+    #[error(
+        "the archive holds far more than its size allows, so it is damaged or not safe to open"
+    )]
+    TooLarge,
     #[error(transparent)]
     Vault(#[from] vault::Error),
     #[error(transparent)]

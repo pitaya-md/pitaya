@@ -1,0 +1,30 @@
+[package]
+name = "notion"
+description = "Reads what Notion exports as HTML and turns it into notes of Pitaya."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/notion.rs"
+
+[dependencies]
+# Without a feature of its own, `zip` takes the backend that this one turns on.
+flate2.workspace = true
+html5ever.workspace = true
+import.workspace = true
+markdown.workspace = true
+notes_index.workspace = true
+parking_lot.workspace = true
+percent-encoding.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+vault.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true

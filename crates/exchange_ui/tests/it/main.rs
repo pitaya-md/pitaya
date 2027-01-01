@@ -5,7 +5,7 @@
 
 mod plugins;
 
-use std::{fs, path::Path, sync::Arc};
+use std::{fs, io::Write, path::Path, sync::Arc};
 
 use gpui::{App, TestAppContext};
 use plugin_ui::SecretKeeper;
@@ -225,6 +225,41 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
         let themes = vault.config().read(cx).themes();
         assert_eq!(&*themes[0].manifest.display_name, "Dusk (Obsidian)");
     });
+}
+
+#[gpui::test]
+fn an_export_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let folder = tempfile::tempdir().unwrap();
+    let archive = |name: &str, path: &str, text: &str| {
+        let location = folder.path().join(name);
+        let mut writer = zip::ZipWriter::new(fs::File::create(&location).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        writer.start_file(path, options).unwrap();
+        writer.write_all(text.as_bytes()).unwrap();
+        writer.finish().unwrap();
+        location
+    };
+    let id = "1590080aa5a3802488c2e857dea7aa7d";
+    let page = "<article class=\"page\"><div class=\"page-body\"><p>Hi</p></div></article>";
+    let html = archive("html.zip", &format!("Plan {id}.html"), page);
+    let markdown = archive("markdown.zip", &format!("Plan {id}.md"), "# Plan");
+    let window = TestWindow::new(&[("Notion/a.md", "mine")], init, cx);
+
+    run("import.notion", &window, cx);
+    cx.simulate_path_prompt_response(|_| Some(vec![markdown]));
+    cx.run_until_parked();
+    assert!(window.shows("notion.refused", cx));
+    window.keys("escape", cx);
+
+    run("import.notion", &window, cx);
+    cx.simulate_path_prompt_response(|_| Some(vec![html]));
+    cx.run_until_parked();
+    window.click("notion.start", cx);
+    cx.run_until_parked();
+    assert!(window.shows("notion.done", cx));
+    assert_eq!(window.on_disk("Notion 2/Plan.md").unwrap(), "Hi\n");
+    assert_eq!(window.on_disk("Notion/a.md").unwrap(), "mine");
 }
 
 #[gpui::test]
