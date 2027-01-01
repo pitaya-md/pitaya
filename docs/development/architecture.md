@@ -52,15 +52,16 @@ the library root. The binary crate is `pitaya`.
 | `heap_limits` | makes the allocator of Linux give memory back that the app no longer uses | |
 | `image_base` | where the running program begins in memory, so that an address in the error log fits the symbols of its release | |
 | `thread_clock` | the processor time that another thread has used | |
-| `plugin_host` | Hermes, plugin DOM, Pitaya and Obsidian APIs, permissions | `css`, `thread_clock` |
+| `plugin_host` | Hermes, plugin DOM, Pitaya and Obsidian APIs, permissions | `css`, `plugin_manifest`, `thread_clock` |
+| `plugin_manifest` | what a plugin says about itself: its manifest, its id, and its permissions with their words | none |
 | `dom_view` | draws the DOM of a plugin: boxes, text, tables, controls and events, and the page that plugins expect | GPUI, `css`, `editor`, `plugin_host`, `theme`, `ui` |
 | `plugin_notes` | what plugins read of a note: its metadata and its blocks as HTML | `markdown`, `plugin_host` |
 | `plugin_ui` | runs the plugins of each open vault: the real `Host`, their switches, blocks, tabs, panels and commands | GPUI, `dom_view`, `export`, `live_index`, `native_ui`, `plugin_host`, `plugin_notes`, `properties`, `property_ui`, `settings_ui`, `workspace` |
-| `marketplace` | the list of plugins and themes that other people made: what is in it, what is blocked, and downloading, checking, installing, updating and removing | `css`, `font_files`, `icon_files`, `picture_files`, `plugin_host`, `theme`, `vault` |
+| `marketplace` | the list of plugins and themes that other people made: what is in it, what is blocked, and downloading, checking, installing, updating and removing | `css`, `font_files`, `icon_files`, `picture_files`, `plugin_manifest`, `theme`, `vault` |
 | `marketplace_ui` | the Marketplace tab: finding, installing, updating and removing plugins and themes, and the templates that everyone can use | GPUI, `markdown_ui`, `marketplace`, `plugin_ui`, `settings_ui`, `sync_client`, `sync_ui`, `templates`, `templates_ui`, `workspace` |
 | `text` | the text of a document: snapshots, changes, selections, undo history and search, for any app that edits notes | |
 | `editor` | the text editor of the desktop: a `text` buffer that tells its views about changes, input, text layout, decorations | GPUI, `text` |
-| `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `theme`, `theme_settings`, `vault` |
+| `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `marketplace`, `plugin_manifest`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `theme`, `theme_settings`, `vault` |
 | `note_style` | how the parts of a note look under a theme, in plain colors and pixels: headings, callouts, code, lists, tables and inline marks | `css`, `markdown`, `theme` |
 | `note_text` | what Markdown means while a note is edited, without a toolkit: editing commands, link targets, folds, conflicts, code colors, and the parts of a preview, for any app that edits notes | `markdown`, `note_style`, `text`, `theme` |
 | `markdown_ui` | Markdown as interface: Live Preview for the editor, find and replace, the list of suggestions at the caret, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `note_text`, `theme`, `ui` |
@@ -789,6 +790,10 @@ from running meanwhile. A new plugin stays off until the user turns it on.
 A blocked plugin does not run, also when it is on: `marketplace_ui` sets `BlockedPlugins` from the last
 blocks that it kept before the first vault opens, and reads them again at the start and every six hours
 while plugins are allowed. Its switch stays as the user left it, so it runs again when the block ends.
+
+Mobile shows the same lists and installs with the same code, through `Marketplace` of `mobile_core`.
+Its plugins still run in TypeScript, in the page of the note: that page waits for the last blocks before
+it starts a plugin, and never evaluates the code of a blocked one.
 
 The limit for one turn counts the processor time of the plugin's thread, so a busy machine does not
 stop a healthy plugin.

@@ -31,6 +31,7 @@ indexmap.workspace = true
 log.workspace = true
 md-5.workspace = true
 pbkdf2.workspace = true
+plugin_manifest.workspace = true
 redb.workspace = true
 rustc-hash.workspace = true
 rusty_hermes.workspace = true

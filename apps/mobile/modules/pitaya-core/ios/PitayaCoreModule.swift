@@ -4,6 +4,7 @@ import Foundation
 public final class PitayaCoreModule: Module {
 	private let servers = Servers()
 	private let openVaults = OpenVaults()
+	private let marketplace = SharedMarketplace()
 	/// The default queue of Expo runs one call at a time for all modules, and these wait for a server.
 	private let work = DispatchQueue(
 		label: "app.pitaya.core", qos: .userInitiated, attributes: .concurrent)
@@ -241,6 +242,65 @@ public final class PitayaCoreModule: Module {
 				try communityThemes(appearance: appearance, manifest: manifest, light: light, dark: dark)
 			}
 		}.runOnQueue(work)
+
+		AsyncFunction("permissionWords") { (names: [String]) in
+			permissionWords(names: names)
+		}.runOnQueue(work)
+
+		AsyncFunction("openSavedMarketplace") {
+			try core { try marketplace.get().openSaved() }
+		}.runOnQueue(work)
+
+		AsyncFunction("refreshMarketplace") {
+			try core { try marketplace.get().refresh() }
+		}.runOnQueue(work)
+
+		AsyncFunction("savedBlocks") {
+			try core { try marketplace.get().savedBlocks()?.map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("refreshBlocks") {
+			try core { try marketplace.get().refreshBlocks().map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("installedItems") { (vault: String, kind: MarketplaceKind) in
+			try within(vault) {
+				try marketplace.get().installed(vault: $0, kind: kind.inCore).map(\.fields)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("browseMarketplace") {
+			(vault: String?, kind: MarketplaceKind, query: String, order: MarketplaceOrder) in
+			try core {
+				try marketplace.get().browse(
+					vault: vault.map(openVaults.at), kind: kind.inCore, query: query, order: order.inCore
+				).map(\.fields)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("marketplaceItem") { (vault: String?, kind: MarketplaceKind, id: String) in
+			try core {
+				try marketplace.get().item(
+					vault: vault.map(openVaults.at), kind: kind.inCore, id: id
+				)?.fields
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("marketplaceReadme") { (kind: MarketplaceKind, id: String) in
+			try core { try marketplace.get().readme(kind: kind.inCore, id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("installItem") { (vault: String, kind: MarketplaceKind, id: String) in
+			try within(vault) { try marketplace.get().install(vault: $0, kind: kind.inCore, id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("uninstallItem") { (vault: String, kind: MarketplaceKind, id: String) in
+			try within(vault) { try marketplace.get().uninstall(vault: $0, kind: kind.inCore, id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("cleanUpInstallations") { (vault: String) in
+			try within(vault) { try marketplace.get().cleanUp(vault: $0) }
+		}.runOnQueue(work)
 	}
 
 	private func on<T>(_ address: String, _ ask: (Server) throws -> T) throws -> T {
@@ -286,6 +346,17 @@ private enum KeptReason: String, Enumerable {
 	}
 }
 
+private enum MarketplaceKind: String, Enumerable {
+	case plugin, theme
+
+	var inCore: ItemKind {
+		switch self {
+		case .plugin: .plugin
+		case .theme: .theme
+		}
+	}
+}
+
 private enum SharedRole: String, Enumerable {
 	case leader, follower
 
@@ -293,6 +364,18 @@ private enum SharedRole: String, Enumerable {
 		switch self {
 		case .leader: .leader
 		case .follower: .follower
+		}
+	}
+}
+
+private enum MarketplaceOrder: String, Enumerable {
+	case downloads, recent, name
+
+	var inCore: ItemOrder {
+		switch self {
+		case .downloads: .downloads
+		case .recent: .recent
+		case .name: .name
 		}
 	}
 }
@@ -306,6 +389,63 @@ private enum DecidedSide: String, Enumerable {
 		case .remote: .remote
 		case .text: .text(text: text ?? "")
 		}
+	}
+}
+
+extension BlockedItem {
+	fileprivate var fields: [String: Any?] {
+		["id": id, "reason": reason, "versions": versions]
+	}
+}
+
+extension ItemGroup {
+	fileprivate var fields: [String: Any?] {
+		["kind": "\(kind)", "items": items.map(\.fields)]
+	}
+}
+
+extension MarketplaceItem {
+	fileprivate var fields: [String: Any?] {
+		[
+			"id": id,
+			"name": name,
+			"author": author,
+			"description": description,
+			"listing": listing?.fields,
+			"installed": installed?.fields,
+			"update": update,
+			"canInstall": canInstall,
+			"refusal": refusal,
+			"takenBack": takenBack.map { ["versions": $0.versions, "reason": $0.reason] as [String: Any] },
+		]
+	}
+}
+
+extension InstalledItem {
+	fileprivate var fields: [String: Any?] {
+		[
+			"id": id,
+			"name": name,
+			"author": author,
+			"description": description,
+			"version": version,
+			"theme": theme,
+		]
+	}
+}
+
+extension ItemListing {
+	fileprivate var fields: [String: Any?] {
+		[
+			"version": version,
+			"source": source,
+			"requires": requires,
+			"isSupported": isSupported,
+			"permissions": permissions,
+			"published": published,
+			"downloads": downloads,
+			"isAvailable": isAvailable,
+		]
 	}
 }
 

@@ -76,6 +76,8 @@ export type ActiveEditorService = PluginHostServices["activeEditor"]
 export interface CommunityPluginServices {
 	styles: PluginMarkdownStyleHost
 	isAllowed(): boolean
+	/** Why the marketplace took this version back. The code of a blocked plugin never runs. */
+	getBlockedReason(pluginId: string, version: string): string | null
 }
 
 export interface PluginContextHost {

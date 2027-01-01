@@ -291,6 +291,76 @@ typedef struct UniffiVTableCallbackInterfaceSyncListener {
 } UniffiVTableCallbackInterfaceSyncListener;
 
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_MARKETPLACE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_MARKETPLACE
+uint64_t uniffi_mobile_core_fn_clone_marketplace(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_MARKETPLACE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_MARKETPLACE
+void uniffi_mobile_core_fn_free_marketplace(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_MARKETPLACE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_MARKETPLACE_NEW
+uint64_t uniffi_mobile_core_fn_constructor_marketplace_new(RustBuffer folder, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_BROWSE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_BROWSE
+RustBuffer uniffi_mobile_core_fn_method_marketplace_browse(uint64_t ptr, RustBuffer vault, RustBuffer kind, RustBuffer query, RustBuffer order, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_CLEAN_UP
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_CLEAN_UP
+int8_t uniffi_mobile_core_fn_method_marketplace_clean_up(uint64_t ptr, uint64_t vault, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_INSTALL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_INSTALL
+void uniffi_mobile_core_fn_method_marketplace_install(uint64_t ptr, uint64_t vault, RustBuffer kind, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_INSTALLED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_INSTALLED
+RustBuffer uniffi_mobile_core_fn_method_marketplace_installed(uint64_t ptr, uint64_t vault, RustBuffer kind, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_ITEM
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_ITEM
+RustBuffer uniffi_mobile_core_fn_method_marketplace_item(uint64_t ptr, RustBuffer vault, RustBuffer kind, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_OPEN_SAVED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_OPEN_SAVED
+int8_t uniffi_mobile_core_fn_method_marketplace_open_saved(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_README
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_README
+RustBuffer uniffi_mobile_core_fn_method_marketplace_readme(uint64_t ptr, RustBuffer kind, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_REFRESH
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_REFRESH
+void uniffi_mobile_core_fn_method_marketplace_refresh(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_REFRESH_BLOCKS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_REFRESH_BLOCKS
+RustBuffer uniffi_mobile_core_fn_method_marketplace_refresh_blocks(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_SAVED_BLOCKS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_SAVED_BLOCKS
+RustBuffer uniffi_mobile_core_fn_method_marketplace_saved_blocks(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_UNINSTALL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_MARKETPLACE_UNINSTALL
+void uniffi_mobile_core_fn_method_marketplace_uninstall(uint64_t ptr, uint64_t vault, RustBuffer kind, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_OPENVAULT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_OPENVAULT
 uint64_t uniffi_mobile_core_fn_clone_openvault(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -621,6 +691,11 @@ void uniffi_mobile_core_fn_init_callback_vtable_synclistener(const UniffiVTableC
 void uniffi_mobile_core_fn_method_synclistener_tell(uint64_t ptr, RustBuffer event, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_PERMISSION_WORDS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_PERMISSION_WORDS
+RustBuffer uniffi_mobile_core_fn_func_permission_words(RustBuffer names, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_RECENT_NOTES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_RECENT_NOTES
 RustBuffer uniffi_mobile_core_fn_func_recent_notes(RustBuffer vault, uint32_t limit, RustCallStatus *_Nonnull out_status
@@ -901,6 +976,12 @@ void ffi_mobile_core_rust_future_free_void(uint64_t handle
 void ffi_mobile_core_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_PERMISSION_WORDS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_PERMISSION_WORDS
+uint16_t uniffi_mobile_core_checksum_func_permission_words(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_RECENT_NOTES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_RECENT_NOTES
 uint16_t uniffi_mobile_core_checksum_func_recent_notes(void
@@ -922,6 +1003,72 @@ uint16_t uniffi_mobile_core_checksum_func_community_themes(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_THEME_MANIFEST
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_THEME_MANIFEST
 uint16_t uniffi_mobile_core_checksum_func_read_theme_manifest(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_BROWSE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_BROWSE
+uint16_t uniffi_mobile_core_checksum_method_marketplace_browse(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_CLEAN_UP
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_CLEAN_UP
+uint16_t uniffi_mobile_core_checksum_method_marketplace_clean_up(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_INSTALL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_INSTALL
+uint16_t uniffi_mobile_core_checksum_method_marketplace_install(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_INSTALLED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_INSTALLED
+uint16_t uniffi_mobile_core_checksum_method_marketplace_installed(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_ITEM
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_ITEM
+uint16_t uniffi_mobile_core_checksum_method_marketplace_item(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_OPEN_SAVED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_OPEN_SAVED
+uint16_t uniffi_mobile_core_checksum_method_marketplace_open_saved(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_README
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_README
+uint16_t uniffi_mobile_core_checksum_method_marketplace_readme(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_REFRESH
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_REFRESH
+uint16_t uniffi_mobile_core_checksum_method_marketplace_refresh(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_REFRESH_BLOCKS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_REFRESH_BLOCKS
+uint16_t uniffi_mobile_core_checksum_method_marketplace_refresh_blocks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_SAVED_BLOCKS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_SAVED_BLOCKS
+uint16_t uniffi_mobile_core_checksum_method_marketplace_saved_blocks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_UNINSTALL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_UNINSTALL
+uint16_t uniffi_mobile_core_checksum_method_marketplace_uninstall(void
     
 );
 #endif
@@ -1246,6 +1393,12 @@ uint16_t uniffi_mobile_core_checksum_method_server_vaults(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SYNCLISTENER_TELL
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SYNCLISTENER_TELL
 uint16_t uniffi_mobile_core_checksum_method_synclistener_tell(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_MARKETPLACE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_MARKETPLACE_NEW
+uint16_t uniffi_mobile_core_checksum_constructor_marketplace_new(void
     
 );
 #endif

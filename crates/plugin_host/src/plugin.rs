@@ -12,6 +12,7 @@ use std::{
     time::Duration,
 };
 
+use plugin_manifest::{Manifest, Permission, Permissions, PluginId};
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
@@ -25,11 +26,9 @@ use crate::{
         EditorSuggestions, EncodedProperty, FoundFolds, Host, HostError, HostEvent, Menu,
         PreviewSection, RenderedSection, TextReplacement, TextSurface, Viewport,
     },
-    permission::{Permission, Permissions},
     protocol::Method,
     reply::Answer,
     session::{self, Program},
-    vault_path::PluginId,
     worker::WorkerSignal,
 };
 
@@ -41,47 +40,6 @@ pub(crate) const STACK_SIZE: usize = 8 << 20;
 pub enum PluginKind {
     Obsidian,
     Pitaya,
-}
-
-/// What a plugin says about itself: `pitaya.json`, or the `manifest.json` of one for Obsidian. What
-/// only Obsidian knows stays in `other`, so that the plugin finds it there.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Manifest {
-    pub id: PluginId,
-    pub name: String,
-    pub version: String,
-    /// The oldest version of Pitaya that can run it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub requires: Option<String>,
-    #[serde(default)]
-    pub author: String,
-    #[serde(default)]
-    pub description: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub website: Option<String>,
-    /// The file with the code. Obsidian plugins do not say it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub main: Option<String>,
-    /// The file with the stylesheet. Obsidian plugins do not say it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub styles: Option<String>,
-    #[serde(default)]
-    pub is_desktop_only: bool,
-    /// Only Pitaya plugins declare permissions.
-    #[serde(default)]
-    pub permissions: Vec<Permission>,
-    #[serde(flatten)]
-    pub other: Map<String, Value>,
-}
-
-impl Manifest {
-    pub const FILE: &str = "pitaya.json";
-
-    /// The path of the code in the folder of the plugin.
-    pub fn main_file(&self) -> &str {
-        self.main.as_deref().unwrap_or("main.js")
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

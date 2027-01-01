@@ -14,7 +14,7 @@ use std::{
 use gpui::{App, Global, KeyUpEvent, Keystroke, TestAppContext, VisualTestContext};
 use marketplace::{Web, WebError};
 use marketplace_ui::MarketplaceWeb;
-use plugin_host::PluginId;
+use plugin_manifest::PluginId;
 use plugin_ui::{PluginState, Plugins, SecretKeeper};
 use pretty_assertions::assert_eq;
 use secrets::MemorySecrets;

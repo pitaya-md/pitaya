@@ -3,6 +3,7 @@
 use std::{collections::BTreeMap, ops::Range, sync::Arc};
 
 use indexmap::IndexMap;
+use plugin_manifest::PluginId;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use thiserror::Error;
@@ -12,7 +13,7 @@ use crate::{
     dom::{FieldSelection, Mutation, NodeId},
     plugin::{Failure, StopReason},
     reply::Reply,
-    vault_path::{PluginId, VaultPath},
+    vault_path::VaultPath,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]

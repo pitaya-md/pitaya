@@ -614,6 +614,329 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 
 /**
+ * The plugins and themes that other people made. It keeps the last lists in a folder of the app.
+ */
+public protocol MarketplaceProtocol: AnyObject, Sendable {
+    
+    /**
+     * What a person can see, without empty groups. What `vault` has shows also when the marketplace
+     * does not have it.
+     */
+    func browse(vault: OpenVault?, kind: ItemKind, query: String, order: ItemOrder) throws  -> [ItemGroup]
+    
+    /**
+     * Ends what a crash interrupted. Returns whether something changed.
+     */
+    func cleanUp(vault: OpenVault) throws  -> Bool
+    
+    /**
+     * Installs the version in the list, or updates to it. What a plugin keeps in its folder stays.
+     * The plugin must not run meanwhile.
+     */
+    func install(vault: OpenVault, kind: ItemKind, id: String) throws 
+    
+    /**
+     * What `vault` has. A folder that holds something else is left out.
+     */
+    func installed(vault: OpenVault, kind: ItemKind) throws  -> [InstalledItem]
+    
+    /**
+     * `None` for what is neither in the list nor in `vault`.
+     */
+    func item(vault: OpenVault?, kind: ItemKind, id: String) throws  -> MarketplaceItem?
+    
+    /**
+     * Takes the lists of the last time, unless there are newer ones. Returns whether there is a
+     * list.
+     */
+    func openSaved()  -> Bool
+    
+    /**
+     * The README of the version in the list, with whole links. `None` when it has none.
+     */
+    func readme(kind: ItemKind, id: String) throws  -> String?
+    
+    /**
+     * Reads the lists from the web. Without an answer, the ones from before stay.
+     */
+    func refresh() throws 
+    
+    func refreshBlocks() throws  -> [BlockedItem]
+    
+    /**
+     * What was blocked the last time. `None` before the first time.
+     */
+    func savedBlocks()  -> [BlockedItem]?
+    
+    /**
+     * Deletes a plugin or theme for good, with everything in its folder.
+     */
+    func uninstall(vault: OpenVault, kind: ItemKind, id: String) throws 
+    
+}
+/**
+ * The plugins and themes that other people made. It keeps the last lists in a folder of the app.
+ */
+open class Marketplace: MarketplaceProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_marketplace(self.handle, $0) }
+    }
+public convenience init(folder: String) {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_constructor_marketplace_new(
+        FfiConverterString.lower(folder),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_marketplace(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * What a person can see, without empty groups. What `vault` has shows also when the marketplace
+     * does not have it.
+     */
+open func browse(vault: OpenVault?, kind: ItemKind, query: String, order: ItemOrder)throws  -> [ItemGroup]  {
+    return try  FfiConverterSequenceTypeItemGroup.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_browse(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionTypeOpenVault.lower(vault),
+        FfiConverterTypeItemKind_lower(kind),
+        FfiConverterString.lower(query),
+        FfiConverterTypeItemOrder_lower(order),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Ends what a crash interrupted. Returns whether something changed.
+     */
+open func cleanUp(vault: OpenVault)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_clean_up(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeOpenVault_lower(vault),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Installs the version in the list, or updates to it. What a plugin keeps in its folder stays.
+     * The plugin must not run meanwhile.
+     */
+open func install(vault: OpenVault, kind: ItemKind, id: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_install(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeOpenVault_lower(vault),
+        FfiConverterTypeItemKind_lower(kind),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * What `vault` has. A folder that holds something else is left out.
+     */
+open func installed(vault: OpenVault, kind: ItemKind)throws  -> [InstalledItem]  {
+    return try  FfiConverterSequenceTypeInstalledItem.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_installed(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeOpenVault_lower(vault),
+        FfiConverterTypeItemKind_lower(kind),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * `None` for what is neither in the list nor in `vault`.
+     */
+open func item(vault: OpenVault?, kind: ItemKind, id: String)throws  -> MarketplaceItem?  {
+    return try  FfiConverterOptionTypeMarketplaceItem.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_item(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionTypeOpenVault.lower(vault),
+        FfiConverterTypeItemKind_lower(kind),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Takes the lists of the last time, unless there are newer ones. Returns whether there is a
+     * list.
+     */
+open func openSaved() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_open_saved(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The README of the version in the list, with whole links. `None` when it has none.
+     */
+open func readme(kind: ItemKind, id: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_readme(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeItemKind_lower(kind),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Reads the lists from the web. Without an answer, the ones from before stay.
+     */
+open func refresh()throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_refresh(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+open func refreshBlocks()throws  -> [BlockedItem]  {
+    return try  FfiConverterSequenceTypeBlockedItem.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_refresh_blocks(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * What was blocked the last time. `None` before the first time.
+     */
+open func savedBlocks() -> [BlockedItem]?  {
+    return try!  FfiConverterOptionSequenceTypeBlockedItem.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_saved_blocks(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Deletes a plugin or theme for good, with everything in its folder.
+     */
+open func uninstall(vault: OpenVault, kind: ItemKind, id: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_marketplace_uninstall(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeOpenVault_lower(vault),
+        FfiConverterTypeItemKind_lower(kind),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMarketplace: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = Marketplace
+
+    public static func lift(_ handle: UInt64) throws -> Marketplace {
+        return Marketplace(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: Marketplace) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Marketplace {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: Marketplace, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMarketplace_lift(_ handle: UInt64) throws -> Marketplace {
+    return try FfiConverterTypeMarketplace.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeMarketplace_lower(_ value: Marketplace) -> UInt64 {
+    return FfiConverterTypeMarketplace.lower(value)
+}
+
+
+
+
+
+
+/**
  * A vault in a folder of this phone. Paths are relative to it.
  *
  * It does not follow what other programs write, because on iOS that takes an open file for every
@@ -2301,6 +2624,73 @@ public func FfiConverterTypeAccount_lift(_ buf: RustBuffer) throws -> Account {
 }
 
 
+/**
+ * A plugin or theme that must not run.
+ */
+public struct BlockedItem: Equatable, Hashable {
+    public var id: String
+    public var reason: String
+    /**
+     * `None` stands for all versions.
+     */
+    public var versions: [String]?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, reason: String, 
+        /**
+         * `None` stands for all versions.
+         */versions: [String]?) {
+        self.id = id
+        self.reason = reason
+        self.versions = versions
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension BlockedItem: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBlockedItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BlockedItem {
+        return
+            try BlockedItem(
+                id: FfiConverterString.read(from: &buf), 
+                reason: FfiConverterString.read(from: &buf), 
+                versions: FfiConverterOptionSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BlockedItem, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.reason, into: &buf)
+        FfiConverterOptionSequenceString.write(value.versions, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBlockedItem_lift(_ buf: RustBuffer) throws -> BlockedItem {
+    return try FfiConverterTypeBlockedItem.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBlockedItem_lower(_ value: BlockedItem) -> RustBuffer {
+    return FfiConverterTypeBlockedItem.lower(value)
+}
+
+
 public struct ConflictTexts: Equatable, Hashable {
     public var local: String
     public var remote: String
@@ -2483,6 +2873,250 @@ public func FfiConverterTypeFileOrigin_lift(_ buf: RustBuffer) throws -> FileOri
 
 
 /**
+ * A plugin or theme that is in a vault, as its manifest says.
+ */
+public struct InstalledItem: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var author: String
+    public var description: String
+    public var version: String
+    /**
+     * What the settings call a theme. `None` for a plugin.
+     */
+    public var theme: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, author: String, description: String, version: String, 
+        /**
+         * What the settings call a theme. `None` for a plugin.
+         */theme: String?) {
+        self.id = id
+        self.name = name
+        self.author = author
+        self.description = description
+        self.version = version
+        self.theme = theme
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension InstalledItem: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeInstalledItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> InstalledItem {
+        return
+            try InstalledItem(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                author: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                version: FfiConverterString.read(from: &buf), 
+                theme: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: InstalledItem, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.author, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterString.write(value.version, into: &buf)
+        FfiConverterOptionString.write(value.theme, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeInstalledItem_lift(_ buf: RustBuffer) throws -> InstalledItem {
+    return try FfiConverterTypeInstalledItem.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeInstalledItem_lower(_ value: InstalledItem) -> RustBuffer {
+    return FfiConverterTypeInstalledItem.lower(value)
+}
+
+
+public struct ItemGroup: Equatable, Hashable {
+    public var kind: ItemGroupKind
+    public var items: [MarketplaceItem]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(kind: ItemGroupKind, items: [MarketplaceItem]) {
+        self.kind = kind
+        self.items = items
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ItemGroup: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeItemGroup: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ItemGroup {
+        return
+            try ItemGroup(
+                kind: FfiConverterTypeItemGroupKind.read(from: &buf), 
+                items: FfiConverterSequenceTypeMarketplaceItem.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ItemGroup, into buf: inout [UInt8]) {
+        FfiConverterTypeItemGroupKind.write(value.kind, into: &buf)
+        FfiConverterSequenceTypeMarketplaceItem.write(value.items, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeItemGroup_lift(_ buf: RustBuffer) throws -> ItemGroup {
+    return try FfiConverterTypeItemGroup.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeItemGroup_lower(_ value: ItemGroup) -> RustBuffer {
+    return FfiConverterTypeItemGroup.lower(value)
+}
+
+
+/**
+ * The version that the marketplace checked.
+ */
+public struct ItemListing: Equatable, Hashable {
+    public var version: String
+    /**
+     * The page of the repository.
+     */
+    public var source: String
+    /**
+     * The version of Pitaya that it needs.
+     */
+    public var requires: String
+    public var isSupported: Bool
+    /**
+     * What a plugin asks for, in plain words.
+     */
+    public var permissions: [String]
+    /**
+     * In milliseconds since 1970.
+     */
+    public var published: Double
+    public var downloads: Double
+    /**
+     * Whether the author still has the files.
+     */
+    public var isAvailable: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(version: String, 
+        /**
+         * The page of the repository.
+         */source: String, 
+        /**
+         * The version of Pitaya that it needs.
+         */requires: String, isSupported: Bool, 
+        /**
+         * What a plugin asks for, in plain words.
+         */permissions: [String], 
+        /**
+         * In milliseconds since 1970.
+         */published: Double, downloads: Double, 
+        /**
+         * Whether the author still has the files.
+         */isAvailable: Bool) {
+        self.version = version
+        self.source = source
+        self.requires = requires
+        self.isSupported = isSupported
+        self.permissions = permissions
+        self.published = published
+        self.downloads = downloads
+        self.isAvailable = isAvailable
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ItemListing: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeItemListing: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ItemListing {
+        return
+            try ItemListing(
+                version: FfiConverterString.read(from: &buf), 
+                source: FfiConverterString.read(from: &buf), 
+                requires: FfiConverterString.read(from: &buf), 
+                isSupported: FfiConverterBool.read(from: &buf), 
+                permissions: FfiConverterSequenceString.read(from: &buf), 
+                published: FfiConverterDouble.read(from: &buf), 
+                downloads: FfiConverterDouble.read(from: &buf), 
+                isAvailable: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ItemListing, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.version, into: &buf)
+        FfiConverterString.write(value.source, into: &buf)
+        FfiConverterString.write(value.requires, into: &buf)
+        FfiConverterBool.write(value.isSupported, into: &buf)
+        FfiConverterSequenceString.write(value.permissions, into: &buf)
+        FfiConverterDouble.write(value.published, into: &buf)
+        FfiConverterDouble.write(value.downloads, into: &buf)
+        FfiConverterBool.write(value.isAvailable, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeItemListing_lift(_ buf: RustBuffer) throws -> ItemListing {
+    return try FfiConverterTypeItemListing.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeItemListing_lower(_ value: ItemListing) -> RustBuffer {
+    return FfiConverterTypeItemListing.lower(value)
+}
+
+
+/**
  * A text that a note had until `saved`, in milliseconds since 1970.
  */
 public struct KeptVersion: Equatable, Hashable {
@@ -2554,6 +3188,122 @@ public func FfiConverterTypeKeptVersion_lift(_ buf: RustBuffer) throws -> KeptVe
 #endif
 @Sendable public func FfiConverterTypeKeptVersion_lower(_ value: KeptVersion) -> RustBuffer {
     return FfiConverterTypeKeptVersion.lower(value)
+}
+
+
+public struct MarketplaceItem: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var author: String
+    public var description: String
+    /**
+     * `None` for what is only in the vault.
+     */
+    public var listing: ItemListing?
+    public var installed: InstalledItem?
+    /**
+     * The version to update to.
+     */
+    public var update: String?
+    /**
+     * Whether the version in the list can be installed.
+     */
+    public var canInstall: Bool
+    /**
+     * Why the installed version is blocked, or why nothing can be installed.
+     */
+    public var refusal: String?
+    /**
+     * What was taken back of an item that is not blocked itself.
+     */
+    public var takenBack: [TakenBack]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, author: String, description: String, 
+        /**
+         * `None` for what is only in the vault.
+         */listing: ItemListing?, installed: InstalledItem?, 
+        /**
+         * The version to update to.
+         */update: String?, 
+        /**
+         * Whether the version in the list can be installed.
+         */canInstall: Bool, 
+        /**
+         * Why the installed version is blocked, or why nothing can be installed.
+         */refusal: String?, 
+        /**
+         * What was taken back of an item that is not blocked itself.
+         */takenBack: [TakenBack]) {
+        self.id = id
+        self.name = name
+        self.author = author
+        self.description = description
+        self.listing = listing
+        self.installed = installed
+        self.update = update
+        self.canInstall = canInstall
+        self.refusal = refusal
+        self.takenBack = takenBack
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension MarketplaceItem: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMarketplaceItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MarketplaceItem {
+        return
+            try MarketplaceItem(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                author: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                listing: FfiConverterOptionTypeItemListing.read(from: &buf), 
+                installed: FfiConverterOptionTypeInstalledItem.read(from: &buf), 
+                update: FfiConverterOptionString.read(from: &buf), 
+                canInstall: FfiConverterBool.read(from: &buf), 
+                refusal: FfiConverterOptionString.read(from: &buf), 
+                takenBack: FfiConverterSequenceTypeTakenBack.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MarketplaceItem, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.author, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterOptionTypeItemListing.write(value.listing, into: &buf)
+        FfiConverterOptionTypeInstalledItem.write(value.installed, into: &buf)
+        FfiConverterOptionString.write(value.update, into: &buf)
+        FfiConverterBool.write(value.canInstall, into: &buf)
+        FfiConverterOptionString.write(value.refusal, into: &buf)
+        FfiConverterSequenceTypeTakenBack.write(value.takenBack, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMarketplaceItem_lift(_ buf: RustBuffer) throws -> MarketplaceItem {
+    return try FfiConverterTypeMarketplaceItem.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeMarketplaceItem_lower(_ value: MarketplaceItem) -> RustBuffer {
+    return FfiConverterTypeMarketplaceItem.lower(value)
 }
 
 
@@ -2803,6 +3553,60 @@ public func FfiConverterTypeSyncedVersion_lift(_ buf: RustBuffer) throws -> Sync
 #endif
 @Sendable public func FfiConverterTypeSyncedVersion_lower(_ value: SyncedVersion) -> RustBuffer {
     return FfiConverterTypeSyncedVersion.lower(value)
+}
+
+
+public struct TakenBack: Equatable, Hashable {
+    public var versions: [String]
+    public var reason: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(versions: [String], reason: String) {
+        self.versions = versions
+        self.reason = reason
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TakenBack: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTakenBack: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TakenBack {
+        return
+            try TakenBack(
+                versions: FfiConverterSequenceString.read(from: &buf), 
+                reason: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TakenBack, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.versions, into: &buf)
+        FfiConverterString.write(value.reason, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTakenBack_lift(_ buf: RustBuffer) throws -> TakenBack {
+    return try FfiConverterTypeTakenBack.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTakenBack_lower(_ value: TakenBack) -> RustBuffer {
+    return FfiConverterTypeTakenBack.lower(value)
 }
 
 
@@ -3331,6 +4135,218 @@ public func FfiConverterTypeInviteRole_lift(_ buf: RustBuffer) throws -> InviteR
 #endif
 @Sendable public func FfiConverterTypeInviteRole_lower(_ value: InviteRole) -> RustBuffer {
     return FfiConverterTypeInviteRole.lower(value)
+}
+
+
+
+
+public enum ItemGroupKind: Equatable, Hashable {
+    
+    case updates
+    case installed
+    case available
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ItemGroupKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeItemGroupKind: FfiConverterRustBuffer {
+    typealias SwiftType = ItemGroupKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ItemGroupKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .updates
+        
+        case 2: return .installed
+        
+        case 3: return .available
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ItemGroupKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .updates:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .installed:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .available:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeItemGroupKind_lift(_ buf: RustBuffer) throws -> ItemGroupKind {
+    return try FfiConverterTypeItemGroupKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeItemGroupKind_lower(_ value: ItemGroupKind) -> RustBuffer {
+    return FfiConverterTypeItemGroupKind.lower(value)
+}
+
+
+
+
+public enum ItemKind: Equatable, Hashable {
+    
+    case plugin
+    case theme
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ItemKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeItemKind: FfiConverterRustBuffer {
+    typealias SwiftType = ItemKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ItemKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .plugin
+        
+        case 2: return .theme
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ItemKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .plugin:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .theme:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeItemKind_lift(_ buf: RustBuffer) throws -> ItemKind {
+    return try FfiConverterTypeItemKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeItemKind_lower(_ value: ItemKind) -> RustBuffer {
+    return FfiConverterTypeItemKind.lower(value)
+}
+
+
+
+
+public enum ItemOrder: Equatable, Hashable {
+    
+    case downloads
+    case recent
+    case name
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ItemOrder: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeItemOrder: FfiConverterRustBuffer {
+    typealias SwiftType = ItemOrder
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ItemOrder {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .downloads
+        
+        case 2: return .recent
+        
+        case 3: return .name
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ItemOrder, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .downloads:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .recent:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .name:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeItemOrder_lift(_ buf: RustBuffer) throws -> ItemOrder {
+    return try FfiConverterTypeItemOrder.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeItemOrder_lower(_ value: ItemOrder) -> RustBuffer {
+    return FfiConverterTypeItemOrder.lower(value)
 }
 
 
@@ -3992,6 +5008,30 @@ fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeOpenVault: FfiConverterRustBuffer {
+    typealias SwiftType = OpenVault?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeOpenVault.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeOpenVault.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeAccount: FfiConverterRustBuffer {
     typealias SwiftType = Account?
 
@@ -4032,6 +5072,78 @@ fileprivate struct FfiConverterOptionTypeFileOrigin: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeFileOrigin.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeInstalledItem: FfiConverterRustBuffer {
+    typealias SwiftType = InstalledItem?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeInstalledItem.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeInstalledItem.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeItemListing: FfiConverterRustBuffer {
+    typealias SwiftType = ItemListing?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeItemListing.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeItemListing.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeMarketplaceItem: FfiConverterRustBuffer {
+    typealias SwiftType = MarketplaceItem?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeMarketplaceItem.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeMarketplaceItem.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -4088,6 +5200,54 @@ fileprivate struct FfiConverterOptionTypeLiveRole: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceString.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceString.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceTypeBlockedItem: FfiConverterRustBuffer {
+    typealias SwiftType = [BlockedItem]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeBlockedItem.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeBlockedItem.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -4105,6 +5265,31 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeBlockedItem: FfiConverterRustBuffer {
+    typealias SwiftType = [BlockedItem]
+
+    public static func write(_ value: [BlockedItem], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBlockedItem.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [BlockedItem] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [BlockedItem]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBlockedItem.read(from: &buf))
         }
         return seq
     }
@@ -4138,6 +5323,56 @@ fileprivate struct FfiConverterSequenceTypeDeletedFile: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeInstalledItem: FfiConverterRustBuffer {
+    typealias SwiftType = [InstalledItem]
+
+    public static func write(_ value: [InstalledItem], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeInstalledItem.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [InstalledItem] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [InstalledItem]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeInstalledItem.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeItemGroup: FfiConverterRustBuffer {
+    typealias SwiftType = [ItemGroup]
+
+    public static func write(_ value: [ItemGroup], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeItemGroup.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ItemGroup] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ItemGroup]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeItemGroup.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeKeptVersion: FfiConverterRustBuffer {
     typealias SwiftType = [KeptVersion]
 
@@ -4155,6 +5390,31 @@ fileprivate struct FfiConverterSequenceTypeKeptVersion: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeKeptVersion.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeMarketplaceItem: FfiConverterRustBuffer {
+    typealias SwiftType = [MarketplaceItem]
+
+    public static func write(_ value: [MarketplaceItem], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeMarketplaceItem.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [MarketplaceItem] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [MarketplaceItem]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeMarketplaceItem.read(from: &buf))
         }
         return seq
     }
@@ -4238,6 +5498,31 @@ fileprivate struct FfiConverterSequenceTypeSyncedVersion: FfiConverterRustBuffer
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeTakenBack: FfiConverterRustBuffer {
+    typealias SwiftType = [TakenBack]
+
+    public static func write(_ value: [TakenBack], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTakenBack.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TakenBack] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TakenBack]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTakenBack.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeVaultEntry: FfiConverterRustBuffer {
     typealias SwiftType = [VaultEntry]
 
@@ -4283,6 +5568,18 @@ fileprivate struct FfiConverterSequenceOptionTypeTextFile: FfiConverterRustBuffe
         }
         return seq
     }
+}
+/**
+ * What permissions of a manifest let a plugin do, in plain words. One that this version does not know
+ * keeps its name.
+ */
+public func permissionWords(names: [String]) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_permission_words(
+        FfiConverterSequenceString.lower(names),uniffiCallStatus
+    )
+})
 }
 /**
  * The notes of the vault in the folder `vault` that changed last, the newest first. It looks at the
@@ -4348,6 +5645,9 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_mobile_core_checksum_func_permission_words() != 5670) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_func_recent_notes() != 644) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -4358,6 +5658,39 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_read_theme_manifest() != 2726) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_browse() != 60694) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_clean_up() != 56489) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_install() != 23431) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_installed() != 38435) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_item() != 57798) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_open_saved() != 25451) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_readme() != 21504) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_refresh() != 58055) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_refresh_blocks() != 26604) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_saved_blocks() != 41752) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_marketplace_uninstall() != 45345) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_create_folder() != 20877) {
@@ -4520,6 +5853,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_synclistener_tell() != 59743) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_constructor_marketplace_new() != 60142) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_openvault_new() != 33112) {

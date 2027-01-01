@@ -13,6 +13,7 @@ import { getPlatform } from "@pitaya/platform"
 import { type AppSettings, useSettingsStore } from "@pitaya/settings"
 
 import type { MobileEditorConfig } from "@/features/editor/editorContract"
+import { getBlockedPlugins, subscribeBlockedPlugins } from "@/features/marketplace/blockedPlugins"
 import { createThemeSheet } from "@/features/themes/themeSheet"
 import { themeStore } from "@/features/themes/themeStore"
 import type { WorkspaceState } from "@/features/workspace/workspaceProtocol"
@@ -69,6 +70,7 @@ const readers: { [Key in keyof WorkspaceState]: () => WorkspaceState[Key] } = {
 	hotkeyOverrides: () => useHotkeysStore.getState().overrides,
 	capabilities: () => getPlatform().capabilities,
 	allowCommunityPlugins: () => getSettings().plugins.allowCommunity,
+	blockedPlugins: getBlockedPlugins,
 }
 
 const stateKeys = Object.keys(readers) as (keyof WorkspaceState)[]
@@ -112,6 +114,7 @@ export function startWorkspaceStatePublisher(
 		useSettingsStore.subscribe(publishChanges),
 		useHotkeysStore.subscribe(publishChanges),
 		themeStore.subscribe(publishChanges),
+		subscribeBlockedPlugins(publishChanges),
 	]
 
 	return {

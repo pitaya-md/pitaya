@@ -5,6 +5,7 @@
 #[cfg(target_os = "android")]
 mod android;
 mod error;
+mod marketplace;
 mod old_sync_state;
 mod open_vault;
 mod phone_keychain;
@@ -16,6 +17,10 @@ mod themes;
 mod vault_sync;
 
 pub use error::{CoreError, Problem};
+pub use marketplace::{
+    BlockedItem, InstalledItem, ItemGroup, ItemGroupKind, ItemKind, ItemListing, ItemOrder,
+    Marketplace, MarketplaceItem, TakenBack, permission_words,
+};
 pub use open_vault::{ChangeReason, KeptVersion, OpenVault, TextFile, VaultEntry, VaultIdentity};
 pub use phone_keychain::{KeychainFailure, PhoneKeychain};
 pub use recent_notes::{NoteSummary, recent_notes};

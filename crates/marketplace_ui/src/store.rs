@@ -4,7 +4,7 @@ use futures::lock::Mutex;
 use gpui::{App, AppContext, Context, Entity, EntityId, SharedString, Task, WeakEntity};
 use jiff::{SignedDuration, Timestamp};
 use marketplace::{Blocks, Catalog, Entry, EntryId, Kind, Package, Web, clean_up, uninstall};
-use plugin_host::PluginId;
+use plugin_manifest::PluginId;
 use plugin_ui::{BlockedPlugins, Plugins, are_allowed};
 use rustc_hash::FxHashMap;
 use settings::AppearanceSettings;

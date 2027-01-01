@@ -789,6 +789,8 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_mobile_core_checksum_func_permission_words(
+    ): Int
     external fun uniffi_mobile_core_checksum_func_recent_notes(
     ): Int
     external fun uniffi_mobile_core_checksum_func_builtin_themes(
@@ -796,6 +798,28 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_func_community_themes(
     ): Int
     external fun uniffi_mobile_core_checksum_func_read_theme_manifest(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_browse(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_clean_up(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_install(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_installed(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_item(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_open_saved(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_readme(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_refresh(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_refresh_blocks(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_saved_blocks(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_marketplace_uninstall(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_create_folder(
     ): Int
@@ -905,6 +929,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_synclistener_tell(
     ): Int
+    external fun uniffi_mobile_core_checksum_constructor_marketplace_new(
+    ): Int
     external fun uniffi_mobile_core_checksum_constructor_openvault_new(
     ): Int
     external fun uniffi_mobile_core_checksum_constructor_server_new(
@@ -932,6 +958,34 @@ internal object UniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_mobile_core_fn_clone_marketplace(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_marketplace(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_constructor_marketplace_new(`folder`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_method_marketplace_browse(`ptr`: Long,`vault`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`query`: RustBuffer.ByValue,`order`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_marketplace_clean_up(`ptr`: Long,`vault`: Long,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_mobile_core_fn_method_marketplace_install(`ptr`: Long,`vault`: Long,`kind`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_marketplace_installed(`ptr`: Long,`vault`: Long,`kind`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_marketplace_item(`ptr`: Long,`vault`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_marketplace_open_saved(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_mobile_core_fn_method_marketplace_readme(`ptr`: Long,`kind`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_marketplace_refresh(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_marketplace_refresh_blocks(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_marketplace_saved_blocks(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_marketplace_uninstall(`ptr`: Long,`vault`: Long,`kind`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_mobile_core_fn_clone_openvault(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_free_openvault(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1064,6 +1118,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_synclistener_tell(`ptr`: Long,`event`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_func_permission_words(`names`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_recent_notes(`vault`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_builtin_themes(`appearance`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1191,6 +1247,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_mobile_core_checksum_func_permission_words() and 0xFFFF) != 5670) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_func_recent_notes() and 0xFFFF) != 644) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1201,6 +1260,39 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_read_theme_manifest() and 0xFFFF) != 2726) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_browse() and 0xFFFF) != 60694) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_clean_up() and 0xFFFF) != 56489) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_install() and 0xFFFF) != 23431) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_installed() and 0xFFFF) != 38435) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_item() and 0xFFFF) != 57798) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_open_saved() and 0xFFFF) != 25451) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_readme() and 0xFFFF) != 21504) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_refresh() and 0xFFFF) != 58055) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_refresh_blocks() and 0xFFFF) != 26604) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_saved_blocks() and 0xFFFF) != 41752) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_marketplace_uninstall() and 0xFFFF) != 45345) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_create_folder() and 0xFFFF) != 20877) {
@@ -1363,6 +1455,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_synclistener_tell() and 0xFFFF) != 59743) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_constructor_marketplace_new() and 0xFFFF) != 60142) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_openvault_new() and 0xFFFF) != 33112) {
@@ -1701,6 +1796,521 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
     override fun write(value: ByteArray, buf: ByteBuffer) {
         buf.putInt(value.size)
         buf.put(value)
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * The plugins and themes that other people made. It keeps the last lists in a folder of the app.
+ */
+public interface MarketplaceInterface {
+    
+    /**
+     * What a person can see, without empty groups. What `vault` has shows also when the marketplace
+     * does not have it.
+     */
+    fun `browse`(`vault`: OpenVault?, `kind`: ItemKind, `query`: kotlin.String, `order`: ItemOrder): List<ItemGroup>
+    
+    /**
+     * Ends what a crash interrupted. Returns whether something changed.
+     */
+    fun `cleanUp`(`vault`: OpenVault): kotlin.Boolean
+    
+    /**
+     * Installs the version in the list, or updates to it. What a plugin keeps in its folder stays.
+     * The plugin must not run meanwhile.
+     */
+    fun `install`(`vault`: OpenVault, `kind`: ItemKind, `id`: kotlin.String)
+    
+    /**
+     * What `vault` has. A folder that holds something else is left out.
+     */
+    fun `installed`(`vault`: OpenVault, `kind`: ItemKind): List<InstalledItem>
+    
+    /**
+     * `None` for what is neither in the list nor in `vault`.
+     */
+    fun `item`(`vault`: OpenVault?, `kind`: ItemKind, `id`: kotlin.String): MarketplaceItem?
+    
+    /**
+     * Takes the lists of the last time, unless there are newer ones. Returns whether there is a
+     * list.
+     */
+    fun `openSaved`(): kotlin.Boolean
+    
+    /**
+     * The README of the version in the list, with whole links. `None` when it has none.
+     */
+    fun `readme`(`kind`: ItemKind, `id`: kotlin.String): kotlin.String?
+    
+    /**
+     * Reads the lists from the web. Without an answer, the ones from before stay.
+     */
+    fun `refresh`()
+    
+    fun `refreshBlocks`(): List<BlockedItem>
+    
+    /**
+     * What was blocked the last time. `None` before the first time.
+     */
+    fun `savedBlocks`(): List<BlockedItem>?
+    
+    /**
+     * Deletes a plugin or theme for good, with everything in its folder.
+     */
+    fun `uninstall`(`vault`: OpenVault, `kind`: ItemKind, `id`: kotlin.String)
+    
+    companion object
+}
+
+/**
+ * The plugins and themes that other people made. It keeps the last lists in a folder of the app.
+ */
+open class Marketplace: Disposable, AutoCloseable, MarketplaceInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+    constructor(`folder`: kotlin.String) :
+        this(UniffiWithHandle, 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_constructor_marketplace_new(
+    
+        
+        FfiConverterString.lower(`folder`),_status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_marketplace(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_marketplace(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    
+    /**
+     * What a person can see, without empty groups. What `vault` has shows also when the marketplace
+     * does not have it.
+     */
+    @Throws(CoreException::class)override fun `browse`(`vault`: OpenVault?, `kind`: ItemKind, `query`: kotlin.String, `order`: ItemOrder): List<ItemGroup> {
+            return FfiConverterSequenceTypeItemGroup.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_browse(
+        it,
+        
+        FfiConverterOptionalTypeOpenVault.lower(`vault`),
+        FfiConverterTypeItemKind.lower(`kind`),
+        FfiConverterString.lower(`query`),
+        FfiConverterTypeItemOrder.lower(`order`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Ends what a crash interrupted. Returns whether something changed.
+     */
+    @Throws(CoreException::class)override fun `cleanUp`(`vault`: OpenVault): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_clean_up(
+        it,
+        
+        FfiConverterTypeOpenVault.lower(`vault`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Installs the version in the list, or updates to it. What a plugin keeps in its folder stays.
+     * The plugin must not run meanwhile.
+     */
+    @Throws(CoreException::class)override fun `install`(`vault`: OpenVault, `kind`: ItemKind, `id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_install(
+        it,
+        
+        FfiConverterTypeOpenVault.lower(`vault`),
+        FfiConverterTypeItemKind.lower(`kind`),
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * What `vault` has. A folder that holds something else is left out.
+     */
+    @Throws(CoreException::class)override fun `installed`(`vault`: OpenVault, `kind`: ItemKind): List<InstalledItem> {
+            return FfiConverterSequenceTypeInstalledItem.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_installed(
+        it,
+        
+        FfiConverterTypeOpenVault.lower(`vault`),
+        FfiConverterTypeItemKind.lower(`kind`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * `None` for what is neither in the list nor in `vault`.
+     */
+    @Throws(CoreException::class)override fun `item`(`vault`: OpenVault?, `kind`: ItemKind, `id`: kotlin.String): MarketplaceItem? {
+            return FfiConverterOptionalTypeMarketplaceItem.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_item(
+        it,
+        
+        FfiConverterOptionalTypeOpenVault.lower(`vault`),
+        FfiConverterTypeItemKind.lower(`kind`),
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Takes the lists of the last time, unless there are newer ones. Returns whether there is a
+     * list.
+     */override fun `openSaved`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_open_saved(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The README of the version in the list, with whole links. `None` when it has none.
+     */
+    @Throws(CoreException::class)override fun `readme`(`kind`: ItemKind, `id`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_readme(
+        it,
+        
+        FfiConverterTypeItemKind.lower(`kind`),
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Reads the lists from the web. Without an answer, the ones from before stay.
+     */
+    @Throws(CoreException::class)override fun `refresh`()
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_refresh(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `refreshBlocks`(): List<BlockedItem> {
+            return FfiConverterSequenceTypeBlockedItem.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_refresh_blocks(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What was blocked the last time. `None` before the first time.
+     */override fun `savedBlocks`(): List<BlockedItem>? {
+            return FfiConverterOptionalSequenceTypeBlockedItem.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_saved_blocks(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Deletes a plugin or theme for good, with everything in its folder.
+     */
+    @Throws(CoreException::class)override fun `uninstall`(`vault`: OpenVault, `kind`: ItemKind, `id`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_marketplace_uninstall(
+        it,
+        
+        FfiConverterTypeOpenVault.lower(`vault`),
+        FfiConverterTypeItemKind.lower(`kind`),
+        FfiConverterString.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMarketplace: FfiConverter<Marketplace, Long> {
+    override fun lower(value: Marketplace): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): Marketplace {
+        return Marketplace(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): Marketplace {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: Marketplace) = 8UL
+
+    override fun write(value: Marketplace, buf: ByteBuffer) {
+        buf.putLong(lower(value))
     }
 }
 
@@ -4129,6 +4739,55 @@ public object FfiConverterTypeAccount: FfiConverterRustBuffer<Account> {
 
 
 
+/**
+ * A plugin or theme that must not run.
+ */
+data class BlockedItem (
+    var `id`: kotlin.String
+    , 
+    var `reason`: kotlin.String
+    , 
+    /**
+     * `None` stands for all versions.
+     */
+    var `versions`: List<kotlin.String>?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBlockedItem: FfiConverterRustBuffer<BlockedItem> {
+    override fun read(buf: ByteBuffer): BlockedItem {
+        return BlockedItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BlockedItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`reason`) +
+            FfiConverterOptionalSequenceString.allocationSize(value.`versions`)
+    )
+
+    override fun write(value: BlockedItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`reason`, buf)
+            FfiConverterOptionalSequenceString.write(value.`versions`, buf)
+    }
+}
+
+
+
 data class ConflictTexts (
     var `local`: kotlin.String
     , 
@@ -4267,6 +4926,194 @@ public object FfiConverterTypeFileOrigin: FfiConverterRustBuffer<FileOrigin> {
 
 
 /**
+ * A plugin or theme that is in a vault, as its manifest says.
+ */
+data class InstalledItem (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `author`: kotlin.String
+    , 
+    var `description`: kotlin.String
+    , 
+    var `version`: kotlin.String
+    , 
+    /**
+     * What the settings call a theme. `None` for a plugin.
+     */
+    var `theme`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInstalledItem: FfiConverterRustBuffer<InstalledItem> {
+    override fun read(buf: ByteBuffer): InstalledItem {
+        return InstalledItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: InstalledItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`author`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterString.allocationSize(value.`version`) +
+            FfiConverterOptionalString.allocationSize(value.`theme`)
+    )
+
+    override fun write(value: InstalledItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`author`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterString.write(value.`version`, buf)
+            FfiConverterOptionalString.write(value.`theme`, buf)
+    }
+}
+
+
+
+data class ItemGroup (
+    var `kind`: ItemGroupKind
+    , 
+    var `items`: List<MarketplaceItem>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeItemGroup: FfiConverterRustBuffer<ItemGroup> {
+    override fun read(buf: ByteBuffer): ItemGroup {
+        return ItemGroup(
+            FfiConverterTypeItemGroupKind.read(buf),
+            FfiConverterSequenceTypeMarketplaceItem.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ItemGroup) = (
+            FfiConverterTypeItemGroupKind.allocationSize(value.`kind`) +
+            FfiConverterSequenceTypeMarketplaceItem.allocationSize(value.`items`)
+    )
+
+    override fun write(value: ItemGroup, buf: ByteBuffer) {
+            FfiConverterTypeItemGroupKind.write(value.`kind`, buf)
+            FfiConverterSequenceTypeMarketplaceItem.write(value.`items`, buf)
+    }
+}
+
+
+
+/**
+ * The version that the marketplace checked.
+ */
+data class ItemListing (
+    var `version`: kotlin.String
+    , 
+    /**
+     * The page of the repository.
+     */
+    var `source`: kotlin.String
+    , 
+    /**
+     * The version of Pitaya that it needs.
+     */
+    var `requires`: kotlin.String
+    , 
+    var `isSupported`: kotlin.Boolean
+    , 
+    /**
+     * What a plugin asks for, in plain words.
+     */
+    var `permissions`: List<kotlin.String>
+    , 
+    /**
+     * In milliseconds since 1970.
+     */
+    var `published`: kotlin.Double
+    , 
+    var `downloads`: kotlin.Double
+    , 
+    /**
+     * Whether the author still has the files.
+     */
+    var `isAvailable`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeItemListing: FfiConverterRustBuffer<ItemListing> {
+    override fun read(buf: ByteBuffer): ItemListing {
+        return ItemListing(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ItemListing) = (
+            FfiConverterString.allocationSize(value.`version`) +
+            FfiConverterString.allocationSize(value.`source`) +
+            FfiConverterString.allocationSize(value.`requires`) +
+            FfiConverterBoolean.allocationSize(value.`isSupported`) +
+            FfiConverterSequenceString.allocationSize(value.`permissions`) +
+            FfiConverterDouble.allocationSize(value.`published`) +
+            FfiConverterDouble.allocationSize(value.`downloads`) +
+            FfiConverterBoolean.allocationSize(value.`isAvailable`)
+    )
+
+    override fun write(value: ItemListing, buf: ByteBuffer) {
+            FfiConverterString.write(value.`version`, buf)
+            FfiConverterString.write(value.`source`, buf)
+            FfiConverterString.write(value.`requires`, buf)
+            FfiConverterBoolean.write(value.`isSupported`, buf)
+            FfiConverterSequenceString.write(value.`permissions`, buf)
+            FfiConverterDouble.write(value.`published`, buf)
+            FfiConverterDouble.write(value.`downloads`, buf)
+            FfiConverterBoolean.write(value.`isAvailable`, buf)
+    }
+}
+
+
+
+/**
  * A text that a note had until `saved`, in milliseconds since 1970.
  */
 data class KeptVersion (
@@ -4320,6 +5167,99 @@ public object FfiConverterTypeKeptVersion: FfiConverterRustBuffer<KeptVersion> {
             FfiConverterTypeChangeReason.write(value.`reason`, buf)
             FfiConverterDouble.write(value.`size`, buf)
             FfiConverterString.write(value.`hash`, buf)
+    }
+}
+
+
+
+data class MarketplaceItem (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `author`: kotlin.String
+    , 
+    var `description`: kotlin.String
+    , 
+    /**
+     * `None` for what is only in the vault.
+     */
+    var `listing`: ItemListing?
+    , 
+    var `installed`: InstalledItem?
+    , 
+    /**
+     * The version to update to.
+     */
+    var `update`: kotlin.String?
+    , 
+    /**
+     * Whether the version in the list can be installed.
+     */
+    var `canInstall`: kotlin.Boolean
+    , 
+    /**
+     * Why the installed version is blocked, or why nothing can be installed.
+     */
+    var `refusal`: kotlin.String?
+    , 
+    /**
+     * What was taken back of an item that is not blocked itself.
+     */
+    var `takenBack`: List<TakenBack>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMarketplaceItem: FfiConverterRustBuffer<MarketplaceItem> {
+    override fun read(buf: ByteBuffer): MarketplaceItem {
+        return MarketplaceItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalTypeItemListing.read(buf),
+            FfiConverterOptionalTypeInstalledItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterSequenceTypeTakenBack.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MarketplaceItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`author`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterOptionalTypeItemListing.allocationSize(value.`listing`) +
+            FfiConverterOptionalTypeInstalledItem.allocationSize(value.`installed`) +
+            FfiConverterOptionalString.allocationSize(value.`update`) +
+            FfiConverterBoolean.allocationSize(value.`canInstall`) +
+            FfiConverterOptionalString.allocationSize(value.`refusal`) +
+            FfiConverterSequenceTypeTakenBack.allocationSize(value.`takenBack`)
+    )
+
+    override fun write(value: MarketplaceItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`author`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterOptionalTypeItemListing.write(value.`listing`, buf)
+            FfiConverterOptionalTypeInstalledItem.write(value.`installed`, buf)
+            FfiConverterOptionalString.write(value.`update`, buf)
+            FfiConverterBoolean.write(value.`canInstall`, buf)
+            FfiConverterOptionalString.write(value.`refusal`, buf)
+            FfiConverterSequenceTypeTakenBack.write(value.`takenBack`, buf)
     }
 }
 
@@ -4518,6 +5458,44 @@ public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersio
             FfiConverterOptionalString.write(value.`deviceId`, buf)
             FfiConverterOptionalString.write(value.`deviceName`, buf)
             FfiConverterOptionalString.write(value.`createdAt`, buf)
+    }
+}
+
+
+
+data class TakenBack (
+    var `versions`: List<kotlin.String>
+    , 
+    var `reason`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTakenBack: FfiConverterRustBuffer<TakenBack> {
+    override fun read(buf: ByteBuffer): TakenBack {
+        return TakenBack(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TakenBack) = (
+            FfiConverterSequenceString.allocationSize(value.`versions`) +
+            FfiConverterString.allocationSize(value.`reason`)
+    )
+
+    override fun write(value: TakenBack, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`versions`, buf)
+            FfiConverterString.write(value.`reason`, buf)
     }
 }
 
@@ -4887,6 +5865,110 @@ public object FfiConverterTypeInviteRole: FfiConverterRustBuffer<InviteRole> {
     override fun allocationSize(value: InviteRole) = 4UL
 
     override fun write(value: InviteRole, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class ItemGroupKind {
+    
+    UPDATES,
+    INSTALLED,
+    AVAILABLE;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeItemGroupKind: FfiConverterRustBuffer<ItemGroupKind> {
+    override fun read(buf: ByteBuffer) = try {
+        ItemGroupKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ItemGroupKind) = 4UL
+
+    override fun write(value: ItemGroupKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class ItemKind {
+    
+    PLUGIN,
+    THEME;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeItemKind: FfiConverterRustBuffer<ItemKind> {
+    override fun read(buf: ByteBuffer) = try {
+        ItemKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ItemKind) = 4UL
+
+    override fun write(value: ItemKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class ItemOrder {
+    
+    DOWNLOADS,
+    RECENT,
+    NAME;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeItemOrder: FfiConverterRustBuffer<ItemOrder> {
+    override fun read(buf: ByteBuffer) = try {
+        ItemOrder.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ItemOrder) = 4UL
+
+    override fun write(value: ItemOrder, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -5340,6 +6422,38 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeOpenVault: FfiConverterRustBuffer<OpenVault?> {
+    override fun read(buf: ByteBuffer): OpenVault? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeOpenVault.read(buf)
+    }
+
+    override fun allocationSize(value: OpenVault?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeOpenVault.allocationSize(value)
+        }
+    }
+
+    override fun write(value: OpenVault?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeOpenVault.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeAccount: FfiConverterRustBuffer<Account?> {
     override fun read(buf: ByteBuffer): Account? {
         if (buf.get().toInt() == 0) {
@@ -5394,6 +6508,102 @@ public object FfiConverterOptionalTypeFileOrigin: FfiConverterRustBuffer<FileOri
         } else {
             buf.put(1)
             FfiConverterTypeFileOrigin.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeInstalledItem: FfiConverterRustBuffer<InstalledItem?> {
+    override fun read(buf: ByteBuffer): InstalledItem? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeInstalledItem.read(buf)
+    }
+
+    override fun allocationSize(value: InstalledItem?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeInstalledItem.allocationSize(value)
+        }
+    }
+
+    override fun write(value: InstalledItem?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeInstalledItem.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeItemListing: FfiConverterRustBuffer<ItemListing?> {
+    override fun read(buf: ByteBuffer): ItemListing? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeItemListing.read(buf)
+    }
+
+    override fun allocationSize(value: ItemListing?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeItemListing.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ItemListing?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeItemListing.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeMarketplaceItem: FfiConverterRustBuffer<MarketplaceItem?> {
+    override fun read(buf: ByteBuffer): MarketplaceItem? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMarketplaceItem.read(buf)
+    }
+
+    override fun allocationSize(value: MarketplaceItem?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMarketplaceItem.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MarketplaceItem?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMarketplaceItem.write(value, buf)
         }
     }
 }
@@ -5468,6 +6678,70 @@ public object FfiConverterOptionalTypeLiveRole: FfiConverterRustBuffer<LiveRole?
 /**
  * @suppress
  */
+public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<kotlin.String>?> {
+    override fun read(buf: ByteBuffer): List<kotlin.String>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceString.read(buf)
+    }
+
+    override fun allocationSize(value: List<kotlin.String>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceString.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<kotlin.String>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceString.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalSequenceTypeBlockedItem: FfiConverterRustBuffer<List<BlockedItem>?> {
+    override fun read(buf: ByteBuffer): List<BlockedItem>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceTypeBlockedItem.read(buf)
+    }
+
+    override fun allocationSize(value: List<BlockedItem>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceTypeBlockedItem.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<BlockedItem>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceTypeBlockedItem.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
     override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
@@ -5486,6 +6760,34 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeBlockedItem: FfiConverterRustBuffer<List<BlockedItem>> {
+    override fun read(buf: ByteBuffer): List<BlockedItem> {
+        val len = buf.getInt()
+        return List<BlockedItem>(len) {
+            FfiConverterTypeBlockedItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<BlockedItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeBlockedItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<BlockedItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeBlockedItem.write(it, buf)
         }
     }
 }
@@ -5524,6 +6826,62 @@ public object FfiConverterSequenceTypeDeletedFile: FfiConverterRustBuffer<List<D
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeInstalledItem: FfiConverterRustBuffer<List<InstalledItem>> {
+    override fun read(buf: ByteBuffer): List<InstalledItem> {
+        val len = buf.getInt()
+        return List<InstalledItem>(len) {
+            FfiConverterTypeInstalledItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<InstalledItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeInstalledItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<InstalledItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeInstalledItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeItemGroup: FfiConverterRustBuffer<List<ItemGroup>> {
+    override fun read(buf: ByteBuffer): List<ItemGroup> {
+        val len = buf.getInt()
+        return List<ItemGroup>(len) {
+            FfiConverterTypeItemGroup.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ItemGroup>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeItemGroup.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ItemGroup>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeItemGroup.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeKeptVersion: FfiConverterRustBuffer<List<KeptVersion>> {
     override fun read(buf: ByteBuffer): List<KeptVersion> {
         val len = buf.getInt()
@@ -5542,6 +6900,34 @@ public object FfiConverterSequenceTypeKeptVersion: FfiConverterRustBuffer<List<K
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeKeptVersion.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeMarketplaceItem: FfiConverterRustBuffer<List<MarketplaceItem>> {
+    override fun read(buf: ByteBuffer): List<MarketplaceItem> {
+        val len = buf.getInt()
+        return List<MarketplaceItem>(len) {
+            FfiConverterTypeMarketplaceItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<MarketplaceItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMarketplaceItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<MarketplaceItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMarketplaceItem.write(it, buf)
         }
     }
 }
@@ -5636,6 +7022,34 @@ public object FfiConverterSequenceTypeSyncedVersion: FfiConverterRustBuffer<List
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeTakenBack: FfiConverterRustBuffer<List<TakenBack>> {
+    override fun read(buf: ByteBuffer): List<TakenBack> {
+        val len = buf.getInt()
+        return List<TakenBack>(len) {
+            FfiConverterTypeTakenBack.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TakenBack>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTakenBack.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TakenBack>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTakenBack.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeVaultEntry: FfiConverterRustBuffer<List<VaultEntry>> {
     override fun read(buf: ByteBuffer): List<VaultEntry> {
         val len = buf.getInt()
@@ -5685,6 +7099,21 @@ public object FfiConverterSequenceOptionalTypeTextFile: FfiConverterRustBuffer<L
         }
     }
 }
+        /**
+         * What permissions of a manifest let a plugin do, in plain words. One that this version does not know
+         * keeps its name.
+         */ fun `permissionWords`(`names`: List<kotlin.String>): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_permission_words(
+    
+        
+        FfiConverterSequenceString.lower(`names`),_status)
+}
+    )
+    }
+    
+
         /**
          * The notes of the vault in the folder `vault` that changed last, the newest first. It looks at the
          * disk on every call and changes nothing there.
