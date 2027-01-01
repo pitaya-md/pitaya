@@ -22,14 +22,6 @@ import { useAccessStore } from "./accessStore"
 import { useSyncLogStore } from "./syncLogStore"
 import { getCurrentVaultPath } from "./vaultRuntime"
 
-export { isSyncImagePath } from "@pitaya/platform/sync-rules"
-export {
-	createDefaultSyncPreferences,
-	normalizeSyncPathPattern,
-	normalizeSyncPreferences,
-	shouldIgnoreSyncPath,
-}
-
 export interface SyncState {
 	engineState: SyncEngineState
 	/** How many files still have to go up or come down. */

@@ -62,7 +62,7 @@ The crate `search` has the index, the query language and the passages around a m
 ## Notes in memory: NoteCache
 
 `packages/core/src/noteCache.ts` holds the content of open and recently read notes. It handles
-autosave (2 s debounce), external changes, renames, and snapshots. Unused entries with no open tab
+autosave (2 s debounce), external changes, and renames. Unused entries with no open tab
 are evicted after 15 minutes.
 
 ## State files
