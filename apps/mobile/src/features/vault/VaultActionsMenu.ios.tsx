@@ -13,8 +13,8 @@ import { useMobileColors } from "@/hooks/useMobileColors"
 
 export function VaultActionsMenu({
 	accessibilityLabel,
-	color,
 	groups,
+	icon,
 	subtitle,
 	title,
 	value,
@@ -24,7 +24,7 @@ export function VaultActionsMenu({
 		<Menu
 			label={
 				<HStack modifiers={[contentShape(shapes.rectangle())]} spacing={12}>
-					<Image color={color} size={12} systemName="circle.fill" />
+					<Image color={colors.tint} systemName={icon.sf} />
 					<VStack alignment="leading" spacing={2}>
 						<Text modifiers={[foregroundStyle(colors.label)]}>{title}</Text>
 						{subtitle ? (

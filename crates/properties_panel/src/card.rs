@@ -27,11 +27,12 @@ use crate::{ShownCards, add_property::choosable_types};
 pub(crate) const KEY_CONTEXT: &str = "NoteProperties";
 const NAME_WIDTH: f32 = 160.;
 const ROW_HEIGHT: f32 = 28.;
-const RADIUS: f32 = 14.;
-/// What the frontmatter as text has around its line.
+const ROW_SIZE: ControlSize = ControlSize::Small;
+const RADIUS: f32 = 18.;
+/// What the frontmatter as text has beside its line.
 const BLOCK_PADDING: f32 = 14.;
-/// The room between the edge of the card and its rows, whose text stays in line with the note.
-const ROWS_INSET: f32 = 10.;
+/// The room between the edge of the card, which is in line with the note, and its rows.
+const ROWS_INSET: f32 = 8.;
 
 /// The properties of one shown note, above its text.
 pub struct PropertiesCard {
@@ -322,9 +323,11 @@ impl PropertiesCard {
             .icon(IconName::ChevronRight)
             .variant(ButtonVariant::Ghost)
             .in_cell()
+            .size(ROW_SIZE)
             .on_click(cx.listener(|this, _, _, cx| this.toggle(cx)));
         div()
             .flex()
+            .mx(-CELL_PADDING)
             .text_color(cx.theme().colors.text_muted)
             .child(title)
     }
@@ -357,7 +360,9 @@ impl PropertiesCard {
             return place.child(look).into_any_element();
         }
         let label = format!("Settings of {}", property_name(property));
-        let trigger = Button::content(("name", index), label, look).in_cell();
+        let trigger = Button::content(("name", index), label, look)
+            .in_cell()
+            .size(ROW_SIZE);
         let (card, property) = (cx.weak_entity(), property.clone());
         Popover::new(trigger, move |window, cx| {
             let (removed, shown) = (card.clone(), card.clone());
@@ -418,6 +423,7 @@ impl PropertiesCard {
         };
         let id = ("value", index);
         let cell = ValueCell::new(id, property.clone(), self.context.clone(), current);
+        let cell = cell.size(ROW_SIZE);
         let (workspace, document) = (self.note.workspace.clone(), self.note.document.clone());
         let note = document.read(cx).path().clone();
         let cell = cell.on_open(note, move |link, window, cx| {
@@ -479,7 +485,7 @@ impl PropertiesCard {
         .child(
             cell_place()
                 .flex_none()
-                .min_h(cx.theme().metrics.control_height)
+                .min_h(ROW_SIZE.height(cx.theme()))
                 .w(rems_from_px(NAME_WIDTH))
                 .child(name),
         )
@@ -489,12 +495,12 @@ impl PropertiesCard {
                 .refine_pointed(cell_place(), Hook::NotePropertyValue)
                 .flex_1()
                 .min_w_0()
-                .min_h(cx.theme().metrics.control_height)
+                .min_h(ROW_SIZE.height(cx.theme()))
                 .child(div().flex_1().min_w_0().child(cell)),
         )
         .children(open.map(|open| {
             let place = cell_place().flex_none();
-            place.min_h(cx.theme().metrics.control_height).child(open)
+            place.min_h(ROW_SIZE.height(cx.theme())).child(open)
         }))
         .into_any_element()
     }
@@ -503,7 +509,6 @@ impl PropertiesCard {
         let visible = self.visible(cx).into_iter().enumerate();
         let rows = visible.map(|(index, property)| self.row(index, property, is_reading, cx));
         block(cx)
-            .mx(rems_from_px(-ROWS_INSET))
             .p(rems_from_px(ROWS_INSET))
             .flex()
             .flex_col()
@@ -516,18 +521,20 @@ impl PropertiesCard {
         let add = Button::new("add", "Add a Property")
             .icon(IconName::Plus)
             .variant(ButtonVariant::Ghost)
-            .in_cell();
+            .in_cell()
+            .size(ROW_SIZE);
         let add = match Commands::get("properties.add", cx) {
             Some(command) => add.action(command.action().boxed_clone()),
             None => add.disabled(true),
         };
         let fold = Button::icon_only("fold", IconName::ChevronUp, "Fold Properties")
+            .size(ROW_SIZE)
             .on_click(cx.listener(|this, _, _, cx| this.toggle(cx)));
         div()
             .flex()
             .justify_between()
             .text_color(cx.theme().colors.text_muted)
-            .mt(rems_from_px(2.))
+            .px(rems_from_px(ROWS_INSET))
             .child(add)
             .child(fold)
     }
@@ -658,7 +665,7 @@ impl Render for PropertiesCard {
             .line_height(theme.fonts.ui_line_height)
             .text_color(theme.colors.text);
         if let Some(note) = self.source_note(cx) {
-            return card.child(block(cx).mx(rems_from_px(-BLOCK_PADDING)).child(note));
+            return card.child(block(cx).child(note));
         }
         let hook = theme.hook(Hook::NotePropertiesCard);
         if hook.is_some_and(|hook| hook.rest.display == Some(Display::None)) {
@@ -678,19 +685,14 @@ impl Render for PropertiesCard {
         .flex_col()
         .gap(rems_from_px(4.))
         .when(self.entry_key.is_none(), |card| card.child(self.entry()))
-        .child(
-            div()
-                .mx(-CELL_PADDING)
-                .flex()
-                .flex_col()
-                .gap(rems_from_px(2.))
-                .map(|card| match is_folded {
-                    true => card.child(self.folded(cx)),
-                    false => card
-                        .child(self.rows(is_reading, cx))
-                        .when(!is_reading, |card| card.child(self.footer(cx))),
-                }),
-        )
+        .child(div().flex().flex_col().gap(rems_from_px(2.)).map(|card| {
+            match is_folded {
+                true => card.child(self.folded(cx)),
+                false => card
+                    .child(self.rows(is_reading, cx))
+                    .when(!is_reading, |card| card.child(self.footer(cx))),
+            }
+        }))
         .children(problem)
     }
 }

@@ -9,14 +9,13 @@ use crate::{
     registry::{Registered, Registry},
 };
 
-/// A button between the views of the left sidebar that opens a tab and leaves the sidebar as it is.
+/// A button beside the name of the vault that opens a tab and leaves the sidebar as it is.
 pub struct SidebarLink {
     id: Arc<str>,
     title: SharedString,
     icon: IconName,
     command: Arc<str>,
     kind: Arc<str>,
-    after: Option<Arc<str>>,
     badge: Option<Box<OpenBadge>>,
 }
 
@@ -45,18 +44,11 @@ impl SidebarLink {
             icon,
             command: command.into(),
             kind: kind.into(),
-            after: None,
             badge: None,
         }
     }
 
-    /// Puts the button below the one of a panel. Without it, the button comes last.
-    pub fn after(mut self, panel: impl Into<Arc<str>>) -> Self {
-        self.after = Some(panel.into());
-        self
-    }
-
-    /// Every window asks for a badge and shows what it says.
+    /// Every window asks for a badge and says it after the title.
     pub fn badge(
         mut self,
         open: impl Fn(&Entity<OpenVault>, &mut App) -> Entity<PanelBadge> + 'static,
@@ -79,10 +71,6 @@ impl SidebarLink {
 
     pub(crate) fn kind(&self) -> &Arc<str> {
         &self.kind
-    }
-
-    pub(crate) fn panel_before(&self) -> Option<&Arc<str>> {
-        self.after.as_ref()
     }
 
     pub(crate) fn open_badge(

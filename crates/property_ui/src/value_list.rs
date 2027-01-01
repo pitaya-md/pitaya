@@ -26,6 +26,7 @@ pub(crate) struct ValueList {
     pub on_edit: Option<OnEdit>,
     pub on_open: Option<LinkOpener>,
     pub room: ValueRoom,
+    pub size: ControlSize,
 }
 
 impl ValueList {
@@ -153,7 +154,7 @@ impl RenderOnce for ValueList {
         div()
             .group(GROUP)
             .min_w_0()
-            .min_h(cx.theme().metrics.control_height)
+            .min_h(self.size.height(cx.theme()))
             .flex()
             .map(|list| match self.room {
                 ValueRoom::Free => list.flex_wrap(),
