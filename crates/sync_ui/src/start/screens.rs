@@ -468,6 +468,28 @@ impl AccountStart {
         .child(note("Was it not you? Sign in and change your password."))
     }
 
+    fn account_deleted(&self, email: &str, cx: &Context<Self>) -> Screen {
+        self.ask(
+            screen(
+                "This account was deleted",
+                format!("{email} no longer syncs. Your notes stay on this computer."),
+            ),
+            Some(picture(IconName::Laptop, false, cx)),
+            cx,
+        )
+        .child(main_button(
+            "start.go",
+            "Use Another Account",
+            true,
+            press(cx, Self::sign_in_again),
+        ))
+        .child(links().child(link(
+            "start.without-sync",
+            "Go on without sync",
+            press(cx, Self::leave),
+        )))
+    }
+
     fn not_member(&self, name: &str, cx: &Context<Self>) -> Screen {
         self.ask(
             screen(
@@ -797,6 +819,7 @@ impl Render for AccountStart {
             Stage::Refused(refusal) => self.refused(*refusal, cx),
             Stage::Unlock => self.unlock_screen(cx),
             Stage::SignedOut(email) => self.signed_out(email, cx),
+            Stage::AccountDeleted(email) => self.account_deleted(email, cx),
             Stage::NotMember(name) => self.not_member(name, cx),
             Stage::NewKey { is_saved } => self.new_key(*is_saved, cx),
             Stage::Joined(vault) => self.joined(vault, cx),

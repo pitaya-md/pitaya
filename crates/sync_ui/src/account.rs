@@ -22,6 +22,8 @@ pub struct SyncAccount {
     state: AccountState,
     /// What the list of accounts says about it, unless it is the first one.
     known: Option<KnownAccount>,
+    /// Who was signed in here when their account was deleted.
+    deleted: Option<UserId>,
     /// Why the other accounts of the server are not known. Only the first one asks for them.
     others_problem: Option<SharedString>,
     /// Shown once. It stays here until the person says that it is written down.
@@ -64,14 +66,29 @@ fn new_client(server: &ServerUrl, slot: AccountSlot, cx: &App) -> Client {
     Client::with_slot(options, slot)
 }
 
-/// What the keychain says about an account, and about the others when it is the first one.
-fn read(client: &Client) -> (Result<Option<Account>>, Option<Result<Vec<KnownAccount>>>) {
+/// What the keychain says about an account.
+struct Read {
+    account: Result<Option<Account>>,
+    deleted: Option<UserId>,
+    /// Only for the first account.
+    others: Option<Result<Vec<KnownAccount>>>,
+}
+
+fn read(client: &Client) -> Read {
     let account = client.account();
     if let Err(error) = client.list_account() {
         log::warn!("an account is not in the list of accounts: {error}");
     }
     let is_first = *client.slot() == AccountSlot::First;
-    (account, is_first.then(|| client.other_accounts()))
+    Read {
+        account,
+        deleted: client
+            .deleted_account()
+            .ok()
+            .flatten()
+            .map(|deleted| deleted.user_id),
+        others: is_first.then(|| client.other_accounts()),
+    }
 }
 
 impl OnServer {
@@ -136,6 +153,7 @@ impl SyncAccount {
                 client,
                 state: AccountState::Unknown,
                 known: None,
+                deleted: None,
                 others_problem: None,
                 new_recovery_key: None,
                 is_busy: false,
@@ -332,6 +350,11 @@ impl SyncAccount {
         self.act(|_| Ok(()), |_, ()| {}, cx).detach();
     }
 
+    /// Who was signed in here when their account was deleted.
+    pub(crate) fn deleted(&self) -> Option<&UserId> {
+        self.deleted.as_ref()
+    }
+
     fn keep_recovery_key(&mut self, key: Option<RecoveryKey>) {
         if key.is_some() {
             self.new_recovery_key = key;
@@ -471,15 +494,16 @@ impl SyncAccount {
             (result, read(&client))
         });
         cx.spawn(async move |this, cx| {
-            let (result, (account, others)) = work.await;
+            let (result, read) = work.await;
             let finished = this.update(cx, |this, cx| {
                 this.is_busy = false;
-                this.state = match account {
+                this.deleted = read.deleted;
+                this.state = match read.account {
                     Ok(Some(account)) => AccountState::SignedIn(account),
                     Ok(None) => AccountState::SignedOut,
                     Err(error) => AccountState::Failed(sentence(&error)),
                 };
-                if let Some(others) = others {
+                if let Some(others) = read.others {
                     this.follow_others(others, cx);
                 }
                 cx.notify();

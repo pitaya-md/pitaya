@@ -2445,6 +2445,12 @@ public protocol ServerProtocol: AnyObject, Sendable {
     func deleteVault(id: String) throws 
     
     /**
+     * The email of the account that was deleted while this phone was signed in to it, until the next
+     * sign-in.
+     */
+    func deletedAccount() throws  -> String?
+    
+    /**
      * Which device the server sees, for the requests that TypeScript still makes.
      */
     func deviceId() throws  -> String
@@ -2679,6 +2685,19 @@ open func deleteVault(id: String)throws   {try rustCallWithError(FfiConverterTyp
         FfiConverterString.lower(id),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * The email of the account that was deleted while this phone was signed in to it, until the next
+     * sign-in.
+     */
+open func deletedAccount()throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_deleted_account(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -4961,6 +4980,7 @@ public func FfiConverterTypeServerVault_lift(_ buf: RustBuffer) throws -> Server
 public struct SyncedVersion: Equatable, Hashable {
     public var version: UInt32
     public var authorName: String?
+    public var isAuthorDeleted: Bool
     public var deviceId: String?
     public var deviceName: String?
     /**
@@ -4970,12 +4990,13 @@ public struct SyncedVersion: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(version: UInt32, authorName: String?, deviceId: String?, deviceName: String?, 
+    public init(version: UInt32, authorName: String?, isAuthorDeleted: Bool, deviceId: String?, deviceName: String?, 
         /**
          * As the server writes a time, in RFC 3339.
          */createdAt: String?) {
         self.version = version
         self.authorName = authorName
+        self.isAuthorDeleted = isAuthorDeleted
         self.deviceId = deviceId
         self.deviceName = deviceName
         self.createdAt = createdAt
@@ -4999,6 +5020,7 @@ public struct FfiConverterTypeSyncedVersion: FfiConverterRustBuffer {
             try SyncedVersion(
                 version: FfiConverterUInt32.read(from: &buf), 
                 authorName: FfiConverterOptionString.read(from: &buf), 
+                isAuthorDeleted: FfiConverterBool.read(from: &buf), 
                 deviceId: FfiConverterOptionString.read(from: &buf), 
                 deviceName: FfiConverterOptionString.read(from: &buf), 
                 createdAt: FfiConverterOptionString.read(from: &buf)
@@ -5008,6 +5030,7 @@ public struct FfiConverterTypeSyncedVersion: FfiConverterRustBuffer {
     public static func write(_ value: SyncedVersion, into buf: inout [UInt8]) {
         FfiConverterUInt32.write(value.version, into: &buf)
         FfiConverterOptionString.write(value.authorName, into: &buf)
+        FfiConverterBool.write(value.isAuthorDeleted, into: &buf)
         FfiConverterOptionString.write(value.deviceId, into: &buf)
         FfiConverterOptionString.write(value.deviceName, into: &buf)
         FfiConverterOptionString.write(value.createdAt, into: &buf)
@@ -7788,6 +7811,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_delete_vault() != 7040) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_deleted_account() != 12067) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_device_id() != 60190) {
