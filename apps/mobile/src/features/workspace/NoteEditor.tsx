@@ -3,10 +3,8 @@ import {
 	noteCache,
 	useAuthStore,
 	useEditorStore,
-	useVaultStore,
 } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { StyleSheet, Text, View } from "react-native"
 
@@ -19,6 +17,7 @@ import { followNoteLink } from "@/features/workspace/noteLinks"
 import { noteSuggestions } from "@/features/workspace/noteSuggestions"
 import { type NoteFieldEditor, workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { toCorePath } from "@/platform/coreVaults"
 import { findPicture } from "@/platform/noteIndex"
 import { getSettings } from "@/platform/settingsState"
 import type { NoteSuggestion } from "../../../modules/pitaya-core"
@@ -71,11 +70,10 @@ async function copyCode(code: string): Promise<void> {
 }
 
 async function share(field: NoteFieldHandle, filePath: string): Promise<void> {
-	const vault = useVaultStore.getState().vault?.path
 	const user = useAuthStore.getState().user
-	const path = vault ? toVaultRelativePath(filePath, vault) : null
-	if (!vault || !path || !user) return
-	await field.share(vault, path, user.userId, user.displayName?.trim() || user.email)
+	if (!user) return
+	const { location, path } = await toCorePath(filePath)
+	await field.share(location, path, user.userId, user.displayName?.trim() || user.email)
 }
 
 /** The native text view, in the frame that the screen of the note gives it. */
