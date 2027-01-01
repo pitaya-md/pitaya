@@ -4,6 +4,7 @@
 use std::{
     hash::{DefaultHasher, Hasher},
     path::PathBuf,
+    sync::Arc,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -19,29 +20,29 @@ use vault::{Change, FileStamp, Vault};
 const ATTEMPTS: usize = 3;
 
 /// The files of a vault, as plugins see them.
-pub(crate) struct Files {
+pub struct Files {
     vault: Vault,
     /// Plugins find their own files in one folder, wherever they are installed.
     homes: RwLock<FxHashMap<PluginId, vault::VaultPath>>,
 }
 
 impl Files {
-    pub(crate) fn new(vault: Vault) -> Self {
+    pub fn new(vault: Vault) -> Self {
         Self {
             vault,
             homes: RwLock::default(),
         }
     }
 
-    pub(crate) fn vault(&self) -> &Vault {
+    pub fn vault(&self) -> &Vault {
         &self.vault
     }
 
-    pub(crate) fn set_home(&self, plugin: PluginId, folder: vault::VaultPath) {
+    pub fn set_home(&self, plugin: PluginId, folder: vault::VaultPath) {
         self.homes.write().insert(plugin, folder);
     }
 
-    pub(crate) fn locate(&self, path: &VaultPath) -> HostResult<vault::VaultPath> {
+    pub fn locate(&self, path: &VaultPath) -> HostResult<vault::VaultPath> {
         if path.is_config() {
             for (plugin, home) in self.homes.read().iter() {
                 let folder = VaultPath::of_plugin(plugin);
@@ -57,18 +58,18 @@ impl Files {
         vault::VaultPath::parse(path.as_str()).map_err(invalid)
     }
 
-    pub(crate) fn entries(&self) -> Vec<VaultEntry> {
+    pub fn entries(&self) -> Vec<VaultEntry> {
         let files = self.vault.snapshot();
         files.entries().filter_map(entry).collect()
     }
 
-    pub(crate) fn read(&self, path: &VaultPath) -> HostResult<Vec<u8>> {
+    pub fn read(&self, path: &VaultPath) -> HostResult<Vec<u8>> {
         let blob = self.vault.read_bytes(&self.locate(path)?);
         Ok(blob.map_err(|error| failure(path, error))?.bytes)
     }
 
     /// Must not run while an open note of the app holds unsaved text for `path`.
-    pub(crate) fn write(
+    pub fn write(
         &self,
         path: &VaultPath,
         contents: &Contents,
@@ -115,8 +116,20 @@ impl Files {
         Err(HostError::Conflict)
     }
 
+    /// The text of a note, or `None` when `path` has none that a plugin reads as one.
+    pub fn text(&self, path: &VaultPath) -> HostResult<Option<Arc<str>>> {
+        if path.is_config() || !path.name().to_ascii_lowercase().ends_with(".md") {
+            return Ok(None);
+        }
+        match self.vault.read(&self.locate(path)?) {
+            Ok(note) => Ok(Some(note.text)),
+            Err(vault::Error::NotFound(_) | vault::Error::NotUtf8(_)) => Ok(None),
+            Err(error) => Err(failure(path, error)),
+        }
+    }
+
     /// An error when `path` is a folder with something in it that git runs.
-    pub(crate) fn check_movable(&self, path: &VaultPath) -> HostResult<()> {
+    pub fn check_movable(&self, path: &VaultPath) -> HostResult<()> {
         let is_folder = |entry: &VaultEntry| matches!(entry.kind, EntryKind::Folder);
         let mut folders: Vec<_> = self.stat(path)?.into_iter().filter(is_folder).collect();
         while let Some(folder) = folders.pop() {
@@ -129,19 +142,19 @@ impl Files {
         Ok(())
     }
 
-    pub(crate) fn create_folder(&self, path: &VaultPath) -> HostResult<()> {
+    pub fn create_folder(&self, path: &VaultPath) -> HostResult<()> {
         let created = self.vault.create_folder(&self.locate(path)?);
         created.map_err(|error| failure(path, error))
     }
 
     /// Where a picture that a plugin shows is on the disk.
-    pub(crate) fn location(&self, path: &VaultPath) -> HostResult<PathBuf> {
+    pub fn location(&self, path: &VaultPath) -> HostResult<PathBuf> {
         let location = self.vault.locate(&self.locate(path)?);
         location.map_err(|error| failure(path, error))
     }
 
     /// One file or folder on the disk, whether the vault lists it or not.
-    pub(crate) fn stat(&self, path: &VaultPath) -> HostResult<Option<VaultEntry>> {
+    pub fn stat(&self, path: &VaultPath) -> HostResult<Option<VaultEntry>> {
         match self.vault.stat(&self.locate(path)?) {
             Ok(found) => Ok(Some(entry_at(path.clone(), &found))),
             Err(vault::Error::NotFound(_)) => Ok(None),
@@ -149,7 +162,7 @@ impl Files {
         }
     }
 
-    pub(crate) fn list(&self, path: &VaultPath) -> HostResult<Vec<VaultEntry>> {
+    pub fn list(&self, path: &VaultPath) -> HostResult<Vec<VaultEntry>> {
         let entries = self.vault.list(&self.locate(path)?);
         let entries = entries.map_err(|error| failure(path, error))?;
         let entries = entries.iter().filter_map(|entry| {
@@ -164,7 +177,7 @@ fn invalid(error: vault::PathError) -> HostError {
     HostError::Invalid(error.to_string())
 }
 
-pub(crate) fn failure(path: &VaultPath, error: vault::Error) -> HostError {
+pub fn failure(path: &VaultPath, error: vault::Error) -> HostError {
     match error {
         vault::Error::NotFound(_) => HostError::NotFound(path.clone()),
         vault::Error::AlreadyExists(_) => HostError::AlreadyExists(path.clone()),
@@ -194,7 +207,7 @@ fn mark(content: &[u8]) -> Duration {
 
 /// A path of the vault as plugins write it. The vault has names on disk that plugins cannot use,
 /// such as those with a backslash.
-pub(crate) fn plugin_path(path: &vault::VaultPath) -> Option<VaultPath> {
+pub fn plugin_path(path: &vault::VaultPath) -> Option<VaultPath> {
     VaultPath::parse(path.as_str()).ok()
 }
 
@@ -230,7 +243,7 @@ fn entry_at(path: VaultPath, entry: &vault::Entry) -> VaultEntry {
 }
 
 /// What plugins learn about a change of the vault. `files` is the vault after it.
-pub(crate) fn vault_change(change: &Change, files: &vault::Snapshot) -> Option<VaultChange> {
+pub fn vault_change(change: &Change, files: &vault::Snapshot) -> Option<VaultChange> {
     Some(match change {
         Change::Added(added) => VaultChange::Created {
             entry: entry(added)?,

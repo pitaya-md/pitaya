@@ -6,13 +6,13 @@ use dom_view::PluginDocument;
 use futures::{FutureExt, future::join_all};
 use gpui::{App, AppContext, Context, Entity, Task, Window};
 use plugin_host::{HostEvent, Leaf, OpenTarget, PluginId, dom::NodeId};
+use plugin_vault::plugin_path;
 use rustc_hash::FxHashSet;
 use serde_json::{Map, Value};
 use workspace::{Edge, Location, Workspace};
 
 use crate::{
     contributions::{List, sidebar, view_id},
-    files::plugin_path,
     plugin_view::{Place, PluginView},
     plugins::{PluginState, Plugins},
 };

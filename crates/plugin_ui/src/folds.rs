@@ -8,9 +8,10 @@ use std::{ops::Range, sync::Arc, time::Duration};
 use editor::{Snapshot, Version};
 use gpui::{App, AppContext, Context, Entity, Subscription, Task, Window};
 use plugin_host::{Plugin, VaultPath};
+use plugin_vault::plugin_path;
 use workspace::ShownNote;
 
-use crate::{files::plugin_path, plugins::Plugins};
+use crate::plugins::Plugins;
 
 /// How long the text has to stay as it is.
 const QUIET: Duration = Duration::from_millis(300);

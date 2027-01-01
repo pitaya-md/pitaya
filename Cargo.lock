@@ -7349,11 +7349,11 @@ dependencies = [
  "picture_limits",
  "plugin_host",
  "plugin_notes",
+ "plugin_vault",
  "pretty_assertions",
  "properties",
  "property_ui",
  "rustc-hash 2.1.5",
- "rustls",
  "secrets",
  "serde",
  "serde_json",
@@ -7363,13 +7363,31 @@ dependencies = [
  "tempfile",
  "test_window",
  "theme",
- "thiserror 2.0.24",
  "ui",
- "ureq",
- "url",
  "vault",
  "workspace",
  "zeroize",
+]
+
+[[package]]
+name = "plugin_vault"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "notes_index",
+ "parking_lot 0.13.0",
+ "plugin_host",
+ "plugin_notes",
+ "rustc-hash 2.1.5",
+ "rustls",
+ "secrets",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "ureq",
+ "url",
+ "vault",
 ]
 
 [[package]]
