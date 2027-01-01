@@ -1754,3 +1754,39 @@ fn what_others_had_before_the_app_was_killed_is_not_new() {
     let text = devices[1].text(NOTE);
     assert_eq!(text, "Akept EVENSERVERlast\n\nB\n\nC mine\n");
 }
+
+/// Others change a line while this computer is away, and every word of the new one was
+/// somewhere else in the shared text.
+#[test]
+fn a_line_made_of_words_that_everyone_had_is_new() {
+    let sent = "# The plan of the week\n\nbuy milk\nget bread\nbuy milk and bread\n\nlast\n";
+    let shared = &sent.replace("last", "last words");
+    for (from, to) in [
+        ("get bread\n", "buy bread\n"),
+        ("get bread\n", "bread get\n"),
+        ("get bread\n", "get bread\nbuy bread\n"),
+    ] {
+        let world = World::new();
+        let mut devices = live(&world);
+        write_all(&devices, sent);
+        devices[0].tick();
+        world.wait(20);
+        devices[0].tick();
+        assert_eq!(devices[0].remote_tree()[NOTE], sent);
+        write_all(&devices, shared);
+        devices[1].tick();
+        set_role(&mut devices[1], LiveRole::Waiting);
+        devices[1].write(NOTE, &shared.replace("words", "words, mine"));
+        set_role(&mut devices[2], None);
+        set_role(&mut devices[0], None);
+        let theirs = shared.replace(from, to);
+        devices[0].write(NOTE, &theirs);
+        world.settle(&mut devices[..1]);
+
+        let has_left = devices[1].engine().has_left_shared(&path(), shared);
+        assert!(has_left.unwrap());
+        set_role(&mut devices[1], LiveRole::Leader);
+        world.settle(&mut devices);
+        assert_all_have(&devices, &theirs.replace("words", "words, mine"));
+    }
+}

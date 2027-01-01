@@ -471,8 +471,8 @@ impl Engine {
             if let Some(absences) = self.absences.remove(from) {
                 self.absences.insert(to.clone(), absences);
             }
-            if let Some(words) = self.live_words.remove(from) {
-                self.live_words.insert(to.clone(), words);
+            if let Some(lines) = self.live_lines.remove(from) {
+                self.live_lines.insert(to.clone(), lines);
             }
             if let Some(lines) = self.missed_lines.remove(from) {
                 self.missed_lines.insert(to.clone(), lines);

@@ -600,12 +600,12 @@ impl Simulation {
         match self.dice.below(10) {
             6..8 if !mine.is_empty() && !marked => {
                 let line = *self.dice.pick(&mine);
-                self.removed.extend(words(&plain(&lines[line])));
+                self.remove_words(&lines[line]);
                 lines.remove(line);
             }
             4..6 if !mine.is_empty() && !marked => {
                 let line = *self.dice.pick(&mine);
-                self.removed.extend(words(&plain(&lines[line])));
+                self.remove_words(&lines[line]);
                 lines[line] = format!("{own}{} instead", self.word());
             }
             2..4 if !mine.is_empty() && !marked => {
@@ -619,6 +619,12 @@ impl Simulation {
             _ => lines.push(format!("{own}{}", self.word())),
         }
         lines.iter().map(|line| format!("{line}\n")).collect()
+    }
+
+    fn remove_words(&mut self, line: &str) {
+        let line = plain(line);
+        let gone = self.written.iter().filter(|word| is_within(&line, word));
+        self.removed.extend(gone.cloned());
     }
 
     fn type_here(&mut self, device: usize) {
@@ -954,9 +960,8 @@ impl Room {
     }
 }
 
-fn simulate(seed: u64, is_shown: bool) -> Found {
+fn simulate(seed: u64, steps: usize, is_shown: bool) -> Found {
     let mut simulation = Simulation::new(seed, is_shown);
-    let steps = env::var("SYNC_ROOM_STEPS").map_or(STEPS, |steps| steps.parse().unwrap());
     for _ in 0..steps {
         simulation.step();
     }
@@ -969,10 +974,11 @@ fn simulate(seed: u64, is_shown: bool) -> Found {
 /// back or is there twice: the limits only tell the known rest from a fault.
 #[test]
 fn people_who_lose_each_other_keep_their_words() {
+    let steps = env::var("SYNC_ROOM_STEPS").map_or(STEPS, |steps| steps.parse().unwrap());
     if let Ok(seed) = env::var(SEED) {
         log::set_logger(&Printer).unwrap();
         log::set_max_level(LevelFilter::Trace);
-        eprintln!("{:?}", simulate(seed.parse().unwrap(), true));
+        eprintln!("{:?}", simulate(seed.parse().unwrap(), steps, true));
         return;
     }
     let seeds = env::var(COUNT).map_or(SEEDS, |count| count.parse().unwrap());
@@ -982,7 +988,7 @@ fn people_who_lose_each_other_keep_their_words() {
         while let seed = next.fetch_add(1, Ordering::Relaxed)
             && seed < seeds
         {
-            let found = catch_unwind(AssertUnwindSafe(|| simulate(seed, false)))
+            let found = catch_unwind(AssertUnwindSafe(|| simulate(seed, steps, false)))
                 .unwrap_or_else(|_| panic!("{SEED}={seed}"));
             if found != Found::default() {
                 println!("{SEED}={seed} {found:?}");
@@ -1006,4 +1012,18 @@ fn people_who_lose_each_other_keep_their_words() {
     assert_eq!(lost, 0, "words are gone");
     assert!(repeated <= most, "words are there twice");
     assert!(back <= most, "deleted words are back");
+}
+
+/// Someone replaces a line alone while another person puts a letter into a word of it, and the word
+/// with the letter was in another line before.
+#[test]
+fn a_line_that_looks_like_an_old_one_is_not_lost() {
+    assert_eq!(simulate(428, 40, false).lost, [""; 0]);
+}
+
+/// A letter at the start of a line goes to another line, when both texts are joined. Then each text
+/// lacks a version of the line that the other one still has.
+#[test]
+fn a_line_that_each_side_has_in_another_version_is_not_lost() {
+    assert_eq!(simulate(2788, 40, false).lost, [""; 0]);
 }
