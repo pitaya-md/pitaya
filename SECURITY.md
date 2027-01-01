@@ -21,7 +21,7 @@ Report it privately through
 [GitHub Security Advisories](https://github.com/pitaya-md/pitaya/security/advisories/new).
 Include:
 
-- What is affected (desktop, mobile, web, sync engine, plugin host, CLI) and which version or commit.
+- What is affected (desktop, mobile, sync engine, plugin host, CLI) and which version or commit.
 - Steps to reproduce, a proof of concept, or the relevant code path.
 - The impact you expect (data exposure, code execution, privilege escalation, sync key leak, ...).
 
@@ -35,7 +35,6 @@ In scope:
 - The Rust desktop app, including the plugin host and its permission checks.
 - Sync: end-to-end encryption, vault keys, invites, sharing, and the sync engine.
 - The plugin and theme host: permission checks, sandboxing, and Marketplace install/update.
-- The web app and account flows in `apps/web`.
 - The mobile app and the `@pitaya.md/api` package.
 
 Out of scope:

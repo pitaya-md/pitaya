@@ -37,8 +37,7 @@ cargo test --workspace
 The desktop app needs the Rust toolchain pinned in `rust-toolchain.toml` and, on macOS, the Xcode
 Command Line Tools. Shaders compile at runtime, so the full Xcode is needed only for iOS.
 
-Mobile (`apps/mobile`, Expo) and web (`apps/web`, TanStack Start) have their own scripts:
-`bun run dev:mobile`, `bun run dev:web`. See [`apps/web/README.md`](apps/web/README.md) and
+Mobile (`apps/mobile`, Expo) has its own script, `bun run dev:mobile`. See
 [`apps/mobile/README.md`](apps/mobile/README.md).
 
 ## Repository Map
@@ -57,7 +56,6 @@ Run the gate for every area you touched before opening a pull request. The workf
 | Desktop and shared packages | `bun run check`, `bun run typecheck`, `bun run check:boundaries`, `bun run test` |
 | React-facing desktop changes | `bun run doctor` |
 | Mobile | `bun run check:mobile`, `bun run typecheck:mobile`, `bun run test:mobile` |
-| Web | `bun run check:web`, `bun run typecheck:web`, `bun run test:web` |
 | Performance-sensitive changes | `cargo run --release -p app_benchmarks -- small` |
 
 `bun run check:fix` applies Biome formatting and safe fixes.

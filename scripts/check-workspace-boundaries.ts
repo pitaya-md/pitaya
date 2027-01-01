@@ -40,8 +40,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/renderer",
 		"@pitaya.md/api",
 	],
-	"@pitaya/ui": [],
-	"@pitaya/web": ["@pitaya/sync-api", "@pitaya/ui"],
 	"@pitaya/mobile": [
 		"@pitaya.md/api",
 		"@pitaya/collab",

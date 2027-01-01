@@ -7,8 +7,8 @@ React Native. The same plugin and theme files run on both.
 
 ```text
 crates/     Rust: the desktop app and everything it is built from
-packages/   TypeScript shared by mobile and web
-apps/       mobile (Expo) and web (TanStack Start)
+packages/   TypeScript of the mobile app and of plugins
+apps/       mobile (Expo)
 ```
 
 Crates are named as Zed names them: short, snake_case, no product prefix, with `src/<crate>.rs` as

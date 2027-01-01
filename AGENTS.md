@@ -8,23 +8,21 @@ read the nearest one before editing files there.
 ## Project
 
 Pitaya is a local-first Markdown workspace: a Rust and GPUI desktop app
-(the main target), an Expo mobile app, a web app (site, docs, account, sync server), and reusable TypeScript packages. Notes
+(the main target), an Expo mobile app, and reusable TypeScript packages. Notes
 are plain Markdown files in a user-owned vault folder; app state lives in `<vault>/.pitaya/`.
 
 ```
 crates/           Rust desktop app and its libraries (docs/development/architecture.md)
 apps/mobile       Expo React Native app (outside the default CI gate)
-apps/web          TanStack Start site, docs, account pages, and sync server routes
 packages/core     platform-neutral stores, NoteCache, vault index, indexing, runtimes, sync state
 packages/platform platform interfaces + pure path/vault/sync rules shared by every adapter
 packages/editor   CodeMirror 6 runtime, Live Preview, Reading View
 packages/renderer sanitized Markdown → HTML pipeline (reading, export, callouts, math)
-packages/ui       React primitives and design-system classes (desktop + web)
 packages/commands command registry, hotkeys, Vim names
 packages/properties  frontmatter and inline tags of a note, until the editor of the phone is native
 packages/plugin-api  public `@pitaya.md/api` contract for community plugins
 packages/plugin-host-core  portable plugin host and contribution store
-packages/sync-api     fetch-only server client shared by desktop main, mobile, web
+packages/sync-api     fetch-only server client for live editing on mobile
 packages/…        collab
 tools/benchmarks  micro benchmarks of the TypeScript packages
 docs/             contributor and community (plugin/theme author) docs
@@ -42,7 +40,6 @@ bun run typecheck          # TypeScript for desktop, its packages, plugins, benc
 bun run check:boundaries   # workspace dependency layers and cycles
 bun run test               # all desktop-scoped Vitest projects
 bun run check:mobile | test:mobile | doctor:mobile   # mobile gate
-bun run check:web | test:web                         # web gate
 ```
 
 Before handing off a change, run the gate for the area you touched (desktop: `check`,
@@ -81,10 +78,6 @@ desktop gate) and `Mobile and Web` by hand.
 
 - **Boundaries.** Respect package ownership and the layers enforced by `check:boundaries`. Shared
   logic goes in packages, not apps. Packages are consumed as source (`workspace:*`).
-- **UI.** Use `@pitaya/ui` primitives instead of raw HTML controls or new local components.
-  Primary actions use the default `Button`; neutral actions pick `secondary`, `outline`, or
-  `ghost`. Neutral hover/selected states use `fill-quiet*` / `fill-selected` tokens. Primitives
-  never use inline styles or business logic.
 - **Platform.** UI and stores reach the OS only through `getPlatform()` from `@pitaya/platform`;
   never call IPC, `window.pitaya`, Node, or Expo APIs from shared code.
 - **Commands.** Every app and plugin action is a `CommandEntry` in `@pitaya/commands`; the palette,

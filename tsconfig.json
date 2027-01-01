@@ -23,9 +23,6 @@
 			"path": "packages/editor"
 		},
 		{
-			"path": "packages/ui"
-		},
-		{
 			"path": "packages/plugin-api"
 		},
 		{
@@ -39,9 +36,6 @@
 		},
 		{
 			"path": "apps/mobile"
-		},
-		{
-			"path": "apps/web"
 		}
 	]
 }

@@ -30,59 +30,12 @@
 			}
 		}
 	},
-	"css": {
-		"parser": {
-			"cssModules": false,
-			"tailwindDirectives": true
-		}
-	},
 	"javascript": {
 		"formatter": {
 			"quoteStyle": "double",
 			"semicolons": "asNeeded"
 		}
 	},
-	"overrides": [
-		{
-			"includes": ["packages/ui/src/**"],
-			"linter": {
-				"rules": {
-					"a11y": {
-						"useFocusableInteractive": "off",
-						"useSemanticElements": "off",
-						"useAriaPropsForRole": "off",
-						"useKeyWithClickEvents": "off"
-					},
-					"security": {
-						"noDangerouslySetInnerHtml": "off"
-					},
-					"suspicious": {
-						"noDocumentCookie": "off",
-						"noArrayIndexKey": "off"
-					},
-					"correctness": {
-						"useExhaustiveDependencies": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["apps/web/**"],
-			"linter": {
-				"rules": {
-					"a11y": {
-						"noSvgWithoutTitle": "off",
-						"useValidAnchor": "off",
-						"useKeyWithClickEvents": "off",
-						"useFocusableInteractive": "off"
-					},
-					"suspicious": {
-						"noArrayIndexKey": "off"
-					}
-				}
-			}
-		}
-	],
 	"files": {
 		"includes": [
 			"apps/**/*.{ts,tsx,js,json,css}",
