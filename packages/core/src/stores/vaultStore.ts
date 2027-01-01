@@ -23,7 +23,6 @@ import { sortRecentVaults } from "@pitaya/platform/vault"
 import {
 	createNoteWithPropertyDefaults,
 	getOptionalPropertiesRuntime,
-	invalidatePropertySuggestions,
 	notifyVaultSchemaChanged,
 	prepareDuplicatedNote,
 	removeNotePropertiesUiState,
@@ -425,7 +424,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 		if (toVaultRelativePath(event.path, vaultPath) === VAULT_FILES.propertySchema) {
 			notifyVaultSchemaChanged(vaultPath)
 		} else if (isMarkdownPath(event.path)) {
-			invalidatePropertySuggestions(vaultPath)
 		}
 		if ((event.kind === "created" || event.kind === "modified") && noteCache.getEntry(event.path)) {
 			void refreshOpenNote(event.path)
@@ -629,7 +627,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				createNoteWithPropertyDefaults(vaultPath ?? parentPath, createDefaultFrontmatter()),
 			])
 			await writeCleanNoteAndTrack(filePath, content)
-			invalidatePropertySuggestions(vaultPath)
 			return filePath
 		},
 
@@ -672,7 +669,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 					: undefined,
 				vaultPath ? useCommentsStore.getState().removeNoteComments(vaultPath, filePath) : undefined,
 			])
-			if (vaultPath && isMarkdownPath(filePath)) invalidatePropertySuggestions(vaultPath)
 		},
 
 		renameFile: async (oldPath, newName) => {
@@ -699,7 +695,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			if (known) get().applyFileChanges(changes)
 			else await get().refreshFiles()
 			if (vaultPath && (isMarkdownPath(oldPath) || isMarkdownPath(newPath))) {
-				invalidatePropertySuggestions(vaultPath)
 			}
 			return newPath
 		},
@@ -742,7 +737,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				isMarkdownPath(newPath) ||
 				affectedNotePaths.some(isMarkdownPath)
 			) {
-				invalidatePropertySuggestions(vault.path)
 			}
 			return newPath
 		},
@@ -760,7 +754,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				? await prepareDuplicatedNote(vaultPath, content)
 				: content
 			await writeCleanNoteAndTrack(newPath, duplicatedContent)
-			if (vaultPath && isMarkdownPath(newPath)) invalidatePropertySuggestions(vaultPath)
 			return newPath
 		},
 
@@ -787,7 +780,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				content,
 				dailyDirExists ? [] : [{ kind: "upsert", entry: createdFolderEntry(dailyDir) }],
 			)
-			invalidatePropertySuggestions(vault.path)
 			return filePath
 		},
 	}

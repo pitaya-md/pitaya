@@ -2,15 +2,12 @@ import {
 	formatRelativeTime,
 	getNoteTitle,
 	getParentPath,
-	getTagPageModel,
-	type TagPageNote,
 	toVaultRelativePath,
 	useTagsStore,
-	useVaultModifiedTimes,
 	useVaultStore,
 } from "@pitaya/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { ActivityIndicator, Platform, SectionList, StyleSheet, Text, View } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
@@ -22,7 +19,6 @@ import { openNote, openSearch } from "@/features/navigation/routes"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { ListCell, ListSectionHeader } from "@/features/search/ListCell"
 import { useNoteExcerpt } from "@/features/search/noteExcerpts"
-import { useEnsureVaultIndexed } from "@/features/search/vaultIndexing"
 import {
 	getTagColorChoices,
 	getTagNameError,
@@ -31,6 +27,7 @@ import {
 	setTagColorInVault,
 } from "@/features/tags/tagActions"
 import { getTagColorOptions } from "@/features/tags/tagColors"
+import { type TagPageNote, useTagPage } from "@/features/tags/useTagPage"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { MobileColors } from "@/theme/themeLook"
@@ -100,30 +97,21 @@ export function TagPageScreen() {
 	const tag = normalizeTagParam(params.tag)
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? "")
 	const vaultName = useVaultStore((state) => state.vault?.name ?? "Vault")
-	const modifiedTimes = useVaultModifiedTimes()
-	const tagIndex = useTagsStore((state) => state.tagIndex)
-	const fileTags = useTagsStore((state) => state.fileTags)
+	const noteCount = useTagsStore(
+		(state) => state.tags.find((other) => other.tag === tag.toLowerCase())?.notesWithin ?? 0,
+	)
 	const tagColor = useTagsStore((state) => state.tagColors[tag] ?? null)
-	const indexReady = useEnsureVaultIndexed()
 	const [childTag, setChildTag] = useState<string | null>(null)
 	const [renaming, setRenaming] = useState(false)
 	const [renameError, setRenameError] = useState<string | null>(null)
 
-	const allModel = useMemo(
-		() => getTagPageModel(tag, tagIndex, fileTags, modifiedTimes),
-		[fileTags, modifiedTimes, tag, tagIndex],
-	)
-	const model = useMemo(
-		() =>
-			childTag ? getTagPageModel(tag, tagIndex, fileTags, modifiedTimes, { childTag }) : allModel,
-		[allModel, childTag, fileTags, modifiedTimes, tag, tagIndex],
-	)
+	const page = useTagPage(tag, childTag)
 	const sections = [
-		{ title: "Recently edited", data: model.recent },
-		{ title: "Older", data: model.older },
+		{ title: "Recently edited", data: page.recent },
+		{ title: "Older", data: page.older },
 	].filter((section) => section.data.length > 0)
 	const colorChoices = getTagColorChoices(getTagColorOptions(colors))
-	const hasChildren = allModel.childTags.length > 0
+	const hasChildren = page.childTags.length > 0
 
 	const searchInTag = () => openSearch({ tag })
 
@@ -151,13 +139,13 @@ export function TagPageScreen() {
 		{
 			checked: childTag === null,
 			key: "all",
-			label: `All notes (${allModel.noteCount})`,
+			label: `All notes (${noteCount})`,
 			onPress: () => setChildTag(null),
 		},
-		...allModel.childTags.map((child) => ({
+		...page.childTags.map((child) => ({
 			checked: childTag === child.tag,
 			key: child.tag,
-			label: `#${child.tag} (${child.count})`,
+			label: `#${child.tag} (${child.notesWithin})`,
 			onPress: () => setChildTag(child.tag),
 		})),
 	]
@@ -261,7 +249,7 @@ export function TagPageScreen() {
 				contentInsetAdjustmentBehavior="automatic"
 				keyExtractor={(note) => note.filePath}
 				ListEmptyComponent={
-					indexReady ? (
+					page.ready ? (
 						<EmptyState
 							description={`No notes are tagged #${childTag ?? tag}.`}
 							icon={{ name: "hash", sf: "number" }}

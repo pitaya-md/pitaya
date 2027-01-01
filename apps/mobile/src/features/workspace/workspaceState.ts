@@ -54,7 +54,7 @@ const readers: { [Key in keyof WorkspaceState]: () => WorkspaceState[Key] } = {
 	activeFilePath: () => useEditorStore.getState().activeFilePath,
 	bookmarks: () => useBookmarksStore.getState().bookmarks,
 	bookmarkedPaths: () => useBookmarksStore.getState().bookmarkedPaths,
-	tags: memoize(() => [useTagsStore.getState().tagIndex], coreServices.metadata.getAllTags),
+	tags: memoize(() => [useTagsStore.getState().tags], coreServices.metadata.getAllTags),
 	editorConfig: memoize(
 		() => [
 			getSettings().editor,

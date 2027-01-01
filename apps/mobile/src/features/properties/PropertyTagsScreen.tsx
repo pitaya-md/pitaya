@@ -1,4 +1,4 @@
-import { getErrorMessage, selectSortedTags, useTagsStore } from "@pitaya/core"
+import { getErrorMessage, selectUsedTags, useNoteIndexStore, useTagsStore } from "@pitaya/core"
 import type { PropertyDefinition } from "@pitaya/properties"
 import { useState } from "react"
 
@@ -11,7 +11,6 @@ import { PropertyScreen } from "@/features/properties/PropertyScreen"
 import { PropertyFooterSection } from "@/features/properties/PropertyValueScreens"
 import { getPropertyTags } from "@/features/properties/propertyPresentation"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
-import { useEnsureVaultIndexed } from "@/features/search/vaultIndexing"
 
 const SELECTED_ICON: SymbolName = { name: "circle-check", sf: "checkmark.circle.fill" }
 const UNSELECTED_ICON: SymbolName = { name: "circle", sf: "circle" }
@@ -51,9 +50,8 @@ function TagsForm({
 	definition: PropertyDefinition
 	properties: NoteProperties
 }) {
-	const indexed = useEnsureVaultIndexed()
-	const tagIndex = useTagsStore((state) => state.tagIndex)
-	const tagColors = useTagsStore((state) => state.tagColors)
+	const indexed = useNoteIndexStore((state) => state.vaultPath !== null)
+	const usedTags = useTagsStore(selectUsedTags)
 	const persisted = getPropertyTags(properties.persistedMeta[definition.key])
 	const persistedKey = persisted.join("\u0000")
 	const [optimistic, setOptimistic] = useState<{ source: string; tags: string[] } | null>(null)
@@ -64,10 +62,10 @@ function TagsForm({
 	const normalized = normalizeTag(query)
 
 	const choices: TagChoice[] = [
-		...tags.map((tag) => ({ count: tagIndex[tag]?.length ?? 0, selected: true, tag })),
-		...selectSortedTags({ tagIndex, tagColors })
+		...tags.map((tag) => ({ count: usedTags.find((used) => used.tag === tag.toLowerCase())?.notes ?? 0, selected: true, tag })),
+		...usedTags
 			.filter((entry) => !selectedKeys.has(entry.tag.toLocaleLowerCase()))
-			.map((entry) => ({ count: entry.filePaths.length, selected: false, tag: entry.tag })),
+			.map((entry) => ({ count: entry.notes, selected: false, tag: entry.tag })),
 	]
 	const filtered = (
 		normalized

@@ -12,7 +12,6 @@ export const VAULT_FILES = {
 	databaseRows: `${VAULT_CACHE_DIR}/database-rows`,
 	history: `${VAULT_CONFIG_DIR}/history`,
 	localState: `${VAULT_CONFIG_DIR}/local.json`,
-	notesIndex: `${VAULT_CACHE_DIR}/notes-index.json`,
 	pluginsSyncManifest: `${VAULT_CONFIG_DIR}/plugins.sync.json`,
 	propertySchema: `${VAULT_CONFIG_DIR}/schema/properties.json`,
 	syncDb: `${VAULT_CONFIG_DIR}/sync.db`,

@@ -1,11 +1,9 @@
-import { type FileEntry, getPlatform } from "@pitaya/platform"
-import type { FileFingerprint } from "@pitaya/platform/utils"
+import { getPlatform, type NoteTask } from "@pitaya/platform"
+import { joinPath, VAULT_FILES } from "@pitaya/platform/utils"
 import {
 	applyTaskPatch,
 	createTaskLine,
-	getTaskIdPath,
 	locateTaskLine,
-	parseTasks,
 	snoozeTaskLine,
 	type Task,
 	type TaskFields,
@@ -16,9 +14,11 @@ import {
 } from "@pitaya/tasks"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
-import { noteMetadataIndex } from "../indexing/noteMetadataIndex"
+import { noteCache } from "../noteCache"
 import { mutateNote } from "../notes/mutateNote"
+import { oneAtATime } from "../utils/oneAtATime"
 import { assertVaultPathWritable } from "./accessStore"
+import { useVaultStore } from "./vaultStore"
 
 export interface TaskLineEdit {
 	path: string
@@ -29,15 +29,13 @@ export interface TaskLineEdit {
 }
 
 export interface TasksState {
-	tasksByPath: Record<string, Task[]>
+	/** Those of the inbox first. */
+	tasks: readonly Task[]
+	/** `null` until the tasks of the vault were read. */
 	inboxPath: string | null
 
-	buildIndexFromFiles: (vaultPath: string, files: FileEntry[]) => Promise<void>
-	updateFileInIndex: (filePath: string, rawContent: string, fingerprint?: FileFingerprint) => void
-	removeFileFromIndex: (filePath: string) => void
-	reloadInbox: () => Promise<void>
-	cancelIndexing: () => void
-	reset: () => void
+	/** Reads the tasks that the notes have on the disk now. */
+	refresh: () => Promise<void>
 
 	toggleTask: (task: TaskRef) => Promise<TaskLineEdit | null>
 	updateTask: (task: TaskRef, patch: TaskPatch) => Promise<TaskLineEdit | null>
@@ -50,17 +48,50 @@ export interface TasksState {
 	addTask: (fields: TaskFields) => Promise<TaskLineEdit | null>
 }
 
-async function readInboxTasks(inboxPath: string): Promise<Task[]> {
-	try {
-		return parseTasks(inboxPath, await getPlatform().fs.readFile(inboxPath))
-	} catch {
-		return []
-	}
+function toTasks(found: readonly NoteTask[]): Task[] {
+	const occurrences = new Map<string, number>()
+	return found.map((task) => {
+		const key = `${task.path}::${task.title}`
+		const occurrence = occurrences.get(key) ?? 0
+		occurrences.set(key, occurrence + 1)
+		return {
+			id: `${key}::${occurrence}`,
+			path: task.path,
+			line: task.line,
+			raw: task.source,
+			status: task.isDone ? "done" : "open",
+			title: task.title,
+			due: task.due ?? undefined,
+			time: task.time ?? undefined,
+			reminder: task.reminder
+				? { date: task.reminder.date ?? undefined, time: task.reminder.time }
+				: undefined,
+			repeat: task.repeat
+				? {
+						unit: task.repeat.unit,
+						interval: task.repeat.interval,
+						dayOfMonth: task.repeat.dayOfMonth ?? undefined,
+						whenDone: task.repeat.whenDone || undefined,
+					}
+				: undefined,
+			doneDate: task.done ?? undefined,
+		}
+	})
 }
 
 export const useTasksStore = create<TasksState>()(
 	devtools(
 		(set, get) => {
+			/** The edit is already made, so a failure here must not look like a failed edit. */
+			const readAgain = async (path: string) => {
+				try {
+					await noteCache.flush(path)
+					await get().refresh()
+				} catch (error) {
+					console.warn("[tasks] the tasks were not read after an edit:", error)
+				}
+			}
+
 			const rewriteTaskLine = async (
 				ref: TaskRef,
 				transform: (line: string) => { line: string; nextDue?: string },
@@ -87,42 +118,25 @@ export const useTasksStore = create<TasksState>()(
 					return lines.join(lineBreak)
 				})
 				if (!mutation) return null
-				get().updateFileInIndex(ref.path, mutation.next)
+				await readAgain(ref.path)
 				return edit
 			}
 
 			return {
-				tasksByPath: {},
+				tasks: [],
 				inboxPath: null,
 
-				buildIndexFromFiles: (vaultPath, files) => noteMetadataIndex.build(vaultPath, files),
-
-				updateFileInIndex: (filePath, rawContent, fingerprint) => {
-					noteMetadataIndex.update(filePath, rawContent, fingerprint)
-				},
-
-				removeFileFromIndex: (filePath) => {
-					noteMetadataIndex.remove(filePath)
-				},
-
-				reloadInbox: async () => {
-					const { inboxPath } = get()
-					if (!inboxPath) return
-					const tasks = await readInboxTasks(inboxPath)
-					if (get().inboxPath !== inboxPath) return
-					const nextTasksByPath = { ...get().tasksByPath }
-					if (tasks.length > 0) nextTasksByPath[inboxPath] = tasks
-					else delete nextTasksByPath[inboxPath]
-					set({ tasksByPath: nextTasksByPath })
-				},
-
-				cancelIndexing: () => {
-					noteMetadataIndex.cancel()
-				},
-
-				reset: () => {
-					noteMetadataIndex.reset()
-				},
+				refresh: oneAtATime(async () => {
+					const vaultPath = useVaultStore.getState().vault?.path
+					if (!vaultPath) return
+					const found = await getPlatform().noteIndex.tasks(vaultPath)
+					if (useVaultStore.getState().vault?.path !== vaultPath) return
+					const tasks = toTasks(found)
+					const inboxPath = joinPath(vaultPath, VAULT_FILES.taskInbox)
+					const isSame =
+						get().inboxPath === inboxPath && JSON.stringify(get().tasks) === JSON.stringify(tasks)
+					if (!isSame) set({ inboxPath, tasks })
+				}),
 
 				toggleTask: (task) =>
 					rewriteTaskLine(task, (line) => toggleTaskLine(line, toIsoDate(new Date()))),
@@ -143,8 +157,9 @@ export const useTasksStore = create<TasksState>()(
 				},
 
 				addTask: async (fields) => {
-					const { inboxPath } = get()
-					if (!inboxPath || !fields.title.trim()) return null
+					const vaultPath = useVaultStore.getState().vault?.path
+					if (!vaultPath || !fields.title.trim()) return null
+					const inboxPath = joinPath(vaultPath, VAULT_FILES.taskInbox)
 					const line = createTaskLine(fields)
 					let lineIndex = 0
 					const mutation = await mutateNote(
@@ -158,7 +173,7 @@ export const useTasksStore = create<TasksState>()(
 						{ allowMissing: true },
 					)
 					if (!mutation) return null
-					get().updateFileInIndex(inboxPath, mutation.next)
+					await readAgain(inboxPath)
 					return { path: inboxPath, line: lineIndex, previous: "", next: line }
 				},
 			}
@@ -167,16 +182,6 @@ export const useTasksStore = create<TasksState>()(
 	),
 )
 
-const taskListCache = new WeakMap<Record<string, Task[]>, Task[]>()
-
-export function selectAllTasks(state: Pick<TasksState, "tasksByPath">): Task[] {
-	const cached = taskListCache.get(state.tasksByPath)
-	if (cached) return cached
-	const tasks = Object.values(state.tasksByPath).flat()
-	taskListCache.set(state.tasksByPath, tasks)
-	return tasks
-}
-
-export function findTaskById(state: Pick<TasksState, "tasksByPath">, id: string): Task | undefined {
-	return state.tasksByPath[getTaskIdPath(id)]?.find((task) => task.id === id)
+export function findTaskById({ tasks }: Pick<TasksState, "tasks">, id: string): Task | undefined {
+	return tasks.find((task) => task.id === id)
 }

@@ -39,8 +39,9 @@ function headingRows(headings: NoteHeading[]) {
 export function OutlineSheet() {
 	const filePath = useSheetFilePath()
 	const headings = useNoteHeadings(filePath)
-	const backlinks = useNoteBacklinks(filePath)
-	const unlinked = useUnlinkedMentions(filePath, backlinks)
+	const foundBacklinks = useNoteBacklinks(filePath)
+	const unlinked = useUnlinkedMentions(filePath, foundBacklinks)
+	const backlinks = foundBacklinks ?? []
 
 	return (
 		<>
@@ -80,12 +81,12 @@ export function OutlineSheet() {
 						<FormRow
 							chevron
 							icon={{ name: "file-text", sf: "doc.text" }}
-							key={backlink.sourcePath}
+							key={backlink.path}
 							onPress={() => {
 								dismissSheet()
-								openNote(backlink.sourcePath)
+								openNote(backlink.path)
 							}}
-							subtitle={plainContext(backlink.context) || undefined}
+							subtitle={plainContext(backlink.passage) || undefined}
 							title={backlink.title}
 						/>
 					))}

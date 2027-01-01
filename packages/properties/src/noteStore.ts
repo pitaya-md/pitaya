@@ -1,6 +1,5 @@
 import { resolveAuthorConfig, resolvePropertyActorValue } from "./actors"
 import { getObservedPropertyDefinitions } from "./discovery/observed"
-import { invalidatePropertySuggestions } from "./discovery/suggestions"
 import {
 	parseFrontmatter,
 	type RawNoteProjection,
@@ -125,12 +124,9 @@ export async function setProperty(filePath: string, key: string, value: unknown)
 		value = allowsMultipleValues(definition) ? serialized : serialized[0]
 	}
 	await runtime.notes.updateNote(filePath, (raw) => setFrontmatterValue(raw, key, value))
-	invalidatePropertySuggestions(vaultPath)
 }
 
 export async function removeProperty(filePath: string, key: string): Promise<void> {
 	const runtime = getPropertiesRuntime()
 	await runtime.notes.updateNote(filePath, (raw) => removeFrontmatterValue(raw, key))
-	const vaultPath = runtime.notes.resolveVaultPath(filePath)
-	if (vaultPath) invalidatePropertySuggestions(vaultPath)
 }

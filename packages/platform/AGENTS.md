@@ -103,7 +103,7 @@
     (`getLocalVaultState`: tag colors, search history, enabled plugins, properties panel state,
     onboarding marker, and `extensionSync` memory: plugin/theme ids this device synced (`known`) and
     community plugins it enabled once (`approved`)) and `.pitaya/sync.json` (`getVaultSyncState`: `config`, `preferences`) are
-    local-only. Rebuildable caches (`search.index`, `notes-index.json`, `database-rows/`) live
+    local-only. Rebuildable caches (`search.index`, `notes.index`, `database-rows/`) live
     under `.pitaya/cache/`. Pre-release: older `.pitaya` layouts are not read or migrated.
   - `@pitaya/platform/sync-rules`: the single sync ignore policy and default sync preferences used
     by the sync engine and re-exported by `@pitaya/core`. `.pitaya/schema/properties.json`,
