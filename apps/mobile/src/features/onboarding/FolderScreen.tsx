@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
 
 import {
 	StepChoice,
@@ -37,6 +37,13 @@ export function FolderScreen() {
 	const showSync = asksSyncChoice(flow.isFirst, signedIn)
 	const wantsSync = state.mode === "sync"
 
+	const openExistingVault = useEffectEvent(() =>
+		openFinishedVault(
+			{ ...flow, isFirst: false, state: { ...state, mode: "keep" } },
+			{ signedIn },
+		),
+	)
+
 	useEffect(() => {
 		if (!folder) return
 		let canceled = false
@@ -45,7 +52,9 @@ export function FolderScreen() {
 				if (canceled) return
 				if (contents.isVault) {
 					const entry = useVaultStore.getState().resolveFolderOpen(folder.path)
-					if (entry) void openRegisteredVault(entry)
+					void (entry ? openRegisteredVault(entry) : openExistingVault()).catch((error: unknown) =>
+						showVaultError("Couldn't open the vault", error),
+					)
 					return
 				}
 				setContents(contents)
