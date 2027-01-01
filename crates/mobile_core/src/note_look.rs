@@ -1,6 +1,7 @@
 use std::{hash::Hash, sync::Arc};
 
 use css::{Color, ColorScheme, FontFamilies, FontFamily, LineHeight};
+use icons::IconName;
 use markdown::ListKind;
 use note_style::{
     CheckboxLook, Corners, Fill, ItemMarker, LineBorder, LineStyle, Mark, NoteStyle, Sides,
@@ -88,6 +89,9 @@ pub struct NoteLineStyle {
     pub indent: f32,
     /// From the outermost one on.
     pub boxes: Vec<NoteBox>,
+    /// For a line with a button that copies the code below it. The name shows before the button, and
+    /// can be empty.
+    pub code_language: Option<String>,
 }
 
 /// What is behind the text of a line. Lines that follow each other draw one box together.
@@ -135,8 +139,11 @@ pub struct NoteBar {
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct NoteCalloutTitle {
     pub icon: NoteIcon,
+    /// Shows after the icon whether the callout is folded, when it can be.
+    pub fold: Option<NoteIcon>,
+    /// Of both icons.
     pub icon_size: f32,
-    /// After the icon, and after the label.
+    /// After each icon, and after the label.
     pub gap: f32,
     pub color: u32,
     /// For a callout without a title of its own.
@@ -160,6 +167,11 @@ pub struct NotePage {
     pub done: NoteCheckbox,
     pub rule: u32,
     pub rule_width: f32,
+    pub copy: NoteIcon,
+    pub copy_size: f32,
+    pub copy_label_size: f32,
+    /// Of the button that copies code, and of the name of the language.
+    pub copy_color: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
@@ -221,12 +233,14 @@ pub(crate) struct TextKey {
 pub(crate) struct LineKey {
     pub layers: Vec<LineLayer>,
     pub is_hidden: bool,
+    pub code_language: Option<Box<str>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct CalloutKey {
     name: Box<str>,
     has_title: bool,
+    is_folded: Option<bool>,
 }
 
 /// Every style that a note needed, by number.
@@ -318,6 +332,10 @@ impl NoteLook {
             done: NoteCheckbox::from(&parts.done),
             rule: argb(parts.rule),
             rule_width: parts.hairline,
+            copy: NoteIcon::new(IconName::Copy),
+            copy_size: parts.icon_size,
+            copy_label_size: parts.label_size,
+            copy_color: argb(parts.faint),
         }
     }
 
@@ -352,10 +370,16 @@ impl NoteLook {
         styles.number(key, |key| line_style(&self.style, key))
     }
 
-    pub(crate) fn callout_title_number(&self, kind: &CalloutKind, has_title: bool) -> u32 {
+    pub(crate) fn callout_title_number(
+        &self,
+        kind: &CalloutKind,
+        has_title: bool,
+        is_folded: Option<bool>,
+    ) -> u32 {
         let key = CalloutKey {
             name: kind.name().into(),
             has_title,
+            is_folded,
         };
         let mut styles = self.callout_titles.lock();
         styles.number(key, |_| {
@@ -373,6 +397,12 @@ impl NoteLook {
             let icon_size = self.style.parts.icon_size;
             NoteCalloutTitle {
                 icon: NoteIcon::new(icon),
+                fold: is_folded.map(|is_folded| {
+                    NoteIcon::new(match is_folded {
+                        true => IconName::ChevronRight,
+                        false => IconName::ChevronDown,
+                    })
+                }),
                 icon_size,
                 gap: icon_size / 2.,
                 color: argb(callout.color),
@@ -584,10 +614,12 @@ fn line_style(style: &NoteStyle, key: &LineKey) -> NoteLineStyle {
         first_indent: 0.,
         indent: 0.,
         boxes: Vec::new(),
+        code_language: None,
     };
     if key.is_hidden {
         return line;
     }
+    line.code_language = key.code_language.as_deref().map(str::to_owned);
     let text = text_of_line(style, &key.layers);
     let size = text.size.unwrap_or(style.page.font_size);
     line.row_height = match text.line_height {

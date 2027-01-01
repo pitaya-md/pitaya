@@ -161,6 +161,18 @@ export interface Backlink {
 	passage: string
 }
 
+/** What a link to a file of the vault leads to. */
+export interface LinkEnd {
+	/**
+	 * The file, or the one that a new note would be. `null` when there is no such file and it would
+	 * not be a note.
+	 */
+	path: string | null
+	isMissing: boolean
+	/** The line of the heading or block that the link names, in the text after the frontmatter. */
+	line: number | null
+}
+
 /** How many notes have a property, and how many have each of its texts. */
 export interface PropertyUse {
 	notes: number
@@ -350,6 +362,8 @@ export interface PitayaCoreModule {
 	/** The notes with this tag or one below it. */
 	taggedNotes(vault: string, tag: string): Promise<TaggedNote[]>
 	backlinks(vault: string, note: string): Promise<Backlink[]>
+	/** `target` is written as `[[target]]` when `isWiki`, and as an address otherwise. */
+	followLink(vault: string, note: string, target: string, isWiki: boolean): Promise<LinkEnd>
 	/** What has many parts about databases goes as JSON, in the shapes of `src/platform/databases.ts`. */
 	databases(vault: string): Promise<string>
 	plainFolders(vault: string, most: number): Promise<string>

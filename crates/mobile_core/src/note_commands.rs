@@ -66,7 +66,7 @@ fn edited(text: &Snapshot, range: std::ops::Range<usize>, new: String, cursor: u
     }))
 }
 
-fn today() -> Option<Date> {
+pub(crate) fn today() -> Option<Date> {
     let now = Zoned::now();
     let number = |value: i8| u8::try_from(value).ok();
     Date::new(

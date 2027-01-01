@@ -12,14 +12,17 @@ import android.os.Looper
 import android.os.MessageQueue
 import android.text.Editable
 import android.text.InputType
+import android.text.Layout
 import android.text.Spannable
 import android.text.Spanned
 import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.Log
 import android.util.TypedValue
+import android.view.GestureDetector
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
@@ -27,8 +30,10 @@ import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import app.pitaya.core.rust.NoteEdit
+import app.pitaya.core.rust.NoteLink
 import app.pitaya.core.rust.NotePatch
 import app.pitaya.core.rust.NoteRange
+import app.pitaya.core.rust.NoteTap
 import app.pitaya.core.rust.NoteText
 import app.pitaya.core.rust.NoteUpdate
 import app.pitaya.core.rust.OpenNote
@@ -41,6 +46,9 @@ private const val MARGIN_ABOVE = 8
 private const val MARGIN_BELOW = 24
 private const val CARET_WIDTH = 2
 
+/** How far beyond a button a tap still counts for it. */
+private const val REACH = 8
+
 /** Syntax that a selection reaches waits this long, so that the text stays still under the finger. */
 private const val REVEAL_DELAY = 250L
 
@@ -51,6 +59,13 @@ internal interface NoteTextViewListener {
   fun onEdit()
 
   fun onWritingContext(context: WritingContext)
+
+  fun onLink(link: NoteLink)
+
+  fun onCopyCode(code: String)
+
+  /** A link leads to a place of this note, in pixels from the top of the view. */
+  fun onPlace(top: Int)
 }
 
 /** Shows the source of a note with the look that the core gives it, and tells the core each change. */
@@ -78,6 +93,10 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   /** What waits for a part of the note, and how much of the note it needs. */
   private var waiting: Pair<Int, () -> Unit>? = null
+
+  private val taps = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+    override fun onSingleTapUp(event: MotionEvent) = tap(event.x, event.y)
+  }).apply { setOnDoubleTapListener(null) }
 
   private var query = ""
   private var matches = emptyList<NoteRange>()
@@ -229,9 +248,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       val next = source.indexOf('\n', start)
       if (next >= 0) start = next + 1
     }
-    whenShown(start) {
-      layout?.let { show(it.getLineTop(it.getLineForOffset(start))) }
-    }
+    whenTopIsKnown(start, show)
+  }
+
+  private fun whenTopIsKnown(offset: Int, show: (top: Int) -> Unit) = whenShown(offset) {
+    layout?.let { show(it.getLineTop(it.getLineForOffset(offset))) }
   }
 
   /** Waits until the view has the text at `offset` and what the screen shows after it. */
@@ -364,7 +385,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       if (missing > 0) missing = (note?.length()?.toInt() ?: 0) - text.length
       for (patch in update.patches) paint(patch, text)
       val cursor = update.cursor
-      if (update.edits.isNotEmpty() && cursor != null) {
+      if (cursor != null) {
         val end = (cursor.start + cursor.length).toInt()
         setSelection(minOf(cursor.start.toInt(), text.length), minOf(end, text.length))
       }
@@ -568,6 +589,67 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     }
     run(command)
     return true
+  }
+
+  @SuppressLint("ClickableViewAccessibility")
+  override fun onTouchEvent(event: MotionEvent): Boolean {
+    if (!taps.onTouchEvent(event)) return super.onTouchEvent(event)
+    // The system saw the finger go down, and would put the cursor there.
+    val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+    super.onTouchEvent(cancel)
+    cancel.recycle()
+    return true
+  }
+
+  /** Returns whether the tap did something else than move the cursor. */
+  private fun tap(x: Float, y: Float): Boolean {
+    val (note, layout) = (note ?: return false) to (layout ?: return false)
+    val (across, down) = x - totalPaddingLeft to (y - totalPaddingTop).toInt()
+    if (down !in 0 until layout.height) return false
+    val row = layout.getLineForVertical(down)
+    if (isOnCopyButton(across, layout.getLineStart(row))) {
+      val code = note.code(layout.getLineStart(row).toUInt()) ?: return false
+      listener.onCopyCode(code)
+      return true
+    }
+    val answer = try {
+      note.tap(characterAt(layout, row, across).toUInt())
+    } catch (error: Exception) {
+      NoteTap.Update(restart(note, selection(), error))
+    }
+    when (answer) {
+      is NoteTap.Update -> {
+        takeOver(answer.update)
+        if (answer.update.edits.isNotEmpty()) listener.onEdit()
+      }
+      is NoteTap.Place -> whenTopIsKnown(answer.start.toInt(), listener::onPlace)
+      is NoteTap.Link -> listener.onLink(answer.link)
+      null -> return false
+    }
+    return true
+  }
+
+  private fun isOnCopyButton(across: Float, start: Int): Boolean {
+    val sheet = sheet ?: return false
+    val line = text.getSpans(start, start, LineSpan::class.java).find { text.getSpanStart(it) == start }
+    val button = sheet.copyButton(line?.look?.codeLanguage ?: return false)
+    return across >= sheet.textWidth - button.width - REACH * sheet.density
+  }
+
+  /** The character of a row under a finger, or the end of the row beside its text. */
+  private fun characterAt(layout: Layout, row: Int, across: Float): Int {
+    val (start, end) = layout.getLineStart(row) to layout.getLineEnd(row)
+    val reach = REACH * resources.displayMetrics.density
+    for (element in text.getSpans(start, end, ElementSpan::class.java)) {
+      val width = element.width.takeIf { it > 0 } ?: continue
+      val from = text.getSpanStart(element)
+      val left = layout.getPrimaryHorizontal(from)
+      if (across in left - reach..left + width + reach) return from
+    }
+    if (across > layout.getLineRight(row)) return if (end > start && text[end - 1] == '\n') end - 1 else end
+    val at = layout.getOffsetForHorizontal(row, across)
+    val isPast = at > start && layout.getPrimaryHorizontal(at) > across
+    return if (isPast) Character.offsetByCodePoints(text, at, -1) else at
   }
 
   private fun keyboard() = context.getSystemService(InputMethodManager::class.java)
