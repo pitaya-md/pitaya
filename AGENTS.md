@@ -21,7 +21,7 @@ packages/editor   CodeMirror 6 runtime, Live Preview, Reading View
 packages/renderer sanitized Markdown → HTML pipeline (reading, export, callouts, math)
 packages/ui       React primitives and design-system classes (desktop + web)
 packages/commands command registry, hotkeys, Vim names
-packages/properties  frontmatter, property schemas, databases query/view logic
+packages/properties  frontmatter and inline tags of a note, until the editor of the phone is native
 packages/plugin-api  public `@pitaya.md/api` contract for community plugins
 packages/plugin-host-core  portable plugin host and contribution store
 packages/sync-api     fetch-only server client shared by desktop main, mobile, web
@@ -91,7 +91,7 @@ desktop gate) and `Mobile and Web` by hand.
   hotkeys, native menus, context menus, slash menu, toolbar, and Vim execute the same ids. Never
   keep a separate command list for one surface.
 - **Editor.** CodeMirror value imports stay behind the lazy runtime loader in `@pitaya/editor`.
-  Frontmatter never enters CodeMirror; `@pitaya/properties` owns structured metadata.
+  Frontmatter never enters CodeMirror; the crate `properties` owns structured metadata.
 - **Notes.** UI reads and writes notes only through `noteCache` (`@pitaya/core`); out-of-editor
   edits use `mutateNote`. Renames and moves go through `vaultStore`.
 - **Notifications** go through `getPlatform().notifications`, never DOM toasts or browser APIs.

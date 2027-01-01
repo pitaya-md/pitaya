@@ -1,21 +1,10 @@
-import {
-	changePropertyType,
-	getSortedPropertyOptions,
-	isCustomPropertyColor,
-	removePropertyOption,
-	supportsMultipleValues,
-	updatePropertyOption,
-} from "@pitaya/properties"
-
 import { FormRow, FormSection, FormToggle } from "@/components/ui/Form"
-import { useRouteDefinition } from "@/features/properties/PropertiesContext"
+import { useRouteProperty } from "@/features/properties/PropertiesContext"
 import { PropertyPicker, PropertyTextField } from "@/features/properties/PropertyControls"
 import {
 	COLOR_OPTIONS,
 	CREATABLE_TYPES,
-	getBaseType,
-	getTypeIcon,
-	getTypeLabel,
+	propertyIcon,
 } from "@/features/properties/propertyPresentation"
 import { popPropertyRoute, pushPropertyRoute } from "@/features/properties/propertyRoutes"
 import { PropertyScreen } from "@/features/properties/PropertyScreen"
@@ -27,56 +16,51 @@ function usageLabel(count: number): string {
 }
 
 export function PropertyEditScreen() {
-	const { definition, properties } = useRouteDefinition()
-	if (!definition) return <PropertyScreen title="Property" />
-	const usage = properties.usageFor(definition.key).notes
-	const typeOptions = CREATABLE_TYPES.map((item) => ({ label: item.label, value: item.type }))
-	if (!typeOptions.some((option) => option.value === definition.type)) {
-		typeOptions.push({ label: getTypeLabel(definition.type), value: definition.type })
+	const { properties, property } = useRouteProperty()
+	if (!property) return <PropertyScreen title="Property" />
+	const usage = properties.usageFor(property.key).notes
+	const typeOptions: { label: string; value: string }[] = CREATABLE_TYPES.map((item) => ({
+		label: item.label,
+		value: item.type,
+	}))
+	if (!typeOptions.some((option) => option.value === property.kind)) {
+		typeOptions.push({ label: property.kindName, value: property.kind })
 	}
-	const options = getBaseType(definition) === "select" ? getSortedPropertyOptions(definition) : []
+	const { options } = property
 
 	return (
 		<PropertyScreen title="Edit property">
 			<FormSection footer={`${usageLabel(usage)} Name and type apply to every note.`}>
 				<PropertyTextField
-					initialValue={definition.name}
-					key={definition.id}
+					initialValue={property.name}
+					key={property.key}
 					label="Name"
 					onCommit={(value) => {
 						const name = value.trim()
-						if (name && name !== definition.name) {
-							void properties.saveDefinition({ ...definition, name })
-						}
+						if (name && name !== property.name) void properties.change(property, { rename: name })
 					}}
 					placeholder="Name"
 				/>
 				<PropertyPicker
-					icon={getTypeIcon(definition.type)}
+					icon={propertyIcon(property)}
 					onChange={(type) => {
-						if (type !== definition.type) {
-							void properties.saveDefinition(changePropertyType(definition, type))
-						}
+						if (type !== property.kind) void properties.change(property, { kind: type })
 					}}
 					options={typeOptions}
 					title="Type"
-					value={definition.type}
+					value={property.kind}
 				/>
-				{supportsMultipleValues(definition.type) ? (
+				{property.base === "select" || property.base === "person" ? (
 					<FormToggle
-						onValueChange={(multiple) =>
-							void properties.saveDefinition({ ...definition, multiple })
-						}
+						onValueChange={(holdsMany) => void properties.change(property, { holdsMany })}
 						title="Allow multiple values"
-						value={definition.multiple === true}
+						value={property.holdsMany}
 					/>
 				) : null}
 				<FormToggle
-					onValueChange={(hideWhenEmpty) =>
-						void properties.saveDefinition({ ...definition, hideWhenEmpty })
-					}
+					onValueChange={(hidesEmpty) => void properties.change(property, { hidesEmpty })}
 					title="Hide when empty"
-					value={definition.hideWhenEmpty === true}
+					value={property.hidesEmpty}
 				/>
 			</FormSection>
 			{options.length > 0 ? (
@@ -86,7 +70,7 @@ export function PropertyEditScreen() {
 							chevron
 							key={option.id}
 							onPress={() =>
-								pushPropertyRoute("option", { key: definition.key, optionId: option.id })
+								pushPropertyRoute("option", { key: property.key, optionId: option.id })
 							}
 							title={option.label}
 						/>
@@ -98,7 +82,7 @@ export function PropertyEditScreen() {
 					destructive
 					icon={REMOVE_ICON}
 					onPress={() => {
-						void properties.removeValue(definition).then((removed) => {
+						void properties.remove(property).then((removed) => {
 							if (removed) popPropertyRoute()
 						})
 					}}
@@ -110,11 +94,11 @@ export function PropertyEditScreen() {
 }
 
 export function PropertyOptionScreen() {
-	const { definition, optionId, properties } = useRouteDefinition()
-	const option = definition?.options?.find((candidate) => candidate.id === optionId)
-	if (!definition || !option) return <PropertyScreen title="Property" />
-	const used = properties.usageFor(definition.key).values[option.id] ?? 0
-	const colorOptions = isCustomPropertyColor(option.color)
+	const { optionId, properties, property } = useRouteProperty()
+	const option = property?.options.find((candidate) => candidate.id === optionId)
+	if (!property || !option) return <PropertyScreen title="Property" />
+	const used = properties.usageFor(property.key).values[option.id] ?? 0
+	const colorOptions = option.color.startsWith("#")
 		? [...COLOR_OPTIONS, { color: option.color, label: "Custom" }]
 		: COLOR_OPTIONS
 
@@ -126,9 +110,9 @@ export function PropertyOptionScreen() {
 					key={option.id}
 					label="Name"
 					onCommit={(value) => {
-						const label = value.trim()
-						if (label && label !== option.label) {
-							void properties.saveDefinition(updatePropertyOption(definition, option.id, { label }))
+						const name = value.trim()
+						if (name && name !== option.label) {
+							void properties.change(property, { renameOption: { name, option: option.id } })
 						}
 					}}
 					placeholder="Name"
@@ -136,12 +120,7 @@ export function PropertyOptionScreen() {
 				<PropertyPicker
 					icon={{ name: "palette", sf: "paintpalette" }}
 					onChange={(color) => {
-						const next = colorOptions.find((item) => item.color === color)
-						if (next) {
-							void properties.saveDefinition(
-								updatePropertyOption(definition, option.id, { color: next.color }),
-							)
-						}
+						void properties.change(property, { colorOption: { color, option: option.id } })
 					}}
 					options={colorOptions.map((item) => ({ label: item.label, value: item.color }))}
 					title="Colour"
@@ -153,11 +132,9 @@ export function PropertyOptionScreen() {
 					destructive
 					icon={REMOVE_ICON}
 					onPress={() => {
-						void properties
-							.saveDefinition(removePropertyOption(definition, option.id))
-							.then((saved) => {
-								if (saved) popPropertyRoute()
-							})
+						void properties.change(property, { removeOption: option.id }).then((changed) => {
+							if (changed !== undefined) popPropertyRoute()
+						})
 					}}
 					title="Delete option"
 				/>

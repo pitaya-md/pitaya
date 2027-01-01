@@ -3,7 +3,6 @@ import {
 	FrontmatterParseError,
 	parseFrontmatter,
 	removeFrontmatterValue,
-	replaceFrontmatterBody,
 	serializeFrontmatter,
 	setFrontmatterValue,
 } from "./frontmatter"
@@ -38,18 +37,8 @@ describe("frontmatter", () => {
 		)
 	})
 
-	it("replaces only the body and preserves the frontmatter prefix byte-for-byte", () => {
-		const source = "---\r\n# note\r\nfirst: one\r\nnested:\r\n  enabled: true\r\n---\r\nOld body"
-		const updated = replaceFrontmatterBody(source, "New body\r\n")
-		expect(updated).toBe(
-			"---\r\n# note\r\nfirst: one\r\nnested:\r\n  enabled: true\r\n---\r\nNew body\r\n",
-		)
-		expect(extractFrontmatterBody(updated)).toBe("New body\r\n")
-	})
-
-	it("preserves malformed YAML while replacing an editable body", () => {
+	it("finds the body under malformed YAML", () => {
 		const source = "---\nbroken: [\n---\nOld body"
-		expect(replaceFrontmatterBody(source, "New body")).toBe("---\nbroken: [\n---\nNew body")
 		expect(extractFrontmatterBody(source)).toBe("Old body")
 	})
 })

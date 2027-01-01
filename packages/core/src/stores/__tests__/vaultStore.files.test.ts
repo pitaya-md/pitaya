@@ -1,5 +1,4 @@
 import { getPlatform } from "@pitaya/platform"
-import { resetPropertiesRuntime } from "@pitaya/properties"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { noteCache } from "../../noteCache"
 import { createBookmarkedPaths, useBookmarksStore } from "../bookmarksStore"
@@ -102,7 +101,6 @@ function mockFilePlatform(files = new Map<string, string>()) {
 
 beforeEach(() => {
 	noteCache.clear()
-	resetPropertiesRuntime()
 	useBookmarksStore.getState().reset()
 	useVaultStore.setState({
 		vault: {

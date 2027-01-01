@@ -26,6 +26,7 @@ import app.pitaya.core.rust.MemberGroup
 import app.pitaya.core.rust.NewTemplate
 import app.pitaya.core.rust.NotePresence
 import app.pitaya.core.rust.NoteSummary
+import app.pitaya.core.rust.NoteWrite
 import app.pitaya.core.rust.OpenVault
 import app.pitaya.core.rust.OpenedTemplate
 import app.pitaya.core.rust.PendingInvite
@@ -223,6 +224,34 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("sharedProperties") Coroutine { vault: String, note: String ->
       within(vault) { it.sharedProperties(note) }
+    }
+
+    AsyncFunction("noteProperties") Coroutine {
+      vault: String, note: String, text: String, context: String ->
+      within(vault) { it.noteProperties(note, text, context) }
+    }
+
+    AsyncFunction("editProperty") Coroutine {
+      vault: String, text: String, key: String, edit: String ->
+      within(vault) { it.editProperty(text, key, edit) }
+    }
+
+    AsyncFunction("stampNote") Coroutine {
+      vault: String, text: String, write: String, author: String? ->
+      within(vault) { it.stampNote(text, NoteWrite.valueOf(write.uppercase()), author) }
+    }
+
+    AsyncFunction("defineProperty") Coroutine { vault: String, name: String, kind: String ->
+      within(vault) { it.defineProperty(name, kind) }
+    }
+
+    AsyncFunction("importProperties") Coroutine { vault: String, properties: String ->
+      within(vault) { it.importProperties(properties).toInt() }
+    }
+
+    AsyncFunction("changeProperty") Coroutine {
+      vault: String, key: String, kind: String, change: String ->
+      within(vault) { it.changeProperty(key, kind, change) }
     }
 
     Function("changeDatabase") { text: String, change: String -> answer { changeDatabase(text, change) } }

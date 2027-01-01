@@ -313,7 +313,6 @@
         "@pitaya.md/api": "workspace:*",
         "@pitaya/commands": "workspace:*",
         "@pitaya/platform": "workspace:*",
-        "@pitaya/properties": "workspace:*",
         "@pitaya/renderer": "workspace:*",
         "css-tree": "^3.2.1",
         "zustand": "^5.0.0",
@@ -326,13 +325,7 @@
       "name": "@pitaya/properties",
       "version": "0.1.0",
       "dependencies": {
-        "@codemirror/state": "^6.5.2",
-        "@codemirror/view": "^6.38.0",
         "yaml": "^2.9.0",
-        "zod": "^3.24.1",
-      },
-      "devDependencies": {
-        "@codemirror/commands": "^6.8.0",
       },
     },
     "packages/renderer": {

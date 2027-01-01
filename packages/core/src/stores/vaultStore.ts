@@ -19,18 +19,11 @@ import {
 	VAULT_FILES,
 } from "@pitaya/platform/utils"
 import { sortRecentVaults } from "@pitaya/platform/vault"
-import {
-	createNoteWithPropertyDefaults,
-	getOptionalPropertiesRuntime,
-	notifyVaultSchemaChanged,
-	prepareDuplicatedNote,
-	removeNotePropertiesUiState,
-	renameNotePropertiesUiState,
-} from "@pitaya/properties"
 import { getSettingsManager, useSettingsStore } from "@pitaya/settings"
 import { create } from "zustand"
 import { moveLocalHistory } from "../history/localHistory"
 import { noteCache } from "../noteCache"
+import { stampNote } from "../notes/stampNote"
 import { ensureVaultOnboardingNote } from "../onboarding/vaultOnboarding"
 import { formatTemplateDate } from "../templates"
 import { pathExists, resolveUniquePath, writeCleanNote } from "../utils/createdNote"
@@ -270,12 +263,13 @@ async function createDailyNoteContent(
 			.catch(() => null)
 		if (preview) return preview.content
 	}
-	const content = await createNoteWithPropertyDefaults(
+	const content = await stampNote(
 		vault.path,
 		createDefaultFrontmatter({
 			tags: ["daily"],
 			extraFields: { date: formatTemplateDate(now, "yyyy-MM-dd") },
 		}),
+		"created",
 	)
 	return `${content}\n# ${title}\n\n`
 }
@@ -314,9 +308,6 @@ async function migrateVaultPathReferences(
 	await useBookmarksStore.getState().renameBookmarkPath(vaultPath, oldPath, newPath)
 	await useCommentsStore.getState().moveNoteComments(vaultPath, oldPath, newPath)
 	await moveLocalHistory(vaultPath, oldPath, newPath)
-	if (getOptionalPropertiesRuntime()) {
-		await renameNotePropertiesUiState(vaultPath, oldPath, newPath)
-	}
 }
 
 async function loadVaultConfiguration(metadata: VaultMetadata): Promise<void> {
@@ -412,9 +403,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 	}
 
 	const handleWatchEvent = (vaultPath: string, event: WatchEvent): void => {
-		if (toVaultRelativePath(event.path, vaultPath) === VAULT_FILES.propertySchema) {
-			notifyVaultSchemaChanged(vaultPath)
-		}
 		if ((event.kind === "created" || event.kind === "modified") && noteCache.getEntry(event.path)) {
 			void refreshOpenNote(event.path)
 		}
@@ -614,7 +602,7 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			const vaultPath = get().vault?.path
 			const [filePath, content] = await Promise.all([
 				resolveUniquePath(parentPath, fileName),
-				createNoteWithPropertyDefaults(vaultPath ?? parentPath, createDefaultFrontmatter()),
+				stampNote(vaultPath ?? parentPath, createDefaultFrontmatter(), "created"),
 			])
 			await writeCleanNoteAndTrack(filePath, content)
 			return filePath
@@ -653,9 +641,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			await Promise.all([
 				vaultPath
 					? useBookmarksStore.getState().removeBookmarksUnderPath(vaultPath, filePath)
-					: undefined,
-				vaultPath && getOptionalPropertiesRuntime()
-					? removeNotePropertiesUiState(vaultPath, filePath)
 					: undefined,
 				vaultPath ? useCommentsStore.getState().removeNoteComments(vaultPath, filePath) : undefined,
 			])
@@ -724,7 +709,7 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				getPlatform().fs.readFile(filePath),
 			])
 			const duplicatedContent = vaultPath
-				? await prepareDuplicatedNote(vaultPath, content)
+				? await stampNote(vaultPath, content, "duplicated")
 				: content
 			await writeCleanNoteAndTrack(newPath, duplicatedContent)
 			return newPath

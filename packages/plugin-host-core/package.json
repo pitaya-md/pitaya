@@ -12,7 +12,6 @@
 	},
 	"dependencies": {
 		"@pitaya/commands": "workspace:*",
-		"@pitaya/properties": "workspace:*",
 		"@pitaya/renderer": "workspace:*",
 		"@pitaya.md/api": "workspace:*",
 		"@pitaya/platform": "workspace:*",

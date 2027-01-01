@@ -1,5 +1,19 @@
 import { Document, isMap, parseDocument } from "yaml"
-import type { FrontmatterLocation, FrontmatterResult, PropertyMap } from "./types"
+
+export type PropertyMap = Record<string, unknown>
+
+export interface FrontmatterResult {
+	meta: PropertyMap
+	body: string
+}
+
+export interface FrontmatterLocation {
+	from: number
+	to: number
+	yaml: string
+	body: string
+	lineEnding: "\n" | "\r\n"
+}
 
 export interface RawNoteProjection {
 	rawContent: string
@@ -82,11 +96,6 @@ export function projectRawNote(rawContent: string): RawNoteProjection {
 			frontmatterError: error instanceof Error ? error.message : String(error),
 		}
 	}
-}
-
-export function replaceFrontmatterBody(raw: string, body: string): string {
-	const location = locateFrontmatter(raw)
-	return location ? `${raw.slice(0, location.to)}${body}` : body
 }
 
 export function serializeFrontmatter(meta: PropertyMap, body: string): string {

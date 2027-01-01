@@ -1,8 +1,8 @@
-import type { PropertyDefinition } from "@pitaya/properties"
 import { useLocalSearchParams } from "expo-router"
 import { createContext, type ReactNode, use } from "react"
 
 import { type NoteProperties, useNoteProperties } from "@/features/properties/useNoteProperties"
+import type { NoteProperty } from "@/platform/properties"
 
 const PropertiesContext = createContext<NoteProperties | null>(null)
 
@@ -35,12 +35,12 @@ export function usePropertyRouteParams(): { key?: string; optionId?: string } {
 	return { key: firstParam(params.key), optionId: firstParam(params.optionId) }
 }
 
-export function useRouteDefinition(): {
-	definition: PropertyDefinition | null
+export function useRouteProperty(): {
 	optionId?: string
 	properties: NoteProperties
+	property: NoteProperty | null
 } {
 	const properties = useProperties()
 	const { key, optionId } = usePropertyRouteParams()
-	return { definition: properties.findDefinition(key), optionId, properties }
+	return { optionId, properties, property: properties.find(key) }
 }

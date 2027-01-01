@@ -1,4 +1,3 @@
-import { isCustomPropertyColor, type PropertyOption } from "@pitaya/properties"
 import { Platform, StyleSheet, Text, View } from "react-native"
 
 import { Avatar } from "@/components/ui/Avatar"
@@ -6,6 +5,7 @@ import { StatusPill } from "@/components/ui/StatusPill"
 import { firstName, optionTone } from "@/features/database/databaseFormat"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { DatabaseCell, DatabaseDue } from "@/platform/databases"
+import type { PropertyChoice } from "@/platform/properties"
 import type { MobileColors } from "@/theme/themeLook"
 
 const IS_IOS = Platform.OS === "ios"
@@ -21,10 +21,10 @@ function dueToneColor(tone: DatabaseDue["tone"], colors: MobileColors): string {
 	}
 }
 
-export function OptionPill({ option }: { option: Pick<PropertyOption, "color" | "label"> }) {
+export function OptionPill({ option }: { option: Pick<PropertyChoice, "color" | "label"> }) {
 	return (
 		<StatusPill
-			dotColor={isCustomPropertyColor(option.color) ? option.color : undefined}
+			dotColor={option.color.startsWith("#") ? option.color : undefined}
 			label={option.label}
 			tone={optionTone(option.color)}
 		/>

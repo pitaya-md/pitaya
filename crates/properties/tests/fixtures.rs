@@ -1,4 +1,5 @@
-//! Compares the crate with what the TypeScript apps do, as `fixtures/properties` records it.
+//! Compares the crate with what the first apps, in TypeScript, did, as
+//! `fixtures/properties` recorded it.
 //!
 //! Each difference is listed here with the reason. A new one makes the test fail.
 

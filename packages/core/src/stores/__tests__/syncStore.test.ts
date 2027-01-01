@@ -1,6 +1,5 @@
 import { getPlatform } from "@pitaya/platform"
 import { resetStateFiles } from "@pitaya/platform/state-file"
-import { onVaultSchemaChange } from "@pitaya/properties"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { noteCache } from "../../noteCache"
 import {
@@ -171,8 +170,6 @@ describe("syncStore preferences", () => {
 		useVaultStore.setState({
 			vault: { uuid: "vault-id", path: "/vault", name: "Vault", fileCount: 1 },
 		})
-		const schemaListener = vi.fn()
-		const unsubscribeSchema = onVaultSchemaChange("/vault", schemaListener)
 		const status = {
 			phase: "syncing",
 			problem: null,
@@ -222,16 +219,6 @@ describe("syncStore preferences", () => {
 			error: "No access.",
 			limit: null,
 		})
-
-		listeners.activity?.({
-			at: 1,
-			kind: "downloaded",
-			path: ".pitaya/schema/properties.json",
-			isProblem: false,
-			text: "Downloaded .pitaya/schema/properties.json",
-		})
-		await vi.waitFor(() => expect(schemaListener).toHaveBeenCalledTimes(1))
-		unsubscribeSchema()
 
 		await useSyncStore.getState().stopSync()
 		expect(useSyncStore.getState()).toMatchObject({ engineState: "idle", conflicts: [] })

@@ -37,7 +37,6 @@ import { type FindInNote, useFindInNote } from "@/features/note/useFindInNote"
 import { useNoteMenu } from "@/features/note/useNoteMenu"
 import { presentPropertyRoute } from "@/features/properties/propertyRoutes"
 import { useNoteProperties } from "@/features/properties/useNoteProperties"
-import { visiblePropertyDefinitions } from "@/features/properties/visibleProperties"
 import { presentInsertTemplate } from "@/features/templates/insertTemplate"
 import { useNoteCollabBridge } from "@/features/workspace/collabBridge"
 import { usesNoteField } from "@/features/workspace/NoteEditor"
@@ -145,7 +144,6 @@ export function NoteScreen() {
 	// The native editor cannot follow a live note yet, so its text goes through the file.
 	useNoteCollabBridge(filePath, !usesNoteField, workspaceChannel.sendCollab)
 	const properties = useNoteProperties(filePath, { trackUsage: false })
-	const propertyDefinitions = visiblePropertyDefinitions(properties)
 	const [dialog, setDialog] = useState<NoteDialog>("none")
 	const [titleEditing, setTitleEditing] = useState(false)
 	const [propertyEditing, setPropertyEditing] = useState(false)
@@ -161,7 +159,7 @@ export function NoteScreen() {
 		filePath,
 		mode,
 		onAddProperty:
-			filePath && propertyDefinitions.length === 0
+			filePath && properties.shown.length === 0
 				? () => presentPropertyRoute(filePath, "add")
 				: undefined,
 		onChangeMode: changeMode,
@@ -205,7 +203,6 @@ export function NoteScreen() {
 						<NoteConflictBanner filePath={filePath} vaultPath={vaultPath} />
 						{session.live ? <PresenceRow session={session} /> : null}
 						<NotePropertiesBlock
-							definitions={propertyDefinitions}
 							onEditingChange={setPropertyEditing}
 							properties={properties}
 						/>

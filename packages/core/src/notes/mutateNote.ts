@@ -31,14 +31,19 @@ async function readNote(path: string, allowMissing: boolean): Promise<string> {
 	}
 }
 
+/** A change that takes time starts again when a person types meanwhile. */
 export function mutateNote(
 	path: string,
-	transform: (content: string) => string,
+	transform: (content: string) => string | Promise<string>,
 	options: { allowMissing?: boolean; historyReason?: LocalVersionReason } = {},
 ): Promise<NoteMutation | null> {
 	return enqueue(path, async () => {
-		const previous = await readNote(path, options.allowMissing ?? false)
-		const next = transform(previous)
+		let previous: string
+		let next: string
+		do {
+			previous = await readNote(path, options.allowMissing ?? false)
+			next = await transform(previous)
+		} while ((noteCache.getEntry(path)?.content ?? previous) !== previous)
 		if (next === previous) return null
 		void captureLocalVersion(path, previous, options.historyReason ?? "external")
 		if (noteCache.getEntry(path)) noteCache.writeExternal(path, next)

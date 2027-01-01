@@ -1,14 +1,5 @@
-import {
-	getPropertyType,
-	isResolvedPropertyActor,
-	type PropertyColor,
-	type PropertyDefinition,
-	parsePropertyDate,
-	resolvePropertyOption,
-} from "@pitaya/properties"
-
 import type { SymbolName } from "@/components/ui/Symbol"
-import { listVaultMembers } from "@/features/collab/collabAdapter"
+import type { NoteProperty, PropertyBase } from "@/platform/properties"
 
 export type PropertyRouteName =
 	| "add"
@@ -20,16 +11,8 @@ export type PropertyRouteName =
 	| "person"
 	| "date"
 
-export const AUTOMATIC_TYPES = new Set([
-	"created_time",
-	"created_by",
-	"last_edited_time",
-	"last_edited_by",
-	"id",
-])
-
 export interface CreatableType {
-	type: string
+	type: PropertyBase
 	label: string
 	icon: SymbolName
 }
@@ -50,7 +33,11 @@ export const CREATABLE_TYPES: CreatableType[] = [
 	{ type: "phone", label: "Phone", icon: { name: "phone", sf: "phone" } },
 ]
 
-export const AUTOMATIC_CREATABLE: CreatableType[] = [
+export interface AutomaticType extends Omit<CreatableType, "type"> {
+	type: string
+}
+
+export const AUTOMATIC_CREATABLE: AutomaticType[] = [
 	{ type: "created_time", label: "Created time", icon: { name: "clock", sf: "clock" } },
 	{
 		type: "created_by",
@@ -64,7 +51,7 @@ export const AUTOMATIC_CREATABLE: CreatableType[] = [
 	},
 ]
 
-export const COLOR_OPTIONS: { color: PropertyColor; label: string }[] = [
+export const COLOR_OPTIONS: { color: string; label: string }[] = [
 	{ color: "gray", label: "Gray" },
 	{ color: "pink", label: "Rose" },
 	{ color: "blue", label: "Blue" },
@@ -78,86 +65,25 @@ export const COLOR_OPTIONS: { color: PropertyColor; label: string }[] = [
 const TAGS_ICON: SymbolName = { name: "tag", sf: "tag" }
 const LOCK_ICON: SymbolName = { name: "lock", sf: "lock" }
 
-export function getTypeIcon(type: string): SymbolName {
-	const known = [...CREATABLE_TYPES, ...AUTOMATIC_CREATABLE].find((item) => item.type === type)
-	if (known) return known.icon
-	if (AUTOMATIC_TYPES.has(type)) return LOCK_ICON
-	const baseType = getPropertyType(type)?.baseType
-	if (baseType === "tags") return TAGS_ICON
-	return CREATABLE_TYPES.find((item) => item.type === baseType)?.icon ?? CREATABLE_TYPES[0].icon
+export function propertyIcon({ base, kind }: NoteProperty): SymbolName {
+	const automatic = AUTOMATIC_CREATABLE.find((item) => item.type === kind)
+	if (automatic) return automatic.icon
+	if (kind === "last_edited_by" || kind === "id") return LOCK_ICON
+	if (base === "tags") return TAGS_ICON
+	return CREATABLE_TYPES.find((item) => item.type === base)?.icon ?? CREATABLE_TYPES[0].icon
 }
 
-export function getTypeLabel(type: string): string {
-	return getPropertyType(type)?.displayName ?? type
-}
-
-export function getBaseType(definition: PropertyDefinition): string {
-	return getPropertyType(definition.type)?.baseType ?? definition.type
-}
-
-export function routeForDefinition(definition: PropertyDefinition): PropertyRouteName | null {
-	if (AUTOMATIC_TYPES.has(definition.type)) return null
-	switch (getBaseType(definition)) {
+/** The screen that edits a value. A checkbox needs none. */
+export function routeForBase(base: PropertyBase): PropertyRouteName | null {
+	switch (base) {
 		case "select":
-			return "select"
 		case "tags":
-			return "tags"
 		case "person":
-			return "person"
 		case "date":
-			return "date"
+			return base
 		case "checkbox":
 			return null
 		default:
 			return "value"
-	}
-}
-
-export function getPropertyTags(value: unknown): string[] {
-	const values = Array.isArray(value) ? value : typeof value === "string" ? [value] : []
-	const seen = new Set<string>()
-	const tags: string[] = []
-	for (const item of values) {
-		if (typeof item !== "string" && typeof item !== "number") continue
-		const tag = String(item).trim().replace(/^#+/, "")
-		const key = tag.toLocaleLowerCase()
-		if (!tag || seen.has(key)) continue
-		seen.add(key)
-		tags.push(tag)
-	}
-	return tags
-}
-
-export function formatDate(value: unknown): string | null {
-	const date = parsePropertyDate(value)
-	if (date)
-		return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-	if (typeof value === "string" && !Number.isNaN(Date.parse(value))) {
-		const parsed = new Date(value)
-		return `${parsed.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} at ${parsed.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
-	}
-	return null
-}
-
-export function formatPropertyValue(definition: PropertyDefinition, value: unknown): string {
-	if (value === undefined || value === null || value === "") return "Empty"
-	if (Array.isArray(value) && value.length === 0) return "Empty"
-	if (isResolvedPropertyActor(value)) return value.label
-	const values = Array.isArray(value) ? value : [value]
-	switch (getBaseType(definition)) {
-		case "select":
-			return values.map((item) => resolvePropertyOption(definition, item).label).join(", ")
-		case "person": {
-			const members = listVaultMembers()
-			return values
-				.map((item) => members.find((member) => member.id === item)?.name ?? String(item))
-				.join(", ")
-		}
-		case "date":
-			return formatDate(value) ?? String(value)
-		case "checkbox":
-			return value ? "Yes" : "No"
-		default:
-			return values.map(String).join(", ")
 	}
 }

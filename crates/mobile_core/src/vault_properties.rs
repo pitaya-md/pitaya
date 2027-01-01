@@ -30,6 +30,18 @@ pub enum NoteWrite {
     Saved,
 }
 
+/// What the text of a note does not say about its properties.
+#[derive(Deserialize)]
+struct Context {
+    /// What [`OpenVault::shared_properties`] returned.
+    shared: Vec<SharedProperty>,
+    /// The keys that a person asked to see without a value.
+    revealed: Vec<String>,
+    /// What [`OpenVault::file_origin`] returned.
+    origin: Option<FileOrigin>,
+    reader: Reader,
+}
+
 /// A property of the database around a note.
 #[derive(Serialize, Deserialize)]
 struct SharedProperty {
@@ -76,6 +88,13 @@ struct ShownProperty {
 }
 
 /// What a control does with a value.
+#[derive(Deserialize)]
+struct ImportedProperty {
+    key: String,
+    #[serde(rename = "type")]
+    kind: String,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Edit {
@@ -287,24 +306,25 @@ impl DefinitionChange {
 
 #[uniffi::export]
 impl OpenVault {
-    /// The properties of a note whose text is `text`. `shared` is what
-    /// [`OpenVault::shared_properties`] returned, and `revealed` are the keys that a person asked
-    /// to see without a value.
+    /// The properties of a note whose text is `text`.
     pub fn note_properties(
         &self,
-        path: &str,
+        note: &str,
         text: &str,
-        shared: &str,
-        revealed: Vec<String>,
-        origin: Option<FileOrigin>,
-        reader: &str,
+        context: &str,
     ) -> Result<String, CoreError> {
-        let reader: Reader = read(reader)?;
+        let Context {
+            shared,
+            revealed,
+            origin,
+            reader,
+        } = read(context)?;
+        let source = self.source(note, origin)?;
         let (schema, types) = (self.schema()?, PropertyTypes::default());
         let note = PropertyMap::read(text).map_err(failed)?;
         let showing = Showing {
             note: &note,
-            source: self.source(path, origin)?,
+            source,
             authors: reader.authors(),
             collation: reader.collation()?,
             time_zone: reader.time_zone(),
@@ -316,7 +336,7 @@ impl OpenVault {
         let mut known: Vec<_> = defined.map(ResolvedProperty::Defined).collect();
         known.extend(observe_properties(&note, &schema));
         let own = visible_properties(&known, &note, &showing.source, is_revealed);
-        let shared = read::<Vec<SharedProperty>>(shared)?.into_iter();
+        let shared = shared.into_iter();
         let mut shown: Vec<_> = shared.map(|property| property.resolve(&schema)).collect();
         shown.retain(|property| {
             let definition = property.definition();
@@ -430,6 +450,42 @@ impl OpenVault {
         Ok(self.edit_schema(define)?.key.to_string())
     }
 
+    /// Defines properties that notes from another app have, as `[{key, type}]`. What the vault
+    /// knows already stays. Returns how many are new.
+    pub fn import_properties(&self, properties: &str) -> Result<u32, CoreError> {
+        let properties: Vec<ImportedProperty> = read(properties)?;
+        let named = properties
+            .iter()
+            .filter_map(|ImportedProperty { key, kind }| {
+                Some((Label::parse(key).ok()?, PropertyType::parse(kind)))
+            });
+        let named: Vec<_> = named.collect();
+        if named.is_empty() {
+            return Ok(0);
+        }
+        self.edit_schema(|schema, types, factory| {
+            let mut added = 0;
+            for (key, kind) in &named {
+                let lower = key.as_str().to_lowercase();
+                let is_known = schema.properties().iter().any(|known| {
+                    known.key.as_str().to_lowercase() == lower
+                        || known.name.as_str().to_lowercase() == lower
+                });
+                if is_known {
+                    continue;
+                }
+                let new = NewProperty {
+                    name: key.clone(),
+                    kind: kind.clone(),
+                    key: Some(key.clone()),
+                };
+                schema.define(new, types, factory)?;
+                added += 1;
+            }
+            Ok(added)
+        })
+    }
+
     /// Changes a property in the whole vault. One that only notes have gets a definition, with the
     /// type `kind`. Returns the id of a new option.
     pub fn change_property(
@@ -498,7 +554,10 @@ impl OpenVault {
             created_at: origin.created_at.or(local.created_at),
             created_by: origin.created_by,
             last_edited_at: origin.edited_at,
-            last_edited_by: origin.edited_by,
+            last_edited_by: origin.edited_by.or_else(|| {
+                let device = origin.device_id.as_deref();
+                device.map(|device| format!("device:{device}"))
+            }),
             ..NoteSource::default()
         }))
     }
@@ -513,15 +572,6 @@ mod tests {
 
     use super::*;
 
-    fn reader() -> String {
-        value!({
-            "today": "2026-10-05", "timeZone": "America/Sao_Paulo", "locale": "pt-BR",
-            "user": "ana", "device": "phone", "devices": [],
-            "members": [{"id": "ana", "label": "Ana Lima"}, {"id": "rui", "label": "Rui Sá"}],
-        })
-        .to_string()
-    }
-
     fn parsed(text: &str) -> Json {
         serde_json::from_str(text).unwrap()
     }
@@ -532,8 +582,12 @@ mod tests {
     }
 
     fn properties(vault: &OpenVault, text: &str, revealed: &[&str]) -> Json {
-        let revealed = revealed.iter().map(|key| key.to_string()).collect();
-        let shown = vault.note_properties("Note.md", text, "[]", revealed, None, &reader());
+        let context = value!({"shared": [], "revealed": revealed, "origin": null, "reader": {
+            "today": "2026-10-05", "timeZone": "America/Sao_Paulo", "locale": "pt-BR",
+            "user": "ana", "device": "phone", "devices": [],
+            "members": [{"id": "ana", "label": "Ana Lima"}, {"id": "rui", "label": "Rui Sá"}],
+        }});
+        let shown = vault.note_properties("Note.md", text, &context.to_string());
         parsed(&shown.unwrap())
     }
 
@@ -612,6 +666,11 @@ mod tests {
         assert!(change(value!({"rename": " "})).is_err());
         assert_eq!(parsed(&fs::read_to_string(&stored).unwrap()), file);
         assert_eq!(vault.define_property("due", "text").unwrap(), "due-2");
+        let imported = r#"[{"key": "Due", "type": "text"}, {"key": "aliases-2", "type": "tags"}]"#;
+        assert_eq!(vault.import_properties(imported).unwrap(), 1);
+        let file = parsed(&fs::read_to_string(&stored).unwrap());
+        assert_eq!(file["properties"][2]["key"], "aliases-2");
+        assert_eq!(vault.import_properties(imported).unwrap(), 0);
     }
 
     #[test]

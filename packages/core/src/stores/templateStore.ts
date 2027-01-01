@@ -1,11 +1,8 @@
 import { getPlatform } from "@pitaya/platform"
 import { ensureMarkdownExtension, VAULT_FILES } from "@pitaya/platform/utils"
-import {
-	createNoteWithPropertyDefaults,
-	parseFrontmatter,
-	serializeFrontmatter,
-} from "@pitaya/properties"
+import { parseFrontmatter, serializeFrontmatter } from "@pitaya/properties"
 import { create } from "zustand"
+import { stampNote } from "../notes/stampNote"
 import {
 	createTemplateBodyFromNote,
 	renderTemplate,
@@ -516,7 +513,7 @@ export const useTemplateStore = create<TemplateState>((set, get) => ({
 		assertVaultPathWritable(folderPath, true)
 		const [filePath, content] = await Promise.all([
 			resolveUniquePath(folderPath, preview.fileName),
-			createNoteWithPropertyDefaults(vault.path, preview.content),
+			stampNote(vault.path, preview.content, "created"),
 		])
 		await writeCleanNote(filePath, content)
 		return filePath

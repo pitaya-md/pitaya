@@ -1,9 +1,3 @@
-import {
-	createPropertyDefinition,
-	getVaultSchema,
-	type PropertyDefinition,
-	updateVaultSchema,
-} from "@pitaya/properties"
 import { useSettingsStore } from "@pitaya/settings"
 import { useBookmarksStore } from "../stores/bookmarksStore"
 import { type TemplateVault, useTemplateStore } from "../stores/templateStore"
@@ -13,7 +7,6 @@ export interface VaultSettingsImportInput {
 	dailyNotes?: { folder: string; format: string; templateName?: string }
 	templates: { name: string; body: string }[]
 	bookmarks: string[]
-	propertyTypes: { key: string; type: string }[]
 }
 
 export interface VaultSettingsImportResult {
@@ -21,7 +14,6 @@ export interface VaultSettingsImportResult {
 	dailyNotes: boolean
 	templates: number
 	bookmarks: number
-	propertyTypes: number
 }
 
 export interface VaultSettingsImportOptions {
@@ -61,29 +53,6 @@ async function importBookmarks(vaultPath: string, paths: readonly string[]): Pro
 	return added
 }
 
-async function importPropertyTypes(
-	vaultPath: string,
-	propertyTypes: VaultSettingsImportInput["propertyTypes"],
-): Promise<number> {
-	if (propertyTypes.length === 0) return 0
-	const schema = await getVaultSchema(vaultPath)
-	const properties: PropertyDefinition[] = [...schema.properties]
-	const taken = new Set(
-		properties.flatMap((property) => [
-			property.key.toLocaleLowerCase(),
-			property.name.toLocaleLowerCase(),
-		]),
-	)
-	for (const { key, type } of propertyTypes) {
-		if (taken.has(key.toLocaleLowerCase())) continue
-		properties.push(createPropertyDefinition({ name: key, key, type, properties }))
-		taken.add(key.toLocaleLowerCase())
-	}
-	const added = properties.length - schema.properties.length
-	if (added > 0) await updateVaultSchema(vaultPath, { ...schema, properties })
-	return added
-}
-
 async function importDailyNotes(
 	dailyNotes: NonNullable<VaultSettingsImportInput["dailyNotes"]>,
 ): Promise<void> {
@@ -114,10 +83,9 @@ export async function applyVaultSettingsImport(
 	input: VaultSettingsImportInput,
 	options: VaultSettingsImportOptions,
 ): Promise<VaultSettingsImportResult> {
-	const [templates, bookmarks, propertyTypes] = await Promise.all([
+	const [templates, bookmarks] = await Promise.all([
 		importTemplates(vault, input.templates),
 		importBookmarks(vault.path, input.bookmarks),
-		importPropertyTypes(vault.path, input.propertyTypes),
 	])
 	const attachments = options.applyVaultSettings ? input.attachments : undefined
 	const dailyNotes = options.applyVaultSettings ? input.dailyNotes : undefined
@@ -128,6 +96,5 @@ export async function applyVaultSettingsImport(
 		dailyNotes: dailyNotes !== undefined,
 		templates,
 		bookmarks,
-		propertyTypes,
 	}
 }

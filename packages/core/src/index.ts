@@ -129,11 +129,6 @@ export {
 	openNoteDocumentSession,
 } from "./runtime/noteDocumentSession"
 export {
-	createPropertiesRuntime,
-	initializeCoreProperties,
-	type PropertiesRuntimeOptions,
-} from "./runtime/propertiesRuntime"
-export {
 	addPublicNoteTemplate,
 	getLinkedRemoteVaultId,
 	listMarketTemplates,
