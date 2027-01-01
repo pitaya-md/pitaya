@@ -16,6 +16,7 @@ import type {
 	PropertyPickerProps,
 	PropertyTextFieldProps,
 } from "@/features/properties/propertyControlTypes"
+import { useCommitOnLeave } from "@/features/properties/useCommitOnLeave"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 function keyboardFor(keyboard: PropertyKeyboard) {
@@ -45,10 +46,11 @@ export function PropertyTextField({
 }: PropertyTextFieldProps) {
 	const { colors } = useMobileColors()
 	const value = useNativeState(initialValue)
+	const { commit, type } = useCommitOnLeave(onCommit)
 	const plain = keyboard !== "default"
 	const submit = () => {
 		const current = value.get()
-		onCommit?.(current)
+		commit(current)
 		onSubmit?.(current)
 	}
 	return (
@@ -64,9 +66,12 @@ export function PropertyTextField({
 			}}
 			modifiers={[fillMaxWidth()]}
 			onFocusChanged={(focused) => {
-				if (!focused) onCommit?.(value.get())
+				if (!focused) commit(value.get())
 			}}
-			onValueChange={onChangeText}
+			onValueChange={(next) => {
+				type(next)
+				onChangeText?.(next)
+			}}
 			singleLine
 			value={value}
 		>
