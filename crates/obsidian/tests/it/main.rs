@@ -14,8 +14,8 @@ use css::{ColorScheme, Longhand};
 use import::{ImportError, LeftOutReason, Progress};
 use notes_index::{Index, Snapshot};
 use obsidian::{
-    Appearance, Attachments, DailyNotes, Finding, FontReason, PluginError, PropertyKind, Scheme,
-    Source, SourceError, Template, ThemeError, Trial, import,
+    Appearance, Attachments, DailyNotes, Finding, FontReason, Graph, GraphGroup, PluginError,
+    PropertyKind, Scheme, Source, SourceError, Template, ThemeError, Trial, import,
 };
 use pretty_assertions::assert_eq;
 use serde_json::{Map, Value, json};
@@ -230,6 +230,12 @@ fn settings_of_obsidian_find_their_counterparts() {
             ".obsidian/hotkeys.json",
             r#"{"app:go-back": [{"modifiers": ["Alt"], "key": "ArrowLeft"}]}"#,
         ),
+        (
+            ".obsidian/graph.json",
+            r#"{"collapse-filter": true, "search": "path:Work", "hideUnresolved": true,
+                "colorGroups": [{"query": "tag:#a", "color": {"a": 1, "rgb": 14701138}}, {}],
+                "linkDistance": 120, "showArrow": "yes", "newOption": 2, "scale": 1, "close": true}"#,
+        ),
     ]);
     let mine = folder(&[("Note.md", "mine")]);
     let (vault, _events) = Vault::open(mine.path()).unwrap();
@@ -276,6 +282,19 @@ fn settings_of_obsidian_find_their_counterparts() {
         [("pages".into(), PropertyKind::Number)]
     );
     assert_eq!(preferences.excluded, [r"/In/Old \[1\]/", "/In/draft*"]);
+    assert_eq!(
+        preferences.graph,
+        Graph {
+            search: Some("path:Work".into()),
+            existing_only: Some(true),
+            groups: vec![GraphGroup {
+                search: "tag:#a".into(),
+                color: css::Color::rgb(0xe05252),
+            }],
+            link_distance: Some(120.),
+            ..Graph::default()
+        }
+    );
     let findings: Vec<_> = done
         .findings
         .iter()
@@ -293,6 +312,7 @@ fn settings_of_obsidian_find_their_counterparts() {
             (Finding::PropertyType, 1),
             (Finding::DateFormat, 1),
             (Finding::Hotkey, 1),
+            (Finding::GraphOption, 3),
             (Finding::ExcludedByExpression, 1),
         ]
     );
@@ -333,6 +353,9 @@ fn a_theme_of_obsidian_becomes_one_of_pitaya() {
             .nav-folder-title { color: #ffaa00 }
             .nav-folder-title:hover { color: #ffee00 }
             input[type=checkbox] { border-radius: 50% }
+            body { --graph-line: #405060; --graph-node-unresolved: #808080 }
+            .graph-view.color-fill-tag { color: #00ff00 }
+            .graph-view.color-fill-unresolved { opacity: 50% }
             .callout { border-left: 4px solid rgb(var(--callout-color)) }
             .modal { background: linear-gradient(135deg, #202028, #102020) }
             .prompt { background: linear-gradient(white, #202028) }
@@ -382,6 +405,12 @@ fn a_theme_of_obsidian_becomes_one_of_pitaya() {
     assert_eq!(tokens.semantic.accent.default.to_string(), color(0x6699cc));
     assert_eq!(tokens.heading.h1_color.to_string(), color(0xffcc00));
     assert_eq!(tokens.heading.h2_font_size.to_string(), "2em");
+    let graph = &tokens.aliases;
+    assert_eq!(graph.graph_line.to_string(), color(0x405060));
+    assert_eq!(graph.graph_node_tag.to_string(), color(0x00ff00));
+    let unresolved = css::Color::rgba(0x808080, 0.5).to_string();
+    assert_eq!(graph.graph_node_unresolved.to_string(), unresolved);
+    assert_eq!(graph.graph_node_focused, tokens.semantic.accent.default);
 
     let page = tokens.semantic.bg.primary;
     let (link, broken) = (tokens.semantic.link.default, tokens.semantic.link.broken);

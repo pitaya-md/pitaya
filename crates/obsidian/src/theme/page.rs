@@ -154,6 +154,16 @@ parts! {
     EXAMPLE_CALLOUT in BLOCK "div.callout" ["data-callout" = "example"];
     QUOTE_CALLOUT in BLOCK "div.callout" ["data-callout" = "quote"];
 
+    GRAPH_LEAF in LEAF "div.workspace-leaf-content" ["data-type" = "graph"];
+    GRAPH in GRAPH_LEAF "div.view-content";
+    GRAPH_TEXT in GRAPH "div.graph-view.color-text";
+    GRAPH_LINE in GRAPH "div.graph-view.color-line";
+    GRAPH_NODE in GRAPH "div.graph-view.color-fill";
+    GRAPH_UNRESOLVED in GRAPH "div.graph-view.color-fill-unresolved";
+    GRAPH_FOCUSED in GRAPH "div.graph-view.color-fill-focused";
+    GRAPH_TAG in GRAPH "div.graph-view.color-fill-tag";
+    GRAPH_ATTACHMENT in GRAPH "div.graph-view.color-fill-attachment";
+
     STATUS_BAR in APP "div.status-bar";
     MENU in BODY "div.menu";
     MODAL_CONTAINER in BODY "div.modal-container.mod-dim";

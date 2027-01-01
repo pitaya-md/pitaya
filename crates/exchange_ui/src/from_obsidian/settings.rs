@@ -10,15 +10,17 @@ use std::{
 
 use anyhow::Result;
 use gpui::{App, AppContext, AsyncApp, Entity};
+use graph_ui::Group;
 use jiff::Zoned;
 use live_index::LiveIndex;
 use notes_index::Bookmarks;
 use obsidian::{
-    Appearance, Attachments, ConvertedTheme, DailyNotes, FontReason, LeftOutFont, LeftOutOptions,
-    ObsidianTheme, Preferences, PropertyKind, Scheme,
+    Appearance, Attachments, ConvertedTheme, DailyNotes, FontReason, Graph, GraphGroup,
+    LeftOutFont, LeftOutOptions, ObsidianTheme, Preferences, PropertyKind, Scheme,
 };
 use properties::{BuiltInType, Label, NewProperty, PropertyDefinition, title_case};
 use property_ui::VaultProperties;
+use search::Filter;
 use settings::{
     AppearanceSettings, ColorScheme, DatePattern, FontFamily, FontSize, ImageStorage, VaultSettings,
 };
@@ -27,6 +29,8 @@ use templates::{Library, NewTemplate, TemplateError};
 use theme::Manifest;
 use vault::{Vault, VaultPath};
 use workspace::OpenVault;
+
+use crate::parts::count;
 
 /// Where Pitaya looks for the themes of a vault.
 const THEMES: &str = ".pitaya/themes";
@@ -40,6 +44,7 @@ pub(crate) struct Applied {
     pub bookmarks: usize,
     pub properties: usize,
     pub has_settings: bool,
+    pub has_graph: bool,
     pub problems: Vec<String>,
 }
 
@@ -89,6 +94,7 @@ pub(crate) async fn apply(
         templates,
         bookmarks,
         properties,
+        graph,
         ..
     } = preferences;
 
@@ -149,6 +155,9 @@ pub(crate) async fn apply(
             Err(error) => applied.problems.push(format!("Properties: {error}")),
         }
     }
+    let (has_graph, problems) = cx.update(|cx| add_graph(graph, &vault, cx));
+    applied.has_graph = has_graph;
+    applied.problems.extend(problems);
     if replaces_settings && (attachments.is_some() || daily_notes.is_some()) {
         applied.has_settings = true;
         cx.update(|cx| {
@@ -393,6 +402,74 @@ fn add_templates(
         ids.find(|(name, _)| name.to_lowercase() == daily)
     });
     Ok((count, daily.map(|(_, id)| id)))
+}
+
+/// Takes the options of the graph that the person left as they were in Pitaya. Returns whether it
+/// took any, and why others stayed out.
+fn add_graph(theirs: Graph, vault: &Entity<OpenVault>, cx: &mut App) -> (bool, Vec<String>) {
+    let mut problems = Vec::new();
+    let mut works = |search: &str| match Filter::parse(search) {
+        Ok(_) => true,
+        Err(error) => {
+            problems.push(format!("The search “{search}” of the graph: {error}"));
+            false
+        }
+    };
+    let search = theirs.search.filter(|search| works(search));
+    let groups = theirs.groups.into_iter();
+    let groups: Vec<_> = groups
+        .filter(|group| works(&group.search))
+        .map(|GraphGroup { search, color }| Group { search, color })
+        .collect();
+    let groups = (!groups.is_empty()).then_some(groups);
+
+    let root = vault.read(cx).vault().location().to_owned();
+    let current = graph_ui::Options::of_vault(&root, cx);
+    let mine = current.clone();
+    let theirs = graph_ui::Options {
+        search: search.unwrap_or(mine.search),
+        tags: theirs.tags.unwrap_or(mine.tags),
+        attachments: theirs.attachments.unwrap_or(mine.attachments),
+        existing_only: theirs.existing_only.unwrap_or(mine.existing_only),
+        orphans: theirs.orphans.unwrap_or(mine.orphans),
+        groups: groups.unwrap_or(mine.groups),
+        arrows: theirs.arrows.unwrap_or(mine.arrows),
+        text_fade: theirs.text_fade.unwrap_or(mine.text_fade),
+        node_size: theirs.node_size.unwrap_or(mine.node_size),
+        link_thickness: theirs.link_thickness.unwrap_or(mine.link_thickness),
+        center_force: theirs.center_force.unwrap_or(mine.center_force),
+        repel_force: theirs.repel_force.unwrap_or(mine.repel_force),
+        link_force: theirs.link_force.unwrap_or(mine.link_force),
+        link_distance: theirs.link_distance.unwrap_or(mine.link_distance),
+    };
+    let theirs = theirs.within_limits();
+    let (default, mut options) = (graph_ui::Options::default(), current.clone());
+    let mut kept = 0;
+    macro_rules! take {
+        ($($field:ident)*) => {$(
+            if theirs.$field != options.$field {
+                if options.$field == default.$field {
+                    options.$field = theirs.$field;
+                } else {
+                    kept += 1;
+                }
+            }
+        )*};
+    }
+    take!(search tags attachments existing_only orphans groups);
+    take!(arrows text_fade node_size link_thickness);
+    take!(center_force repel_force link_force link_distance);
+    if kept > 0 {
+        let options = count(kept, "option");
+        problems.push(format!(
+            "{options} of the graph, because you had chosen something else here"
+        ));
+    }
+    let is_new = options != current;
+    if is_new {
+        options.save(&root, cx);
+    }
+    (is_new, problems)
 }
 
 fn add_bookmarks(

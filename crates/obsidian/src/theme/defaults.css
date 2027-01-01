@@ -154,6 +154,14 @@
 		--code-tag: var(--color-red);
 		--code-value: var(--color-purple);
 		--blockquote-color: inherit;
+		--graph-text: var(--text-normal);
+		--graph-line: var(--color-base-35);
+		--graph-node: var(--text-muted);
+		--graph-node-unresolved: var(--text-faint);
+		--graph-node-focused: var(--text-accent);
+		--graph-node-tag: var(--color-green);
+		--graph-node-attachment: var(--color-yellow);
+
 		--tag-color: var(--text-accent);
 		--tag-background: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.1);
 		--tag-weight: inherit;
@@ -353,6 +361,13 @@
 	blockquote { color: var(--blockquote-color) }
 	code { color: var(--code-normal); font-family: var(--font-monospace) }
 	pre { background-color: var(--code-background) }
+	.graph-view.color-text { color: var(--graph-text) }
+	.graph-view.color-line { color: var(--graph-line) }
+	.graph-view.color-fill { color: var(--graph-node) }
+	.graph-view.color-fill-unresolved { color: var(--graph-node-unresolved) }
+	.graph-view.color-fill-focused { color: var(--graph-node-focused) }
+	.graph-view.color-fill-tag { color: var(--graph-node-tag) }
+	.graph-view.color-fill-attachment { color: var(--graph-node-attachment) }
 	.callout {
 		border: var(--callout-border-width) solid rgba(var(--callout-color), var(--callout-border-opacity));
 		border-radius: var(--callout-radius);

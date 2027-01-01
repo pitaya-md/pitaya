@@ -12,6 +12,7 @@
 mod config;
 mod date_format;
 mod finding;
+mod graph;
 mod import;
 mod plugins;
 mod preferences;
@@ -20,6 +21,7 @@ mod theme;
 
 pub use self::import::{Import, import};
 pub use finding::Finding;
+pub use graph::{Graph, GraphGroup};
 pub use plugins::{ObsidianPlugin, PLUGIN_FOLDER, PluginError, Trial};
 pub use preferences::{
     Appearance, Attachments, DailyNotes, Preferences, PropertyKind, Scheme, Template,
