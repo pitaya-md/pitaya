@@ -73,6 +73,19 @@ impl Subject for GraphFile<'_> {
 }
 
 impl Graph {
+    /// For each node, the first of these searches that finds its file.
+    pub fn groups(&self, searches: &[PreparedFilter], notes: &Snapshot) -> Vec<Option<u32>> {
+        let group = |node: &Node| {
+            let file = GraphFile::of(node, notes)?;
+            let mut searches = searches.iter().zip(0..);
+            searches.find_map(|(search, index)| search.accepts(&file).then_some(index))
+        };
+        match searches.is_empty() {
+            true => vec![None; self.nodes.len()],
+            false => self.nodes.iter().map(group).collect(),
+        }
+    }
+
     /// What these filters leave. `notes` is what the graph was read from.
     pub fn filtered(&self, filters: &Filters, notes: &Snapshot) -> Self {
         let accepts = |node: &Node| {

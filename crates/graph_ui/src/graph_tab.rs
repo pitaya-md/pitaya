@@ -1,5 +1,5 @@
 mod canvas;
-mod options;
+mod panel;
 mod pointer;
 
 use std::sync::Arc;
@@ -10,21 +10,25 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity, Window, div,
     point, px,
 };
-use graph::{Filters, Forces, Graph, Layout, NodeKind, Place};
+use graph::{Filters, Graph, Layout, NodeKind, Place};
 use live_index::{LiveIndex, title};
 use rustc_hash::FxHashMap;
 use search::{CancelToken, Filter};
 use serde_json::{Value, json};
 use sync_ui::VaultSync;
 use tags_ui::VaultTags;
-use ui::{Camera, IconName, Label, TextField, TextFieldEvent, ThemeContext, Tone, ZOOM_STEP};
+use ui::{Camera, IconName, Label, TextFieldEvent, ThemeContext, Tone, ZOOM_STEP};
 use vault::VaultPath;
 use workspace::{
-    Item, ItemEvent, ItemKind, OpenItem, OpenVault, OpenVaultEvent, Workspace,
+    AppStore, Item, ItemEvent, ItemKind, OpenItem, OpenVault, OpenVaultEvent, Workspace,
     actions::{DecreaseFontSize, IncreaseFontSize, ResetFontSize},
 };
 
-use crate::answer::{Answer, Key, Question, Shown, Source, key};
+use crate::{
+    answer::{Answer, Key, Question, Shown, Source, key},
+    options::Options,
+};
+use panel::Panel;
 use pointer::Gesture;
 
 const CONTEXT: &str = "Graph";
@@ -32,31 +36,11 @@ const CONTEXT: &str = "Graph";
 const KEY_STEP: Pixels = px(60.);
 const ZOOMS: std::ops::RangeInclusive<f64> = 0.005..=8.;
 
-/// Which parts of the vault show. The search is beside them, because it can be wrong.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Options {
-    pub tags: bool,
-    pub attachments: bool,
-    pub existing_only: bool,
-    pub orphans: bool,
-}
-
-impl Default for Options {
-    fn default() -> Self {
-        Self {
-            tags: false,
-            attachments: false,
-            existing_only: false,
-            orphans: true,
-        }
-    }
-}
-
 /// What the last answer came from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Versions {
     source: u64,
-    /// Of the full text index, which only counts while there is a search.
+    /// Of the full text index, which only counts while something is searched.
     words: u64,
     filters: u64,
 }
@@ -74,20 +58,24 @@ pub struct GraphTab {
     vault: Entity<OpenVault>,
     workspace: WeakEntity<Workspace>,
     index: Entity<LiveIndex>,
-    /// Without it, nothing may tell the name of a file that is not here.
-    sees_everything: bool,
+    /// Unless it is true, nothing may tell the name of a file that is not here. Nothing while it is
+    /// not known.
+    sees_everything: Option<bool>,
     tags: Entity<VaultTags>,
     options: Options,
-    field: Entity<TextField>,
+    /// What the app keeps, which another window can change.
+    saved: Option<Value>,
     search: Filter,
-    problem: Option<SharedString>,
-    has_panel: bool,
+    panel: Panel,
 
     versions: Versions,
     answered: Option<Versions>,
     running: Option<Running>,
     whole: Option<Arc<Graph>>,
     shown: Option<Arc<Shown>>,
+    /// The search of each group when the last question was asked, and the group of each node.
+    searches: Vec<String>,
+    groups: Arc<[Option<u32>]>,
     places: Arc<[Place]>,
     known: Arc<FxHashMap<Key, Place>>,
     /// Nothing while a step runs.
@@ -104,7 +92,7 @@ pub struct GraphTab {
     lit: Option<(usize, Arc<[bool]>)>,
     gesture: Option<Gesture>,
     focus: FocusHandle,
-    _subscriptions: [Subscription; 6],
+    _subscriptions: [Subscription; 7],
 }
 
 impl GraphTab {
@@ -127,10 +115,11 @@ impl GraphTab {
         let index = LiveIndex::of(&vault, cx);
         let sync = VaultSync::of(&vault, cx);
         let tags = VaultTags::of(&vault, cx);
-        let sees_everything = sync.read(cx).sees_everything();
+        let sees_everything = sync.read(cx).sees_everything(cx);
         let words = vault.read(cx).search().clone();
-        let field =
-            cx.new(|cx| TextField::search("Search files", window, cx).placeholder("Search files…"));
+        let saved = AppStore::graph(vault.read(cx).vault().location(), cx);
+        let options = Options::read(saved.clone().unwrap_or_default());
+        let panel = Panel::new(&options, window, cx);
         let corner = serde_json::from_value(location.state["corner"].clone()).ok();
         let camera = corner.zip(location.state["zoom"].as_f64());
         let camera = camera.filter(|(_, zoom)| ZOOMS.contains(zoom));
@@ -138,7 +127,7 @@ impl GraphTab {
             _subscriptions: [
                 cx.observe(&index, |this, _, cx| this.source_changed(cx)),
                 cx.observe(&sync, |this, sync, cx| {
-                    let sees_everything = sync.read(cx).sees_everything();
+                    let sees_everything = sync.read(cx).sees_everything(cx);
                     if this.sees_everything != sees_everything {
                         this.sees_everything = sees_everything;
                         this.start_again(cx);
@@ -146,7 +135,7 @@ impl GraphTab {
                 }),
                 cx.observe(&tags, |_, _, cx| cx.notify()),
                 cx.observe(&words, |this, _, cx| {
-                    if !this.search.is_empty() {
+                    if !this.search.is_empty() || !this.options.groups.is_empty() {
                         this.versions.words += 1;
                         cx.notify();
                     }
@@ -157,28 +146,30 @@ impl GraphTab {
                     }
                     _ => {}
                 }),
-                cx.subscribe(&field, |this, field, event, cx| {
+                cx.subscribe(panel.search(), |this, field, event, cx| {
                     if matches!(event, TextFieldEvent::Changed) {
-                        let text = field.read(cx).text(cx);
-                        this.search_for(&text, cx);
+                        let search = field.read(cx).text(cx);
+                        this.change(cx, |options| options.search = search);
                     }
                 }),
+                cx.observe_global::<AppStore>(Self::follow_saved),
             ],
             vault,
             workspace,
             index,
             sees_everything,
             tags,
-            options: Options::default(),
-            field,
-            search: Filter::default(),
-            problem: None,
-            has_panel: false,
+            search: Filter::parse(&options.search).unwrap_or_default(),
+            options,
+            saved,
+            panel,
             versions: Versions::default(),
             answered: None,
             running: None,
             whole: None,
             shown: None,
+            searches: Vec::new(),
+            groups: Arc::default(),
             places: Arc::default(),
             known: Arc::default(),
             layout: None,
@@ -193,31 +184,46 @@ impl GraphTab {
         }
     }
 
-    pub fn options(&self) -> Options {
-        self.options
+    pub fn options(&self) -> &Options {
+        &self.options
     }
 
+    /// Shows the graph another way, and the next time too. A search with an operator that is not
+    /// there yet leaves what shows, and the panel says so.
     pub fn set_options(&mut self, options: Options, cx: &mut Context<Self>) {
-        if self.options != options {
-            self.options = options;
+        if self.options == options {
+            return;
+        }
+        self.apply(options, cx);
+        self.saved = self.options.write();
+        let root = self.vault.read(cx).vault().location().to_owned();
+        AppStore::set_graph(&root, self.saved.clone(), cx);
+    }
+
+    fn change(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Options)) {
+        let mut options = self.options.clone();
+        change(&mut options);
+        self.set_options(options, cx);
+    }
+
+    fn apply(&mut self, options: Options, cx: &mut Context<Self>) {
+        let is_same = self.options.asks_the_same(&options);
+        self.options = options;
+        if !is_same {
+            if let Ok(search) = Filter::parse(&self.options.search) {
+                self.search = search;
+            }
             self.filters_changed(cx);
         }
+        cx.notify();
     }
 
-    /// Shows only the files that a filter of [`search::Filter`] accepts. One with an operator that
-    /// is not there yet leaves what shows, and says so.
-    pub fn search_for(&mut self, text: &str, cx: &mut Context<Self>) {
-        match Filter::parse(text) {
-            Ok(search) => {
-                self.problem = None;
-                if self.search != search {
-                    self.search = search;
-                    self.filters_changed(cx);
-                }
-            }
-            Err(error) => self.problem = Some(error.to_string().into()),
+    fn follow_saved(&mut self, cx: &mut Context<Self>) {
+        let saved = AppStore::graph(self.vault.read(cx).vault().location(), cx);
+        if self.saved != saved {
+            self.saved.clone_from(&saved);
+            self.apply(Options::read(saved.unwrap_or_default()), cx);
         }
-        cx.notify();
     }
 
     /// What shows now.
@@ -225,11 +231,18 @@ impl GraphTab {
         Some(&self.shown.as_ref()?.graph)
     }
 
+    /// The group that gives a node its color, by its place in the options.
+    pub fn group(&self, node: usize) -> Option<usize> {
+        Some((*self.groups.get(node)?)? as usize)
+    }
+
     pub fn places(&self) -> &[Place] {
         &self.places
     }
 
     /// Whether everything shows and nothing moves.
+    ///
+    /// New forces only reach the layout in the next render.
     pub fn is_still(&self) -> bool {
         self.answered == Some(self.versions)
             && self.stepping.is_none()
@@ -246,6 +259,7 @@ impl GraphTab {
     fn start_again(&mut self, cx: &mut Context<Self>) {
         (self.running, self.stepping, self.layout) = (None, None, None);
         (self.whole, self.shown, self.places) = (None, None, Arc::default());
+        (self.groups, self.known) = (Arc::default(), Arc::default());
         self.let_go();
         self.source_changed(cx);
     }
@@ -270,13 +284,17 @@ impl GraphTab {
             exclusions: vault.exclusions().clone(),
             notes: self.index.read(cx).snapshot()?.clone(),
             words: vault.search().read(cx).snapshot().clone(),
-            sees_everything: self.sees_everything,
+            sees_everything: self.sees_everything == Some(true),
         };
+        // A group with a search that cannot be read has no files.
+        let groups = self.options.groups.iter();
+        let groups = groups.map(|group| Filter::parse(&group.search).unwrap_or_default());
         let is_read = self.answered.map(|answered| answered.source) == Some(self.versions.source);
         Some(Question {
             source,
             whole: self.whole.clone().filter(|_| is_read),
             search: self.search.clone(),
+            groups: groups.collect(),
             filters: Filters {
                 search: None,
                 tags: self.options.tags,
@@ -284,7 +302,7 @@ impl GraphTab {
                 missing: !self.options.existing_only,
                 orphans: self.options.orphans,
             },
-            forces: Forces::default(),
+            forces: self.options.forces(),
             shown: self.shown.clone(),
             places: self.places.clone(),
             known: self.known.clone(),
@@ -300,13 +318,15 @@ impl GraphTab {
             return;
         };
         let versions = self.versions;
+        let groups = self.options.groups.iter();
+        let searches: Vec<_> = groups.map(|group| group.search.clone()).collect();
         let cancel = CancelToken::new();
         let token = cancel.clone();
         let answer = cx.background_spawn(async move { question.answer(&token) });
         let task = cx.spawn(async move |this, cx| {
             // A cancelled question has another one after it.
             if let Ok(answer) = answer.await {
-                this.update(cx, |this, cx| this.take(answer, versions, cx))
+                this.update(cx, |this, cx| this.take(answer, versions, searches, cx))
                     .ok();
             }
         });
@@ -316,10 +336,17 @@ impl GraphTab {
         });
     }
 
-    fn take(&mut self, answer: Answer, versions: Versions, cx: &mut Context<Self>) {
+    fn take(
+        &mut self,
+        answer: Answer,
+        versions: Versions,
+        searches: Vec<String>,
+        cx: &mut Context<Self>,
+    ) {
         self.running = None;
         self.answered = Some(versions);
         self.whole = Some(answer.whole);
+        (self.groups, self.searches) = (answer.groups, searches);
         if let Some(mut change) = answer.change {
             if let Some(layout) = &self.layout {
                 change.layout.warm(layout.warmth());
@@ -348,10 +375,12 @@ impl GraphTab {
             return;
         }
         let held = self.held();
+        let forces = self.options.forces();
         let Some(layout) = &mut self.layout else {
             return;
         };
         layout.hold(held);
+        layout.set_forces(forces);
         if layout.is_settled() {
             return;
         }
@@ -513,7 +542,8 @@ impl Item for GraphTab {
 }
 
 impl Render for GraphTab {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow_options(window, cx);
         self.refresh(cx);
         self.step(cx);
         let empty = self.empty_text().map(|text| {
@@ -541,6 +571,6 @@ impl Render for GraphTab {
             .on_action(cx.listener(|this, _: &ResetFontSize, _, cx| this.look(None, cx)))
             .child(self.canvas(cx))
             .children(empty)
-            .child(self.panel(cx))
+            .child(self.render_panel(cx))
     }
 }

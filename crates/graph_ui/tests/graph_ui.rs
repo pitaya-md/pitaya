@@ -4,14 +4,16 @@
 )]
 
 use std::{
+    collections::BTreeMap,
     sync::Arc,
     thread,
     time::{Duration, Instant},
 };
 
+use css::Color;
 use gpui::{Entity, TestAppContext};
 use graph::NodeKind;
-use graph_ui::{GraphTab, Options};
+use graph_ui::{GraphTab, Group, Options};
 use pretty_assertions::assert_eq;
 use secrets::{MemorySecrets, Password};
 use sync::{Access, AccessLevel, AccessRule, wire::EncryptionMode};
@@ -19,7 +21,7 @@ use sync_client::{Client, ClientOptions, DeviceInfo, SystemClock};
 use sync_test_server::TestServer;
 use sync_ui::{RemoteChoice, SyncServices, VaultSync};
 use test_window::TestWindow;
-use workspace::Commands;
+use workspace::{AppStore, Commands};
 
 const FILES: [(&str, &str); 4] = [
     ("Plan.md", "[[Ideas]] and [[Salaries]]\n"),
@@ -105,7 +107,11 @@ fn filters_change_what_shows_and_a_hidden_graph_waits(cx: &mut TestAppContext) {
     );
 
     let search = |text: &str, cx: &mut TestAppContext| {
-        graph.update(cx, |graph, cx| graph.search_for(text, cx));
+        let options = Options {
+            search: text.to_owned(),
+            ..Options::default()
+        };
+        graph.update(cx, |graph, cx| graph.set_options(options, cx));
         cx.run_until_parked();
         names(&graph, cx)
     };
@@ -140,6 +146,53 @@ fn an_edit_adds_a_link_and_leaves_the_notes_near_their_places(cx: &mut TestAppCo
         let moved = (old.x - new.x).hypot(old.y - new.y);
         assert!(moved < 150., "{moved}");
     }
+}
+
+#[gpui::test]
+fn the_first_group_that_has_a_note_colors_it_and_the_options_stay(cx: &mut TestAppContext) {
+    let window = open(None, cx);
+    let graph = show(&window, cx);
+    let root = window
+        .vault(cx)
+        .read_with(cx, |vault, _| vault.vault().location().to_owned());
+    let groups = ["file:plan", "", "line:x", "-milk"].map(|search| Group {
+        search: search.to_owned(),
+        color: Color::BLACK,
+    });
+    let options = Options {
+        groups: groups.to_vec(),
+        link_distance: 120.,
+        ..Options::default()
+    };
+    graph.update(cx, |graph, cx| graph.set_options(options.clone(), cx));
+    until("the groups", cx, |cx| {
+        graph.read_with(cx, |graph, _| graph.is_still())
+    });
+    let groups = graph.read_with(cx, |graph, _| {
+        let nodes = graph.graph().unwrap().nodes().iter().zip(0..);
+        nodes
+            .map(|(node, index)| (node.name.to_string(), graph.group(index)))
+            .collect::<BTreeMap<_, _>>()
+    });
+    let expected = [
+        ("Alone.md", None),
+        ("Ideas.md", Some(3)),
+        ("Plan.md", Some(0)),
+        ("Salaries", None),
+    ];
+    assert_eq!(
+        groups,
+        expected
+            .map(|(name, group)| (name.to_owned(), group))
+            .into()
+    );
+
+    let saved = cx.update(|cx| AppStore::graph(&root, cx)).unwrap();
+    assert_eq!(saved["linkDistance"], 120.);
+    cx.update(|cx| AppStore::set_graph(&root, None, cx));
+    cx.run_until_parked();
+    let now = graph.read_with(cx, |graph, _| graph.options().clone());
+    assert_eq!(now, Options::default());
 }
 
 const OWN: &str = "ada@example.org";
@@ -200,7 +253,7 @@ fn a_closed_folder_takes_the_names_of_missing_notes_away(cx: &mut TestAppContext
     let id = sync.read_with(cx, |sync, _| sync.link().unwrap().vault.clone().unwrap());
     server.set_access(&id, OWN, access);
     until("the new access", cx, |cx| {
-        sync.read_with(cx, |sync, _| !sync.sees_everything())
+        sync.read_with(cx, |sync, cx| sync.sees_everything(cx) == Some(false))
     });
     until("a graph without the name", cx, |cx| {
         graph.read_with(cx, |graph, _| graph.is_still() && graph.graph().is_some())
