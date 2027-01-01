@@ -754,13 +754,13 @@ describe("a note that can only be read", () => {
 		useAccessStore.getState().setAccess({ all: false, base, rules: [] })
 
 	beforeEach(() => {
-		setVaultRuntimeState("/vault", async () => {})
+		setVaultRuntimeState("/vault")
 		mockWriteFile.mockRejectedValue(new Error("read only"))
 	})
 
 	afterEach(() => {
 		useAccessStore.getState().resetAccess()
-		setVaultRuntimeState(null, async () => {})
+		setVaultRuntimeState(null)
 	})
 
 	it("keeps the refused text in the history and shows the file again", async () => {

@@ -36,9 +36,8 @@ must all originate here.
 
 ## Recent Commands
 
-- `pushRecentCommandId`, `normalizeRecentCommandIds`, and `resolveRecentCommands` are the shared MRU
-  rules for command surfaces (cap `RECENT_COMMAND_LIMIT`). Hosts store the id list; resolving
-  against the current registry snapshot silently skips commands that were unregistered.
+- `pushRecentCommandId` and `normalizeRecentCommandIds` are the shared MRU rules for command
+  surfaces (cap `RECENT_COMMAND_LIMIT`). Hosts store the id list.
 
 ## Vim Names
 

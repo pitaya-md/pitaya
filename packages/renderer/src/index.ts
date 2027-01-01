@@ -18,13 +18,9 @@ export {
 export { type FrontmatterField, parseFrontmatterFields } from "./frontmatter"
 export { findInlineHighlights, type InlineHighlightRange } from "./inlineMarks"
 export {
-	getMarkdownInlineRegistrations,
 	getMarkdownPreprocessorEntries,
-	getMarkdownPreprocessors,
 	getMarkdownProcessorEntries,
-	getMarkdownProcessors,
 	getMarkdownRegistryVersion,
-	getMarkdownSemanticRegistrations,
 	getMarkdownTextTransforms,
 	hasMarkdownTextRegistrations,
 	type MarkdownDiagnostic,

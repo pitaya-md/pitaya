@@ -63,17 +63,6 @@ export function isExternalEditorTransaction(
 	)
 }
 
-export function readOnlyDocumentExtension(runtime: EditorRuntimeModules): EditorRuntimeExtension {
-	return [
-		runtime.state.EditorState.readOnly.of(true),
-		runtime.state.EditorState.transactionFilter.of((transaction) =>
-			transaction.docChanged && !isExternalEditorTransaction(runtime, transaction)
-				? []
-				: transaction,
-		),
-	]
-}
-
 function runCollabHistory(
 	runtime: EditorRuntimeModules,
 	view: EditorRuntimeView,

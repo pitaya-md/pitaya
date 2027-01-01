@@ -208,10 +208,6 @@ export const markdownFormatCommandDefinitions: readonly MarkdownFormatCommandDef
 	},
 ]
 
-export const markdownFormatCommandIds = markdownFormatCommandDefinitions.map(
-	(definition) => definition.id,
-)
-
 export const markdownToolbarLayout = {
 	visible: [
 		"format.heading-1",
@@ -226,32 +222,6 @@ export const markdownToolbarLayout = {
 		"format.task-list",
 		"format.blockquote",
 	],
-	overflow: [
-		"format.strikethrough",
-		"format.inline-code",
-		"format.code-block",
-		"format.math-block",
-		"format.callout",
-		"format.image",
-		"format.table",
-		"format.drawing",
-	],
-} as const
-
-export const selectionToolbarLayout = {
-	turnInto: [
-		"editor.turn-into-text",
-		"format.heading-1",
-		"format.heading-2",
-		"format.heading-3",
-		"format.unordered-list",
-		"format.ordered-list",
-		"format.task-list",
-		"format.blockquote",
-	],
-	inline: ["format.bold", "format.italic", "format.inline-math", "format.link"],
-	block: ["format.task-list", "format.blockquote"],
-	annotate: ["comments.add"],
 	overflow: [
 		"format.strikethrough",
 		"format.inline-code",

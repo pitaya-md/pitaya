@@ -90,16 +90,6 @@ export function buildFileTree(
 	return roots
 }
 
-export function flattenVisibleFileTree(
-	nodes: readonly FileTreeNode[],
-	expanded: ReadonlySet<string>,
-	creatingIn: string | null,
-	creatingType: "file" | "folder" | null,
-	depth = 0,
-): FileTreeRow[] {
-	return projectVisibleFileTree(nodes, expanded, creatingIn, creatingType, depth).rows
-}
-
 export function projectVisibleFileTree(
 	nodes: readonly FileTreeNode[],
 	expanded: ReadonlySet<string>,
@@ -145,18 +135,6 @@ export function projectVisibleFileTree(
 	return { rows, nodeRows, nodeByPath, nodeRowIndexByPath }
 }
 
-export interface FileTreeViewRow {
-	depth: number
-	node: FileTreeNode
-	title: string
-}
-
-export interface FileTreeViewModel {
-	rows: FileTreeViewRow[]
-	folderPaths: string[]
-	allExpanded: boolean
-}
-
 export interface MovableEntry {
 	path: string
 	isDir: boolean
@@ -169,36 +147,6 @@ export interface MoveDestination {
 
 export function getFileTreeNodeTitle(node: Pick<FileTreeNode, "name" | "isDir">): string {
 	return node.isDir ? node.name : stripMarkdownExtension(node.name) || node.name
-}
-
-export function createFileTreeViewModelFromTree(
-	tree: readonly FileTreeNode[],
-	folderPaths: readonly string[],
-	expanded: ReadonlySet<string>,
-): FileTreeViewModel {
-	const rows = projectVisibleFileTree(tree, expanded, null, null).nodeRows.map(
-		({ depth, node }) => ({ depth, node, title: getFileTreeNodeTitle(node) }),
-	)
-	return {
-		rows,
-		folderPaths: [...folderPaths],
-		allExpanded: folderPaths.length > 0 && folderPaths.every((path) => expanded.has(path)),
-	}
-}
-
-export function createFileTreeViewModel(
-	files: readonly FileEntry[],
-	vaultPath: string | null,
-	expanded: ReadonlySet<string>,
-	options: FileTreeOptions = {},
-): FileTreeViewModel {
-	const folderPaths = files.flatMap((file) => (file.isDir ? [file.path] : []))
-	if (!vaultPath) return { rows: [], folderPaths, allExpanded: false }
-	return createFileTreeViewModelFromTree(
-		buildFileTree(files, vaultPath, options),
-		folderPaths,
-		expanded,
-	)
 }
 
 export function canMoveEntryTo(entry: MovableEntry, targetParentPath: string): boolean {

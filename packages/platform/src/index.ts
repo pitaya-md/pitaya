@@ -73,7 +73,6 @@ export type {
 	ContextMenuCheckboxItem,
 	ContextMenuItem,
 	ContextMenuItemBase,
-	ContextMenuItemType,
 	ContextMenuNormalItem,
 	ContextMenuOptions,
 	ContextMenuPosition,
@@ -110,12 +109,7 @@ export type {
 	VaultPeople,
 	VaultPresence,
 } from "./interfaces/Members"
-export type {
-	NativeMenu,
-	NativeMenuCommand,
-	NativeMenuItemStates,
-	NativeMenuState,
-} from "./interfaces/NativeMenu"
+export type { NativeMenu, NativeMenuCommand, NativeMenuItemStates } from "./interfaces/NativeMenu"
 export type { NativeWindow } from "./interfaces/NativeWindow"
 export type {
 	Backlink,

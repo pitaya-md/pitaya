@@ -69,25 +69,3 @@ export function matchesEvent(parsed: ParsedHotkey, event: KeyboardEvent): boolea
 
 	return eventKey === parsedKey
 }
-
-export function formatHotkeyDisplay(hotkeyString: string): string {
-	const parts = splitHotkey(hotkeyString)
-	const symbols: string[] = []
-
-	for (const part of parts) {
-		if (part === "mod") symbols.push(isMac ? "⌘" : "Ctrl")
-		else if (part === "shift") symbols.push(isMac ? "⇧" : "Shift")
-		else if (part === "alt") symbols.push(isMac ? "⌥" : "Alt")
-		else if (part === "ctrl") symbols.push(isMac ? "⌃" : "Ctrl")
-		else if (part === "meta") symbols.push(isMac ? "⌘" : "Win")
-		else if (part === "tab") symbols.push("⇥")
-		else if (part === "enter") symbols.push("↩")
-		else if (part === "escape") symbols.push("Esc")
-		else if (part === "backspace") symbols.push("⌫")
-		else if (part === "delete") symbols.push("⌦")
-		else if (part === "space") symbols.push("Space")
-		else symbols.push(part.toUpperCase())
-	}
-
-	return isMac ? symbols.join("") : symbols.join("+")
-}

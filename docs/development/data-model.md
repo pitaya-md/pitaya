@@ -21,11 +21,10 @@ by `vaultStore`.
   - Watcher events are batched for 200 ms (`processWatcherBatch` in `vaultStore.ts`).
   - A folder that appears from outside the app is scanned on its own.
   - A full `scanVault` runs only on vault open or an explicit `refreshFiles`.
-- **Reading it:** use the hooks in `vaultIndexHooks.ts` (`useVaultEntry`, `useFolderEntries`,
-  `useVaultFileTree`, `useVaultModifiedTime`). `vaultStore.files` is a compatibility array, rebuilt
+- **Reading it:** use `getVaultIndex()`, or the hooks in `vaultIndexHooks.ts` (`useFolderEntries`,
+  `useVaultModifiedTimes`). `vaultStore.files` is a compatibility array, rebuilt
   only on structural changes, so its `mtime` can lag after a save.
-- **File kinds:** `getFileKind` in `@pitaya/platform/utils` (`note`, `pdf`, `image`, `other`) is
-  the only rule. The tree icons, the Quick Finder, and the sync image filter all use it.
+- **File kinds:** `isImagePath` and `isPdfPath` in `@pitaya/platform/utils` are the only rule.
 
 Consumers that need to react to changes subscribe to the deltas instead of diffing `files`. The
 sidebar, the database runtime, and app indexing do this, on desktop and mobile.

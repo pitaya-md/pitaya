@@ -9,7 +9,7 @@ templates and sync belong to `crates/mobile_core`; the caller brings the access 
 - `client.ts`: `ApiClient` (optional `X-Device-ID`, one 401 refresh-and-retry through a
   `TokenProvider`), `normalizeServerUrl`, `withQuery`, `segment`
 - `errors.ts`: `SyncError` with `kind`, `status`, generic `code`/`detail` parsed from the JSON body,
-  and `blockCode` for subscription denials; `expectOk`, `subscriptionAccessMessage`
+  and `blockCode` for subscription denials; `expectOk`
 - `mappers.ts`: defensive snake_case → camelCase mappers over `unknown` payloads (accept bare arrays
   or `{ devices | vaults: [] }` wrappers; typed subscription `status`)
 - `endpoints.ts`: sign-in requests that only `apps/web` uses, capabilities, vaults,

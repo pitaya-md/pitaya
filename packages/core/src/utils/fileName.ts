@@ -39,10 +39,6 @@ export function getNotePathPresentation(
 	}
 }
 
-export function getNoteFolderSegments(filePath: string, vaultPath?: string): NotePathSegment[] {
-	return getNotePathPresentation(filePath, vaultPath).segments.slice(0, -1)
-}
-
 export function getPortableFileNameError(fileName: string): string | null {
 	if (!fileName.trim()) return "File name cannot be empty"
 	if (fileName === "." || fileName === "..") return "File name is reserved"

@@ -9,17 +9,7 @@ export {
 } from "./client"
 export { type CollabTicket, collabSocketUrl, createCollabTicket } from "./collab"
 export * from "./endpoints"
-export {
-	expectOk,
-	isCursorExpired,
-	isPayloadTooLarge,
-	isRetriable,
-	SyncError,
-	type SyncErrorKind,
-	subscriptionAccessMessage,
-	subscriptionCode,
-	throttleDelayMs,
-} from "./errors"
+export { expectOk, isRetriable, SyncError, type SyncErrorKind, subscriptionCode } from "./errors"
 export {
 	absoluteUrl,
 	type DeviceEntry,

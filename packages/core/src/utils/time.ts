@@ -1,5 +1,3 @@
-import type { FileEntry } from "@pitaya/platform"
-
 export type RelativeTimeStyle = "short" | "long"
 
 const MINUTE_MS = 60_000
@@ -55,18 +53,4 @@ export function formatRelativeTime(
 export function fileEntryMtimeToMs(mtime: number | undefined): number | null {
 	if (!mtime) return null
 	return mtime < 100_000_000_000 ? mtime * 1000 : mtime
-}
-
-const modifiedTimesCache = new WeakMap<readonly FileEntry[], Map<string, number>>()
-
-export function getFileModifiedTimes(files: readonly FileEntry[]): ReadonlyMap<string, number> {
-	const cached = modifiedTimesCache.get(files)
-	if (cached) return cached
-	const times = new Map<string, number>()
-	for (const file of files) {
-		const modifiedAt = file.isDir ? null : fileEntryMtimeToMs(file.mtime)
-		if (modifiedAt) times.set(file.path, modifiedAt)
-	}
-	modifiedTimesCache.set(files, times)
-	return times
 }

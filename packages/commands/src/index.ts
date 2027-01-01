@@ -6,7 +6,6 @@ export {
 	normalizeRecentCommandIds,
 	pushRecentCommandId,
 	RECENT_COMMAND_LIMIT,
-	resolveRecentCommands,
 } from "./recentCommands"
 export type {
 	CommandEntry,
@@ -22,26 +21,13 @@ export type {
 export {
 	buildVimCommandChoices,
 	getPrimaryVimCommandName,
-	isReservedVimCommandName,
 	normalizeVimCommandName,
 } from "./vimNames"
 
 export const commandRegistry = new CommandRegistry()
 
-export function registerCommand(command: CommandEntry): () => void {
-	return commandRegistry.register(command)
-}
-
 export function registerCommands(commands: readonly CommandEntry[]): () => void {
 	return commandRegistry.registerMany(commands)
-}
-
-export function getCommands(): CommandEntry[] {
-	return commandRegistry.getAll()
-}
-
-export function getCommandSnapshot() {
-	return commandRegistry.getSnapshot()
 }
 
 export function executeCommand(

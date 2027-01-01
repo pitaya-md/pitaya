@@ -11,10 +11,6 @@ export interface NativeMenuItemStates {
 	enabled: Record<string, boolean>
 }
 
-export interface NativeMenuState extends NativeMenuItemStates {
-	commands: NativeMenuCommand[]
-}
-
 export interface NativeMenu {
 	setCommands(commands: NativeMenuCommand[]): Promise<void>
 	setItemStates(states: NativeMenuItemStates): Promise<void>
