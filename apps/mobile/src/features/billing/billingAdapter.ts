@@ -5,10 +5,10 @@ import { DRAGON_PLAN } from "@/features/billing/billingPlan"
 import { askCore } from "@/platform/core"
 import type { AccountPlan } from "../../../modules/pitaya-core"
 
-const LABELS: Record<AccountPlan, string> = {
+const LABELS: Record<AccountPlan, string | undefined> = {
 	dragon: DRAGON_PLAN.name,
 	free: "Free",
-	unknown: "Your plan",
+	unknown: undefined,
 }
 
 const listeners = new Set<() => void>()
@@ -35,7 +35,7 @@ export async function refreshPlan(): Promise<AccountPlan | null> {
 	return plan
 }
 
-/** The name of the plan, or nothing until the server told it. */
+/** The name of the plan. Nothing for one that this version does not know, or before the server told. */
 export function usePlanLabel(): string | undefined {
 	const { account, server } = useAccount()
 	const key = account ? keyOf(server, account.userId) : null

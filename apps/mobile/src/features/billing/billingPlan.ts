@@ -21,5 +21,5 @@ export const DRAGON_PLAN: DragonPlan = {
 	tagline: "More space, vaults and devices for the workspace you already own.",
 	cta: "Upgrade to Dragon",
 	selfHostingNote: "Self-hosting remains available. The plan is for Pitaya Cloud.",
-	purchaseNote: "Checkout opens on pitaya.software. Your plan updates here as soon as you come back.",
+	purchaseNote: "Checkout opens on pitaya.software and shows the price in your currency. Your plan updates here as soon as you come back.",
 }
