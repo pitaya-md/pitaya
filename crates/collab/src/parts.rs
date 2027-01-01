@@ -1,6 +1,6 @@
 /// Where the properties of a note end. Every app has to find the same place, because the properties
 /// and the body are two texts for the people who edit the note.
-pub(crate) fn body_start(text: &str) -> usize {
+pub fn body_start(text: &str) -> usize {
     let opening = ["---\n", "---\r\n"]
         .into_iter()
         .find(|opening| text.starts_with(opening));

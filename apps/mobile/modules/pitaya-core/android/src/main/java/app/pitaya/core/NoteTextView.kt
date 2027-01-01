@@ -12,6 +12,7 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Handler
 import android.os.Looper
 import android.os.MessageQueue
 import android.text.Editable
@@ -36,6 +37,9 @@ import android.widget.EditText
 import androidx.core.view.inputmethod.EditorInfoCompat
 import androidx.core.view.inputmethod.InputConnectionCompat
 import androidx.core.view.inputmethod.InputContentInfoCompat
+import app.pitaya.core.rust.LiveNote
+import app.pitaya.core.rust.LiveNoteListener
+import app.pitaya.core.rust.LivePerson
 import app.pitaya.core.rust.NoteEdit
 import app.pitaya.core.rust.NoteLink
 import app.pitaya.core.rust.NotePatch
@@ -44,6 +48,7 @@ import app.pitaya.core.rust.NoteTap
 import app.pitaya.core.rust.NoteText
 import app.pitaya.core.rust.NoteUpdate
 import app.pitaya.core.rust.OpenNote
+import app.pitaya.core.rust.SavedNote
 import app.pitaya.core.rust.SpanContent
 import app.pitaya.core.rust.SuggestionChoice
 import app.pitaya.core.rust.SvgPicture
@@ -70,7 +75,14 @@ private const val COLOR_DELAY = 300L
 private const val PART = 4_000
 
 internal interface NoteTextViewListener {
-  fun onEdit()
+  /** `isTyped` tells what the person here did from what others did. */
+  fun onEdit(isTyped: Boolean)
+
+  /** The app saves the note, and then calls [NoteTextView.noteIsSaved] with `number`. */
+  fun onSaveWanted(number: UInt)
+
+  /** Text of the person here went to the history of the note. */
+  fun onTextSetAside()
 
   fun onWritingContext(context: WritingContext)
 
@@ -89,6 +101,8 @@ internal interface NoteTextViewListener {
   /** A link leads to a place of this note, in pixels from the top of the view. */
   fun onPlace(top: Int)
 }
+
+internal class ReadNote(val text: NoteText, val cursor: Int, val saved: SavedNote?)
 
 /** Shows the source of a note with the look that the core gives it, and tells the core each change. */
 @SuppressLint("ViewConstructor")
@@ -137,6 +151,15 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   /** The table that the finger moves, and its room. */
   private var sideways: Pair<TableLook, Int>? = null
+
+  private var live: LiveNote? = null
+  private var people = emptyList<LivePerson>()
+  private val others = NoteOthers(resources.displayMetrics)
+  private val turns = Handler(Looper.getMainLooper())
+  private val nextTurn = Runnable { takeTurn() }
+
+  /** Whether the text changes under a person who may be reading elsewhere in it. */
+  private var isStill = false
 
   private var query = ""
   private var matches = emptyList<NoteRange>()
@@ -195,7 +218,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     followCursor()
   }
 
-  fun close() {
+  /** With a `version`, closes only when the note is still that one. Returns whether it is closed. */
+  fun close(version: UInt? = null): Boolean {
+    if (version != null) {
+      takeTurn(isLast = true)
+      if (note?.text()?.let { it.version != version } == true) return false
+    }
+    stopSharing()
     removeCallbacks(reveal)
     removeCallbacks(color)
     note?.destroy()
@@ -210,10 +239,96 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     stopWaiting()
     Looper.myQueue().removeIdleHandler(filling)
     search("", null)
+    return true
   }
 
-  /** The text as the core has it, and the cursor. */
-  fun read(): Pair<NoteText, Int>? = note?.let { it.text() to maxOf(selectionStart, 0) }
+  /** Others can write in the note from now on. */
+  fun share(share: (OpenNote, LiveNoteListener) -> LiveNote) {
+    val note = note ?: return
+    stopSharing()
+    live = share(note, object : LiveNoteListener {
+      override fun wake() {
+        turns.post(nextTurn)
+      }
+    })
+    takeTurn()
+  }
+
+  private fun stopSharing() {
+    turns.removeCallbacks(nextTurn)
+    live?.run {
+      stopSharing()
+      destroy()
+    }
+    live = null
+    people = emptyList()
+  }
+
+  fun noteIsSaved(number: UInt) {
+    live?.noteIsSaved(number)
+    takeTurn()
+  }
+
+  /** Not inside of what the keyboard does, which expects to find its own text after it. */
+  private fun turnSoon() {
+    if (live == null) return
+    turns.removeCallbacks(nextTurn)
+    turns.post(nextTurn)
+  }
+
+  /** `isLast` says that what the others wrote waits no longer for a pause. */
+  fun takeTurn(isLast: Boolean = false) {
+    turns.removeCallbacks(nextTurn)
+    // A change outside of the word that the keyboard has open leaves that word as it is.
+    val turn = live?.turn(isComposing = false, isLast) ?: return
+    turn.updates.forEach(::followOthers)
+    if (turn.people != people) {
+      people = turn.people
+      invalidate()
+    }
+    turn.wait?.let { turns.postDelayed(nextTurn, it.toLong()) }
+    if (turn.updates.isNotEmpty()) listener.onEdit(isTyped = false)
+    turn.savesFor?.let(listener::onSaveWanted)
+    if (turn.hasSetTextAside) listener.onTextSetAside()
+  }
+
+  private fun followOthers(update: NoteUpdate) {
+    isStill = true
+    val composing = BaseInputConnection.getComposingSpanStart(text)..
+      BaseInputConnection.getComposingSpanEnd(text)
+    val isInWord = composing.first >= 0 && update.edits.any {
+      it.start.toInt() < composing.last && (it.start + it.length).toInt() > composing.first
+    }
+    keepingPlace({ placeAfter(update, it) }) {
+      if (isInWord) takeOver(update) else follow(update)
+    }
+  }
+
+  private fun placeAfter(update: NoteUpdate, offset: Int): Int {
+    var place = offset
+    for (edit in update.edits) {
+      val end = (edit.start + edit.length).toInt()
+      if (end <= offset) place += edit.text.length - edit.length.toInt()
+      else if (edit.start.toInt() < offset) place -= offset - edit.start.toInt()
+    }
+    return place.coerceIn(0, text.length)
+  }
+
+  /** The system would scroll to the cursor after each change of the text. */
+  override fun bringPointIntoView(offset: Int) = !isStill && super.bringPointIntoView(offset)
+
+  override fun onPreDraw(): Boolean {
+    val isReady = super.onPreDraw()
+    isStill = false
+    return isReady
+  }
+
+  /** The note as the core has it, which the app writes into the file. */
+  fun read(): ReadNote? {
+    takeTurn()
+    val note = note ?: return null
+    return ReadNote(note.text(), maxOf(selectionStart, 0), live?.isBeingSaved())
+  }
 
   /** Returns the new version, or `null` when somebody typed after `version`. */
   fun reload(source: String, version: UInt): UInt? {
@@ -224,7 +339,9 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       takeOver(restart(note, selection(), error))
       throw error
     }
-    takeOver(update)
+    if (update.edits.isEmpty()) follow(update) else takeOver(update)
+    live?.hasFile()
+    turnSoon()
     return update.version
   }
 
@@ -423,7 +540,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       restart(note, selection(), error)
     }
     takeOver(update)
-    listener.onEdit()
+    listener.onEdit(isTyped = true)
+    turnSoon()
   }
 
   /** The text on the screen wins when the core refuses a change. */
@@ -584,6 +702,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val cursor = if (isWriting) NoteRange(start.toUInt(), (end - start).toUInt()) else null
     val patches = note.select(cursor)
     reportContext()
+    turnSoon()
     removeCallbacks(reveal)
     if (isWriting && start < end) {
       for (patch in patches) reveal(patch.start.toInt()..(patch.start + patch.length).toInt())
@@ -638,7 +757,18 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val isReady = layout != null
     drawBackdrop(canvas)
     super.onDraw(canvas)
+    drawOthers(canvas)
     if (!isReady) invalidate()
+  }
+
+  private fun drawOthers(canvas: Canvas) {
+    val layout = layout ?: return
+    if (people.isEmpty()) return
+    canvas.save()
+    canvas.clipRect(visibleArea().apply { inset(0, -height()) })
+    canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
+    for (person in people) others.drawCursor(canvas, layout, person, length())
+    canvas.restore()
   }
 
   /** The system records all of this view, and not only what the screen shows of it. */
@@ -669,11 +799,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   }
 
   /** What the screen shows stays where it is when something above it turns out higher or lower. */
-  private inline fun keepingPlace(change: () -> Unit) {
+  private inline fun keepingPlace(placeAfter: (Int) -> Int = { it }, change: () -> Unit) {
     val first = layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
     val before = first?.let(::topOf)
     change()
-    if (first != null && before != null) (parent as? View)?.scrollBy(0, topOf(first) - before)
+    if (first != null && before != null) (parent as? View)?.scrollBy(0, topOf(placeAfter(first)) - before)
     invalidate()
   }
 
@@ -690,6 +820,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     canvas.clipRect(shown)
     canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
     backdrop?.draw(canvas, layout, text, first, last)
+    for (person in people) others.drawSelection(canvas, layout, person, length())
     val (area, paint) = Path() to Paint()
     matches.forEachIndexed { index, found ->
       val start = found.start.toInt()
@@ -779,7 +910,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     when (answer) {
       is NoteTap.Update -> {
         takeOver(answer.update)
-        if (answer.update.edits.isNotEmpty()) listener.onEdit()
+        if (answer.update.edits.isNotEmpty()) listener.onEdit(isTyped = true)
+        turnSoon()
       }
       is NoteTap.Place -> whenTopIsKnown(answer.start.toInt(), listener::onPlace)
       is NoteTap.Link -> listener.onLink(answer.link)
@@ -838,7 +970,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       pending = null
       follow(update)
       paintRevealed()
-      listener.onEdit()
+      listener.onEdit(isTyped = true)
+      turnSoon()
     }
   }
 }

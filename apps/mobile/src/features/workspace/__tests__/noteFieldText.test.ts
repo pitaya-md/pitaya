@@ -5,29 +5,50 @@ import { createNoteFieldText } from "@/features/workspace/noteFieldText"
 const PATH = "/vault/Note.md"
 
 /** A field and a note that refuse what was made from a text that they no longer have. */
-function openApp(body: string) {
+function openApp(text: string) {
+	const log: string[] = []
 	const field = {
 		text: "",
 		version: 0,
+		typedVersion: 0,
+		mayWrite: true,
+		leavesStamps: false,
+		beforeClose: () => {},
 		async open(_name: string, text: string) {
-			Object.assign(field, { text, version: 0 })
+			Object.assign(field, { text, version: 0, typedVersion: 0 })
 		},
-		async close() {},
-		read: async () => ({ text: field.text, version: field.version, cursor: field.text.length }),
+		async close(version: number | null) {
+			field.beforeClose()
+			const isClosed = version === null || version === field.version
+			if (isClosed && version !== null) log.push(`closed with ${field.text}`)
+			return isClosed
+		},
+		async catchUp() {},
+		async noteIsSaved(number: number) {
+			log.push(`told ${number}`)
+		},
+		read: async () => ({ ...field, start: 0, cursor: field.text.length }),
 		async reload(text: string, version: number) {
 			if (version !== field.version) return null
 			Object.assign(field, { text, version: version + 1 })
 			return field.version
 		},
 	}
-	const note = { body, revision: 1, refuses: false, beforeCommit: () => {} }
+	const note = { text, revision: 1, refuses: false, beforeCommit: () => {} }
 	const problems: unknown[] = []
 	const sync = createNoteFieldText({
 		field: () => field,
-		async commit(_path, text, revision) {
+		share: async () => {},
+		canEdit: () => true,
+		async save() {
+			log.push(`saved ${note.text}`)
+		},
+		onClosed: () => {},
+		async commit(_path, text, { baseRevision, persist, prepare }) {
 			note.beforeCommit()
 			if (note.refuses) throw new Error("refused")
-			note.body = revision === note.revision ? text : `${text}+${note.body}`
+			log.push(`commit ${JSON.stringify({ persist, prepare })}`)
+			note.text = baseRevision === note.revision ? text : `${text}+${note.text}`
 			note.revision += 1
 			show()
 			return note.revision
@@ -36,23 +57,28 @@ function openApp(body: string) {
 		onSettled: (error) => problems.push(error),
 	})
 	function show(filePath = PATH) {
-		const document = { filePath, frontmatterError: null, frontmatterMeta: {} }
-		return sync.show({ ...document, body: note.body, revision: note.revision })
+		const projection = { meta: {}, frontmatterError: null } as never
+		const { revision, text } = note
+		return sync.show({ filePath, projection, text, textRevision: revision, body: text, revision })
 	}
-	function typeUnseen(text: string) {
+	function write(text: string) {
 		field.text += text
 		field.version += 1
 	}
+	function typeUnseen(text: string) {
+		write(text)
+		field.typedVersion = field.version
+	}
 	function type(text: string) {
 		typeUnseen(text)
-		sync.markEdited()
+		sync.markEdited(true)
 	}
 	function changeOutside(text: string) {
-		note.body = text
+		note.text = text
 		note.revision += 1
 		return show()
 	}
-	return { changeOutside, field, note, problems, show, sync, type, typeUnseen }
+	return { changeOutside, field, log, note, problems, show, sync, type, typeUnseen, write }
 }
 
 describe("createNoteFieldText", () => {
@@ -63,7 +89,7 @@ describe("createNoteFieldText", () => {
 		await app.changeOutside("two")
 		expect(app.field.text).toBe("one!")
 		await app.sync.flush()
-		expect(app.note.body).toBe("one!+two")
+		expect(app.note.text).toBe("one!+two")
 		expect(app.field.text).toBe("one!+two")
 	})
 
@@ -77,7 +103,7 @@ describe("createNoteFieldText", () => {
 		}
 		await app.sync.flush()
 		await app.sync.flush()
-		expect(app.note.body).toBe("oneab")
+		expect(app.note.text).toBe("oneab")
 		expect(app.field.text).toBe("oneab")
 	})
 
@@ -86,12 +112,12 @@ describe("createNoteFieldText", () => {
 		await app.show()
 		app.typeUnseen("a")
 		await app.show("/vault/Other.md")
-		expect(app.note.body).toBe("onea")
+		expect(app.note.text).toBe("onea")
 
 		await app.show()
 		app.typeUnseen("b")
 		await app.sync.close(PATH)
-		expect(app.note.body).toBe("oneab")
+		expect(app.note.text).toBe("oneab")
 	})
 
 	it("leaves a refused text in the field, tries it again, and says when it is lost", async () => {
@@ -108,6 +134,38 @@ describe("createNoteFieldText", () => {
 		await app.sync.flush()
 		app.note.refuses = false
 		await app.sync.close(PATH)
-		expect(app.note.body).toBe("two?")
+		expect(app.note.text).toBe("two?")
+	})
+
+	it("saves only what this device may or has to write", async () => {
+		const app = openApp("one")
+		await app.show()
+		app.write("a")
+		await app.sync.flush()
+		app.field.mayWrite = false
+		app.write("b")
+		await app.sync.flush()
+		app.typeUnseen("c")
+		await app.sync.flush()
+		expect(app.log).toEqual([
+			'commit {"persist":true,"prepare":false}',
+			'commit {"persist":false,"prepare":false}',
+			'commit {"persist":true,"prepare":true}',
+		])
+	})
+
+	it("has the text in the file before another device looks after it", async () => {
+		const app = openApp("one")
+		await app.show()
+		app.typeUnseen("a")
+		await app.sync.saveFor(7)
+		expect(app.log.slice(-2)).toEqual(["saved onea", "told 7"])
+
+		app.field.beforeClose = () => {
+			app.field.beforeClose = () => {}
+			app.write("b")
+		}
+		await app.sync.close(PATH)
+		expect(app.log.slice(-2)).toEqual(["saved oneab", "closed with oneab"])
 	})
 })

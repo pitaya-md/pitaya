@@ -793,6 +793,415 @@ public func FfiConverterTypeImportProgress_lift(_ handle: UInt64) throws -> Impo
 
 
 /**
+ * An open note, while others may edit it too. Like those of [`OpenNote`], its calls belong on the
+ * thread of the view.
+ */
+public protocol LiveNoteProtocol: AnyObject, Sendable {
+    
+    /**
+     * The note took the text of the file with [`OpenNote::reload`]. The next turn hands it on.
+     */
+    func hasFile() 
+    
+    /**
+     * The app calls this after a turn, before it writes the text of now into the file.
+     */
+    func isBeingSaved()  -> SavedNote
+    
+    /**
+     * The app saved the note after the turn that gave `number`.
+     */
+    func noteIsSaved(number: UInt32) 
+    
+    /**
+     * Ends the sharing. The file already has the text.
+     */
+    func stopSharing() 
+    
+    /**
+     * Hands the others what changed in the note, and takes what they did. The view calls it after
+     * every change of the text or the cursor, when it is woken, and when a turn is due.
+     *
+     * `is_composing` says that the keyboard would lose its word. `is_last` says that the text is about
+     * to be compared with something or to leave the screen, so nothing of the others waits any more.
+     */
+    func turn(isComposing: Bool, isLast: Bool)  -> LiveTurn
+    
+}
+/**
+ * An open note, while others may edit it too. Like those of [`OpenNote`], its calls belong on the
+ * thread of the view.
+ */
+open class LiveNote: LiveNoteProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_livenote(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_livenote(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * The note took the text of the file with [`OpenNote::reload`]. The next turn hands it on.
+     */
+open func hasFile()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_livenote_has_file(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The app calls this after a turn, before it writes the text of now into the file.
+     */
+open func isBeingSaved() -> SavedNote  {
+    return try!  FfiConverterTypeSavedNote_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_livenote_is_being_saved(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The app saved the note after the turn that gave `number`.
+     */
+open func noteIsSaved(number: UInt32)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_livenote_note_is_saved(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(number),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Ends the sharing. The file already has the text.
+     */
+open func stopSharing()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_livenote_stop_sharing(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Hands the others what changed in the note, and takes what they did. The view calls it after
+     * every change of the text or the cursor, when it is woken, and when a turn is due.
+     *
+     * `is_composing` says that the keyboard would lose its word. `is_last` says that the text is about
+     * to be compared with something or to leave the screen, so nothing of the others waits any more.
+     */
+open func turn(isComposing: Bool, isLast: Bool) -> LiveTurn  {
+    return try!  FfiConverterTypeLiveTurn_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_livenote_turn(
+            self.uniffiCloneHandle(),
+        FfiConverterBool.lower(isComposing),
+        FfiConverterBool.lower(isLast),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLiveNote: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = LiveNote
+
+    public static func lift(_ handle: UInt64) throws -> LiveNote {
+        return LiveNote(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: LiveNote) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LiveNote {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: LiveNote, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveNote_lift(_ handle: UInt64) throws -> LiveNote {
+    return try FfiConverterTypeLiveNote.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLiveNote_lower(_ value: LiveNote) -> UInt64 {
+    return FfiConverterTypeLiveNote.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Hears, from any thread, that [`LiveNote::turn`] has something to do.
+ */
+public protocol LiveNoteListener: AnyObject, Sendable {
+    
+    func wake() 
+    
+}
+/**
+ * Hears, from any thread, that [`LiveNote::turn`] has something to do.
+ */
+open class LiveNoteListenerImpl: LiveNoteListener, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_livenotelistener(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_livenotelistener(handle, $0) }
+    }
+
+    
+
+    
+open func wake()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_livenotelistener_wake(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfaceLiveNoteListener {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // Store the vtable directly.
+    static let vtable: UniffiVTableCallbackInterfaceLiveNoteListener = UniffiVTableCallbackInterfaceLiveNoteListener(
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            do {
+                try FfiConverterTypeLiveNoteListener.handleMap.remove(handle: uniffiHandle)
+            } catch {
+                print("Uniffi callback interface LiveNoteListener: handle missing in uniffiFree")
+            }
+        },
+        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
+            do {
+                return try FfiConverterTypeLiveNoteListener.handleMap.clone(handle: uniffiHandle)
+            } catch {
+                fatalError("Uniffi callback interface LiveNoteListener: handle missing in uniffiClone")
+            }
+        },
+        wake: { (
+            uniffiHandle: UInt64,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+
+            let makeCall: @Sendable () throws -> () = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeLiveNoteListener.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.wake(
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        }
+    )
+
+    // Rust stores this pointer for future callback invocations, so it must live
+    // for the process lifetime (not just for the init function call).
+    //
+    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
+    // This is safe because the pointee is initialized once during static init
+    // and never mutated by either side of the FFI.  Its fields are C function pointers.
+    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceLiveNoteListener> = {
+        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceLiveNoteListener>.allocate(capacity: 1)
+        ptr.initialize(to: vtable)
+        return UnsafePointer(ptr)
+    }()
+}
+
+private func uniffiCallbackInitLiveNoteListener() {
+    uniffi_mobile_core_fn_init_callback_vtable_livenotelistener(UniffiCallbackInterfaceLiveNoteListener.vtablePtr)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLiveNoteListener: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<LiveNoteListener>()
+
+    typealias FfiType = UInt64
+    typealias SwiftType = LiveNoteListener
+
+    public static func lift(_ handle: UInt64) throws -> LiveNoteListener {
+        if ((handle & 1) == 0) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return LiveNoteListenerImpl(unsafeFromHandle: handle)
+        } else {
+            // Swift-generated handle, get the object from the handle map
+            return try handleMap.remove(handle: handle)
+        }
+    }
+
+    public static func lower(_ value: LiveNoteListener) -> UInt64 {
+         if let rustImpl = value as? LiveNoteListenerImpl {
+             // Rust-implemented object.  Clone the handle and return it
+            return rustImpl.uniffiCloneHandle()
+         } else {
+            // Swift object, generate a new vtable handle and return that.
+            return handleMap.insert(obj: value)
+         }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LiveNoteListener {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: LiveNoteListener, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveNoteListener_lift(_ handle: UInt64) throws -> LiveNoteListener {
+    return try FfiConverterTypeLiveNoteListener.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLiveNoteListener_lower(_ value: LiveNoteListener) -> UInt64 {
+    return FfiConverterTypeLiveNoteListener.lower(value)
+}
+
+
+
+
+
+
+/**
  * The plugins and themes that other people made. It keeps the last lists in a folder of the app.
  */
 public protocol MarketplaceProtocol: AnyObject, Sendable {
@@ -1528,6 +1937,10 @@ open class OpenNote: OpenNoteProtocol, @unchecked Sendable {
     public func uniffiCloneHandle() -> UInt64 {
         return try! rustCall { uniffi_mobile_core_fn_clone_opennote(self.handle, $0) }
     }
+    /**
+     * `text` is all that the file has. The view shows what comes after the properties, and all
+     * offsets are in that part.
+     */
 public convenience init(text: String, look: NoteLook)throws  {
     let handle =
         try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -1923,6 +2336,12 @@ public func FfiConverterTypeOpenNote_lift(_ handle: UInt64) throws -> OpenNote {
  * note. [`OpenVault::entries`] looks at the disk again.
  */
 public protocol OpenVaultProtocol: AnyObject, Sendable {
+    
+    /**
+     * Shares a note of this vault from now on, whenever there is a connection. `id` and `name` are
+     * those of the account.
+     */
+    func shareNote(path: String, note: OpenNote, id: String, name: String, listener: LiveNoteListener) throws  -> LiveNote
     
     /**
      * The first table of a note, or its properties as one row when it has none.
@@ -2415,6 +2834,24 @@ public convenience init(location: String)throws  {
 
     
 
+    
+    /**
+     * Shares a note of this vault from now on, whenever there is a connection. `id` and `name` are
+     * those of the account.
+     */
+open func shareNote(path: String, note: OpenNote, id: String, name: String, listener: LiveNoteListener)throws  -> LiveNote  {
+    return try  FfiConverterTypeLiveNote_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_share_note(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterTypeOpenNote_lower(note),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(name),
+        FfiConverterTypeLiveNoteListener_lower(listener),uniffiCallStatus
+    )
+})
+}
     
     /**
      * The first table of a note, or its properties as one row when it has none.
@@ -6176,6 +6613,190 @@ public func FfiConverterTypeLinkEnd_lift(_ buf: RustBuffer) throws -> LinkEnd {
 }
 
 
+/**
+ * Somebody else in the note, whose selection is in the text that the view shows.
+ */
+public struct LivePerson: Equatable, Hashable {
+    public var name: String
+    public var color: UInt32
+    /**
+     * Where the selection began, in UTF-16 units.
+     */
+    public var anchor: UInt32
+    /**
+     * Where the cursor is.
+     */
+    public var head: UInt32
+    /**
+     * Whether the cursor moved a moment ago, so that its name shows.
+     */
+    public var isNamed: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, color: UInt32, 
+        /**
+         * Where the selection began, in UTF-16 units.
+         */anchor: UInt32, 
+        /**
+         * Where the cursor is.
+         */head: UInt32, 
+        /**
+         * Whether the cursor moved a moment ago, so that its name shows.
+         */isNamed: Bool) {
+        self.name = name
+        self.color = color
+        self.anchor = anchor
+        self.head = head
+        self.isNamed = isNamed
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension LivePerson: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLivePerson: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LivePerson {
+        return
+            try LivePerson(
+                name: FfiConverterString.read(from: &buf), 
+                color: FfiConverterUInt32.read(from: &buf), 
+                anchor: FfiConverterUInt32.read(from: &buf), 
+                head: FfiConverterUInt32.read(from: &buf), 
+                isNamed: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: LivePerson, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterUInt32.write(value.color, into: &buf)
+        FfiConverterUInt32.write(value.anchor, into: &buf)
+        FfiConverterUInt32.write(value.head, into: &buf)
+        FfiConverterBool.write(value.isNamed, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLivePerson_lift(_ buf: RustBuffer) throws -> LivePerson {
+    return try FfiConverterTypeLivePerson.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLivePerson_lower(_ value: LivePerson) -> RustBuffer {
+    return FfiConverterTypeLivePerson.lower(value)
+}
+
+
+/**
+ * What the view has to do after a turn.
+ */
+public struct LiveTurn: Equatable, Hashable {
+    /**
+     * What others did, one after the other.
+     */
+    public var updates: [NoteUpdate]
+    public var people: [LivePerson]
+    /**
+     * In how many milliseconds the next turn is due, if nothing happens before.
+     */
+    public var wait: UInt32?
+    /**
+     * Somebody else keeps the file from now on, or nobody does. The app saves the note, and then
+     * calls [`LiveNote::note_is_saved`] with this number.
+     */
+    public var savesFor: UInt32?
+    /**
+     * Whether text of the person here went to the history of the note, because the shared one took
+     * its place.
+     */
+    public var hasSetTextAside: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * What others did, one after the other.
+         */updates: [NoteUpdate], people: [LivePerson], 
+        /**
+         * In how many milliseconds the next turn is due, if nothing happens before.
+         */wait: UInt32?, 
+        /**
+         * Somebody else keeps the file from now on, or nobody does. The app saves the note, and then
+         * calls [`LiveNote::note_is_saved`] with this number.
+         */savesFor: UInt32?, 
+        /**
+         * Whether text of the person here went to the history of the note, because the shared one took
+         * its place.
+         */hasSetTextAside: Bool) {
+        self.updates = updates
+        self.people = people
+        self.wait = wait
+        self.savesFor = savesFor
+        self.hasSetTextAside = hasSetTextAside
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension LiveTurn: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLiveTurn: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LiveTurn {
+        return
+            try LiveTurn(
+                updates: FfiConverterSequenceTypeNoteUpdate.read(from: &buf), 
+                people: FfiConverterSequenceTypeLivePerson.read(from: &buf), 
+                wait: FfiConverterOptionUInt32.read(from: &buf), 
+                savesFor: FfiConverterOptionUInt32.read(from: &buf), 
+                hasSetTextAside: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: LiveTurn, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeNoteUpdate.write(value.updates, into: &buf)
+        FfiConverterSequenceTypeLivePerson.write(value.people, into: &buf)
+        FfiConverterOptionUInt32.write(value.wait, into: &buf)
+        FfiConverterOptionUInt32.write(value.savesFor, into: &buf)
+        FfiConverterBool.write(value.hasSetTextAside, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLiveTurn_lift(_ buf: RustBuffer) throws -> LiveTurn {
+    return try FfiConverterTypeLiveTurn.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLiveTurn_lower(_ value: LiveTurn) -> RustBuffer {
+    return FfiConverterTypeLiveTurn.lower(value)
+}
+
+
 public struct MarketplaceItem: Equatable, Hashable {
     public var id: String
     public var name: String
@@ -8524,14 +9145,30 @@ public func FfiConverterTypeNoteTableRow_lift(_ buf: RustBuffer) throws -> NoteT
 
 
 public struct NoteText: Equatable, Hashable {
+    /**
+     * The properties, which come before the text and which the view does not show.
+     */
+    public var front: String
     public var text: String
     public var version: UInt32
+    /**
+     * The version that the last change by the person here made. The later ones came from elsewhere.
+     */
+    public var typedVersion: UInt32
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(text: String, version: UInt32) {
+    public init(
+        /**
+         * The properties, which come before the text and which the view does not show.
+         */front: String, text: String, version: UInt32, 
+        /**
+         * The version that the last change by the person here made. The later ones came from elsewhere.
+         */typedVersion: UInt32) {
+        self.front = front
         self.text = text
         self.version = version
+        self.typedVersion = typedVersion
     }
 
     
@@ -8550,14 +9187,18 @@ public struct FfiConverterTypeNoteText: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteText {
         return
             try NoteText(
+                front: FfiConverterString.read(from: &buf), 
                 text: FfiConverterString.read(from: &buf), 
-                version: FfiConverterUInt32.read(from: &buf)
+                version: FfiConverterUInt32.read(from: &buf), 
+                typedVersion: FfiConverterUInt32.read(from: &buf)
         )
     }
 
     public static func write(_ value: NoteText, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.front, into: &buf)
         FfiConverterString.write(value.text, into: &buf)
         FfiConverterUInt32.write(value.version, into: &buf)
+        FfiConverterUInt32.write(value.typedVersion, into: &buf)
     }
 }
 
@@ -9236,6 +9877,75 @@ public func FfiConverterTypePublicTemplate_lift(_ buf: RustBuffer) throws -> Pub
 #endif
 @Sendable public func FfiConverterTypePublicTemplate_lower(_ value: PublicTemplate) -> RustBuffer {
     return FfiConverterTypePublicTemplate.lower(value)
+}
+
+
+/**
+ * How the app writes a live note into its file.
+ */
+public struct SavedNote: Equatable, Hashable {
+    /**
+     * Without it only what the person here wrote goes to the file, which refuses it.
+     */
+    public var mayWrite: Bool
+    /**
+     * Whether another device says in the file who edited the note and when.
+     */
+    public var leavesStamps: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Without it only what the person here wrote goes to the file, which refuses it.
+         */mayWrite: Bool, 
+        /**
+         * Whether another device says in the file who edited the note and when.
+         */leavesStamps: Bool) {
+        self.mayWrite = mayWrite
+        self.leavesStamps = leavesStamps
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SavedNote: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSavedNote: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SavedNote {
+        return
+            try SavedNote(
+                mayWrite: FfiConverterBool.read(from: &buf), 
+                leavesStamps: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SavedNote, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.mayWrite, into: &buf)
+        FfiConverterBool.write(value.leavesStamps, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSavedNote_lift(_ buf: RustBuffer) throws -> SavedNote {
+    return try FfiConverterTypeSavedNote.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSavedNote_lower(_ value: SavedNote) -> RustBuffer {
+    return FfiConverterTypeSavedNote.lower(value)
 }
 
 
@@ -11195,6 +11905,10 @@ public enum LiveRole: Equatable, Hashable {
      * Another device sends it.
      */
     case follower
+    /**
+     * There is no connection to the others, so the file waits.
+     */
+    case waiting
 
 
 
@@ -11220,6 +11934,8 @@ public struct FfiConverterTypeLiveRole: FfiConverterRustBuffer {
         
         case 2: return .follower
         
+        case 3: return .waiting
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -11234,6 +11950,10 @@ public struct FfiConverterTypeLiveRole: FfiConverterRustBuffer {
         
         case .follower:
             writeInt(&buf, Int32(2))
+        
+        
+        case .waiting:
+            writeInt(&buf, Int32(3))
         
         }
     }
@@ -13319,6 +14039,31 @@ fileprivate struct FfiConverterSequenceTypeKeptVersion: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeLivePerson: FfiConverterRustBuffer {
+    typealias SwiftType = [LivePerson]
+
+    public static func write(_ value: [LivePerson], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeLivePerson.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [LivePerson] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [LivePerson]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeLivePerson.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeMarketplaceItem: FfiConverterRustBuffer {
     typealias SwiftType = [MarketplaceItem]
 
@@ -13761,6 +14506,31 @@ fileprivate struct FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeNoteTextStyle.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteUpdate: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteUpdate]
+
+    public static func write(_ value: [NoteUpdate], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteUpdate.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteUpdate] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteUpdate]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteUpdate.read(from: &buf))
         }
         return seq
     }
@@ -14669,6 +15439,24 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_func_template_page() != 24068) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_livenote_has_file() != 21071) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_livenote_is_being_saved() != 10472) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_livenote_note_is_saved() != 46008) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_livenote_stop_sharing() != 50802) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_livenote_turn() != 21929) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_livenotelistener_wake() != 52314) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_marketplace_browse() != 60694) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14790,6 +15578,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_writing_context() != 1632) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_share_note() != 50845) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_export_csv() != 4191) {
@@ -15212,7 +16003,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_constructor_notelook_new() != 63533) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_constructor_opennote_new() != 9610) {
+    if (uniffi_mobile_core_checksum_constructor_opennote_new() != 38107) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_openvault_new() != 33112) {
@@ -15231,6 +16022,7 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
 
+    uniffiCallbackInitLiveNoteListener()
     uniffiCallbackInitPhoneKeychain()
     uniffiCallbackInitSyncListener()
     return InitializationResult.ok

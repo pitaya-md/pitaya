@@ -1,10 +1,15 @@
-import { getErrorMessage, useEditorStore } from "@pitaya/core"
+import {
+	getErrorMessage,
+	noteCache,
+	useAuthStore,
+	useEditorStore,
+} from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { StyleSheet, Text, View } from "react-native"
 
 import { toast } from "@/features/feedback/useToast"
-import { useCanEditNote } from "@/features/note/noteAccess"
+import { canEditNote, useCanEditNote } from "@/features/note/noteAccess"
 import { insertImageFromLibrary, insertPastedImage } from "@/features/note/noteImages"
 import { themeStore } from "@/features/themes/themeStore"
 import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
@@ -12,6 +17,7 @@ import { followNoteLink } from "@/features/workspace/noteLinks"
 import { noteSuggestions } from "@/features/workspace/noteSuggestions"
 import { type NoteFieldEditor, workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { toCorePath } from "@/platform/coreVaults"
 import { findPicture } from "@/platform/noteIndex"
 import { getSettings } from "@/platform/settingsState"
 import type { NoteSuggestion } from "../../../modules/pitaya-core"
@@ -63,6 +69,13 @@ async function copyCode(code: string): Promise<void> {
 	toast("Code copied")
 }
 
+async function share(field: NoteFieldHandle, filePath: string): Promise<void> {
+	const user = useAuthStore.getState().user
+	if (!user) return
+	const { location, path } = await toCorePath(filePath)
+	await field.share(location, path, user.userId, user.displayName?.trim() || user.email)
+}
+
 /** The native text view, in the frame that the screen of the note gives it. */
 export function NoteEditor({ isShown }: { isShown: boolean }) {
 	const { colors } = useMobileColors()
@@ -73,6 +86,7 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 	)
 	const isReading = useEditorStore((state) => state.mode === "reading")
 	const canEdit = useCanEditNote(useEditorStore((state) => state.activeFilePath))
+	const userId = useAuthStore((state) => state.user?.userId)
 	const [commitProblem, setCommitProblem] = useState<string | null>(null)
 	const [frontmatterProblem, setFrontmatterProblem] = useState<string | null>(null)
 	const fieldRef = useRef<NoteFieldHandle>(null)
@@ -103,7 +117,11 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 
 		const text = createNoteFieldText({
 			field: () => fieldRef.current,
-			commit: workspaceChannel.commitDocument,
+			share,
+			canEdit: canEditNote,
+			commit: workspaceChannel.commitText,
+			save: (filePath) => noteCache.flush(filePath),
+			onClosed: (filePath) => noteCache.restoreDiskContent(filePath),
 			onCursor: ({ column, line, offset }) =>
 				useEditorStore.getState().updateCursor({ col: column, line, offset }),
 			onSettled: (error) => {
@@ -113,13 +131,13 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		})
 		textRef.current = text
 		const editor: NoteFieldEditor = {
-			show(document) {
-				setFrontmatterProblem(document.frontmatterError)
-				filePathRef.current = document.filePath
-				text.show(document).then(showPlace).catch(reportFailure)
+			show(note) {
+				setFrontmatterProblem(note.projection.frontmatterError)
+				filePathRef.current = note.filePath
+				text.show(note).then(showPlace).catch(reportFailure)
 			},
 			close: text.close,
-			flush: text.flush,
+			flush: text.catchUp,
 			run(commandId, payload) {
 				const field = fieldRef.current
 				if (field) runCommand(field, commandId, payload).catch(reportFailure)
@@ -138,12 +156,23 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		return workspaceChannel.attachNoteField(editor)
 	}, [])
 
-	function handleEdit(): void {
+	useEffect(() => {
+		textRef.current?.shareAgain().catch(reportFailure)
+	}, [userId])
+
+	/** Others can write without a pause, so only the person here puts the commit off. */
+	function handleEdit(isTyped: boolean): void {
 		const text = textRef.current
 		if (!text) return
-		text.markEdited()
-		if (timerRef.current) clearTimeout(timerRef.current)
-		timerRef.current = setTimeout(() => text.flush().catch(reportFailure), COMMIT_DELAY_MS)
+		text.markEdited(isTyped)
+		if (timerRef.current) {
+			if (!isTyped) return
+			clearTimeout(timerRef.current)
+		}
+		timerRef.current = setTimeout(() => {
+			timerRef.current = null
+			text.flush().catch(reportFailure)
+		}, COMMIT_DELAY_MS)
 	}
 
 	function handleTyped({ kind, query = "" }: Partial<TypedStart>): void {
@@ -186,7 +215,7 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				isWritable={isShown && !isReading && canEdit}
 				noteTheme={noteTheme}
 				onCopyCode={({ nativeEvent }) => void copyCode(nativeEvent.code).catch(reportFailure)}
-				onEdit={handleEdit}
+				onEdit={({ nativeEvent }) => handleEdit(nativeEvent.isTyped)}
 				onLink={({ nativeEvent }) => {
 					if (filePathRef.current) followNoteLink(filePathRef.current, nativeEvent, showLineOf)
 				}}
@@ -196,6 +225,12 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				onPictureWanted={({ nativeEvent }) =>
 					void showPicture(nativeEvent.name).catch(reportFailure)
 				}
+				onSaveWanted={({ nativeEvent }) =>
+					void textRef.current?.saveFor(nativeEvent.number).catch(reportFailure)
+				}
+				onTextSetAside={() => {
+					if (filePathRef.current) noteCache.tellTextSetAside(filePathRef.current)
+				}}
 				onTyped={({ nativeEvent }) => handleTyped(nativeEvent)}
 				onWritingContext={({ nativeEvent }) =>
 					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })

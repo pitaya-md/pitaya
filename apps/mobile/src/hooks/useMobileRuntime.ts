@@ -29,6 +29,7 @@ import { startExternalVaultRefresh } from "@/features/vault/externalVaultRefresh
 import { cleanErrorMessage } from "@/features/vault/vaultErrors"
 import { readVaultSettings } from "@/platform/settings"
 import { getMobileVaultAccess } from "@/platform/vaultAccess"
+import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 
 export interface MobileRuntimeState {
 	ready: boolean
@@ -75,7 +76,13 @@ export function useMobileRuntime(): MobileRuntimeState {
 		const stopInstallationCleanUp = startInstallationCleanUp()
 		const stopExtensionSync = startMobileExtensionSync()
 		const appStateSubscription = AppState.addEventListener("change", (appState) => {
-			if (appState === "background" || appState === "inactive") void flushPendingWrites()
+			if (appState !== "background" && appState !== "inactive") return
+			void flushPendingWrites()
+			// The editor can still have the last letters, or never answer.
+			void workspaceChannel
+				.flush()
+				.then(flushPendingWrites)
+				.catch((error: unknown) => console.error("[Pitaya Mobile] last letters not saved", error))
 		})
 
 		void bootstrapApp()

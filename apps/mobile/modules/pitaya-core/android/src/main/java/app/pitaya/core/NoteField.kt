@@ -45,7 +45,7 @@ class NoteFieldModule : Module() {
     Name("PitayaNoteField")
 
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside")
 
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
@@ -59,12 +59,33 @@ class NoteFieldModule : Module() {
         view.open(name, source)
       }
 
-      AsyncFunction("close") { view: NoteField -> view.text.close() }
+      AsyncFunction("share") { view: NoteField, vault: String, path: String, id: String, name: String ->
+        val core = appContext.registry.getModule<PitayaCoreModule>()
+          ?: throw IllegalStateException("The core is not there")
+        val open = core.openVaults.at(vault)
+        view.text.share { note, listener -> open.shareNote(path, note, id, name, listener) }
+      }
+
+      AsyncFunction("close") { view: NoteField, version: Int? -> view.text.close(version?.toUInt()) }
 
       AsyncFunction("read") { view: NoteField ->
-        view.text.read()?.let { (note, cursor) ->
-          mapOf("text" to note.text, "version" to note.version.toLong(), "cursor" to cursor)
+        view.text.read()?.let { read ->
+          mapOf(
+            "text" to read.text.front + read.text.text,
+            "start" to read.text.front.length,
+            "version" to read.text.version.toLong(),
+            "typedVersion" to read.text.typedVersion.toLong(),
+            "cursor" to read.cursor,
+            "mayWrite" to (read.saved?.mayWrite ?: true),
+            "leavesStamps" to (read.saved?.leavesStamps ?: false),
+          )
         }
+      }
+
+      AsyncFunction("catchUp") { view: NoteField -> view.text.takeTurn(isLast = true) }
+
+      AsyncFunction("noteIsSaved") { view: NoteField, number: Int ->
+        view.text.noteIsSaved(number.toUInt())
       }
 
       AsyncFunction("reload") { view: NoteField, source: String, version: Int ->
@@ -101,13 +122,15 @@ class NoteFieldModule : Module() {
 @SuppressLint("ViewConstructor")
 class NoteField(context: Context, appContext: AppContext) :
   ExpoView(context, appContext), NoteTextViewListener {
-  private val onEdit by EventDispatcher<Unit>()
+  private val onEdit by EventDispatcher<Map<String, Boolean>>()
   private val onWritingContext by EventDispatcher<Map<String, String>>()
   private val onLink by EventDispatcher<Map<String, Any>>()
   private val onCopyCode by EventDispatcher<Map<String, String>>()
   private val onPictureWanted by EventDispatcher<Map<String, String>>()
   private val onPicturePasted by EventDispatcher<Map<String, String>>()
   private val onTyped by EventDispatcher<Map<String, String>>()
+  private val onSaveWanted by EventDispatcher<Map<String, Long>>()
+  private val onTextSetAside by EventDispatcher<Unit>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
 
@@ -182,7 +205,11 @@ class NoteField(context: Context, appContext: AppContext) :
 
   override fun onPlace(top: Int) = scroll.smoothScrollTo(0, top)
 
-  override fun onEdit() = onEdit(Unit)
+  override fun onEdit(isTyped: Boolean) = onEdit(mapOf("isTyped" to isTyped))
+
+  override fun onSaveWanted(number: UInt) = onSaveWanted(mapOf("number" to number.toLong()))
+
+  override fun onTextSetAside() = onTextSetAside(Unit)
 
   override fun onWritingContext(context: WritingContext) =
     onWritingContext(mapOf("context" to context.name.lowercase()))

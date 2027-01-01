@@ -1,7 +1,6 @@
 import {
 	getNotePathPresentation,
 	type NoteDocumentSession,
-	type NoteDocumentSnapshot,
 	openNoteDocumentSession,
 	useVaultStore,
 } from "@pitaya/core"
@@ -20,7 +19,6 @@ import {
 
 import { discardUntouchedCapture, requestCursor, takeCursorRequest } from "@/features/note/noteCapture"
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
-import type { WorkspaceDocument } from "@/features/workspace/workspaceProtocol"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 type StackNavigation = NativeStackNavigationProp<Record<string, object | undefined>>
@@ -48,16 +46,6 @@ const initialNoteScreenState: NoteScreenState = {
 
 function getNoteTitle(filePath: string, vaultPath: string | undefined): string {
 	return getNotePathPresentation(filePath, vaultPath).title || "Editor"
-}
-
-function toWorkspaceDocument(snapshot: NoteDocumentSnapshot): WorkspaceDocument {
-	return {
-		filePath: snapshot.filePath,
-		body: snapshot.body,
-		revision: snapshot.revision,
-		frontmatterMeta: snapshot.projection.meta,
-		frontmatterError: snapshot.projection.frontmatterError,
-	}
 }
 
 export function NoteEditorScreen({
@@ -126,7 +114,7 @@ export function NoteEditorScreen({
 					title: getNoteTitle(snapshot.filePath, vaultPath),
 				})
 				if (!focusedRef.current) return
-				workspaceChannel.showDocument(toWorkspaceDocument(snapshot))
+				workspaceChannel.showDocument(snapshot)
 				showEditor()
 			},
 			onError: (error) => {
@@ -212,7 +200,7 @@ export function NoteEditorScreen({
 		useCallback(() => {
 			focusedRef.current = true
 			const snapshot = sessionRef.current?.getSnapshot()
-			if (snapshot) workspaceChannel.showDocument(toWorkspaceDocument(snapshot))
+			if (snapshot) workspaceChannel.showDocument(snapshot)
 			showEditor()
 			armTransitionFallback()
 			const cursorFallback = setTimeout(() => {

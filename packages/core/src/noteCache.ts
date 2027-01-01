@@ -462,6 +462,11 @@ class NoteCache {
 		entry.prepareOnSave = undefined
 		this.setDirty(entry, false)
 		this.notifyContentChange(filePath, entry.content)
+		this.tellTextSetAside(filePath)
+	}
+
+	/** Also for text that something else put in the history of its note. */
+	tellTextSetAside(filePath: string) {
 		for (const listener of this.textSetAsideListeners) listener(filePath)
 	}
 

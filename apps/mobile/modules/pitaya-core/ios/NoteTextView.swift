@@ -15,7 +15,12 @@ private let logger = Logger(subsystem: "app.pitaya", category: "note")
 
 /// Shows the source of a note with the look that the core gives it, and tells the core each change.
 final class NoteTextView: UITextView {
-	var onEdit: () -> Void = {}
+	/// Tells what the person here did from what others did.
+	var onEdit: (_ isTyped: Bool) -> Void = { _ in }
+	/// The app saves the note, and then calls `noteIsSaved` with the number.
+	var onSaveWanted: (UInt32) -> Void = { _ in }
+	/// Text of the person here went to the history of the note.
+	var onTextSetAside: () -> Void = {}
 	var onWritingContext: (WritingContext) -> Void = { _ in }
 	var onLink: (NoteLink) -> Void = { _ in }
 	var onCopyCode: (String) -> Void = { _ in }
@@ -38,6 +43,10 @@ final class NoteTextView: UITextView {
 	private var color: DispatchWorkItem?
 	private var writingContext: WritingContext?
 	private var typed: TypedStart?
+	private var live: LiveNote?
+	private var people: [LivePerson] = []
+	private let others = NoteOthers()
+	private var nextTurn: DispatchWorkItem?
 
 	private var query = ""
 	private var matches: [NSRange] = []
@@ -71,6 +80,7 @@ final class NoteTextView: UITextView {
 		textLayoutManager?.delegate = NoteParagraphs.shared
 		delegate = self
 		taps.attach(to: self)
+		layer.addSublayer(others.layer)
 		pictures.onRead = { [weak self] name in self?.paintEmbeds { $0.forget(name) } }
 		diagrams.onDrawn = { [weak self] source, picture in self?.showDiagram(source, picture) }
 		history.run = { [weak self] command in self?.run(command) }
@@ -104,7 +114,14 @@ final class NoteTextView: UITextView {
 		contentOffset = .zero
 	}
 
-	func close() {
+	/// With a `version`, closes only when the note is still that one. Returns whether it is closed.
+	@discardableResult
+	func close(version: UInt32? = nil) -> Bool {
+		if let version {
+			takeTurn(isLast: true)
+			if let note, note.text().version != version { return false }
+		}
+		stopSharing()
 		reveal?.cancel()
 		color?.cancel()
 		note = nil
@@ -115,20 +132,101 @@ final class NoteTextView: UITextView {
 		pictures.clear()
 		diagrams.clear()
 		_ = search("", steps: nil)
+		return true
 	}
 
-	/// The text as the core has it, and the cursor.
-	func read() -> (note: NoteText, cursor: Int)? {
-		note.map { ($0.text(), selectedRange.location) }
+	/// Others can write in the note from now on.
+	func share(_ share: (OpenNote, LiveNoteListener) throws -> LiveNote) rethrows {
+		guard let note else { return }
+		stopSharing()
+		live = try share(note, LiveWake { [weak self] in self?.takeTurn() })
+		takeTurn()
+	}
+
+	private func stopSharing() {
+		nextTurn?.cancel()
+		live?.stopSharing()
+		live = nil
+		people = []
+		drawOthers()
+	}
+
+	func noteIsSaved(_ number: UInt32) {
+		live?.noteIsSaved(number: number)
+		takeTurn()
+	}
+
+	/// Not inside of what the keyboard does, which expects to find its own text after it.
+	private func turnSoon(after wait: TimeInterval = 0) {
+		guard live != nil else { return }
+		nextTurn?.cancel()
+		let work = DispatchWorkItem { [weak self] in self?.takeTurn() }
+		nextTurn = work
+		DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
+	}
+
+	/// `isLast` says that what the others wrote waits no longer for a pause.
+	func takeTurn(isLast: Bool = false) {
+		nextTurn?.cancel()
+		guard let live else { return }
+		finishEdit()
+		let turn = live.turn(isComposing: markedTextRange != nil, isLast: isLast)
+		if !turn.updates.isEmpty {
+			unmarkText()
+			for update in turn.updates {
+				keepingPlace(placeAfter: { update.placeAfter($0) }) { follow(update) }
+			}
+		}
+		people = turn.people
+		drawOthers()
+		if let wait = turn.wait { turnSoon(after: TimeInterval(wait) / 1000) }
+		if !turn.updates.isEmpty { onEdit(false) }
+		if let number = turn.savesFor { onSaveWanted(number) }
+		if turn.hasSetTextAside { onTextSetAside() }
+	}
+
+	/// What the screen shows stays where it is when others write above it.
+	private func keepingPlace(placeAfter: (Int) -> Int, _ change: () -> Void) {
+		let corner = CGPoint(x: bounds.minX + textContainerInset.left, y: bounds.minY)
+		guard bounds.minY > 0, let first = closestPosition(to: corner) else { return change() }
+		let offset = offset(from: beginningOfDocument, to: first)
+		let before = caretRect(for: first).minY
+		change()
+		guard let place = position(from: beginningOfDocument, offset: placeAfter(offset)) else {
+			return
+		}
+		contentOffset.y += caretRect(for: place).minY - before
+	}
+
+	private func drawOthers() {
+		guard let shown = shownRange() else { return }
+		others.draw(people, in: self, shown: shown)
+	}
+
+	private func shownRange() -> NSRange? {
+		guard let layout = textLayoutManager,
+			let shown = layout.textViewportLayoutController.viewportRange
+		else { return nil }
+		let start = layout.offset(from: layout.documentRange.location, to: shown.location)
+		let end = layout.offset(from: layout.documentRange.location, to: shown.endLocation)
+		return NSRange(location: start, length: end - start)
+	}
+
+	/// The note as the core has it, which the app writes into the file.
+	func read() -> (note: NoteText, cursor: Int, saved: SavedNote?)? {
+		takeTurn()
+		return note.map { ($0.text(), selectedRange.location, live?.isBeingSaved()) }
 	}
 
 	/// Returns the new version, or `nil` when somebody typed after `version`.
 	func reload(_ source: String, version: UInt32) throws -> UInt32? {
-		unmarkText()
 		guard let note else { return nil }
 		do {
 			guard let update = try note.reload(text: source, version: version) else { return nil }
+			if !update.edits.isEmpty { unmarkText() }
 			follow(update)
+			live?.hasFile()
+			turnSoon()
 			return update.version
 		} catch {
 			if let update = restart(note, selectedRange, after: error) { follow(update) }
@@ -197,17 +295,13 @@ final class NoteTextView: UITextView {
 		}
 		super.layoutSubviews()
 		wantDiagrams()
+		if !people.isEmpty { drawOthers() }
 	}
 
 	/// Asks for the diagrams that come near the screen.
 	private func wantDiagrams() {
-		guard let note, let sheet, let layout = textLayoutManager,
-			let shown = layout.textViewportLayoutController.viewportRange
-		else { return }
-		let start = layout.offset(from: layout.documentRange.location, to: shown.location)
-		let end = layout.offset(from: layout.documentRange.location, to: shown.endLocation)
-		let part = NoteRange(start: UInt32(start), length: UInt32(end - start))
-		diagrams.want(note.undrawnDiagrams(part: part), sheet.look)
+		guard let note, let sheet, let shown = shownRange() else { return }
+		diagrams.want(note.undrawnDiagrams(part: NoteRange(shown)), sheet.look)
 	}
 
 	private func showDiagram(_ source: String, _ picture: SvgPicture?) {
@@ -311,7 +405,8 @@ final class NoteTextView: UITextView {
 				switch try note.tap(offset: offset) {
 				case .update(let update):
 					follow(update)
-					if !update.edits.isEmpty { onEdit() }
+					if !update.edits.isEmpty { onEdit(true) }
+					turnSoon()
 				case .place(let start): showPlace(Int(start))
 				case .link(let link): onLink(link)
 				case nil: break
@@ -342,7 +437,8 @@ final class NoteTextView: UITextView {
 		unmarkText()
 		guard let update = answer(note, selectedRange, { try change(note) }) else { return }
 		follow(update)
-		onEdit()
+		onEdit(true)
+		turnSoon()
 	}
 
 	/// The text on the screen wins when the core refuses a change.
@@ -471,6 +567,7 @@ final class NoteTextView: UITextView {
 		let selected = selectedRange
 		let patches = note.select(cursor: isFirstResponder ? NoteRange(selected) : nil)
 		reportContext()
+		turnSoon()
 		reveal?.cancel()
 		guard isFirstResponder, selected.length > 0 else {
 			paint(patches)
@@ -546,13 +643,15 @@ extension NoteTextView: UITextViewDelegate {
 		}
 		follow(update)
 		scrollRangeToVisible(selectedRange)
-		onEdit()
+		onEdit(true)
+		turnSoon()
 		return false
 	}
 
 	func textViewDidChange(_ view: UITextView) {
 		finishEdit()
-		onEdit()
+		onEdit(true)
+		turnSoon()
 	}
 
 	func textViewDidChangeSelection(_ view: UITextView) {
@@ -571,6 +670,19 @@ extension NoteTextView: NSTextStorageDelegate {
 			guard !isFollowing else { return }
 			follow(storage.mutableString.substring(with: range), at: range, delta: delta)
 		}
+	}
+}
+
+/// Hears of a note on any thread, and tells the view.
+private final class LiveWake: LiveNoteListener, @unchecked Sendable {
+	private let take: @MainActor () -> Void
+
+	init(_ take: @escaping @MainActor () -> Void) {
+		self.take = take
+	}
+
+	func wake() {
+		DispatchQueue.main.async { self.take() }
 	}
 }
 
@@ -657,4 +769,16 @@ private extension NoteEdit {
 
 private extension NotePatch {
 	var range: NSRange { NSRange(location: Int(start), length: Int(length)) }
+}
+
+private extension NoteUpdate {
+	/// Where a place of the text is after this update.
+	func placeAfter(_ offset: Int) -> Int {
+		edits.reduce(offset) { place, edit in
+			if edit.range.upperBound <= offset {
+				return place + edit.text.utf16.count - edit.range.length
+			}
+			return edit.range.location < offset ? place - (offset - edit.range.location) : place
+		}
+	}
 }
