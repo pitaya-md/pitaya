@@ -17,6 +17,7 @@ import {
 	usePendingInvites,
 } from "@/features/collab/collabAdapter"
 import type { CollabRole } from "@/features/collab/collabTypes"
+import { ToastHost } from "@/features/feedback/ToastHost"
 import { toast } from "@/features/feedback/useToast"
 import { dismissSheet, openSettings } from "@/features/navigation/routes"
 import { useSheetFilePath } from "@/features/note/noteSheetParams"
@@ -196,6 +197,7 @@ export function PeopleSheet() {
 					) : null}
 				</FormSection>
 			</NativeForm>
+			<ToastHost />
 		</>
 	)
 }
