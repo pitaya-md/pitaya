@@ -17,7 +17,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/platform": [],
 	"@pitaya/properties": [],
 	"@pitaya/renderer": ["@pitaya/properties"],
-	"@pitaya/tasks": [],
 	"@pitaya/sync-api": ["@pitaya/platform"],
 	"@pitaya/collab": ["@pitaya/platform"],
 	"@pitaya/core": [
@@ -33,7 +32,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/platform",
 		"@pitaya/properties",
 		"@pitaya/renderer",
-		"@pitaya/tasks",
 	],
 	"@pitaya.md/api": [],
 	"@pitaya/plugin-host-core": [
@@ -55,7 +53,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/properties",
 		"@pitaya/renderer",
 		"@pitaya/sync-api",
-		"@pitaya/tasks",
 	],
 }
 
@@ -115,10 +112,6 @@ const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
 		forbiddenIdentifiers: portableForbiddenIdentifiers.filter(
 			(identifier) => identifier !== "window",
 		),
-	},
-	"@pitaya/tasks": {
-		forbiddenImports: portableForbiddenImports,
-		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},
 	"@pitaya/collab": {
 		forbiddenImports: portableForbiddenImports,

@@ -7,7 +7,7 @@ import {
 	submitLabel,
 	tag,
 } from "@expo/ui/swift-ui/modifiers"
-import { parseIsoDate, toIsoDate } from "@pitaya/tasks"
+import { parseIsoDate, toIsoDate } from "@/utils/isoDate"
 
 import { FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import { useFormTheme } from "@/components/ui/formTheme"

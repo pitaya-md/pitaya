@@ -70,14 +70,12 @@ packages/
   platform/         Platform interfaces (filesystem, dialogs, windows) and vault file rules
   editor/           CodeMirror runtime, Live Preview and Reading View
   renderer/         Sanitized Markdown rendering pipeline
-  properties/       Frontmatter properties, schema and databases
-  search/           Full-text search index and worker backend
+  properties/       Frontmatter and inline tags, for the editor of the phone
   sync-api/         Sync server API client
   plugin-api/       Public plugin API, published as @pitaya.md/api (MIT)
   plugin-host-core/ Plugin host, permissions and contributions
-  marketplace/      Plugin and theme install, update and config sync
   ui/               Shared React primitives
-  ...               commands, settings, tasks, comments, collab
+  ...               commands, collab, plugin-guest
 tools/              Benchmarks and development tooling
 docs/               Contributor and community documentation
 ```

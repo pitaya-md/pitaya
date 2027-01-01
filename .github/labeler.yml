@@ -10,7 +10,7 @@ changed-files-labels-limit: 4
   - changed-files:
       - any-glob-to-any-file:
           - crates/{database_ui,date_picker,properties,properties_panel,property_ui,tags_ui,tasks_ui,templates,templates_ui}/**
-          - packages/{properties,tasks}/**
+          - packages/properties/**
 
 "area: navigation":
   - changed-files:
@@ -21,7 +21,7 @@ changed-files-labels-limit: 4
   - changed-files:
       - any-glob-to-any-file:
           - crates/{collab,collab_ui,comments,comments_ui,history_ui,merge,sharing_ui,sync,sync_client,sync_engine,sync_test_server,sync_ui,teams_ui}/**
-          - packages/{collab,comments,sync-api}/**
+          - packages/{collab,sync-api}/**
 
 "area: agents":
   - changed-files:
@@ -32,7 +32,7 @@ changed-files-labels-limit: 4
   - changed-files:
       - any-glob-to-any-file:
           - crates/{css,dom_view,marketplace,marketplace_ui,plugin_host,plugin_notes,plugin_ui,theme}/**
-          - packages/{marketplace,plugin-api,plugin-guest,plugin-host-core,theme}/**
+          - packages/{plugin-api,plugin-guest,plugin-host-core}/**
 
 "area: mobile":
   - changed-files:
@@ -44,4 +44,4 @@ changed-files-labels-limit: 4
   - changed-files:
       - any-glob-to-any-file:
           - crates/{exchange_ui,export,native_ui,obsidian,onboarding,pitaya,settings,settings_ui,ui,updates,updates_ui,vault,workspace}/**
-          - packages/{import-export,settings,ui}/**
+          - packages/ui/**

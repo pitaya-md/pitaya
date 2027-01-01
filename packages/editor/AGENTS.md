@@ -33,6 +33,13 @@ CodeMirror value imports stay behind `loadEditorRuntime()` (`src/runtime.ts`).
 - Vim uses `@replit/codemirror-vim` in a reconfigurable compartment before all keymaps;
   `drawSelection()` only with Vim; the command-line panel stays at the bottom of the note surface.
 
+## Tasks
+
+- `src/tasks` checks off a task in the text of the note. It writes a line as `markdown::toggle_task`
+  does, so change both together. Everything else about tasks is in the crate `tasks`.
+- A repeating task moves its due date to the first occurrence after today (`when done` counts from
+  today) instead of being checked off. `applyTaskPatch` edits only the changed tokens in place.
+
 ## Rendering
 
 - Live Preview consumes portable inline/semantic Markdown registrations only. Do not run Unified

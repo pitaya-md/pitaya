@@ -1,4 +1,6 @@
-import { isTaskLine, toggleTaskLine, toIsoDate } from "@pitaya/tasks"
+import { toggleTaskLine } from "./tasks/actions"
+import { toIsoDate } from "./tasks/dates"
+import { isTaskLine } from "./tasks/parse"
 import type { EditorRuntimeView } from "./types"
 
 const TASK_MARKER_PATTERN = /\[([ xX])\]/

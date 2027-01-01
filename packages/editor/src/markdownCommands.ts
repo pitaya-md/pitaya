@@ -1,4 +1,3 @@
-import { isTaskLine } from "@pitaya/tasks"
 import {
 	addTableColumnEnd,
 	addTableColumnLeft,
@@ -33,6 +32,7 @@ import {
 	hasTableCellSelection,
 	hasTableVisualSelection,
 } from "./tableSelection"
+import { isTaskLine } from "./tasks/parse"
 import { toggleTaskAt } from "./taskToggle"
 import type { EditorRuntimeView } from "./types"
 
