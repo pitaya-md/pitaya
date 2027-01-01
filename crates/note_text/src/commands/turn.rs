@@ -231,6 +231,11 @@ impl Note {
             has_text = true;
             let own_depth = place.levels.len();
             deepest = deepest.max(own_depth);
+            // A heading can start above this line, and is one text whichever of its lines are selected.
+            let line = &self.line(start);
+            if edits.last().is_some_and(|(last, _)| last.end >= start) {
+                continue;
+            }
             let new = above.next(self, line, self.column(line, start), None, form);
             if own_depth != depth {
                 continue;

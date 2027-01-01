@@ -61,7 +61,7 @@ the library root. The binary crate is `pitaya`.
 | `marketplace_ui` | the Marketplace tab: finding, installing, updating and removing plugins and themes, and the templates that everyone can use | GPUI, `markdown_ui`, `marketplace`, `plugin_ui`, `settings_ui`, `sync_client`, `sync_ui`, `templates`, `templates_ui`, `workspace` |
 | `text` | the text of a document: snapshots, changes, selections, undo history and search, for any app that edits notes | |
 | `editor` | the text editor of the desktop: a `text` buffer that tells its views about changes, input, text layout, decorations | GPUI, `text` |
-| `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `marketplace`, `plugin_manifest`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `theme`, `theme_settings`, `vault` |
+| `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `marketplace`, `merge`, `note_style`, `note_text`, `plugin_manifest`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `text`, `theme`, `theme_settings`, `vault` |
 | `note_style` | how the parts of a note look under a theme, in plain colors and pixels: headings, callouts, code, lists, tables and inline marks | `css`, `markdown`, `theme` |
 | `note_text` | what Markdown means while a note is edited, without a toolkit: editing commands, link targets, folds, conflicts, code colors, and the parts of a preview, for any app that edits notes | `markdown`, `note_style`, `text`, `theme` |
 | `markdown_ui` | Markdown as interface: Live Preview for the editor, find and replace, the list of suggestions at the caret, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `note_text`, `theme`, `ui` |
@@ -653,6 +653,11 @@ The phone runs the same engine: `mobile_core` starts it for an `OpenVault` (`vau
 the app what happens as JSON. `old_sync_state.rs` takes over what the earlier engine in TypeScript
 left in its own database: it deletes on the server what the person had deleted, and keeps the versions
 that both sides last agreed on.
+
+A note that is open on the phone is an `OpenNote` of `mobile_core` (`open_note.rs`). The text view of the
+system shows the source itself. The core tells it how each stretch looks (`note_patch.rs`, `note_look.rs`)
+and what to change after each letter, command and undo, with offsets in UTF-16 units. A text from elsewhere
+only goes in when nobody typed since the version that its sender knows. Joining both is not its job.
 
 `cargo test -p sync_engine` also simulates several devices that lose the connection and crash, from
 fixed seeds. `SYNC_SIMULATION_SEED=7` repeats one run and prints it. A fault that it finds gets a
