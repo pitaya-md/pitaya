@@ -468,7 +468,8 @@ impl State {
 
     /// Makes a change that is not where the cursor is.
     fn change(&mut self, changes: ChangeSet) -> Result<NoteUpdate, CoreError> {
-        let before = self.cursor.unwrap_or(Selection::caret(0));
+        let start = changes.edits().first().map_or(0, |edit| edit.range.start);
+        let before = self.cursor.unwrap_or(Selection::caret(start));
         let after = before.map(&changes);
         let now = Instant::now();
         let edited =
