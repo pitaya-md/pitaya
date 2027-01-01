@@ -266,6 +266,23 @@ fn it_goes_on_where_it_stopped_with_the_same_connection_only() {
 }
 
 #[test]
+fn a_stop_during_the_last_answer_is_not_lost() {
+    let notion = Notion::new(KEY);
+    notion.answer(&format!("pages/{}", id(HOME)), page(HOME, "Home"));
+    notion.list(&format!("blocks/{}/children", id(HOME)), Vec::new());
+    let place = Place::new();
+    let client = client(&notion, KEY);
+    let progress = Arc::new(Progress::default());
+    let download = place.imports.begin(&client, home(), &progress).unwrap();
+    *notion.stop_at.lock() = Some((format!("blocks/{}/children", id(HOME)), progress.clone()));
+    let stopped = download.run(&client, &progress);
+    assert!(matches!(stopped, Err(Error::Stopped)), "{stopped:?}");
+
+    let summary = download.run(&client, &Progress::default()).unwrap();
+    assert_eq!(summary.pages, [id(HOME)]);
+}
+
+#[test]
 fn limits_are_waited_for_and_a_refused_key_says_what_to_do() {
     let notion = workspace();
     *notion.busy.lock() = vec![(429, Some(20)), (529, None), (503, None)];

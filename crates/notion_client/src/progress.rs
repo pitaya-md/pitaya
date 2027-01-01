@@ -40,7 +40,9 @@ impl Progress {
         self.files.fetch_add(1, Ordering::Relaxed);
     }
 
-    pub(crate) fn check(&self) -> Result<()> {
+    /// Fails once it is stopped. Who uses the result of a download asks this before, because the stop
+    /// can come after the last request.
+    pub fn check(&self) -> Result<()> {
         match self.is_stopped.load(Ordering::Relaxed) {
             true => Err(Error::Stopped),
             false => Ok(()),
