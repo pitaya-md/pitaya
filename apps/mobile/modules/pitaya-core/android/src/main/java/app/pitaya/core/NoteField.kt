@@ -145,7 +145,7 @@ class NoteField(context: Context, appContext: AppContext) :
     scroll.scrollTo(0, 0)
   }
 
-  fun showLine(number: Int) = scroll.smoothScrollTo(0, text.topOfLine(number))
+  fun showLine(number: Int) = text.whenLineIsShown(number) { top -> scroll.smoothScrollTo(0, top) }
 
   override fun onEdit() = onEdit(Unit)
 
@@ -163,7 +163,10 @@ class NoteField(context: Context, appContext: AppContext) :
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
       when (event.actionMasked) {
-        MotionEvent.ACTION_DOWN -> start = scrollY
+        MotionEvent.ACTION_DOWN -> {
+          start = scrollY
+          text.stopWaiting()
+        }
         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> start = null
       }
       return super.dispatchTouchEvent(event)
