@@ -8,6 +8,7 @@ import { getBaseName, joinPath } from "@pitaya/platform/utils"
 import { useMemo } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
+import { useAccount, whySignedOut } from "@/features/account/account"
 import type { MobileColors } from "@/theme/themeLook"
 
 const SYNCED_ICON: SymbolName = { name: "cloud-check", sf: "checkmark.icloud" }
@@ -29,6 +30,7 @@ export interface SyncConflictItem {
 }
 
 export function useSyncStatusPresentation(): SyncStatusPresentation {
+	const account = useAccount()
 	const engineState = useSyncStore((state) => state.engineState)
 	const error = useSyncStore((state) => state.error)
 	const lastSyncedAt = useSyncStore((state) => state.lastSyncedAt)
@@ -44,6 +46,17 @@ export function useSyncStatusPresentation(): SyncStatusPresentation {
 		activeSyncCount: pendingFiles,
 		lastSyncedAt,
 	})
+	const isStopped = engineState === "offline" || engineState === "idle"
+	if (isStopped && !account.isLoading && !account.account) {
+		return {
+			busy: false,
+			color: (colors) => colors.warningText,
+			icon: { name: "triangle-warning", sf: "exclamationmark.icloud" },
+			kind: "error",
+			label: "Sign in to sync",
+			reason: whySignedOut(account) ?? undefined,
+		}
+	}
 	if (!indicator || indicator.kind === "synced") {
 		return {
 			busy: false,
