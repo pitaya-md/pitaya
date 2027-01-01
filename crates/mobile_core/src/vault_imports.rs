@@ -9,7 +9,7 @@ use html_markdown::{
     inline::{Line, Place, Style},
     markdown_of,
 };
-use import::{ImportError, Names, Progress, csv_records, portable};
+use import::{ImportError, LeftOut, Names, Progress, csv_records, portable};
 use markdown::{PropertyChange, Value, patch_frontmatter};
 use notes_index::Bookmarks;
 use obsidian::{Attachments, Import, Preferences, Source, add_properties, add_templates};
@@ -134,8 +134,32 @@ struct Found {
 
 #[derive(Serialize)]
 struct Missing {
+    /// Of a file, or the name of a part of the settings.
     path: String,
     reason: String,
+}
+
+impl From<LeftOut> for Missing {
+    fn from(left_out: LeftOut) -> Self {
+        Self {
+            reason: left_out.reason.to_string(),
+            path: left_out.path,
+        }
+    }
+}
+
+/// The notes are already in the vault, so a part that fails goes into the report.
+fn came<T>(part: &str, result: Result<T, CoreError>, left_out: &mut Vec<Missing>) -> Option<T> {
+    match result {
+        Ok(value) => Some(value),
+        Err(CoreError::Failed { reason, .. }) => {
+            left_out.push(Missing {
+                path: part.to_owned(),
+                reason,
+            });
+            None
+        }
+    }
 }
 
 /// What came into the settings of the vault.
@@ -451,18 +475,24 @@ impl OpenVault {
             ..
         } = import.preferences;
         let daily = daily_notes.as_ref().and_then(|it| it.template.clone());
+        let mut left_out = import.left_out.into_iter().map(Missing::from).collect();
         let added = add_templates(self.vault.clone(), templates, daily);
-        let (templates, daily_template) = added.map_err(failed)?;
-        for path in &bookmarks {
-            Bookmarks::set(&self.vault, path, true).map_err(failed)?;
-        }
-        let properties = match properties.is_empty() {
-            true => 0,
+        let (templates, daily_template) =
+            came("Templates", added.map_err(failed), &mut left_out).unwrap_or_default();
+        let marked = bookmarks.iter().try_for_each(|path| {
+            Bookmarks::set(&self.vault, path, true)
+                .map(drop)
+                .map_err(failed)
+        });
+        let bookmarks = came("Bookmarks", marked, &mut left_out).map_or(0, |()| bookmarks.len());
+        let added = match properties.is_empty() {
+            true => Ok(0),
             false => self.edit_schema(|schema, types, factory| {
                 add_properties(&properties, schema, types, factory)
-            })?,
+            }),
         };
-        let (attachments, daily_notes) = match uses_settings {
+        let properties = came("Properties", added, &mut left_out).unwrap_or_default();
+        let (mut attachments, mut daily_notes) = match uses_settings {
             true => (attachments, daily_notes),
             false => (None, None),
         };
@@ -475,7 +505,10 @@ impl OpenVault {
                     daily_notes.apply_to(settings, daily_template.as_deref());
                 }
             };
-            VaultSettings::update(&self.vault, change).map_err(failed)?;
+            let changed = VaultSettings::update(&self.vault, change).map_err(failed);
+            if came("Settings", changed, &mut left_out).is_none() {
+                (attachments, daily_notes) = (None, None);
+            }
         }
         let findings = import.findings.iter();
         let findings = findings.map(|(finding, count, examples)| Found {
@@ -491,16 +524,12 @@ impl OpenVault {
                 examples: excluded.join(", "),
             });
         }
-        let left_out = import.left_out.into_iter().map(|left_out| Missing {
-            reason: left_out.reason.to_string(),
-            path: left_out.path,
-        });
         json(&Outcome {
             notes: import.notes,
             attachments: import.attachments,
             applied: Applied {
                 templates,
-                bookmarks: bookmarks.len(),
+                bookmarks,
                 properties,
                 attachments: attachments.map(|attachments| match attachments {
                     Attachments::NextToNote => "note".to_owned(),
@@ -509,7 +538,7 @@ impl OpenVault {
                 daily_notes: daily_notes.map(|daily| daily.folder.to_string()),
             },
             findings,
-            left_out: left_out.collect(),
+            left_out,
         })
     }
 }
@@ -648,6 +677,30 @@ mod tests {
 
         let again = vault.import_obsidian(location, "Theirs", true, Arc::default());
         assert!(again.is_err());
+    }
+
+    #[test]
+    fn settings_that_cannot_be_read_do_not_stop_the_notes() {
+        let theirs = folder(&[
+            (".obsidian/app.json", r#"{"attachmentFolderPath": "Files"}"#),
+            (
+                ".obsidian/bookmarks.json",
+                r#"{"items": [{"type": "file", "path": "Home.md"}]}"#,
+            ),
+            ("Home.md", "text"),
+            ("Files/sea.png", ""),
+        ]);
+        let mine = folder(&[(".pitaya/app.json", "{broken")]);
+        let location = theirs.path().to_str().unwrap();
+        let came = open(&mine).import_obsidian(location, "Theirs", true, Arc::default());
+        let came = parsed(&came.unwrap().unwrap());
+        assert_eq!(came["notes"], 1);
+        assert_eq!(came["applied"]["bookmarks"], 1);
+        assert_eq!(came["applied"]["attachments"], Json::Null);
+        assert_eq!(came["leftOut"].as_array().unwrap().len(), 1);
+        assert_eq!(came["leftOut"][0]["path"], "Settings");
+        assert_eq!(read_in(&mine, "Theirs/Home.md"), "text");
+        assert_eq!(read_in(&mine, ".pitaya/app.json"), "{broken");
     }
 
     #[test]
