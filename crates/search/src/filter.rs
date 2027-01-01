@@ -112,6 +112,13 @@ enum ValueTest {
     Not(Box<Self>),
 }
 
+/// Keeps everything.
+impl Default for Filter {
+    fn default() -> Self {
+        Self(Expression::All(Vec::new()))
+    }
+}
+
 impl Filter {
     /// Reads what somebody is still typing: what is not finished asks for nothing yet.
     pub fn parse(raw: &str) -> Result<Self, FilterError> {

@@ -110,21 +110,9 @@ impl FileTree {
     }
 
     fn menu_is_about(&self, cx: &App) -> MenuAbout {
-        let Some(path) = self.selected(cx) else {
-            return MenuAbout::Vault;
-        };
-        let vault = self.vault.read(cx);
-        if vault.folder_pages().get(&path).is_some() {
-            return MenuAbout::FolderPage;
-        }
-        let entry = vault.files().entry(&path);
-        if entry.is_some_and(Entry::is_folder) {
-            return MenuAbout::Folder;
-        }
-        MenuAbout::File {
-            is_claimed: ItemKinds::claiming(&path, &self.vault, cx).is_some(),
-            is_note: path.is_markdown(),
-        }
+        self.selected(cx).map_or(MenuAbout::Vault, |path| {
+            MenuAbout::of(&path, &self.vault, cx)
+        })
     }
 
     pub fn tree(&self) -> &Entity<Tree> {

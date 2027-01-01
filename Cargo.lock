@@ -3573,6 +3573,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "graph_ui"
+version = "0.1.0"
+dependencies = [
+ "gpui",
+ "graph",
+ "history_ui",
+ "live_index",
+ "log",
+ "markdown_ui",
+ "notes_index",
+ "pretty_assertions",
+ "rustc-hash 2.1.5",
+ "search",
+ "secrets",
+ "serde_json",
+ "settings",
+ "sync",
+ "sync_client",
+ "sync_test_server",
+ "sync_ui",
+ "tags_ui",
+ "tempfile",
+ "test_window",
+ "ui",
+ "vault",
+ "workspace",
+]
+
+[[package]]
 name = "guillotiere"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7084,6 +7113,7 @@ dependencies = [
  "formula_ui",
  "gpui",
  "gpui_platform",
+ "graph_ui",
  "heap_limits",
  "history_ui",
  "image_base",
