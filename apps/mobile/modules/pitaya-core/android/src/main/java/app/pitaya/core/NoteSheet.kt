@@ -29,6 +29,7 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
   private val texts = mutableListOf<TextLook>()
   private val lines = mutableListOf<LineLook>()
   private val titles = mutableListOf<TitleLook>()
+  private val copyButtons = mutableMapOf<String, CopyLook>()
 
   fun text(number: UInt): TextLook {
     if (number.toInt() >= texts.size) {
@@ -51,6 +52,12 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
     return titles[number.toInt()]
   }
 
+  fun copyButton(language: String): CopyLook = copyButtons.getOrPut(language) {
+    val color = page.copyColor.toInt()
+    val icon = iconLook(page.copy, page.copySize * scale, color)
+    CopyLook(icon, language, page.copyLabelSize * scale, color)
+  }
+
   private fun textLook(style: NoteTextStyle) = TextLook(
     size = style.size * scale,
     typeface = typeface(style),
@@ -70,6 +77,7 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
     firstIndent = (style.firstIndent * scale).roundToInt(),
     indent = (style.indent * scale).roundToInt(),
     boxes = style.boxes.map(::boxLook),
+    codeLanguage = style.codeLanguage,
   )
 
   private fun boxLook(box: NoteBox) = BoxLook(
@@ -90,16 +98,18 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
 
   private fun titleLook(title: NoteCalloutTitle): TitleLook {
     val size = title.iconSize * scale
+    val color = title.color.toInt()
     return TitleLook(
-      icon = outline(title.icon, size),
-      iconSize = size,
-      strokeWidth = title.icon.strokeWidth * size,
+      icon = iconLook(title.icon, size, color),
+      fold = title.fold?.let { iconLook(it, size, color) },
       gap = title.gap * scale,
-      color = title.color.toInt(),
       label = title.label,
       labelLook = text(title.labelStyle),
     )
   }
+
+  private fun iconLook(icon: NoteIcon, size: Float, color: Int) =
+    IconLook(outline(icon, size), size, icon.strokeWidth * size, color)
 
   private fun outline(icon: NoteIcon, size: Float) = Path().apply {
     for (step in icon.steps) when (step) {
@@ -145,37 +155,61 @@ internal data class TextLook(
   }
 }
 
-/** The icon of a callout, and its name when it has no title. */
+internal class IconLook(private val outline: Path, val size: Float, width: Float, color: Int) {
+  private val paint = Paint(Paint.ANTI_ALIAS_FLAG).also {
+    it.color = color
+    it.style = Paint.Style.STROKE
+    it.strokeWidth = width
+    it.strokeCap = Paint.Cap.ROUND
+    it.strokeJoin = Paint.Join.ROUND
+  }
+
+  fun draw(canvas: Canvas, x: Float, middle: Float) {
+    canvas.save()
+    canvas.translate(x, middle - size / 2)
+    canvas.drawPath(outline, paint)
+    canvas.restore()
+  }
+}
+
+/** The icon of a callout, whether it is folded, and its name when it has no title. */
 internal class TitleLook(
-  val icon: Path,
-  val iconSize: Float,
-  val strokeWidth: Float,
-  val gap: Float,
-  val color: Int,
-  val label: String?,
-  val labelLook: TextLook,
+  private val icon: IconLook,
+  private val fold: IconLook?,
+  private val gap: Float,
+  private val label: String?,
+  labelLook: TextLook,
 ) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG).also {
     it.textSize = labelLook.size
     it.typeface = labelLook.typeface
     it.color = labelLook.color
   }
+  private val labelStart = icon.size + gap + if (fold == null) 0f else fold.size + gap
 
-  val width = iconSize + gap + if (label == null) 0f else paint.measureText(label) + gap
+  val width = labelStart + if (label == null) 0f else paint.measureText(label) + gap
 
   fun draw(canvas: Canvas, x: Float, middle: Float, baseline: Float) {
-    val line = Paint(Paint.ANTI_ALIAS_FLAG).also {
-      it.color = color
-      it.style = Paint.Style.STROKE
-      it.strokeWidth = strokeWidth
-      it.strokeCap = Paint.Cap.ROUND
-      it.strokeJoin = Paint.Join.ROUND
-    }
-    canvas.save()
-    canvas.translate(x, middle - iconSize / 2)
-    canvas.drawPath(icon, line)
-    canvas.restore()
-    if (label != null) canvas.drawText(label, x + iconSize + gap, baseline, paint)
+    icon.draw(canvas, x, middle)
+    fold?.draw(canvas, x + icon.size + gap, middle)
+    if (label != null) canvas.drawText(label, x + labelStart, baseline, paint)
+  }
+}
+
+/** Copies the code of a block, after the name of its language. It is at the end of the line. */
+internal class CopyLook(private val icon: IconLook, private val language: String, size: Float, color: Int) {
+  private val paint = Paint(Paint.ANTI_ALIAS_FLAG).also {
+    it.textSize = size
+    it.color = color
+  }
+  private val gap = if (language.isEmpty()) 0f else icon.size / 2
+
+  val width = paint.measureText(language) + gap + icon.size
+
+  fun draw(canvas: Canvas, end: Float, middle: Float) {
+    icon.draw(canvas, end - icon.size, middle)
+    val baseline = middle - (paint.ascent() + paint.descent()) / 2
+    canvas.drawText(language, end - width, baseline, paint)
   }
 }
 
@@ -188,4 +222,6 @@ internal data class LineLook(
   val indent: Int,
   /** From the outermost one on. */
   val boxes: List<BoxLook>,
+  /** For a line with the button of [CopyLook]. */
+  val codeLanguage: String?,
 )

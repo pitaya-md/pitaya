@@ -20,6 +20,7 @@ import app.pitaya.core.rust.ItemListing
 import app.pitaya.core.rust.ItemOrder
 import app.pitaya.core.rust.KeptSide
 import app.pitaya.core.rust.KeptVersion
+import app.pitaya.core.rust.LinkEnd
 import app.pitaya.core.rust.LiveRole
 import app.pitaya.core.rust.Marketplace
 import app.pitaya.core.rust.MarketplaceItem
@@ -211,6 +212,10 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("backlinks") Coroutine { vault: String, note: String ->
       within(vault) { open -> open.backlinks(note).map { it.fields() } }
+    }
+
+    AsyncFunction("followLink") Coroutine { vault: String, note: String, target: String, isWiki: Boolean ->
+      within(vault) { it.followLink(note, target, isWiki).fields() }
     }
 
     AsyncFunction("taskLists") Coroutine { vault: String, today: String ->
@@ -975,6 +980,9 @@ private fun VaultTag.fields() =
 private fun TaggedNote.fields() = mapOf("path" to path, "tags" to tags)
 
 private fun Backlink.fields() = mapOf("path" to path, "title" to title, "passage" to passage)
+
+private fun LinkEnd.fields() =
+  mapOf("path" to path, "isMissing" to isMissing, "line" to line?.toInt())
 
 private fun PropertyUse.fields() =
   mapOf("notes" to notes.toInt(), "values" to values.mapValues { it.value.toInt() })

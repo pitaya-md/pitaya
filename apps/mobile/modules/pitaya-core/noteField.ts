@@ -31,6 +31,17 @@ export interface NoteFieldHandle {
 	find(query: string, steps: number | null): Promise<{ current: number; total: number }>
 }
 
+/** A link that leaves its note. */
+export type NoteLink =
+	| { kind: "web"; address: string }
+	/** Another app opens it, so the person has to agree first. */
+	| { kind: "app"; address: string }
+	/** It could run something, so nothing opens it. */
+	| { kind: "refused" }
+	| { kind: "tag"; tag: string }
+	/** For `followLink` of the core. React Native takes the name `target` in an event for the view. */
+	| { kind: "file"; link: string; isWiki: boolean }
+
 export interface NoteFieldProps extends ViewProps {
 	ref?: Ref<NoteFieldHandle>
 	/** `appearance` is that part of `app.json`. A community theme also has its two files. */
@@ -45,6 +56,8 @@ export interface NoteFieldProps extends ViewProps {
 	/** How much of its end something else covers. */
 	coveredBelow: number
 	onEdit: () => void
+	onLink: (event: NativeSyntheticEvent<NoteLink>) => void
+	onCopyCode: (event: NativeSyntheticEvent<{ code: string }>) => void
 	onWritingContext: (
 		event: NativeSyntheticEvent<{ context: "text" | "list" | "selection" }>,
 	) => void

@@ -411,6 +411,16 @@ void uniffi_mobile_core_fn_free_opennote(uint64_t handle, RustCallStatus *_Nonnu
 uint64_t uniffi_mobile_core_fn_constructor_opennote_new(RustBuffer text, uint64_t look, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_CODE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_CODE
+RustBuffer uniffi_mobile_core_fn_method_opennote_code(uint64_t ptr, uint32_t offset, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_COLOR
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_COLOR
+RustBuffer uniffi_mobile_core_fn_method_opennote_color(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_EDIT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_EDIT
 RustBuffer uniffi_mobile_core_fn_method_opennote_edit(uint64_t ptr, RustBuffer edit, int8_t is_composing, RustCallStatus *_Nonnull out_status
@@ -466,6 +476,16 @@ RustBuffer uniffi_mobile_core_fn_method_opennote_select(uint64_t ptr, RustBuffer
 void uniffi_mobile_core_fn_method_opennote_set_look(uint64_t ptr, uint64_t look, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAKES_TAP
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAKES_TAP
+int8_t uniffi_mobile_core_fn_method_opennote_takes_tap(uint64_t ptr, uint32_t offset, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAP
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAP
+RustBuffer uniffi_mobile_core_fn_method_opennote_tap(uint64_t ptr, uint32_t offset, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TEXT
 RustBuffer uniffi_mobile_core_fn_method_opennote_text(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -499,6 +519,11 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_export_csv(uint64_t ptr, RustB
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EXPORT_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EXPORT_HTML
 RustBuffer uniffi_mobile_core_fn_method_openvault_export_html(uint64_t ptr, RustBuffer path, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_LINK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_LINK
+RustBuffer uniffi_mobile_core_fn_method_openvault_follow_link(uint64_t ptr, RustBuffer from, RustBuffer target, int8_t is_wiki, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CREATE_FOLDER
@@ -1863,6 +1888,18 @@ uint16_t uniffi_mobile_core_checksum_method_notelook_text_styles(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_CODE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_CODE
+uint16_t uniffi_mobile_core_checksum_method_opennote_code(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_COLOR
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_COLOR
+uint16_t uniffi_mobile_core_checksum_method_opennote_color(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_EDIT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_EDIT
 uint16_t uniffi_mobile_core_checksum_method_opennote_edit(void
@@ -1929,6 +1966,18 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_set_look(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_TAKES_TAP
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_TAKES_TAP
+uint16_t uniffi_mobile_core_checksum_method_opennote_takes_tap(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_TAP
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_TAP
+uint16_t uniffi_mobile_core_checksum_method_opennote_tap(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_TEXT
 uint16_t uniffi_mobile_core_checksum_method_opennote_text(void
@@ -1950,6 +1999,12 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_export_csv(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EXPORT_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EXPORT_HTML
 uint16_t uniffi_mobile_core_checksum_method_openvault_export_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FOLLOW_LINK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FOLLOW_LINK
+uint16_t uniffi_mobile_core_checksum_method_openvault_follow_link(void
     
 );
 #endif

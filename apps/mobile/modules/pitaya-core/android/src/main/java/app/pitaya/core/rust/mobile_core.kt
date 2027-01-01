@@ -875,6 +875,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_text_styles(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_code(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_color(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_edit(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_find(
@@ -897,6 +901,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_set_look(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_takes_tap(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_tap(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_text(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_writing_context(
@@ -904,6 +912,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_export_csv(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_export_html(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_follow_link(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_create_folder(
     ): Int
@@ -1244,6 +1254,10 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_opennote_new(`text`: RustBuffer.ByValue,`look`: Long,uniffi_out_err: Pointer, 
     ): Long
+    external fun uniffi_mobile_core_fn_method_opennote_code(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_color(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_edit(`ptr`: Long,`edit`: RustBuffer.ByValue,`isComposing`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_find(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1266,6 +1280,10 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_set_look(`ptr`: Long,`look`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_method_opennote_takes_tap(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_mobile_core_fn_method_opennote_tap(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_text(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_writing_context(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1279,6 +1297,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_export_csv(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_export_html(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_follow_link(`ptr`: Long,`from`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`isWiki`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_create_folder(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
@@ -1864,6 +1884,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_notelook_text_styles() and 0xFFFF) != 26229) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_code() and 0xFFFF) != 31154) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_color() and 0xFFFF) != 48319) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_edit() and 0xFFFF) != 56788) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1897,6 +1923,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_set_look() and 0xFFFF) != 28104) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_takes_tap() and 0xFFFF) != 34124) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_tap() and 0xFFFF) != 47222) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_text() and 0xFFFF) != 23045) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1907,6 +1939,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_export_html() and 0xFFFF) != 44034) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_follow_link() and 0xFFFF) != 11540) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_create_folder() and 0xFFFF) != 20877) {
@@ -3957,6 +3992,17 @@ public object FfiConverterTypeNoteLook: FfiConverter<NoteLook, Long> {
 public interface OpenNoteInterface {
     
     /**
+     * The code of the block that starts in the line of `offset`.
+     */
+    fun `code`(`offset`: kotlin.UInt): kotlin.String?
+    
+    /**
+     * The colors of long code, which do not come with each letter. The view asks for them when the
+     * person pauses.
+     */
+    fun `color`(): NotePatch?
+    
+    /**
      * Follows a change that the view already made, and says what else changes because of it, such as
      * the next marker of a list. It changes nothing more while an input method `is_composing`.
      */
@@ -4013,6 +4059,17 @@ public interface OpenNoteInterface {
      * Draws the note with another look from now on. The view asks for all of it again.
      */
     fun `setLook`(`look`: NoteLook)
+    
+    /**
+     * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
+     * there, as it does into syntax that shows.
+     */
+    fun `takesTap`(`offset`: kotlin.UInt): kotlin.Boolean
+    
+    /**
+     * Follows a tap on the character at `offset`.
+     */
+    fun `tap`(`offset`: kotlin.UInt): NoteTap?
     
     fun `text`(): NoteText
     
@@ -4144,6 +4201,40 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
             }
         }
     }
+
+    
+    /**
+     * The code of the block that starts in the line of `offset`.
+     */override fun `code`(`offset`: kotlin.UInt): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_code(
+        it,
+        
+        FfiConverterUInt.lower(`offset`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The colors of long code, which do not come with each letter. The view asks for them when the
+     * person pauses.
+     */override fun `color`(): NotePatch? {
+            return FfiConverterOptionalTypeNotePatch.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_color(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -4342,6 +4433,42 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
     
     
 
+    
+    /**
+     * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
+     * there, as it does into syntax that shows.
+     */override fun `takesTap`(`offset`: kotlin.UInt): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_takes_tap(
+        it,
+        
+        FfiConverterUInt.lower(`offset`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Follows a tap on the character at `offset`.
+     */
+    @Throws(CoreException::class)override fun `tap`(`offset`: kotlin.UInt): NoteTap? {
+            return FfiConverterOptionalTypeNoteTap.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_tap(
+        it,
+        
+        FfiConverterUInt.lower(`offset`),_status)
+}
+    }
+    )
+    }
+    
+
     override fun `text`(): NoteText {
             return FfiConverterTypeNoteText.lift(
     callWithHandle {
@@ -4520,6 +4647,11 @@ public interface OpenVaultInterface {
      * diagram is there as its source.
      */
     fun `exportHtml`(`path`: kotlin.String, `text`: kotlin.String): kotlin.String
+    
+    /**
+     * The file that a link in the note `from` leads to.
+     */
+    fun `followLink`(`from`: kotlin.String, `target`: kotlin.String, `isWiki`: kotlin.Boolean): LinkEnd
     
     /**
      * Does nothing when the folder exists.
@@ -5064,6 +5196,26 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         
         FfiConverterString.lower(`path`),
         FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The file that a link in the note `from` leads to.
+     */
+    @Throws(CoreException::class)override fun `followLink`(`from`: kotlin.String, `target`: kotlin.String, `isWiki`: kotlin.Boolean): LinkEnd {
+            return FfiConverterTypeLinkEnd.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_follow_link(
+        it,
+        
+        FfiConverterString.lower(`from`),
+        FfiConverterString.lower(`target`),
+        FfiConverterBoolean.lower(`isWiki`),_status)
 }
     }
     )
@@ -9213,6 +9365,59 @@ public object FfiConverterTypeKeptVersion: FfiConverterRustBuffer<KeptVersion> {
 
 
 
+/**
+ * What a link to a file of the vault leads to.
+ */
+data class LinkEnd (
+    /**
+     * The file, or the one that a new note would be. `None` when there is no such file and it would
+     * not be a note.
+     */
+    var `path`: kotlin.String?
+    , 
+    var `isMissing`: kotlin.Boolean
+    , 
+    /**
+     * The line of the heading or block that the link names, in the text after the frontmatter.
+     */
+    var `line`: kotlin.UInt?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLinkEnd: FfiConverterRustBuffer<LinkEnd> {
+    override fun read(buf: ByteBuffer): LinkEnd {
+        return LinkEnd(
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LinkEnd) = (
+            FfiConverterOptionalString.allocationSize(value.`path`) +
+            FfiConverterBoolean.allocationSize(value.`isMissing`) +
+            FfiConverterOptionalUInt.allocationSize(value.`line`)
+    )
+
+    override fun write(value: LinkEnd, buf: ByteBuffer) {
+            FfiConverterOptionalString.write(value.`path`, buf)
+            FfiConverterBoolean.write(value.`isMissing`, buf)
+            FfiConverterOptionalUInt.write(value.`line`, buf)
+    }
+}
+
+
+
 data class MarketplaceItem (
     var `id`: kotlin.String
     , 
@@ -9604,10 +9809,18 @@ public object FfiConverterTypeNoteBox: FfiConverterRustBuffer<NoteBox> {
 data class NoteCalloutTitle (
     var `icon`: NoteIcon
     , 
+    /**
+     * Shows after the icon whether the callout is folded, when it can be.
+     */
+    var `fold`: NoteIcon?
+    , 
+    /**
+     * Of both icons.
+     */
     var `iconSize`: kotlin.Float
     , 
     /**
-     * After the icon, and after the label.
+     * After each icon, and after the label.
      */
     var `gap`: kotlin.Float
     , 
@@ -9639,6 +9852,7 @@ public object FfiConverterTypeNoteCalloutTitle: FfiConverterRustBuffer<NoteCallo
     override fun read(buf: ByteBuffer): NoteCalloutTitle {
         return NoteCalloutTitle(
             FfiConverterTypeNoteIcon.read(buf),
+            FfiConverterOptionalTypeNoteIcon.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterUInt.read(buf),
@@ -9649,6 +9863,7 @@ public object FfiConverterTypeNoteCalloutTitle: FfiConverterRustBuffer<NoteCallo
 
     override fun allocationSize(value: NoteCalloutTitle) = (
             FfiConverterTypeNoteIcon.allocationSize(value.`icon`) +
+            FfiConverterOptionalTypeNoteIcon.allocationSize(value.`fold`) +
             FfiConverterFloat.allocationSize(value.`iconSize`) +
             FfiConverterFloat.allocationSize(value.`gap`) +
             FfiConverterUInt.allocationSize(value.`color`) +
@@ -9658,6 +9873,7 @@ public object FfiConverterTypeNoteCalloutTitle: FfiConverterRustBuffer<NoteCallo
 
     override fun write(value: NoteCalloutTitle, buf: ByteBuffer) {
             FfiConverterTypeNoteIcon.write(value.`icon`, buf)
+            FfiConverterOptionalTypeNoteIcon.write(value.`fold`, buf)
             FfiConverterFloat.write(value.`iconSize`, buf)
             FfiConverterFloat.write(value.`gap`, buf)
             FfiConverterUInt.write(value.`color`, buf)
@@ -9886,6 +10102,12 @@ data class NoteLineStyle (
      * From the outermost one on.
      */
     var `boxes`: List<NoteBox>
+    , 
+    /**
+     * For a line with a button that copies the code below it. The name shows before the button, and
+     * can be empty.
+     */
+    var `codeLanguage`: kotlin.String?
     
 ){
     
@@ -9908,6 +10130,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterSequenceTypeNoteBox.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
@@ -9917,7 +10140,8 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.allocationSize(value.`spaceBelow`) +
             FfiConverterFloat.allocationSize(value.`firstIndent`) +
             FfiConverterFloat.allocationSize(value.`indent`) +
-            FfiConverterSequenceTypeNoteBox.allocationSize(value.`boxes`)
+            FfiConverterSequenceTypeNoteBox.allocationSize(value.`boxes`) +
+            FfiConverterOptionalString.allocationSize(value.`codeLanguage`)
     )
 
     override fun write(value: NoteLineStyle, buf: ByteBuffer) {
@@ -9927,6 +10151,7 @@ public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyl
             FfiConverterFloat.write(value.`firstIndent`, buf)
             FfiConverterFloat.write(value.`indent`, buf)
             FfiConverterSequenceTypeNoteBox.write(value.`boxes`, buf)
+            FfiConverterOptionalString.write(value.`codeLanguage`, buf)
     }
 }
 
@@ -10007,6 +10232,17 @@ data class NotePage (
     var `rule`: kotlin.UInt
     , 
     var `ruleWidth`: kotlin.Float
+    , 
+    var `copy`: NoteIcon
+    , 
+    var `copySize`: kotlin.Float
+    , 
+    var `copyLabelSize`: kotlin.Float
+    , 
+    /**
+     * Of the button that copies code, and of the name of the language.
+     */
+    var `copyColor`: kotlin.UInt
     
 ){
     
@@ -10036,6 +10272,10 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterTypeNoteCheckbox.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterFloat.read(buf),
+            FfiConverterTypeNoteIcon.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
         )
     }
 
@@ -10052,7 +10292,11 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterTypeNoteCheckbox.allocationSize(value.`toDo`) +
             FfiConverterTypeNoteCheckbox.allocationSize(value.`done`) +
             FfiConverterUInt.allocationSize(value.`rule`) +
-            FfiConverterFloat.allocationSize(value.`ruleWidth`)
+            FfiConverterFloat.allocationSize(value.`ruleWidth`) +
+            FfiConverterTypeNoteIcon.allocationSize(value.`copy`) +
+            FfiConverterFloat.allocationSize(value.`copySize`) +
+            FfiConverterFloat.allocationSize(value.`copyLabelSize`) +
+            FfiConverterUInt.allocationSize(value.`copyColor`)
     )
 
     override fun write(value: NotePage, buf: ByteBuffer) {
@@ -10069,6 +10313,10 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterTypeNoteCheckbox.write(value.`done`, buf)
             FfiConverterUInt.write(value.`rule`, buf)
             FfiConverterFloat.write(value.`ruleWidth`, buf)
+            FfiConverterTypeNoteIcon.write(value.`copy`, buf)
+            FfiConverterFloat.write(value.`copySize`, buf)
+            FfiConverterFloat.write(value.`copyLabelSize`, buf)
+            FfiConverterUInt.write(value.`copyColor`, buf)
     }
 }
 
@@ -10081,7 +10329,7 @@ data class NotePart (
     var `text`: kotlin.String
     , 
     /**
-     * How the text looks. It can begin before the text and end after it, with whole blocks.
+     * How the text looks.
      */
     var `patch`: NotePatch
     , 
@@ -10583,7 +10831,7 @@ data class NoteUpdate (
     var `edits`: List<NoteEdit>
     , 
     /**
-     * Where the cursor goes after the edits.
+     * Where the cursor goes after the edits, when the view does not have it there already.
      */
     var `cursor`: NoteRange?
     , 
@@ -12306,6 +12554,286 @@ public object FfiConverterTypeLiveRole: FfiConverterRustBuffer<LiveRole> {
 
 
 /**
+ * Where a link leads that leaves its note.
+ */
+sealed class NoteLink {
+    
+    data class Web(
+        val `address`: kotlin.String) : NoteLink()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Another app opens it, so the person has to agree first.
+     */
+    data class App(
+        val `address`: kotlin.String) : NoteLink()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * It could run something, so nothing opens it.
+     */
+    object Refused : NoteLink()
+    
+    
+    data class Tag(
+        val `tag`: kotlin.String) : NoteLink()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * For [`OpenVault::follow_link`].
+     */
+    data class File(
+        val `target`: kotlin.String, 
+        /**
+         * Whether it is written as `[[target]]`.
+         */
+        val `isWiki`: kotlin.Boolean) : NoteLink()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteLink : FfiConverterRustBuffer<NoteLink>{
+    override fun read(buf: ByteBuffer): NoteLink {
+        return when(buf.getInt()) {
+            1 -> NoteLink.Web(
+                FfiConverterString.read(buf),
+                )
+            2 -> NoteLink.App(
+                FfiConverterString.read(buf),
+                )
+            3 -> NoteLink.Refused
+            4 -> NoteLink.Tag(
+                FfiConverterString.read(buf),
+                )
+            5 -> NoteLink.File(
+                FfiConverterString.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: NoteLink): ULong = when(value) {
+        is NoteLink.Web -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`address`)
+            )
+        }
+        is NoteLink.App -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`address`)
+            )
+        }
+        is NoteLink.Refused -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is NoteLink.Tag -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`tag`)
+            )
+        }
+        is NoteLink.File -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`target`)
+                + FfiConverterBoolean.allocationSize(value.`isWiki`)
+            )
+        }
+    }
+
+    override fun write(value: NoteLink, buf: ByteBuffer) {
+        when(value) {
+            is NoteLink.Web -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`address`, buf)
+                Unit
+            }
+            is NoteLink.App -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`address`, buf)
+                Unit
+            }
+            is NoteLink.Refused -> {
+                buf.putInt(3)
+                Unit
+            }
+            is NoteLink.Tag -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`tag`, buf)
+                Unit
+            }
+            is NoteLink.File -> {
+                buf.putInt(5)
+                FfiConverterString.write(value.`target`, buf)
+                FfiConverterBoolean.write(value.`isWiki`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * What a tap on the note did, or what it asks the app to do.
+ */
+sealed class NoteTap {
+    
+    /**
+     * It checked a task, or folded a callout without a change of the text.
+     */
+    data class Update(
+        val `update`: app.pitaya.core.rust.NoteUpdate) : NoteTap()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * It leads to another place of this note.
+     */
+    data class Place(
+        val `start`: kotlin.UInt) : NoteTap()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Link(
+        val `link`: app.pitaya.core.rust.NoteLink) : NoteTap()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteTap : FfiConverterRustBuffer<NoteTap>{
+    override fun read(buf: ByteBuffer): NoteTap {
+        return when(buf.getInt()) {
+            1 -> NoteTap.Update(
+                FfiConverterTypeNoteUpdate.read(buf),
+                )
+            2 -> NoteTap.Place(
+                FfiConverterUInt.read(buf),
+                )
+            3 -> NoteTap.Link(
+                FfiConverterTypeNoteLink.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: NoteTap): ULong = when(value) {
+        is NoteTap.Update -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeNoteUpdate.allocationSize(value.`update`)
+            )
+        }
+        is NoteTap.Place -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUInt.allocationSize(value.`start`)
+            )
+        }
+        is NoteTap.Link -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeNoteLink.allocationSize(value.`link`)
+            )
+        }
+    }
+
+    override fun write(value: NoteTap, buf: ByteBuffer) {
+        when(value) {
+            is NoteTap.Update -> {
+                buf.putInt(1)
+                FfiConverterTypeNoteUpdate.write(value.`update`, buf)
+                Unit
+            }
+            is NoteTap.Place -> {
+                buf.putInt(2)
+                FfiConverterUInt.write(value.`start`, buf)
+                Unit
+            }
+            is NoteTap.Link -> {
+                buf.putInt(3)
+                FfiConverterTypeNoteLink.write(value.`link`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * Why the app writes a note.
  */
 
@@ -13154,6 +13682,70 @@ public object FfiConverterOptionalTypeNoteBorder: FfiConverterRustBuffer<NoteBor
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeNoteIcon: FfiConverterRustBuffer<NoteIcon?> {
+    override fun read(buf: ByteBuffer): NoteIcon? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNoteIcon.read(buf)
+    }
+
+    override fun allocationSize(value: NoteIcon?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNoteIcon.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NoteIcon?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNoteIcon.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeNotePatch: FfiConverterRustBuffer<NotePatch?> {
+    override fun read(buf: ByteBuffer): NotePatch? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNotePatch.read(buf)
+    }
+
+    override fun allocationSize(value: NotePatch?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNotePatch.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NotePatch?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNotePatch.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeNoteRange: FfiConverterRustBuffer<NoteRange?> {
     override fun read(buf: ByteBuffer): NoteRange? {
         if (buf.get().toInt() == 0) {
@@ -13336,6 +13928,38 @@ public object FfiConverterOptionalTypeLiveRole: FfiConverterRustBuffer<LiveRole?
         } else {
             buf.put(1)
             FfiConverterTypeLiveRole.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeNoteTap: FfiConverterRustBuffer<NoteTap?> {
+    override fun read(buf: ByteBuffer): NoteTap? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNoteTap.read(buf)
+    }
+
+    override fun allocationSize(value: NoteTap?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNoteTap.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NoteTap?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNoteTap.write(value, buf)
         }
     }
 }

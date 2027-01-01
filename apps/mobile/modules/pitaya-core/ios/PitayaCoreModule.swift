@@ -102,6 +102,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.backlinks(path: note).map(\.fields) }
 		}.runOnQueue(work)
 
+		AsyncFunction("followLink") { (vault: String, note: String, target: String, isWiki: Bool) in
+			try within(vault) { try $0.followLink(from: note, target: target, isWiki: isWiki).fields }
+		}.runOnQueue(work)
+
 		AsyncFunction("taskLists") { (vault: String, today: String) in
 			try within(vault) { try $0.taskLists(today: today) }
 		}.runOnQueue(work)
@@ -1088,6 +1092,12 @@ extension TaggedNote {
 extension Backlink {
 	fileprivate var fields: [String: Any] {
 		["path": path, "title": title, "passage": passage]
+	}
+}
+
+extension LinkEnd {
+	fileprivate var fields: [String: Any?] {
+		["path": path, "isMissing": isMissing, "line": line]
 	}
 }
 

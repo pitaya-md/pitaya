@@ -1,9 +1,12 @@
 import { getErrorMessage, useEditorStore } from "@pitaya/core"
+import { getPlatform } from "@pitaya/platform"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { StyleSheet, Text, View } from "react-native"
 
+import { toast } from "@/features/feedback/useToast"
 import { themeStore } from "@/features/themes/themeStore"
 import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
+import { followNoteLink } from "@/features/workspace/noteLinks"
 import { type NoteFieldEditor, workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { NoteField, type NoteFieldHandle } from "../../../modules/pitaya-core/noteField"
@@ -35,6 +38,11 @@ function runCommand(field: NoteFieldHandle, commandId: string, payload: unknown)
 	}
 }
 
+async function copyCode(code: string): Promise<void> {
+	await getPlatform().clipboard.writeText(code)
+	toast("Code copied")
+}
+
 /** The native text view, in the frame that the screen of the note gives it. */
 export function NoteEditor({ isShown }: { isShown: boolean }) {
 	const { colors } = useMobileColors()
@@ -48,6 +56,9 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 	const [frontmatterProblem, setFrontmatterProblem] = useState<string | null>(null)
 	const fieldRef = useRef<NoteFieldHandle>(null)
 	const textRef = useRef<NoteFieldText | null>(null)
+	const filePathRef = useRef<string | null>(null)
+	/** Where a link leads in a note that is about to open. */
+	const placeRef = useRef<{ filePath: string; line: number } | null>(null)
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const { appearance, manifest, palette, sheets } = theme
 	const { scheme } = palette
@@ -62,6 +73,13 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 	)
 
 	useEffect(() => {
+		async function showPlace(): Promise<void> {
+			const place = placeRef.current
+			if (!place || place.filePath !== filePathRef.current) return
+			placeRef.current = null
+			await fieldRef.current?.showLine(place.line)
+		}
+
 		const text = createNoteFieldText({
 			field: () => fieldRef.current,
 			commit: workspaceChannel.commitDocument,
@@ -76,7 +94,8 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		const editor: NoteFieldEditor = {
 			show(document) {
 				setFrontmatterProblem(document.frontmatterError)
-				text.show(document).catch(reportFailure)
+				filePathRef.current = document.filePath
+				text.show(document).then(showPlace).catch(reportFailure)
 			},
 			close: text.close,
 			flush: text.flush,
@@ -100,6 +119,11 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		timerRef.current = setTimeout(() => text.flush().catch(reportFailure), COMMIT_DELAY_MS)
 	}
 
+	function showLineOf(filePath: string, line: number): void {
+		if (filePath === filePathRef.current) fieldRef.current?.showLine(line).catch(reportFailure)
+		else placeRef.current = { filePath, line }
+	}
+
 	const problem = commitProblem ?? frontmatterProblem
 	return (
 		<View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
@@ -117,7 +141,11 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				coveredBelow={bottomInset}
 				isWritable={isShown && !isReading}
 				noteTheme={noteTheme}
+				onCopyCode={({ nativeEvent }) => void copyCode(nativeEvent.code).catch(reportFailure)}
 				onEdit={handleEdit}
+				onLink={({ nativeEvent }) => {
+					if (filePathRef.current) followNoteLink(filePathRef.current, nativeEvent, showLineOf)
+				}}
 				onWritingContext={({ nativeEvent }) =>
 					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })
 				}

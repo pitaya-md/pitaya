@@ -71,6 +71,8 @@ interface RouteStateNode {
 
 export interface OpenNoteOptions {
 	reuseActive?: boolean
+	/** Whether going back returns to the note that is open. */
+	keepsBelow?: boolean
 }
 
 function findTabsState(state: RouteStateNode | undefined): RouteStateNode | undefined {
@@ -120,11 +122,11 @@ function topNoteRoute(): RouteNode | undefined {
 	return isNoteRoute(leaf) ? leaf : undefined
 }
 
-function showNoteRoute(filePath: string): void {
+function showNoteRoute(filePath: string, keepsBelow = false): void {
 	const top = topNoteRoute()
 	if (top && routeFilePath(top) === filePath) return
 	const target = href("/note", { filePath })
-	if (top) router.replace(target)
+	if (top && !keepsBelow) router.replace(target)
 	else router.push(target)
 }
 
@@ -132,7 +134,7 @@ export function openNote(filePath: string, options?: OpenNoteOptions): void {
 	useWorkspaceStore
 		.getState()
 		.openTab(filePath, options?.reuseActive ? { reuseActive: true } : undefined)
-	showNoteRoute(filePath)
+	showNoteRoute(filePath, options?.keepsBelow)
 }
 
 function activeTab(): Tab | null {
@@ -184,12 +186,13 @@ export function useActiveNoteTab(filePath: string | null): void {
 	useFocusEffect(
 		useCallback(() => {
 			if (!filePath) return
-			const { activateTab, activePaneId, panes } = useWorkspaceStore.getState()
+			const { activateTab, activePaneId, openTab, panes } = useWorkspaceStore.getState()
 			const pane = panes[activePaneId]
 			const tab = pane?.tabs.find(
 				(candidate) => candidate.tabType === "file" && candidate.filePath === filePath,
 			)
-			if (tab && pane && pane.activeTabId !== tab.id) activateTab(tab.id, activePaneId)
+			if (!tab) openTab(filePath)
+			else if (pane && pane.activeTabId !== tab.id) activateTab(tab.id, activePaneId)
 		}, [filePath]),
 	)
 }
