@@ -26,7 +26,7 @@ pub struct Filter(Expression);
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum FilterError {
-    #[error("“{0}:” is not supported here")]
+    #[error("“{0}” is not supported here")]
     Unsupported(&'static str),
 }
 
@@ -45,7 +45,11 @@ pub trait Subject {
 
 /// A filter with the notes that have its words, as of one snapshot of the index.
 #[derive(Clone, Debug)]
-pub struct PreparedFilter(Prepared);
+pub struct PreparedFilter {
+    filter: Prepared,
+    /// Folded, without those that must not be there.
+    tags: Vec<String>,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 enum Expression {
@@ -135,17 +139,42 @@ impl Filter {
         index: &Snapshot,
         cancel: &CancelToken,
     ) -> Result<PreparedFilter, Cancelled> {
-        Ok(PreparedFilter(self.0.prepare(index, cancel)?))
+        let mut tags = Vec::new();
+        self.0.tags(&mut tags);
+        Ok(PreparedFilter {
+            filter: self.0.prepare(index, cancel)?,
+            tags,
+        })
     }
 }
 
 impl PreparedFilter {
     pub fn accepts(&self, file: &impl Subject) -> bool {
-        self.0.accepts(file)
+        self.filter.accepts(file)
+    }
+
+    /// Whether a tag is one that the filter asks for, or the filter asks for none.
+    pub fn shows_tag(&self, tag: &str) -> bool {
+        self.tags.is_empty() || self.tags.iter().any(|wanted| is_within(tag, wanted))
     }
 }
 
+/// Whether a tag is the wanted one, which is folded, or one below it.
+fn is_within(tag: &str, wanted: &str) -> bool {
+    let tag = fold(tag);
+    let below = tag.strip_prefix(wanted);
+    below.is_some_and(|below| below.is_empty() || below.starts_with('/'))
+}
+
 impl Expression {
+    fn tags(&self, tags: &mut Vec<String>) {
+        match self {
+            Self::All(parts) | Self::Any(parts) => parts.iter().for_each(|part| part.tags(tags)),
+            Self::Name(NameTest::Tag(tag)) => tags.push(tag.clone()),
+            Self::Name(_) | Self::Not(_) | Self::Text(_) | Self::Property { .. } => {}
+        }
+    }
+
     fn prepare(&self, index: &Snapshot, cancel: &CancelToken) -> Result<Prepared, Cancelled> {
         let each = |parts: &[Self]| -> Result<Vec<_>, _> {
             let parts = parts.iter();
@@ -180,11 +209,7 @@ impl Prepared {
             }
             Self::Name(NameTest::File(text)) => fold(file_name(file.path())).contains(text),
             Self::Name(NameTest::Path(text)) => fold(file.path()).contains(text),
-            Self::Name(NameTest::Tag(wanted)) => file.tags().any(|tag| {
-                let tag = fold(tag);
-                let below = tag.strip_prefix(wanted.as_str());
-                below.is_some_and(|below| below.is_empty() || below.starts_with('/'))
-            }),
+            Self::Name(NameTest::Tag(wanted)) => file.tags().any(|tag| is_within(tag, wanted)),
             Self::Property { name, value } => file.property(name).is_some_and(|values| {
                 let values: Vec<_> = values.iter().map(|value| fold(value)).collect();
                 value.accepts(&values)
@@ -292,14 +317,14 @@ const OPERATORS: [(&str, Operator); 12] = [
     ("path", Operator::Scope(Scope::Path)),
     ("content", Operator::Scope(Scope::Content)),
     ("tag", Operator::Scope(Scope::Tag)),
-    ("match-case", Operator::Unsupported("match-case")),
-    ("ignore-case", Operator::Unsupported("ignore-case")),
-    ("line", Operator::Unsupported("line")),
-    ("block", Operator::Unsupported("block")),
-    ("section", Operator::Unsupported("section")),
-    ("task", Operator::Unsupported("task")),
-    ("task-todo", Operator::Unsupported("task-todo")),
-    ("task-done", Operator::Unsupported("task-done")),
+    ("match-case", Operator::Unsupported("match-case:")),
+    ("ignore-case", Operator::Unsupported("ignore-case:")),
+    ("line", Operator::Unsupported("line:")),
+    ("block", Operator::Unsupported("block:")),
+    ("section", Operator::Unsupported("section:")),
+    ("task", Operator::Unsupported("task:")),
+    ("task-todo", Operator::Unsupported("task-todo:")),
+    ("task-done", Operator::Unsupported("task-done:")),
 ];
 
 struct Parser<'a> {
@@ -387,7 +412,7 @@ impl<'a> Parser<'a> {
         }
         if let Some(rest) = self.rest.strip_prefix('[') {
             self.rest = rest;
-            return Ok(self.property());
+            return self.property();
         }
         if let Some(operator) = self.operator() {
             return match operator {
@@ -402,7 +427,25 @@ impl<'a> Parser<'a> {
                 Operator::Scope(scope) => self.part(*scope),
             };
         }
+        if matches!(scope, Scope::Everything | Scope::Content) {
+            self.refuse_regex()?;
+        }
         Ok(self.word(ends_word).and_then(|word| leaf(&word, scope)))
+    }
+
+    /// A path has slashes too, so a word has to begin and end with one.
+    fn refuse_regex(&self) -> Result<(), FilterError> {
+        let pattern = self.rest.strip_prefix('/');
+        let is_regex = pattern.is_some_and(|pattern| {
+            pattern.match_indices('/').any(|(end, _)| {
+                let next = pattern[end + 1..].chars().next();
+                end > 0 && !pattern[..end].ends_with('\\') && next.is_none_or(ends_word)
+            })
+        });
+        match is_regex {
+            true => Err(FilterError::Unsupported("/regular expression/")),
+            false => Ok(()),
+        }
     }
 
     fn operator(&mut self) -> Option<&'static Operator> {
@@ -439,7 +482,7 @@ impl<'a> Parser<'a> {
     }
 
     /// What follows a `[`, with the `]`.
-    fn property(&mut self) -> Option<Expression> {
+    fn property(&mut self) -> Result<Option<Expression>, FilterError> {
         self.rest = self.rest.trim_start();
         let ends = |character| matches!(character, ':' | ']');
         let name = match self.rest.starts_with(ends) {
@@ -447,19 +490,19 @@ impl<'a> Parser<'a> {
             false => self.word(ends),
         };
         let value = match self.skip(':') {
-            true => self.any_value(),
+            true => self.any_value()?,
             false => None,
         };
         let end = self.rest.find(']');
         self.rest = end.map_or("", |end| &self.rest[end + 1..]);
-        let name = fold(name?.text.trim());
-        (!name.is_empty()).then(|| Expression::Property {
+        let name = fold(name.map_or("".into(), |name| name.text).trim());
+        Ok((!name.is_empty()).then(|| Expression::Property {
             name,
             value: value.unwrap_or(ValueTest::Exists),
-        })
+        }))
     }
 
-    fn any_value(&mut self) -> Option<ValueTest> {
+    fn any_value(&mut self) -> Result<Option<ValueTest>, FilterError> {
         let mut alternatives = Vec::new();
         let mut parts = Vec::new();
         loop {
@@ -469,62 +512,66 @@ impl<'a> Parser<'a> {
             } else if self.is_at_end() {
                 break;
             } else {
-                parts.extend(self.value());
+                parts.extend(self.value()?);
             }
         }
         alternatives.extend(all_values(&mut parts));
-        match alternatives.len() {
+        Ok(match alternatives.len() {
             0 | 1 => alternatives.pop(),
             _ => Some(ValueTest::Any(alternatives)),
-        }
+        })
     }
 
-    fn value(&mut self) -> Option<ValueTest> {
+    fn value(&mut self) -> Result<Option<ValueTest>, FilterError> {
         let is_excluded = self.minuses();
         self.depth += 1;
         let value = self.positive_value();
         self.depth -= 1;
-        match value {
+        Ok(match value? {
             Some(value) if is_excluded => Some(ValueTest::Not(Box::new(value))),
             value => value,
-        }
+        })
     }
 
-    fn positive_value(&mut self) -> Option<ValueTest> {
+    fn positive_value(&mut self) -> Result<Option<ValueTest>, FilterError> {
         if let Some(rest) = self.rest.strip_prefix('(') {
             self.rest = rest;
             if self.depth > MOST_NESTED {
-                return None;
+                return Ok(None);
             }
-            let group = self.any_value();
+            let group = self.any_value()?;
             self.skip(')');
-            return group;
+            return Ok(group);
         }
-        let order = match self.rest.chars().next()? {
-            '<' => Some(Ordering::Less),
-            '>' => Some(Ordering::Greater),
-            _ => None,
-        };
-        if let Some(order) = order {
-            self.rest = &self.rest[1..];
-            let or_equal = self.skip('=');
-            self.rest = self.rest.trim_start();
-            if self.is_at_end() {
-                return None;
+        if let Some(rest) = self.rest.strip_prefix(['<', '>']) {
+            let order = match self.rest.starts_with('<') {
+                true => Ordering::Less,
+                false => Ordering::Greater,
+            };
+            self.rest = rest;
+            return Ok(self.comparison(order));
+        }
+        self.refuse_regex()?;
+        Ok(self.word(ends_word).map(|word| {
+            let text = fold(word.text.trim());
+            match word.is_quoted && !word.is_open {
+                true => ValueTest::Is(text),
+                false if matches!(&*word.text, "null" | "EMPTY") => ValueTest::Empty,
+                false => ValueTest::Contains(text),
             }
-            let with = fold(self.word(ends_word)?.text.trim());
-            return Some(ValueTest::Compares {
-                with,
-                order,
-                or_equal,
-            });
+        }))
+    }
+
+    fn comparison(&mut self, order: Ordering) -> Option<ValueTest> {
+        let or_equal = self.skip('=');
+        self.rest = self.rest.trim_start();
+        if self.is_at_end() {
+            return None;
         }
-        let word = self.word(ends_word)?;
-        let text = fold(word.text.trim());
-        Some(match word.is_quoted && !word.is_open {
-            true => ValueTest::Is(text),
-            false if matches!(&*word.text, "null" | "EMPTY") => ValueTest::Empty,
-            false => ValueTest::Contains(text),
+        Some(ValueTest::Compares {
+            with: fold(self.word(ends_word)?.text.trim()),
+            order,
+            or_equal,
         })
     }
 }

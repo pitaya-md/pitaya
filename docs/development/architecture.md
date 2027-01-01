@@ -35,6 +35,7 @@ the library root. The binary crate is `pitaya`.
 | `memory` | agent memory, off by default ([rules](agent-memory.md)) | `markdown`, `merge`, `search`, `vault` |
 | `search` | fuzzy matching, the full text index, highlights, and filters that say which files to keep | |
 | `notes_index` | links, tags, tasks, headings and bookmarks of a vault, completion, renaming without breaking links | `markdown`, `properties`, `search`, `vault` |
+| `graph` | the notes of a vault and their links as a graph: what it has, what filters leave, and the forces that place each note. It knows no screen | `notes_index`, `properties`, `search`, `vault` |
 | `templates` | note templates with values, daily notes | `markdown`, `properties`, `vault` |
 | `settings` | typed settings of the vault and of this device, their files, hotkeys, the list of fields | `markdown`, `vault` |
 | `theme_settings` | a theme with the options, accent, fonts and sizes that a person chose, for every app | `css`, `settings`, `theme` |
