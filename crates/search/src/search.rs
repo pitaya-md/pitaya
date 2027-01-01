@@ -4,6 +4,7 @@ mod cancel;
 mod codec;
 mod distance;
 mod document;
+mod filter;
 mod fold;
 mod fuzzy;
 mod index;
@@ -18,6 +19,7 @@ mod tokens;
 
 pub use cancel::{CancelToken, Cancelled};
 pub use document::{Document, Note};
+pub use filter::{Filter, FilterError, PreparedFilter, Subject};
 pub use fuzzy::{Candidate, FuzzyMatch, FuzzySet};
 pub use index::Index;
 pub use matches::{Matches, Snippet, excerpt, passage_near};
