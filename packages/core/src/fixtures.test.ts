@@ -16,15 +16,12 @@ async function load(folder: string): Promise<Fixtures> {
 	return import(/* @vite-ignore */ decodeURIComponent(pathname))
 }
 
-describe.each(["notes_index", "templates"])(
-	"%s fixtures shared with the Rust crates",
-	async (folder) => {
-		const { names, replay } = await load(folder)
+describe("notes_index fixtures shared with the Rust crates", async () => {
+	const { names, replay } = await load("notes_index")
 
-		it.each(names)("%s match the TypeScript functions", async (name) => {
-			const { results, expected } = await replay(name)
-			expect(results.length).toBeGreaterThan(0)
-			expect(results).toEqual(expected)
-		})
-	},
-)
+	it.each(names)("%s match the TypeScript functions", async (name) => {
+		const { results, expected } = await replay(name)
+		expect(results.length).toBeGreaterThan(0)
+		expect(results).toEqual(expected)
+	})
+})

@@ -1,13 +1,6 @@
-import type {
-	NoteShareInfo,
-	SharedNoteBundle,
-	Shares,
-	TemplateBundle,
-	TemplateShareInput,
-	TemplateShares,
-} from "@pitaya/platform"
+import type { NoteShareInfo, SharedNoteBundle, Shares } from "@pitaya/platform"
 
-import type { NewTemplate, PublicNote } from "../../modules/pitaya-core"
+import type { PublicNote } from "../../modules/pitaya-core"
 import { activeServerUrl } from "./activeServer"
 import { askCore } from "./core"
 
@@ -54,42 +47,3 @@ export const sharesApi = {
 	open: async (shareId, key) =>
 		readPage(await askCore((core) => core.sharedPage(activeServerUrl(), shareId, key))),
 } satisfies Shares
-
-function toNewTemplate({ includeSamples, bundle, ...input }: TemplateShareInput): NewTemplate {
-	return { ...input, includesSamples: includeSamples, content: JSON.stringify(bundle) }
-}
-
-function readTemplate(content: string): TemplateBundle {
-	const raw = JSON.parse(content) as Partial<TemplateBundle> | null
-	if (raw?.format !== 1 || !Array.isArray(raw.files)) throw new Error("Unsupported template")
-	return {
-		format: 1,
-		kind: raw.kind === "database" ? "database" : "note",
-		files: raw.files.flatMap((file) =>
-			file && typeof file.path === "string" && typeof file.content === "string"
-				? [{ path: file.path, content: file.content }]
-				: [],
-		),
-	}
-}
-
-export const templateSharesApi = {
-	listTeam: (vaultId) => askCore((core) => core.teamTemplates(activeServerUrl(), vaultId)),
-	fetch: async (vaultId, templateId) =>
-		readTemplate(
-			await askCore((core) => core.teamTemplateContent(activeServerUrl(), vaultId, templateId)),
-		),
-	share: (vaultId, input) =>
-		askCore((core) => core.shareTemplate(activeServerUrl(), vaultId, toNewTemplate(input))),
-	update: (vaultId, templateId, input) =>
-		askCore((core) =>
-			core.changeSharedTemplate(activeServerUrl(), vaultId, templateId, toNewTemplate(input)),
-		),
-	listMarket: () => askCore((core) => core.publicTemplates(activeServerUrl())),
-	open: async (slug) => {
-		const { template, content } = await askCore((core) =>
-			core.openPublicTemplate(activeServerUrl(), slug),
-		)
-		return { template, bundle: readTemplate(content) }
-	},
-} satisfies TemplateShares

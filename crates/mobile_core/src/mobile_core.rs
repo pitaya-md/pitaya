@@ -30,6 +30,7 @@ mod vault_properties;
 mod vault_search;
 mod vault_sync;
 mod vault_tasks;
+mod vault_templates;
 
 pub use account::{AccountDevice, AccountPlan};
 pub use error::{CoreError, Problem};
@@ -65,5 +66,6 @@ pub use vault_sync::{
     ConflictTexts, DeletedFile, FileOrigin, KeptSide, LiveRole, SyncListener, SyncedVersion,
 };
 pub use vault_tasks::{add_task, answer_reminder, change_task, read_task_form, reminder_actions};
+pub use vault_templates::{read_shared_preset, read_team_template, share_preset, template_page};
 
 uniffi::setup_scaffolding!();

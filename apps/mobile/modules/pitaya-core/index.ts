@@ -400,6 +400,36 @@ export interface PitayaCoreModule {
 	importProperties(vault: string, properties: string): Promise<number>
 	/** Returns the id of a new option. */
 	changeProperty(vault: string, key: string, kind: string, change: string): Promise<string | null>
+	/** What has many parts about templates goes as JSON, in the shapes of `src/platform/templates.ts`. */
+	templates(vault: string, team: string, timeZone: string): Promise<string>
+	createTemplate(vault: string, draft: string): Promise<string>
+	placeTemplate(vault: string, id: string, folder: string, file: string): Promise<void>
+	deleteTemplate(vault: string, id: string): Promise<void>
+	templatePlace(vault: string, template: string, title: string, timeZone: string): Promise<string>
+	previewTemplate(vault: string, source: string, request: string, timeZone: string): Promise<string>
+	noteFromTemplate(vault: string, source: string, request: string, timeZone: string): Promise<string>
+	dailyNotePath(vault: string, settings: string, timeZone: string): Promise<string>
+	openDailyNote(vault: string, settings: string, timeZone: string): Promise<string>
+	rememberSharedDatabase(vault: string, folder: string, share: string): Promise<void>
+	templateExamples(vault: string, template: string, title: string, timeZone: string): Promise<string>
+	addPublicTemplate(
+		vault: string,
+		bundle: string,
+		slug: string,
+		version: number,
+	): Promise<string>
+	insertTemplate(
+		vault: string,
+		source: string,
+		text: string,
+		title: string,
+		offset: number | null,
+		timeZone: string,
+	): Promise<string>
+	readTeamTemplate(bundle: string, remote: string, updatedAt: string): string | null
+	readSharedPreset(bundle: string): string | null
+	sharePreset(preset: string): string
+	templatePage(text: string): string
 	changeDatabase(text: string, change: string): string
 	isDatabaseText(text: string): boolean
 	databasePresets(): string

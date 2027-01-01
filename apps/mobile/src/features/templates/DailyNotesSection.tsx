@@ -1,12 +1,12 @@
-import type { TemplateDefinition } from "@pitaya/core"
 import { useSettingsStore } from "@pitaya/settings"
 
 import { FormSection } from "@/components/ui/Form"
 import { PropertyPicker, PropertyTextField } from "@/features/properties/PropertyControls"
+import type { Template } from "@/platform/templates"
 
 const NO_TEMPLATE = ""
 
-export function DailyNotesSection({ templates }: { templates: readonly TemplateDefinition[] }) {
+export function DailyNotesSection({ templates }: { templates: readonly Template[] }) {
 	const settings = useSettingsStore((state) => state.settings.dailyNotes)
 	const updateSetting = useSettingsStore((state) => state.updateSetting)
 

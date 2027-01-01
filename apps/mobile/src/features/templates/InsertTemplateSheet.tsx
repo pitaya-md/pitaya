@@ -1,5 +1,3 @@
-import type { TemplateDefinition } from "@pitaya/core"
-import { isTeamTemplate } from "@pitaya/core/templates"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useMemo, useState } from "react"
 
@@ -8,10 +6,12 @@ import { CLOSE_ICON, HeaderActions } from "@/features/importExport/HeaderActions
 import { dismissSheet } from "@/features/navigation/routes"
 import { insertTemplateIntoNote } from "@/features/templates/insertTemplate"
 import {
+	isTeamTemplate,
 	TEAM_GROUP_FALLBACK,
 	toNoteEntry,
 	useVaultTemplates,
 } from "@/features/templates/templatesAdapter"
+import type { ListedTemplate } from "@/platform/templates"
 
 function readParam(value: string | string[] | undefined): string | null {
 	const resolved = Array.isArray(value) ? value[0] : value
@@ -21,7 +21,7 @@ function readParam(value: string | string[] | undefined): string | null {
 export function InsertTemplateSheet() {
 	const params = useLocalSearchParams<{ filePath?: string | string[] }>()
 	const filePath = readParam(params.filePath)
-	const { loading, templates, vault } = useVaultTemplates()
+	const { loading, templates } = useVaultTemplates()
 	const [insertingId, setInsertingId] = useState<string | null>(null)
 
 	const groups = useMemo(() => {
@@ -31,21 +31,20 @@ export function InsertTemplateSheet() {
 		return { local, team, teamGroup }
 	}, [templates])
 
-	function insert(template: TemplateDefinition) {
-		if (!vault || !filePath || insertingId) return
+	function insert(template: ListedTemplate) {
+		if (!filePath || insertingId) return
 		setInsertingId(template.id)
-		void insertTemplateIntoNote(vault, template, filePath).then((inserted) => {
+		void insertTemplateIntoNote(template, filePath).then((inserted) => {
 			setInsertingId(null)
 			if (inserted) dismissSheet()
 		})
 	}
 
-	function rows(list: TemplateDefinition[]) {
-		if (!vault) return null
+	function rows(list: ListedTemplate[]) {
 		return list.map((template) => (
 			<FormRow
 				disabled={insertingId !== null}
-				icon={toNoteEntry(template, vault).icon}
+				icon={toNoteEntry(template).icon}
 				key={template.id}
 				onPress={() => insert(template)}
 				subtitle={insertingId === template.id ? "Inserting…" : undefined}

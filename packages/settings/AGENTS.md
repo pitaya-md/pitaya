@@ -57,6 +57,6 @@
   hours and sound with task reminders.
 
 - The `dailyNotes` section (`DEFAULT_DAILY_NOTES_SETTINGS`, `DailyNotesSettingsSchema`) is a vault
-  setting: `folder` (vault-relative, empty for the root), `format` (an `@pitaya/core/templates` date
-  pattern such as `yyyy-MM-dd`, may contain `/`), and `templateId` (empty for the built-in daily
+  setting: `folder` (vault-relative, empty for the root), `format` (a date pattern of the crate
+  `templates` such as `yyyy-MM-dd`, may contain `/`), and `templateId` (empty for the built-in daily
   note).

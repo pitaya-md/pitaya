@@ -1,9 +1,7 @@
 import {
-	applyVaultSettingsImport,
 	openVaultSession,
 	registerVaultFolder,
 	useVaultStore,
-	type VaultSettingsImportResult,
 } from "@pitaya/core"
 import {
 	analyzeObsidianVault,
@@ -40,6 +38,10 @@ import type {
 	ObsidianRunOptions,
 	PlannedImportFile,
 } from "@/features/importExport/importTypes"
+import {
+	applyVaultSettingsImport,
+	type VaultSettingsImportResult,
+} from "@/features/importExport/vaultSettingsImport"
 import { importProperties } from "@/platform/properties"
 
 const MAX_WALK_ENTRIES = 20000
@@ -363,12 +365,12 @@ function settingsSummary(settings: VaultSettingsImport, applied: AppliedSettings
 type AppliedSettings = VaultSettingsImportResult & { propertyTypes: number }
 
 async function applySettings(
-	vault: Parameters<typeof applyVaultSettingsImport>[0],
+	vault: { path: string },
 	settings: ObsidianImportResult["settings"],
 	options: Parameters<typeof applyVaultSettingsImport>[2],
 ): Promise<AppliedSettings> {
 	const [applied, propertyTypes] = await Promise.all([
-		applyVaultSettingsImport(vault, settings, options),
+		applyVaultSettingsImport(vault.path, settings, options),
 		importProperties(vault.path, settings.propertyTypes),
 	])
 	return { ...applied, propertyTypes }

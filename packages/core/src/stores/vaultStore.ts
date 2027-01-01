@@ -25,7 +25,6 @@ import { moveLocalHistory } from "../history/localHistory"
 import { noteCache } from "../noteCache"
 import { stampNote } from "../notes/stampNote"
 import { ensureVaultOnboardingNote } from "../onboarding/vaultOnboarding"
-import { formatTemplateDate } from "../templates"
 import { pathExists, resolveUniquePath, writeCleanNote } from "../utils/createdNote"
 import { getPortableFileNameError } from "../utils/fileName"
 import { createDefaultFrontmatter } from "../utils/frontmatter"
@@ -41,7 +40,6 @@ import { assertVaultPathWritable, assertVaultTreeWritable, useAccessStore } from
 import { useBookmarksStore } from "./bookmarksStore"
 import { useCommentsStore } from "./commentsStore"
 import { useSyncStore } from "./syncStore"
-import { useTemplateStore } from "./templateStore"
 import { setVaultRuntimeState } from "./vaultRuntime"
 import { useWorkspaceStore } from "./workspaceStore"
 
@@ -243,44 +241,6 @@ async function writeCleanNoteAndTrack(
 		])
 }
 
-async function createDailyNoteContent(
-	vault: VaultMetadata,
-	filePath: string,
-	now: Date,
-	templateId: string,
-): Promise<string> {
-	const title = splitExtension(getBaseName(filePath)).baseName
-	if (templateId) {
-		const preview = await useTemplateStore
-			.getState()
-			.previewNoteFromTemplate(vault, {
-				templateId,
-				noteTitle: title,
-				targetFolder: toVaultRelativePath(getParentPath(filePath), vault.path) ?? "",
-				fileName: getBaseName(filePath),
-				now,
-			})
-			.catch(() => null)
-		if (preview) return preview.content
-	}
-	const content = await stampNote(
-		vault.path,
-		createDefaultFrontmatter({
-			tags: ["daily"],
-			extraFields: { date: formatTemplateDate(now, "yyyy-MM-dd") },
-		}),
-		"created",
-	)
-	return `${content}\n# ${title}\n\n`
-}
-
-function resolveDailyNotePath(vaultPath: string, now: Date): string {
-	const { folder, format } = useSettingsStore.getState().settings.dailyNotes
-	const folderPath = folder.replace(/^\/+|\/+$/gu, "")
-	const directory = folderPath ? joinPath(vaultPath, folderPath) : vaultPath
-	return ensureMarkdownExtension(joinPath(directory, formatTemplateDate(now, format)))
-}
-
 function getAffectedNotePaths(oldPath: string): string[] {
 	const index = getVaultIndex()
 	if (!index.get(oldPath)?.isDir) return [oldPath]
@@ -315,7 +275,6 @@ async function loadVaultConfiguration(metadata: VaultMetadata): Promise<void> {
 		useSettingsStore.getState().loadSettings(metadata.path),
 		useBookmarksStore.getState().loadBookmarks(metadata.path),
 		useSyncStore.getState().loadSyncPreferences(metadata.path),
-		useTemplateStore.getState().loadTemplates(metadata),
 	])
 }
 
@@ -368,7 +327,6 @@ export interface VaultState {
 	renameFile: (oldPath: string, newName: string) => Promise<string>
 	moveFile: (oldPath: string, targetParentPath: string) => Promise<string>
 	duplicateFile: (filePath: string) => Promise<string>
-	openDailyNote: () => Promise<string | null>
 }
 
 export const useVaultStore = create<VaultState>((set, get) => {
@@ -512,7 +470,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				vault ? closeVaultStateFiles(vault.path) : undefined,
 			])
 			useBookmarksStore.getState().reset()
-			useTemplateStore.getState().reset()
 			set({
 				vault: null,
 				...resetVaultIndex("", []),
@@ -713,32 +670,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				: content
 			await writeCleanNoteAndTrack(newPath, duplicatedContent)
 			return newPath
-		},
-
-		openDailyNote: async () => {
-			const { vault } = get()
-			if (!vault) return null
-
-			const index = getVaultIndex()
-			const now = new Date()
-			const filePath = resolveDailyNotePath(vault.path, now)
-			if (index.has(filePath)) return filePath
-			if (await pathExists(filePath)) return filePath
-
-			const dailyDir = getParentPath(filePath)
-			const dailyDirExists = dailyDir === vault.path || index.isFolder(dailyDir)
-			assertVaultPathWritable(dailyDirExists ? dailyDir : vault.path, true)
-			const { templateId } = useSettingsStore.getState().settings.dailyNotes
-			const [content] = await Promise.all([
-				createDailyNoteContent(vault, filePath, now, templateId),
-				dailyDirExists ? Promise.resolve() : getPlatform().fs.createDir(dailyDir),
-			])
-			await writeCleanNoteAndTrack(
-				filePath,
-				content,
-				dailyDirExists ? [] : [{ kind: "upsert", entry: createdFolderEntry(dailyDir) }],
-			)
-			return filePath
 		},
 	}
 })

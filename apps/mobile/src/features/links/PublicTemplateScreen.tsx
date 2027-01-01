@@ -1,11 +1,11 @@
-import { getErrorMessage, openPublicTemplate } from "@pitaya/core"
+import { getErrorMessage } from "@pitaya/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import { StyleSheet, View } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
 import { readParam } from "@/features/history/useVersionHistory"
-import { rememberOpenedPublicTemplate } from "@/features/marketplace/marketplaceAdapter"
+import { fetchPublicTemplate } from "@/features/templates/publicTemplates"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 export function PublicTemplateScreen() {
@@ -17,10 +17,9 @@ export function PublicTemplateScreen() {
 	useEffect(() => {
 		if (!slug) return
 		let canceled = false
-		void openPublicTemplate(slug).then(
-			(opened) => {
+		void fetchPublicTemplate(slug).then(
+			() => {
 				if (canceled) return
-				rememberOpenedPublicTemplate(slug, opened)
 				router.replace({ pathname: "/from-template", params: { templateId: slug } })
 			},
 			(reason: unknown) => {

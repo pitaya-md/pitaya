@@ -5685,6 +5685,7 @@ dependencies = [
  "sync_test_server",
  "tasks",
  "tempfile",
+ "templates",
  "text",
  "theme",
  "theme_settings",

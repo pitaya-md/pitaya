@@ -14,7 +14,7 @@ import { noteIndexApi } from "./noteIndex"
 import { noteStampsApi } from "./properties"
 import { notificationsApi } from "./notifications"
 import { accountApi, devicesApi, membersApi } from "./serverApi"
-import { sharesApi, templateSharesApi } from "./shares"
+import { sharesApi } from "./shares"
 import { storageApi } from "./storage"
 import { syncApi } from "./sync"
 import { vaultApi } from "./vault"
@@ -49,7 +49,6 @@ export const expoPlatform: Platform = {
 	notifications: notificationsApi,
 	storage: storageApi,
 	sync: syncApi,
-	templateShares: templateSharesApi,
 	vault: vaultApi,
 	window: windowApi,
 	menu: { setCommands: async () => {}, setItemStates: async () => {} },

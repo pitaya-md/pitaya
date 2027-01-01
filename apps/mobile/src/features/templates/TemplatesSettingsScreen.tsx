@@ -1,5 +1,4 @@
-import { getErrorMessage, type TemplateVault, useTemplateStore } from "@pitaya/core"
-import { isTeamTemplate } from "@pitaya/core/templates"
+import { getErrorMessage } from "@pitaya/core"
 import { useMemo, useState } from "react"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
@@ -9,20 +8,20 @@ import { openSettings, openTemplateEditor } from "@/features/navigation/routes"
 import { DailyNotesSection } from "@/features/templates/DailyNotesSection"
 import {
 	getTemplateBodyFilePath,
+	isTeamTemplate,
 	TEAM_GROUP_FALLBACK,
+	type TemplateVault,
 	toNoteEntry,
 	useTeamDatabaseTemplates,
 	useVaultTemplates,
 } from "@/features/templates/templatesAdapter"
+import { refreshTemplates } from "@/features/templates/templatesStore"
+import { createTemplate } from "@/platform/templates"
 
-async function createTemplate(vault: TemplateVault, name: string): Promise<void> {
+async function addTemplate(vault: TemplateVault, name: string): Promise<void> {
 	try {
-		const template = await useTemplateStore.getState().createTemplate(vault, {
-			askName: true,
-			body: "",
-			fileNamePattern: "{{ note.title }}",
-			name,
-		})
+		const template = await createTemplate(vault.path, { body: "", name })
+		await refreshTemplates()
 		openTemplateEditor(getTemplateBodyFilePath(vault.path, template))
 	} catch (error) {
 		toast(getErrorMessage(error))
@@ -62,7 +61,7 @@ export function TemplatesSettingsScreen() {
 									icon={{ name: "layout-template", sf: "doc.text" }}
 									key={template.id}
 									onPress={() => openTemplateEditor(getTemplateBodyFilePath(vault.path, template))}
-									subtitle={toNoteEntry(template, vault).hint || undefined}
+									subtitle={toNoteEntry(template).hint || undefined}
 									title={template.name}
 								/>
 							))
@@ -77,15 +76,13 @@ export function TemplatesSettingsScreen() {
 				</FormSection>
 				{team.length > 0 || databases.length > 0 ? (
 					<FormSection footer={`Shared by people in ${teamGroup}.`} title={`From ${teamGroup}`}>
-						{vault
-							? team.map((template) => (
-									<FormRow
-										key={template.id}
-										subtitle={toNoteEntry(template, vault).hint || undefined}
-										title={template.name}
-									/>
-								))
-							: null}
+						{team.map((template) => (
+							<FormRow
+								key={template.id}
+								subtitle={toNoteEntry(template).hint || undefined}
+								title={template.name}
+							/>
+						))}
 						{databases.map((database) => (
 							<FormRow
 								key={database.id}
@@ -112,7 +109,7 @@ export function TemplatesSettingsScreen() {
 				onCancel={() => setNaming(false)}
 				onConfirm={(name) => {
 					setNaming(false)
-					if (vault) void createTemplate(vault, name)
+					if (vault) void addTemplate(vault, name)
 				}}
 				placeholder="Template name"
 				title="New template"

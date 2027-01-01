@@ -1,7 +1,7 @@
 # @pitaya/core
 
 Platform-neutral app logic shared by desktop and mobile: Zustand stores, `NoteCache`, the vault
-index, indexing, runtimes, sync state, templates, and pure utilities. No React DOM, Electron, Node,
+index, indexing, runtimes, sync state, and pure utilities. No React DOM, Electron, Node,
 or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/platform`.
 
 ## Stores
@@ -31,7 +31,7 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   `useVaultFileTree`, `useVaultModifiedTime(s)`, `useVaultFolderPaths`, `useVaultEntryLookup`.
   `files` is a compatibility snapshot rebuilt only on structural changes; its `mtime`/`size` can lag.
 - Runtimes consume `VaultIndexDelta`s (`subscribeVaultIndexChanges`) instead of diffing `files`.
-- `openVault` loads settings, bookmarks, sync preferences, and templates once; app shells never
+- `openVault` loads settings, bookmarks, and sync preferences once; app shells never
   reload them. Every vault switch uses `switchVault` / `resolveFolderOpen`.
 - `renameFile` / `moveFile` are the authority for renames and moves: they flush the old NoteCache
   path, migrate cache entries, tabs, bookmarks, comments, history, and property UI state, and fail on
@@ -118,8 +118,6 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   through vault rename/move/delete flows.
 - Comments: one sidecar per note in `.pitaya/comments/`; writes re-read, re-apply, and write
   atomically through a per-file queue.
-- Templates (`@pitaya/core/templates`): pure, deterministic, no user JavaScript, safe relative body
-  paths; `formatTemplateDate` is the single date formatter.
 - Onboarding content and markers live in `src/onboarding`; the first-run marker is written once any
   vault is open or registered, and the same app marker records when the workspace mode was chosen
   (`appStore.workspaceModeChosen`, `markWorkspaceModeChosen`).
