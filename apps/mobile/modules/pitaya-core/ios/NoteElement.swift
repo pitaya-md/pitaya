@@ -21,6 +21,12 @@ final class NoteElement: NSObject {
 	/// What a title takes of its row.
 	var width: CGFloat { title?.width ?? 0 }
 
+	/// What a finger can tap. `nil` for what is no button.
+	var buttonWidth: CGFloat? {
+		if case .checkbox = content { return CGFloat(page.checkboxSize) * scale }
+		return title?.width
+	}
+
 	/// `row` begins where the element does and ends with the room for text.
 	func draw(in row: CGRect, _ context: CGContext) {
 		switch content {
@@ -73,15 +79,17 @@ final class NoteElement: NSObject {
 	}
 }
 
-/// The icon of a callout, and its name when it has no title.
+/// The icon of a callout, whether it is folded, and its name when it has no title.
 private struct CalloutTitle {
-	private let title: NoteCalloutTitle
+	private let icons: [NoteIcon]
+	private let color: UIColor
 	private let label: NSAttributedString?
 	private let size: CGFloat
 	private let gap: CGFloat
 
 	init(_ title: NoteCalloutTitle, _ sheet: NoteSheet) {
-		self.title = title
+		icons = [title.icon] + [title.fold].compactMap { $0 }
+		color = UIColor(argb: title.color)
 		size = CGFloat(title.iconSize) * sheet.scale
 		gap = CGFloat(title.gap) * sheet.scale
 		label = title.label.map { label in
@@ -94,14 +102,52 @@ private struct CalloutTitle {
 		}
 	}
 
-	var width: CGFloat { size + gap + (label.map { $0.size().width + gap } ?? 0) }
+	private var labelStart: CGFloat { CGFloat(icons.count) * (size + gap) }
+
+	var width: CGFloat { labelStart + (label.map { $0.size().width + gap } ?? 0) }
 
 	func draw(in row: CGRect, _ context: CGContext) {
 		let box = row.start(width: size, height: size)
-		func point(_ x: Float, _ y: Float) -> CGPoint {
-			CGPoint(x: box.minX + CGFloat(x) * size, y: box.minY + CGFloat(y) * size)
+		for (index, icon) in icons.enumerated() {
+			icon.draw(in: box.offsetBy(dx: CGFloat(index) * (size + gap), dy: 0), color, context)
 		}
-		for step in title.icon.steps {
+		label?.draw(at: row.minX + labelStart, middle: row.midY, context)
+	}
+}
+
+/// Copies the code of a block, after the name of its language. It is at the end of the line.
+final class NoteCopyButton: NSObject {
+	private let icon: NoteIcon
+	private let color: UIColor
+	private let size: CGFloat
+	private let gap: CGFloat
+	private let language: NSAttributedString
+
+	init(_ language: String, page: NotePage, scale: CGFloat) {
+		icon = page.copy
+		color = UIColor(argb: page.copyColor)
+		size = CGFloat(page.copySize) * scale
+		gap = language.isEmpty ? 0 : size / 2
+		let font = UIFont.systemFont(ofSize: CGFloat(page.copyLabelSize) * scale)
+		self.language = NSAttributedString(
+			string: language, attributes: [.font: font, .foregroundColor: color])
+	}
+
+	var width: CGFloat { language.size().width + gap + size }
+
+	func draw(in row: CGRect, _ context: CGContext) {
+		let box = CGRect(x: row.maxX - size, y: row.midY - size / 2, width: size, height: size)
+		icon.draw(in: box, color, context)
+		language.draw(at: row.maxX - width, middle: row.midY, context)
+	}
+}
+
+private extension NoteIcon {
+	func draw(in box: CGRect, _ color: UIColor, _ context: CGContext) {
+		func point(_ x: Float, _ y: Float) -> CGPoint {
+			CGPoint(x: box.minX + CGFloat(x) * box.width, y: box.minY + CGFloat(y) * box.height)
+		}
+		for step in steps {
 			switch step {
 			case .move(let x, let y): context.move(to: point(x, y))
 			case .line(let x, let y): context.addLine(to: point(x, y))
@@ -110,15 +156,18 @@ private struct CalloutTitle {
 			case .close: context.closePath()
 			}
 		}
-		context.setStrokeColor(UIColor(argb: title.color).cgColor)
-		context.setLineWidth(CGFloat(title.icon.strokeWidth) * size)
+		context.setStrokeColor(color.cgColor)
+		context.setLineWidth(CGFloat(strokeWidth) * box.width)
 		context.setLineCap(.round)
 		context.setLineJoin(.round)
 		context.strokePath()
-		guard let label else { return }
+	}
+}
+
+private extension NSAttributedString {
+	func draw(at x: CGFloat, middle: CGFloat, _ context: CGContext) {
 		UIGraphicsPushContext(context)
-		let height = label.size().height
-		label.draw(at: CGPoint(x: box.maxX + gap, y: row.midY - height / 2))
+		draw(at: CGPoint(x: x, y: middle - size().height / 2))
 		UIGraphicsPopContext()
 	}
 }
@@ -132,8 +181,17 @@ private extension CGRect {
 
 /// A paragraph that draws its boxes behind the text, and its elements over it.
 final class NoteParagraph: NSTextLayoutFragment {
+	/// How far beyond a button a tap still counts for it.
+	private static let reach: CGFloat = 8
+
+	enum Hit {
+		case copyButton
+		/// Counted from where this paragraph begins.
+		case character(Int)
+	}
+
 	override var renderingSurfaceBounds: CGRect {
-		guard boxes != nil || !elements.isEmpty else { return super.renderingSurfaceBounds }
+		guard boxes != nil || copyButton != nil || !elements.isEmpty else { return super.renderingSurfaceBounds }
 		let outset = boxes?.outset ?? 0
 		return super.renderingSurfaceBounds.union(wholeLine.insetBy(dx: -outset, dy: 0))
 	}
@@ -142,9 +200,41 @@ final class NoteParagraph: NSTextLayoutFragment {
 		boxes?.draw(behind: wholeLine.offsetBy(dx: point.x, dy: point.y), context)
 		for line in textLineFragments { drawMarks(of: line, at: point, context) }
 		super.draw(at: point, in: context)
-		for (element, row) in elements {
+		for (element, row, _) in elements {
 			element.draw(in: row.offsetBy(dx: point.x, dy: point.y), context)
 		}
+		copyButton?.draw(in: firstRow.offsetBy(dx: point.x, dy: point.y), context)
+	}
+
+	/// What is under a finger. Beside the text of a row that is its end.
+	func hit(_ point: CGPoint) -> Hit? {
+		if let copyButton, point.y < firstRow.maxY,
+			point.x >= firstRow.maxX - copyButton.width - Self.reach
+		{
+			return .copyButton
+		}
+		for (element, row, place) in elements where row.minY..<row.maxY ~= point.y {
+			guard let width = element.buttonWidth else { continue }
+			let area = (row.minX - Self.reach)...(row.minX + width + Self.reach)
+			if area ~= point.x { return .character(place) }
+		}
+		let line = textLineFragments.last { $0.typographicBounds.minY <= point.y }
+		guard let line, line.characterRange.length > 0 else { return nil }
+		let bounds = line.typographicBounds
+		let last = line.characterRange.upperBound
+		if point.x >= bounds.maxX {
+			let endsInBreak = line.attributedString.string.utf16.last == 0x0a
+			let isLast = last == line.attributedString.length
+			return .character(isLast && !endsInBreak ? last : last - 1)
+		}
+		let inside = CGPoint(x: point.x - bounds.minX, y: point.y - bounds.minY)
+		return .character(line.characterIndex(for: inside))
+	}
+
+	/// The first row of text, as wide as the page.
+	private var firstRow: CGRect {
+		let bounds = textLineFragments.first?.typographicBounds ?? .zero
+		return CGRect(x: wholeLine.minX, y: bounds.minY, width: wholeLine.width, height: bounds.height)
 	}
 
 	/// As wide as the page, from where this paragraph begins.
@@ -154,9 +244,13 @@ final class NoteParagraph: NSTextLayoutFragment {
 			height: layoutFragmentFrame.height)
 	}
 
-	private var boxes: NoteBoxes? {
+	private var boxes: NoteBoxes? { ofLine(.noteBoxes) as? NoteBoxes }
+
+	private var copyButton: NoteCopyButton? { ofLine(.noteCopyButton) as? NoteCopyButton }
+
+	private func ofLine(_ key: NSAttributedString.Key) -> Any? {
 		guard let text = textLineFragments.first?.attributedString, text.length > 0 else { return nil }
-		return text.attribute(.noteBoxes, at: 0, effectiveRange: nil) as? NoteBoxes
+		return text.attribute(key, at: 0, effectiveRange: nil)
 	}
 
 	private func drawMarks(
@@ -178,9 +272,10 @@ final class NoteParagraph: NSTextLayoutFragment {
 		textLayoutManager?.textContainer?.size.width ?? layoutFragmentFrame.width
 	}
 
-	private var elements: [(NoteElement, CGRect)] {
+	/// Each with its room, and the character that it is on.
+	private var elements: [(NoteElement, CGRect, Int)] {
 		textLineFragments.flatMap { line in
-			var found: [(NoteElement, CGRect)] = []
+			var found: [(NoteElement, CGRect, Int)] = []
 			let text = line.attributedString
 			text.enumerateAttribute(.noteElement, in: line.characterRange) { value, range, _ in
 				guard let element = value as? NoteElement else { return }
@@ -188,7 +283,7 @@ final class NoteParagraph: NSTextLayoutFragment {
 				let start = bounds.minX + line.locationForCharacter(at: range.location).x
 				let width = roomForText - layoutFragmentFrame.minX - start
 				let row = CGRect(x: start, y: bounds.minY, width: width, height: bounds.height)
-				found.append((element, row))
+				found.append((element, row, range.location))
 			}
 			return found
 		}

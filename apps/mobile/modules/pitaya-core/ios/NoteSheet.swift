@@ -10,6 +10,7 @@ final class NoteSheet {
 	private var fonts: [UInt32: UIFont] = [:]
 	private var paragraphs: [UInt32: NSParagraphStyle] = [:]
 	private var boxes: [UInt32: NoteBoxes] = [:]
+	private var copyButtons: [UInt32: NoteCopyButton] = [:]
 	private var titles: [NoteCalloutTitle] = []
 	private var known: [Look: [NSAttributedString.Key: Any]] = [:]
 
@@ -60,6 +61,7 @@ final class NoteSheet {
 			}
 		}
 		attributes[.noteBoxes] = boxes(look.line)
+		attributes[.noteCopyButton] = copyButton(look.line)
 		known[look] = attributes
 		return attributes
 	}
@@ -85,6 +87,14 @@ final class NoteSheet {
 		let boxes = NoteBoxes(line.boxes, scale: scale)
 		self.boxes[number] = boxes
 		return boxes
+	}
+
+	private func copyButton(_ number: UInt32) -> NoteCopyButton? {
+		if let button = copyButtons[number] { return button }
+		guard let language = lineStyle(number).codeLanguage else { return nil }
+		let button = NoteCopyButton(language, page: page, scale: scale)
+		copyButtons[number] = button
+		return button
 	}
 
 	private func add(
@@ -129,6 +139,7 @@ extension NSAttributedString.Key {
 	static let noteElement = Self("pitaya.element")
 	static let noteMark = Self("pitaya.mark")
 	static let noteBoxes = Self("pitaya.boxes")
+	static let noteCopyButton = Self("pitaya.copyButton")
 }
 
 extension UIColor {

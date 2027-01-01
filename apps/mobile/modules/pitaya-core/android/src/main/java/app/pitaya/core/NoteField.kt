@@ -8,6 +8,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.ScrollView
 import app.pitaya.core.rust.CommunityTheme
+import app.pitaya.core.rust.NoteLink
 import app.pitaya.core.rust.NoteLook
 import app.pitaya.core.rust.WritingContext
 import expo.modules.kotlin.AppContext
@@ -35,7 +36,7 @@ class NoteFieldModule : Module() {
     Name("PitayaNoteField")
 
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode")
 
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
@@ -83,6 +84,8 @@ class NoteField(context: Context, appContext: AppContext) :
   ExpoView(context, appContext), NoteTextViewListener {
   private val onEdit by EventDispatcher<Unit>()
   private val onWritingContext by EventDispatcher<Map<String, String>>()
+  private val onLink by EventDispatcher<Map<String, Any>>()
+  private val onCopyCode by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
 
@@ -145,12 +148,26 @@ class NoteField(context: Context, appContext: AppContext) :
     scroll.scrollTo(0, 0)
   }
 
-  fun showLine(number: Int) = text.whenLineIsShown(number) { top -> scroll.smoothScrollTo(0, top) }
+  fun showLine(number: Int) = text.whenLineIsShown(number, ::onPlace)
+
+  override fun onPlace(top: Int) = scroll.smoothScrollTo(0, top)
 
   override fun onEdit() = onEdit(Unit)
 
   override fun onWritingContext(context: WritingContext) =
     onWritingContext(mapOf("context" to context.name.lowercase()))
+
+  override fun onLink(link: NoteLink) = onLink(
+    when (link) {
+      is NoteLink.Web -> mapOf("kind" to "web", "address" to link.address)
+      is NoteLink.App -> mapOf("kind" to "app", "address" to link.address)
+      is NoteLink.Refused -> mapOf("kind" to "refused")
+      is NoteLink.Tag -> mapOf("kind" to "tag", "tag" to link.tag)
+      is NoteLink.File -> mapOf("kind" to "file", "link" to link.target, "isWiki" to link.isWiki)
+    },
+  )
+
+  override fun onCopyCode(code: String) = onCopyCode(mapOf("code" to code))
 
   /** A drag that scrolls puts the keyboard away, as in the other lists of the app. */
   private inner class NoteScroll(context: Context) : ScrollView(context) {

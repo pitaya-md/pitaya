@@ -62,11 +62,72 @@ pub struct NoteLines {
     pub style: u32,
 }
 
+/// How much code gets its colors with each letter. In longer code they follow when the person pauses.
+const MOST_CODE_AT_ONCE: usize = 4_000;
+
+/// A part of a note with all that decides how it looks.
+pub(crate) struct Painted {
+    pub range: Range<usize>,
+    parts: Parts,
+}
+
+/// The edits between two looks at a note, as one.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Moved {
+    pub replaced: Range<usize>,
+    pub inserted: Range<usize>,
+}
+
+impl Moved {
+    fn offset(&self, offset: usize) -> usize {
+        if offset <= self.replaced.start {
+            offset
+        } else if offset >= self.replaced.end {
+            offset - self.replaced.end + self.inserted.end
+        } else {
+            self.inserted.start
+        }
+    }
+
+    pub fn range(&self, range: &Range<usize>) -> Range<usize> {
+        self.offset(range.start)..self.offset(range.end)
+    }
+}
+
+/// The ranges that only one of two lists has with the same look, between what both have at their
+/// ends.
+fn differing<'a, T: PartialEq>(
+    after: impl DoubleEndedIterator<Item = (Range<usize>, T)> + Clone + 'a,
+    before: impl DoubleEndedIterator<Item = (Range<usize>, T)> + Clone + 'a,
+) -> Option<Range<usize>> {
+    let (mut after, mut before) = (after.peekable(), before.peekable());
+    while let (Some(one), Some(other)) = (after.peek(), before.peek())
+        && one == other
+    {
+        after.next();
+        before.next();
+    }
+    let (mut after, mut before) = (after.rev().peekable(), before.rev().peekable());
+    while let (Some(one), Some(other)) = (after.peek(), before.peek())
+        && one == other
+    {
+        after.next();
+        before.next();
+    }
+    after.chain(before).map(|(range, _)| range).reduce(union)
+}
+
+pub(crate) fn union(one: Range<usize>, other: Range<usize>) -> Range<usize> {
+    one.start.min(other.start)..one.end.max(other.end)
+}
+
 pub(crate) struct Painter<'a> {
     pub source: &'a str,
     pub text: Snapshot,
     pub document: &'a Document,
     pub look: &'a NoteLook,
+    /// Where the callouts start that are not folded as their source says.
+    pub toggled: &'a [usize],
     /// Where the cursor or the selection is. Syntax shows only there.
     pub cursor: Option<Range<usize>>,
 }
@@ -86,6 +147,23 @@ struct Parts {
     code: Vec<Code>,
     /// Where the element that stands for the marker of an item ends, and what reveals it.
     marker: Option<(usize, Range<usize>)>,
+    /// The name of the language of each block that has a button to copy it, by its first line.
+    languages: BTreeMap<usize, Box<str>>,
+    /// Lines that are left out, until a selection is all in the second range.
+    gaps: Vec<(Range<usize>, Range<usize>)>,
+    /// Where the callouts start that can be folded.
+    foldable: Vec<usize>,
+    /// Whether the last callout has a title.
+    has_title: bool,
+}
+
+/// What a tap does before it can move the cursor.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Button {
+    /// The marker of the task, and whether it is done.
+    Checkbox(Range<usize>, bool),
+    /// Where the callout starts.
+    Fold(usize),
 }
 
 impl Parts {
@@ -135,9 +213,12 @@ impl Parts {
                     Element::Rule => SpanContent::Rule,
                     Element::Bullet => SpanContent::Bullet,
                     Element::Checkbox { is_checked } => SpanContent::Checkbox { is_checked },
-                    Element::CalloutIcon { kind, has_title } => SpanContent::CalloutTitle {
-                        number: look.callout_title_number(kind, has_title),
-                    },
+                    Element::CalloutIcon { kind, has_title } => {
+                        self.has_title = has_title;
+                        SpanContent::CalloutTitle {
+                            number: look.callout_title_number(kind, has_title, None),
+                        }
+                    }
                     _ => return,
                 };
                 if matches!(content, SpanContent::Bullet | SpanContent::Checkbox { .. }) {
@@ -158,13 +239,38 @@ impl Parts {
                 self.covers
                     .pop_if(|cover| cover.range.end == offset && cover.reveal.is_some());
             }
+            Part::Inserted {
+                element:
+                    Element::FoldButton {
+                        kind, is_collapsed, ..
+                    },
+                ..
+            } => {
+                let number = look.callout_title_number(kind, self.has_title, Some(is_collapsed));
+                let mut covers = self.covers.iter_mut().rev();
+                let title =
+                    covers.find(|cover| matches!(cover.content, SpanContent::CalloutTitle { .. }));
+                if let Some(title) = title {
+                    title.content = SpanContent::CalloutTitle { number };
+                }
+            }
+            Part::Inserted {
+                offset,
+                element: Element::CopyButton { language },
+                ..
+            } => {
+                self.languages.insert(offset, language.into());
+            }
+            Part::Gap {
+                range,
+                revealed_inside,
+            } => self.gaps.push((range, revealed_inside)),
+            Part::Foldable(start) => self.foldable.push(start),
             Part::Code(code) => self.code.push(code),
             Part::Room { .. }
             | Part::Inserted { .. }
             | Part::Table { .. }
             | Part::Cell(_)
-            | Part::Gap { .. }
-            | Part::Foldable(_)
             | Part::Link { .. } => {}
         }
     }
@@ -235,28 +341,96 @@ impl Painter<'_> {
         self.line_start(start)..next.map_or(len, |next| self.line_start(next).max(end))
     }
 
+    /// Whether no piece goes over the edges of `range`.
+    pub fn has_whole_pieces(&self, range: &Range<usize>) -> bool {
+        let inside = range.start..range.end.saturating_sub(1).max(range.start);
+        !range.is_empty() && self.around(inside) == *range
+    }
+
     fn line_start(&self, offset: usize) -> usize {
         self.text.line_start_before(offset)
     }
 
-    /// Paints `range`, which [`Self::around`] gave.
-    pub fn paint(&self, range: Range<usize>) -> NotePatch {
+    /// What is in `range`, which [`Self::around`] gave.
+    fn parts(&self, range: Range<usize>) -> Parts {
         let mut parts = Parts::default();
         let context = Context {
-            toggled: &[],
+            toggled: self.toggled,
             callout_types: &CalloutTypes::default(),
             is_missing: &|_| false,
         };
-        visit_parts(
-            self.source,
-            self.document,
-            range.clone(),
-            &context,
-            &mut |part| parts.add(part, self.look),
-        );
+        visit_parts(self.source, self.document, range, &context, &mut |part| {
+            parts.add(part, self.look)
+        });
         if let Some(cursor) = &self.cursor {
             parts.reveal(cursor);
         }
+        for (range, inside) in std::mem::take(&mut parts.gaps) {
+            let is_revealed =
+                (self.cursor.as_ref()).is_some_and(|cursor| contains(&inside, cursor));
+            if !is_revealed {
+                parts.covers.push(Cover {
+                    range,
+                    content: SpanContent::Hidden,
+                    reveal: None,
+                });
+            }
+        }
+        parts.covers.sort_by_key(|cover| cover.range.start);
+        parts
+    }
+
+    /// What a tap on the character at `offset` does. The cursor goes into syntax that shows, and a
+    /// callout folds at its whole title while nobody writes.
+    pub fn button_at(&self, offset: usize) -> Option<Button> {
+        let parts = self.parts(self.around(offset..offset));
+        let on_button = parts.covers.iter().find_map(|cover| {
+            if !cover.range.contains(&offset) {
+                return None;
+            }
+            match cover.content {
+                SpanContent::Checkbox { is_checked } => {
+                    Some(Button::Checkbox(cover.range.clone(), is_checked))
+                }
+                SpanContent::CalloutTitle { .. } => Some(Button::Fold(cover.range.start)),
+                _ => None,
+            }
+        });
+        let on_title = || {
+            let line = self.whole_line(self.line_start(offset));
+            let mut foldable = parts.foldable.iter().copied();
+            let callout = foldable.find(|start| line.contains(start))?;
+            self.cursor.is_none().then_some(Button::Fold(callout))
+        };
+        match on_button.or_else(on_title)? {
+            Button::Fold(start) if !parts.foldable.contains(&start) => None,
+            button => Some(button),
+        }
+    }
+
+    /// Where lines start that would be left out without the cursor in them.
+    pub fn gap_at_cursor(mut self) -> Option<usize> {
+        let cursor = self.cursor.take()?;
+        let parts = self.parts(self.around(cursor.clone()));
+        let gap = parts.covers.iter().find(|cover| {
+            cover.content == SpanContent::Hidden
+                && cover.range.start < cursor.end
+                && cursor.start <= cover.range.end
+                && self.source[cover.range.clone()].contains('\n')
+        })?;
+        Some(gap.range.start)
+    }
+
+    /// Where the code starts that the button in the line of `offset` copies.
+    pub fn code_block_at(&self, offset: usize) -> Option<usize> {
+        let parts = self.parts(self.around(offset..offset));
+        let line = self.whole_line(self.line_start(offset));
+        parts.languages.range(line).next().map(|(start, _)| *start)
+    }
+
+    /// What is in `range`, which [`Self::around`] gave, with the colors of its code.
+    pub fn look_at(&self, range: Range<usize>) -> Painted {
+        let mut parts = self.parts(range.clone());
         let uncolored = Uncolored {
             ranges: Vec::new(),
             code: std::mem::take(&mut parts.code),
@@ -264,13 +438,90 @@ impl Painter<'_> {
         let tokens = Colored::new(self.text.clone(), uncolored).tokens;
         let tokens = tokens.into_iter();
         (parts.marks).extend(tokens.map(|(range, token)| (range, TextLayer::Token(token))));
-        parts.covers.sort_by_key(|cover| cover.range.start);
+        Painted { range, parts }
+    }
+
+    /// Like [`Self::look_at`], with the colors that `before` has where nothing else can be right, or
+    /// where it would take long to find them again. Returns whether all the colors are right.
+    pub fn look_again(
+        &self,
+        range: Range<usize>,
+        before: &Painted,
+        moved: Option<&Moved>,
+    ) -> (Painted, bool) {
+        let same = moved.cloned().unwrap_or_default();
+        let mut parts = self.parts(range.clone());
+        let lines = parts.code.iter().flat_map(|code| &code.lines);
+        let length: usize = lines.map(|line| line.len()).sum();
+        if moved.is_some() && length <= MOST_CODE_AT_ONCE {
+            return (self.look_at(range), true);
+        }
+        let has_code = !parts.code.is_empty();
+        let marks = before.parts.marks.iter().filter(|_| has_code);
+        let tokens = marks.filter(|(_, layer)| matches!(layer, TextLayer::Token(_)));
+        let tokens = tokens.map(|(range, token)| (same.range(range), *token));
+        (parts.marks).extend(tokens.filter(|(range, _)| !range.is_empty()));
+        (Painted { range, parts }, !has_code || moved.is_none())
+    }
+
+    pub fn paint(&self, painted: &Painted) -> NotePatch {
+        self.patch(painted, painted.range.clone())
+    }
+
+    /// The lines of `painted` that changed since `before`, which had the same range, if any. A block of code is one part, and
+    /// both systems take long to lay out thousands of lines for each letter.
+    pub fn paint_changes(
+        &self,
+        painted: &Painted,
+        before: &Painted,
+        moved: Option<&Moved>,
+        typed: Option<Range<usize>>,
+    ) -> Option<NotePatch> {
+        let same = moved.cloned().unwrap_or_default();
+        let (new, old) = (&painted.parts, &before.parts);
+        let marks = differing(
+            new.marks
+                .iter()
+                .map(|(range, layer)| (range.clone(), *layer)),
+            old.marks
+                .iter()
+                .map(|(range, layer)| (same.range(range), *layer)),
+        );
+        let covers = differing(
+            (new.covers.iter()).map(|cover| (cover.range.clone(), cover.content)),
+            (old.covers.iter()).map(|cover| (same.range(&cover.range), cover.content)),
+        );
+        let line = |(start, layers)| (start..start, layers);
+        let lines = differing(
+            (new.lines.iter()).map(|(start, layers)| line((*start, layers))),
+            (old.lines.iter()).map(|(start, layers)| line((same.offset(*start), layers))),
+        );
+        let name = |(start, name)| (start..start, name);
+        let languages = differing(
+            (new.languages.iter()).map(|(start, language)| name((*start, language))),
+            (old.languages.iter()).map(|(start, language)| name((same.offset(*start), language))),
+        );
+        let edited = moved.map(|moved| moved.inserted.clone());
+        let written = [edited, typed].into_iter().flatten();
+        let written = written.filter(|range| touches(range, &painted.range));
+        let changed = [marks, covers, lines, languages];
+        let changed = (changed.into_iter().flatten())
+            .chain(written)
+            .reduce(union)?;
+        let start = self.line_start(changed.start).max(painted.range.start);
+        let end = changed.end.min(painted.range.end);
+        let end = self.whole_line(self.line_start(end)).end;
+        Some(self.patch(painted, start..end.min(painted.range.end)))
+    }
+
+    /// `range` has whole lines of `painted`.
+    pub fn patch(&self, painted: &Painted, range: Range<usize>) -> NotePatch {
         let units = self.text.range_to_utf16(&range);
         NotePatch {
             start: units.start as u32,
             length: units.len() as u32,
-            lines: self.lines(&range, &parts),
-            spans: self.spans(&range, &parts),
+            lines: self.lines(&range, &painted.parts),
+            spans: self.spans(&range, &painted.parts),
         }
     }
 
@@ -299,9 +550,12 @@ impl Painter<'_> {
                     && cover.range.start < line.start
                     && cover.range.end >= text_end
             });
+            let mut languages = parts.languages.range(line.clone());
             let style = self.look.line_number(LineKey {
                 layers: layers.clone(),
                 is_hidden,
+                code_language: languages
+                    .find_map(|(at, name)| line.contains(at).then(|| name.clone())),
             });
             if style == 0 {
                 continue;
@@ -323,12 +577,14 @@ impl Painter<'_> {
     }
 
     fn spans(&self, range: &Range<usize>, parts: &Parts) -> Vec<NoteSpan> {
-        let mut marks: Vec<_> = parts.marks.iter().enumerate().collect();
-        marks.sort_by_key(|(_, (mark, _))| mark.start);
-        let edges = parts.marks.iter().map(|(mark, _)| mark);
-        let edges = edges.chain(parts.covers.iter().map(|cover| &cover.range));
-        let line_edges = parts.lines.keys().map(|start| self.whole_line(*start));
-        let edges = edges.cloned().chain(line_edges).chain([range.clone()]);
+        let is_inside = |part: &Range<usize>| part.start < range.end && range.start < part.end;
+        let marks = parts.marks.iter().filter(|(mark, _)| is_inside(mark));
+        let covers = parts.covers.iter().filter(|cover| is_inside(&cover.range));
+        let edges = marks.clone().map(|(mark, _)| mark.clone());
+        let edges = edges.chain(covers.clone().map(|cover| cover.range.clone()));
+        let line_edges = parts.lines.range(range.clone());
+        let edges = edges.chain(line_edges.map(|(start, _)| self.whole_line(*start)));
+        let edges = edges.chain([range.clone()]);
         let mut cuts: Vec<usize> = edges
             .flat_map(|edge| [edge.start, edge.end])
             .filter(|cut| (range.start..=range.end).contains(cut))
@@ -336,8 +592,10 @@ impl Painter<'_> {
         cuts.sort_unstable();
         cuts.dedup();
 
+        let mut marks: Vec<_> = marks.enumerate().collect();
+        marks.sort_by_key(|(_, (mark, _))| mark.start);
         let mut marks = marks.into_iter().peekable();
-        let mut covers = parts.covers.iter().peekable();
+        let mut covers = covers.peekable();
         let mut active_marks = Vec::new();
         let mut active_covers: Vec<&Cover> = Vec::new();
         let mut line = (range.start..range.start, &[][..]);

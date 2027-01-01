@@ -13,7 +13,7 @@ public final class NoteFieldModule: Module {
 		Name("PitayaNoteField")
 
 		View(NoteField.self) {
-			Events("onEdit", "onWritingContext")
+			Events("onEdit", "onWritingContext", "onLink", "onCopyCode")
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
 				view.setTheme(theme)
@@ -77,6 +77,8 @@ public final class NoteFieldModule: Module {
 final class NoteField: ExpoView {
 	let onEdit = EventDispatcher()
 	let onWritingContext = EventDispatcher()
+	let onLink = EventDispatcher()
+	let onCopyCode = EventDispatcher()
 	let text = NoteTextView.make()
 	/// Whether the person asked to write before the text could take the keyboard.
 	private var wantsToWrite = false
@@ -88,6 +90,8 @@ final class NoteField: ExpoView {
 		text.onWritingContext = { [weak self] context in
 			self?.onWritingContext(["context": "\(context)"])
 		}
+		text.onLink = { [weak self] link in self?.onLink(link.fields) }
+		text.onCopyCode = { [weak self] code in self?.onCopyCode(["code": code]) }
 		addSubview(text)
 	}
 
@@ -116,5 +120,17 @@ final class NoteField: ExpoView {
 	func startWriting() {
 		wantsToWrite = !text.isEditable
 		if !wantsToWrite { _ = text.becomeFirstResponder() }
+	}
+}
+
+extension NoteLink {
+	fileprivate var fields: [String: Any] {
+		switch self {
+		case .web(let address): ["kind": "web", "address": address]
+		case .app(let address): ["kind": "app", "address": address]
+		case .refused: ["kind": "refused"]
+		case .tag(let tag): ["kind": "tag", "tag": tag]
+		case .file(let target, let isWiki): ["kind": "file", "link": target, "isWiki": isWiki]
+		}
 	}
 }
