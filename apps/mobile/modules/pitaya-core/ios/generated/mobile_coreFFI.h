@@ -537,6 +537,11 @@ RustBuffer uniffi_mobile_core_fn_method_opennote_insert(uint64_t ptr, RustBuffer
 int8_t uniffi_mobile_core_fn_method_opennote_is_pair_key(uint64_t ptr, RustBuffer part, RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_IS_WRITING_CODE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_IS_WRITING_CODE
+int8_t uniffi_mobile_core_fn_method_opennote_is_writing_code(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_LENGTH
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_LENGTH
 uint32_t uniffi_mobile_core_fn_method_opennote_length(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -2184,6 +2189,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_insert(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_IS_PAIR_KEY
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_IS_PAIR_KEY
 uint16_t uniffi_mobile_core_checksum_method_opennote_is_pair_key(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_IS_WRITING_CODE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_IS_WRITING_CODE
+uint16_t uniffi_mobile_core_checksum_method_opennote_is_writing_code(void
     
 );
 #endif
