@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use vault::{FileName, VaultPath};
 
@@ -56,7 +56,11 @@ pub(crate) fn portable(title: &str) -> String {
 
 /// The names that are given already. Two that differ only in case are one name on many disks.
 #[derive(Default)]
-pub(crate) struct Names(HashSet<String>);
+pub(crate) struct Names {
+    taken: HashSet<String>,
+    /// The last number that a name got, by its path without one.
+    numbers: HashMap<String, usize>,
+}
 
 impl Names {
     /// The path of a name in `folder` with the first of `endings`. It gets a number when the name is
@@ -67,26 +71,30 @@ impl Names {
         name: &str,
         endings: &[&str],
     ) -> Option<VaultPath> {
-        let mut number = 1;
-        loop {
+        let paths = |number: usize| {
             let name = match number {
                 1 => name.to_owned(),
                 number => format!("{name} {number}"),
             };
             let paths = endings.iter().map(|ending| {
                 let name = FileName::parse(&format!("{name}{ending}")).ok()?;
-                Some(folder.join(&name))
+                let path = folder.join(&name);
+                let key = path.as_str().to_lowercase();
+                Some((path, key))
             });
-            let paths = paths.collect::<Option<Vec<_>>>()?;
-            let keys: Vec<_> = paths
-                .iter()
-                .map(|path| path.as_str().to_lowercase())
-                .collect();
-            if !keys.iter().any(|key| self.0.contains(key)) {
-                self.0.extend(keys);
+            paths.collect::<Option<Vec<_>>>()
+        };
+        let first = paths(1)?;
+        let (_, name) = first.first()?;
+        let last = self.numbers.entry(name.clone()).or_default();
+        loop {
+            *last += 1;
+            let paths = paths(*last)?;
+            if paths.iter().all(|(_, key)| !self.taken.contains(key)) {
+                let (paths, keys): (Vec<_>, Vec<_>) = paths.into_iter().unzip();
+                self.taken.extend(keys);
                 return paths.into_iter().next();
             }
-            number += 1;
         }
     }
 }
