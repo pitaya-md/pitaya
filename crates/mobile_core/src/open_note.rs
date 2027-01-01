@@ -71,6 +71,16 @@ pub struct NoteText {
     pub version: u32,
 }
 
+/// Some lines of a note, for a view that cannot take a long one at once.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct NotePart {
+    pub text: String,
+    /// How the text looks. It can begin before the text and end after it, with whole blocks.
+    pub patch: NotePatch,
+    /// How much of the note comes after the text.
+    pub missing: u32,
+}
+
 /// What the cursor is in, which decides the actions above the keyboard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum WritingContext {
@@ -112,6 +122,34 @@ impl OpenNote {
         NoteText {
             text: state.source.clone(),
             version: state.version,
+        }
+    }
+
+    pub fn length(&self) -> u32 {
+        let text = self.state.lock().buffer.snapshot();
+        text.offset_to_utf16(text.len()) as u32
+    }
+
+    /// The lines from the start of `wanted` to its end. It also takes the rest of the last block,
+    /// unless that is much longer.
+    pub fn part(&self, wanted: NoteRange) -> NotePart {
+        let state = self.state.lock();
+        let text = state.buffer.snapshot();
+        let wanted = text.range_from_utf16(&wanted.units());
+        let painter = state.painter();
+        let blocks = painter.around(wanted.clone());
+        let end = match blocks.end - wanted.start <= 2 * wanted.len() {
+            true => blocks.end,
+            false => {
+                let rest = &state.source[wanted.end..];
+                rest.find('\n')
+                    .map_or(text.len(), |line| wanted.end + line + 1)
+            }
+        };
+        NotePart {
+            text: state.source[wanted.start..end].to_owned(),
+            patch: painter.paint(blocks),
+            missing: (text.offset_to_utf16(text.len()) - text.offset_to_utf16(end)) as u32,
         }
     }
 
@@ -656,6 +694,24 @@ mod tests {
             }
             view.check();
         }
+    }
+
+    #[test]
+    fn the_parts_of_a_note_make_the_whole_note() {
+        let long_list = "- one **item** of a long list 🍵\n".repeat(40);
+        let mut view = View::new(&format!("{NOTE}\n\n{long_list}\n{NOTE}"));
+        let whole = std::mem::take(&mut view.units);
+        loop {
+            let start = view.units.len();
+            let part = view.note.part(NoteRange::from(start..start + 100));
+            view.units.extend(part.text.encode_utf16());
+            assert_eq!(whole.len() - view.units.len(), part.missing as usize);
+            assert!(view.units.len() - start <= 200);
+            if part.missing == 0 {
+                break;
+            }
+        }
+        assert_eq!(view.units, whole);
     }
 
     #[test]
