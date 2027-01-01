@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
@@ -11,6 +11,7 @@ use crate::{
 };
 
 const VERSION: u64 = 1;
+const TAG_COLORS: &str = "tagColors";
 
 #[derive(Debug, thiserror::Error)]
 pub enum SchemaError {
@@ -71,6 +72,20 @@ impl StoredSchema {
         let result = edit(&mut schema, types, &mut factory)?;
         self.0 = serde_json::from_str(&schema.to_json()?)?;
         Ok((schema, result))
+    }
+
+    /// The color of each tag. Nothing until someone who shares the vault chose one.
+    pub fn tag_colors(&self) -> Option<BTreeMap<String, String>> {
+        let colors = self.0.get(TAG_COLORS)?.as_object()?.iter();
+        let colors = colors.filter_map(|(tag, color)| Some((tag.clone(), color.as_str()?.into())));
+        Some(colors.collect())
+    }
+
+    pub fn set_tag_colors(&mut self, colors: BTreeMap<String, String>) {
+        if let Json::Object(file) = &mut self.0 {
+            let colors = colors.into_iter().map(|(tag, color)| (tag, color.into()));
+            file.insert(TAG_COLORS.to_owned(), Json::Object(colors.collect()));
+        }
     }
 }
 

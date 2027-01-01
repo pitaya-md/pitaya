@@ -125,7 +125,12 @@ export {
 	useSyncLogStore,
 } from "./stores/syncLogStore"
 export { useSyncStore } from "./stores/syncStore"
-export { selectUsedTags, type TagsState, useTagsStore } from "./stores/tagsStore"
+export {
+	canChangeTagColors,
+	selectUsedTags,
+	type TagsState,
+	useTagsStore,
+} from "./stores/tagsStore"
 export {
 	clampLeftSidebarWidth,
 	LEFT_SIDEBAR_WIDTH_BOUNDS,

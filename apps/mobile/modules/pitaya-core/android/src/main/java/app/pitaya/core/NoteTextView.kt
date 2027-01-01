@@ -64,6 +64,11 @@ private const val MARGIN_ABOVE = 8
 private const val MARGIN_BELOW = 24
 private const val CARET_WIDTH = 2
 
+private const val LINES = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+private const val PROSE = LINES or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+  InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+private const val CODE = LINES or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+
 /** How far beyond a button a tap still counts for it. */
 internal const val REACH = 8
 
@@ -194,8 +199,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     gravity = Gravity.TOP or Gravity.START
     includeFontPadding = false
     isSaveEnabled = false
-    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-      InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+    inputType = PROSE
     imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
@@ -835,6 +839,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     if (typed != this.typed) {
       this.typed = typed
       listener.onTyped(typed)
+    }
+    val wantedInput = if (note.isWritingCode()) CODE else PROSE
+    if (wantedInput != inputType) {
+      setRawInputType(wantedInput)
+      if (isFocused) keyboard()?.restartInput(this)
     }
     val context = note.writingContext()
     if (context == writingContext) return

@@ -26,4 +26,4 @@ pub use parts::{CodeLook, Context, Element, LineLook, Part, Place, Reveal, visit
 pub use places::{FileLink, LinkedPlace, find_place};
 pub use text_command::TextCommand;
 pub use typed::{OpenWikiLink, Typed};
-pub use verbatim::is_verbatim;
+pub use verbatim::{is_in_code_block, is_verbatim};

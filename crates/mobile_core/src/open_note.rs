@@ -12,9 +12,10 @@ use note_text::{
     LinkTarget, LinkedPlace, Typed,
     code::{code_at, widened},
     commands::{
-        Answer, CommandError, Note, complete_task, insert_newline, paste_cells, paste_link,
+        Answer, CommandError, Edited, Note, complete_task, delete_fence, insert_newline,
+        open_fence, paste_cells, paste_link,
     },
-    find_place, is_verbatim, link_at, pairs, target_of,
+    find_place, is_in_code_block, is_verbatim, link_at, pairs, target_of,
 };
 use parking_lot::Mutex;
 use plugin_looks::texts;
@@ -155,6 +156,8 @@ enum PairKey {
     Typed(TypedPair),
     /// Both go, where the key deletes one.
     Deleted(Range<usize>),
+    /// A fence opens or goes, and the one that closes it too.
+    Fence(Edited),
 }
 
 /// What a tap on the note did, or what it asks the app to do.
@@ -651,6 +654,12 @@ impl OpenNote {
         Ok(ranges.map(NoteRange::from).collect())
     }
 
+    /// Whether the person writes code, which a keyboard must not correct.
+    pub fn is_writing_code(&self) -> bool {
+        let state = self.state.lock();
+        (state.cursor).is_some_and(|cursor| is_in_code_block(&state.document, cursor.head))
+    }
+
     pub fn writing_context(&self) -> WritingContext {
         let state = self.state.lock();
         let Some(cursor) = state.cursor else {
@@ -905,6 +914,9 @@ impl State {
             true => pairs::PLAIN,
             false => pairs::MARKDOWN,
         };
+        if let Some(edited) = self.fence_key(&selection, &range, text) {
+            return Some(PairKey::Fence(edited));
+        }
         if text.is_empty() {
             let is_before = selection.is_caret() && selection.head == range.end;
             let pair = empty_pair_around(&snapshot, range.end, pairs).filter(|_| is_before)?;
@@ -926,6 +938,24 @@ impl State {
         TypedPair::new(&snapshot, typed, [target], 0, &self.closers).map(PairKey::Typed)
     }
 
+    fn fence_key(&self, selection: &Selection, range: &Range<usize>, text: &str) -> Option<Edited> {
+        let caret = selection.head;
+        if !selection.is_caret() || caret != range.end || caret < 2 {
+            return None;
+        }
+        let snapshot = self.buffer.snapshot();
+        let is_behind = |fence: &str| {
+            let start = caret.checked_sub(fence.len());
+            start.is_some_and(|start| snapshot.slice(start..caret) == fence)
+        };
+        let answer = match text {
+            "`" if range.is_empty() && is_behind("``") => open_fence(self.note().ok()?, caret),
+            "" if range.len() == 1 && is_behind("```") => delete_fence(self.note().ok()?, caret),
+            _ => return None,
+        };
+        answer.ok().flatten()
+    }
+
     fn follow_pair(&mut self, pair: PairKey, shown: Range<usize>) -> Result<NoteUpdate, CoreError> {
         let text = self.buffer.snapshot();
         match pair {
@@ -940,6 +970,10 @@ impl State {
                 let cursor = Selection::caret(pair.start);
                 let changes = ChangeSet::new(&text, [(pair, "")])?;
                 self.transact(changes, EditKind::Deleting, cursor, Some(shown))
+            }
+            PairKey::Fence(edited) => {
+                let cursor = edited.selections.primary();
+                self.transact(edited.changes, EditKind::Other, cursor, Some(shown))
             }
         }
     }
@@ -1833,6 +1867,36 @@ mod tests {
         view.type_at(2..3, "");
         view.check();
         assert_eq!(view.text(), "a \n");
+    }
+
+    #[test]
+    fn a_fence_closes_the_block_that_it_opens() {
+        let mut view = View::new("> a\n> \n\nnext");
+        for at in 6..9 {
+            view.select(Some(at..at));
+            view.type_at(at..at, "`");
+            view.check();
+        }
+        assert_eq!(view.text(), "> a\n> ```\n> ```\n\nnext");
+        assert!(view.note.is_writing_code());
+        view.type_at(9..9, "js");
+        view.check();
+        assert_eq!(view.text(), "> a\n> ```js\n> ```\n\nnext");
+        view.type_at(9..11, "");
+        view.select(Some(9..9));
+        view.type_at(8..9, "");
+        view.check();
+        assert_eq!(view.text(), "> a\n> ``\n\nnext");
+        assert!(!view.note.is_writing_code());
+    }
+
+    #[test]
+    fn a_fence_that_closes_a_block_adds_no_other() {
+        let mut view = View::new("```\nlet\n``");
+        view.select(Some(10..10));
+        view.type_at(10..10, "`");
+        view.check();
+        assert_eq!(view.text(), "```\nlet\n```");
     }
 
     #[test]

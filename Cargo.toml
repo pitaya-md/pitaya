@@ -84,6 +84,7 @@ sync_engine = { path = "crates/sync_engine" }
 sync_test_server = { path = "crates/sync_test_server" }
 sync_ui = { path = "crates/sync_ui" }
 system_fonts = { path = "crates/system_fonts" }
+tags = { path = "crates/tags" }
 tags_ui = { path = "crates/tags_ui" }
 tasks = { path = "crates/tasks" }
 tasks_ui = { path = "crates/tasks_ui" }
@@ -339,6 +340,7 @@ settings_ui = { opt-level = "s" }
 sharing_ui = { opt-level = "s" }
 sync_client = { opt-level = "s" }
 sync_ui = { opt-level = "s" }
+tags = { opt-level = "s" }
 tags_ui = { opt-level = "s" }
 teams_ui = { opt-level = "s" }
 templates = { opt-level = "s" }

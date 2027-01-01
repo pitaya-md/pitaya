@@ -10,6 +10,7 @@ export interface RowMenuAction {
 	label: string
 	icon?: SFSymbol
 	destructive?: boolean
+	disabled?: boolean
 	isOn?: boolean
 	onPress: () => void
 }
@@ -31,6 +32,7 @@ function renderAction(action: RowMenuAction) {
 	return (
 		<Link.MenuAction
 			destructive={action.destructive}
+			disabled={action.disabled}
 			icon={action.icon}
 			isOn={action.isOn}
 			key={action.key}

@@ -1,14 +1,16 @@
+use std::collections::HashMap;
+
 use jiff::{Timestamp, civil};
 use markdown::{Date, Frontmatter, PropertyChange, Value, patch_frontmatter};
 use notes_index::{Note, NoteFile, Snapshot};
 use properties::{
-    Actor, Authors, BaseType, Factory, PropertyMap, PropertyOption, PropertyTypes,
+    Actor, Authors, BaseType, Color, Factory, PropertyMap, PropertyOption, PropertyTypes,
     ResolvedProperty, VaultSchema,
     database::{
         BuiltPreset, Database, DatabaseConfig, DatabaseNote, EDITED_KEY, Evaluation, Filter,
-        FilterOperator, Group, GroupKey, IsoDay, Preset, PresetNote, Row, RowId, SortDirection,
-        TITLE_KEY, View, ViewKind, change_settings, database_note_path, is_row_path, new_row_text,
-        row_title, shared_values,
+        FilterOperator, Group, GroupKey, IsoDay, Preset, PresetNote, Row, RowFace, RowId,
+        SortDirection, TITLE_KEY, View, ViewKind, change_settings, database_note_path, is_row_path,
+        new_row_text, row_title, shared_values,
     },
     from_json, to_json, value_list,
 };
@@ -63,6 +65,8 @@ struct Page {
     filters: Vec<ShownFilter>,
     properties: Vec<PropertyName>,
     columns: Vec<Column>,
+    /// The property with the picture of each card of a gallery.
+    cover: Option<String>,
     /// What a tap in the menu of a row changes.
     status: Option<Status>,
     groups: Vec<ShownGroup>,
@@ -152,6 +156,8 @@ struct ShownRow {
     path: String,
     title: String,
     excerpt: String,
+    /// The color behind a card without a picture.
+    tint: Color,
     /// One for each column.
     cells: Vec<Cell>,
     status: Option<Choice>,
@@ -565,6 +571,7 @@ impl Reading<'_> {
             path: row.path.to_string(),
             title: row.title.clone(),
             excerpt: row.excerpt.clone(),
+            tint: Color::for_name(&row.title),
             cells: columns
                 .iter()
                 .map(|property| self.cell(row, property))
@@ -761,6 +768,7 @@ impl Reading<'_> {
                 .map(choice)
                 .collect(),
             }),
+            cover: view.cover.clone(),
             groups: groups
                 .filter_map(|group| self.group(view, group, &place))
                 .collect(),
@@ -926,6 +934,42 @@ impl OpenVault {
             today: today.ok_or_else(|| refused("the day is not a date"))?,
         };
         json(&reading.page(&evaluation)).map(Some)
+    }
+
+    /// The pictures of the cards of a gallery, by the path of the note: a file of the system that a
+    /// property names, or the first one in the note.
+    pub fn gallery_pictures(
+        &self,
+        notes: Vec<String>,
+        property: Option<String>,
+    ) -> Result<HashMap<String, String>, CoreError> {
+        let index = self.notes()?;
+        let mut pictures = HashMap::new();
+        for note in notes {
+            let path = parse(&note)?;
+            let text = match self.vault.read(&path) {
+                Ok(read) => read.text,
+                Err(error) => {
+                    log::warn!("a card has no picture, because its note was not read: {error}");
+                    continue;
+                }
+            };
+            let row = Row::read(note.as_str().into(), &text, 0, 0);
+            let in_property = property.as_deref().and_then(|key| row.picture_in(key));
+            let in_note = || RowFace::read(&row.title, &text).cover;
+            let Some(source) = in_property.map(ToOwned::to_owned).or_else(in_note) else {
+                continue;
+            };
+            let file = index.follow_destination(&source, &path);
+            let file = file.or_else(|| index.follow_wiki_link(&source, &path));
+            // The phone draws no SVG in a card.
+            let file = file.filter(|file| !file.as_str().to_lowercase().ends_with(".svg"));
+            if let Some(file) = file {
+                let location = self.vault.location_of(file);
+                pictures.insert(note, location.to_string_lossy().into_owned());
+            }
+        }
+        Ok(pictures)
     }
 
     /// Makes a row that shows in a group of a view, and returns its path.

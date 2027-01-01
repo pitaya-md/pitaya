@@ -66,6 +66,7 @@ sync.workspace = true
 sync_client.workspace = true
 sync_engine.workspace = true
 system_fonts.workspace = true
+tags.workspace = true
 tasks.workspace = true
 templates.workspace = true
 text.workspace = true
