@@ -15,7 +15,6 @@ export const VAULT_FILES = {
 	notesIndex: `${VAULT_CACHE_DIR}/notes-index.json`,
 	pluginsSyncManifest: `${VAULT_CONFIG_DIR}/plugins.sync.json`,
 	propertySchema: `${VAULT_CONFIG_DIR}/schema/properties.json`,
-	searchIndex: `${VAULT_CACHE_DIR}/search-index.json`,
 	syncDb: `${VAULT_CONFIG_DIR}/sync.db`,
 	syncState: `${VAULT_CONFIG_DIR}/sync.json`,
 	taskInbox: `${VAULT_CONFIG_DIR}/inbox.md`,

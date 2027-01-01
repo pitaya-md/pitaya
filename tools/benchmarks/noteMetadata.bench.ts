@@ -1,8 +1,8 @@
 import { bench, describe } from "vitest"
 import { extractNoteMetadata } from "../../packages/core/src/indexing/noteMetadataIndex"
 import { extractAllTags } from "../../packages/core/src/utils/frontmatter"
+import { extractWikiLinks } from "../../packages/core/src/utils/wikiLinks"
 import { extractFrontmatterBody } from "../../packages/properties/src/frontmatter"
-import { extractWikiLinks } from "../../packages/search/src/links"
 import { parseTasks } from "../../packages/tasks/src"
 
 function createNotes(count: number): Array<[string, string]> {

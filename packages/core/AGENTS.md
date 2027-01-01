@@ -80,10 +80,8 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   `.pitaya/cache/notes-index.json`. Extend `NoteMetadata` instead of adding another parser.
 - `tagsStore`, `linksStore`, and `tasksStore` are derived views of that index; their build/update
   calls delegate to it. Components select `fileTags[path]`, `tagColors`, `selectSortedTags`.
-- `startAppRuntime` runs one idle full pass per vault (search, then metadata — sequential on purpose
-  so the metadata parse does not compete with first interactions), then stays incremental.
+- The screens that need the index build it (`useEnsureVaultIndexed` in `apps/mobile`).
   Property suggestions read the index through the properties `noteIndex` service.
-- Mobile uses `indexing: "lazy"`; databases run in every mode.
 
 ## Databases
 

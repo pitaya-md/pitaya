@@ -45,9 +45,6 @@
 			"path": "../../packages/import-export"
 		},
 		{
-			"path": "../../packages/search"
-		},
-		{
 			"path": "../../packages/tasks"
 		}
 	]
