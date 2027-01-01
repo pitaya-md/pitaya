@@ -156,6 +156,7 @@ impl RenderOnce for ValueCell {
                 current: self.current,
                 on_edit: self.on_edit,
                 on_open: self.on_open,
+                room: self.room,
             };
             return list.into_any_element();
         }

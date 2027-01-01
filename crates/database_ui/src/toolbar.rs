@@ -6,7 +6,7 @@ use properties::{
     BaseType, BuiltInType, ResolvedProperty,
     database::{EDITED_KEY, SortDirection, TITLE_KEY, View, ViewKind},
 };
-use property_ui::{property_name, type_icon};
+use property_ui::{property_icon, property_name};
 use ui::{
     Button, ButtonVariant, ControlSize, Icon, IconName, IconSize, MenuItem, Popover, TextField,
     TextFieldEvent, ThemeContext, Tooltip, rems_from_px,
@@ -99,7 +99,7 @@ impl Entry {
             key: property.key().to_owned(),
             name: property_name(property).to_owned().into(),
             base: property.base(types),
-            icon: type_icon(&property.kind(), types),
+            icon: property_icon(property, types),
         }
     }
 

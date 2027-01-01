@@ -42,6 +42,14 @@ impl ResolvedProperty {
         }
     }
 
+    /// A key whose sample value is a list.
+    pub(crate) fn observe_list(key: &str) -> Self {
+        Self::List {
+            key: key.to_owned(),
+            name: title_case(key),
+        }
+    }
+
     pub fn key(&self) -> &str {
         match self {
             Self::Defined(definition) => definition.key.as_str(),
@@ -109,10 +117,7 @@ pub fn observe_lists(properties: &PropertyMap, schema: &VaultSchema) -> Vec<Reso
             let is_list = matches!(value, Value::List(_)) && !is_internal(&key);
             (is_list || key == ALIASES_KEY) && !is_defined(&key, schema)
         })
-        .map(|(key, _)| ResolvedProperty::List {
-            key: key.to_owned(),
-            name: title_case(key),
-        })
+        .map(|(key, _)| ResolvedProperty::observe_list(key))
         .collect()
 }
 

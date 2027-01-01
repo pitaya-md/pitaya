@@ -305,12 +305,11 @@ impl Database {
                 properties.push(ResolvedProperty::Tags);
                 continue;
             }
-            let sample = match sample {
+            properties.push(match sample {
                 Some(Value::Map(_)) => continue,
-                Some(Value::List(items)) => items.first(),
-                sample => sample,
-            };
-            properties.push(ResolvedProperty::observe(key, sample));
+                Some(Value::List(_)) => ResolvedProperty::observe_list(key),
+                sample => ResolvedProperty::observe(key, sample),
+            });
         }
         properties
     }
