@@ -28,8 +28,25 @@ pub struct Snippet {
 
 impl Query {
     pub fn matches(&self, body: &str, max_snippets: usize) -> Matches {
+        self.matches_and(body, [], max_snippets)
+    }
+
+    /// Also shows these places of the body.
+    pub(crate) fn matches_and(
+        &self,
+        body: &str,
+        places: impl IntoIterator<Item = Range<usize>>,
+        max_snippets: usize,
+    ) -> Matches {
         let plain = PlainText::parse(body);
-        let found = self.highlights(&plain.text);
+        let mut found = self.highlights(&plain.text);
+        let places = places.into_iter();
+        let mut places = places.filter_map(|place| shown_part(&plain, body, &place));
+        if let Some(first) = places.next() {
+            found.push(first);
+            found.extend(places);
+            found = join_overlaps(found);
+        }
         let mut snippets: Vec<Snippet> = Vec::new();
         let mut covered = 0;
         for first in &found {
@@ -90,6 +107,22 @@ pub(crate) fn for_each_match<'a>(
             before.push_back(Token { term, range });
         }
     });
+}
+
+/// What a reader sees of a place in the source, on one line and not longer than a snippet. A place
+/// that is all markup shows the rest of its line.
+fn shown_part(plain: &PlainText, body: &str, place: &Range<usize>) -> Option<Range<usize>> {
+    let mut shown = plain.plain_range(place);
+    if plain.text[shown.clone()].trim().is_empty() {
+        let end = body[place.end..].find('\n');
+        let end = end.map_or(body.len(), |end| place.end + end);
+        shown = plain.plain_range(&(place.start..end));
+    }
+    let text = &plain.text[shown.clone()];
+    let start = shown.start + text.len() - text.trim_start().len();
+    let line = text.trim_start().lines().next()?;
+    let cut = line.char_indices().nth(2 * CONTEXT_CHARS);
+    Some(start..start + cut.map_or(line.trim_end().len(), |(cut, _)| cut))
 }
 
 /// One line of a note as a reader sees it, from a few words before the part that `mark` gives, for

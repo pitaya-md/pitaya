@@ -6,20 +6,26 @@
 mod corpus;
 
 use std::{
-    collections::HashSet,
+    cmp::Ordering,
+    collections::{HashMap, HashSet},
     hint::black_box,
     path::Path,
     process::Command,
+    sync::Arc,
     time::{Duration, Instant, UNIX_EPOCH},
 };
 
 use corpus::{Corpus, Note, Random, keystrokes};
 use rustix::time::{ClockId, clock_gettime};
-use search::{CancelToken, Candidate, Document, FuzzySet, Index, Query, Snapshot};
+use search::{CancelToken, Candidate, Document, FuzzySet, Index, Query, Snapshot, TextSearch};
 
 const RUNS: usize = 5;
 const BATCH: usize = 500;
 const LIMIT: usize = 100;
+const WHOLE_SEARCHES: usize = 100;
+/// Of the note with many parts.
+const SECTIONS: usize = 2_000;
+const LINES: usize = 20;
 
 #[derive(Clone, Copy)]
 struct Sample {
@@ -224,6 +230,8 @@ fn bench_full_text(corpus: &Corpus, notes: &[Note]) {
         }
     }
 
+    bench_whole_searches(&snapshot, notes, &typed);
+
     let query = Query::parse("the proj review");
     let bodies = snapshot.search(&query, LIMIT, &CancelToken::new());
     let bodies: Vec<&str> = bodies
@@ -279,6 +287,98 @@ fn run_queries(snapshot: &Snapshot, queries: &[String]) -> String {
         describe(&samples),
         slowest.1
     )
+}
+
+/// From what was typed to the snippets of each note, as the sidebar shows them.
+fn bench_whole_searches(snapshot: &Snapshot, notes: &[Note], typed: &[String]) {
+    let bodies: HashMap<&str, Arc<str>> = notes
+        .iter()
+        .map(|note| (note.path.as_str(), Arc::from(note.body.as_str())))
+        .collect();
+    let cancel = CancelToken::new();
+    let step = (typed.len() / WHOLE_SEARCHES).max(1);
+    let plain: Vec<&String> = typed.iter().step_by(step).collect();
+    for _ in 0..2 {
+        let words = plain.iter().map(|raw| {
+            let (sample, _) = measure(|| {
+                let query = Query::parse(raw);
+                let found = snapshot.search(&query, LIMIT, &cancel).unwrap_or_default();
+                let found = found.hits.iter();
+                let shown = found.map(|hit| query.matches(&bodies[&*hit.note.path], 3));
+                shown.collect::<Vec<_>>()
+            });
+            sample
+        });
+        println!(
+            "whole, query alone: {}",
+            describe(&words.collect::<Vec<_>>())
+        );
+        let whole = plain.iter().map(|raw| search_text(raw, snapshot, &bodies));
+        println!(
+            "whole, text search: {}",
+            describe(&whole.collect::<Vec<_>>())
+        );
+    }
+    let word = &typed[typed.len() / 2];
+    for operator in ["line:", "section:", "task:", "match-case:", "section:line:"] {
+        let raw = format!("{operator}{word}");
+        let samples: Vec<_> = (0..RUNS)
+            .map(|_| search_text(&raw, snapshot, &bodies))
+            .collect();
+        println!("whole, {raw}: {}", describe(&samples));
+    }
+    let raw = format!("/{word}\\w+ \\w+ing/");
+    let samples: Vec<_> = (0..RUNS)
+        .map(|_| search_text(&raw, snapshot, &bodies))
+        .collect();
+    println!("whole, {raw}: {}", describe(&samples));
+
+    let mut long = String::new();
+    for section in 0..SECTIONS {
+        long.push_str(&format!("# Part {section}\n"));
+        (0..LINES).for_each(|line| long.push_str(&format!("- [ ] words in line {line}\n")));
+    }
+    let note = Note {
+        title: "Long".to_owned(),
+        path: "Long.md".to_owned(),
+        body: long,
+        tags: Vec::new(),
+        aliases: Vec::new(),
+        modified: 0,
+    };
+    let mut index = Index::new();
+    index.insert([document(&note)]);
+    let bodies = HashMap::from([("Long.md", Arc::from(note.body.as_str()))]);
+    for raw in [
+        "words",
+        "section:(line:(words missing))",
+        "section:(line:words)",
+        "block:task:(line:/missing/)",
+    ] {
+        let snapshot = index.snapshot();
+        let samples: Vec<_> = (0..RUNS)
+            .map(|_| search_text(raw, &snapshot, &bodies))
+            .collect();
+        println!("one long note, {raw}: {}", describe(&samples));
+    }
+}
+
+fn search_text(raw: &str, snapshot: &Snapshot, bodies: &HashMap<&str, Arc<str>>) -> Sample {
+    let (sample, _) = measure(|| {
+        let search = TextSearch::parse(raw).expect("the search to work");
+        let found = search.run(
+            snapshot,
+            LIMIT,
+            |path| bodies.get(path).cloned(),
+            &CancelToken::new(),
+            |_, _| Ordering::Equal,
+        );
+        let found = found.unwrap_or_default();
+        let found = found.hits.iter();
+        let shown = found.map(|hit| search.matches(&bodies[&*hit.note.path], 0, 3));
+        shown.collect::<Vec<_>>()
+    });
+    sample
 }
 
 fn report_memory(path: &Path) {

@@ -121,7 +121,7 @@ impl Snapshot {
         cancel: &CancelToken,
         compare: impl Fn(&Note, &Note) -> Ordering,
     ) -> Result<SearchResults, Cancelled> {
-        self.search_with(query, limit, cancel, |_| true, compare)
+        self.search_query(query, limit, cancel, |_| true, compare)
     }
 
     /// Searches only the notes that `accept` lets through. The others take no place in the limit
@@ -133,10 +133,25 @@ impl Snapshot {
         cancel: &CancelToken,
         accept: impl Fn(&Note) -> bool,
     ) -> Result<SearchResults, Cancelled> {
-        self.search_with(query, limit, cancel, accept, |_, _| Ordering::Equal)
+        self.search_query(query, limit, cancel, accept, |_, _| Ordering::Equal)
     }
 
-    fn search_with(
+    fn search_query(
+        &self,
+        query: &Query,
+        limit: usize,
+        cancel: &CancelToken,
+        accept: impl Fn(&Note) -> bool,
+        compare: impl Fn(&Note, &Note) -> Ordering,
+    ) -> Result<SearchResults, Cancelled> {
+        match query.is_empty() {
+            true => Ok(SearchResults::default()),
+            false => self.search_with(query, limit, cancel, accept, compare),
+        }
+    }
+
+    /// An empty query has every note.
+    pub(crate) fn search_with(
         &self,
         query: &Query,
         limit: usize,
@@ -145,9 +160,6 @@ impl Snapshot {
         compare: impl Fn(&Note, &Note) -> Ordering,
     ) -> Result<SearchResults, Cancelled> {
         cancel.check()?;
-        if query.is_empty() {
-            return Ok(SearchResults::default());
-        }
         let scores = self.score(&query.clauses, cancel)?;
         let mut matched = Vec::new();
         for (view, scores) in self.0.segments.iter().zip(&scores) {
