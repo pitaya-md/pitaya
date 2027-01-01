@@ -6723,6 +6723,10 @@ public struct LiveTurn: Equatable, Hashable {
      * its place.
      */
     public var hasSetTextAside: Bool
+    /**
+     * Those that the history did not take, for the app to hold until it does.
+     */
+    public var unkeptTexts: [String]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -6740,12 +6744,16 @@ public struct LiveTurn: Equatable, Hashable {
         /**
          * Whether text of the person here went to the history of the note, because the shared one took
          * its place.
-         */hasSetTextAside: Bool) {
+         */hasSetTextAside: Bool, 
+        /**
+         * Those that the history did not take, for the app to hold until it does.
+         */unkeptTexts: [String]) {
         self.updates = updates
         self.people = people
         self.wait = wait
         self.savesFor = savesFor
         self.hasSetTextAside = hasSetTextAside
+        self.unkeptTexts = unkeptTexts
     }
 
     
@@ -6768,7 +6776,8 @@ public struct FfiConverterTypeLiveTurn: FfiConverterRustBuffer {
                 people: FfiConverterSequenceTypeLivePerson.read(from: &buf), 
                 wait: FfiConverterOptionUInt32.read(from: &buf), 
                 savesFor: FfiConverterOptionUInt32.read(from: &buf), 
-                hasSetTextAside: FfiConverterBool.read(from: &buf)
+                hasSetTextAside: FfiConverterBool.read(from: &buf), 
+                unkeptTexts: FfiConverterSequenceString.read(from: &buf)
         )
     }
 
@@ -6778,6 +6787,7 @@ public struct FfiConverterTypeLiveTurn: FfiConverterRustBuffer {
         FfiConverterOptionUInt32.write(value.wait, into: &buf)
         FfiConverterOptionUInt32.write(value.savesFor, into: &buf)
         FfiConverterBool.write(value.hasSetTextAside, into: &buf)
+        FfiConverterSequenceString.write(value.unkeptTexts, into: &buf)
     }
 }
 

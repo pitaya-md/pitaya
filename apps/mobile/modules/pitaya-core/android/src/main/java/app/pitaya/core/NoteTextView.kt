@@ -84,6 +84,8 @@ internal interface NoteTextViewListener {
   /** Text of the person here went to the history of the note. */
   fun onTextSetAside()
 
+  fun onTextUnkept(text: String)
+
   fun onWritingContext(context: WritingContext)
 
   fun onLink(link: NoteLink)
@@ -290,6 +292,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     if (turn.updates.isNotEmpty()) listener.onEdit(isTyped = false)
     turn.savesFor?.let(listener::onSaveWanted)
     if (turn.hasSetTextAside) listener.onTextSetAside()
+    turn.unkeptTexts.forEach(listener::onTextUnkept)
   }
 
   private fun followOthers(update: NoteUpdate) {

@@ -93,6 +93,8 @@ export interface NoteFieldProps extends ViewProps {
 	onSaveWanted: (event: NativeSyntheticEvent<{ number: number }>) => void
 	/** What the person wrote went to the history of the note, because they may not write it. */
 	onTextSetAside: () => void
+	/** The same, but the history did not take the text, which is nowhere else. */
+	onTextUnkept: (event: NativeSyntheticEvent<{ text: string }>) => void
 	onLink: (event: NativeSyntheticEvent<NoteLink>) => void
 	/** The note shows a picture that is not on the web. */
 	onPictureWanted: (event: NativeSyntheticEvent<{ name: string }>) => void

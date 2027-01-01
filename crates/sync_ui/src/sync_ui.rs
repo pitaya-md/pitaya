@@ -66,7 +66,7 @@ pub use services::SyncServices;
 pub use status_item::SyncStatus;
 pub use sync_engine::{UnknownAccess, follow_known_access};
 pub use tree_row::TreeRow;
-pub use vault_sync::{ReachAsked, RemoteChoice, Summary, VaultSync, VersionKept, sharing_problem};
+pub use vault_sync::{ReachAsked, RemoteChoice, Summary, TextSetAside, VaultSync, sharing_problem};
 
 /// Adds sync to every vault that opens. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {

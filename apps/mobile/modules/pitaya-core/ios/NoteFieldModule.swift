@@ -15,7 +15,8 @@ public final class NoteFieldModule: Module {
 		View(NoteField.self) {
 			Events(
 				"onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted",
-				"onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside")
+				"onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside",
+				"onTextUnkept")
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
 				view.setTheme(theme)
@@ -120,6 +121,7 @@ final class NoteField: ExpoView {
 	let onTyped = EventDispatcher()
 	let onSaveWanted = EventDispatcher()
 	let onTextSetAside = EventDispatcher()
+	let onTextUnkept = EventDispatcher()
 	let text = NoteTextView.make()
 	/// What the app calls the open note.
 	var name = ""
@@ -132,6 +134,7 @@ final class NoteField: ExpoView {
 		text.onEdit = { [weak self] isTyped in self?.onEdit(["isTyped": isTyped]) }
 		text.onSaveWanted = { [weak self] number in self?.onSaveWanted(["number": Int(number)]) }
 		text.onTextSetAside = { [weak self] in self?.onTextSetAside() }
+		text.onTextUnkept = { [weak self] text in self?.onTextUnkept(["text": text]) }
 		text.onWritingContext = { [weak self] context in
 			self?.onWritingContext(["context": "\(context)"])
 		}

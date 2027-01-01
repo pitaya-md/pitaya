@@ -45,7 +45,7 @@ class NoteFieldModule : Module() {
     Name("PitayaNoteField")
 
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside", "onTextUnkept")
 
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
@@ -131,6 +131,7 @@ class NoteField(context: Context, appContext: AppContext) :
   private val onTyped by EventDispatcher<Map<String, String>>()
   private val onSaveWanted by EventDispatcher<Map<String, Long>>()
   private val onTextSetAside by EventDispatcher<Unit>()
+  private val onTextUnkept by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
 
@@ -210,6 +211,8 @@ class NoteField(context: Context, appContext: AppContext) :
   override fun onSaveWanted(number: UInt) = onSaveWanted(mapOf("number" to number.toLong()))
 
   override fun onTextSetAside() = onTextSetAside(Unit)
+
+  override fun onTextUnkept(text: String) = onTextUnkept(mapOf("text" to text))
 
   override fun onWritingContext(context: WritingContext) =
     onWritingContext(mapOf("context" to context.name.lowercase()))

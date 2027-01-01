@@ -1,9 +1,4 @@
-import {
-	getErrorMessage,
-	noteCache,
-	useAuthStore,
-	useEditorStore,
-} from "@pitaya/core"
+import { getErrorMessage, noteCache, useAuthStore, useEditorStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { StyleSheet, Text, View } from "react-native"
@@ -11,6 +6,7 @@ import { StyleSheet, Text, View } from "react-native"
 import { toast } from "@/features/feedback/useToast"
 import { canEditNote, useCanEditNote } from "@/features/note/noteAccess"
 import { insertImageFromLibrary, insertPastedImage } from "@/features/note/noteImages"
+import { keepText } from "@/features/sync/keepText"
 import { themeStore } from "@/features/themes/themeStore"
 import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
 import { followNoteLink } from "@/features/workspace/noteLinks"
@@ -230,6 +226,9 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				}
 				onTextSetAside={() => {
 					if (filePathRef.current) noteCache.tellTextSetAside(filePathRef.current)
+				}}
+				onTextUnkept={({ nativeEvent }) => {
+					if (filePathRef.current) keepText(filePathRef.current, nativeEvent.text)
 				}}
 				onTyped={({ nativeEvent }) => handleTyped(nativeEvent)}
 				onWritingContext={({ nativeEvent }) =>
