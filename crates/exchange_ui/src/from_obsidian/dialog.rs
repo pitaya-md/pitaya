@@ -7,8 +7,9 @@ use gpui::{
     Render, StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity, Window, div,
     prelude::FluentBuilder, px,
 };
+use import::{ImportError, Progress};
 use live_index::LiveIndex;
-use obsidian::{Finding, Import, ImportError, Progress, Source, import};
+use obsidian::{Finding, Import, Source, import};
 use settings_ui::{DialogHeader, Disclosure};
 use ui::{
     Button, ButtonVariant, Label, ModalKind, ProgressBar, Spinner, Switch, TextField,

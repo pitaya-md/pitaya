@@ -1,16 +1,16 @@
 use std::{
     collections::HashSet,
-    fs::{self, File, FileTimes},
+    fs::{self, File},
     io,
-    path::{Path, PathBuf},
-    sync::atomic::{AtomicBool, AtomicUsize, Ordering},
+    path::Path,
 };
 
+use import::{Findings, ImportError, LeftOut, LeftOutReason, Progress, fill_folder, keep_times};
 use markdown::{BlockKind, Document, Section};
-use notes_index::{IncomingError, IncomingLinks, Snapshot, in_parallel};
+use notes_index::{IncomingLinks, Snapshot};
 use vault::{Vault, VaultPath, decode, encode_like};
 
-use crate::{Finding, Findings, LeftOut, LeftOutReason, Preferences, Source, source::SourceFile};
+use crate::{Finding, Preferences, Source, source::SourceFile};
 
 /// What an import did.
 #[derive(Clone, Debug)]
@@ -18,48 +18,8 @@ pub struct Import {
     pub notes: usize,
     pub attachments: usize,
     pub preferences: Preferences,
-    pub findings: Findings,
+    pub findings: Findings<Finding>,
     pub left_out: Vec<LeftOut>,
-}
-
-/// How far an import is. Another thread can watch it, and stop it.
-#[derive(Debug, Default)]
-pub struct Progress {
-    done: AtomicUsize,
-    is_cancelled: AtomicBool,
-}
-
-impl Progress {
-    /// How many files are copied.
-    pub fn done(&self) -> usize {
-        self.done.load(Ordering::Relaxed)
-    }
-
-    pub fn cancel(&self) {
-        self.is_cancelled.store(true, Ordering::Relaxed);
-    }
-
-    fn check(&self) -> Result<(), ImportError> {
-        match self.is_cancelled.load(Ordering::Relaxed) {
-            true => Err(ImportError::Cancelled),
-            false => Ok(()),
-        }
-    }
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum ImportError {
-    #[error("the import was cancelled")]
-    Cancelled,
-    #[error(transparent)]
-    Vault(#[from] vault::Error),
-    #[error(transparent)]
-    Links(#[from] IncomingError),
-    #[error("could not write {}: {source}", .location.display())]
-    Write {
-        location: PathBuf,
-        source: io::Error,
-    },
 }
 
 /// Copies every file of `source` into the new folder `folder` of `vault`. The folder appears when
@@ -77,31 +37,17 @@ pub fn import(
     let paths = source.files.iter().map(|file| &file.path);
     let links = IncomingLinks::new(files, folder, paths)?;
     let templates: HashSet<_> = source.template_paths().into_iter().collect();
-    let copied = vault.import_folder(folder, |target| {
-        for folder in &source.folders {
-            let location = target.join(folder.as_str());
-            fs::create_dir_all(&location).map_err(|source| write_error(&location, source))?;
-        }
-        let copy = |file: &&SourceFile| {
-            progress.check()?;
-            let copied = copy_file(file, &links, target, templates.contains(&file.path));
-            progress.done.fetch_add(1, Ordering::Relaxed);
-            // The others stop too.
-            copied.inspect_err(|_| progress.cancel())
-        };
-        let (files, same_names) = split_same_names(&source.files);
-        let mut copied = in_parallel(&files, copy);
-        copied.extend(same_names.iter().map(copy));
-        let failure = copied.iter().position(
-            |copied| matches!(copied, Err(error) if !matches!(error, ImportError::Cancelled)),
-        );
-        if let Some(failure) = failure {
-            copied.swap(0, failure);
-        }
-        let copied = copied.into_iter().collect::<Result<Vec<_>, _>>()?;
-        progress.check()?;
-        Ok::<_, ImportError>(copied)
-    })?;
+    let copy = |file: &SourceFile, target: &Path| {
+        copy_file(file, &links, target, templates.contains(&file.path))
+    };
+    let filled = fill_folder(
+        vault,
+        folder,
+        &source.folders,
+        &source.files,
+        progress,
+        copy,
+    )?;
 
     let mut import = Import {
         notes: 0,
@@ -110,8 +56,9 @@ pub fn import(
         findings: Findings::default(),
         left_out: source.left_out.clone(),
     };
+    import.left_out.extend(filled.left_out);
     let mut templates = Vec::new();
-    for copied in copied {
+    for copied in filled.written {
         match copied {
             Copied::Note { findings, template } => {
                 import.notes += 1;
@@ -124,7 +71,6 @@ pub fn import(
                     import.findings.add(finding, path.as_str());
                 }
             }
-            Copied::Not(left_out) => import.left_out.push(left_out),
         }
     }
     let (preferences, findings) = source.preferences_in(folder, templates);
@@ -133,22 +79,13 @@ pub fn import(
     Ok(import)
 }
 
-/// Files whose names differ only in case come last and one by one, because there is room for only
-/// one of them where the disk ignores case.
-fn split_same_names(files: &[SourceFile]) -> (Vec<&SourceFile>, Vec<&SourceFile>) {
-    let mut names = HashSet::new();
-    let is_first = |file: &&SourceFile| names.insert(file.path.as_str().to_lowercase());
-    files.iter().partition(is_first)
-}
-
 enum Copied {
     Note {
-        findings: Findings,
+        findings: Findings<Finding>,
         /// The path in the other vault, and the text.
         template: Option<(VaultPath, String)>,
     },
     Attachment(Option<(Finding, VaultPath)>),
-    Not(LeftOut),
 }
 
 fn copy_file(
@@ -156,35 +93,26 @@ fn copy_file(
     links: &IncomingLinks,
     target: &Path,
     is_template: bool,
-) -> Result<Copied, ImportError> {
+) -> Result<Result<Copied, LeftOutReason>, ImportError> {
     let path = &file.path;
-    let target = target.join(path.as_str());
-    let leave_out = |reason| {
-        let path = path.as_str().to_owned();
-        Ok(Copied::Not(LeftOut { path, reason }))
-    };
-    if fs::symlink_metadata(&target).is_ok() {
-        return leave_out(LeftOutReason::DuplicateName);
-    }
-    let unreadable = |error: io::Error| leave_out(LeftOutReason::Unreadable(error.to_string()));
+    let unreadable = |error: io::Error| Ok(Err(LeftOutReason::Unreadable(error.to_string())));
     let name = path.name().to_lowercase();
     let is_drawing = name.ends_with(".excalidraw") || name.ends_with(".excalidraw.md");
     if is_drawing || !path.is_markdown() {
-        if let Err(error) = fs::copy(&file.location, &target) {
+        if let Err(error) = fs::copy(&file.location, target) {
             return match File::open(&file.location) {
                 Err(error) => unreadable(error),
-                Ok(_) => Err(write_error(&target, error)),
+                Ok(_) => Err(ImportError::write(target, error)),
             };
         }
-        keep_times(&file.location, &target);
+        keep_times(&file.location, target);
         let finding = if is_drawing {
             Some(Finding::Excalidraw)
         } else {
             name.ends_with(".canvas").then_some(Finding::Canvas)
         };
-        return Ok(Copied::Attachment(
-            finding.map(|finding| (finding, path.clone())),
-        ));
+        let finding = finding.map(|finding| (finding, path.clone()));
+        return Ok(Ok(Copied::Attachment(finding)));
     }
 
     let bytes = match fs::read(&file.location) {
@@ -207,37 +135,14 @@ fn copy_file(
         }
         changed = new.map(|new| encode_like(&bytes, &new).into_owned());
     }
-    fs::write(&target, changed.unwrap_or(bytes)).map_err(|error| write_error(&target, error))?;
-    keep_times(&file.location, &target);
-    Ok(Copied::Note { findings, template })
-}
-
-fn write_error(location: &Path, source: io::Error) -> ImportError {
-    ImportError::Write {
-        location: location.to_owned(),
-        source,
-    }
-}
-
-/// Notes that sort by date keep their order.
-fn keep_times(original: &Path, copy: &Path) {
-    let keep = || {
-        let metadata = fs::metadata(original)?;
-        let times = FileTimes::new().set_modified(metadata.modified()?);
-        #[cfg(target_vendor = "apple")]
-        let times = std::os::darwin::fs::FileTimesExt::set_created(times, metadata.created()?);
-        #[cfg(windows)]
-        let times = std::os::windows::fs::FileTimesExt::set_created(times, metadata.created()?);
-        File::options().write(true).open(copy)?.set_times(times)
-    };
-    let kept: io::Result<()> = keep();
-    if let Err(error) = kept {
-        log::warn!("could not keep the times of {}: {error}", copy.display());
-    }
+    fs::write(target, changed.unwrap_or(bytes))
+        .map_err(|error| ImportError::write(target, error))?;
+    keep_times(&file.location, target);
+    Ok(Ok(Copied::Note { findings, template }))
 }
 
 /// Looks for what only the plugins of Obsidian understand.
-fn inspect(path: &VaultPath, text: &str, findings: &mut Findings) {
+fn inspect(path: &VaultPath, text: &str, findings: &mut Findings<Finding>) {
     if text.contains("<%") {
         findings.add(Finding::Templater, path.as_str());
     }
