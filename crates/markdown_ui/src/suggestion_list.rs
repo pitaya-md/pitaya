@@ -1,9 +1,9 @@
 //! The list of suggestions at the caret.
 
 use crate::{
-    LivePreview,
+    LivePreview, Typed,
     over_text::{WINDOW_MARGIN, over_text},
-    suggest::{Accept, Suggestion, SuggestionSource, Suggestions, Typed},
+    suggest::{Accept, Suggestion, SuggestionSource, Suggestions},
 };
 use editor::{
     Bias, Buffer, BufferEvent, ChangeSet, EditError, EditKind, Editor, EditorEvent, Origin,

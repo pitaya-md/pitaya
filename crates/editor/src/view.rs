@@ -25,7 +25,7 @@ use rustc_hash::FxHashSet;
 use smallvec::SmallVec;
 use std::{borrow::Cow, ops::Range, rc::Rc, sync::Arc};
 use text::{
-    Bias, ChangeSet, EditError, EditKind, LineEnding, Selection, Selections, Snapshot,
+    Bias, ChangeSet, Closers, EditError, EditKind, LineEnding, Selection, Selections, Snapshot,
     moved_matches,
 };
 
@@ -90,7 +90,7 @@ pub struct Editor {
     pub(crate) caret_shape: CaretShape,
     pub(crate) pairs: Option<PairsAt>,
     /// The offsets of characters that the editor added to close a pair.
-    pub(crate) closers: Vec<usize>,
+    pub(crate) closers: Closers,
     /// What was selected at each caret when an input method started to compose.
     pub(crate) composed_over: Vec<Arc<str>>,
     pub(crate) name: Option<SharedString>,
@@ -232,7 +232,7 @@ impl Editor {
             read_typing: None,
             caret_shape: CaretShape::default(),
             pairs: None,
-            closers: Vec::new(),
+            closers: Closers::default(),
             composed_over: Vec::new(),
             name: None,
             told: Told::default(),
@@ -341,7 +341,7 @@ impl Editor {
         if !self.matches.is_empty() {
             self.matches = moved_matches(&self.matches, &changes);
         }
-        self.move_closers(&changes);
+        self.closers.follow(&changes);
         if let Some(ScrollRequest::Show(offset)) = &mut self.scroll_request {
             *offset = changes.map_offset(*offset, Bias::Right);
         }
@@ -491,7 +491,8 @@ impl Editor {
         self.unfold_around(&selections);
         let changed = self.selections != selections;
         self.selections = selections;
-        self.forget_left_closers();
+        self.closers
+            .forget_left(&self.display.text, &self.selections);
         self.update_revealed();
         if self.blink.is_running() {
             self.blink.restart(cx);

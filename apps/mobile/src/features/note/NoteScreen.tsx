@@ -34,6 +34,7 @@ import { useCanEditNote } from "@/features/note/noteAccess"
 import { insertImageFromLibrary } from "@/features/note/noteImages"
 import { captureNote } from "@/features/note/noteCapture"
 import { buildNoteBottomMenuGroups } from "@/features/note/noteMenu"
+import { SuggestionList } from "@/features/note/SuggestionList"
 import { type FindInNote, useFindInNote } from "@/features/note/useFindInNote"
 import { useNoteMenu } from "@/features/note/useNoteMenu"
 import { ViewOnlySign } from "@/features/note/ViewOnlySign"
@@ -112,11 +113,14 @@ function NoteBottomBar({
 			}).map((item) => ({ key: item.key, label: item.label, onPress: () => void item.run() })),
 		)
 		return (
-			<KeyboardToolbar
-				{...toolbar}
-				onHideKeyboard={hideKeyboard}
-				onMenuOpenChange={setMenuOpen}
-			/>
+			<>
+				<SuggestionList />
+				<KeyboardToolbar
+					{...toolbar}
+					onHideKeyboard={hideKeyboard}
+					onMenuOpenChange={setMenuOpen}
+				/>
+			</>
 		)
 	}
 	return (

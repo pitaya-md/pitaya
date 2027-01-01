@@ -1,6 +1,7 @@
 package app.pitaya.core
 
 import android.annotation.SuppressLint
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -30,6 +31,9 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import androidx.core.view.inputmethod.EditorInfoCompat
+import androidx.core.view.inputmethod.InputConnectionCompat
+import androidx.core.view.inputmethod.InputContentInfoCompat
 import app.pitaya.core.rust.NoteEdit
 import app.pitaya.core.rust.NoteLink
 import app.pitaya.core.rust.NotePatch
@@ -39,7 +43,9 @@ import app.pitaya.core.rust.NoteText
 import app.pitaya.core.rust.NoteUpdate
 import app.pitaya.core.rust.OpenNote
 import app.pitaya.core.rust.SpanContent
+import app.pitaya.core.rust.SuggestionChoice
 import app.pitaya.core.rust.SvgPicture
+import app.pitaya.core.rust.TypedStart
 import app.pitaya.core.rust.WritingContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -73,6 +79,11 @@ internal interface NoteTextViewListener {
   /** The one who hears this answers with [NotePictures.locate]. */
   fun onPictureWanted(name: String)
 
+  fun onPicturePasted(picture: PastedPicture)
+
+  /** `null` when suggestions cannot finish what the person types. */
+  fun onTyped(typed: TypedStart?)
+
   /** A link leads to a place of this note, in pixels from the top of the view. */
   fun onPlace(top: Int)
 }
@@ -105,6 +116,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private val reveal = Runnable { paintRevealed() }
   private val color = Runnable { paintColors() }
   private var writingContext: WritingContext? = null
+  private var typed: TypedStart? = null
   private var wantsKeyboard = false
 
   /** How much of the end of the note the view does not have yet. The core always has all of it. */
@@ -127,9 +139,6 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private var query = ""
   private var matches = emptyList<NoteRange>()
   private var match = -1
-
-  /** What covers the end of the view that scrolls this one, such as the bar above the keyboard. */
-  var coveredBelow = 0
 
   init {
     background = null
@@ -192,6 +201,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     pending = null
     revealed = null
     missing = 0
+    if (typed != null) listener.onTyped(null)
+    typed = null
     pictures.clear()
     diagrams.clear()
     stopWaiting()
@@ -223,6 +234,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     write { it.insert(text) }
   }
 
+  /** Puts a suggestion in the place of what the person typed. */
+  fun choose(choice: SuggestionChoice) {
+    write { it.choose(choice) }
+  }
+
   fun startWriting() {
     wantsKeyboard = true
     requestFocus()
@@ -232,7 +248,34 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   /** The system refuses the keyboard of a view that it did not connect yet, as after a menu closes. */
   override fun onCreateInputConnection(info: EditorInfo): InputConnection? {
     if (wantsKeyboard) post(::showKeyboard)
-    return super.onCreateInputConnection(info)
+    val connection = super.onCreateInputConnection(info) ?: return null
+    EditorInfoCompat.setContentMimeTypes(info, PICTURE_TYPES)
+    return InputConnectionCompat.createWrapper(connection, info) { content, flags, _ ->
+      takePicture(content, flags)
+    }
+  }
+
+  /** The keyboard lends a picture only until it is given back. */
+  private fun takePicture(content: InputContentInfoCompat, flags: Int): Boolean {
+    val type = PastedPicture.typeOf(content.description) ?: return false
+    val isLent = flags and InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION != 0
+    if (isLent) content.requestPermission()
+    listener.onPicturePasted(PastedPicture(content.contentUri, type, content::releasePermission))
+    return true
+  }
+
+  private fun paste(): Boolean {
+    val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return false
+    val picture = PastedPicture.of(clip, context.contentResolver)
+    if (picture != null) {
+      listener.onPicturePasted(picture)
+      return true
+    }
+    val items = (0 until clip.itemCount).map(clip::getItemAt)
+    // The looks of copied text belong to the note that it comes from.
+    val pasted = items.joinToString("\n") { it.coerceToText(context) }
+    write { it.paste(pasted) }
+    return true
   }
 
   private fun showKeyboard() {
@@ -315,13 +358,6 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
     super.onSizeChanged(width, height, oldWidth, oldHeight)
     if (width != oldWidth) setMargins()
-  }
-
-  /** The view that scrolls this one does not know what covers its end. */
-  override fun requestRectangleOnScreen(rectangle: Rect, immediate: Boolean): Boolean {
-    val below = coveredBelow + (MARGIN_ABOVE * resources.displayMetrics.density).roundToInt()
-    val whole = Rect(rectangle).apply { bottom += below }
-    return super.requestRectangleOnScreen(whole, immediate)
   }
 
   /**
@@ -572,7 +608,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   }
 
   private fun reportContext() {
-    val context = note?.writingContext() ?: return
+    val note = note ?: return
+    val typed = note.typed()
+    if (typed != this.typed) {
+      this.typed = typed
+      listener.onTyped(typed)
+    }
+    val context = note.writingContext()
     if (context == writingContext) return
     writingContext = context
     listener.onWritingContext(context)
@@ -659,8 +701,10 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       whenShown(text.length + missing) { super.onTextContextMenuItem(id) }
       return true
     }
-    // The looks of copied text belong to the note that it comes from.
-    return super.onTextContextMenuItem(if (id == android.R.id.paste) android.R.id.pasteAsPlainText else id)
+    return when (id) {
+      android.R.id.paste, android.R.id.pasteAsPlainText -> paste()
+      else -> super.onTextContextMenuItem(id)
+    }
   }
 
   override fun onKeyShortcut(key: Int, event: KeyEvent): Boolean {

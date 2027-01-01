@@ -27,10 +27,12 @@ import app.pitaya.core.rust.MarketplaceItem
 import app.pitaya.core.rust.MemberGroup
 import app.pitaya.core.rust.NewTemplate
 import app.pitaya.core.rust.NotePresence
+import app.pitaya.core.rust.NoteSuggestion
 import app.pitaya.core.rust.NoteSummary
 import app.pitaya.core.rust.NoteWrite
 import app.pitaya.core.rust.OpenVault
 import app.pitaya.core.rust.OpenedTemplate
+import app.pitaya.core.rust.PassagePart
 import app.pitaya.core.rust.PendingInvite
 import app.pitaya.core.rust.PropertyUse
 import app.pitaya.core.rust.Protection
@@ -39,6 +41,7 @@ import app.pitaya.core.rust.PublicTemplate
 import app.pitaya.core.rust.Server
 import app.pitaya.core.rust.ServerVault
 import app.pitaya.core.rust.SharedTemplate
+import app.pitaya.core.rust.SuggestionChoice
 import app.pitaya.core.rust.SyncListener
 import app.pitaya.core.rust.SyncedVersion
 import app.pitaya.core.rust.TaggedNote
@@ -46,6 +49,7 @@ import app.pitaya.core.rust.TemplateAudience
 import app.pitaya.core.rust.TemplateKind
 import app.pitaya.core.rust.TextFile
 import app.pitaya.core.rust.ThemeManifest
+import app.pitaya.core.rust.TypedStart
 import app.pitaya.core.rust.VaultEntry
 import app.pitaya.core.rust.VaultIdentity
 import app.pitaya.core.rust.VaultMember
@@ -223,6 +227,10 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("findPicture") Coroutine { vault: String, note: String, destination: String ->
       within(vault) { it.findPicture(note, destination) }
+    }
+
+    AsyncFunction("suggest") Coroutine { vault: String, note: String, kind: String, query: String ->
+      within(vault) { open -> open.suggest(note, typedStart(kind, query)).map { it.fields() } }
     }
 
     AsyncFunction("taskLists") Coroutine { vault: String, today: String ->
@@ -972,6 +980,22 @@ private fun KeptVersion.fields() = mapOf(
   "hash" to hash,
 )
 
+private fun typedStart(kind: String, query: String) = when (kind) {
+  "link" -> TypedStart.Link(query)
+  "tag" -> TypedStart.Tag(query)
+  else -> TypedStart.Command(query)
+}
+
+private fun NoteSuggestion.fields() = mapOf(
+  "parts" to parts.map { it.fields() },
+  "detail" to detail,
+  "icon" to icon,
+  "text" to (choice as? SuggestionChoice.Text)?.text,
+  "command" to (choice as? SuggestionChoice.Command)?.command,
+)
+
+private fun PassagePart.fields() = mapOf("text" to text, "isMatch" to isMatch)
+
 private fun FoundNote.fields() = mapOf(
   "path" to path,
   "title" to title,
@@ -980,7 +1004,7 @@ private fun FoundNote.fields() = mapOf(
   "passages" to passages.map { passage ->
     mapOf(
       "line" to passage.line.toInt(),
-      "parts" to passage.parts.map { mapOf("text" to it.text, "isMatch" to it.isMatch) },
+      "parts" to passage.parts.map { it.fields() },
     )
   },
 )

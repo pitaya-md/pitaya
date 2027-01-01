@@ -13,7 +13,9 @@ public final class NoteFieldModule: Module {
 		Name("PitayaNoteField")
 
 		View(NoteField.self) {
-			Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted")
+			Events(
+				"onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted",
+				"onPicturePasted", "onTyped")
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
 				view.setTheme(theme)
@@ -53,6 +55,11 @@ public final class NoteFieldModule: Module {
 				view.text.insertInNote(text)
 			}
 
+			AsyncFunction("choose") { (view: NoteField, text: String?, command: String?) in
+				view.text.choose(
+					text.map { .text(text: $0) } ?? .command(command: command ?? ""))
+			}
+
 			AsyncFunction("startWriting") { (view: NoteField) in
 				view.startWriting()
 			}
@@ -84,6 +91,8 @@ final class NoteField: ExpoView {
 	let onLink = EventDispatcher()
 	let onCopyCode = EventDispatcher()
 	let onPictureWanted = EventDispatcher()
+	let onPicturePasted = EventDispatcher()
+	let onTyped = EventDispatcher()
 	let text = NoteTextView.make()
 	/// Whether the person asked to write before the text could take the keyboard.
 	private var wantsToWrite = false
@@ -94,6 +103,13 @@ final class NoteField: ExpoView {
 		text.onEdit = { [weak self] in self?.onEdit() }
 		text.onWritingContext = { [weak self] context in
 			self?.onWritingContext(["context": "\(context)"])
+		}
+		text.onTyped = { [weak self] typed in self?.onTyped(typed?.fields ?? [:]) }
+		text.onPicturePasted = { [weak self] picture in
+			DispatchQueue.global(qos: .userInitiated).async {
+				guard let fields = picture.save() else { return }
+				DispatchQueue.main.async { self?.onPicturePasted(fields) }
+			}
 		}
 		text.onLink = { [weak self] link in self?.onLink(link.fields) }
 		text.onCopyCode = { [weak self] code in self?.onCopyCode(["code": code]) }
@@ -126,6 +142,16 @@ final class NoteField: ExpoView {
 	func startWriting() {
 		wantsToWrite = !text.isEditable
 		if !wantsToWrite { _ = text.becomeFirstResponder() }
+	}
+}
+
+extension TypedStart {
+	fileprivate var fields: [String: Any] {
+		switch self {
+		case .command(let query): ["kind": "command", "query": query]
+		case .link(let target): ["kind": "link", "query": target]
+		case .tag(let query): ["kind": "tag", "query": query]
+		}
 	}
 }
 

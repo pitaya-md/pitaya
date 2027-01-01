@@ -110,6 +110,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.findPicture(from: note, destination: destination) }
 		}.runOnQueue(work)
 
+		AsyncFunction("suggest") { (vault: String, note: String, kind: String, query: String) in
+			try within(vault) { try $0.suggest(note: note, typed: typedStart(kind, query)).map(\.fields) }
+		}.runOnQueue(work)
+
 		AsyncFunction("taskLists") { (vault: String, today: String) in
 			try within(vault) { try $0.taskLists(today: today) }
 		}.runOnQueue(work)
@@ -1068,6 +1072,31 @@ extension KeptVersion {
 	}
 }
 
+private func typedStart(_ kind: String, _ query: String) -> TypedStart {
+	switch kind {
+	case "link": .link(target: query)
+	case "tag": .tag(query: query)
+	default: .command(query: query)
+	}
+}
+
+extension NoteSuggestion {
+	fileprivate var fields: [String: Any?] {
+		var fields: [String: Any?] = [
+			"parts": parts.map(\.fields), "detail": detail, "icon": icon, "text": nil, "command": nil,
+		]
+		switch choice {
+		case .text(let text): fields["text"] = text
+		case .command(let command): fields["command"] = command
+		}
+		return fields
+	}
+}
+
+extension PassagePart {
+	fileprivate var fields: [String: Any] { ["text": text, "isMatch": isMatch] }
+}
+
 extension FoundNote {
 	fileprivate var fields: [String: Any] {
 		[
@@ -1078,7 +1107,7 @@ extension FoundNote {
 			"passages": passages.map { passage in
 				[
 					"line": passage.line,
-					"parts": passage.parts.map { ["text": $0.text, "isMatch": $0.isMatch] as [String: Any] },
+					"parts": passage.parts.map(\.fields),
 				] as [String: Any]
 			},
 		]

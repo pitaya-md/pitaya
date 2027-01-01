@@ -1,7 +1,8 @@
 import type { NoteIndex } from "@pitaya/platform"
 import { joinPath } from "@pitaya/platform/utils"
 
-import type { LinkEnd, PitayaCoreModule } from "../../modules/pitaya-core"
+import type { LinkEnd, NoteSuggestion, PitayaCoreModule } from "../../modules/pitaya-core"
+import type { TypedStart } from "../../modules/pitaya-core/noteField"
 import { askVault, toCorePath } from "./coreVaults"
 
 async function ask<T>(
@@ -35,6 +36,15 @@ export const noteIndexApi: NoteIndex = {
 export async function findPicture(notePath: string, destination: string): Promise<string | null> {
 	const note = await toCorePath(notePath)
 	return askVault(note, (core, vault) => core.findPicture(vault, note.path, destination))
+}
+
+/** What finishes the text that a person types in a note, the best first. */
+export async function suggestInNote(
+	notePath: string,
+	{ kind, query }: TypedStart,
+): Promise<NoteSuggestion[]> {
+	const note = await toCorePath(notePath)
+	return askVault(note, (core, vault) => core.suggest(vault, note.path, kind, query))
 }
 
 /** The file that a link in a note leads to. */

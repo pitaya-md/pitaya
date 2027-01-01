@@ -1358,6 +1358,11 @@ public func FfiConverterTypeNoteLook_lift(_ handle: UInt64) throws -> NoteLook {
 public protocol OpenNoteProtocol: AnyObject, Sendable {
     
     /**
+     * Puts a suggestion in the place of the typed text that it finishes.
+     */
+    func choose(choice: SuggestionChoice) throws  -> NoteUpdate?
+    
+    /**
      * The code of the block that starts in the line of `offset`.
      */
     func code(offset: UInt32)  -> String?
@@ -1384,6 +1389,12 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      */
     func insert(text: String) throws  -> NoteUpdate?
     
+    /**
+     * Whether a key that puts `text` in `part` does more than that because of a pair of characters,
+     * for a view that asks before it changes its text.
+     */
+    func isPairKey(part: NoteRange, text: String)  -> Bool
+    
     func length()  -> UInt32
     
     /**
@@ -1396,6 +1407,12 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      * unless that is much longer.
      */
     func part(wanted: NoteRange)  -> NotePart
+    
+    /**
+     * Puts a text from the clipboard in the place of the selected one. The cells of a table go into
+     * cells, and an address makes the selected text a link.
+     */
+    func paste(text: String) throws  -> NoteUpdate?
     
     /**
      * Where the cursor goes after a tap on what stands for the source at `offset`. In a block that is
@@ -1449,6 +1466,11 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func tap(offset: UInt32) throws  -> NoteTap?
     
     func text()  -> NoteText
+    
+    /**
+     * What the person types now that suggestions can finish.
+     */
+    func typed()  -> TypedStart?
     
     /**
      * The Mermaid diagrams in a part of the note that show their source because nobody drew them yet,
@@ -1531,6 +1553,19 @@ public convenience init(text: String, look: NoteLook)throws  {
 
     
     /**
+     * Puts a suggestion in the place of the typed text that it finishes.
+     */
+open func choose(choice: SuggestionChoice)throws  -> NoteUpdate?  {
+    return try  FfiConverterOptionTypeNoteUpdate.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_choose(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeSuggestionChoice_lower(choice),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * The code of the block that starts in the line of `offset`.
      */
 open func code(offset: UInt32) -> String?  {
@@ -1597,6 +1632,21 @@ open func insert(text: String)throws  -> NoteUpdate?  {
 })
 }
     
+    /**
+     * Whether a key that puts `text` in `part` does more than that because of a pair of characters,
+     * for a view that asks before it changes its text.
+     */
+open func isPairKey(part: NoteRange, text: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_is_pair_key(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeNoteRange_lower(part),
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+    
 open func length() -> UInt32  {
     return try!  FfiConverterUInt32.lift(try! rustCall() {
         uniffiCallStatus in
@@ -1629,6 +1679,20 @@ open func part(wanted: NoteRange) -> NotePart  {
     uniffi_mobile_core_fn_method_opennote_part(
             self.uniffiCloneHandle(),
         FfiConverterTypeNoteRange_lower(wanted),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Puts a text from the clipboard in the place of the selected one. The cells of a table go into
+     * cells, and an address makes the selected text a link.
+     */
+open func paste(text: String)throws  -> NoteUpdate?  {
+    return try  FfiConverterOptionTypeNoteUpdate.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_paste(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(text),uniffiCallStatus
     )
 })
 }
@@ -1768,6 +1832,18 @@ open func text() -> NoteText  {
 }
     
     /**
+     * What the person types now that suggestions can finish.
+     */
+open func typed() -> TypedStart?  {
+    return try!  FfiConverterOptionTypeTypedStart.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_typed(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * The Mermaid diagrams in a part of the note that show their source because nobody drew them yet,
      * without the one that the person writes. They are for [`NoteLook::draw_diagram`].
      */
@@ -1868,6 +1944,11 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      * The file that a link in the note `from` leads to.
      */
     func followLink(from: String, target: String, isWiki: Bool) throws  -> LinkEnd
+    
+    /**
+     * What can finish the text that a person types in `note`, the best first.
+     */
+    func suggest(note: String, typed: TypedStart) throws  -> [NoteSuggestion]
     
     /**
      * Does nothing when the folder exists.
@@ -2389,6 +2470,20 @@ open func followLink(from: String, target: String, isWiki: Bool)throws  -> LinkE
         FfiConverterString.lower(from),
         FfiConverterString.lower(target),
         FfiConverterBool.lower(isWiki),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * What can finish the text that a person types in `note`, the best first.
+     */
+open func suggest(note: String, typed: TypedStart)throws  -> [NoteSuggestion]  {
+    return try  FfiConverterSequenceTypeNoteSuggestion.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_suggest(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterTypeTypedStart_lower(typed),uniffiCallStatus
     )
 })
 }
@@ -8037,6 +8132,86 @@ public func FfiConverterTypeNoteStroke_lift(_ buf: RustBuffer) throws -> NoteStr
 }
 
 
+public struct NoteSuggestion: Equatable, Hashable {
+    /**
+     * The label, with what matches the typed text.
+     */
+    public var parts: [PassagePart]
+    /**
+     * The folder of a note, the level of a heading, or how many notes have a tag.
+     */
+    public var detail: String?
+    /**
+     * The name of the icon of a command.
+     */
+    public var icon: String?
+    public var choice: SuggestionChoice
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The label, with what matches the typed text.
+         */parts: [PassagePart], 
+        /**
+         * The folder of a note, the level of a heading, or how many notes have a tag.
+         */detail: String?, 
+        /**
+         * The name of the icon of a command.
+         */icon: String?, choice: SuggestionChoice) {
+        self.parts = parts
+        self.detail = detail
+        self.icon = icon
+        self.choice = choice
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteSuggestion: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteSuggestion: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteSuggestion {
+        return
+            try NoteSuggestion(
+                parts: FfiConverterSequenceTypePassagePart.read(from: &buf), 
+                detail: FfiConverterOptionString.read(from: &buf), 
+                icon: FfiConverterOptionString.read(from: &buf), 
+                choice: FfiConverterTypeSuggestionChoice.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteSuggestion, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypePassagePart.write(value.parts, into: &buf)
+        FfiConverterOptionString.write(value.detail, into: &buf)
+        FfiConverterOptionString.write(value.icon, into: &buf)
+        FfiConverterTypeSuggestionChoice.write(value.choice, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteSuggestion_lift(_ buf: RustBuffer) throws -> NoteSuggestion {
+    return try FfiConverterTypeNoteSuggestion.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteSuggestion_lower(_ value: NoteSuggestion) -> RustBuffer {
+    return FfiConverterTypeNoteSuggestion.lower(value)
+}
+
+
 /**
  * What a list shows of a note.
  */
@@ -11760,6 +11935,81 @@ public func FfiConverterTypeSpanContent_lift(_ buf: RustBuffer) throws -> SpanCo
 
 
 /**
+ * What takes the place of the typed text, for [`OpenNote::choose`](crate::OpenNote::choose).
+ */
+
+public enum SuggestionChoice: Equatable, Hashable {
+    
+    case text(text: String
+    )
+    case command(command: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension SuggestionChoice: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSuggestionChoice: FfiConverterRustBuffer {
+    typealias SwiftType = SuggestionChoice
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SuggestionChoice {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .text(text: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 2: return .command(command: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SuggestionChoice, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .text(text):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(text, into: &buf)
+            
+        
+        case let .command(command):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(command, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSuggestionChoice_lift(_ buf: RustBuffer) throws -> SuggestionChoice {
+    return try FfiConverterTypeSuggestionChoice.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSuggestionChoice_lower(_ value: SuggestionChoice) -> RustBuffer {
+    return FfiConverterTypeSuggestionChoice.lower(value)
+}
+
+
+
+/**
  * Who can use a template.
  */
 
@@ -11903,6 +12153,100 @@ public func FfiConverterTypeTemplateKind_lift(_ buf: RustBuffer) throws -> Templ
 #endif
 @Sendable public func FfiConverterTypeTemplateKind_lower(_ value: TemplateKind) -> RustBuffer {
     return FfiConverterTypeTemplateKind.lower(value)
+}
+
+
+
+/**
+ * The text before the cursor that a list of suggestions can finish.
+ */
+
+public enum TypedStart: Equatable, Hashable {
+    
+    /**
+     * After `/`.
+     */
+    case command(query: String
+    )
+    /**
+     * After `[[`.
+     */
+    case link(target: String
+    )
+    /**
+     * After `#`.
+     */
+    case tag(query: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TypedStart: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTypedStart: FfiConverterRustBuffer {
+    typealias SwiftType = TypedStart
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TypedStart {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .command(query: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 2: return .link(target: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 3: return .tag(query: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TypedStart, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .command(query):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(query, into: &buf)
+            
+        
+        case let .link(target):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(target, into: &buf)
+            
+        
+        case let .tag(query):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(query, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTypedStart_lift(_ buf: RustBuffer) throws -> TypedStart {
+    return try FfiConverterTypeTypedStart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTypedStart_lower(_ value: TypedStart) -> RustBuffer {
+    return FfiConverterTypeTypedStart.lower(value)
 }
 
 
@@ -12653,6 +12997,30 @@ fileprivate struct FfiConverterOptionTypeNoteTap: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeTypedStart: FfiConverterRustBuffer {
+    typealias SwiftType = TypedStart?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTypedStart.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTypedStart.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]?
 
@@ -13293,6 +13661,31 @@ fileprivate struct FfiConverterSequenceTypeNoteSpan: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeNoteSpan.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteSuggestion: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteSuggestion]
+
+    public static func write(_ value: [NoteSuggestion], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteSuggestion.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteSuggestion] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteSuggestion]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteSuggestion.read(from: &buf))
         }
         return seq
     }
@@ -14327,6 +14720,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_notelook_text_styles() != 26229) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_choose() != 59783) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_code() != 31154) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14342,6 +14738,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_insert() != 12811) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_is_pair_key() != 44260) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_length() != 54530) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14349,6 +14748,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_part() != 36828) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_paste() != 10454) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_place_in_source() != 15858) {
@@ -14381,6 +14783,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_text() != 23045) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_typed() != 27550) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_undrawn_diagrams() != 12294) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14397,6 +14802,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_follow_link() != 11540) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_suggest() != 38395) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_create_folder() != 20877) {
