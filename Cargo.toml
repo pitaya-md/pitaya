@@ -31,6 +31,8 @@ file_lock = { path = "crates/file_lock" }
 font_files = { path = "crates/font_files" }
 formula = { path = "crates/formula" }
 formula_ui = { path = "crates/formula_ui" }
+graph = { path = "crates/graph" }
+graph_ui = { path = "crates/graph_ui" }
 end_signals = { path = "crates/end_signals" }
 export = { path = "crates/export" }
 heap_limits = { path = "crates/heap_limits" }
@@ -311,6 +313,7 @@ mcp_server = { opt-level = "s" }
 note_sidebar = { opt-level = "s" }
 note_suggestions = { opt-level = "s" }
 notion = { opt-level = "s" }
+notion_client = { opt-level = "s" }
 obsidian = { opt-level = "s" }
 onboarding = { opt-level = "s" }
 pdf_ui = { opt-level = "s" }

@@ -62,7 +62,7 @@ impl Notes {
     fn graph(&self) -> Graph {
         let files = self.files.entries();
         let files = files.filter(|entry| !entry.path().as_str().starts_with("Hidden"));
-        Graph::read(files, &self.notes)
+        Graph::read(files, &self.notes).with_missing(&self.notes)
     }
 
     fn filtered(&self, search: &str, filters: Filters) -> Graph {
@@ -187,4 +187,32 @@ fn a_layout_settles_with_links_near_their_length_and_keeps_known_places() {
         assert_eq!(length > 0., node.kind == NodeKind::Missing);
         assert!(length < forces.distance);
     }
+}
+
+#[test]
+fn a_new_node_hardly_moves_the_others() {
+    let notes = Notes::new();
+    let graph = notes.graph();
+    let settle = |graph: &Graph, known: &dyn Fn(&Node) -> Option<Place>| {
+        let mut layout = Layout::new(graph, Forces::default(), known);
+        while !layout.is_settled() {
+            layout.step();
+        }
+        layout
+    };
+    let before = notes.filtered("-file:ideas", EVERYTHING);
+    let old = settle(&before, &|_| None);
+    let place = |node: &Node| {
+        let mut nodes = before.nodes().iter();
+        let index = nodes.position(|old| (old.kind, &old.name) == (node.kind, &node.name))?;
+        Some(old.places()[index])
+    };
+    let new = settle(&graph, &place);
+    let moved = graph.nodes().iter().zip(new.places());
+    let moved = moved.filter_map(|(node, new)| {
+        let old = place(node)?;
+        Some((new.x - old.x).hypot(new.y - old.y))
+    });
+    let most = moved.fold(0f32, f32::max);
+    assert!(most < Forces::default().distance, "{most}");
 }

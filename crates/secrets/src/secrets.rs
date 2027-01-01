@@ -59,6 +59,7 @@ pub mod services {
     pub const SYNC: &str = "Pitaya Sync";
     pub const PLUGINS: &str = "Pitaya Plugins";
     pub const MODELS: &str = "Pitaya AI";
+    pub const IMPORT: &str = "Pitaya Import";
 }
 
 /// The keychain of the operating system.
@@ -140,8 +141,18 @@ mod tests {
     #[test]
     fn the_names_in_the_keychain_never_change() {
         assert_eq!(
-            [services::SYNC, services::PLUGINS, services::MODELS],
-            ["Pitaya Sync", "Pitaya Plugins", "Pitaya AI"]
+            [
+                services::SYNC,
+                services::PLUGINS,
+                services::MODELS,
+                services::IMPORT
+            ],
+            [
+                "Pitaya Sync",
+                "Pitaya Plugins",
+                "Pitaya AI",
+                "Pitaya Import"
+            ]
         );
     }
 }

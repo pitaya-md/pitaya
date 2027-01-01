@@ -3,6 +3,7 @@ use gpui::{
 };
 use jiff::{Timestamp, tz::TimeZone};
 use markdown::Date;
+use markdown_ui::WholeLink;
 use properties::{
     Actor, BaseType, BuiltInType, PropertyType, ResolvedProperty, Value, is_empty, value_list,
 };
@@ -151,6 +152,14 @@ pub fn value_view(
             ValueRoom::Line => div().into_any_element(),
         };
     };
+    if matches!(property, ResolvedProperty::List { .. }) {
+        let items = value_list(Some(value)).iter().map(|item| {
+            let text = item.to_text();
+            let link = WholeLink::read(&text);
+            Chip::new(link.map_or(text.into_owned(), |link| link.label), None)
+        });
+        return chips(items, room);
+    }
     match info.base {
         BaseType::Tags => {
             let tags = tag_list(Some(value)).into_iter();

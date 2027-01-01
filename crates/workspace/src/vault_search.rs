@@ -462,7 +462,7 @@ fn show_options_at(
     let floating = shown.read(cx).floating_menu().clone();
     floating.update(cx, |floating, cx| {
         let order = AppStore::state(cx).search_order;
-        let menu = |menu| options_menu(menu, order, workspace);
+        let menu = |menu, _: &mut App| options_menu(menu, order, workspace);
         floating.show(menu, place, window, cx);
     });
 }

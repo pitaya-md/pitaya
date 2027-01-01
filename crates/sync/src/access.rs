@@ -69,6 +69,17 @@ impl Access {
         })
     }
 
+    /// Whether nothing in the vault is closed to the user, so that what they do not see is not there.
+    pub fn sees_everything(&self) -> bool {
+        match self {
+            Self::Full => true,
+            Self::Limited { base, rules } => {
+                let mut levels = rules.iter().map(|rule| rule.level).chain([*base]);
+                levels.all(|level| level != AccessLevel::None)
+            }
+        }
+    }
+
     /// The comments of a note are never more open than the note, whatever the server says.
     pub fn level(&self, path: &SyncPath) -> AccessLevel {
         let level = self.level_of(path.as_str());

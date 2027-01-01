@@ -609,6 +609,15 @@ impl VaultSync {
         access.is_none_or(|access| can_write(access, path.as_str()))
     }
 
+    /// Whether a file that is missing here is missing for everyone, and not closed to this account.
+    /// While that is not known, it counts as closed.
+    pub fn sees_everything(&self) -> bool {
+        self.link.as_ref().is_some_and(|link| {
+            let access = self.known_access.as_ref();
+            link.vault.is_none() || access.is_some_and(Access::sees_everything)
+        })
+    }
+
     /// Has the vault and its open notes follow what this person may change.
     fn follow_access(&mut self, cx: &mut Context<Self>) {
         let root = self.vault.location();

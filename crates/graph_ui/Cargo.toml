@@ -1,0 +1,41 @@
+[package]
+name = "graph_ui"
+description = "A tab with the notes of the vault and their links as a graph."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/graph_ui.rs"
+
+[dependencies]
+gpui.workspace = true
+graph.workspace = true
+live_index.workspace = true
+log.workspace = true
+markdown_ui.workspace = true
+notes_index.workspace = true
+rustc-hash.workspace = true
+search.workspace = true
+serde_json.workspace = true
+settings.workspace = true
+sync_ui.workspace = true
+tags_ui.workspace = true
+ui.workspace = true
+vault.workspace = true
+workspace.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+history_ui.workspace = true
+pretty_assertions.workspace = true
+secrets.workspace = true
+sync.workspace = true
+sync_client.workspace = true
+sync_test_server.workspace = true
+tempfile.workspace = true
+test_window.workspace = true

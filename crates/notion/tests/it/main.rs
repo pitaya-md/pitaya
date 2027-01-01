@@ -8,10 +8,13 @@ use std::{
     io::{Cursor, Write},
 };
 
-use import::{ImportError, LeftOutReason, Progress};
+use import::{Added, Fitted, ImportError, LeftOutReason, Progress, fit};
 use notes_index::{Index, Snapshot};
 use notion::{Finding, Import, Source, SourceError, import};
 use pretty_assertions::assert_eq;
+use properties::{
+    BuiltInType, Factory, Label, NewProperty, PropertyDefinition, PropertyTypes, VaultSchema,
+};
 use tempfile::TempDir;
 use vault::{Vault, VaultPath};
 use zip::{ZipWriter, write::SimpleFileOptions};
@@ -71,13 +74,79 @@ impl Target {
     }
 
     fn import(&self, source: &Source, progress: &Progress) -> Result<Import, ImportError> {
+        let (fitted, _) = fitted(source, &mut VaultSchema::default());
+        self.import_with(source, &fitted, progress)
+    }
+
+    fn import_with(
+        &self,
+        source: &Source,
+        fitted: &[Vec<Fitted>],
+        progress: &Progress,
+    ) -> Result<Import, ImportError> {
         let folder = VaultPath::parse("Notion").unwrap();
-        import(source, &self.vault, &self.index, &folder, progress)
+        import(source, &self.vault, &self.index, &folder, fitted, progress)
     }
 
     fn read(&self, path: &str) -> String {
         fs::read_to_string(self.folder.path().join(path)).unwrap()
     }
+}
+
+fn with_factory<T>(run: impl FnOnce(&mut Factory<'_>) -> T) -> T {
+    let mut next = 0_u128;
+    run(&mut Factory {
+        new_id: &mut || {
+            next += 1;
+            uuid::Uuid::from_u128(next)
+        },
+        now: properties::Timestamp::parse("2027-01-01T00:00:00.000Z").unwrap(),
+    })
+}
+
+fn fitted(source: &Source, schema: &mut VaultSchema) -> (Vec<Vec<Fitted>>, Added) {
+    let types = PropertyTypes::default();
+    with_factory(|factory| fit(&source.tables(), schema, &types, factory)).unwrap()
+}
+
+/// A page with properties, each as its type, its name and its value in HTML.
+fn row(title: &str, properties: &[(&str, &str, &str)]) -> Vec<u8> {
+    let rows: String = properties
+        .iter()
+        .map(|(kind, name, value)| {
+            format!(
+                "<tr class=\"property-row property-row-{kind}\"><th><span class=\"icon property-icon\">\
+                 <svg></svg></span>{name}</th><td>{value}</td></tr>"
+            )
+        })
+        .collect();
+    format!(
+        "<html><head><title>{title}</title></head><body><article class=\"page sans\"><header>\
+         <h1 class=\"page-title\">{title}</h1><table class=\"properties\"><tbody>{rows}</tbody></table>\
+         </header><div class=\"page-body\"><p>About {title}</p></div></article></body></html>"
+    )
+    .into_bytes()
+}
+
+fn table(title: &str, headers: &[&str], rows: &[&str]) -> String {
+    let headers: String = headers
+        .iter()
+        .map(|name| format!("<th>{name}</th>"))
+        .collect();
+    let rows: String = rows
+        .iter()
+        .map(|link| {
+            format!("<tr><td class=\"cell-title\"><a href=\"{link}\">x</a></td><td>y</td></tr>")
+        })
+        .collect();
+    let title = match title {
+        "" => String::new(),
+        title => format!("<h4 class=\"collection-title\">{title}</h4>"),
+    };
+    format!(
+        "{title}<table class=\"collection-content\"><thead><tr>{headers}</tr></thead>\
+         <tbody>{rows}</tbody></table>"
+    )
 }
 
 #[test]
@@ -250,4 +319,225 @@ fn another_export_says_what_it_is_and_a_stopped_import_leaves_nothing() {
     let stopped = target.import(&source, &progress);
     assert!(matches!(stopped, Err(ImportError::Cancelled)));
     assert!(!target.folder.path().join("Notion").exists());
+}
+
+#[test]
+fn a_database_is_a_folder_of_notes_with_typed_properties() {
+    const ROWS: [&str; 3] = [
+        "15900000000000000000000000000011",
+        "15900000000000000000000000000012",
+        "15900000000000000000000000000013",
+    ];
+    let status = |color: &str, name: &str| {
+        format!(
+            "<span class=\"status-value select-value-color-{color}\"><div class=\"status-dot\"></div>{name}</span>"
+        )
+    };
+    let tags = "<span class=\"selected-value select-value-color-pink\">home office</span>\
+                <span class=\"selected-value select-value-color-orange\">coffee</span>";
+    let project = format!(
+        "<a href=\"../Home%20{HOME}/Projects%20{PLAN}/House%20{}.html\">House</a>",
+        ROWS[2]
+    );
+    let first = row(
+        "Buy: paint",
+        &[
+            ("status", "Status", &status("green", "Done")),
+            ("multi_select", "Tags", tags),
+            ("number", "Price", "R$1,234.50"),
+            ("number", "Size", "1.234,5"),
+            ("date", "Due", "<time>@March 1, 2024 3:00 PM</time>"),
+            ("date", "Seen", "<time>03/04/2024</time>"),
+            (
+                "checkbox",
+                "Paid",
+                "<div class=\"checkbox checkbox-on\"></div>",
+            ),
+            (
+                "person",
+                "Owner",
+                "<span class=\"user\"><img class=\"icon user-icon\" src=\"https://x/y.png\"/>Ana</span>",
+            ),
+            ("file", "Files", "<a href=\"a.pdf\">a.pdf</a>"),
+            ("relation", "Project", &project),
+            (
+                "formula",
+                "Late",
+                "<div class=\"checkbox checkbox-off\"></div>",
+            ),
+            ("rollup", "Total", "12"),
+            ("created_time", "Created", "<time>@March 1, 2024</time>"),
+            ("sparkle", "Odd", "?"),
+            (
+                "text",
+                "Note",
+                "See <a href=\"https://x.y/z\">this</a> | that",
+            ),
+        ],
+    );
+    let second = row(
+        "Sell",
+        &[
+            ("status", "Status", &status("red", "Open")),
+            ("multi_select", "Tags", ""),
+            ("number", "Price", ""),
+            ("date", "Due", "<time>@April 2, 2024</time>"),
+            (
+                "checkbox",
+                "Paid",
+                "<div class=\"checkbox checkbox-off\"></div>",
+            ),
+            ("relation", "Project", ""),
+        ],
+    );
+    let names = [
+        format!("Tasks%20{OTHER}/Buy%20paint%20{}.html", ROWS[0]),
+        format!("Tasks%20{OTHER}/Sell%20{}.html", ROWS[1]),
+    ];
+    let tasks = table("", &["Name", "Status", "Due"], &[&names[1], &names[0]]);
+    let linked = table("My tasks", &["Name"], &[&names[0]]);
+    let projects = format!("Home%20{HOME}/Projects%20{PLAN}/House%20{}.html", ROWS[2]);
+    let projects = table("Projects", &["Name", "Status"], &[&projects]);
+    let gone = table("Gone", &["Name"], &[&names[0], "nowhere.html"]);
+    let house = row(
+        "House",
+        &[("text", "Status", "fine"), ("email", "Mail", "a@b.co")],
+    );
+    let source = read(&archive(&[
+        (
+            &format!("Home {HOME}.html"),
+            &page("Home", &format!("{projects}{linked}{gone}")),
+        ),
+        (
+            &format!("Home {HOME}/Projects {PLAN}/House {}.html", ROWS[2]),
+            &house,
+        ),
+        (&format!("Tasks {OTHER}.html"), &page("Tasks", &tasks)),
+        (&format!("Tasks {OTHER}/a.pdf"), b"pdf"),
+        (&format!("Tasks {OTHER}/Buy paint {}.html", ROWS[0]), &first),
+        (&format!("Tasks {OTHER}/Sell {}.html", ROWS[1]), &second),
+    ]))
+    .unwrap();
+
+    let types = PropertyTypes::default();
+    let mut schema = VaultSchema::default();
+    with_factory(|factory| {
+        let mut add = |name: &str, kind: BuiltInType| {
+            let property = NewProperty {
+                name: Label::parse(name).unwrap(),
+                kind: kind.into(),
+                key: None,
+            };
+            let property = PropertyDefinition::new(property, &schema, &types, factory);
+            schema.add(property, &types).unwrap();
+        };
+        add("Paid", BuiltInType::Number);
+        add("Due", BuiltInType::Date);
+    });
+    let before = schema.clone();
+    let mut next = 100_u128;
+    let (fitted, added) = fit(
+        &source.tables(),
+        &mut schema,
+        &types,
+        &mut Factory {
+            new_id: &mut || {
+                next += 1;
+                uuid::Uuid::from_u128(next)
+            },
+            now: properties::Timestamp::parse("2027-01-01T00:00:00.000Z").unwrap(),
+        },
+    )
+    .unwrap();
+    for definition in before.properties() {
+        assert_eq!(schema.by_id(&definition.id), Some(definition));
+    }
+
+    let target = Target::new(&[]);
+    let import = target
+        .import_with(&source, &fitted, &Progress::default())
+        .unwrap();
+    assert_eq!((import.notes, import.databases), (5, 2));
+    let findings = import
+        .findings
+        .iter()
+        .map(|(finding, count, _)| (finding, count));
+    let expected = [
+        (Finding::Database, 1),
+        (Finding::Relation, 1),
+        (Finding::Computed, 2),
+        (Finding::Unit, 1),
+        (Finding::WholeDate, 1),
+        (Finding::UnreadColumn, 2),
+        (Finding::UnknownProperty, 1),
+        (Finding::MissingFile, 1),
+    ];
+    assert_eq!(findings.collect::<Vec<_>>(), expected);
+
+    // The table that shows a row without a page stays.
+    assert_eq!(
+        target.read("Notion/Home.md"),
+        "[[Projects]]\n\n[[Tasks|My tasks]]\n\n#### Gone\n\n\
+         | Name |  |\n| --- | --- |\n| [[Buy - paint\\|x]] | y |\n| x | y |\n"
+    );
+    assert_eq!(
+        target.read("Notion/Tasks/Tasks.md"),
+        "---\ndatabase:\n  version: 1\n  views:\n    - id: table\n      type: table\n      name: Table\n\
+         \x20     columns:\n        - status-tasks\n        - due\n        - due-notion\n\
+         \x20     order:\n        - Sell\n        - Buy - paint\n---\n"
+    );
+    let option = |key: &str, label: &str| {
+        let options = schema.get(key).unwrap().options();
+        let option = options.iter().find(|option| option.label.as_str() == label);
+        option.unwrap().id.to_string()
+    };
+    let note = format!(
+        "---
+aliases:
+  - \"Buy: paint\"
+status-tasks: {}
+due: 2024-03-01
+due-notion: March 1, 2024 3:00 PM
+tags-2:
+  - {}
+  - {}
+price: 1234.5
+size: 1.234,5
+seen: 03/04/2024
+paid-tasks: true
+owner:
+  - Ana
+Files:
+  - \"[[a.pdf]]\"
+Project:
+  - \"[[House]]\"
+late: \"false\"
+total: \"12\"
+created: 2024-03-01
+odd: \"?\"
+note: See this (https://x.y/z) | that
+---
+About Buy: paint
+",
+        option("status-tasks", "Done"),
+        option("tags-2", "home office"),
+        option("tags-2", "coffee"),
+    );
+    assert_eq!(target.read("Notion/Tasks/Buy - paint.md"), note);
+    assert_eq!(
+        target.read("Notion/Home/Projects/House.md"),
+        "---\nstatus: fine\nmail: a@b.co\n---\nAbout House\n"
+    );
+    let report = target.read("Notion/Notion import.md");
+    for line in [
+        "| Project | Relation | Project | Links | Links to the notes of [[Projects]] |",
+        "| Total | Rollup | Total | Text | The value on the day of the export, not calculated again |",
+        "| Paid | Checkbox | Paid (Tasks) | Checkbox |  |",
+    ] {
+        assert!(report.contains(line), "{report}");
+    }
+
+    let mut undone = schema.clone();
+    added.remove(&mut undone, &types).unwrap();
+    assert_eq!(undone, before);
 }

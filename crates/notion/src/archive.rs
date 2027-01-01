@@ -7,7 +7,7 @@ use std::{
 
 use import::{ImportError, LeftOut, LeftOutReason};
 use parking_lot::Mutex;
-use zip::{ZipArchive, result::ZipError};
+use zip::{DateTime, ZipArchive, result::ZipError};
 
 /// What any archive may hold, however small it is.
 const ALWAYS_ALLOWED: u64 = 1 << 30;
@@ -68,6 +68,8 @@ pub(crate) struct Entry {
     pub path: String,
     pub size: u64,
     checksum: u32,
+    /// The year in which it was exported, when the archive says so.
+    pub year: Option<i16>,
 }
 
 impl Entry {
@@ -75,6 +77,12 @@ impl Entry {
     pub(crate) fn is_same(&self, other: &Self) -> bool {
         (self.size, self.checksum) == (other.size, other.checksum)
     }
+}
+
+/// An archive without times says 1980.
+fn exported_in(time: Option<DateTime>) -> Option<i16> {
+    let year = time.map(|time| time.year()).filter(|year| *year > 1980)?;
+    i16::try_from(year).ok()
 }
 
 impl Archive {
@@ -122,6 +130,7 @@ impl Archive {
                     path,
                     size: file.size(),
                     checksum: file.crc32(),
+                    year: exported_in(file.last_modified()),
                 }),
             }
         }

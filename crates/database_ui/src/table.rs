@@ -642,7 +642,17 @@ impl DatabasePage {
                 rows.read(cx).ready()?.value(path.as_str(), &property)
             }
         };
+        let (from, opener) = (path.clone(), cx.weak_entity());
         let cell = ValueCell::new(id, property.clone(), context, current).room(ValueRoom::Line);
+        let cell = cell.on_open(path.clone(), move |link, window, cx| {
+            let from = from.clone();
+            let open = |page: &mut Self, cx: &mut Context<Self>| {
+                page.in_workspace(window, cx, |workspace, window, cx| {
+                    workspace.open_link(from, link, window, cx);
+                });
+            };
+            opener.update(cx, open).ok();
+        });
         if !self.rows.read(cx).may_change(path, cx) {
             return cell;
         }

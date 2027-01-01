@@ -38,7 +38,8 @@ pub struct Link {
 }
 
 impl Graph {
-    /// `files` are the files that may show. What links to another file leaves no trace of it.
+    /// `files` are the files that may show. What links to another file, or to none,
+    /// leaves no trace of it.
     pub fn read<'a>(files: impl IntoIterator<Item = &'a Entry>, notes: &Snapshot) -> Self {
         let mut graph = Self::default();
         let mut places: FxHashMap<&str, u32> = FxHashMap::default();
@@ -80,21 +81,34 @@ impl Graph {
                 graph.links.push(Link { from: *from, to });
             }
         }
-        for missing in notes.missing_notes() {
-            let sources = missing.sources.iter();
-            let sources: Vec<_> = sources
-                .filter_map(|source| places.get(source.as_str()))
-                .collect();
-            if sources.is_empty() {
-                continue;
-            }
-            let to = graph.add(NodeKind::Missing, missing.target, None);
-            let links = sources.into_iter().map(|from| Link { from: *from, to });
-            graph.links.extend(links);
-        }
         graph.links.sort_unstable();
         graph.links.dedup();
         graph
+    }
+
+    /// Adds what the notes of this graph link to and no file has. Never do this for someone who cannot
+    /// open all of the vault: a file that is closed to them looks the same, and its name would show.
+    pub fn with_missing(mut self, notes: &Snapshot) -> Self {
+        let missing: Vec<_> = {
+            let files = self.nodes.iter().zip(0..);
+            let files = files.filter(|(node, _)| node.kind == NodeKind::Note);
+            let places: FxHashMap<&str, u32> =
+                files.map(|(node, place)| (&*node.name, place)).collect();
+            let missing = notes.missing_notes().into_iter().map(|missing| {
+                let sources = missing.sources.iter();
+                let sources = sources.filter_map(|source| places.get(source.as_str()).copied());
+                (missing.target, sources.collect::<Vec<_>>())
+            });
+            missing.filter(|(_, sources)| !sources.is_empty()).collect()
+        };
+        for (target, sources) in missing {
+            let to = self.add(NodeKind::Missing, target, None);
+            let links = sources.into_iter().map(|from| Link { from, to });
+            self.links.extend(links);
+        }
+        self.links.sort_unstable();
+        self.links.dedup();
+        self
     }
 
     fn add(&mut self, kind: NodeKind, name: &str, time: Option<SystemTime>) -> u32 {

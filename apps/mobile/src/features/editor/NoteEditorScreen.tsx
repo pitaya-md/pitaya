@@ -26,6 +26,7 @@ import { useMobileColors } from "@/hooks/useMobileColors"
 type StackNavigation = NativeStackNavigationProp<Record<string, object | undefined>>
 
 const TRANSITION_FALLBACK_MS = 250
+const CURSOR_FALLBACK_MS = 2000
 const IS_IOS = Platform.OS === "ios"
 
 function keyboardTopFrom(event: KeyboardEvent): number | null {
@@ -79,6 +80,7 @@ export function NoteEditorScreen({
 	const focusedRef = useRef(false)
 	const cursorGivenRef = useRef(false)
 	const transitioningRef = useRef(true)
+	const settledRef = useRef(false)
 	const transitionFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
 	const showEditor = useCallback(() => {
@@ -88,7 +90,8 @@ export function NoteEditorScreen({
 			if (!focusedRef.current || transitioningRef.current) return
 			const bottom = Math.min(y + height, keyboardTopRef.current ?? Number.POSITIVE_INFINITY)
 			workspaceChannel.showEditor(editorOwner, { x, y, width, height: Math.max(bottom - y, 0) })
-			if (!takeCursorRequest(snapshot.filePath)) return
+			// A screen that still moves hides the editor, and the keyboard would close with it.
+			if (!settledRef.current || !takeCursorRequest(snapshot.filePath)) return
 			cursorGivenRef.current = true
 			workspaceChannel.focusEditor()
 		})
@@ -156,15 +159,17 @@ export function NoteEditorScreen({
 			unsubscribers.push(
 				current.addListener("transitionStart", () => {
 					transitioningRef.current = true
+					settledRef.current = false
 					workspaceChannel.hideEditor(editorOwner)
 					if (!focusedRef.current) return
-					// The fallback showed the editor before a slow phone began to move the screen.
+					// The fallback gave the cursor before a slow phone began to move the screen.
 					if (cursorGivenRef.current && filePath) requestCursor(filePath)
 					cursorGivenRef.current = false
 					armTransitionFallback()
 				}),
 				current.addListener("transitionEnd", (event) => {
 					if (event.data.closing) return
+					settledRef.current = true
 					finishTransition()
 				}),
 			)
@@ -208,7 +213,12 @@ export function NoteEditorScreen({
 			if (snapshot) workspaceChannel.showDocument(toWorkspaceDocument(snapshot))
 			showEditor()
 			armTransitionFallback()
+			const cursorFallback = setTimeout(() => {
+				settledRef.current = true
+				showEditor()
+			}, CURSOR_FALLBACK_MS)
 			return () => {
+				clearTimeout(cursorFallback)
 				focusedRef.current = false
 				cursorGivenRef.current = false
 				clearTransitionFallback()

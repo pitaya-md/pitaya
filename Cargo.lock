@@ -2414,6 +2414,7 @@ dependencies = [
  "jiff",
  "link_rename",
  "live_index",
+ "log",
  "note_edit",
  "notes_index",
  "notion",
@@ -3573,6 +3574,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "graph_ui"
+version = "0.1.0"
+dependencies = [
+ "gpui",
+ "graph",
+ "history_ui",
+ "live_index",
+ "log",
+ "markdown_ui",
+ "notes_index",
+ "pretty_assertions",
+ "rustc-hash 2.1.5",
+ "search",
+ "secrets",
+ "serde_json",
+ "settings",
+ "sync",
+ "sync_client",
+ "sync_test_server",
+ "sync_ui",
+ "tags_ui",
+ "tempfile",
+ "test_window",
+ "ui",
+ "vault",
+ "workspace",
+]
+
+[[package]]
 name = "guillotiere"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4254,6 +4284,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "notes_index",
+ "properties",
  "thiserror 2.0.24",
  "vault",
 ]
@@ -5976,15 +6007,39 @@ dependencies = [
  "flate2",
  "html5ever",
  "import",
+ "jiff",
  "markdown",
  "notes_index",
  "parking_lot 0.13.0",
  "percent-encoding",
  "pretty_assertions",
+ "properties",
  "tempfile",
  "thiserror 2.0.24",
+ "uuid",
  "vault",
  "zip",
+]
+
+[[package]]
+name = "notion_client"
+version = "0.1.0"
+dependencies = [
+ "file_lock",
+ "jiff",
+ "log",
+ "parking_lot 0.13.0",
+ "percent-encoding",
+ "pretty_assertions",
+ "rustls",
+ "secrets",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "ureq",
+ "url",
+ "zeroize",
 ]
 
 [[package]]
@@ -7085,6 +7140,7 @@ dependencies = [
  "formula_ui",
  "gpui",
  "gpui_platform",
+ "graph_ui",
  "heap_limits",
  "history_ui",
  "image_base",
