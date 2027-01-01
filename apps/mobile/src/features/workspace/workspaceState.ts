@@ -32,10 +32,10 @@ function memoize<T>(readDependencies: () => unknown[], compute: () => T): () => 
 	}
 }
 
-function readActiveNote(): string | undefined {
+function readActiveNote(): string | null {
 	const { activeFilePath } = useEditorStore.getState()
-	if (!activeFilePath || !getSettings().plugins.allowCommunity) return undefined
-	return noteCache.getEntry(activeFilePath)?.content
+	if (!activeFilePath || !getSettings().plugins.allowCommunity) return null
+	return noteCache.getEntry(activeFilePath)?.content ?? null
 }
 
 const readers: { [Key in keyof WorkspaceState]: () => WorkspaceState[Key] } = {
@@ -47,7 +47,10 @@ const readers: { [Key in keyof WorkspaceState]: () => WorkspaceState[Key] } = {
 	activeFilePath: () => useEditorStore.getState().activeFilePath,
 	activeNoteBody: memoize(
 		() => [readActiveNote()],
-		() => extractFrontmatterBody(readActiveNote() ?? null),
+		() => {
+			const text = readActiveNote()
+			return text === null ? null : extractFrontmatterBody(text)
+		},
 	),
 	bookmarks: () => getBookmarks().bookmarks,
 	bookmarkedPaths: () => getBookmarks().paths,

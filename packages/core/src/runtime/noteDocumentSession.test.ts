@@ -97,7 +97,10 @@ describe("typing over an outside change", () => {
 		session.updateText("one\ntwo\n", { baseRevision: 1, ...BY_HAND })
 		await changeOutside("outside\n")
 		expect(joinTypedText).toHaveBeenCalledWith("one\n", "one\ntwo\n", "outside\n")
-		expect(onChange.mock.lastCall?.[0]).toMatchObject({ text: "one\ntwo\noutside\n", textRevision: 2 })
+		expect(onChange.mock.lastCall?.[0]).toMatchObject({
+			text: "one\ntwo\noutside\n",
+			textRevision: 2,
+		})
 		await noteCache.flush(PATH)
 		expect(disk.content).toBe("one\ntwo\noutside\n")
 	})

@@ -105,7 +105,6 @@ export function createNoteFieldText<F extends Field>({
 				if (isEdited) continue
 				return true
 			}
-			onCursor(cursorAt(read.text.slice(read.start), read.cursor))
 			if (read.text !== note.text) {
 				try {
 					accepted = await commit(note.filePath, read.text, updateOf(note, read))
@@ -117,6 +116,7 @@ export function createNoteFieldText<F extends Field>({
 				onSettled(null)
 			}
 			note = { ...note, text: read.text, version: read.version }
+			onCursor(cursorAt(read.text.slice(read.start), read.cursor))
 			skipSameText()
 		}
 		return true

@@ -59,7 +59,7 @@ function openApp(text: string) {
 	function show(filePath = PATH) {
 		const projection = { meta: {}, frontmatterError: null } as never
 		const { revision, text } = note
-		return sync.show({ filePath, projection, text, textRevision: revision, body: text, revision })
+		return sync.show({ filePath, projection, text, textRevision: revision })
 	}
 	function write(text: string) {
 		field.text += text

@@ -18,6 +18,7 @@ const STALE_COMMIT_ERROR = "The note changed before this edit could be applied."
 
 interface OpenNoteOptions {
 	onChange: (snapshot: NoteDocumentSnapshot) => void
+	/** Only while the screen is in front. */
 	onCursor: (cursor: NoteCursor) => void
 	/** The note could not be read. */
 	onError: (error: unknown) => void
@@ -63,7 +64,9 @@ export function createOpenNote({ onChange, onCursor, onError, onOpen, onSettled 
 		commit,
 		save: (filePath) => noteCache.flush(filePath),
 		onClosed: (filePath) => noteCache.restoreDiskContent(filePath),
-		onCursor,
+		onCursor(cursor) {
+			if (isInFront) onCursor(cursor)
+		},
 		onSettled,
 	})
 

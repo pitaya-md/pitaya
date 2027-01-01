@@ -94,7 +94,7 @@ interface NoteEditorProps {
 	/** Whether the screen stopped moving, because the keyboard would close with it. */
 	isSettled: boolean
 	onUnreadable: (error: unknown) => void
-	onWritingContext: (context: WritingContext) => void
+	onWritingContext?: (context: WritingContext) => void
 }
 
 /** The native text view with the note of a screen. */
@@ -118,16 +118,14 @@ export function NoteEditor({
 	const [isOpen, setIsOpen] = useState(false)
 	const fieldRef = useRef<NoteFieldHandle>(null)
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-	const isInFrontRef = useRef(isInFront)
-	const unreadable = useEffectEvent(onUnreadable)
+	const [failure, setFailure] = useState<{ error: unknown } | null>(null)
+	const tellUnreadable = useEffectEvent(onUnreadable)
 	const [note] = useState(() =>
 		createOpenNote({
 			onChange: (snapshot) => setFrontmatterProblem(snapshot.projection.frontmatterError),
-			onCursor({ column, line, offset }) {
-				if (!isInFrontRef.current) return
-				useEditorStore.getState().updateCursor({ col: column, line, offset })
-			},
-			onError: (error) => unreadable(error),
+			onCursor: ({ column, line, offset }) =>
+				useEditorStore.getState().updateCursor({ col: column, line, offset }),
+			onError: (error) => setFailure({ error }),
 			onOpen: () => setIsOpen(true),
 			onSettled(error) {
 				setCommitProblem(error ? getErrorMessage(error) : null)
@@ -171,6 +169,10 @@ export function NoteEditor({
 	)
 
 	useEffect(() => {
+		if (failure) tellUnreadable(failure.error)
+	}, [failure])
+
+	useEffect(() => {
 		const close = note.open(filePath)
 		return () => {
 			void close().then((isDone) => {
@@ -187,7 +189,6 @@ export function NoteEditor({
 	useEffect(() => noteEditors.add(editor), [editor])
 
 	useEffect(() => {
-		isInFrontRef.current = isInFront
 		if (isInFront) noteEditors.enter(editor)
 		note.setInFront(isInFront).catch(reportFailure)
 	}, [editor, isInFront, note])
@@ -282,7 +283,7 @@ export function NoteEditor({
 					if (field) runCommand(field, nativeEvent.command).catch(reportFailure)
 				}}
 				onTyped={({ nativeEvent }) => handleTyped(nativeEvent)}
-				onWritingContext={({ nativeEvent }) => onWritingContext(nativeEvent.context)}
+				onWritingContext={({ nativeEvent }) => onWritingContext?.(nativeEvent.context)}
 				ref={fieldRef}
 				shortcuts={shortcuts}
 				style={styles.field}

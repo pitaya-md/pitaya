@@ -14,7 +14,6 @@ import type { BookmarkEntry, BookmarkToggleResult } from "@pitaya.md/api"
 import { toBookmarkPath } from "@/features/bookmarks/bookmarkPaths"
 import { applyThemeSheet } from "@/features/themes/themeDom"
 import {
-	answerWorkspaceRequest,
 	createWorkspaceRequests,
 	type ForwardedPlatformDomain,
 	forwardedPlatformMethods,

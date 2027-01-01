@@ -79,7 +79,7 @@ export function NoteEditorScreen({
 }: {
 	bottom?: ReactNode
 	filePath: string | null
-	onWritingContext: (context: WritingContext) => void
+	onWritingContext?: (context: WritingContext) => void
 	top?: ReactNode
 }) {
 	const { colors } = useMobileColors()
