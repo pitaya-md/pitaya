@@ -451,6 +451,12 @@ fields! {
                 keywords: ["obsidian", "migrate", "vault", "wikilinks"],
                 keys: [],
             }
+            ImportNotion "import-export.notion" {
+                label: "Notion export",
+                description: "Copy the pages, files, and links of a zip that Notion exported as HTML.",
+                keywords: ["notion", "migrate", "workspace", "zip", "html"],
+                keys: [],
+            }
             ImportFiles "import-export.batch-import" {
                 label: "Files",
                 description: "CSV, HTML, and PDF files are imported in parallel.",

@@ -32,6 +32,18 @@ impl IncomingLinks {
         })
     }
 
+    /// The shortest text for `[[text]]` that leads to an incoming file, as [`Snapshot::link_text`]
+    /// gives it once the file is in this vault. `file` has its path in the other vault.
+    pub fn link_text(&self, file: &VaultPath) -> Option<String> {
+        match &self.relinking {
+            Relinking::Files(change) => {
+                let path = self.folder.resolve(file.as_str()).ok()?;
+                change.after.link_text(&path)
+            }
+            _ => None,
+        }
+    }
+
     /// The change to a note after which its links lead in this vault where they led in the other
     /// one, with the links for which that failed.
     pub fn patch(

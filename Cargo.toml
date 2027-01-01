@@ -104,6 +104,7 @@ note_suggestions = { path = "crates/note_suggestions" }
 note_style = { path = "crates/note_style" }
 note_text = { path = "crates/note_text" }
 notes_index = { path = "crates/notes_index" }
+notion = { path = "crates/notion" }
 word_count = { path = "crates/word_count" }
 workspace = { path = "crates/workspace" }
 
@@ -133,6 +134,7 @@ hayro = "=0.10.0"
 hkdf = "0.13.0"
 hmac = "0.13.0"
 html-escape = "0.3.1"
+html5ever = "0.40.1"
 icu_collator = "2.4.1"
 icu_locale_core = "2.4.0"
 icu_segmenter = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
@@ -212,6 +214,7 @@ wuff = "=0.2.9"
 x25519-dalek = { version = "3.0.0", default-features = false, features = ["precomputed-tables", "static_secrets", "zeroize"] }
 xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 yrs = "0.28.2"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
 zeroize = "1.9.2"
 
 [workspace.lints.rust]
@@ -307,6 +310,7 @@ marketplace_ui = { opt-level = "s" }
 mcp_server = { opt-level = "s" }
 note_sidebar = { opt-level = "s" }
 note_suggestions = { opt-level = "s" }
+notion = { opt-level = "s" }
 obsidian = { opt-level = "s" }
 onboarding = { opt-level = "s" }
 pdf_ui = { opt-level = "s" }

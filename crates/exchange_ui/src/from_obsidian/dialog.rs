@@ -1,6 +1,6 @@
 use std::{path::PathBuf, sync::Arc};
 
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 use gpui::{
     App, AppContext, AsyncWindowContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle,
     Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, PathPromptOptions,
@@ -8,14 +8,13 @@ use gpui::{
     prelude::FluentBuilder,
 };
 use import::{ImportError, Progress};
-use live_index::LiveIndex;
 use obsidian::{Finding, Import, Source, import};
 use settings_ui::{DialogHeader, Disclosure};
 use ui::{
     Button, ButtonVariant, Label, ModalKind, Spinner, Switch, TextField, TextFieldEvent, Toast,
     ToastKind, Tone, rems_from_px,
 };
-use vault::{Vault, VaultPath};
+use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
 
 use plugin_ui::PluginOffers;
@@ -23,6 +22,7 @@ use plugin_ui::PluginOffers;
 use crate::parts::{
     self, buttons, count, folder_field, frame, heading, imported_title, labeled_folder,
     left_out_lines, muted, problem_line, source_title, story_part, tick, typed_folder,
+    vault_and_index,
 };
 
 use super::{
@@ -448,14 +448,7 @@ async fn copy(
         });
         return Ok(read.await);
     };
-    let (files, settled) = cx.update(|_, cx| {
-        let files: Vault = vault.read(cx).vault().clone();
-        let index = LiveIndex::of(vault, cx);
-        (files, index.update(cx, |index, _| index.settled()))
-    })?;
-    let index = settled
-        .await
-        .context("The notes of this vault are not read")?;
+    let (files, index) = vault_and_index(vault, cx).await?;
     let copied =
         cx.background_spawn(async move { import(&source, &files, &index, &target, &progress) });
     Ok(copied.await?)
