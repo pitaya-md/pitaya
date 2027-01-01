@@ -62,9 +62,7 @@ let watcherBatchQueue: Promise<void> = Promise.resolve()
 let watcherGeneration = 0
 
 export interface OpenVaultOptions {
-	icon?: string
 	name?: string
-	color?: string
 	createOnboardingNote?: boolean
 }
 
@@ -359,18 +357,11 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				const [files, access] = await Promise.all([
 					platform.vault.scanVault(metadata.path),
 					platform.sync.getKnownAccess(metadata.path),
-					platform.vault
-						.updateVaultRegistry(
-							metadata.uuid,
-							metadata.path,
-							options?.name ?? metadata.name,
-							options?.icon,
-						)
-						.then(() =>
-							options?.color
-								? platform.vault.patchVaultRegistry?.(metadata.uuid, { color: options.color })
-								: undefined,
-						),
+					platform.vault.updateVaultRegistry(
+						metadata.uuid,
+						metadata.path,
+						options?.name ?? metadata.name,
+					),
 					useSyncStore.getState().loadSyncPreferences(metadata.path),
 				])
 				const stopWatcher = await platform.fs.startWatching(metadata.path, (event) =>

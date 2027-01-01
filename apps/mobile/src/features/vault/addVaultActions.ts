@@ -59,7 +59,6 @@ async function ensureEntry(
 	const folderPath =
 		state.path === "open" && state.folder ? state.folder.path : await createVaultFolder(null, name)
 	const entry = await registerVaultFolder(folderPath, {
-		color: state.path === "download" ? null : state.color,
 		name,
 		syncPreferences: createDefaultSyncPreferences(),
 	})

@@ -20,7 +20,6 @@ import { OnboardingSync } from "@/features/onboarding/OnboardingSync"
 import { OnboardingWelcome } from "@/features/onboarding/OnboardingWelcome"
 import { SignInSheet } from "@/features/onboarding/SignInSheet"
 import { changeSettings } from "@/platform/settingsState"
-import { DEFAULT_VAULT_COLOR, vaultIconOptions } from "@/features/onboarding/vaultAppearance"
 import { openRegisteredVault, useVaultAccess } from "@/features/vault/vaultAccess"
 import { showVaultError } from "@/features/vault/vaultErrors"
 import { useMobileColors } from "@/hooks/useMobileColors"
@@ -56,12 +55,6 @@ async function runOnboardingTask(
 	}
 }
 
-async function persistVaultColor(uuid: string, color: string): Promise<void> {
-	await getPlatform()
-		.vault.patchVaultRegistry?.(uuid, { color })
-		.catch(() => undefined)
-}
-
 function confirmReauthorize(entry: VaultRegistryEntry, onConfirm: () => void): void {
 	Alert.alert(
 		`Reauthorize “${entry.name}”`,
@@ -95,8 +88,6 @@ export function OnboardingScreen({
 	const [folderPath, setFolderPath] = useState<string | null>(initialFolder?.path ?? null)
 	const [initialName, setInitialName] = useState(initialFolder?.name ?? "")
 	const [name, setName] = useState(initialFolder?.name ?? "")
-	const [icon, setIcon] = useState(vaultIconOptions[0].value)
-	const [color, setColor] = useState(DEFAULT_VAULT_COLOR)
 	const [preferences, setPreferences] = useState<SyncPreferences>(() =>
 		createDefaultSyncPreferences(),
 	)
@@ -171,12 +162,7 @@ export function OnboardingScreen({
 		void runOnboardingTask(setBusy, "Couldn't create the vault", async () => {
 			const path = folderPath ?? (await createVaultFolder(null, vaultName))
 			setFolderPath(path)
-			const vault = await createVaultFromFolder(path, {
-				icon,
-				name: vaultName,
-				syncPreferences: preferences,
-			})
-			await persistVaultColor(vault.uuid, color)
+			await createVaultFromFolder(path, { name: vaultName, syncPreferences: preferences })
 			if (!folderPath) {
 				await changeSettings({ editor: { showLineNumbers: false } })
 			}
@@ -189,14 +175,10 @@ export function OnboardingScreen({
 	if (step === "identity") {
 		content = (
 			<OnboardingIdentity
-				color={color}
 				fieldKey={folderPath ?? "new"}
-				icon={icon}
 				initialName={initialName}
 				name={name}
 				onBack={initialFolder ? undefined : () => setStep("welcome")}
-				onChangeColor={setColor}
-				onChangeIcon={setIcon}
 				onChangeName={setName}
 				onContinue={() => setStep("sync")}
 				showTitle={showTitle}

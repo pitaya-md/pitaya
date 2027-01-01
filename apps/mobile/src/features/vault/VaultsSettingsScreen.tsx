@@ -14,7 +14,6 @@ import { DEVICE_LABEL, useVaultListItems } from "@/features/vault/useVaultListIt
 import { VaultActionsMenu } from "@/features/vault/VaultActionsMenu"
 import { useVaultAccess } from "@/features/vault/vaultAccess"
 import { localVaultStatus, remoteVaultStatus } from "@/features/vault/vaultStatus"
-import { useMobileColors } from "@/hooks/useMobileColors"
 
 const IS_IOS = Platform.OS === "ios"
 
@@ -23,7 +22,6 @@ function openAddVault(): void {
 }
 
 export function VaultsSettingsScreen() {
-	const { colors } = useMobileColors()
 	const { items, loading, refresh, remoteOnly, serverVaults } = useVaultListItems()
 	const server = serverLabel(useAccountServer())
 	const actions = useVaultActions(refresh, server)
@@ -55,8 +53,8 @@ export function VaultsSettingsScreen() {
 						return (
 							<VaultActionsMenu
 								accessibilityLabel={`Actions for ${item.entry.name}`}
-								color={item.color}
 								groups={actions.localMenu(item, remote, access.get(item.entry.uuid))}
+								icon={{ name: "folder", sf: "folder" }}
 								key={item.entry.uuid}
 								subtitle={localVaultStatus(item, remote, access.get(item.entry.uuid)).label}
 								title={item.entry.name}
@@ -73,8 +71,8 @@ export function VaultsSettingsScreen() {
 						{remoteOnly.map((remote) => (
 							<VaultActionsMenu
 								accessibilityLabel={`Actions for ${remote.name}`}
-								color={String(colors.tertiaryLabel)}
 								groups={actions.remoteMenu(remote)}
+								icon={{ name: "download", sf: "icloud.and.arrow.down" }}
 								key={remote.id}
 								subtitle={remoteVaultStatus(remote, server).label}
 								title={remote.name}

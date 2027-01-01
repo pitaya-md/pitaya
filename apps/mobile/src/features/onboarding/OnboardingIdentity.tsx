@@ -1,37 +1,19 @@
 import { FormSection, NativeForm } from "@/components/ui/Form"
-import {
-	FormButton,
-	FormHeader,
-	FormPicker,
-	FormTextField,
-} from "@/features/onboarding/FormControls"
-import {
-	findVaultIcon,
-	vaultColorOptions,
-	vaultIconOptions,
-} from "@/features/onboarding/vaultAppearance"
+import { FormButton, FormHeader, FormTextField } from "@/features/onboarding/FormControls"
 
 export function OnboardingIdentity({
-	color,
 	fieldKey,
-	icon,
 	initialName,
 	name,
 	onBack,
-	onChangeColor,
-	onChangeIcon,
 	onChangeName,
 	onContinue,
 	showTitle,
 }: {
-	color: string
 	fieldKey: string
-	icon: string
 	initialName: string
 	name: string
 	onBack?: () => void
-	onChangeColor: (color: string) => void
-	onChangeIcon: (icon: string) => void
 	onChangeName: (name: string) => void
 	onContinue: () => void
 	showTitle: boolean
@@ -53,22 +35,6 @@ export function OnboardingIdentity({
 					onChangeText={onChangeName}
 					onSubmit={canContinue ? onContinue : undefined}
 					placeholder="Vault name"
-				/>
-			</FormSection>
-			<FormSection title="Appearance">
-				<FormPicker
-					icon={{ name: "palette", sf: "paintpalette" }}
-					label="Color"
-					onChange={onChangeColor}
-					options={vaultColorOptions}
-					value={color}
-				/>
-				<FormPicker
-					icon={findVaultIcon(icon).symbol}
-					label="Icon"
-					onChange={onChangeIcon}
-					options={vaultIconOptions}
-					value={icon}
 				/>
 			</FormSection>
 			<FormSection>
