@@ -10,9 +10,11 @@ use gpui::App;
 use workspace::{Command, Commands, IdTaken, MenuName};
 
 use export_file::{Format, export};
+pub use from_notion::NotionServices;
 
 /// Adds the commands. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
+    from_notion::init(cx);
     let command = |id: &'static str, label: &'static str, format: Format| {
         let command = Command::in_workspace(id, label, move |workspace, window, cx| {
             export(format, workspace, window, cx);
@@ -28,11 +30,7 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
         "Import from Obsidian…",
         from_obsidian::choose_vault,
     );
-    let notion = Command::in_workspace(
-        "import.notion",
-        "Import from Notion…",
-        from_notion::choose_archive,
-    );
+    let notion = Command::in_workspace("import.notion", "Import from Notion…", from_notion::start);
     let commands = [
         command("export.active-html", "Export as HTML…", Format::Html),
         command("export.active-pdf", "Export as PDF…", Format::Pdf),

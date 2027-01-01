@@ -3,6 +3,7 @@
     reason = "helpers outside #[test] functions unwrap too"
 )]
 
+mod notion;
 mod plugins;
 
 use std::{fs, io::Write, path::Path, sync::Arc};
