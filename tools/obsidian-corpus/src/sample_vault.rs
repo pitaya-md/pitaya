@@ -78,7 +78,7 @@ pub fn create(
     extra: &[(&str, &str)],
     open: &VaultPath,
 ) -> Result<MemoryHost, Error> {
-    let folder = plugin.folder();
+    let folder = VaultPath::of_plugin(plugin);
     let own = [("manifest.json", Some(manifest)), ("data.json", data)]
         .into_iter()
         .filter_map(|(name, text)| Some((format!("{folder}/{name}"), text?)));

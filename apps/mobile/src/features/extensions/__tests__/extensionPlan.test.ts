@@ -7,7 +7,7 @@ import {
 	planReconcile,
 	type SyncedExtension,
 	serializeManifest,
-} from "./plan"
+} from "../extensionPlan"
 
 function view(items: LocalExtension[], communityVisible = true): LocalExtensionView {
 	return { items, communityVisible }

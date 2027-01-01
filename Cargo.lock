@@ -4927,7 +4927,7 @@ dependencies = [
  "jiff",
  "log",
  "picture_files",
- "plugin_host",
+ "plugin_manifest",
  "pretty_assertions",
  "regex",
  "rustls",
@@ -4955,7 +4955,7 @@ dependencies = [
  "log",
  "markdown_ui",
  "marketplace",
- "plugin_host",
+ "plugin_manifest",
  "plugin_ui",
  "pretty_assertions",
  "properties",
@@ -5585,10 +5585,16 @@ dependencies = [
  "async-channel",
  "css",
  "indexmap",
+ "jiff",
  "jni",
  "log",
  "markdown",
+ "marketplace",
+ "merge",
+ "note_style",
+ "note_text",
  "parking_lot 0.13.0",
+ "plugin_manifest",
  "pretty_assertions",
  "rusqlite",
  "rustc-hash 2.1.5",
@@ -5598,11 +5604,13 @@ dependencies = [
  "serde",
  "serde_json",
  "settings",
+ "sha2 0.11.3",
  "sync",
  "sync_client",
  "sync_engine",
  "sync_test_server",
  "tempfile",
+ "text",
  "theme",
  "theme_settings",
  "thiserror 2.0.24",
@@ -7112,6 +7120,7 @@ dependencies = [
  "log",
  "md-5",
  "pbkdf2",
+ "plugin_manifest",
  "pretty_assertions",
  "redb",
  "rustc-hash 2.1.5",
@@ -7122,6 +7131,16 @@ dependencies = [
  "sha2 0.11.3",
  "thiserror 2.0.24",
  "thread_clock",
+]
+
+[[package]]
+name = "plugin_manifest"
+version = "0.1.0"
+dependencies = [
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
 ]
 
 [[package]]

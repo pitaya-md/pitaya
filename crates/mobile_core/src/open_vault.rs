@@ -245,6 +245,10 @@ impl OpenVault {
 }
 
 impl OpenVault {
+    pub(crate) fn vault(&self) -> &Vault {
+        &self.vault
+    }
+
     fn write(
         &self,
         path: &VaultPath,

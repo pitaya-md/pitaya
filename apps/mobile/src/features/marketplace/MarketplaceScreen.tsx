@@ -1,22 +1,8 @@
-import {
-	findThemeFamily,
-	formatCount,
-	getItemStats,
-	groupMarketplaceEntries,
-	isVerifiedEntry,
-	type MarketplaceEntryGroupKey,
-	type MarketplaceSortOrder,
-	type MarketplaceTab,
-	selectMarketplaceEntries,
-	useMarketplaceStore,
-} from "@pitaya/marketplace"
-import { usePluginStore } from "@pitaya/plugin-host-core"
 import { useSettingsStore } from "@pitaya/settings"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import {
 	ActivityIndicator,
-	Image,
 	Platform,
 	Pressable,
 	RefreshControl,
@@ -43,8 +29,19 @@ import {
 } from "@/features/marketplace/marketplaceAdapter"
 import type { MarketplaceTemplate } from "@/features/marketplace/marketplaceFixtures"
 import { openMarketplaceEntry } from "@/features/marketplace/marketplaceNavigation"
+import {
+	openMarketplaceList,
+	refreshMarketplace,
+	useMarketplace,
+	useMarketplaceAnswer,
+} from "@/features/marketplace/marketplaceStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import { useThemeFamilies } from "@/hooks/useThemeFamilies"
+import type {
+	MarketplaceGroup,
+	MarketplaceItem,
+	MarketplaceKind,
+	MarketplaceOrder,
+} from "../../../modules/pitaya-core"
 
 const IS_IOS = Platform.OS === "ios"
 const ARTWORK_SIZE = 40
@@ -63,15 +60,13 @@ const KIND_OPTIONS: { label: string; value: TemplateKindFilter }[] = [
 	{ label: "Databases", value: "database" },
 ]
 
-const SORT_OPTIONS: { label: string; value: MarketplaceSortOrder }[] = [
-	{ label: "Default order", value: "default" },
-	{ label: "Most voted", value: "popular" },
+const ORDER_OPTIONS: { label: string; value: MarketplaceOrder }[] = [
 	{ label: "Most downloaded", value: "downloads" },
-	{ label: "Newest first", value: "newest" },
-	{ label: "Oldest first", value: "oldest" },
+	{ label: "Recently updated", value: "recent" },
+	{ label: "Name", value: "name" },
 ]
 
-const ENTRY_GROUP_LABELS: Record<MarketplaceEntryGroupKey, string> = {
+const GROUP_LABELS: Record<MarketplaceGroup["kind"], string> = {
 	updates: "Updates",
 	installed: "Installed",
 	available: "Discover",
@@ -87,7 +82,6 @@ interface MarketRow {
 	title: string
 	meta: string
 	icon: SymbolName
-	imageUrl?: string
 	status?: string
 	statusTint?: boolean
 	onPress: () => void
@@ -108,23 +102,45 @@ function matchesQuery(query: string, ...values: string[]): boolean {
 	return !normalized || values.some((value) => value.toLowerCase().includes(normalized))
 }
 
-function Artwork({ icon, imageUrl }: { icon: SymbolName; imageUrl?: string }) {
+function Artwork({ icon }: { icon: SymbolName }) {
 	const { colors } = useMobileColors()
-	const [failed, setFailed] = useState(false)
 	return (
 		<View style={[styles.artwork, { backgroundColor: colors.accentSubtle }]}>
-			{imageUrl && !failed ? (
-				<Image
-					onError={() => setFailed(true)}
-					resizeMode="cover"
-					source={{ height: ARTWORK_SIZE, uri: imageUrl, width: ARTWORK_SIZE }}
-					style={styles.artworkImage}
-				/>
-			) : (
-				<SymbolIcon color={colors.tint} name={icon.name} size={22} />
-			)}
+			<SymbolIcon color={colors.tint} name={icon.name} size={22} />
 		</View>
 	)
+}
+
+function toItemRow(
+	kind: MarketplaceKind,
+	group: MarketplaceGroup["kind"],
+	item: MarketplaceItem,
+	usedTheme: string,
+): MarketRow {
+	const { installed, listing } = item
+	const isUsed = installed?.theme === usedTheme
+	const downloads = listing?.downloads ?? 0
+	const meta = [
+		item.author,
+		installed?.version,
+		downloads > 0
+			? `${downloads.toLocaleString()} ${downloads === 1 ? "download" : "downloads"}`
+			: "",
+	]
+	const status = {
+		updates: "Update",
+		installed: isUsed ? "In use" : "Installed",
+		available: undefined,
+	}[group]
+	return {
+		key: item.id,
+		title: item.name,
+		meta: meta.filter(Boolean).join(" · "),
+		icon: kind === "plugin" ? PLUGIN_ICON : THEME_ICON,
+		status: item.refusal ? "Not available" : status,
+		statusTint: !item.refusal && (group === "updates" || isUsed),
+		onPress: () => openMarketplaceEntry(item.id, kind),
+	}
 }
 
 function Row({ first, last, row }: { first: boolean; last: boolean; row: MarketRow }) {
@@ -148,7 +164,7 @@ function Row({ first, last, row }: { first: boolean; last: boolean; row: MarketR
 					{ backgroundColor: pressed && IS_IOS ? colors.hover : "transparent" },
 				]}
 			>
-				<Artwork icon={row.icon} imageUrl={row.imageUrl} />
+				<Artwork icon={row.icon} />
 				<View style={styles.rowBody}>
 					<Text numberOfLines={1} style={[styles.title, { color: colors.label }]}>
 						{row.title}
@@ -164,13 +180,7 @@ function Row({ first, last, row }: { first: boolean; last: boolean; row: MarketR
 						{row.status}
 					</Text>
 				) : null}
-				{IS_IOS ? (
-					<SymbolIcon
-						color={colors.tertiaryLabel}
-						name="chevron-right"
-						size={13}
-					/>
-				) : null}
+				{IS_IOS ? <SymbolIcon color={colors.tertiaryLabel} name="chevron-right" size={13} /> : null}
 			</Pressable>
 			{IS_IOS && !last ? (
 				<View style={[styles.separator, { backgroundColor: colors.separator }]} />
@@ -227,100 +237,37 @@ export function MarketplaceScreen() {
 	const [tab, setTab] = useState<MarketTab>(isMarketTab(params.tab) ? params.tab : "plugins")
 	const [query, setQuery] = useState("")
 	const [kind, setKind] = useState<TemplateKindFilter>("all")
-	const [registryLoaded, setRegistryLoaded] = useState(false)
+	const [installedOnly, setInstalledOnly] = useState(false)
+	const [order, setOrder] = useState<MarketplaceOrder>("downloads")
 	const [refreshing, setRefreshing] = useState(false)
-	const plugins = usePluginStore((state) => state.plugins)
-	const families = useThemeFamilies()
-	const selectedTheme = useSettingsStore((state) => state.settings.appearance.theme)
-	const pluginEntries = useMarketplaceStore((state) => state.pluginEntries)
-	const themeEntries = useMarketplaceStore((state) => state.themeEntries)
-	const filterInstalled = useMarketplaceStore((state) => state.filterInstalled)
-	const sortOrder = useMarketplaceStore((state) => state.sortOrder)
-	const releaseDates = useMarketplaceStore((state) => state.releaseDates)
-	const stats = useMarketplaceStore((state) => state.stats)
-	const verified = useMarketplaceStore((state) => state.verified)
-	const blocked = useMarketplaceStore((state) => state.blocked)
-	const availableUpdates = useMarketplaceStore((state) => state.availableUpdates)
-	const registryError = useMarketplaceStore((state) => state.registryError)
-	const setActiveTab = useMarketplaceStore((state) => state.setActiveTab)
-	const setFilterInstalled = useMarketplaceStore((state) => state.setFilterInstalled)
-	const setSortOrder = useMarketplaceStore((state) => state.setSortOrder)
-	const loadRegistry = useMarketplaceStore((state) => state.loadRegistry)
-	const refreshRegistry = useMarketplaceStore((state) => state.refreshRegistry)
+	const usedTheme = useSettingsStore((state) => state.settings.appearance.theme)
+	const { hasList, isAvailable, problem } = useMarketplace()
+	const itemKind: MarketplaceKind = tab === "themes" ? "theme" : "plugin"
+	const key = `${itemKind} ${order} ${query}`
+	const answer = useMarketplaceAnswer(key, async (core, vault) => ({
+		groups: await core.browseMarketplace(vault, itemKind, query, order),
+		kind: itemKind,
+	}))
+	const groups = answer?.value.kind === itemKind ? answer.value.groups : null
 	const extras = useMarketplaceExtras()
 
 	useEffect(() => {
-		let cancelled = false
-		setActiveTab("plugins")
-		void loadRegistry().finally(() => {
-			if (!cancelled) setRegistryLoaded(true)
-		})
-		return () => {
-			cancelled = true
-		}
-	}, [loadRegistry, setActiveTab])
+		void openMarketplaceList()
+	}, [])
 
 	const handleRefresh = () => {
 		setRefreshing(true)
-		void refreshRegistry().finally(() => setRefreshing(false))
+		void refreshMarketplace().finally(() => setRefreshing(false))
 	}
 
-	const entrySections = (activeTab: MarketplaceTab): MarketSection[] => {
-		const themeFamilyByEntry = new Map(
-			themeEntries.map((entry) => [entry.id, findThemeFamily(entry, families)?.name]),
-		)
-		const isInstalled = (entryId: string) =>
-			activeTab === "plugins" ? entryId in plugins : Boolean(themeFamilyByEntry.get(entryId))
-		const entries = selectMarketplaceEntries(
-			{
-				activeTab,
-				pluginEntries,
-				themeEntries,
-				searchQuery: query,
-				filterInstalled,
-				sortOrder,
-				releaseDates,
-				stats,
-				blocked,
-			},
-			{ isInstalled },
-		)
-		return groupMarketplaceEntries(entries, { isInstalled, availableUpdates }).map((group) => ({
-			key: group.key,
-			label: ENTRY_GROUP_LABELS[group.key],
-			data: group.entries.map((entry): MarketRow => {
-				const version = activeTab === "plugins" ? plugins[entry.id]?.manifest.version : undefined
-				const inUse = activeTab === "themes" && themeFamilyByEntry.get(entry.id) === selectedTheme
-				const itemStats = getItemStats(stats, activeTab, entry.id)
-				const metaParts = [entry.author]
-				if (version) metaParts.push(version)
-				if (isVerifiedEntry(verified, activeTab, entry.id)) metaParts.push("Verified")
-				if (itemStats)
-					metaParts.push(
-						`${formatCount(itemStats.votes)} ▲`,
-						`${formatCount(itemStats.downloads)} ↓`,
-					)
-				return {
-					key: entry.id,
-					title: entry.name,
-					meta: metaParts.join(" · "),
-					icon: activeTab === "plugins" ? PLUGIN_ICON : THEME_ICON,
-					imageUrl: entry.coverImageUrl,
-					status:
-						group.key === "updates"
-							? "Update"
-							: inUse
-								? "In use"
-								: group.key === "installed"
-									? "Installed"
-									: undefined,
-					statusTint: group.key === "updates" || inUse,
-					onPress: () =>
-						openMarketplaceEntry(entry.id, activeTab === "plugins" ? "plugin" : "theme"),
-				}
-			}),
-		}))
-	}
+	const itemSections = (): MarketSection[] =>
+		(groups ?? [])
+			.filter((group) => !installedOnly || group.kind !== "available")
+			.map((group) => ({
+				key: group.kind,
+				label: GROUP_LABELS[group.kind],
+				data: group.items.map((item) => toItemRow(itemKind, group.kind, item, usedTheme)),
+			}))
 
 	const templateRow = (template: MarketplaceTemplate): MarketRow => ({
 		key: template.id,
@@ -359,7 +306,7 @@ export function MarketplaceScreen() {
 		].filter((section) => section.data.length > 0)
 	}
 
-	const sections = tab === "templates" ? templateSections() : entrySections(tab)
+	const sections = tab === "templates" ? templateSections() : itemSections()
 
 	const menuGroups: MenuGroup[] =
 		tab !== "templates"
@@ -368,15 +315,15 @@ export function MarketplaceScreen() {
 						{
 							key: "installed-only",
 							label: "Installed only",
-							checked: filterInstalled,
-							onPress: () => setFilterInstalled(!filterInstalled),
+							checked: installedOnly,
+							onPress: () => setInstalledOnly(!installedOnly),
 						},
 					],
-					SORT_OPTIONS.map((option) => ({
+					ORDER_OPTIONS.map((option) => ({
 						key: `sort-${option.value}`,
 						label: option.label,
-						checked: sortOrder === option.value,
-						onPress: () => setSortOrder(option.value),
+						checked: order === option.value,
+						onPress: () => setOrder(option.value),
 					})),
 				]
 			: [
@@ -388,8 +335,9 @@ export function MarketplaceScreen() {
 					})),
 				]
 
-	const usesRegistry = tab !== "templates"
-	const loading = usesRegistry && !registryLoaded
+	const usesList = tab !== "templates"
+	const isLoading = usesList && isAvailable && (!groups || (!hasList && !problem))
+	const failure = !usesList || hasList ? null : isAvailable ? problem : "Expo Go does not have it."
 
 	return (
 		<>
@@ -407,13 +355,13 @@ export function MarketplaceScreen() {
 				keyboardDismissMode="on-drag"
 				keyExtractor={(row) => row.key}
 				ListEmptyComponent={
-					loading ? (
+					isLoading ? (
 						<ActivityIndicator color={colors.tint} style={styles.loading} />
 					) : (
 						<EmptyState
-							description={usesRegistry && registryError ? "Pull down to try again." : undefined}
+							description={failure ?? undefined}
 							icon={{ name: "search", sf: "magnifyingglass" }}
-							title={usesRegistry && registryError ? `Unable to load ${tab}` : "No results"}
+							title={failure ? `Unable to load ${tab}` : "No results"}
 						/>
 					)
 				}
@@ -427,7 +375,7 @@ export function MarketplaceScreen() {
 					/>
 				}
 				refreshControl={
-					usesRegistry ? (
+					usesList && isAvailable ? (
 						<RefreshControl onRefresh={handleRefresh} refreshing={refreshing} />
 					) : undefined
 				}
@@ -455,10 +403,6 @@ const styles = StyleSheet.create({
 		height: ARTWORK_SIZE,
 		justifyContent: "center",
 		overflow: "hidden",
-		width: ARTWORK_SIZE,
-	},
-	artworkImage: {
-		height: ARTWORK_SIZE,
 		width: ARTWORK_SIZE,
 	},
 	cell: {

@@ -101,7 +101,7 @@ File names live in `VAULT_FILES` (`packages/platform/src/utils.ts`), and sync ru
 | `local.json` | Device-only state: tag colors, search history, enabled plugins, panel state, extension sync memory | Never |
 | `sync.json` | Sync link (`config`) and preferences. `config.account` names the person that syncs the vault, and counts only while its `vaultId` is the linked one. Without it the vault belongs to the first account of the server | Never |
 | `app.json`, `hotkeys.json`, `workspace.json`, `bookmarks.json` | Settings, shortcuts, layout, bookmarks | Opt-in, one flag each |
-| `plugins.sync.json`, `themes.sync.json` | Installed extensions for extension sync (`packages/marketplace/src/extensionSync`) | Opt-in |
+| `plugins.sync.json`, `themes.sync.json` | Installed extensions for extension sync (`apps/mobile/src/features/extensions`) | Opt-in |
 | `schema/properties.json`, `inbox.md`, `comments/` | Property schema, task inbox, comment threads | Always |
 | `templates/`, `plugins/`, `themes/` | Templates and installed extension files | Never |
 | `history/` | Earlier texts of the notes, unencrypted: a folder for each note, and `index.json` | Never |

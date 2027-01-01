@@ -1,5 +1,4 @@
 import { getErrorMessage } from "@pitaya/core"
-import { readInstalledManifest } from "@pitaya/marketplace"
 import { getPlatform } from "@pitaya/platform"
 import { type AppearanceSettings, DEFAULT_APPEARANCE_SETTINGS } from "@pitaya/settings"
 
@@ -22,9 +21,19 @@ interface ThemeRequest {
 	appearance: AppearanceSettings
 }
 
+/** Themes that were made of ones of Obsidian can still have the earlier file. */
+function readManifestFile(root: string): Promise<string> {
+	const { fs } = getPlatform()
+	return fs
+		.readFile(`${root}/pitaya.json`)
+		.catch((error: unknown) =>
+			fs.readFile(`${root}/manifest.json`).catch(() => Promise.reject(error)),
+		)
+}
+
 async function readInstalledTheme(root: string): Promise<InstalledTheme | null> {
 	try {
-		const manifest = await readInstalledManifest(root, (path) => getPlatform().fs.readFile(path))
+		const manifest = await readManifestFile(root)
 		const { dark, displayName, light, name } = await readThemeManifest(manifest)
 		if (name === DEFAULT_THEME_FAMILY) {
 			throw new Error(`"${DEFAULT_THEME_FAMILY}" is the name of the built-in theme`)

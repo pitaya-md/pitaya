@@ -72,11 +72,11 @@ pub fn community_themes(
     }))
 }
 
-fn parse(manifest: &str) -> Result<Manifest, CoreError> {
+pub(crate) fn parse(manifest: &str) -> Result<Manifest, CoreError> {
     Manifest::parse(manifest).map_err(|error| CoreError::new(Problem::Other, &error))
 }
 
-fn read_appearance(source: &str) -> Result<AppearanceSettings, CoreError> {
+pub(crate) fn read_appearance(source: &str) -> Result<AppearanceSettings, CoreError> {
     let appearance: Value =
         serde_json::from_str(source).map_err(|error| CoreError::new(Problem::Other, &error))?;
     let stored = Map::from_iter([("appearance".to_owned(), appearance)]);

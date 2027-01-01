@@ -7,6 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use plugin_manifest::{Manifest, Permission};
 use rusty_hermes::{ArrayBuffer, Error, Function, JsString, Object, Runtime, Value as JsValue};
 use serde_json::json;
 
@@ -16,9 +17,9 @@ use crate::{
     engine::{Engine, Interrupt, Interruption, engine_failure},
     host::{HostEvent, VaultChange},
     intl,
-    permission::Permission,
-    plugin::{Input, Manifest, StopReason},
+    plugin::{Input, StopReason},
     protocol::{HostMessage, Method, Topic},
+    vault_path::VaultPath,
     worker::WorkerSignal,
 };
 
@@ -97,7 +98,7 @@ impl<'engine> Session<'engine> {
                 styles,
             } => {
                 let url = format!("plugin:{}/main.js", manifest.id);
-                let folder = manifest.id.folder();
+                let folder = VaultPath::of_plugin(&manifest.id);
                 let mut manifest = json!(manifest);
                 manifest["dir"] = json!(folder);
                 let options = json!({ "kind": kind, "manifest": manifest, "platform": platform, "styles": styles });

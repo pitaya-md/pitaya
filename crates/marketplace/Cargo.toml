@@ -23,7 +23,7 @@ icon_files.workspace = true
 picture_files.workspace = true
 jiff = { workspace = true, features = ["serde"] }
 log.workspace = true
-plugin_host.workspace = true
+plugin_manifest.workspace = true
 regex.workspace = true
 rustls.workspace = true
 serde.workspace = true
