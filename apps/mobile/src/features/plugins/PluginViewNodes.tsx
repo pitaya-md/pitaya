@@ -26,7 +26,6 @@ import {
 	type ViewStyle,
 } from "react-native"
 
-import { useMobileCommunityStyles } from "@/bootstrap/pluginHost"
 import MarkdownBlock from "@/components/ui/MarkdownBlock"
 import { MARKDOWN_BLOCK_DOM, openMarkdownLink } from "@/components/ui/markdownBlockDom"
 import { MobileTextField } from "@/components/ui/MobileTextField"
@@ -348,13 +347,11 @@ function PluginProgressNode({ node }: { node: Extract<ViewNode, { type: "progres
 	)
 }
 
-function PluginMarkdownNode({ content }: { content: string }) {
+export function PluginText({ content }: { content: string }) {
 	const themeSheet = useThemeSheet()
-	const pluginStyles = useMobileCommunityStyles()
 	return (
 		<MarkdownBlock
 			content={content}
-			pluginStyles={pluginStyles}
 			dom={MARKDOWN_BLOCK_DOM}
 			onLinkPress={openMarkdownLink}
 			themeSheet={themeSheet}
@@ -742,7 +739,7 @@ function ViewNodeRenderer({ node }: { node: ViewNode }) {
 				</View>
 			)
 		case "markdown":
-			return <PluginMarkdownNode content={node.content} />
+			return <PluginText content={node.content} />
 		case "setting-row":
 			return (
 				<View style={[styles.controlRow, node.disabled && styles.disabled]}>

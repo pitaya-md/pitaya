@@ -1,13 +1,18 @@
-import { usePluginStore } from "@pitaya/plugin-host-core"
 import { Stack, useLocalSearchParams } from "expo-router"
+import { useMemo } from "react"
 import { ScrollView, StyleSheet, Text } from "react-native"
 
 import { PluginView } from "@/features/plugins/PluginView"
+import { pluginViews, usePlugins } from "@/features/plugins/pluginsStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 export function PluginViewScreen() {
 	const { viewKey } = useLocalSearchParams<{ viewKey?: string }>()
-	const registration = usePluginStore((state) => state.views.find((view) => view.key === viewKey))
+	const plugins = usePlugins((store) => store.plugins)
+	const view = useMemo(
+		() => pluginViews(plugins).find(({ key }) => key === viewKey),
+		[plugins, viewKey],
+	)
 	const { colors } = useMobileColors()
 
 	return (
@@ -17,9 +22,9 @@ export function PluginViewScreen() {
 			keyboardShouldPersistTaps="handled"
 			style={{ backgroundColor: colors.background }}
 		>
-			<Stack.Screen options={{ title: registration?.label ?? "Plugin" }} />
-			{registration ? (
-				<PluginView registration={registration} />
+			<Stack.Screen options={{ title: view?.label ?? "Plugin" }} />
+			{view ? (
+				<PluginView key={view.key} plugin={view.plugin} view={view.id} />
 			) : (
 				<Text style={[styles.message, { color: colors.secondaryLabel }]}>
 					This plugin view is not available. Enable its plugin in Settings.

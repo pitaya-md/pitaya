@@ -15,8 +15,8 @@ with `bun run check:mobile`, `bun run test:mobile`, and `bun run doctor:mobile` 
 
 ```
 src/app/          Expo Router routes only; each screen re-exports a feature screen
-src/bootstrap/    mobileHost (one-time init), pluginHost (plugin UI mirror), commands
-src/features/     feature modules (home, files, note, search, today, sync, settings, plugin WebView, …)
+src/bootstrap/    mobileHost (one-time init), commands
+src/features/     feature modules (home, files, note, search, today, sync, settings, plugins, …)
 src/components/ui shared native primitives (Symbol, Form, dialogs, NativeMenu, MarkdownBlock)
 src/platform/     Expo adapter for @pitaya/platform, one `xxxApi` per domain
 src/theme/        built-in themes of the core and what native screens draw with
@@ -110,31 +110,16 @@ which shows the Markdown itself.
 - Commits are debounced (750 ms) and flushed before a plugin reads a file, document switches, and hide.
 - Live editing with others is in the core too. The app only tells it who the person is.
 
-## Plugin WebView
+## Web Pages
 
-One persistent hidden `"use dom"` WebView runs the plugin host (the Obsidian model). Native keeps the
-shell, core stores, and notes.
-
-- Plugin modules and class instances stay inside the WebView and never cross the bridge.
-- One channel, one typed protocol (`features/workspace/workspaceProtocol.ts`). The WebView takes no
-  data props (Expo DOM resends props on every render): web → native is the single `send` prop,
-  native → web is the single imperative `receive`. Requests carry an `id` and get one `reply`.
-- Native forwards only `forwardedPlatformMethods` (async, JSON-only) and typed service calls. Every
-  `ready` re-hydrates from scratch (a crashed WebView is reloaded by Expo).
-- A plugin reads the open note from `activeNoteBody` and writes in it with the service call
-  `insertText`. Without community plugins no text of a note goes to the page.
-- On Android the page would take the focus of any screen that leaves it free, so `keepFocusOut` blocks it.
 - No WebView of ours stops a page from going to another address, and any page in it can call the app.
   Every `"use dom"` page that shows links calls `openLinksOutside`.
-- `workspaceState.ts` publishes only changed keys. `workspaceRealm.ts` is web-realm only; never
-  import native modules there.
-- Vault plugins load a few seconds after the page.
 
 ## Themes
 
 - The core resolves every theme with the rules of the desktop (`theme`, `theme_settings`): both variants
   with the options, accent, fonts and sizes of the vault. `features/themes/themeStore` holds its answer.
-  Native screens, the plugin WebView, and the Markdown WebViews all read it; nothing else picks a
+  Native screens and the Markdown WebViews all read it; nothing else picks a
   theme or a color scheme, and TypeScript never parses theme CSS or a theme manifest.
 - `crates/mobile_core/src/themes.rs` says which token each color role of native screens has, glass
   included. A new role goes there. `src/theme/themeLook.ts` only gives glass its shapes.
@@ -190,15 +175,21 @@ shell, core stores, and notes.
 
 ## Plugins and Marketplace
 
-- `features/plugins/` is the only native renderer of plugin UI and maps
-  `@pitaya/plugin-host-core` data (`createPluginViewController`, `PluginViewNodes`); never
-  re-implement host logic.
-- Community bundles never run in Hermes; they run in the WebView with no isolation. Restricted mode
-  (`plugins.allowCommunity`) is enforced only by the WebView host; installing never enables a plugin.
+- Plugins run in the Rust core (`phone_plugins` through `mobile_core`), each in its own Hermes with the
+  permissions that the person agreed to. The app runs none of their code, and never decides what
+  one may do. It tells the core the rules of the device: `plugins.allowCommunity` and what is blocked.
+- `features/plugins/startPlugins.ts` follows the open vault, and `pluginQuestions.ts` answers what a
+  plugin asks the app for. An answer that takes more than three seconds is a failure for the plugin.
+- `pluginsStore.ts` holds what the core says about each plugin. A view arrives as data, and
+  `PluginViewNodes` is the only native renderer of it.
+- A plugin that is on and asks for something new does not run until the person agrees, and the app
+  asks them. Installing never turns a plugin on.
+- The app calls `savePlugins` when it leaves the screen, because the system may end it then.
+- The core keeps which plugins are on in `.pitaya/local.json`. TypeScript leaves those fields alone.
 - The Marketplace is the crate `marketplace`, through `modules/pitaya-core`: lists, search, checks,
   installing and texts of refusals. TypeScript only asks it again after a change
   (`features/marketplace/marketplaceStore.ts`) and stops a plugin while its files change.
-- No plugin starts before the blocked ones are read (`blockedPlugins` of `WorkspaceState`), and the
+- No plugin starts before the blocked ones are read, and the
   code of a blocked one never runs. Its switch stays as it was.
 
 ## Shared Behavior

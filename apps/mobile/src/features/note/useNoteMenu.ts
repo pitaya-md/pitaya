@@ -1,7 +1,6 @@
 import { executeCommand } from "@pitaya/commands"
 import { type EditorMode, useSyncStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { selectVisibleStatusBarItems, usePluginStore } from "@pitaya/plugin-host-core"
 
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { useIsBookmarked } from "@/features/bookmarks/bookmarksStore"
@@ -10,6 +9,7 @@ import { toast } from "@/features/feedback/useToast"
 import { openVersionHistory, presentSheet } from "@/features/navigation/routes"
 import type { NoteDialog } from "@/features/note/NoteDialogs"
 import { buildNoteMenuGroups } from "@/features/note/noteMenu"
+import { usePluginStatusItems } from "@/features/plugins/pluginMenus"
 
 export function useNoteMenu({
 	filePath,
@@ -37,19 +37,14 @@ export function useNoteMenu({
 		state.syncPreferences.excludedPaths.includes(relativePath),
 	)
 	const toggleExcludedPath = useSyncStore((state) => state.toggleExcludedPath)
-	const statusBarItems = usePluginStore((state) => state.statusBarItems)
-	const settingsValues = usePluginStore((state) => state.settingsValues)
+	const pluginItems = usePluginStatusItems()
 	const sheetParams = filePath ? { filePath } : undefined
 
 	return buildNoteMenuGroups({
 		bookmarked,
 		excluded,
 		mode,
-		pluginItems: selectVisibleStatusBarItems({ settingsValues, statusBarItems }).map((item) => ({
-			key: item.key,
-			label: item.text ?? item.tooltip ?? item.id,
-			onPress: item.onClick,
-		})),
+		pluginItems,
 		onAddProperty,
 		onChangeMode,
 		onFind,

@@ -11,7 +11,6 @@ import {
 } from "@/features/navigation/sheetPresentation"
 import { OnboardingScreen } from "@/features/onboarding/OnboardingScreen"
 import { PluginModalHost } from "@/features/plugins/PluginModalHost"
-import { WorkspaceHost } from "@/features/workspace/WorkspaceHost"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { useMobileRuntime } from "@/hooks/useMobileRuntime"
 
@@ -82,7 +81,6 @@ export function AppGate() {
 				<Stack.Screen name="db-new" options={fullScreenFormOptions()} />
 				<Stack.Screen name="tabs" options={fullScreenFormOptions()} />
 			</Stack>
-			<WorkspaceHost />
 			<PluginModalHost />
 			<FileExplorerHost />
 			<ToastHost />

@@ -20,9 +20,6 @@
 			"path": "packages/plugin-api"
 		},
 		{
-			"path": "packages/plugin-host-core"
-		},
-		{
 			"path": "packages/plugin-guest"
 		},
 		{

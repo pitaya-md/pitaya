@@ -20,7 +20,6 @@ packages/renderer sanitized Markdown → HTML pipeline (reading, export, callout
 packages/commands command registry, hotkeys, Vim names
 packages/properties  frontmatter and inline tags of a note on the phone
 packages/plugin-api  public `@pitaya.md/api` contract for community plugins
-packages/plugin-host-core  portable plugin host and contribution store
 packages/sync-api     fetch-only server client of mobile
 tools/benchmarks  micro benchmarks of the TypeScript packages
 docs/             contributor and community (plugin/theme author) docs
@@ -157,10 +156,9 @@ support; state files are written through the platform state-file engine (atomic,
 ## Plugins and Themes
 
 - Plugins export `definePlugin({ manifest, settings, contributes, activate, load })` from
-  `@pitaya.md/api`. Hosts register contributions without running plugin code and activate lazily.
-  Core views and settings use the same contribution store with owner `"core"`.
-- Community plugins run in the editor realm without isolation (Obsidian model); safety is opt-in
-  (`plugins.allowCommunity`, off by default), declared permissions, review, and scanning.
+  `@pitaya.md/api`. `crates/plugin_host` runs them on the desktop and the phone, and activates lazily.
+- Plugins are off by default (`plugins.allowCommunity`). Each one runs in its own engine, and gets only
+  the permissions that the person agreed to.
 - Plugins and themes are vault-scoped (`.pitaya/plugins`, `.pitaya/themes`). Theme CSS is opaque
   browser CSS; only manifests are parsed.
 - The CLI (pitaya-md/cli) and Marketplace (pitaya-md/marketplace) mirror the plugin permission list,

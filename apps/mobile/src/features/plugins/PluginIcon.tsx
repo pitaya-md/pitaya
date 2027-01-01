@@ -1,4 +1,3 @@
-import type { ContributionIcon } from "@pitaya/plugin-host-core"
 import type { LucideIcon, LucideProps } from "lucide-react-native"
 import * as lucideIcons from "lucide-react-native/icons"
 import { createElement } from "react"
@@ -18,13 +17,12 @@ function toIconComponentName(name: string): string {
 		.join("")
 }
 
-export function resolvePluginIcon(name: ContributionIcon | undefined): LucideIcon | undefined {
-	return typeof name === "string" ? iconsByName[toIconComponentName(name)] : undefined
+export function resolvePluginIcon(name: string | undefined): LucideIcon | undefined {
+	return name ? iconsByName[toIconComponentName(name)] : undefined
 }
 
-function resolveEmojiIcon(name: ContributionIcon | undefined): string | undefined {
-	if (typeof name !== "string") return undefined
-	const text = name.trim()
+function resolveEmojiIcon(name: string | undefined): string | undefined {
+	const text = name?.trim()
 	if (!text || text.length > MAX_EMOJI_LENGTH || ICON_NAME_PATTERN.test(text)) return undefined
 	return text
 }
@@ -32,7 +30,7 @@ function resolveEmojiIcon(name: ContributionIcon | undefined): string | undefine
 export function PluginIcon({
 	name,
 	...props
-}: LucideProps & { name: ContributionIcon | undefined }) {
+}: LucideProps & { name: string | undefined }) {
 	const icon = resolvePluginIcon(name)
 	return icon ? createElement(icon, props) : null
 }
@@ -43,7 +41,7 @@ export function PluginContributionIcon({
 	size,
 }: {
 	color: ColorValue
-	name: ContributionIcon | undefined
+	name: string | undefined
 	size: number
 }) {
 	const icon = resolvePluginIcon(name)

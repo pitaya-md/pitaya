@@ -6,7 +6,6 @@ import {
 	useWorkspaceStore,
 } from "@pitaya/core"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
-import { selectContextMenuItems, usePluginStore } from "@pitaya/plugin-host-core"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import { Keyboard, Platform, View } from "react-native"
@@ -39,6 +38,8 @@ import { SuggestionList } from "@/features/note/SuggestionList"
 import { type FindInNote, useFindInNote } from "@/features/note/useFindInNote"
 import { useNoteMenu } from "@/features/note/useNoteMenu"
 import { ViewOnlySign } from "@/features/note/ViewOnlySign"
+import { pluginActions } from "@/features/plugins/pluginMenus"
+import { usePlugins } from "@/features/plugins/pluginsStore"
 import { presentPropertyRoute } from "@/features/properties/propertyRoutes"
 import { useNoteProperties } from "@/features/properties/useNoteProperties"
 import { presentInsertTemplate } from "@/features/templates/insertTemplate"
@@ -82,7 +83,7 @@ function NoteBottomBar({
 	writingContext: WritingContext
 }) {
 	const tabCount = useWorkspaceStore((state) => state.panes[state.activePaneId]?.tabs.length ?? 0)
-	const editorContextMenuItems = usePluginStore((state) => state.contextMenuItems)
+	const plugins = usePlugins((store) => store.plugins)
 	const insets = useSafeAreaInsets()
 	const [isMenuOpen, setMenuOpen] = useState(false)
 	if (find.open) {
@@ -103,10 +104,11 @@ function NoteBottomBar({
 			() => {
 				if (filePath) presentInsertTemplate(filePath)
 			},
-			selectContextMenuItems({ contextMenuItems: editorContextMenuItems }, "editor", {
-				filePath,
-				location: "editor",
-			}).map((item) => ({ key: item.key, label: item.label, onPress: () => void item.run() })),
+			pluginActions(plugins, "editor", filePath).map(({ key, label, run }) => ({
+				key,
+				label,
+				onPress: run,
+			})),
 		)
 		return (
 			<>
