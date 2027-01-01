@@ -93,6 +93,9 @@ pub struct RecentVault {
     /// the vault.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub has_full_access: bool,
+    /// What this person chose for the graph of its notes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub graph: Option<serde_json::Value>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -239,6 +242,7 @@ impl AppStore {
             let reminders = known().find_map(|vault| vault.reminders.clone());
             let access = known().find_map(|vault| vault.access.clone());
             let has_full_access = known().next().is_some_and(|vault| vault.has_full_access);
+            let graph = known().find_map(|vault| vault.graph.clone());
             state.vaults.retain(|vault| !is_it(vault));
             state.vaults.insert(
                 0,
@@ -249,6 +253,7 @@ impl AppStore {
                     reminders,
                     access,
                     has_full_access,
+                    graph,
                 },
             );
             state.vaults.truncate(MOST_VAULTS);
@@ -278,6 +283,25 @@ impl AppStore {
             let mut vaults = state.vaults.iter_mut();
             if let Some(vault) = vaults.find(|vault| vault.path == path) {
                 vault.access = access;
+            }
+        });
+    }
+
+    /// Whether this person could open and change everything in a vault when the app last knew.
+    pub fn has_full_access(path: &Path, cx: &App) -> bool {
+        let known = cx.global::<Self>().vault_at(path);
+        known.is_some_and(|vault| vault.has_full_access)
+    }
+
+    pub fn graph(path: &Path, cx: &App) -> Option<serde_json::Value> {
+        cx.global::<Self>().vault_at(path)?.graph.clone()
+    }
+
+    pub fn set_graph(path: &Path, graph: Option<serde_json::Value>, cx: &mut App) {
+        Self::update(cx, |state| {
+            let mut vaults = state.vaults.iter_mut();
+            if let Some(vault) = vaults.find(|vault| vault.path == path) {
+                vault.graph = graph;
             }
         });
     }

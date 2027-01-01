@@ -2,6 +2,7 @@
 
 mod answer;
 mod graph_tab;
+mod options;
 
 use gpui::App;
 use workspace::{
@@ -9,7 +10,8 @@ use workspace::{
     VaultSearch,
 };
 
-pub use graph_tab::{GraphTab, Options};
+pub use graph_tab::GraphTab;
+pub use options::{Group, Options};
 
 /// Adds the tab, its button in the sidebar and the command. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {

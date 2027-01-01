@@ -610,12 +610,15 @@ impl VaultSync {
     }
 
     /// Whether a file that is missing here is missing for everyone, and not closed to this account.
-    /// While that is not known, it counts as closed.
-    pub fn sees_everything(&self) -> bool {
-        self.link.as_ref().is_some_and(|link| {
-            let access = self.known_access.as_ref();
-            link.vault.is_none() || access.is_some_and(Access::sees_everything)
-        })
+    /// Nothing while that is not known, as when a shared vault never reached the server from here.
+    pub fn sees_everything(&self, cx: &App) -> Option<bool> {
+        if self.link.as_ref()?.vault.is_none() {
+            return Some(true);
+        }
+        match &self.known_access {
+            Some(access) => Some(access.sees_everything()),
+            None => AppStore::has_full_access(self.vault.location(), cx).then_some(true),
+        }
     }
 
     /// Has the vault and its open notes follow what this person may change.
