@@ -52,7 +52,7 @@ export function AppGate() {
 				<Stack.Screen name="find-note" options={fullScreenOrSheetOptions("large")} />
 				<Stack.Screen name="properties" options={formSheetOptions([0.55, 0.92], NESTED_STACK)} />
 				<Stack.Screen name="outline" options={formSheetOptions("medium")} />
-				<Stack.Screen name="comments" options={formSheetOptions([0.65, 1])} />
+				<Stack.Screen name="comments" options={fullScreenOrSheetOptions([0.65, 1])} />
 				<Stack.Screen name="people" options={formSheetOptions("large")} />
 				<Stack.Screen name="quick-add" options={formSheetOptions("medium")} />
 				<Stack.Screen name="sign-in" options={formSheetOptions("large")} />
