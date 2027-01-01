@@ -1,7 +1,3 @@
-import { getPlatform } from "@pitaya/platform"
-
-export const TEMPLATE_LINK_ENTRY_PREFIX = "link:"
-
 export function parseTemplateDeepLink(value: string): string | null {
 	try {
 		const url = new URL(value)
@@ -11,12 +7,4 @@ export function parseTemplateDeepLink(value: string): string | null {
 	} catch {
 		return null
 	}
-}
-
-export function startTemplateDeepLinks(openTemplateLink: (entryId: string) => void): () => void {
-	return getPlatform().app.onDeepLinkOpen((urls) => {
-		const slug = urls.map(parseTemplateDeepLink).find((candidate) => candidate !== null)
-		if (!slug) return
-		openTemplateLink(`${TEMPLATE_LINK_ENTRY_PREFIX}${slug}`)
-	})
 }

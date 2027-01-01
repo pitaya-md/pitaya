@@ -1,7 +1,5 @@
 import type { SharedNoteBundle } from "@pitaya/platform"
 
-export const SHARED_NOTE_VIEW_ID = "shared-note"
-
 function escapeRegExp(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }

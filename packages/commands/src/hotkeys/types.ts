@@ -1,6 +1,4 @@
 import type { CommandEntry, CommandHotkeyScope } from "../index"
-
-export type ModifierKey = "mod" | "shift" | "alt" | "ctrl" | "meta"
 export type HotkeyScope = CommandHotkeyScope
 
 export interface HotkeyBinding extends Pick<CommandEntry, "id" | "label" | "category"> {

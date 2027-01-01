@@ -97,17 +97,8 @@ const IMAGE_EXTENSIONS = new Set([
 	"svg",
 ])
 
-export type FileKind = "note" | "pdf" | "image" | "other"
-
 export function isImagePath(path: string): boolean {
 	return IMAGE_EXTENSIONS.has(getExtension(path))
-}
-
-export function getFileKind(path: string): FileKind {
-	if (isMarkdownPath(path)) return "note"
-	if (isPdfPath(path)) return "pdf"
-	if (isImagePath(path)) return "image"
-	return "other"
 }
 
 const COMBINING_MARKS = /\p{M}+/gu

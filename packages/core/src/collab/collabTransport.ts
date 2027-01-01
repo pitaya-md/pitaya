@@ -291,5 +291,3 @@ export function createCollabTransport({
 		},
 	}
 }
-
-export type CollabTransport = ReturnType<typeof createCollabTransport>

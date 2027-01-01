@@ -27,8 +27,7 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   persistent `FileTreeNode`s, and per-folder versions. It is **patched, never rebuilt**: watcher
   batches and every in-app create/delete/rename/move/duplicate go through `applyFileChanges`; only a
   create without an `entry` (mobile) or an explicit `refreshFiles` rescans (diffed by `replaceAll`).
-- Read fresh metadata through `getVaultIndex()`, `useVaultEntry`, `useFolderEntries`,
-  `useVaultFileTree`, `useVaultModifiedTime(s)`, `useVaultFolderPaths`, `useVaultEntryLookup`.
+- Read fresh metadata through `getVaultIndex()`, `useFolderEntries` and `useVaultModifiedTimes`.
   `files` is a compatibility snapshot rebuilt only on structural changes; its `mtime`/`size` can lag.
 - Runtimes consume `VaultIndexDelta`s (`subscribeVaultIndexChanges`) instead of diffing `files`.
 - `openVault` loads settings and sync preferences once; app shells never
@@ -73,7 +72,7 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 - Workspace state persists to `.pitaya/workspace.json` (debounced by `startAppRuntime`), including
   the left sidebar layout, `quickFinderPreview`, and `recentCommandIds` (`recordRecentCommand`).
 - `getRecentFilePaths` is the single "recent notes" order (global `lastAccessed`, then recently
-  closed). Use selectors such as `selectActiveTab` instead of inline pane lookups.
+  closed).
 
 ## Indexing
 

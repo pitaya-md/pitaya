@@ -76,24 +76,6 @@ function parseRetryAfter(value: string | null): number | null {
 	return Number.isNaN(date) ? null : Math.max(0, date - Date.now())
 }
 
-const THROTTLE_CODES = new Set(["rate_limited", "server_busy", "upload_budget_exceeded"])
-
-export function throttleDelayMs(error: unknown): number | null {
-	if (!(error instanceof SyncError)) return null
-	const throttled =
-		error.status === 503 ||
-		(error.status === 429 && (error.code === null || THROTTLE_CODES.has(error.code)))
-	return throttled ? (error.retryAfterMs ?? 5000) : null
-}
-
-export function isPayloadTooLarge(error: unknown): boolean {
-	return error instanceof SyncError && error.status === 413
-}
-
-export function isCursorExpired(error: unknown): boolean {
-	return error instanceof SyncError && error.status === 410 && error.code === "cursor_expired"
-}
-
 export function subscriptionCode(status: number, body: string): SubscriptionBlockCode | null {
 	if (status < 400 || status >= 500) return null
 	const { code } = parseErrorBody(body)
@@ -110,13 +92,6 @@ export function subscriptionCode(status: number, body: string): SubscriptionBloc
 		return "subscription_required"
 	}
 	return null
-}
-
-export function subscriptionAccessMessage(code: SubscriptionBlockCode | null): string {
-	if (code === "subscription_expired") {
-		return "Your Pitaya Cloud plan has expired. Renew your plan to resume sync."
-	}
-	return "A Pitaya Cloud plan is required to sync with Pitaya Cloud."
 }
 
 export async function expectOk(response: Response, label: string): Promise<Response> {

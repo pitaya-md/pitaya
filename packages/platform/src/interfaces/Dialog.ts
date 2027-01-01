@@ -34,8 +34,6 @@ export interface AlertDialogOptions {
 	okLabel?: string
 }
 
-export type ContextMenuItemType = "normal" | "separator" | "checkbox" | "submenu"
-
 export interface ContextMenuItemBase {
 	id: string
 	text: string

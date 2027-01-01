@@ -1,7 +1,6 @@
 import {
 	locateFrontmatter,
 	parseFrontmatter as parsePropertyFrontmatter,
-	parseYamlMapping,
 	removeFrontmatterValue,
 	serializeFrontmatter,
 	setFrontmatterValue,
@@ -60,10 +59,6 @@ export function parseNoteFrontmatter(content: string): ParsedNote {
 	}
 }
 
-export function extractYamlArray(yaml: string, field: string): string[] {
-	return normalizeStringArray(parseYamlMapping(yaml)[field])
-}
-
 export function createDefaultFrontmatter(options?: {
 	tags?: string[]
 	created?: string
@@ -75,14 +70,6 @@ export function createDefaultFrontmatter(options?: {
 	}
 	if (options?.tags?.length) fields.tags = options.tags
 	return serializeFrontmatter(fields, "")
-}
-
-export function updateFrontmatterField(
-	content: string,
-	field: string,
-	value: string | string[],
-): string {
-	return setFrontmatterValue(content, field, value)
 }
 
 export function setTagsInFrontmatter(content: string, tags: string[]): string {
