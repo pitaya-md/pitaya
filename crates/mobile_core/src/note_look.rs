@@ -2,26 +2,41 @@ use std::{hash::Hash, sync::Arc};
 
 use css::{Color, ColorScheme, FontFamilies, FontFamily, LineHeight};
 use markdown::ListKind;
-use note_style::{CheckboxLook, ItemMarker, LineStyle, Mark, NoteStyle};
-use note_text::{CalloutKind, CodeLook, LineLook};
+use note_style::{
+    CheckboxLook, Corners, Fill, ItemMarker, LineBorder, LineStyle, Mark, NoteStyle, Sides,
+};
+use note_text::{CalloutKind, CodeLook, LineLook, Token};
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use settings::AppearanceSettings;
-use theme::{FontFinder, FoundFont, LineLook as Stroke, Slant, TextStyle};
+use theme::{
+    FontFinder, FoundFont, IconPlace, LineLook as Stroke, Slant, TextStyle, Theme, ThemeIcon,
+};
 use theme_settings::theme_for;
 
-use crate::themes::{parse, read_appearance};
+use crate::{
+    note_icon::NoteIcon,
+    themes::{parse, read_appearance},
+};
 
 /// What `normal` stands for, in multiples of the font size.
 const NORMAL_LINE_HEIGHT: f32 = 1.2;
+
+/// How far a box goes beyond its text, for each box that is around it. A phone has no room for the
+/// padding of a theme, so the text of a box starts where the text around it does.
+const BOX_OUTSETS: [f32; 3] = [8., 4., 2.];
+/// How far the background of a text may go into the space beside it, in multiples of the font size.
+const MOST_OUTSET: f32 = 0.15;
 
 /// How notes look under a theme. Colors are `0xAARRGGBB`, and lengths are in pixels that do not
 /// depend on the density of the screen.
 #[derive(uniffi::Object)]
 pub struct NoteLook {
     style: NoteStyle,
+    theme: Theme,
     text_styles: Mutex<Styles<TextKey, NoteTextStyle>>,
     line_styles: Mutex<Styles<LineKey, NoteLineStyle>>,
+    callout_titles: Mutex<Styles<CalloutKey, NoteCalloutTitle>>,
 }
 
 /// The manifest of a community theme with its stylesheet for the wanted variant.
@@ -61,7 +76,7 @@ pub struct NoteStroke {
     pub is_wavy: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct NoteLineStyle {
     /// Of each row of the line. Zero for a line that is not shown.
     pub row_height: f32,
@@ -71,7 +86,63 @@ pub struct NoteLineStyle {
     pub first_indent: f32,
     /// Where the rows after it start.
     pub indent: f32,
-    pub trailing_indent: f32,
+    /// From the outermost one on.
+    pub boxes: Vec<NoteBox>,
+}
+
+/// What is behind the text of a line. Lines that follow each other draw one box together.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct NoteBox {
+    /// From the left edge of the page to the box.
+    pub left: f32,
+    /// How far the box goes beyond the right edge of the page.
+    pub beyond: f32,
+    /// How much of the space above the line is outside of the box.
+    pub above: f32,
+    pub below: f32,
+    pub background: Option<u32>,
+    pub corners: NoteCorners,
+    pub border: Option<NoteBorder>,
+    /// Along the left edge.
+    pub bar: Option<NoteBar>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct NoteCorners {
+    pub top_left: f32,
+    pub top_right: f32,
+    pub bottom_right: f32,
+    pub bottom_left: f32,
+}
+
+/// A line inside the edge of a box.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct NoteBorder {
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+    pub left: f32,
+    pub color: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct NoteBar {
+    pub width: f32,
+    pub color: u32,
+}
+
+/// What a callout shows in place of its type.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct NoteCalloutTitle {
+    pub icon: NoteIcon,
+    pub icon_size: f32,
+    /// After the icon, and after the label.
+    pub gap: f32,
+    pub color: u32,
+    /// For a callout without a title of its own.
+    pub label: Option<String>,
+    /// For [`NoteLook::text_styles`].
+    pub label_style: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -136,6 +207,7 @@ pub(crate) enum CodeLayer {
 pub(crate) enum TextLayer {
     Mark { mark: Mark, heading_level: usize },
     CalloutTitle(Option<usize>),
+    Token(Token),
 }
 
 /// The layers of a stretch of text, where later ones win.
@@ -151,14 +223,31 @@ pub(crate) struct LineKey {
     pub is_hidden: bool,
 }
 
-/// Every style that a note needed, by number. Number 0 is that of plain text.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct CalloutKey {
+    name: Box<str>,
+    has_title: bool,
+}
+
+/// Every style that a note needed, by number.
 struct Styles<K, S> {
     numbers: FxHashMap<K, u32>,
     styles: Vec<S>,
 }
 
-impl<K: Default + Eq + Hash, S: PartialEq> Styles<K, S> {
-    fn new(plain: S) -> Mutex<Self> {
+impl<K: Eq + Hash, S: PartialEq> Styles<K, S> {
+    fn new() -> Mutex<Self> {
+        Mutex::new(Self {
+            numbers: FxHashMap::default(),
+            styles: Vec::new(),
+        })
+    }
+
+    /// Number 0 is the style of plain text.
+    fn with_plain(plain: S) -> Mutex<Self>
+    where
+        K: Default,
+    {
         Mutex::new(Self {
             numbers: FxHashMap::from_iter([(K::default(), 0)]),
             styles: vec![plain],
@@ -205,9 +294,11 @@ impl NoteLook {
         let theme = theme_for(&appearance, chosen, scheme);
         let style = NoteStyle::new(&theme, &WantedFonts, false);
         Self {
-            text_styles: Styles::new(text_style(&style, &TextKey::default())),
-            line_styles: Styles::new(line_style(&style, &LineKey::default())),
+            text_styles: Styles::with_plain(text_style(&style, &theme, &TextKey::default())),
+            line_styles: Styles::with_plain(line_style(&style, &LineKey::default())),
+            callout_titles: Styles::new(),
             style,
+            theme,
         }
     }
 
@@ -240,19 +331,58 @@ impl NoteLook {
     /// The same for the styles of lines.
     pub fn line_styles(&self, first: u32) -> Vec<NoteLineStyle> {
         let styles = &self.line_styles.lock().styles;
-        styles.iter().skip(first as usize).copied().collect()
+        styles.iter().skip(first as usize).cloned().collect()
+    }
+
+    /// The same for what callouts show in place of their types.
+    pub fn callout_titles(&self, first: u32) -> Vec<NoteCalloutTitle> {
+        let styles = &self.callout_titles.lock().styles;
+        styles.iter().skip(first as usize).cloned().collect()
     }
 }
 
 impl NoteLook {
     pub(crate) fn text_number(&self, key: TextKey) -> u32 {
         let mut styles = self.text_styles.lock();
-        styles.number(key, |key| text_style(&self.style, key))
+        styles.number(key, |key| text_style(&self.style, &self.theme, key))
     }
 
     pub(crate) fn line_number(&self, key: LineKey) -> u32 {
         let mut styles = self.line_styles.lock();
         styles.number(key, |key| line_style(&self.style, key))
+    }
+
+    pub(crate) fn callout_title_number(&self, kind: &CalloutKind, has_title: bool) -> u32 {
+        let key = CalloutKey {
+            name: kind.name().into(),
+            has_title,
+        };
+        let mut styles = self.callout_titles.lock();
+        styles.number(key, |_| {
+            let known = self.callout(kind);
+            let callout = known.map_or(&self.style.note, |known| &self.style.callouts[known].1);
+            let own = self
+                .theme
+                .icons
+                .get(&IconPlace::Callout(kind.name().into()));
+            let icon = match own {
+                Some(ThemeIcon::Named(icon)) => *icon,
+                // Nothing reads the files of a theme on the phone yet.
+                Some(ThemeIcon::File(_)) | None => kind.icon(),
+            };
+            let icon_size = self.style.parts.icon_size;
+            NoteCalloutTitle {
+                icon: NoteIcon::new(icon),
+                icon_size,
+                gap: icon_size / 2.,
+                color: argb(callout.color),
+                label: (!has_title).then(|| kind.label().to_string()),
+                label_style: self.text_number(TextKey {
+                    lines: Vec::new(),
+                    marks: vec![TextLayer::CalloutTitle(known)],
+                }),
+            }
+        })
     }
 
     pub(crate) fn callout(&self, kind: &CalloutKind) -> Option<usize> {
@@ -360,6 +490,15 @@ fn line_box(style: &NoteStyle, layer: LineLayer) -> Option<&LineStyle> {
     })
 }
 
+/// The left padding of a box, without what its lines after the title have more.
+fn box_lead(style: &NoteStyle, layer: LineLayer) -> f32 {
+    let first = match layer {
+        LineLayer::Callout { known, .. } => LineLayer::Callout { known, place: 1 },
+        layer => layer,
+    };
+    line_box(style, first).map_or(0., |first| first.padding.left)
+}
+
 /// The look of the text that the layers of a line give it.
 fn text_of_line(style: &NoteStyle, layers: &[LineLayer]) -> TextStyle {
     let mut text = style.page.text.clone();
@@ -376,7 +515,7 @@ fn text_of_line(style: &NoteStyle, layers: &[LineLayer]) -> TextStyle {
     text
 }
 
-fn text_style(style: &NoteStyle, key: &TextKey) -> NoteTextStyle {
+fn text_style(style: &NoteStyle, theme: &Theme, key: &TextKey) -> NoteTextStyle {
     let mut text = text_of_line(style, &key.lines).without_background();
     let mut over = note_style::MarkStyle::default();
     let mut is_link = false;
@@ -400,6 +539,9 @@ fn text_style(style: &NoteStyle, key: &TextKey) -> NoteTextStyle {
                 let callout = known.map_or(&style.note, |known| &style.callouts[known].1);
                 text.refine(&callout.title);
             }
+            TextLayer::Token(token) => {
+                text.color = Some(token.color(&theme.tokens.semantic.syntax));
+            }
         }
     }
     let color = text.color.unwrap_or(Color::BLACK);
@@ -416,15 +558,16 @@ fn text_style(style: &NoteStyle, key: &TextKey) -> NoteTextStyle {
         .fallbacks
         .iter()
         .flat_map(|names| names.iter().cloned());
+    let size = text.size.unwrap_or(style.page.font_size);
     NoteTextStyle {
         families: families.chain(fallbacks).collect(),
-        size: text.size.unwrap_or(style.page.font_size),
+        size,
         weight: text.weight.unwrap_or(400.),
         is_italic: text.slant.is_some_and(|slant| slant != Slant::Upright),
         color: argb(color),
         background: text.background_color.map(argb),
         corner_radius: over.corner_radius,
-        outset: over.outset,
+        outset: over.outset.min(size * MOST_OUTSET),
         border: over.border.map(argb),
         rise: over.rise,
         underline: stroke(text.underline),
@@ -440,7 +583,7 @@ fn line_style(style: &NoteStyle, key: &LineKey) -> NoteLineStyle {
         space_below: 0.,
         first_indent: 0.,
         indent: 0.,
-        trailing_indent: 0.,
+        boxes: Vec::new(),
     };
     if key.is_hidden {
         return line;
@@ -452,13 +595,41 @@ fn line_style(style: &NoteStyle, key: &LineKey) -> NoteLineStyle {
         Some(LineHeight::Number(times)) => size * times,
         Some(LineHeight::Normal) | None => size * NORMAL_LINE_HEIGHT,
     };
-    let boxes = key.layers.iter().map(|layer| line_box(style, *layer));
+    let mut outsets = BOX_OUTSETS.into_iter();
     let mut hanging = 0.;
-    for own in boxes.flatten() {
+    for layer in &key.layers {
+        let Some(own) = line_box(style, *layer) else {
+            continue;
+        };
+        let has_edges = own.background.is_some() || own.border.is_some();
+        let outset = match has_edges {
+            true => outsets.next().unwrap_or_default(),
+            false => 0.,
+        };
+        if has_edges || own.leading_bar.is_some() {
+            line.boxes.push(NoteBox {
+                left: line.first_indent - outset,
+                beyond: outset,
+                above: line.space_above,
+                below: line.space_below,
+                background: own.background.map(|fill| match fill {
+                    Fill::Color(color) => argb(color),
+                    Fill::Gradient(gradient) => argb(gradient.color_at(0.5)),
+                }),
+                corners: own.corners.into(),
+                border: own.border.map(NoteBorder::from),
+                bar: own.leading_bar.map(|bar| NoteBar {
+                    width: bar.width,
+                    color: argb(bar.color),
+                }),
+            });
+        }
         line.space_above += own.padding.top;
         line.space_below += own.padding.bottom;
         line.first_indent += own.padding.left;
-        line.trailing_indent += own.padding.right;
+        if has_edges {
+            line.first_indent -= box_lead(style, *layer);
+        }
         hanging += own.hanging_indent;
     }
     line.indent = line.first_indent + hanging;
@@ -473,6 +644,35 @@ impl From<&CheckboxLook> for NoteCheckbox {
             border_width: look.border_width,
             radius: look.radius,
             mark: argb(look.mark),
+        }
+    }
+}
+
+impl From<Corners> for NoteCorners {
+    fn from(corners: Corners) -> Self {
+        Self {
+            top_left: corners.top_left,
+            top_right: corners.top_right,
+            bottom_right: corners.bottom_right,
+            bottom_left: corners.bottom_left,
+        }
+    }
+}
+
+impl From<LineBorder> for NoteBorder {
+    fn from(border: LineBorder) -> Self {
+        let Sides {
+            top,
+            right,
+            bottom,
+            left,
+        } = border.widths;
+        Self {
+            top,
+            right,
+            bottom,
+            left,
+            color: argb(border.color),
         }
     }
 }

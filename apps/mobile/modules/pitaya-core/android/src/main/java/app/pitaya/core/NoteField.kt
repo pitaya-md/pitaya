@@ -174,6 +174,7 @@ class NoteField(context: Context, appContext: AppContext) :
 
     override fun onScrollChanged(x: Int, y: Int, oldX: Int, oldY: Int) {
       super.onScrollChanged(x, y, oldX, oldY)
+      text.onScreenMoved()
       val from = start ?: return
       if (!text.isFocused || text.hasSelection()) return
       if (abs(y - from) < DISMISS_DISTANCE * resources.displayMetrics.density) return
@@ -183,6 +184,7 @@ class NoteField(context: Context, appContext: AppContext) :
 
     /** The system would show the middle of the text, which is the view with the focus. */
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+      text.onScreenMoved()
       if (height < oldHeight && text.isFocused) {
         post { text.bringPointIntoView(text.selectionEnd) }
       }
