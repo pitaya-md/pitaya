@@ -1164,6 +1164,12 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func code(offset: UInt32)  -> String?
     
     /**
+     * The colors of long code, which do not come with each letter. The view asks for them when the
+     * person pauses.
+     */
+    func color()  -> NotePatch?
+    
+    /**
      * Follows a change that the view already made, and says what else changes because of it, such as
      * the next marker of a list. It changes nothing more while an input method `is_composing`.
      */
@@ -1317,6 +1323,19 @@ open func code(offset: UInt32) -> String?  {
     uniffi_mobile_core_fn_method_opennote_code(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(offset),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The colors of long code, which do not come with each letter. The view asks for them when the
+     * person pauses.
+     */
+open func color() -> NotePatch?  {
+    return try!  FfiConverterOptionTypeNotePatch.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_color(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -6075,7 +6094,7 @@ public func FfiConverterTypeNotePage_lift(_ buf: RustBuffer) throws -> NotePage 
 public struct NotePart: Equatable, Hashable {
     public var text: String
     /**
-     * How the text looks. It can begin before the text and end after it, with whole blocks.
+     * How the text looks.
      */
     public var patch: NotePatch
     /**
@@ -6087,7 +6106,7 @@ public struct NotePart: Equatable, Hashable {
     // declare one manually.
     public init(text: String, 
         /**
-         * How the text looks. It can begin before the text and end after it, with whole blocks.
+         * How the text looks.
          */patch: NotePatch, 
         /**
          * How much of the note comes after the text.
@@ -10229,6 +10248,30 @@ fileprivate struct FfiConverterOptionTypeNoteIcon: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeNotePatch: FfiConverterRustBuffer {
+    typealias SwiftType = NotePatch?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNotePatch.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNotePatch.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeNoteRange: FfiConverterRustBuffer {
     typealias SwiftType = NoteRange?
 
@@ -11716,6 +11759,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_code() != 31154) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_color() != 48319) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_edit() != 56788) {

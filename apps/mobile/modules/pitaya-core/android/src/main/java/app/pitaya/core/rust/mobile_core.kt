@@ -851,6 +851,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_code(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_color(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_edit(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_find(
@@ -1151,6 +1153,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_constructor_opennote_new(`text`: RustBuffer.ByValue,`look`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_method_opennote_code(`ptr`: Long,`offset`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_color(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_edit(`ptr`: Long,`edit`: RustBuffer.ByValue,`isComposing`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1634,6 +1638,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_code() and 0xFFFF) != 31154) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_color() and 0xFFFF) != 48319) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_edit() and 0xFFFF) != 56788) {
@@ -3312,6 +3319,12 @@ public interface OpenNoteInterface {
     fun `code`(`offset`: kotlin.UInt): kotlin.String?
     
     /**
+     * The colors of long code, which do not come with each letter. The view asks for them when the
+     * person pauses.
+     */
+    fun `color`(): NotePatch?
+    
+    /**
      * Follows a change that the view already made, and says what else changes because of it, such as
      * the next marker of a list. It changes nothing more while an input method `is_composing`.
      */
@@ -3522,6 +3535,23 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         it,
         
         FfiConverterUInt.lower(`offset`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The colors of long code, which do not come with each letter. The view asks for them when the
+     * person pauses.
+     */override fun `color`(): NotePatch? {
+            return FfiConverterOptionalTypeNotePatch.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_color(
+        it,
+        _status)
 }
     }
     )
@@ -8796,7 +8826,7 @@ data class NotePart (
     var `text`: kotlin.String
     , 
     /**
-     * How the text looks. It can begin before the text and end after it, with whole blocks.
+     * How the text looks.
      */
     var `patch`: NotePatch
     , 
@@ -12133,6 +12163,38 @@ public object FfiConverterOptionalTypeNoteIcon: FfiConverterRustBuffer<NoteIcon?
         } else {
             buf.put(1)
             FfiConverterTypeNoteIcon.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeNotePatch: FfiConverterRustBuffer<NotePatch?> {
+    override fun read(buf: ByteBuffer): NotePatch? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNotePatch.read(buf)
+    }
+
+    override fun allocationSize(value: NotePatch?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNotePatch.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NotePatch?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNotePatch.write(value, buf)
         }
     }
 }

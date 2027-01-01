@@ -416,6 +416,11 @@ uint64_t uniffi_mobile_core_fn_constructor_opennote_new(RustBuffer text, uint64_
 RustBuffer uniffi_mobile_core_fn_method_opennote_code(uint64_t ptr, uint32_t offset, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_COLOR
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_COLOR
+RustBuffer uniffi_mobile_core_fn_method_opennote_color(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_EDIT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_EDIT
 RustBuffer uniffi_mobile_core_fn_method_opennote_edit(uint64_t ptr, RustBuffer edit, int8_t is_composing, RustCallStatus *_Nonnull out_status
@@ -1541,6 +1546,12 @@ uint16_t uniffi_mobile_core_checksum_method_notelook_text_styles(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_CODE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_CODE
 uint16_t uniffi_mobile_core_checksum_method_opennote_code(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_COLOR
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_COLOR
+uint16_t uniffi_mobile_core_checksum_method_opennote_color(void
     
 );
 #endif
