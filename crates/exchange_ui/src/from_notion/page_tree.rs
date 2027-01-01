@@ -51,6 +51,12 @@ enum Row {
     },
 }
 
+impl Node {
+    fn is_database(&self) -> bool {
+        matches!(self.item.kind, ItemKind::Database { .. })
+    }
+}
+
 pub(super) struct ChoiceChanged;
 
 impl EventEmitter<ChoiceChanged> for PageTree {}
@@ -128,18 +134,23 @@ impl PageTree {
     /// What the person marked. Nothing when that is nothing.
     pub(super) fn choice(&self) -> Option<Choice> {
         let is_chosen = |index: &usize| !self.excluded.contains(index);
-        let mut roots = Vec::new();
+        let mut roots: Vec<Root> = Vec::new();
+        let mut databases = HashSet::new();
         for (index, node) in self.nodes.iter().enumerate() {
-            // What is inside of a chosen page comes with it.
-            if !is_chosen(&index) || node.parent.as_ref().is_some_and(is_chosen) {
+            // The rows of a chosen database come with it. Pages inside of a page do too, but naming
+            // them costs nothing, and brings also one that its parent does not show.
+            let parent = node.parent.filter(|parent| is_chosen(parent));
+            let is_row = parent.is_some_and(|parent| self.nodes[parent].is_database());
+            if !is_chosen(&index) || is_row {
                 continue;
             }
-            let root = match &node.item.kind {
-                ItemKind::Page => Root::Page(node.item.id.clone()),
-                ItemKind::Database { database } => Root::Database(database.clone()),
-            };
-            if !roots.contains(&root) {
-                roots.push(root);
+            match &node.item.kind {
+                ItemKind::Page => roots.push(Root::Page(node.item.id.clone())),
+                // It can have more than one table.
+                ItemKind::Database { database } if databases.insert(database) => {
+                    roots.push(Root::Database(database.clone()));
+                }
+                ItemKind::Database { .. } => {}
             }
         }
         let excluded = self.excluded.iter();
@@ -152,8 +163,7 @@ impl PageTree {
     pub(super) fn summary(&self) -> String {
         let chosen = self.nodes.iter().enumerate();
         let chosen = chosen.filter(|(index, _)| !self.excluded.contains(index));
-        let (databases, pages): (Vec<_>, Vec<_>) =
-            chosen.partition(|(_, node)| matches!(node.item.kind, ItemKind::Database { .. }));
+        let (databases, pages): (Vec<_>, Vec<_>) = chosen.partition(|(_, node)| node.is_database());
         if databases.is_empty() && pages.is_empty() {
             return "Choose at least one page.".to_owned();
         }

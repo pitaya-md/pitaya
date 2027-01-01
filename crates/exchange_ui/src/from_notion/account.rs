@@ -6,7 +6,7 @@ use std::sync::Arc;
 use gpui::{
     AnyElement, App, AppContext, AsyncWindowContext, Context, DismissEvent, Div, Entity,
     EventEmitter, FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Render,
-    Styled, Subscription, Task, WeakEntity, Window, div,
+    StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity, Window, div,
 };
 use jiff::tz::TimeZone;
 use notion::Account;
@@ -544,14 +544,17 @@ impl AccountDialog {
         let kept = "The key stays in the keychain of this computer until the import ends, and goes \
                     only to Notion.";
         let is_new = purpose == Purpose::Begin;
-        column()
+        let help = column()
             .child(muted(about.to_owned(), cx))
             .children(is_new.then(|| steps(&STEPS)))
             .children(is_new.then(|| {
                 let button = connections_button("Open Connections in Notion");
                 div().flex().child(button)
             }))
-            .children(is_new.then(|| muted(other.to_owned(), cx)))
+            .children(is_new.then(|| muted(other.to_owned(), cx)));
+        column()
+            .min_h_0()
+            .child(div().id("help").min_h_0().overflow_y_scroll().child(help))
             .child(
                 div()
                     .flex()

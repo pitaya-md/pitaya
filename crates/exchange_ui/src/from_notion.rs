@@ -418,6 +418,7 @@ impl NotionDialog {
             .flex()
             .flex_col()
             .gap(rems_from_px(16.))
+            .pb(rems_from_px(2.))
             .child(heading(title))
             .children(story_part("Databases", databases, cx))
             .children(story_part("Did not come along", left_out, cx))
