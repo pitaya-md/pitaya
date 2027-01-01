@@ -7,7 +7,6 @@ use crate::{
         ToggleSource, UseSelectionForFind,
     },
     find_bar::{Direction, FindBar},
-    pairs,
     selection_bar::SelectionBar,
     suggest::{SuggestionSource, Suggestions},
     suggestion_list::{SuggestionList, replace},
@@ -19,6 +18,7 @@ use gpui::{
     FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Styled,
     Subscription, Window, canvas, div, point, prelude::FluentBuilder, px,
 };
+use note_text::pairs;
 use std::{ops::Range, rc::Rc};
 
 /// The ways to show a note.

@@ -1,10 +1,11 @@
-use crate::{inline::ImageReference, style::MarkdownStyle};
+use crate::style::MarkdownStyle;
 use gpui::{
     AnyElement, App, DefiniteLength, Div, ImageCacheError, InteractiveElement, IntoElement, Length,
     ObjectFit, ParentElement, Pixels, Refineable, Resource, Role, SharedString, Size,
     StatefulInteractiveElement, Styled, StyledImage, Window, div, img, prelude::FluentBuilder, px,
     size,
 };
+use note_text::ImageReference;
 use picture_limits::{PictureLoader, Unshown};
 use std::sync::Arc;
 

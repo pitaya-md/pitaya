@@ -4,7 +4,6 @@
 )]
 
 mod blocks;
-mod commands;
 mod conflicts;
 mod editing;
 mod find;

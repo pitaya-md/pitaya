@@ -38,13 +38,11 @@ pub use display::LayerId;
 pub use folding::{FoldControl, Folding};
 pub use link::ClickableLink;
 pub use modal::CaretShape;
-pub use pairs::Pairs;
 pub use style::EditorStyle;
-pub use table::CellEdit;
-pub use table_tools::{TableChange, TableEdit};
 pub use text::{
-    Bias, ChangeSet, Edit, EditError, EditKind, FindError, FindOptions, FindQuery, LineEnding,
-    Origin, Selection, Selections, Snapshot, Transaction, Version,
+    Bias, CellEdit, ChangeSet, Edit, EditError, EditKind, FindError, FindOptions, FindQuery,
+    LineEnding, Origin, Pairs, Selection, Selections, Snapshot, TableChange, TableEdit,
+    Transaction, Version,
 };
 pub use view::{Editor, EditorEvent};
 pub use widget::{Widget, WidgetContext};

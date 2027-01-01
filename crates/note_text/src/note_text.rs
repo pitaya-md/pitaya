@@ -1,0 +1,23 @@
+//! What Markdown means while a note is edited: commands, links, the colors of code and the parts of
+//! a preview. It knows nothing of the toolkit that shows the note, so that every app follows the
+//! same rules.
+
+mod callout;
+pub mod code;
+pub mod commands;
+pub mod conflict;
+mod folds;
+mod highlight;
+mod inline;
+mod links;
+pub mod pairs;
+mod parts;
+mod verbatim;
+
+pub use callout::CalloutKind;
+pub use folds::{foldable, foldable_at};
+pub use highlight::Token;
+pub use inline::{ImageReference, InlineElement};
+pub use links::{LinkTarget, Subpath, WholeLink, address_scheme, link_at, target_at, target_of};
+pub use parts::{CodeLook, Context, Element, LineLook, Part, Place, Reveal, visit_parts};
+pub use verbatim::is_verbatim;
