@@ -424,8 +424,8 @@ impl NotionDialog {
             .children(story_part("Did not come along", left_out, cx))
             .children(story_part("Different here", findings, cx))
             .children(is_from_account.then(|| {
-                let text = "Pitaya no longer has your key. If you do not need the connection any \
-                            more, delete it in Notion.";
+                let text = "Pitaya does not keep your key after the import. If you do not need the \
+                            connection any more, delete it in Notion.";
                 div()
                     .flex()
                     .flex_col()
