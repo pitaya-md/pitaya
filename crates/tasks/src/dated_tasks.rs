@@ -9,7 +9,7 @@ use crate::task_lists::TaskItem;
 /// The open tasks that have a date, in the order of the notes. A vault can have a great many of them,
 /// so only those that a message can name keep their text.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct DatedTasks {
+pub struct DatedTasks {
     /// The ones with a reminder, or due at a time.
     pub named: Vec<TaskItem>,
     /// The other ones, with the note that has them.
