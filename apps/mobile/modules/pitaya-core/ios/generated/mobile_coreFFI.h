@@ -421,9 +421,19 @@ RustBuffer uniffi_mobile_core_fn_method_opennote_find(uint64_t ptr, RustBuffer t
 RustBuffer uniffi_mobile_core_fn_method_opennote_insert(uint64_t ptr, RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_LENGTH
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_LENGTH
+uint32_t uniffi_mobile_core_fn_method_opennote_length(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_PAINT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_PAINT
 RustBuffer uniffi_mobile_core_fn_method_opennote_paint(uint64_t ptr, RustBuffer part, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_PART
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_PART
+RustBuffer uniffi_mobile_core_fn_method_opennote_part(uint64_t ptr, RustBuffer wanted, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RELOAD
@@ -1360,9 +1370,21 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_insert(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_LENGTH
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_LENGTH
+uint16_t uniffi_mobile_core_checksum_method_opennote_length(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_PAINT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_PAINT
 uint16_t uniffi_mobile_core_checksum_method_opennote_paint(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_PART
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_PART
+uint16_t uniffi_mobile_core_checksum_method_opennote_part(void
     
 );
 #endif
