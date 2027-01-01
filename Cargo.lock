@@ -2418,6 +2418,7 @@ dependencies = [
  "note_edit",
  "notes_index",
  "notion",
+ "notion_client",
  "obsidian",
  "plugin_host",
  "plugin_ui",
