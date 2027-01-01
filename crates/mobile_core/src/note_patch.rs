@@ -1,4 +1,9 @@
-use std::{cmp::Reverse, collections::BTreeMap, iter, ops::Range};
+use std::{
+    cmp::Reverse,
+    collections::{BTreeMap, BTreeSet},
+    iter,
+    ops::Range,
+};
 
 use formula::Display;
 use markdown::Document;
@@ -14,7 +19,8 @@ use crate::{
     CellAlignment, NoteCell, NoteTable, NoteTableRow,
     drawn_sources::{DrawnContent, DrawnSource, drawn_sources},
     note_embed::FormulaKey,
-    note_look::{LineKey, LineLayer, NoteLook, TextKey, TextLayer},
+    note_folds::Folds,
+    note_look::{LineButton, LineKey, LineLayer, NoteLook, TextKey, TextLayer},
 };
 
 /// How a part of a note looks. It always has whole lines. Offsets and lengths are in UTF-16 units,
@@ -76,7 +82,7 @@ pub struct NoteLines {
 /// How much code gets its colors with each letter. In longer code they follow when the person pauses.
 const MOST_CODE_AT_ONCE: usize = 4_000;
 /// Both systems lay out all cells of a table at once. A larger one shows its source.
-const MOST_CELLS: usize = 1_000;
+const MOST_CELLS: usize = 500;
 
 /// A part of a note with all that decides how it looks.
 pub(crate) struct Painted {
@@ -141,8 +147,11 @@ pub(crate) struct Painter<'a> {
     pub look: &'a NoteLook,
     /// Where the callouts start that are not folded as their source says.
     pub toggled: &'a [usize],
+    pub folds: &'a Folds,
     /// Where the cursor or the selection is. Syntax shows only there.
     pub cursor: Option<Range<usize>>,
+    /// A match of a search, which shows the source of what is drawn there.
+    pub found: Option<&'a Range<usize>>,
 }
 
 /// Something in place of a part of the source.
@@ -182,6 +191,8 @@ struct Parts {
     tables: Vec<Table>,
     /// Where the callouts start that can be folded.
     foldable: Vec<usize>,
+    /// The first line of each fold.
+    folded: BTreeSet<usize>,
     /// Whether the last callout has a title.
     has_title: bool,
 }
@@ -494,7 +505,13 @@ impl Painter<'_> {
     /// The same with those drawn, where the cursor does not touch them.
     fn parts(&self, range: Range<usize>) -> Parts {
         let mut parts = self.undrawn_parts(range.clone());
-        self.draw_sources(range, &mut parts);
+        if self.look.is_source {
+            parts.covers.clear();
+            parts.languages.clear();
+            parts.foldable.clear();
+            return parts;
+        }
+        self.draw_sources(range.clone(), &mut parts);
         for cover in &parts.covers {
             if let SpanContent::Embed { .. } = cover.content {
                 let layers = parts.lines.entry(self.line_start(cover.range.start));
@@ -504,7 +521,29 @@ impl Painter<'_> {
                 }
             }
         }
+        self.hide_folds(range, &mut parts);
         parts
+    }
+
+    fn hide_folds(&self, range: Range<usize>, parts: &mut Parts) {
+        for fold in self.folds.in_range(range.clone()) {
+            let first = self.line_start(fold.start);
+            if range.contains(&first) {
+                parts.lines.entry(first).or_default();
+                parts.folded.insert(first);
+            }
+            let hidden = self.line_start(fold.start.max(range.start))..fold.end.min(range.end);
+            for (at, _) in self.source[hidden.clone()].match_indices('\n') {
+                parts.lines.entry(hidden.start + at + 1).or_default();
+            }
+            parts.lines.entry(hidden.start).or_default();
+            parts.covers.push(Cover {
+                range: fold.clone(),
+                content: SpanContent::Hidden,
+                reveal: None,
+            });
+        }
+        parts.covers.sort_by_key(|cover| cover.range.start);
     }
 
     /// The end of the first line between the fences of a formula, drawing or diagram at `offset`.
@@ -530,7 +569,11 @@ impl Painter<'_> {
     /// waits for one. What cannot be drawn keeps its source, and a diagram until it is there.
     fn draw_sources(&self, range: Range<usize>, parts: &mut Parts) {
         let is_touched = |range: &Range<usize>| {
-            (self.cursor.as_ref()).is_some_and(|cursor| touches(range, cursor))
+            let places = [self.cursor.as_ref(), self.found];
+            places
+                .into_iter()
+                .flatten()
+                .any(|place| touches(range, place))
         };
         let mut drawn = Vec::new();
         for DrawnSource { range, content } in drawn_sources(self.source, self.document, range) {
@@ -612,7 +655,7 @@ impl Painter<'_> {
                     line: self.look.line_number(LineKey {
                         layers: layers.iter().copied().chain(embed).collect(),
                         is_hidden: false,
-                        code_language: None,
+                        button: None,
                     }),
                 }
             });
@@ -668,6 +711,20 @@ impl Painter<'_> {
                 && self.source[cover.range.clone()].contains('\n')
         })?;
         Some(gap.range.start)
+    }
+
+    /// The callout whose fold hides the text at `offset`.
+    pub fn folded_callout_around(&self, offset: usize) -> Option<usize> {
+        let parts = self.undrawn_parts(self.around(offset..offset));
+        let hides = |cover: &&Cover| {
+            cover.content == SpanContent::Hidden
+                && cover.range.start < offset
+                && offset <= cover.range.end
+                && self.source[cover.range.clone()].contains('\n')
+        };
+        let gap = parts.covers.iter().find(hides)?.range.start;
+        let title = self.line_start(gap);
+        (parts.foldable.into_iter()).find(|callout| (title..gap).contains(callout))
     }
 
     /// Where the code starts that the button in the line of `offset` copies.
@@ -753,7 +810,12 @@ impl Painter<'_> {
         let edited = moved.map(|moved| moved.inserted.clone());
         let written = [edited, typed].into_iter().flatten();
         let written = written.filter(|range| touches(range, &painted.range));
-        let changed = [marks, covers, lines, languages];
+        let fold = |start: &usize| (*start..*start, ());
+        let folded = differing(
+            new.folded.iter().map(fold),
+            (old.folded.iter()).map(|start| fold(&same.offset(*start))),
+        );
+        let changed = [marks, covers, lines, languages, folded];
         let changed = (changed.into_iter().flatten())
             .chain(written)
             .reduce(union)?;
@@ -805,11 +867,14 @@ impl Painter<'_> {
                     && cover.range.end >= text_end
             });
             let mut languages = parts.languages.range(line.clone());
+            let button = match parts.folded.contains(start) {
+                true => Some(LineButton::Unfold),
+                false => (languages.next()).map(|(_, name)| LineButton::Copy(name.clone())),
+            };
             let style = self.look.line_number(LineKey {
                 layers: layers.clone(),
                 is_hidden,
-                code_language: languages
-                    .find_map(|(at, name)| line.contains(at).then(|| name.clone())),
+                button,
             });
             if style == 0 {
                 continue;

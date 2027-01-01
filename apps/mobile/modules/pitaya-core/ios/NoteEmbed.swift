@@ -16,6 +16,16 @@ protocol NoteEmbedLook: AnyObject {
 	func draw(in row: CGRect, baseline: CGFloat, _ context: CGContext)
 }
 
+/// It moves under the finger when it is wider than the page.
+protocol NoteSidewaysLook: NoteEmbedLook {
+	func isWider(than room: CGFloat) -> Bool
+
+	func move(by distance: CGFloat, room: CGFloat)
+}
+
+/// A diagram does not become smaller than this to fit into the page, or nobody could read it.
+private let leastDiagram: CGFloat = 0.7
+
 struct EmbedSize {
 	let width: CGFloat
 	/// From where a text without any offset would stand.
@@ -97,7 +107,7 @@ private final class FormulaLook: NoteEmbedLook {
 }
 
 /// A picture, or a card with a name for an embedded note and for a picture that cannot show.
-private final class PictureLook: NoteEmbedLook {
+private final class PictureLook: NoteSidewaysLook {
 	private let picture: PictureKey?
 	let isBlock: Bool
 	private let width: CGFloat?
@@ -106,6 +116,9 @@ private final class PictureLook: NoteEmbedLook {
 	private let scale: CGFloat
 	private let pictures: NotePictures
 	private let label: NSAttributedString
+	private let leastWidth: CGFloat
+	/// How much of its left side is beyond the page.
+	private var hidden: CGFloat = 0
 
 	init(
 		_ name: String, _ sheet: NoteSheet, _ picture: PictureKey? = nil, width: UInt32? = nil,
@@ -118,6 +131,11 @@ private final class PictureLook: NoteEmbedLook {
 		page = sheet.page
 		scale = sheet.scale
 		pictures = sheet.pictures
+		if case .diagram(let drawn) = picture {
+			leastWidth = drawn.size.width * leastDiagram
+		} else {
+			leastWidth = 0
+		}
 		let style = NSMutableParagraphStyle()
 		style.lineBreakMode = .byTruncatingTail
 		label = NSAttributedString(
@@ -130,6 +148,12 @@ private final class PictureLook: NoteEmbedLook {
 
 	func forget(_ picture: PictureKey) -> Bool { picture == self.picture }
 
+	func isWider(than room: CGFloat) -> Bool { leastWidth > room }
+
+	func move(by distance: CGFloat, room: CGFloat) {
+		hidden = min(max(hidden - distance, 0), max(leastWidth - room, 0))
+	}
+
 	private var isCard: Bool { picture.map(pictures.isBroken) ?? true }
 	private var padding: CGFloat { CGFloat(page.card.padding) * scale }
 	private var gap: CGFloat { CGFloat(page.pictureGap) * scale }
@@ -141,7 +165,7 @@ private final class PictureLook: NoteEmbedLook {
 			return EmbedSize(width: width, above: height, below: 0)
 		}
 		let area = area(room, picture.flatMap(pictures.size))
-		return EmbedSize(width: area.width, above: area.height + 2 * gap, below: 0)
+		return EmbedSize(width: min(area.width, room), above: area.height + 2 * gap, below: 0)
 	}
 
 	private func area(_ room: CGFloat, _ size: CGSize?) -> CGSize {
@@ -153,7 +177,7 @@ private final class PictureLook: NoteEmbedLook {
 		case (let wide?, nil): width = wide
 		default: width = size.map { min($0.width, highest * shape) } ?? highest / 2
 		}
-		let across = min(width, room)
+		let across = max(min(width, room), leastWidth)
 		return CGSize(width: across, height: across / shape)
 	}
 
@@ -164,8 +188,9 @@ private final class PictureLook: NoteEmbedLook {
 		guard !isCard, let picture else { return drawCard(in: row, context) }
 		let size = area(room, pictures.size(picture))
 		let area = CGRect(
-			x: row.minX + (isBlock ? (row.width - size.width) / 2 : 0),
+			x: row.minX - hidden + (isBlock ? max(row.width - size.width, 0) / 2 : 0),
 			y: row.midY - size.height / 2, width: size.width, height: size.height)
+		if isWider(than: room) { context.clip(to: row) }
 		clip(area, context)
 		let density = UITraitCollection.current.displayScale
 		let image = pictures.image(picture) { [weak self] in

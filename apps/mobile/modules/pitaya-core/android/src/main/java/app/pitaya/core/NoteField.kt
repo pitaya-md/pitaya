@@ -38,6 +38,14 @@ class NoteTheme : Record {
   @Field val manifest: String? = null
   @Field val stylesheet: String? = null
   @Field val isDark = false
+  @Field val isSource = false
+}
+
+class NoteShortcut : Record {
+  @Field val command = ""
+  @Field val key = ""
+  @Field val withAlt = false
+  @Field val withShift = false
 }
 
 class NoteFieldModule : Module() {
@@ -45,11 +53,15 @@ class NoteFieldModule : Module() {
     Name("PitayaNoteField")
 
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside", "onTextUnkept")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside", "onTextUnkept", "onShortcut", "onFilling")
 
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
       Prop("isWritable") { view: NoteField, isWritable: Boolean -> view.setWritable(isWritable) }
+
+      Prop("mayChange") { view: NoteField, mayChange: Boolean -> view.text.mayChange = mayChange }
+
+      Prop("shortcuts") { view: NoteField, shortcuts: List<NoteShortcut> -> view.text.shortcuts = shortcuts }
 
       Prop("coveredBelow") { view: NoteField, height: Float -> view.setCoveredBelow(height) }
 
@@ -94,6 +106,10 @@ class NoteFieldModule : Module() {
 
       AsyncFunction("run") { view: NoteField, command: String -> view.text.run(command) }
 
+      AsyncFunction("fold") { view: NoteField, command: String -> view.text.fold(command) }
+
+      AsyncFunction("copied") { view: NoteField, command: String -> view.text.copied(command) }
+
       AsyncFunction("insert") { view: NoteField, text: String -> view.text.insert(text) }
 
       AsyncFunction("choose") { view: NoteField, text: String?, command: String? ->
@@ -107,6 +123,8 @@ class NoteFieldModule : Module() {
       AsyncFunction("showPicture") { view: NoteField, name: String, location: String? ->
         view.text.pictures.locate(name, location)
       }
+
+      AsyncFunction("wantMissingPictures") { view: NoteField -> view.text.pictures.wantMissing() }
 
       AsyncFunction("showLine") { view: NoteField, number: Int -> view.showLine(number) }
 
@@ -132,6 +150,8 @@ class NoteField(context: Context, appContext: AppContext) :
   private val onSaveWanted by EventDispatcher<Map<String, Long>>()
   private val onTextSetAside by EventDispatcher<Map<String, String>>()
   private val onTextUnkept by EventDispatcher<Map<String, String>>()
+  private val onFilling by EventDispatcher<Map<String, Boolean>>()
+  private val onShortcut by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
 
@@ -167,7 +187,7 @@ class NoteField(context: Context, appContext: AppContext) :
     val community = if (manifest == null || stylesheet == null) null else {
       CommunityTheme(manifest, stylesheet)
     }
-    val look = NoteLook(theme.appearance, community, theme.isDark)
+    val look = NoteLook(theme.appearance, community, theme.isDark, theme.isSource)
     val sheet = NoteSheet(look, text.pictures, context)
     setBackgroundColor(sheet.page.background.toInt())
     text.setSheet(sheet)
@@ -213,6 +233,10 @@ class NoteField(context: Context, appContext: AppContext) :
   override fun onTextSetAside() = onTextSetAside(mapOf("note" to name))
 
   override fun onTextUnkept(text: String) = onTextUnkept(mapOf("note" to name, "text" to text))
+
+  override fun onFilling(isWaiting: Boolean) = onFilling(mapOf("isWaiting" to isWaiting))
+
+  override fun onShortcut(command: String) = onShortcut(mapOf("command" to command))
 
   override fun onWritingContext(context: WritingContext) =
     onWritingContext(mapOf("context" to context.name.lowercase()))

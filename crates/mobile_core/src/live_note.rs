@@ -1137,7 +1137,7 @@ mod tests {
     impl<'a> Screen<'a> {
         fn open(phone: &'a Phone) -> Self {
             let text = phone.text(NOTE).unwrap();
-            let look = Arc::new(NoteLook::new("{}", None, false));
+            let look = Arc::new(NoteLook::new("{}", None, false, false));
             let note = Arc::new(OpenNote::new(&text, look).unwrap());
             let (id, name) = ("me".to_owned(), "Ada".to_owned());
             let wakes = Arc::new(Wakes::default());

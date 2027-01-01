@@ -1,9 +1,12 @@
-import { getErrorMessage, noteCache, useAuthStore, useEditorStore } from "@pitaya/core"
+import { getErrorMessage, noteCache, useAuthStore, useEditorStore, useVaultStore } from "@pitaya/core"
+import { useHotkeysStore } from "@pitaya/commands/hotkeys"
 import { getPlatform } from "@pitaya/platform"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { StyleSheet, Text, View } from "react-native"
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 
+import { copiesText, foldsLines, noteShortcuts } from "@/features/editor/noteCommands"
 import { toast } from "@/features/feedback/useToast"
+import { findRequest } from "@/features/note/findRequest"
 import { canEditNote, useCanEditNote } from "@/features/note/noteAccess"
 import { insertImageFromLibrary, insertPastedImage } from "@/features/note/noteImages"
 import { keepText } from "@/features/sync/keepText"
@@ -11,7 +14,11 @@ import { themeStore } from "@/features/themes/themeStore"
 import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
 import { followNoteLink } from "@/features/workspace/noteLinks"
 import { noteSuggestions } from "@/features/workspace/noteSuggestions"
-import { type NoteFieldEditor, workspaceChannel } from "@/features/workspace/workspaceChannel"
+import {
+	isEditorCommand,
+	type NoteFieldEditor,
+	workspaceChannel,
+} from "@/features/workspace/workspaceChannel"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { toCorePath } from "@/platform/coreVaults"
 import { findPicture } from "@/platform/noteIndex"
@@ -33,8 +40,22 @@ function reportFailure(error: unknown): void {
 	console.error("[Note editor failed]", error)
 }
 
-function runCommand(field: NoteFieldHandle, commandId: string, payload: unknown): Promise<void> {
+async function copyText(text: string | null): Promise<void> {
+	if (!text) return toast("Nothing to copy here")
+	await getPlatform().clipboard.writeText(text)
+	toast("Copied")
+}
+
+async function runCommand(
+	field: NoteFieldHandle,
+	commandId: string,
+	payload?: unknown,
+): Promise<void> {
+	if (foldsLines(commandId)) return field.fold(commandId)
+	if (copiesText(commandId)) return copyText(await field.copied(commandId))
 	switch (commandId) {
+		case "editor.find":
+			return findRequest.ask()
 		case "mobile.focus":
 			return field.startWriting()
 		case "mobile.blur":
@@ -80,11 +101,13 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		workspaceChannel.subscribeBottomInset,
 		workspaceChannel.getBottomInset,
 	)
-	const isReading = useEditorStore((state) => state.mode === "reading")
+	const mode = useEditorStore((state) => state.mode)
+	const isSource = mode === "source"
 	const canEdit = useCanEditNote(useEditorStore((state) => state.activeFilePath))
 	const userId = useAuthStore((state) => state.user?.userId)
 	const [commitProblem, setCommitProblem] = useState<string | null>(null)
 	const [frontmatterProblem, setFrontmatterProblem] = useState<string | null>(null)
+	const [isFilling, setIsFilling] = useState(false)
 	const fieldRef = useRef<NoteFieldHandle>(null)
 	const textRef = useRef<NoteFieldText | null>(null)
 	const filePathRef = useRef<string | null>(null)
@@ -93,14 +116,20 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const { appearance, manifest, palette, sheets } = theme
 	const { scheme } = palette
+	const bindings = useHotkeysStore((state) => state.bindings)
+	const shortcuts = useMemo(
+		() => noteShortcuts(bindings, isEditorCommand),
+		[bindings],
+	)
 	const noteTheme = useMemo(
 		() => ({
 			appearance,
 			manifest,
 			stylesheet: sheets?.[scheme] ?? null,
 			isDark: scheme === "dark",
+			isSource,
 		}),
-		[appearance, manifest, scheme, sheets],
+		[appearance, isSource, manifest, scheme, sheets],
 	)
 
 	useEffect(() => {
@@ -156,6 +185,16 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		textRef.current?.shareAgain().catch(reportFailure)
 	}, [userId])
 
+	/** A picture can arrive after the note that shows it. */
+	useEffect(
+		() =>
+			useVaultStore.subscribe((state, before) => {
+				if (state.fileTreeVersion === before.fileTreeVersion) return
+				fieldRef.current?.wantMissingPictures().catch(reportFailure)
+			}),
+		[],
+	)
+
 	/** Others can write without a pause, so only the person here puts the commit off. */
 	function handleEdit(isTyped: boolean): void {
 		const text = textRef.current
@@ -208,10 +247,12 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 			) : null}
 			<NoteField
 				coveredBelow={bottomInset}
-				isWritable={isShown && !isReading && canEdit}
+				isWritable={isShown && mode !== "reading" && canEdit}
+				mayChange={canEdit}
 				noteTheme={noteTheme}
 				onCopyCode={({ nativeEvent }) => void copyCode(nativeEvent.code).catch(reportFailure)}
 				onEdit={({ nativeEvent }) => handleEdit(nativeEvent.isTyped)}
+				onFilling={({ nativeEvent }) => setIsFilling(nativeEvent.isWaiting)}
 				onLink={({ nativeEvent }) => {
 					if (filePathRef.current) followNoteLink(filePathRef.current, nativeEvent, showLineOf)
 				}}
@@ -224,6 +265,10 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				onSaveWanted={({ nativeEvent }) =>
 					void textRef.current?.saveFor(nativeEvent.number).catch(reportFailure)
 				}
+				onShortcut={({ nativeEvent }) => {
+					const field = fieldRef.current
+					if (field) runCommand(field, nativeEvent.command).catch(reportFailure)
+				}}
 				onTextSetAside={({ nativeEvent }) => noteCache.tellTextSetAside(nativeEvent.note)}
 				onTextUnkept={({ nativeEvent: { note, text } }) => keepText(note, text)}
 				onTyped={({ nativeEvent }) => handleTyped(nativeEvent)}
@@ -231,8 +276,16 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })
 				}
 				ref={fieldRef}
+				shortcuts={shortcuts}
 				style={styles.field}
 			/>
+			{isFilling ? (
+				<ActivityIndicator
+					accessibilityLabel="Loading the note"
+					color={colors.secondaryLabel}
+					style={styles.filling}
+				/>
+			) : null}
 		</View>
 	)
 }
@@ -240,6 +293,11 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 const styles = StyleSheet.create({
 	field: {
 		flex: 1,
+	},
+	filling: {
+		alignSelf: "center",
+		position: "absolute",
+		top: 16,
 	},
 	problem: {
 		fontSize: 12,

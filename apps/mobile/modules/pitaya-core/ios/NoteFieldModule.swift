@@ -6,6 +6,15 @@ struct NoteTheme: Record {
 	@Field var manifest: String?
 	@Field var stylesheet: String?
 	@Field var isDark = false
+	@Field var isSource = false
+}
+
+struct NoteShortcut: Record {
+	@Field var command = ""
+	@Field var label = ""
+	@Field var key = ""
+	@Field var withAlt = false
+	@Field var withShift = false
 }
 
 public final class NoteFieldModule: Module {
@@ -16,7 +25,7 @@ public final class NoteFieldModule: Module {
 			Events(
 				"onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted",
 				"onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside",
-				"onTextUnkept")
+				"onTextUnkept", "onShortcut", "onFilling")
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
 				view.setTheme(theme)
@@ -24,6 +33,14 @@ public final class NoteFieldModule: Module {
 
 			Prop("isWritable") { (view: NoteField, isWritable: Bool) in
 				view.setWritable(isWritable)
+			}
+
+			Prop("mayChange") { (view: NoteField, mayChange: Bool) in
+				view.text.mayChange = mayChange
+			}
+
+			Prop("shortcuts") { (view: NoteField, shortcuts: [NoteShortcut]) in
+				view.text.shortcuts = shortcuts
 			}
 
 			Prop("coveredBelow") { (view: NoteField, height: Double) in
@@ -77,6 +94,14 @@ public final class NoteFieldModule: Module {
 				view.text.run(command)
 			}
 
+			AsyncFunction("fold") { (view: NoteField, command: String) in
+				view.text.fold(command)
+			}
+
+			AsyncFunction("copied") { (view: NoteField, command: String) -> String? in
+				try view.text.copied(command)
+			}
+
 			AsyncFunction("insert") { (view: NoteField, text: String) in
 				view.text.insertInNote(text)
 			}
@@ -96,6 +121,10 @@ public final class NoteFieldModule: Module {
 
 			AsyncFunction("showPicture") { (view: NoteField, name: String, location: String?) in
 				view.text.pictures.locate(name, location)
+			}
+
+			AsyncFunction("wantMissingPictures") { (view: NoteField) in
+				view.text.pictures.wantMissing()
 			}
 
 			AsyncFunction("showLine") { (view: NoteField, number: Int) in
@@ -122,6 +151,9 @@ final class NoteField: ExpoView {
 	let onSaveWanted = EventDispatcher()
 	let onTextSetAside = EventDispatcher()
 	let onTextUnkept = EventDispatcher()
+	/// Never, because this system takes a long note at once.
+	let onFilling = EventDispatcher()
+	let onShortcut = EventDispatcher()
 	let text = NoteTextView.make()
 	/// What the app calls the open note.
 	var name = ""
@@ -133,6 +165,7 @@ final class NoteField: ExpoView {
 		text.isEditable = false
 		text.onEdit = { [weak self] isTyped in self?.onEdit(["isTyped": isTyped]) }
 		text.onSaveWanted = { [weak self] number in self?.onSaveWanted(["number": Int(number)]) }
+		text.onShortcut = { [weak self] command in self?.onShortcut(["command": command]) }
 		text.onTextSetAside = { [weak self] in
 			guard let self else { return }
 			onTextSetAside(["note": name])
@@ -172,7 +205,8 @@ final class NoteField: ExpoView {
 			community = CommunityTheme(manifest: manifest, stylesheet: stylesheet)
 		}
 		let look = NoteLook(
-			appearance: theme.appearance, community: community, isDark: theme.isDark)
+			appearance: theme.appearance, community: community, isDark: theme.isDark,
+			isSource: theme.isSource)
 		text.setSheet(NoteSheet(look: look, pictures: text.pictures))
 	}
 

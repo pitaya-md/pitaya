@@ -1606,14 +1606,15 @@ open class NoteLook: NoteLookProtocol, @unchecked Sendable {
      * `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
      * because a note without a look would not show at all.
      */
-public convenience init(appearance: String, community: CommunityTheme?, isDark: Bool) {
+public convenience init(appearance: String, community: CommunityTheme?, isDark: Bool, isSource: Bool) {
     let handle =
         try! rustCall() {
         uniffiCallStatus in
     uniffi_mobile_core_fn_constructor_notelook_new(
         FfiConverterString.lower(appearance),
         FfiConverterOptionTypeCommunityTheme.lower(community),
-        FfiConverterBool.lower(isDark),uniffiCallStatus
+        FfiConverterBool.lower(isDark),
+        FfiConverterBool.lower(isSource),uniffiCallStatus
     )
 }
     self.init(unsafeFromHandle: handle)
@@ -1783,6 +1784,11 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func color()  -> NotePatch?
     
     /**
+     * The text that a command puts on the clipboard. `at` is where the cursor is or was last.
+     */
+    func copied(command: String, at: NoteRange) throws  -> String?
+    
+    /**
      * Follows a change that the view already made, and says what else changes because of it, such as
      * the next marker of a list. It changes nothing more while an input method `is_composing`.
      */
@@ -1792,6 +1798,12 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      * Where a text is in the note, whatever its case.
      */
     func find(text: String) throws  -> [NoteRange]
+    
+    /**
+     * Runs a command that only folds or opens lines, also while nobody writes. `at` is where the
+     * cursor is or was last. `None` when nothing looks different.
+     */
+    func fold(command: String, at: NoteRange)  -> NoteUpdate?
     
     /**
      * Puts a text at the cursor, before the selected one.
@@ -1843,6 +1855,11 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func restart(shown: String, cursor: NoteRange?) throws  -> NoteUpdate
     
     /**
+     * Opens what hides the text at `offset`, such as a heading.
+     */
+    func reveal(offset: UInt32)  -> NoteUpdate?
+    
+    /**
      * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
      */
     func run(command: String) throws  -> NoteUpdate?
@@ -1864,15 +1881,22 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func showDiagram(source: String, picture: SvgPicture?)  -> [NotePatch]
     
     /**
+     * Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+     * table, has no place for it, so its source shows.
+     */
+    func showFound(found: NoteRange?)  -> NoteUpdate?
+    
+    /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
      * there, as it does into syntax that shows.
      */
     func takesTap(offset: UInt32)  -> Bool
     
     /**
-     * Follows a tap on the character at `offset`.
+     * Follows a tap on the character at `offset`. A task stays as it is unless the person `may_change`
+     * the note.
      */
-    func tap(offset: UInt32) throws  -> NoteTap?
+    func tap(offset: UInt32, mayChange: Bool) throws  -> NoteTap?
     
     func text()  -> NoteText
     
@@ -2005,6 +2029,20 @@ open func color() -> NotePatch?  {
 }
     
     /**
+     * The text that a command puts on the clipboard. `at` is where the cursor is or was last.
+     */
+open func copied(command: String, at: NoteRange)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_copied(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(command),
+        FfiConverterTypeNoteRange_lower(at),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Follows a change that the view already made, and says what else changes because of it, such as
      * the next marker of a list. It changes nothing more while an input method `is_composing`.
      */
@@ -2028,6 +2066,21 @@ open func find(text: String)throws  -> [NoteRange]  {
     uniffi_mobile_core_fn_method_opennote_find(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Runs a command that only folds or opens lines, also while nobody writes. `at` is where the
+     * cursor is or was last. `None` when nothing looks different.
+     */
+open func fold(command: String, at: NoteRange) -> NoteUpdate?  {
+    return try!  FfiConverterOptionTypeNoteUpdate.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_fold(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(command),
+        FfiConverterTypeNoteRange_lower(at),uniffiCallStatus
     )
 })
 }
@@ -2156,6 +2209,19 @@ open func restart(shown: String, cursor: NoteRange?)throws  -> NoteUpdate  {
 }
     
     /**
+     * Opens what hides the text at `offset`, such as a heading.
+     */
+open func reveal(offset: UInt32) -> NoteUpdate?  {
+    return try!  FfiConverterOptionTypeNoteUpdate.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_reveal(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(offset),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
      */
 open func run(command: String)throws  -> NoteUpdate?  {
@@ -2209,6 +2275,20 @@ open func showDiagram(source: String, picture: SvgPicture?) -> [NotePatch]  {
 }
     
     /**
+     * Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+     * table, has no place for it, so its source shows.
+     */
+open func showFound(found: NoteRange?) -> NoteUpdate?  {
+    return try!  FfiConverterOptionTypeNoteUpdate.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_show_found(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionTypeNoteRange.lower(found),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
      * there, as it does into syntax that shows.
      */
@@ -2223,14 +2303,16 @@ open func takesTap(offset: UInt32) -> Bool  {
 }
     
     /**
-     * Follows a tap on the character at `offset`.
+     * Follows a tap on the character at `offset`. A task stays as it is unless the person `may_change`
+     * the note.
      */
-open func tap(offset: UInt32)throws  -> NoteTap?  {
+open func tap(offset: UInt32, mayChange: Bool)throws  -> NoteTap?  {
     return try  FfiConverterOptionTypeNoteTap.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_mobile_core_fn_method_opennote_tap(
             self.uniffiCloneHandle(),
-        FfiConverterUInt32.lower(offset),uniffiCallStatus
+        FfiConverterUInt32.lower(offset),
+        FfiConverterBool.lower(mayChange),uniffiCallStatus
     )
 })
 }
@@ -7996,11 +8078,7 @@ public struct NoteLineStyle: Equatable, Hashable {
      * From the outermost one on.
      */
     public var boxes: [NoteBox]
-    /**
-     * For a line with a button that copies the code below it. The name shows before the button, and
-     * can be empty.
-     */
-    public var codeLanguage: String?
+    public var button: NoteLineButton?
     /**
      * Whether a row is as high as the highest embed in it.
      */
@@ -8020,11 +8098,7 @@ public struct NoteLineStyle: Equatable, Hashable {
          */indent: Float, 
         /**
          * From the outermost one on.
-         */boxes: [NoteBox], 
-        /**
-         * For a line with a button that copies the code below it. The name shows before the button, and
-         * can be empty.
-         */codeLanguage: String?, 
+         */boxes: [NoteBox], button: NoteLineButton?, 
         /**
          * Whether a row is as high as the highest embed in it.
          */hasEmbeds: Bool) {
@@ -8034,7 +8108,7 @@ public struct NoteLineStyle: Equatable, Hashable {
         self.firstIndent = firstIndent
         self.indent = indent
         self.boxes = boxes
-        self.codeLanguage = codeLanguage
+        self.button = button
         self.hasEmbeds = hasEmbeds
     }
 
@@ -8060,7 +8134,7 @@ public struct FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer {
                 firstIndent: FfiConverterFloat.read(from: &buf), 
                 indent: FfiConverterFloat.read(from: &buf), 
                 boxes: FfiConverterSequenceTypeNoteBox.read(from: &buf), 
-                codeLanguage: FfiConverterOptionString.read(from: &buf), 
+                button: FfiConverterOptionTypeNoteLineButton.read(from: &buf), 
                 hasEmbeds: FfiConverterBool.read(from: &buf)
         )
     }
@@ -8072,7 +8146,7 @@ public struct FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer {
         FfiConverterFloat.write(value.firstIndent, into: &buf)
         FfiConverterFloat.write(value.indent, into: &buf)
         FfiConverterSequenceTypeNoteBox.write(value.boxes, into: &buf)
-        FfiConverterOptionString.write(value.codeLanguage, into: &buf)
+        FfiConverterOptionTypeNoteLineButton.write(value.button, into: &buf)
         FfiConverterBool.write(value.hasEmbeds, into: &buf)
     }
 }
@@ -8175,6 +8249,10 @@ public struct NotePage: Equatable, Hashable {
     public var rule: UInt32
     public var ruleWidth: Float
     public var copy: NoteIcon
+    /**
+     * Also as large and in the color of the one that copies.
+     */
+    public var unfold: NoteIcon
     public var copySize: Float
     public var copyLabelSize: Float
     /**
@@ -8194,7 +8272,10 @@ public struct NotePage: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(background: UInt32, caret: UInt32, selection: UInt32, searchMatch: UInt32, selectedSearchMatch: UInt32, maxTextWidth: Float, bullet: UInt32, bulletSize: Float, checkboxSize: Float, toDo: NoteCheckbox, done: NoteCheckbox, rule: UInt32, ruleWidth: Float, copy: NoteIcon, copySize: Float, copyLabelSize: Float, 
+    public init(background: UInt32, caret: UInt32, selection: UInt32, searchMatch: UInt32, selectedSearchMatch: UInt32, maxTextWidth: Float, bullet: UInt32, bulletSize: Float, checkboxSize: Float, toDo: NoteCheckbox, done: NoteCheckbox, rule: UInt32, ruleWidth: Float, copy: NoteIcon, 
+        /**
+         * Also as large and in the color of the one that copies.
+         */unfold: NoteIcon, copySize: Float, copyLabelSize: Float, 
         /**
          * Of the button that copies code, and of the name of the language.
          */copyColor: UInt32, card: NoteCard, 
@@ -8218,6 +8299,7 @@ public struct NotePage: Equatable, Hashable {
         self.rule = rule
         self.ruleWidth = ruleWidth
         self.copy = copy
+        self.unfold = unfold
         self.copySize = copySize
         self.copyLabelSize = copyLabelSize
         self.copyColor = copyColor
@@ -8257,6 +8339,7 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
                 rule: FfiConverterUInt32.read(from: &buf), 
                 ruleWidth: FfiConverterFloat.read(from: &buf), 
                 copy: FfiConverterTypeNoteIcon.read(from: &buf), 
+                unfold: FfiConverterTypeNoteIcon.read(from: &buf), 
                 copySize: FfiConverterFloat.read(from: &buf), 
                 copyLabelSize: FfiConverterFloat.read(from: &buf), 
                 copyColor: FfiConverterUInt32.read(from: &buf), 
@@ -8282,6 +8365,7 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
         FfiConverterUInt32.write(value.rule, into: &buf)
         FfiConverterFloat.write(value.ruleWidth, into: &buf)
         FfiConverterTypeNoteIcon.write(value.copy, into: &buf)
+        FfiConverterTypeNoteIcon.write(value.unfold, into: &buf)
         FfiConverterFloat.write(value.copySize, into: &buf)
         FfiConverterFloat.write(value.copyLabelSize, into: &buf)
         FfiConverterUInt32.write(value.copyColor, into: &buf)
@@ -11987,6 +12071,84 @@ public func FfiConverterTypeLiveRole_lift(_ buf: RustBuffer) throws -> LiveRole 
 
 
 /**
+ * At the end of a line.
+ */
+
+public enum NoteLineButton: Equatable, Hashable {
+    
+    /**
+     * Copies the code below it. The name shows before the button, and can be empty.
+     */
+    case copy(language: String
+    )
+    /**
+     * Opens the lines that are folded after it.
+     */
+    case unfold
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension NoteLineButton: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteLineButton: FfiConverterRustBuffer {
+    typealias SwiftType = NoteLineButton
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteLineButton {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .copy(language: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 2: return .unfold
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NoteLineButton, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .copy(language):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(language, into: &buf)
+            
+        
+        case .unfold:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteLineButton_lift(_ buf: RustBuffer) throws -> NoteLineButton {
+    return try FfiConverterTypeNoteLineButton.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteLineButton_lower(_ value: NoteLineButton) -> RustBuffer {
+    return FfiConverterTypeNoteLineButton.lower(value)
+}
+
+
+
+/**
  * Where a link leads that leaves its note.
  */
 
@@ -13695,6 +13857,30 @@ fileprivate struct FfiConverterOptionTypeLiveRole: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeLiveRole.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeNoteLineButton: FfiConverterRustBuffer {
+    typealias SwiftType = NoteLineButton?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNoteLineButton.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNoteLineButton.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -15527,10 +15713,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_color() != 48319) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_copied() != 59317) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_edit() != 56788) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_find() != 31218) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_fold() != 58971) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_insert() != 12811) {
@@ -15560,6 +15752,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_restart() != 29350) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_reveal() != 40319) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_run() != 19336) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -15572,10 +15767,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_show_diagram() != 28041) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_show_found() != 18390) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_takes_tap() != 34124) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_opennote_tap() != 47222) {
+    if (uniffi_mobile_core_checksum_method_opennote_tap() != 54413) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_text() != 23045) {
@@ -16010,7 +16208,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_constructor_marketplace_new() != 60142) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_constructor_notelook_new() != 63533) {
+    if (uniffi_mobile_core_checksum_constructor_notelook_new() != 59721) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_opennote_new() != 38107) {
