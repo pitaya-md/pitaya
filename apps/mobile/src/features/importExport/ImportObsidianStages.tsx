@@ -11,7 +11,7 @@ import type { DetectChoice } from "@/features/importExport/importTypes"
 import { goToStart } from "@/features/navigation/routes"
 
 const COMPATIBILITY =
-	"Notes, attachments, properties, templates, daily notes and bookmarks come over. Dataview, Templater, Canvas and community plugins don’t. The Obsidian vault is never changed."
+	"Notes, attachments, properties, templates, daily notes and bookmarks come over. Themes and plugins come only on a computer. Dataview, Templater and Canvas don’t. Your notes in the Obsidian vault never change."
 
 const PRIMARY_LABELS: Record<DetectChoice, string> = {
 	files: "Next",
@@ -40,7 +40,10 @@ export function ImportObsidianScreen() {
 			<Stack.Screen options={{ title: folder.name }} />
 			<HeaderActions
 				right={{
-					disabled: state.busy || (choice === "files" && folder.importableFiles.length === 0),
+					disabled:
+						state.busy ||
+						(choice === "files" && folder.files.length === 0) ||
+						(choice === "obs" && !state.destinationFolder.trim()),
 					label: PRIMARY_LABELS[choice],
 					onPress: proceed,
 					primary: true,
@@ -75,7 +78,7 @@ export function ImportObsidianScreen() {
 					<FormChoiceRow
 						onPress={() => actions.setDetectChoice("files")}
 						selected={choice === "files"}
-						subtitle={`${formatCount(folder.importableFiles.length)} files`}
+						subtitle={`${formatCount(folder.files.length)} files`}
 						title="Only its CSV, HTML and PDF files"
 					/>
 				</FormSection>
@@ -86,13 +89,13 @@ export function ImportObsidianScreen() {
 							key={folder.path}
 							label="Folder"
 							onChangeText={actions.setDestinationFolder}
-							placeholder="Vault root"
+							placeholder="New folder"
 						/>
 						<FormToggle
-							onValueChange={actions.setApplySettings}
+							onValueChange={actions.setUsesSettings}
 							subtitle="Attachment folder and daily note format"
 							title="Use Obsidian settings"
-							value={state.applySettings}
+							value={state.usesSettings}
 						/>
 					</FormSection>
 				) : (
@@ -106,9 +109,8 @@ export function ImportObsidianScreen() {
 export function ImportProgressScreen() {
 	const { actions, state } = useImport()
 	const folder = state.folder
-	const progress = state.progress
-	const completed = progress?.completed ?? 0
-	const total = progress?.total ?? folder?.totalFiles ?? 0
+	const completed = state.copied
+	const total = folder ? folder.notes + folder.attachments : 0
 	const phase = folder && completed > folder.notes ? "attachments" : "notes"
 	const label =
 		state.obsidianMode === "open"
@@ -119,7 +121,7 @@ export function ImportProgressScreen() {
 
 	useEffect(() => {
 		if (state.run === "done") replaceImportStep("obsidian-done")
-		else if (state.run === "failed" && router.canGoBack()) router.back()
+		else if (state.run === "stopped" && router.canGoBack()) router.back()
 	}, [state.run])
 
 	return (
@@ -129,16 +131,21 @@ export function ImportProgressScreen() {
 				<HeaderActions left={{ label: "Cancel", onPress: actions.cancelRun }} />
 			) : null}
 			<NativeForm>
-				<FormSection footer="If you cancel, files copied so far are kept." title={folder?.name}>
-					<FormProgress label={label} value={total > 0 ? completed / total : 0} />
+				<FormSection footer={state.obsidianMode === "copy" ? "If you cancel, nothing stays in your vault." : undefined} title={folder?.name}>
+					<FormProgress label={label} value={total > 0 ? Math.min(completed / total, 1) : 0} />
 				</FormSection>
 			</NativeForm>
 		</>
 	)
 }
 
+function attachmentLabel(attachments: string): string {
+	if (attachments === "note") return "Beside the note"
+	return attachments === "/" ? "Vault root" : attachments.slice(1)
+}
+
 export function ImportObsidianDoneScreen() {
-	const { derived, state } = useImport()
+	const { state } = useImport()
 	const close = useCloseSheetStack()
 	const folder = state.folder
 	const outcome = state.outcome
@@ -147,55 +154,52 @@ export function ImportObsidianDoneScreen() {
 		goToStart()
 	}
 	if (!folder || !outcome) return null
-	const isCopy = outcome.mode === "copy"
-	const copied = outcome.notes + outcome.attachments
-	const title = !isCopy
-		? `${folder.name} is open`
-		: outcome.cancelled
-			? `${formatCount(copied)} files imported`
-			: `${folder.name} imported`
-	const footer = !isCopy
-		? "Its Obsidian settings now apply. Nothing in the folder was rewritten."
-		: outcome.cancelled
-			? "Import cancelled. Files copied before cancelling were kept."
-			: `Saved to ${outcome.destinationLabel || derived.vaultName}. The full list is in Imported from Obsidian.md.`
-	const showSettings = isCopy ? outcome.settingsApplied : true
+	const isCopy = state.obsidianMode === "copy"
+	const { applied } = outcome
+	const footer = isCopy
+		? `Saved to ${state.destinationFolder.trim()}.`
+		: "Its Obsidian settings now apply. Nothing in the folder was rewritten."
 
 	return (
 		<>
-			<Stack.Screen options={{ title: obsidianTitle(outcome.mode) }} />
+			<Stack.Screen options={{ title: obsidianTitle(state.obsidianMode) }} />
 			<HeaderActions right={{ label: "Done", onPress: finish, primary: true }} />
 			<NativeForm>
 				{isCopy ? (
-					<FormSection footer={footer} title={title}>
+					<FormSection footer={footer} title={`${folder.name} imported`}>
 						<FormRow title="Notes" value={formatCount(outcome.notes)} />
 						<FormRow title="Attachments" value={formatCount(outcome.attachments)} />
-						<FormRow title="Image embeds converted" value={formatCount(outcome.convertedEmbeds)} />
-						<FormRow title="Renamed to avoid conflicts" value={formatCount(outcome.renamed)} />
 					</FormSection>
 				) : (
-					<FormSection footer={footer} title={title}>
+					<FormSection footer={footer} title={`${folder.name} is open`}>
 						{null}
 					</FormSection>
 				)}
-				{showSettings ? (
-					<FormSection title="Settings">
-						<FormRow title="Attachment location" value={outcome.settings.attachmentLocation} />
-						<FormRow title="Daily notes" value={outcome.settings.dailyNotes} />
-						<FormRow title="Templates" value={formatCount(outcome.settings.templates)} />
-						<FormRow title="Bookmarks" value={formatCount(outcome.settings.bookmarks)} />
-						<FormRow title="Property types" value={formatCount(outcome.settings.propertyTypes)} />
-					</FormSection>
-				) : null}
+				<FormSection title="Settings">
+					{applied.attachments ? (
+						<FormRow title="Attachment location" value={attachmentLabel(applied.attachments)} />
+					) : null}
+					{applied.dailyNotes ? <FormRow title="Daily notes" value={applied.dailyNotes} /> : null}
+					<FormRow title="Templates" value={formatCount(applied.templates)} />
+					<FormRow title="Bookmarks" value={formatCount(applied.bookmarks)} />
+					<FormRow title="Properties" value={formatCount(applied.properties)} />
+				</FormSection>
 				{outcome.findings.length > 0 ? (
 					<FormSection title="Not supported in Pitaya">
 						{outcome.findings.map((finding) => (
 							<FormRow
-								key={finding.label}
+								key={finding.text}
 								subtitle={finding.examples || undefined}
-								title={finding.label}
+								title={finding.text}
 								value={formatCount(finding.count)}
 							/>
+						))}
+					</FormSection>
+				) : null}
+				{outcome.leftOut.length > 0 ? (
+					<FormSection title="Left out">
+						{outcome.leftOut.map(({ path, reason }) => (
+							<FormRow key={path} subtitle={reason} title={path} />
 						))}
 					</FormSection>
 				) : null}

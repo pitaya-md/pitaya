@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::BTreeMap,
     fmt::Display,
     fs,
     sync::{
@@ -11,21 +11,16 @@ use std::{
 use anyhow::Result;
 use gpui::{App, AppContext, AsyncApp, Entity};
 use graph_ui::Group;
-use jiff::Zoned;
 use live_index::LiveIndex;
 use notes_index::Bookmarks;
 use obsidian::{
-    Appearance, Attachments, ConvertedTheme, DailyNotes, FontReason, Graph, GraphGroup,
-    LeftOutFont, LeftOutOptions, ObsidianTheme, Preferences, PropertyKind, Scheme,
+    Appearance, ConvertedTheme, FontReason, Graph, GraphGroup, LeftOutFont, LeftOutOptions,
+    ObsidianTheme, Preferences, PropertyKind, Scheme,
 };
-use properties::{BuiltInType, Label, NewProperty, PropertyDefinition, title_case};
 use property_ui::VaultProperties;
 use search::Filter;
-use settings::{
-    AppearanceSettings, ColorScheme, DatePattern, FontFamily, FontSize, ImageStorage, VaultSettings,
-};
+use settings::{AppearanceSettings, ColorScheme, FontFamily, FontSize, VaultSettings};
 use sync_ui::VaultSync;
-use templates::{Library, NewTemplate, TemplateError};
 use theme::Manifest;
 use vault::{Vault, VaultPath};
 use workspace::OpenVault;
@@ -102,7 +97,8 @@ pub(crate) async fn apply(
         .as_ref()
         .and_then(|daily| daily.template.clone());
     let files = vault.read_with(cx, |vault, _| vault.vault().clone());
-    let added = cx.background_spawn(async move { add_templates(&files, templates, daily) });
+    let added =
+        cx.background_spawn(async move { obsidian::add_templates(files, templates, daily) });
     let mut daily_template = None;
     match added.await {
         Ok((count, id)) => (applied.templates, daily_template) = (count, id),
@@ -165,10 +161,10 @@ pub(crate) async fn apply(
             settings.update(cx, |settings, cx| {
                 let change = move |settings: &mut VaultSettings| {
                     if let Some(attachments) = &attachments {
-                        set_attachments(settings, attachments);
+                        attachments.apply_to(settings);
                     }
                     if let Some(daily_notes) = &daily_notes {
-                        set_daily_notes(settings, daily_notes, daily_template.as_deref());
+                        daily_notes.apply_to(settings, daily_template.as_deref());
                     }
                 };
                 settings.update(change, cx);
@@ -371,39 +367,6 @@ fn add_theme(vault: &Vault, theme: &ConvertedTheme) -> Result<()> {
     })
 }
 
-/// Returns how many are new, and the id of the one for daily notes.
-fn add_templates(
-    vault: &Vault,
-    templates: Vec<obsidian::Template>,
-    daily: Option<String>,
-) -> Result<(usize, Option<String>), TemplateError> {
-    let library = Library::new(vault.clone());
-    let known = library.templates()?;
-    let mut ids: Vec<_> = known.into_iter().map(|it| (it.name, it.id)).collect();
-    let names: HashSet<_> = ids.iter().map(|(name, _)| name.to_lowercase()).collect();
-    let mut count = 0;
-    for template in templates {
-        if names.contains(&template.name.to_lowercase()) {
-            continue;
-        }
-        let new = NewTemplate {
-            name: template.name,
-            body: template.body,
-            file_name_pattern: Some("{{ note.title }}".to_owned()),
-            ..NewTemplate::default()
-        };
-        let added = library.create(new, &Zoned::now())?;
-        ids.push((added.name, added.id));
-        count += 1;
-    }
-    let daily = daily.map(|name| name.to_lowercase());
-    let daily = daily.and_then(|daily| {
-        let mut ids = ids.into_iter();
-        ids.find(|(name, _)| name.to_lowercase() == daily)
-    });
-    Ok((count, daily.map(|(_, id)| id)))
-}
-
 /// Takes the options of the graph that the person left as they were in Pitaya. Returns whether it
 /// took any, and why others stayed out.
 fn add_graph(theirs: Graph, vault: &Entity<OpenVault>, cx: &mut App) -> (bool, Vec<String>) {
@@ -502,54 +465,9 @@ fn add_properties(
     known.update(cx, |known, cx| {
         known.change(
             move |schema, types, factory| {
-                let mut count = 0;
-                for (key, kind) in &properties {
-                    let Ok(key) = Label::parse(key) else {
-                        continue;
-                    };
-                    if schema.get(key.as_str()).is_some() {
-                        continue;
-                    }
-                    let kind = match kind {
-                        PropertyKind::Text => BuiltInType::Text,
-                        PropertyKind::Number => BuiltInType::Number,
-                        PropertyKind::Checkbox => BuiltInType::Checkbox,
-                        PropertyKind::Date => BuiltInType::Date,
-                    };
-                    let new = NewProperty {
-                        name: Label::parse(&title_case(key.as_str()))
-                            .unwrap_or_else(|_| key.clone()),
-                        kind: kind.into(),
-                        key: Some(key),
-                    };
-                    let definition = PropertyDefinition::new(new, schema, types, factory);
-                    schema.add(definition, types)?;
-                    count += 1;
-                }
-                Ok(count)
+                obsidian::add_properties(&properties, schema, types, factory)
             },
             cx,
         )
     })
-}
-
-fn set_attachments(settings: &mut VaultSettings, attachments: &Attachments) {
-    let editor = &mut settings.editor;
-    match attachments {
-        Attachments::NextToNote => editor.image_storage = ImageStorage::NextToNote,
-        Attachments::Folder(folder) if folder.is_root() => {
-            editor.image_storage = ImageStorage::VaultRoot;
-        }
-        Attachments::Folder(folder) => {
-            editor.image_storage = ImageStorage::Folder;
-            editor.image_folder = folder.as_str().into();
-        }
-    }
-}
-
-fn set_daily_notes(settings: &mut VaultSettings, daily: &DailyNotes, template: Option<&str>) {
-    let own = &mut settings.daily_notes;
-    own.folder = daily.folder.as_str().into();
-    own.format = DatePattern::new(&daily.format).unwrap_or_default();
-    own.template = template.unwrap_or_default().into();
 }

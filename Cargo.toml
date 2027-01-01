@@ -37,6 +37,7 @@ end_signals = { path = "crates/end_signals" }
 export = { path = "crates/export" }
 heap_limits = { path = "crates/heap_limits" }
 image_base = { path = "crates/image_base" }
+html_markdown = { path = "crates/html_markdown" }
 import = { path = "crates/import" }
 language_model = { path = "crates/language_model" }
 link_rename = { path = "crates/link_rename" }
@@ -306,6 +307,7 @@ exchange_ui = { opt-level = "s" }
 export = { opt-level = "s" }
 formula_ui = { opt-level = "s" }
 history_ui = { opt-level = "s" }
+html_markdown = { opt-level = "s" }
 image_viewer = { opt-level = "s" }
 import = { opt-level = "s" }
 language_models = { opt-level = "s" }

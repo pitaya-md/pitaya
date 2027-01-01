@@ -10,8 +10,8 @@ use crate::{
     Source,
     column::{Column, Kind},
     database::Database,
-    inline::{Line, Place, Style},
 };
+use html_markdown::inline::{Line, Place, Style};
 
 /// More rows than this stay in the order of their names, because the settings of a database would be
 /// longer than the note.

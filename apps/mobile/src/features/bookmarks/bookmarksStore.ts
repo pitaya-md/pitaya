@@ -97,7 +97,7 @@ export function relinkBookmark(bookmark: string, notePath: string): Promise<void
 	)
 }
 
-const refreshBookmarks = oneAtATime(async () => {
+export const refreshBookmarks = oneAtATime(async () => {
 	if (!useVaultStore.getState().vault) return show([])
 	await ask(readBookmarks)
 })

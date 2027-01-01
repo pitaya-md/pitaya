@@ -9,7 +9,6 @@ import type { Device } from "./interfaces/Device"
 import type { Devices } from "./interfaces/Devices"
 import type { Dialog } from "./interfaces/Dialog"
 import type { DocumentExport } from "./interfaces/DocumentExport"
-import type { DocumentImport } from "./interfaces/DocumentImport"
 import type { FileSystem } from "./interfaces/FileSystem"
 import type { Font } from "./interfaces/Font"
 import type { Http } from "./interfaces/Http"
@@ -87,12 +86,6 @@ export type {
 	FolderDialogOptions,
 } from "./interfaces/Dialog"
 export type { DocumentExport, ExportHtmlToPdfOptions } from "./interfaces/DocumentExport"
-export type {
-	DocumentImport,
-	PdfTextExtraction,
-	PdfTextExtractionOptions,
-	PdfTextPage,
-} from "./interfaces/DocumentImport"
 export type {
 	FileEntry,
 	FileMetadata,
@@ -188,7 +181,6 @@ export interface Platform {
 	fs: FileSystem
 	dialog: Dialog
 	clipboard: Clipboard
-	documentImport?: DocumentImport
 	documentExport?: DocumentExport
 	storage: Storage
 	vault: Vault

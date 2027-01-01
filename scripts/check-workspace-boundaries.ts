@@ -43,7 +43,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya.md/api",
 	],
 	"@pitaya/ui": [],
-	"@pitaya/import-export": ["@pitaya/platform", "@pitaya/renderer"],
 	"@pitaya/web": ["@pitaya/sync-api", "@pitaya/ui"],
 	"@pitaya/mobile": [
 		"@pitaya.md/api",
@@ -51,7 +50,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/commands",
 		"@pitaya/core",
 		"@pitaya/editor",
-		"@pitaya/import-export",
 		"@pitaya/platform",
 		"@pitaya/plugin-host-core",
 		"@pitaya/properties",
@@ -109,10 +107,6 @@ const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},
 	"@pitaya/plugin-host-core": {
-		forbiddenImports: portableForbiddenImports,
-		forbiddenIdentifiers: portableForbiddenIdentifiers,
-	},
-	"@pitaya/import-export": {
 		forbiddenImports: portableForbiddenImports,
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},

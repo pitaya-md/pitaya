@@ -77,7 +77,7 @@ packages/
   plugin-host-core/ Plugin host, permissions and contributions
   marketplace/      Plugin and theme install, update and config sync
   ui/               Shared React primitives
-  ...               commands, settings, tasks, comments, collab, import-export
+  ...               commands, settings, tasks, comments, collab
 tools/              Benchmarks and development tooling
 docs/               Contributor and community documentation
 ```

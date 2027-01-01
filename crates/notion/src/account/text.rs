@@ -4,12 +4,8 @@ use notion_client::Id;
 use serde_json::Value;
 
 use super::{address_of, page::Writer, values::days};
-use crate::{
-    Finding,
-    column::words,
-    inline::{Line, Piece, Place, Style, code, formula, web_link},
-    source::is_notion_address,
-};
+use crate::{Finding, column::words, source::is_notion_address};
+use html_markdown::inline::{Line, Piece, Place, Style, code, formula, web_link};
 
 /// The text without any formatting.
 pub(super) fn plain(text: &Value) -> String {

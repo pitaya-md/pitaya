@@ -14,7 +14,7 @@ use html5ever::{
     tendril::{StrTendril, TendrilSink},
 };
 
-pub(crate) struct Dom(Vec<Data>);
+pub struct Dom(Vec<Data>);
 
 struct Data {
     parent: Option<usize>,
@@ -30,14 +30,14 @@ enum Kind {
 }
 
 impl Dom {
-    pub(crate) fn parse(html: &[u8]) -> Self {
+    pub fn parse(html: &[u8]) -> Self {
         let sink = Sink(RefCell::new(vec![Data::new(Kind::Other)]));
         parse_document(sink, Default::default())
             .from_utf8()
             .one(html)
     }
 
-    pub(crate) fn root(&self) -> Node<'_> {
+    pub fn root(&self) -> Node<'_> {
         Node { dom: self, id: 0 }
     }
 }
@@ -53,7 +53,7 @@ impl Data {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct Node<'a> {
+pub struct Node<'a> {
     dom: &'a Dom,
     id: usize,
 }
@@ -63,17 +63,17 @@ impl<'a> Node<'a> {
         &self.dom.0[self.id]
     }
 
-    pub(crate) fn children(self) -> impl DoubleEndedIterator<Item = Self> {
+    pub fn children(self) -> impl DoubleEndedIterator<Item = Self> {
         let children = self.data().children.iter();
         children.map(move |id| Self { id: *id, ..self })
     }
 
-    pub(crate) fn elements(self) -> impl DoubleEndedIterator<Item = Self> {
+    pub fn elements(self) -> impl DoubleEndedIterator<Item = Self> {
         self.children().filter(|child| !child.name().is_empty())
     }
 
     /// The name of an element in lower case, and nothing for any other node.
-    pub(crate) fn name(self) -> &'a str {
+    pub fn name(self) -> &'a str {
         match &self.data().kind {
             Kind::Element(name, _) => name,
             _ => "",
@@ -81,14 +81,14 @@ impl<'a> Node<'a> {
     }
 
     /// The text of a text node.
-    pub(crate) fn own_text(self) -> Option<&'a str> {
+    pub fn own_text(self) -> Option<&'a str> {
         match &self.data().kind {
             Kind::Text(text) => Some(text),
             _ => None,
         }
     }
 
-    pub(crate) fn attribute(self, name: &str) -> Option<&'a str> {
+    pub fn attribute(self, name: &str) -> Option<&'a str> {
         let Kind::Element(_, attributes) = &self.data().kind else {
             return None;
         };
@@ -97,17 +97,17 @@ impl<'a> Node<'a> {
         Some(&attribute.value)
     }
 
-    pub(crate) fn classes(self) -> impl Iterator<Item = &'a str> {
+    pub fn classes(self) -> impl Iterator<Item = &'a str> {
         let classes = self.attribute("class").unwrap_or_default();
         classes.split_ascii_whitespace()
     }
 
-    pub(crate) fn has_class(self, class: &str) -> bool {
+    pub fn has_class(self, class: &str) -> bool {
         self.classes().any(|name| name == class)
     }
 
     /// This node and all below it, in the order of the page.
-    pub(crate) fn walk(self) -> impl Iterator<Item = Self> {
+    pub fn walk(self) -> impl Iterator<Item = Self> {
         let mut next = vec![self];
         std::iter::from_fn(move || {
             let node = next.pop()?;
@@ -116,12 +116,12 @@ impl<'a> Node<'a> {
         })
     }
 
-    pub(crate) fn find(self, is_it: impl Fn(Self) -> bool) -> Option<Self> {
+    pub fn find(self, is_it: impl Fn(Self) -> bool) -> Option<Self> {
         self.walk().find(|node| is_it(*node))
     }
 
     /// All text below this node. A line break is a line of its own.
-    pub(crate) fn text(self) -> String {
+    pub fn text(self) -> String {
         let mut text = String::new();
         for node in self.walk() {
             match node.name() {

@@ -30,7 +30,6 @@ export default defineConfig({
 			project("commands", "packages/commands"),
 			project("core", "packages/core", { setupFiles: ["src/stores/__tests__/setup.ts"] }),
 			project("editor", "packages/editor", domProject),
-			project("import-export", "packages/import-export"),
 			project("platform", "packages/platform"),
 			project("plugin-host-core", "packages/plugin-host-core"),
 			project("properties", "packages/properties", domProject),

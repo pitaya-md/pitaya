@@ -14,10 +14,10 @@ use serde_json::Value as Json;
 
 use super::{Account, Table, TableView, values::number};
 use crate::{
-    blocks::code_of,
     column::{Column, Kind, Reading, words},
     report::{MOST_ORDERED, cell},
 };
+use html_markdown::blocks::code_of;
 
 /// What a view of Notion became.
 pub(super) struct ViewChange {

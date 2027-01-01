@@ -486,6 +486,16 @@ void uniffi_mobile_core_fn_free_openvault(uint64_t handle, RustCallStatus *_Nonn
 uint64_t uniffi_mobile_core_fn_constructor_openvault_new(RustBuffer location, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EXPORT_CSV
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EXPORT_CSV
+RustBuffer uniffi_mobile_core_fn_method_openvault_export_csv(uint64_t ptr, RustBuffer path, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EXPORT_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EXPORT_HTML
+RustBuffer uniffi_mobile_core_fn_method_openvault_export_html(uint64_t ptr, RustBuffer path, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CREATE_FOLDER
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CREATE_FOLDER
 void uniffi_mobile_core_fn_method_openvault_create_folder(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
@@ -656,6 +666,21 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_plain_folders(uint64_t ptr, ui
 RustBuffer uniffi_mobile_core_fn_method_openvault_row_template(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_IMPORT_FILES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_IMPORT_FILES
+RustBuffer uniffi_mobile_core_fn_method_openvault_import_files(uint64_t ptr, RustBuffer folder, RustBuffer files, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_IMPORT_OBSIDIAN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_IMPORT_OBSIDIAN
+RustBuffer uniffi_mobile_core_fn_method_openvault_import_obsidian(uint64_t ptr, RustBuffer location, RustBuffer folder, int8_t uses_settings, uint64_t progress, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_USE_OBSIDIAN_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_USE_OBSIDIAN_SETTINGS
+RustBuffer uniffi_mobile_core_fn_method_openvault_use_obsidian_settings(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_BACKLINKS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_BACKLINKS
 RustBuffer uniffi_mobile_core_fn_method_openvault_backlinks(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
@@ -689,11 +714,6 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_define_property(uint64_t ptr, 
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_PROPERTY
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_PROPERTY
 RustBuffer uniffi_mobile_core_fn_method_openvault_edit_property(uint64_t ptr, RustBuffer text, RustBuffer key, RustBuffer edit, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_IMPORT_PROPERTIES
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_IMPORT_PROPERTIES
-uint32_t uniffi_mobile_core_fn_method_openvault_import_properties(uint64_t ptr, RustBuffer properties, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_NOTE_PROPERTIES
@@ -1126,6 +1146,32 @@ RustBuffer uniffi_mobile_core_fn_method_server_team_template_content(uint64_t pt
 RustBuffer uniffi_mobile_core_fn_method_server_team_templates(uint64_t ptr, RustBuffer vault, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_IMPORTPROGRESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_IMPORTPROGRESS
+uint64_t uniffi_mobile_core_fn_clone_importprogress(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_IMPORTPROGRESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_IMPORTPROGRESS
+void uniffi_mobile_core_fn_free_importprogress(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_IMPORTPROGRESS_NEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_IMPORTPROGRESS_NEW
+uint64_t uniffi_mobile_core_fn_constructor_importprogress_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_IMPORTPROGRESS_CANCEL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_IMPORTPROGRESS_CANCEL
+void uniffi_mobile_core_fn_method_importprogress_cancel(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_IMPORTPROGRESS_DONE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_IMPORTPROGRESS_DONE
+uint32_t uniffi_mobile_core_fn_method_importprogress_done(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_SYNCLISTENER
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_SYNCLISTENER
 uint64_t uniffi_mobile_core_fn_clone_synclistener(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -1205,6 +1251,26 @@ int8_t uniffi_mobile_core_fn_func_is_database_text(RustBuffer text, RustCallStat
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_DATABASE_PRESET
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_DATABASE_PRESET
 RustBuffer uniffi_mobile_core_fn_func_read_database_preset(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_INSPECT_IMPORT_FILE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_INSPECT_IMPORT_FILE
+RustBuffer uniffi_mobile_core_fn_func_inspect_import_file(RustBuffer location, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_INSPECT_IMPORT_FOLDER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_INSPECT_IMPORT_FOLDER
+RustBuffer uniffi_mobile_core_fn_func_inspect_import_folder(RustBuffer location, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_PORTABLE_NAME
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_PORTABLE_NAME
+RustBuffer uniffi_mobile_core_fn_func_portable_name(RustBuffer title, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_PREVIEW_IMPORT_FILE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_PREVIEW_IMPORT_FILE
+RustBuffer uniffi_mobile_core_fn_func_preview_import_file(RustBuffer location, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_CHANGE_DEVICE_SETTINGS
@@ -1601,6 +1667,30 @@ uint16_t uniffi_mobile_core_checksum_func_read_database_preset(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_INSPECT_IMPORT_FILE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_INSPECT_IMPORT_FILE
+uint16_t uniffi_mobile_core_checksum_func_inspect_import_file(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_INSPECT_IMPORT_FOLDER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_INSPECT_IMPORT_FOLDER
+uint16_t uniffi_mobile_core_checksum_func_inspect_import_folder(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_PORTABLE_NAME
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_PORTABLE_NAME
+uint16_t uniffi_mobile_core_checksum_func_portable_name(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_PREVIEW_IMPORT_FILE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_PREVIEW_IMPORT_FILE
+uint16_t uniffi_mobile_core_checksum_func_preview_import_file(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_CHANGE_DEVICE_SETTINGS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_CHANGE_DEVICE_SETTINGS
 uint16_t uniffi_mobile_core_checksum_func_change_device_settings(void
@@ -1835,6 +1925,18 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_writing_context(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EXPORT_CSV
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EXPORT_CSV
+uint16_t uniffi_mobile_core_checksum_method_openvault_export_csv(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EXPORT_HTML
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EXPORT_HTML
+uint16_t uniffi_mobile_core_checksum_method_openvault_export_html(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CREATE_FOLDER
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CREATE_FOLDER
 uint16_t uniffi_mobile_core_checksum_method_openvault_create_folder(void
@@ -2039,6 +2141,24 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_row_template(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_IMPORT_FILES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_IMPORT_FILES
+uint16_t uniffi_mobile_core_checksum_method_openvault_import_files(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_IMPORT_OBSIDIAN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_IMPORT_OBSIDIAN
+uint16_t uniffi_mobile_core_checksum_method_openvault_import_obsidian(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_USE_OBSIDIAN_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_USE_OBSIDIAN_SETTINGS
+uint16_t uniffi_mobile_core_checksum_method_openvault_use_obsidian_settings(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_BACKLINKS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_BACKLINKS
 uint16_t uniffi_mobile_core_checksum_method_openvault_backlinks(void
@@ -2078,12 +2198,6 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_define_property(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_PROPERTY
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_PROPERTY
 uint16_t uniffi_mobile_core_checksum_method_openvault_edit_property(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_IMPORT_PROPERTIES
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_IMPORT_PROPERTIES
-uint16_t uniffi_mobile_core_checksum_method_openvault_import_properties(void
     
 );
 #endif
@@ -2567,6 +2681,18 @@ uint16_t uniffi_mobile_core_checksum_method_server_team_templates(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_IMPORTPROGRESS_CANCEL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_IMPORTPROGRESS_CANCEL
+uint16_t uniffi_mobile_core_checksum_method_importprogress_cancel(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_IMPORTPROGRESS_DONE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_IMPORTPROGRESS_DONE
+uint16_t uniffi_mobile_core_checksum_method_importprogress_done(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SYNCLISTENER_TELL
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SYNCLISTENER_TELL
 uint16_t uniffi_mobile_core_checksum_method_synclistener_tell(void
@@ -2600,6 +2726,12 @@ uint16_t uniffi_mobile_core_checksum_constructor_openvault_new(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_SERVER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_SERVER_NEW
 uint16_t uniffi_mobile_core_checksum_constructor_server_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_IMPORTPROGRESS_NEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_IMPORTPROGRESS_NEW
+uint16_t uniffi_mobile_core_checksum_constructor_importprogress_new(void
     
 );
 #endif

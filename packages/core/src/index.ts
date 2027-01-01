@@ -296,7 +296,6 @@ export {
 export { inlineAttachments, rewriteAttachmentLinks, SHARED_NOTE_VIEW_ID } from "./sync/sharedNote"
 export {
 	fromBase64 as sharedNoteBase64ToBytes,
-	type SharedNoteNaming,
 	saveSharedNoteCopy,
 } from "./sync/sharedNoteCopy"
 export { startNativeNotifications } from "./sync/syncNotifications"

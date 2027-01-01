@@ -16,6 +16,7 @@ mod index;
 mod links;
 mod moves;
 mod note;
+mod pictures;
 mod relink;
 mod rename;
 mod search_document;
@@ -38,6 +39,7 @@ pub use index::Index;
 pub use links::{Backlinks, MissingLink, MissingNote, new_note_path};
 pub use moves::{Move, Moves};
 pub use note::{Block, Heading, Link, LinkSyntax, Note, Schedule, Subpath, Task};
+pub use pictures::find_picture;
 pub use relink::UnwritableLink;
 pub use rename::{
     FailedEdit, FailedEditReason, NoteEdit, RenameError, RenamePlan, RenameReport, in_parallel,

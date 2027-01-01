@@ -396,8 +396,6 @@ export interface PitayaCoreModule {
 	stampNote(vault: string, text: string, write: NoteWrite, author: string | null): Promise<string>
 	/** Returns the key. */
 	defineProperty(vault: string, name: string, kind: string): Promise<string>
-	/** Returns how many are new. */
-	importProperties(vault: string, properties: string): Promise<number>
 	/** Returns the id of a new option. */
 	changeProperty(vault: string, key: string, kind: string, change: string): Promise<string | null>
 	/** What has many parts about templates goes as JSON, in the shapes of `src/platform/templates.ts`. */
@@ -460,6 +458,25 @@ export interface PitayaCoreModule {
 	deviceSettings(folder: string): Promise<string>
 	changeDeviceSettings(folder: string, changes: string): Promise<string>
 	defaultSettings(): string
+	/** What a folder outside of a vault has to import. */
+	inspectImportFolder(location: string): Promise<string>
+	inspectImportFile(location: string): Promise<string>
+	previewImportFile(location: string): Promise<string>
+	importFiles(vault: string, folder: string, files: string): Promise<string>
+	/** Nothing when it was cancelled. */
+	importObsidian(
+		vault: string,
+		location: string,
+		folder: string,
+		usesSettings: boolean,
+	): Promise<string | null>
+	useObsidianSettings(vault: string): Promise<string>
+	/** How many files `importObsidian` has written so far. */
+	importedFiles(): number
+	cancelImport(): void
+	portableName(title: string): string
+	exportHtml(vault: string, path: string, text: string): Promise<string>
+	exportCsv(vault: string, path: string, text: string): Promise<string>
 	readTeamTemplate(bundle: string, remote: string, updatedAt: string): string | null
 	readSharedPreset(bundle: string): string | null
 	sharePreset(preset: string): string

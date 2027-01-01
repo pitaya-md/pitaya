@@ -32,6 +32,7 @@ log.workspace = true
 markdown.workspace = true
 markdown_ui.workspace = true
 picture_limits.workspace = true
+notes_index.workspace = true
 plugin_ui.workspace = true
 properties.workspace = true
 property_ui.workspace = true

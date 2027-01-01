@@ -12,6 +12,7 @@ const files = new Map([
 ])
 
 vi.mock("@/features/feedback/toastStore", () => ({ showToast: vi.fn() }))
+vi.mock("@/features/database/databaseActions", () => ({ changeDatabaseSettings: vi.fn() }))
 vi.mock("@/platform/databases", () => ({
 	isDatabaseText: (text: string) => text === "database",
 	readDatabases: async () =>

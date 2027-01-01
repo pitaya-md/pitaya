@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use import::{Incoming, LeftOut, LeftOutReason};
+use import::{Incoming, LeftOut, LeftOutReason, Names, file_name, portable};
 use notes_index::in_parallel;
 use percent_encoding::percent_decode_str;
 use vault::VaultPath;
@@ -17,10 +17,10 @@ use crate::{
     csv::{self, Table},
     database::{Collection, Database, Group, PageFacts, groups},
     deduce::{self, Lead},
-    dom::Dom,
     markdown_page::{Head, text_of},
-    names::{Names, file_name, portable, split_id},
+    names::split_id,
 };
+use html_markdown::dom::Dom;
 
 /// The head of a page, with its styles, its title and the start of its content.
 const HEAD: u64 = 64 * 1024;
