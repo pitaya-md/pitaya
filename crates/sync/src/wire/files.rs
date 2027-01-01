@@ -120,6 +120,9 @@ pub struct FileVersion {
     pub author_id: Option<UserId>,
     #[serde(default, deserialize_with = "optional")]
     pub author_name: Option<String>,
+    /// Whether the author deleted the account. The name is then the one of the server.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub author_deleted: bool,
     #[serde(default, deserialize_with = "optional")]
     pub author_avatar_url: Option<String>,
     #[serde(default, deserialize_with = "optional")]

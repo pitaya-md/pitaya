@@ -89,6 +89,7 @@ pub struct ConflictTexts {
 pub struct SyncedVersion {
     pub version: u32,
     pub author_name: Option<String>,
+    pub is_author_deleted: bool,
     pub device_id: Option<String>,
     pub device_name: Option<String>,
     /// As the server writes a time, in RFC 3339.
@@ -1047,6 +1048,7 @@ impl OpenVault {
             .map(|found| SyncedVersion {
                 version: version(found.version),
                 author_name: found.author_name,
+                is_author_deleted: found.author_deleted,
                 device_id: found.device_id.map(|device| device.as_str().to_owned()),
                 device_name: found.device_name,
                 created_at: found.created_at,

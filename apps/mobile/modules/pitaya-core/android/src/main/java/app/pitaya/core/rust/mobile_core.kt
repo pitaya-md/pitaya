@@ -885,6 +885,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_delete_vault(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_server_deleted_account(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_server_device_id(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_finish_sign_in(
@@ -1038,6 +1040,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_delete_vault(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_method_server_deleted_account(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_device_id(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_finish_sign_in(`ptr`: Long,`link`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1333,6 +1337,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_delete_vault() and 0xFFFF) != 7040) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_server_deleted_account() and 0xFFFF) != 12067) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_server_device_id() and 0xFFFF) != 60190) {
@@ -3214,6 +3221,12 @@ public interface ServerInterface {
     fun `deleteVault`(`id`: kotlin.String)
     
     /**
+     * The email of the account that was deleted while this phone was signed in to it, until the next
+     * sign-in.
+     */
+    fun `deletedAccount`(): kotlin.String?
+    
+    /**
      * Which device the server sees, for the requests that TypeScript still makes.
      */
     fun `deviceId`(): kotlin.String
@@ -3547,6 +3560,24 @@ open class Server: Disposable, AutoCloseable, ServerInterface
 }
     }
     
+    
+
+    
+    /**
+     * The email of the account that was deleted while this phone was signed in to it, until the next
+     * sign-in.
+     */
+    @Throws(CoreException::class)override fun `deletedAccount`(): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_deleted_account(
+        it,
+        _status)
+}
+    }
+    )
+    }
     
 
     
@@ -4472,6 +4503,8 @@ data class SyncedVersion (
     , 
     var `authorName`: kotlin.String?
     , 
+    var `isAuthorDeleted`: kotlin.Boolean
+    , 
     var `deviceId`: kotlin.String?
     , 
     var `deviceName`: kotlin.String?
@@ -4498,6 +4531,7 @@ public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersio
         return SyncedVersion(
             FfiConverterUInt.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
@@ -4507,6 +4541,7 @@ public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersio
     override fun allocationSize(value: SyncedVersion) = (
             FfiConverterUInt.allocationSize(value.`version`) +
             FfiConverterOptionalString.allocationSize(value.`authorName`) +
+            FfiConverterBoolean.allocationSize(value.`isAuthorDeleted`) +
             FfiConverterOptionalString.allocationSize(value.`deviceId`) +
             FfiConverterOptionalString.allocationSize(value.`deviceName`) +
             FfiConverterOptionalString.allocationSize(value.`createdAt`)
@@ -4515,6 +4550,7 @@ public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersio
     override fun write(value: SyncedVersion, buf: ByteBuffer) {
             FfiConverterUInt.write(value.`version`, buf)
             FfiConverterOptionalString.write(value.`authorName`, buf)
+            FfiConverterBoolean.write(value.`isAuthorDeleted`, buf)
             FfiConverterOptionalString.write(value.`deviceId`, buf)
             FfiConverterOptionalString.write(value.`deviceName`, buf)
             FfiConverterOptionalString.write(value.`createdAt`, buf)

@@ -179,6 +179,12 @@ impl Server {
         Ok(self.client.removed_from()?)
     }
 
+    /// The email of the account that was deleted while this phone was signed in to it, until the next
+    /// sign-in.
+    pub fn deleted_account(&self) -> Result<Option<String>, CoreError> {
+        Ok(self.client.deleted_account()?.map(|deleted| deleted.email))
+    }
+
     /// The page to open in the browser of the system. It belongs to this sign-in, so it goes into no
     /// log. A sign-in from before ends.
     pub fn begin_sign_in(&self, registers: bool) -> Result<String, CoreError> {

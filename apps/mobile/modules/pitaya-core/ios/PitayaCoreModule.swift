@@ -164,6 +164,10 @@ public final class PitayaCoreModule: Module {
 			try self.on(server) { try $0.removedFrom() }
 		}.runOnQueue(work)
 
+		AsyncFunction("deletedAccount") { (server: String) in
+			try self.on(server) { try $0.deletedAccount() }
+		}.runOnQueue(work)
+
 		AsyncFunction("beginSignIn") { (server: String, registers: Bool) in
 			try self.on(server) { try $0.beginSignIn(registers: registers) }
 		}.runOnQueue(work)
@@ -333,6 +337,7 @@ extension SyncedVersion {
 		[
 			"version": version,
 			"authorName": authorName,
+			"isAuthorDeleted": isAuthorDeleted,
 			"deviceId": deviceId,
 			"deviceName": deviceName,
 			"createdAt": createdAt,

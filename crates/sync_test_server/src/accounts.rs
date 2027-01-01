@@ -124,6 +124,9 @@ impl State {
                 if self.rules.leads_in && self.removed.contains(&token) {
                     return Some(Answer::error(403, "device_revoked"));
                 }
+                if self.deleted.contains(&token) {
+                    return Some(Answer::error(401, "account_deleted"));
+                }
                 let owner = if self.rules.refresh_rotates {
                     self.refresh_tokens.shift_remove(&token)
                 } else {
@@ -368,6 +371,16 @@ impl State {
         for owner in owners.filter(|owner| *owner == email) {
             owner.clone_from(&next);
         }
+    }
+
+    pub fn delete_account(&mut self, email: &str) {
+        self.accounts.shift_remove(email);
+        self.access_tokens.retain(|_, owner| owner.email != email);
+        self.devices.retain(|_, device| device.email != email);
+        let ended = self.refresh_tokens.iter();
+        let ended = ended.filter(|(_, owner)| owner.email == email);
+        self.deleted.extend(ended.map(|(token, _)| token.clone()));
+        self.refresh_tokens.retain(|_, owner| owner.email != email);
     }
 
     /// The agent acts for the first member of the vault. Its folders are not checked here.

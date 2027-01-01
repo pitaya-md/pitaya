@@ -7,7 +7,7 @@ import { Platform, SectionList, StyleSheet, Text, View } from "react-native"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { SearchBar } from "@/components/ui/SearchBar"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
-import { useAccount } from "@/features/account/account"
+import { DELETED_ACCOUNT, useAccount } from "@/features/account/account"
 import { isCloudServer, serverLabel } from "@/features/account/accountServer"
 import { useHostedSyncEntitlement } from "@/features/billing/billingAdapter"
 import { openSettings, presentSheet, type SettingsPage } from "@/features/navigation/routes"
@@ -129,12 +129,14 @@ function SettingsItemRow({
 
 export function SettingsHomeScreen() {
 	const { colors } = useMobileColors()
-	const { account: user, server } = useAccount()
+	const { account: user, deletedAccount, server } = useAccount()
 	const { planLabel } = useHostedSyncEntitlement()
 	const values = useSettingsValues()
 	const accountSubtitle = user
 		? `${user.email} · ${isCloudServer(server) ? planLabel : serverLabel(server)}`
-		: "Sync your vaults across devices"
+		: deletedAccount
+			? DELETED_ACCOUNT
+			: "Sync your vaults across devices"
 
 	const [query, setQuery] = useState("")
 	const normalized = query.trim().toLowerCase()

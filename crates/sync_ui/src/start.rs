@@ -102,6 +102,8 @@ enum Stage {
     Refused(Refusal),
     /// Someone ended the access of this computer to the account with this email.
     SignedOut(String),
+    /// The account with this email was deleted.
+    AccountDeleted(String),
     /// The person lost the vault with this name.
     NotMember(SharedString),
     /// The keychain or the server is asked.
@@ -133,6 +135,13 @@ enum Stage {
     Adding(NewVault),
     /// The same folder, which the server refused.
     Plan(NewVault),
+}
+
+fn why_signed_out(client: &Client) -> sync_client::Result<Option<Stage>> {
+    if let Some(deleted) = client.deleted_account()? {
+        return Ok(Some(Stage::AccountDeleted(deleted.email)));
+    }
+    Ok(client.removed_from()?.map(Stage::SignedOut))
 }
 
 #[derive(Clone)]
@@ -416,6 +425,7 @@ impl AccountStart {
                     self.stage,
                     Stage::Browser { .. }
                         | Stage::SignedOut(_)
+                        | Stage::AccountDeleted(_)
                         | Stage::Invitation
                         | Stage::Refused(_)
                 ) || matches!(self.stage, Stage::Connecting) && self.is_busy;
@@ -454,25 +464,25 @@ impl AccountStart {
         let client = account.read(cx).client().clone();
         let looks_for_removal = !self.knows_removal && self.invited.is_none();
         let work = move || {
-            let removed = match looks_for_removal {
-                true => client.removed_from().unwrap_or_else(|error| {
-                    log::warn!("cannot tell whether someone signed this computer out: {error}");
+            let ended = match looks_for_removal {
+                true => why_signed_out(&client).unwrap_or_else(|error| {
+                    log::warn!("cannot tell why this computer is signed out: {error}");
                     None
                 }),
                 false => None,
             };
-            match removed {
-                Some(email) => Err(email),
+            match ended {
+                Some(stage) => Err(Box::new(stage)),
                 None => Ok(client.capabilities()),
             }
         };
         let done = |this: &mut Self,
-                    answer: Result<_, String>,
+                    answer: Result<_, Box<Stage>>,
                     window: &mut Window,
                     cx: &mut Context<Self>| {
             let answer = match answer {
                 Ok(answer) => answer,
-                Err(email) => return this.show(Stage::SignedOut(email), window, cx),
+                Err(stage) => return this.show(*stage, window, cx),
             };
             match answer {
                 Ok(Capabilities {

@@ -8,7 +8,7 @@ use sync::{
 use crate::{
     Client, Error, Method, Result,
     client::{Call, Tokens, parse_json, segment},
-    session::{Session, Stored, new_device_id},
+    session::{DeletedAccount, Session, Stored, new_device_id},
     slot::AccountSlot,
 };
 use secrets::{Password, Secret};
@@ -138,6 +138,11 @@ impl Client {
     /// The email of the account that someone removed this device from. The next sign-in forgets it.
     pub fn removed_from(&self) -> Result<Option<String>> {
         self.with_stored(|stored| stored.removed_from.clone())
+    }
+
+    /// The account that was deleted while this device was signed in to it. The next sign-in forgets it.
+    pub fn deleted_account(&self) -> Result<Option<DeletedAccount>> {
+        self.with_stored(|stored| stored.deleted_account.clone())
     }
 
     pub fn register(
@@ -460,6 +465,7 @@ impl Client {
             self.update_stored(|stored| {
                 stored.session = Some(session);
                 stored.removed_from = None;
+                stored.deleted_account = None;
             })
         })?;
         self.list_account()?;
@@ -475,6 +481,7 @@ impl Client {
             device_id: self.device_id()?,
             session: Some(session),
             removed_from: None,
+            deleted_account: None,
         })
     }
 

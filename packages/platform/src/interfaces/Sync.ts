@@ -81,6 +81,7 @@ export interface ConflictTexts {
 export interface VersionInfo {
 	version: number
 	authorName: string | null
+	isAuthorDeleted: boolean
 	deviceId: string | null
 	deviceName: string | null
 	createdAt: string | null

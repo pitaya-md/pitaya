@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Alert } from "react-native"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
-import { signIn, useAccount } from "@/features/account/account"
+import { type AccountState, DELETED_ACCOUNT, signIn, useAccount } from "@/features/account/account"
 import {
 	chooseServer,
 	getAccountServer,
@@ -31,14 +31,16 @@ export function SignInScreen() {
 	return <SignInForm onDone={closeRoute} />
 }
 
-function accountFooter(isAvailable: boolean, removedFrom: string | null): string {
+function accountFooter({ deletedAccount, isAvailable, removedFrom }: AccountState): string {
 	if (!isAvailable) return "Expo Go can't sign in. Install the Pitaya app."
 	const page = "The page of the server opens for you to sign in. Pitaya never sees your password."
+	if (deletedAccount) return `${DELETED_ACCOUNT} ${page}`
 	return removedFrom ? `This device was removed from ${removedFrom}. ${page}` : page
 }
 
 export function SignInForm({ onCancel, onDone }: { onCancel?: () => void; onDone: () => void }) {
-	const { isAvailable, removedFrom, server } = useAccount()
+	const state = useAccount()
+	const { isAvailable, server } = state
 	const [kind, setKind] = useState<ServerKind>(isCloudServer(server) ? "cloud" : "self-hosted")
 	const [address, setAddress] = useState(isCloudServer(server) ? "" : server)
 	const [busy, setBusy] = useState(false)
@@ -93,7 +95,7 @@ export function SignInForm({ onCancel, onDone }: { onCancel?: () => void; onDone
 						/>
 					) : null}
 				</FormSection>
-				<FormSection footer={accountFooter(isAvailable, removedFrom)}>
+				<FormSection footer={accountFooter(state)}>
 					<FormRow
 						disabled={busy || !isAvailable}
 						onPress={() => void open("signIn")}

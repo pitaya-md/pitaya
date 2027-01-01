@@ -18,10 +18,13 @@ export interface AccountState {
 	server: string
 	/** The email of the account that someone removed this phone from. */
 	removedFrom: string | null
+	/** The email of the account that was deleted while this phone was signed in to it. */
+	deletedAccount: string | null
 	/** Such as a session that ended in the background. */
 	problem: CoreProblem | null
 }
 
+export const DELETED_ACCOUNT = "This account was deleted. Your notes stay on this phone."
 const SIGN_IN_LINK = "pitaya://sign-in"
 
 const listeners = new Set<() => void>()
@@ -36,6 +39,7 @@ function setState(next: Partial<AccountState>): void {
 export function getAccountState(): AccountState {
 	state ??= {
 		account: null,
+		deletedAccount: null,
 		isAvailable: hasCore,
 		isLoading: hasCore,
 		problem: null,
@@ -62,10 +66,12 @@ async function loadAccount(ended: CoreProblem | null = null): Promise<void> {
 	const server = getAccountServer()
 	if (server !== getAccountState().server) setState({ account: null, isLoading: true, server })
 	try {
-		const [account, removedFrom] = await askCore((core) =>
-			Promise.all([core.account(server), core.removedFrom(server)]),
+		const [account, removedFrom, deletedAccount] = await askCore((core) =>
+			Promise.all([core.account(server), core.removedFrom(server), core.deletedAccount(server)]),
 		)
-		if (load === lastLoad) setState({ account, isLoading: false, problem: ended, removedFrom })
+		if (load !== lastLoad) return
+		const problem = deletedAccount ? null : ended
+		setState({ account, deletedAccount, isLoading: false, problem, removedFrom })
 	} catch (error) {
 		if (load === lastLoad) setState({ isLoading: false, problem: error as CoreProblem })
 	}

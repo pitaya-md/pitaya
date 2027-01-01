@@ -19,7 +19,7 @@ use zeroize::Zeroizing;
 
 use crate::{
     Clock, Error, Method, Request, Response, Result, ServerUrl, Transport, TransportError,
-    session::{Session, Stored, expires_soon},
+    session::{DeletedAccount, Session, Stored, expires_soon},
     slot::AccountSlot,
 };
 use secrets::{Secret, SecretStore};
@@ -296,12 +296,19 @@ impl Client {
                 false => self.exchange_refresh_token(&session.refresh_token),
             };
             let answer = match answer {
-                Err(error @ (Error::SignedOut | Error::NoAccess(_))) => {
-                    let is_removed = error.code() == Some("device_revoked");
+                Err(error @ (Error::SignedOut | Error::AccountDeleted | Error::NoAccess(_))) => {
                     self.update_stored(|stored| {
-                        let ended = stored.session.take();
-                        if is_removed {
-                            stored.removed_from = ended.map(|session| session.email);
+                        let Some(Session { user_id, email, .. }) = stored.session.take() else {
+                            return;
+                        };
+                        match error {
+                            Error::AccountDeleted => {
+                                stored.deleted_account = Some(DeletedAccount { user_id, email });
+                            }
+                            _ if error.code() == Some("device_revoked") => {
+                                stored.removed_from = Some(email);
+                            }
+                            _ => {}
                         }
                     })?;
                     return Err(Error::SignedOut);

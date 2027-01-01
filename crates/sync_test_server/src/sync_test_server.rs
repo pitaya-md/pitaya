@@ -190,6 +190,11 @@ impl TestServer {
         self.0.lock().set_plan(email, is_paid);
     }
 
+    /// Deletes an account as its page in the browser does.
+    pub fn delete_account(&self, email: &str) {
+        self.0.lock().delete_account(email);
+    }
+
     /// Changes an account as its page in the browser does.
     pub fn change_account(&self, email: &str, change: AccountChange) {
         self.0.lock().change_account(email, change);

@@ -208,6 +208,18 @@ fn a_vault_says_what_is_in_it_before_it_opens() {
 }
 
 #[test]
+fn a_device_knows_that_its_account_was_deleted() {
+    let setup = leading_in();
+    let (device, _) = setup.registered();
+    setup.server.delete_account(EMAIL);
+
+    assert!(matches!(device.vaults(), Err(Error::SignedOut)));
+    assert_eq!(device.account().unwrap(), None);
+    assert_eq!(device.deleted_account().unwrap().unwrap().email, EMAIL);
+    assert_eq!(device.removed_from().unwrap(), None);
+}
+
+#[test]
 fn a_removed_device_knows_why_it_is_signed_out() {
     let setup = leading_in();
     let (device, _) = setup.registered();
