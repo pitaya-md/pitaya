@@ -80,11 +80,7 @@ export function InsetListRow({
 				</View>
 				{trailing}
 				{chevron ? (
-					<SymbolIcon
-						color={colors.tertiaryLabel}
-						name="chevron-right"
-						size={IS_IOS ? 13 : 24}
-					/>
+					<SymbolIcon color={colors.tertiaryLabel} name="chevron-right" size={IS_IOS ? 13 : 24} />
 				) : null}
 			</Pressable>
 			{IS_IOS && !last ? (
