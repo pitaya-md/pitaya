@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated"
+import { FullWindowOverlay } from "react-native-screens"
 
 import { dismissToast, useToastState } from "@/features/feedback/toastStore"
 import { useToastBottomOffset } from "@/features/feedback/useToastBottomOffset"
@@ -12,36 +13,38 @@ export function ToastHost() {
 	if (!toast) return null
 
 	return (
-		<View pointerEvents="box-none" style={[styles.host, { bottom }]}>
-			<Animated.View
-				entering={FadeInDown.duration(220)}
-				exiting={FadeOutDown.duration(180)}
-				key={toast.id}
-				style={[
-					styles.toast,
-					{
-						backgroundColor: colors.glass,
-						borderColor: colors.glassEdge,
-						boxShadow: `0 8px 40px ${colors.shadow}`,
-					},
-				]}
-			>
-				<Text numberOfLines={2} style={[styles.message, { color: colors.label }]}>
-					{toast.message}
-				</Text>
-				{toast.action ? (
-					<Pressable
-						hitSlop={8}
-						onPress={() => {
-							toast.action?.onPress()
-							dismissToast(toast.id)
-						}}
-					>
-						<Text style={[styles.action, { color: colors.tint }]}>{toast.action.label}</Text>
-					</Pressable>
-				) : null}
-			</Animated.View>
-		</View>
+		<FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>
+			<View pointerEvents="box-none" style={[styles.host, { bottom }]}>
+				<Animated.View
+					entering={FadeInDown.duration(220)}
+					exiting={FadeOutDown.duration(180)}
+					key={toast.id}
+					style={[
+						styles.toast,
+						{
+							backgroundColor: colors.glass,
+							borderColor: colors.glassEdge,
+							boxShadow: `0 8px 40px ${colors.shadow}`,
+						},
+					]}
+				>
+					<Text numberOfLines={2} style={[styles.message, { color: colors.label }]}>
+						{toast.message}
+					</Text>
+					{toast.action ? (
+						<Pressable
+							hitSlop={8}
+							onPress={() => {
+								toast.action?.onPress()
+								dismissToast(toast.id)
+							}}
+						>
+							<Text style={[styles.action, { color: colors.tint }]}>{toast.action.label}</Text>
+						</Pressable>
+					) : null}
+				</Animated.View>
+			</View>
+		</FullWindowOverlay>
 	)
 }
 
