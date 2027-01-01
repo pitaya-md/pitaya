@@ -84,11 +84,16 @@ pub(crate) struct Excluded(pub VaultPath);
 
 impl EventEmitter<Excluded> for VaultSync {}
 
-/// What the person wrote in this note is only in its history now.
+/// What the person wrote in a note is not in it any more.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct VersionKept(pub VaultPath);
+pub struct TextSetAside {
+    pub note: VaultPath,
+    pub text: Arc<str>,
+    /// Whether the history of the note has it. If not, this is said again once it does.
+    pub is_kept: bool,
+}
 
-impl EventEmitter<VersionKept> for VaultSync {}
+impl EventEmitter<TextSetAside> for VaultSync {}
 
 /// Sync asks whether the others in a live note have everything that its file has. It gives the app a
 /// moment, and takes silence for a no.
@@ -760,6 +765,13 @@ impl VaultSync {
     pub fn hear_missed(&self, path: SyncPath, lines: BTreeMap<String, usize>) {
         if let Run::On { sync, .. } = &self.run {
             sync.run(move |engine| engine.hear_missed(&path, &lines));
+        }
+    }
+
+    /// Tells sync which texts a shared note had here, before it learns that the sharing ended.
+    pub fn hear_held(&self, path: SyncPath, texts: Vec<ContentHash>) {
+        if let Run::On { sync, .. } = &self.run {
+            sync.run(move |engine| engine.hear_held(&path, texts));
         }
     }
 

@@ -463,6 +463,29 @@ pub enum PluginEvent {
     LeafClosed {
         id: String,
     },
+    /// The plugin wants one of its views on the screen of a phone, which answers with
+    /// `Plugin::show_view`.
+    ViewRequested {
+        view: String,
+        target: OpenTarget,
+    },
+    /// A dialog of the plugin for a phone. What it shows follows as `ViewChanged`.
+    ModalOpened {
+        id: String,
+        view: String,
+        title: String,
+    },
+    /// What a view or a dialog shows on a phone from now on.
+    ViewChanged {
+        id: String,
+        content: ViewContent,
+    },
+    /// The plugin took a view or a dialog off the screen of a phone.
+    ViewClosed {
+        id: String,
+    },
+    /// The items of the status bar that a phone shows from now on.
+    StatusItemsChanged(Vec<StatusItem>),
     /// The static contributions of a Pitaya plugin.
     Contributed(Value),
     /// `Plugin::replace_texts` answers something else from now on. While `are_on` is false it changes
@@ -607,6 +630,33 @@ pub enum StatusSide {
     Left,
     #[default]
     Right,
+}
+
+/// An item of the status bar as data.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct StatusItem {
+    pub id: String,
+    pub side: StatusSide,
+    pub text: Option<String>,
+    pub icon: Option<String>,
+    pub tooltip: Option<String>,
+    /// What `Plugin::run_command` runs when the user presses it.
+    pub command: Option<String>,
+}
+
+/// What a view shows where the application draws it.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(tag = "status", rename_all = "kebab-case")]
+pub enum ViewContent {
+    /// The code of the view is not there yet.
+    Loading,
+    /// A `ViewDescriptor` of the API for plugins.
+    Ready {
+        descriptor: Value,
+    },
+    Failed {
+        message: String,
+    },
 }
 
 /// A context menu of the application that plugins add to.

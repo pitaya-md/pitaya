@@ -7,15 +7,12 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./frontmatter": "./src/utils/frontmatter.ts",
-		"./collab-transport": "./src/collab/collabTransport.ts",
 		"./task-notification-actions": "./src/runtime/taskNotificationActions.ts"
 	},
 	"dependencies": {
-		"@pitaya/collab": "workspace:*",
 		"@pitaya/commands": "workspace:*",
 		"@pitaya/platform": "workspace:*",
 		"@pitaya/properties": "workspace:*",
-		"@pitaya/sync-api": "workspace:*",
 		"immer": "^10.1.1",
 		"zustand": "^5.0.0"
 	},

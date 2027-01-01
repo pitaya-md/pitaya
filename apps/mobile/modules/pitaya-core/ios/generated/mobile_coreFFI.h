@@ -243,6 +243,13 @@ typedef void (*UniffiForeignFutureCompleteVoid)(uint64_t, UniffiForeignFutureRes
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_LIVE_NOTE_LISTENER_METHOD0
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_LIVE_NOTE_LISTENER_METHOD0
+typedef void (*UniffiCallbackInterfaceLiveNoteListenerMethod0)(uint64_t, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_PHONE_KEYCHAIN_METHOD0
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_PHONE_KEYCHAIN_METHOD0
 typedef void (*UniffiCallbackInterfacePhoneKeychainMethod0)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
@@ -271,6 +278,15 @@ typedef void (*UniffiCallbackInterfaceSyncListenerMethod0)(uint64_t, RustBuffer,
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LIVE_NOTE_LISTENER
+#define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_LIVE_NOTE_LISTENER
+typedef struct UniffiVTableCallbackInterfaceLiveNoteListener {
+    UniffiCallbackInterfaceFree _Nonnull uniffiFree;
+    UniffiCallbackInterfaceClone _Nonnull uniffiClone;
+    UniffiCallbackInterfaceLiveNoteListenerMethod0 _Nonnull wake;
+} UniffiVTableCallbackInterfaceLiveNoteListener;
+
+#endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_PHONE_KEYCHAIN
 #define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_PHONE_KEYCHAIN
 typedef struct UniffiVTableCallbackInterfacePhoneKeychain {
@@ -290,6 +306,61 @@ typedef struct UniffiVTableCallbackInterfaceSyncListener {
     UniffiCallbackInterfaceSyncListenerMethod0 _Nonnull tell;
 } UniffiVTableCallbackInterfaceSyncListener;
 
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_LIVENOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_LIVENOTE
+uint64_t uniffi_mobile_core_fn_clone_livenote(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_LIVENOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_LIVENOTE
+void uniffi_mobile_core_fn_free_livenote(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_HAS_FILE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_HAS_FILE
+void uniffi_mobile_core_fn_method_livenote_has_file(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_IS_BEING_SAVED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_IS_BEING_SAVED
+RustBuffer uniffi_mobile_core_fn_method_livenote_is_being_saved(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_NOTE_IS_SAVED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_NOTE_IS_SAVED
+void uniffi_mobile_core_fn_method_livenote_note_is_saved(uint64_t ptr, uint32_t number, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_STOP_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_STOP_SHARING
+void uniffi_mobile_core_fn_method_livenote_stop_sharing(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_TURN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_TURN
+RustBuffer uniffi_mobile_core_fn_method_livenote_turn(uint64_t ptr, int8_t is_composing, int8_t is_last, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_LIVENOTELISTENER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_LIVENOTELISTENER
+uint64_t uniffi_mobile_core_fn_clone_livenotelistener(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_LIVENOTELISTENER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_LIVENOTELISTENER
+void uniffi_mobile_core_fn_free_livenotelistener(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_INIT_CALLBACK_VTABLE_LIVENOTELISTENER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_INIT_CALLBACK_VTABLE_LIVENOTELISTENER
+void uniffi_mobile_core_fn_init_callback_vtable_livenotelistener(const UniffiVTableCallbackInterfaceLiveNoteListener* _Nonnull vtable
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTELISTENER_WAKE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTELISTENER_WAKE
+void uniffi_mobile_core_fn_method_livenotelistener_wake(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_MARKETPLACE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_MARKETPLACE
@@ -373,7 +444,7 @@ void uniffi_mobile_core_fn_free_notelook(uint64_t handle, RustCallStatus *_Nonnu
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_NOTELOOK_NEW
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_NOTELOOK_NEW
-uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, RustBuffer community, int8_t is_dark, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, RustBuffer community, int8_t is_dark, int8_t is_source, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_DRAW_DIAGRAM
@@ -436,6 +507,11 @@ RustBuffer uniffi_mobile_core_fn_method_opennote_code(uint64_t ptr, uint32_t off
 RustBuffer uniffi_mobile_core_fn_method_opennote_color(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_COPIED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_COPIED
+RustBuffer uniffi_mobile_core_fn_method_opennote_copied(uint64_t ptr, RustBuffer command, RustBuffer at, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_EDIT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_EDIT
 RustBuffer uniffi_mobile_core_fn_method_opennote_edit(uint64_t ptr, RustBuffer edit, int8_t is_composing, RustCallStatus *_Nonnull out_status
@@ -446,9 +522,14 @@ RustBuffer uniffi_mobile_core_fn_method_opennote_edit(uint64_t ptr, RustBuffer e
 RustBuffer uniffi_mobile_core_fn_method_opennote_find(uint64_t ptr, RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_FOLD
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_FOLD
+RustBuffer uniffi_mobile_core_fn_method_opennote_fold(uint64_t ptr, RustBuffer command, RustBuffer at, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_INSERT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_INSERT
-RustBuffer uniffi_mobile_core_fn_method_opennote_insert(uint64_t ptr, RustBuffer text, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_mobile_core_fn_method_opennote_insert(uint64_t ptr, RustBuffer text, int8_t replaces, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_IS_PAIR_KEY
@@ -491,6 +572,11 @@ RustBuffer uniffi_mobile_core_fn_method_opennote_reload(uint64_t ptr, RustBuffer
 RustBuffer uniffi_mobile_core_fn_method_opennote_restart(uint64_t ptr, RustBuffer shown, RustBuffer cursor, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_REVEAL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_REVEAL
+RustBuffer uniffi_mobile_core_fn_method_opennote_reveal(uint64_t ptr, uint32_t offset, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RUN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RUN
 RustBuffer uniffi_mobile_core_fn_method_opennote_run(uint64_t ptr, RustBuffer command, RustCallStatus *_Nonnull out_status
@@ -511,6 +597,11 @@ void uniffi_mobile_core_fn_method_opennote_set_look(uint64_t ptr, uint64_t look,
 RustBuffer uniffi_mobile_core_fn_method_opennote_show_diagram(uint64_t ptr, RustBuffer source, RustBuffer picture, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_SHOW_FOUND
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_SHOW_FOUND
+RustBuffer uniffi_mobile_core_fn_method_opennote_show_found(uint64_t ptr, RustBuffer found, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAKES_TAP
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAKES_TAP
 int8_t uniffi_mobile_core_fn_method_opennote_takes_tap(uint64_t ptr, uint32_t offset, RustCallStatus *_Nonnull out_status
@@ -518,7 +609,7 @@ int8_t uniffi_mobile_core_fn_method_opennote_takes_tap(uint64_t ptr, uint32_t of
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAP
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TAP
-RustBuffer uniffi_mobile_core_fn_method_opennote_tap(uint64_t ptr, uint32_t offset, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_mobile_core_fn_method_opennote_tap(uint64_t ptr, uint32_t offset, int8_t may_change, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TEXT
@@ -554,6 +645,11 @@ void uniffi_mobile_core_fn_free_openvault(uint64_t handle, RustCallStatus *_Nonn
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_OPENVAULT_NEW
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_OPENVAULT_NEW
 uint64_t uniffi_mobile_core_fn_constructor_openvault_new(RustBuffer location, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHARE_NOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHARE_NOTE
+uint64_t uniffi_mobile_core_fn_method_openvault_share_note(uint64_t ptr, RustBuffer path, uint64_t note, RustBuffer id, RustBuffer name, uint64_t listener, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EXPORT_CSV
@@ -851,11 +947,6 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_settings(uint64_t ptr, RustCal
 RustBuffer uniffi_mobile_core_fn_method_openvault_conflict_texts(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CONNECTION_HEARD
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CONNECTION_HEARD
-void uniffi_mobile_core_fn_method_openvault_connection_heard(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETED_FILES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETED_FILES
 RustBuffer uniffi_mobile_core_fn_method_openvault_deleted_files(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -894,11 +985,6 @@ void uniffi_mobile_core_fn_method_openvault_resolve_conflict(uint64_t ptr, RustB
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_RESTORE_SYNCED_VERSION
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_RESTORE_SYNCED_VERSION
 void uniffi_mobile_core_fn_method_openvault_restore_synced_version(uint64_t ptr, RustBuffer path, RustBuffer version, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_LIVE_ROLE
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_LIVE_ROLE
-void uniffi_mobile_core_fn_method_openvault_set_live_role(uint64_t ptr, RustBuffer note, RustBuffer role, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_SYNC_PREFERENCES
@@ -1909,6 +1995,42 @@ uint16_t uniffi_mobile_core_checksum_func_template_page(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_HAS_FILE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_HAS_FILE
+uint16_t uniffi_mobile_core_checksum_method_livenote_has_file(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_IS_BEING_SAVED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_IS_BEING_SAVED
+uint16_t uniffi_mobile_core_checksum_method_livenote_is_being_saved(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_NOTE_IS_SAVED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_NOTE_IS_SAVED
+uint16_t uniffi_mobile_core_checksum_method_livenote_note_is_saved(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_STOP_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_STOP_SHARING
+uint16_t uniffi_mobile_core_checksum_method_livenote_stop_sharing(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_TURN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_TURN
+uint16_t uniffi_mobile_core_checksum_method_livenote_turn(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTELISTENER_WAKE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTELISTENER_WAKE
+uint16_t uniffi_mobile_core_checksum_method_livenotelistener_wake(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_BROWSE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_BROWSE
 uint16_t uniffi_mobile_core_checksum_method_marketplace_browse(void
@@ -2029,6 +2151,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_color(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_COPIED
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_COPIED
+uint16_t uniffi_mobile_core_checksum_method_opennote_copied(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_EDIT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_EDIT
 uint16_t uniffi_mobile_core_checksum_method_opennote_edit(void
@@ -2038,6 +2166,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_edit(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_FIND
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_FIND
 uint16_t uniffi_mobile_core_checksum_method_opennote_find(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_FOLD
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_FOLD
+uint16_t uniffi_mobile_core_checksum_method_opennote_fold(void
     
 );
 #endif
@@ -2095,6 +2229,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_restart(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_REVEAL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_REVEAL
+uint16_t uniffi_mobile_core_checksum_method_opennote_reveal(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RUN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RUN
 uint16_t uniffi_mobile_core_checksum_method_opennote_run(void
@@ -2116,6 +2256,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_set_look(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SHOW_DIAGRAM
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SHOW_DIAGRAM
 uint16_t uniffi_mobile_core_checksum_method_opennote_show_diagram(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SHOW_FOUND
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SHOW_FOUND
+uint16_t uniffi_mobile_core_checksum_method_opennote_show_found(void
     
 );
 #endif
@@ -2152,6 +2298,12 @@ uint16_t uniffi_mobile_core_checksum_method_opennote_undrawn_diagrams(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_WRITING_CONTEXT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_WRITING_CONTEXT
 uint16_t uniffi_mobile_core_checksum_method_opennote_writing_context(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHARE_NOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHARE_NOTE
+uint16_t uniffi_mobile_core_checksum_method_openvault_share_note(void
     
 );
 #endif
@@ -2509,12 +2661,6 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_conflict_texts(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CONNECTION_HEARD
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CONNECTION_HEARD
-uint16_t uniffi_mobile_core_checksum_method_openvault_connection_heard(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETED_FILES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETED_FILES
 uint16_t uniffi_mobile_core_checksum_method_openvault_deleted_files(void
@@ -2560,12 +2706,6 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_resolve_conflict(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_RESTORE_SYNCED_VERSION
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_RESTORE_SYNCED_VERSION
 uint16_t uniffi_mobile_core_checksum_method_openvault_restore_synced_version(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_LIVE_ROLE
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_LIVE_ROLE
-uint16_t uniffi_mobile_core_checksum_method_openvault_set_live_role(void
     
 );
 #endif

@@ -12,6 +12,7 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Handler
 import android.os.Looper
 import android.os.MessageQueue
 import android.text.Editable
@@ -36,7 +37,11 @@ import android.widget.EditText
 import androidx.core.view.inputmethod.EditorInfoCompat
 import androidx.core.view.inputmethod.InputConnectionCompat
 import androidx.core.view.inputmethod.InputContentInfoCompat
+import app.pitaya.core.rust.LiveNote
+import app.pitaya.core.rust.LiveNoteListener
+import app.pitaya.core.rust.LivePerson
 import app.pitaya.core.rust.NoteEdit
+import app.pitaya.core.rust.NoteLineButton
 import app.pitaya.core.rust.NoteLink
 import app.pitaya.core.rust.NotePatch
 import app.pitaya.core.rust.NoteRange
@@ -44,6 +49,7 @@ import app.pitaya.core.rust.NoteTap
 import app.pitaya.core.rust.NoteText
 import app.pitaya.core.rust.NoteUpdate
 import app.pitaya.core.rust.OpenNote
+import app.pitaya.core.rust.SavedNote
 import app.pitaya.core.rust.SpanContent
 import app.pitaya.core.rust.SuggestionChoice
 import app.pitaya.core.rust.SvgPicture
@@ -66,11 +72,25 @@ private const val REVEAL_DELAY = 250L
 /** The colors of long code come when the person stops typing for this long. */
 private const val COLOR_DELAY = 300L
 
+/** The rest of a long note comes when the person stops typing and scrolling for this long. */
+private const val FILL_DELAY = 400L
+
 /** How much of a long note the view takes at a time, which is more than a screen shows. */
 private const val PART = 4_000
 
 internal interface NoteTextViewListener {
-  fun onEdit()
+  /** `isTyped` tells what the person here did from what others did. */
+  fun onEdit(isTyped: Boolean)
+
+  /** The app saves the note, and then calls [NoteTextView.noteIsSaved] with `number`. */
+  fun onSaveWanted(number: UInt)
+
+  /** Text of the person here went to the history of the note. */
+  fun onTextSetAside()
+
+  fun onTextUnkept(text: String)
+
+  fun onShortcut(command: String)
 
   fun onWritingContext(context: WritingContext)
 
@@ -83,12 +103,17 @@ internal interface NoteTextViewListener {
 
   fun onPicturePasted(picture: PastedPicture)
 
+  /** Whether the person waits for a part of a long note that the view does not have yet. */
+  fun onFilling(isWaiting: Boolean)
+
   /** `null` when suggestions cannot finish what the person types. */
   fun onTyped(typed: TypedStart?)
 
   /** A link leads to a place of this note, in pixels from the top of the view. */
   fun onPlace(top: Int)
 }
+
+internal class ReadNote(val text: NoteText, val cursor: Int, val saved: SavedNote?)
 
 /** Shows the source of a note with the look that the core gives it, and tells the core each change. */
 @SuppressLint("ViewConstructor")
@@ -113,6 +138,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   /** Whether the text or the cursor changes because the core said so. */
   private var isFollowing = false
+
+  /** Without it a tap on a task does nothing, also while nobody writes. */
+  var mayChange = false
+
+  var shortcuts = emptyList<NoteShortcut>()
   private var pending: NoteUpdate? = null
   private var revealed: IntRange? = null
   private val reveal = Runnable { paintRevealed() }
@@ -124,6 +154,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   /** How much of the end of the note the view does not have yet. The core always has all of it. */
   private var missing = 0
   private val filling = MessageQueue.IdleHandler { showMore() }
+  private val fillAgain = Runnable { fill() }
 
   /** What waits for a part of the note, and how much of the note it needs. */
   private var waiting: Pair<Int, () -> Unit>? = null
@@ -132,11 +163,20 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     override fun onSingleTapUp(event: MotionEvent) = tap(event.x, event.y)
 
     override fun onScroll(from: MotionEvent?, to: MotionEvent, across: Float, down: Float) =
-      moveTable(from ?: to, across, down)
+      moveSideways(from ?: to, across, down)
   }).apply { setOnDoubleTapListener(null) }
 
-  /** The table that the finger moves, and its room. */
-  private var sideways: Pair<TableLook, Int>? = null
+  /** The table or diagram that the finger moves, and its room. */
+  private var sideways: Pair<SidewaysLook, Int>? = null
+
+  private var live: LiveNote? = null
+  private var people = emptyList<LivePerson>()
+  private val others = NoteOthers(resources.displayMetrics)
+  private val turns = Handler(Looper.getMainLooper())
+  private val nextTurn = Runnable { takeTurn() }
+
+  /** Whether the text changes under a person who may be reading elsewhere in it. */
+  private var isStill = false
 
   private var query = ""
   private var matches = emptyList<NoteRange>()
@@ -195,7 +235,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     followCursor()
   }
 
-  fun close() {
+  /** With a `version`, closes only when the note is still that one. Returns whether it is closed. */
+  fun close(version: UInt? = null): Boolean {
+    if (version != null) {
+      takeTurn(isLast = true)
+      if (note?.text()?.let { it.version != version } == true) return false
+    }
+    stopSharing()
     removeCallbacks(reveal)
     removeCallbacks(color)
     note?.destroy()
@@ -208,12 +254,99 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     pictures.clear()
     diagrams.clear()
     stopWaiting()
-    Looper.myQueue().removeIdleHandler(filling)
+    stopFilling()
     search("", null)
+    return true
   }
 
-  /** The text as the core has it, and the cursor. */
-  fun read(): Pair<NoteText, Int>? = note?.let { it.text() to maxOf(selectionStart, 0) }
+  /** Others can write in the note from now on. */
+  fun share(share: (OpenNote, LiveNoteListener) -> LiveNote) {
+    val note = note ?: return
+    stopSharing()
+    live = share(note, object : LiveNoteListener {
+      override fun wake() {
+        turns.post(nextTurn)
+      }
+    })
+    takeTurn()
+  }
+
+  private fun stopSharing() {
+    turns.removeCallbacks(nextTurn)
+    live?.run {
+      stopSharing()
+      destroy()
+    }
+    live = null
+    people = emptyList()
+  }
+
+  fun noteIsSaved(number: UInt) {
+    live?.noteIsSaved(number)
+    takeTurn()
+  }
+
+  /** Not inside of what the keyboard does, which expects to find its own text after it. */
+  private fun turnSoon() {
+    if (live == null) return
+    turns.removeCallbacks(nextTurn)
+    turns.post(nextTurn)
+  }
+
+  /** `isLast` says that what the others wrote waits no longer for a pause. */
+  fun takeTurn(isLast: Boolean = false) {
+    turns.removeCallbacks(nextTurn)
+    // A change outside of the word that the keyboard has open leaves that word as it is.
+    val turn = live?.turn(isComposing = false, isLast) ?: return
+    turn.updates.forEach(::followOthers)
+    if (turn.people != people) {
+      people = turn.people
+      invalidate()
+    }
+    turn.wait?.let { turns.postDelayed(nextTurn, it.toLong()) }
+    if (turn.updates.isNotEmpty()) listener.onEdit(isTyped = false)
+    turn.savesFor?.let(listener::onSaveWanted)
+    if (turn.hasSetTextAside) listener.onTextSetAside()
+    turn.unkeptTexts.forEach(listener::onTextUnkept)
+  }
+
+  private fun followOthers(update: NoteUpdate) {
+    isStill = true
+    val composing = BaseInputConnection.getComposingSpanStart(text)..
+      BaseInputConnection.getComposingSpanEnd(text)
+    val isInWord = composing.first >= 0 && update.edits.any {
+      it.start.toInt() < composing.last && (it.start + it.length).toInt() > composing.first
+    }
+    keepingPlace({ placeAfter(update, it) }) {
+      if (isInWord) takeOver(update) else follow(update)
+    }
+  }
+
+  private fun placeAfter(update: NoteUpdate, offset: Int): Int {
+    var place = offset
+    for (edit in update.edits) {
+      val end = (edit.start + edit.length).toInt()
+      if (end <= offset) place += edit.text.length - edit.length.toInt()
+      else if (edit.start.toInt() < offset) place -= offset - edit.start.toInt()
+    }
+    return place.coerceIn(0, text.length)
+  }
+
+  /** The system would scroll to the cursor after each change of the text. */
+  override fun bringPointIntoView(offset: Int) = !isStill && super.bringPointIntoView(offset)
+
+  override fun onPreDraw(): Boolean {
+    val isReady = super.onPreDraw()
+    isStill = false
+    return isReady
+  }
+
+  /** The note as the core has it, which the app writes into the file. */
+  fun read(): ReadNote? {
+    takeTurn()
+    val note = note ?: return null
+    return ReadNote(note.text(), maxOf(selectionStart, 0), live?.isBeingSaved())
+  }
 
   /** Returns the new version, or `null` when somebody typed after `version`. */
   fun reload(source: String, version: UInt): UInt? {
@@ -224,7 +357,9 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       takeOver(restart(note, selection(), error))
       throw error
     }
-    takeOver(update)
+    if (update.edits.isEmpty()) follow(update) else takeOver(update)
+    live?.hasFile()
+    turnSoon()
     return update.version
   }
 
@@ -232,8 +367,16 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     write { it.run(command) }
   }
 
-  fun insert(text: String) {
-    write { it.insert(text) }
+  /** Folds or opens lines, by default those of the cursor. */
+  fun fold(command: String, at: NoteRange = selection()) {
+    follow(note?.fold(command, at) ?: return)
+    invalidate()
+  }
+
+  fun copied(command: String): String? = note?.copied(command, selection())
+
+  fun insert(text: String, replaces: Boolean) {
+    write { it.insert(text, replaces) }
   }
 
   /** Puts a suggestion in the place of what the person typed. */
@@ -307,7 +450,9 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     } else if (matches.isNotEmpty()) {
       match = (match + steps).mod(matches.size)
     }
-    matches.getOrNull(match)?.start?.toInt()?.let { at -> whenShown(at) { showRow(at) } }
+    val found = matches.getOrNull(match)
+    note?.showFound(found)?.let(::follow)
+    if (found != null) whenShown(found.start.toInt()) { showRow(found.start.toInt()) }
     invalidate()
     return match + 1 to matches.size
   }
@@ -332,24 +477,40 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     whenTopIsKnown(start, show)
   }
 
-  private fun whenTopIsKnown(offset: Int, show: (top: Int) -> Unit) = whenShown(offset) {
-    layout?.let { show(it.getLineTop(it.getLineForOffset(offset))) }
+  fun putCursor(offset: Int, done: () -> Unit) = whenShown(offset) {
+    setSelection(minOf(offset, text.length))
+    done()
+  }
+
+  private fun whenTopIsKnown(offset: Int, show: (top: Int) -> Unit) {
+    reveal(offset)
+    whenShown(offset) { layout?.let { show(it.getLineTop(it.getLineForOffset(offset))) } }
+  }
+
+  /** Opens what hides a place of the note. */
+  private fun reveal(offset: Int) {
+    follow(note?.reveal(offset.toUInt()) ?: return)
   }
 
   /** Waits until the view has the text at `offset` and what the screen shows after it. */
   private fun whenShown(offset: Int, act: () -> Unit) {
     val needed = offset + PART
-    if (missing == 0 || needed <= text.length) act() else waiting = needed to act
+    if (missing == 0 || needed <= text.length) return act()
+    if (waiting == null) listener.onFilling(true)
+    waiting = needed to act
+    fill()
   }
 
   fun stopWaiting() {
+    if (waiting == null) return
     waiting = null
+    listener.onFilling(false)
   }
 
   private fun actOnWaiting() {
     val (needed, act) = waiting ?: return
     if (missing > 0 && needed > text.length) return
-    waiting = null
+    stopWaiting()
     act()
   }
 
@@ -375,8 +536,24 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private fun show(note: OpenNote, sheet: NoteSheet, length: Int) {
     val start = nextPart(note, sheet, 0, length)
     following { setText(NoteEditable(start), BufferType.EDITABLE) }
-    Looper.myQueue().removeIdleHandler(filling)
+    fill()
+  }
+
+  private fun fill() {
+    stopFilling()
     if (missing > 0) Looper.myQueue().addIdleHandler(filling)
+  }
+
+  private fun stopFilling() {
+    removeCallbacks(fillAgain)
+    Looper.myQueue().removeIdleHandler(filling)
+  }
+
+  /** Each part takes the time of some frames, so a person who types or scrolls goes first. */
+  private fun fillLater() {
+    if (missing == 0 || waiting != null) return
+    stopFilling()
+    postDelayed(fillAgain, FILL_DELAY)
   }
 
   /** Returns whether there is more to do. */
@@ -423,7 +600,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       restart(note, selection(), error)
     }
     takeOver(update)
-    listener.onEdit()
+    listener.onEdit(isTyped = true)
+    turnSoon()
   }
 
   /** The text on the screen wins when the core refuses a change. */
@@ -584,6 +762,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val cursor = if (isWriting) NoteRange(start.toUInt(), (end - start).toUInt()) else null
     val patches = note.select(cursor)
     reportContext()
+    turnSoon()
     removeCallbacks(reveal)
     if (isWriting && start < end) {
       for (patch in patches) reveal(patch.start.toInt()..(patch.start + patch.length).toInt())
@@ -638,7 +817,18 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val isReady = layout != null
     drawBackdrop(canvas)
     super.onDraw(canvas)
+    drawOthers(canvas)
     if (!isReady) invalidate()
+  }
+
+  private fun drawOthers(canvas: Canvas) {
+    val layout = layout ?: return
+    if (people.isEmpty()) return
+    canvas.save()
+    canvas.clipRect(visibleArea().apply { inset(0, -height()) })
+    canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
+    for (person in people) others.drawCursor(canvas, layout, person, length())
+    canvas.restore()
   }
 
   /** The system records all of this view, and not only what the screen shows of it. */
@@ -651,6 +841,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   fun onScreenMoved() {
     val shown = visibleArea()
     if (shown.top < painted.first || shown.bottom > painted.last) invalidate()
+    val isNearEnd = shown.bottom + shown.height() > height
+    if (!isNearEnd) fillLater()
   }
 
   private fun measureAgain(picture: PictureKey) = keepingPlace {
@@ -669,11 +861,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   }
 
   /** What the screen shows stays where it is when something above it turns out higher or lower. */
-  private inline fun keepingPlace(change: () -> Unit) {
+  private inline fun keepingPlace(placeAfter: (Int) -> Int = { it }, change: () -> Unit) {
     val first = layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
     val before = first?.let(::topOf)
     change()
-    if (first != null && before != null) (parent as? View)?.scrollBy(0, topOf(first) - before)
+    if (first != null && before != null) (parent as? View)?.scrollBy(0, topOf(placeAfter(first)) - before)
     invalidate()
   }
 
@@ -690,6 +882,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     canvas.clipRect(shown)
     canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
     backdrop?.draw(canvas, layout, text, first, last)
+    for (person in people) others.drawSelection(canvas, layout, person, length())
     val (area, paint) = Path() to Paint()
     matches.forEachIndexed { index, found ->
       val start = found.start.toInt()
@@ -716,13 +909,16 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   }
 
   override fun onKeyShortcut(key: Int, event: KeyEvent): Boolean {
-    val command = when {
-      key == KeyEvent.KEYCODE_Y -> "mobile.redo"
-      key != KeyEvent.KEYCODE_Z -> return super.onKeyShortcut(key, event)
-      event.isShiftPressed -> "mobile.redo"
-      else -> "mobile.undo"
+    val name = if (key == KeyEvent.KEYCODE_ENTER) "enter" else event.getUnicodeChar(0).toChar().lowercase()
+    val shortcut = shortcuts.find {
+      it.key == name && it.withAlt == event.isAltPressed && it.withShift == event.isShiftPressed
     }
-    run(command)
+    when {
+      shortcut != null -> listener.onShortcut(shortcut.command)
+      key == KeyEvent.KEYCODE_Y -> run("mobile.redo")
+      key != KeyEvent.KEYCODE_Z -> return super.onKeyShortcut(key, event)
+      else -> run(if (event.isShiftPressed) "mobile.redo" else "mobile.undo")
+    }
     return true
   }
 
@@ -733,7 +929,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       taps.onTouchEvent(event)
       return true
     }
-    if (!taps.onTouchEvent(event)) return super.onTouchEvent(event)
+    if (!taps.onTouchEvent(event)) return super.onTouchEvent(event).also { tellKeyboard() }
     // The system saw the finger go down, and would put the cursor there.
     val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
     super.onTouchEvent(cancel)
@@ -741,17 +937,17 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     return true
   }
 
-  private fun moveTable(from: MotionEvent, across: Float, down: Float): Boolean {
+  private fun moveSideways(from: MotionEvent, across: Float, down: Float): Boolean {
     if (sideways == null) {
       val layout = layout?.takeIf { abs(across) > abs(down) } ?: return false
-      val (x, y) = from.x - totalPaddingLeft to (from.y - totalPaddingTop).toInt()
-      val (table, place) = tableAt(layout, x, y) ?: return false
-      if (!table.isWider(place.room)) return false
-      sideways = table to place.room
+      val row = layout.getLineForVertical((from.y - totalPaddingTop).toInt())
+      val element = elementAt(layout, text, row, from.x - totalPaddingLeft, 0f) ?: return false
+      val wide = (element.embed as? SidewaysLook)?.takeIf { it.isWider(element.room) } ?: return false
+      sideways = wide to element.room
       parent?.requestDisallowInterceptTouchEvent(true)
     }
-    val (table, room) = sideways ?: return false
-    table.moveBy(across, room)
+    val (wide, room) = sideways ?: return false
+    wide.moveBy(across, room)
     invalidate()
     return true
   }
@@ -762,24 +958,32 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val (across, down) = x - totalPaddingLeft to (y - totalPaddingTop).toInt()
     if (down !in 0 until layout.height) return false
     val row = layout.getLineForVertical(down)
-    if (isOnCopyButton(across, layout.getLineStart(row))) {
-      val code = note.code(layout.getLineStart(row).toUInt()) ?: return false
-      listener.onCopyCode(code)
-      return true
+    val start = layout.getLineStart(row)
+    when (buttonAt(across, start)) {
+      is NoteLineButton.Copy -> {
+        listener.onCopyCode(note.code(start.toUInt()) ?: return false)
+        return true
+      }
+      is NoteLineButton.Unfold -> {
+        fold("editor.unfold-current", NoteRange(start.toUInt(), 0u))
+        return true
+      }
+      null -> Unit
     }
     val table = tableAt(layout, across, down)
     val reach = REACH * resources.displayMetrics.density
     val character = table?.let { (table, place, start) -> start + table.characterAt(place, across, down.toFloat()) }
       ?: characterAt(layout, text, row, across, reach)
     val answer = try {
-      note.tap(character.toUInt())
+      note.tap(character.toUInt(), mayChange)
     } catch (error: Exception) {
       NoteTap.Update(restart(note, selection(), error))
     }
     when (answer) {
       is NoteTap.Update -> {
         takeOver(answer.update)
-        if (answer.update.edits.isNotEmpty()) listener.onEdit()
+        if (answer.update.edits.isNotEmpty()) listener.onEdit(isTyped = true)
+        turnSoon()
       }
       is NoteTap.Place -> whenTopIsKnown(answer.start.toInt(), listener::onPlace)
       is NoteTap.Link -> listener.onLink(answer.link)
@@ -793,11 +997,12 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     return true
   }
 
-  private fun isOnCopyButton(across: Float, start: Int): Boolean {
-    val sheet = sheet ?: return false
+  private fun buttonAt(across: Float, start: Int): NoteLineButton? {
+    val sheet = sheet ?: return null
     val line = text.getSpans(start, start, LineSpan::class.java).find { text.getSpanStart(it) == start }
-    val button = sheet.copyButton(line?.look?.codeLanguage ?: return false)
-    return across >= sheet.textWidth - button.width - REACH * sheet.density
+    val button = line?.look?.button ?: return null
+    val reach = sheet.button(button).width + REACH * sheet.density
+    return button.takeIf { across >= sheet.textWidth - reach }
   }
 
   /** A table under a finger, and where it stands. */
@@ -806,6 +1011,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val element = elementAt(layout, text, layout.getLineForVertical(down), across, reach) ?: return null
     val table = element.embed as? TableLook ?: return null
     return Triple(table, placeOf(element, layout, text), text.getSpanStart(element))
+  }
+
+  /** The system tells it with the next frame, and a key before that would change the text at the old place. */
+  private fun tellKeyboard() {
+    val start = BaseInputConnection.getComposingSpanStart(text)
+    val end = BaseInputConnection.getComposingSpanEnd(text)
+    keyboard()?.updateSelection(this, selectionStart, selectionEnd, start, end)
   }
 
   private fun keyboard() = context.getSystemService(InputMethodManager::class.java)
@@ -817,6 +1029,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       if (isFollowing) return
       val note = note ?: return
       stopWaiting()
+      fillLater()
       val typed = NoteEdit(
         start.toUInt(),
         before.toUInt(),
@@ -838,7 +1051,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       pending = null
       follow(update)
       paintRevealed()
-      listener.onEdit()
+      listener.onEdit(isTyped = true)
+      turnSoon()
     }
   }
 }

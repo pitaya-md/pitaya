@@ -6,9 +6,11 @@ import { useWorkspaceStore } from "../stores/workspaceStore"
 
 export interface NoteDocumentSnapshot {
 	filePath: string
-	body: string
+	/** The whole note, with its frontmatter. */
+	text: string
+	/** Grows with each change of `text` from elsewhere. */
+	textRevision: number
 	projection: RawNoteProjection
-	revision: number
 }
 
 export interface NoteDocumentSessionOptions {
@@ -16,19 +18,26 @@ export interface NoteDocumentSessionOptions {
 	onError?: (error: unknown) => void
 }
 
-const REPLACED_BODIES = 8
+const KEPT_BASES = 8
 
-export interface NoteBodyUpdateOptions {
-	baseRevision?: number
+export interface NoteTextUpdate {
+	baseRevision: number
+	/** Without it the text belongs to others, and only shows here. */
+	persist: boolean
+	/** Whether this device notes in the file who edited it and when. */
+	prepare: boolean
 }
 
 export interface NoteDocumentSession {
+	/** Changes when the note gets another path. */
 	readonly filePath: string
 	getSnapshot: () => NoteDocumentSnapshot | null
 	getRawContent: () => string | null
-	updateBody: (body: string, options?: NoteBodyUpdateOptions) => boolean
-	/** For a body that `updateBody` refused, because something else had replaced its base. */
-	joinBody: (body: string, baseRevision: number) => Promise<boolean>
+	updateText: (text: string, update: NoteTextUpdate) => boolean
+	/** For a text that `updateText` refused, because something else had replaced its base. */
+	joinText: (text: string, baseRevision: number) => Promise<boolean>
+	/** Takes what another session of the note wrote. */
+	catchUp: () => void
 	dispose: () => void
 }
 
@@ -53,49 +62,61 @@ export function openNoteDocumentSession(
 	options: NoteDocumentSessionOptions,
 ): NoteDocumentSession {
 	let disposed = false
-	let rawContent: string | null = null
 	let frontmatterPrefix = ""
 	let snapshot: NoteDocumentSnapshot | null = null
 	let tabsMarkedDirty = false
 	let joins: Promise<unknown> = Promise.resolve()
-	const replacedBodies = new Map<number, string>()
+	const bases = new Map<number, string>()
 
 	const join = async (typed: string, baseRevision: number): Promise<boolean> => {
 		const { fs } = getPlatform()
-		while (fs.joinTypedText && !noteCache.hasLiveDocument(filePath)) {
+		while (fs.joinTypedText) {
 			const current = snapshot
-			const replaced = rawContent
-			const base = replacedBodies.get(baseRevision)
-			if (!current || replaced === null || base === undefined) return false
-			const merged = await fs.joinTypedText(base, typed, current.body)
-			if (snapshot !== current || rawContent !== replaced) continue
-			if (merged !== current.body) {
-				keepNoteVersion(filePath, replaced, "external")
-				noteCache.writeExternal(filePath, `${frontmatterPrefix}${merged}`)
+			const base = bases.get(baseRevision)
+			if (!current || base === undefined) return false
+			const merged = await fs.joinTypedText(base, typed, current.text)
+			if (snapshot !== current) continue
+			if (merged !== current.text) {
+				keepNoteVersion(filePath, current.text, "external")
+				noteCache.writeExternal(filePath, merged)
 			}
-			replacedBodies.set(baseRevision, typed)
+			bases.set(baseRevision, typed)
 			return true
 		}
 		return false
 	}
 
-	const applyRawContent = (nextRawContent: string) => {
-		if (rawContent === nextRawContent) return
-		const nextPrefix = getFrontmatterPrefix(nextRawContent)
-		const body = nextRawContent.slice(nextPrefix.length)
-		const projection =
-			snapshot && nextPrefix === frontmatterPrefix
-				? snapshot.projection
-				: projectRawNote(nextRawContent)
-		const revision = snapshot ? snapshot.revision + (body === snapshot.body ? 0 : 1) : 1
-		if (snapshot && revision !== snapshot.revision) {
-			replacedBodies.set(snapshot.revision, snapshot.body)
-			replacedBodies.delete(snapshot.revision - REPLACED_BODIES)
+	/** Returns whether the frontmatter is another one. */
+	const take = (text: string): boolean => {
+		const prefix = getFrontmatterPrefix(text)
+		const isSamePrefix = prefix === frontmatterPrefix
+		frontmatterPrefix = prefix
+		snapshot = {
+			textRevision: 1,
+			...snapshot,
+			filePath,
+			text,
+			projection: snapshot && isSamePrefix ? snapshot.projection : projectRawNote(text),
 		}
-		rawContent = nextRawContent
-		frontmatterPrefix = nextPrefix
-		snapshot = { filePath, body, projection, revision }
-		if (!disposed) options.onChange(snapshot)
+		return !isSamePrefix
+	}
+
+	const applyRawContent = (text: string) => {
+		const replaced = snapshot
+		if (replaced?.text === text) return
+		take(text)
+		if (snapshot && replaced) {
+			bases.set(replaced.textRevision, replaced.text)
+			bases.delete(replaced.textRevision - KEPT_BASES)
+			snapshot.textRevision += 1
+		}
+		if (!disposed && snapshot) options.onChange(snapshot)
+	}
+
+	const markDirty = () => {
+		if (tabsMarkedDirty) return
+		tabsMarkedDirty = true
+		markFileTabsDirty(filePath)
 	}
 
 	const cachedEntry = noteCache.getEntry(filePath)
@@ -105,7 +126,7 @@ export function openNoteDocumentSession(
 		noteCache
 			.readEntry(filePath)
 			.then((entry) => {
-				if (!disposed && rawContent === null) applyRawContent(entry.content)
+				if (!disposed && !snapshot) applyRawContent(entry.content)
 			})
 			.catch((error) => {
 				if (!disposed) options.onError?.(error)
@@ -116,33 +137,47 @@ export function openNoteDocumentSession(
 		applyRawContent(content)
 	})
 
+	const stopFollowing = noteCache.onPathChange((oldPath, newPath) => {
+		if (oldPath !== filePath || !newPath) return
+		filePath = newPath
+		if (snapshot) snapshot = { ...snapshot, filePath }
+	})
+
 	return {
-		filePath,
+		get filePath() {
+			return filePath
+		},
 		getSnapshot: () => snapshot,
-		getRawContent: () => rawContent,
-		updateBody: (body, updateOptions) => {
-			if (disposed || rawContent === null || !snapshot) return false
-			const baseRevision = updateOptions?.baseRevision
-			if (baseRevision !== undefined && baseRevision < snapshot.revision) return false
-			if (body === snapshot.body) return true
-			rawContent = `${frontmatterPrefix}${body}`
-			snapshot = { ...snapshot, body }
-			if (noteCache.hasLiveDocument(filePath)) return true
-			noteCache.write(filePath, rawContent)
-			if (!tabsMarkedDirty) {
-				tabsMarkedDirty = true
-				markFileTabsDirty(filePath)
-			}
+		getRawContent: () => snapshot?.text ?? null,
+		updateText: (text, { baseRevision, persist, prepare }) => {
+			if (disposed || !snapshot) return false
+			if (persist && baseRevision < snapshot.textRevision) return false
+			if (text === snapshot.text) return true
+			const isOtherFrontmatter = take(text)
+			noteCache.writeLive(filePath, text, {
+				persist,
+				prepare,
+				notify: isOtherFrontmatter || !prepare,
+			})
+			if (persist) markDirty()
+			if (isOtherFrontmatter) options.onChange(snapshot)
 			return true
 		},
-		joinBody: (body, baseRevision) => {
-			const joined = joins.then(() => join(body, baseRevision))
+		joinText: (text, baseRevision) => {
+			const joined = joins.then(() => join(text, baseRevision))
 			joins = joined.catch(() => undefined)
 			return joined
 		},
+		catchUp: () => {
+			const entry = noteCache.getEntry(filePath)
+			if (entry) applyRawContent(entry.content)
+		},
 		dispose: () => {
 			disposed = true
-			void joins.finally(unsubscribe)
+			void joins.finally(() => {
+				unsubscribe()
+				stopFollowing()
+			})
 		},
 	}
 }

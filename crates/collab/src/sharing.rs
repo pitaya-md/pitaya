@@ -3,7 +3,10 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-use sync::collab::{CloseReason, FrameOp};
+use sync::{
+    ContentHash,
+    collab::{CloseReason, FrameOp},
+};
 
 use crate::{Action, FileRole, MalformedUpdate, Session, Status};
 
@@ -55,7 +58,10 @@ pub enum Step {
     /// Whether another computer writes into the note who edited it and when.
     LeaveStamps(bool),
     /// Tells sync who keeps the file, after the file has the text of this moment.
-    Role(Option<FileRole>),
+    Role(FileRole),
+    /// Tells sync that the sharing ended, after the file has the text of this moment, and which
+    /// texts the note had, see [`Session::held_texts`].
+    Leave(Vec<ContentHash>),
     /// See [`Action::KeepCopy`].
     KeepCopy(String),
     /// See [`Action::Adopt`].
@@ -167,7 +173,10 @@ impl Sharing {
                 if is_held {
                     return;
                 }
-                Step::Role(role)
+                match role {
+                    Some(role) => Step::Role(role),
+                    None => Step::Leave(self.session.held_texts()),
+                }
             }
             Action::KeepCopy(text) => Step::KeepCopy(text),
             Action::Adopt(shared) => Step::Adopt(shared),
@@ -249,7 +258,7 @@ impl Sharing {
 
     fn release_role(&mut self) {
         if let Some(role) = self.held_role.take() {
-            self.due.push_back(Step::Role(Some(role)));
+            self.due.push_back(Step::Role(role));
         }
     }
 }

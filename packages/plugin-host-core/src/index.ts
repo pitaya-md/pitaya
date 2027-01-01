@@ -1,4 +1,3 @@
-export { createCodeMirrorActiveEditor } from "./activeEditor"
 export { createPluginHostMirror, type PluginHostMirror } from "./bridge/hostMirror"
 export type {
 	JsonValue,
@@ -16,17 +15,9 @@ export { createPluginUiMirror, type PluginHostFacade, type PluginUiMirror } from
 export { reportPluginOperationError } from "./communityPlugins"
 export { type PluginContextMenuAction, selectContextMenuItems } from "./contextMenuItems"
 export {
-	type EditorViewLike,
-	getEditorViewRef,
-	registerEditorView,
-	setEditorViewRef,
-} from "./editorViews"
-export {
 	type ActiveEditorService,
 	type CommunityPluginServices,
-	type EditorContributionSnapshot,
 	type PluginHostServices,
-	type RegisteredEditorFoldProvider,
 	resetNotificationRateLimits,
 } from "./pluginContext"
 export { createPluginHost, type PluginHost } from "./pluginHost"

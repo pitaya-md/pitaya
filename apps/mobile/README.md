@@ -23,6 +23,6 @@ bun run --cwd apps/mobile test:unit
 - Logical mobile vault paths under `/mobile-vaults/<uuid>` mapped app-locally to provider URIs.
 - `@expo/ui` controls for native SwiftUI on iOS and our own components in the same style on Android.
 - Expo `Platform` adapter wired into `@pitaya/platform`.
-- DOM Component CodeMirror editor boundary.
+- Notes in the text view of the system, over the Rust core.
 
 Search, sync, marketplace, import/export, and community plugin discovery remain later phases.

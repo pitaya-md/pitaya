@@ -1,3 +1,4 @@
+import { type ComponentRef, useEffect, useRef } from "react"
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 
 import { SymbolIcon } from "@/components/ui/Symbol"
@@ -5,6 +6,8 @@ import type { FindInNote } from "@/features/note/useFindInNote"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 const IS_IOS = Platform.OS === "ios"
+/** The menu that opens the search gives the focus back to the note as it closes. */
+const FOCUS_DELAY_MS = 300
 
 function countLabel(find: FindInNote): string {
 	if (!find.query) return ""
@@ -97,16 +100,23 @@ export function AndroidFindHeaderLeft({ find }: { find: FindInNote }) {
 
 export function AndroidFindHeaderTitle({ find }: { find: FindInNote }) {
 	const { colors } = useMobileColors()
+	const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
+
+	useEffect(() => {
+		const timer = setTimeout(() => inputRef.current?.focus(), FOCUS_DELAY_MS)
+		return () => clearTimeout(timer)
+	}, [])
+
 	return (
 		<TextInput
 			accessibilityLabel="Find in note"
 			autoCapitalize="none"
 			autoCorrect={false}
-			autoFocus
 			onChangeText={find.setQuery}
 			onSubmitEditing={() => find.step("next")}
 			placeholder="Find in note"
 			placeholderTextColor={colors.secondaryLabel}
+			ref={inputRef}
 			returnKeyType="search"
 			style={[styles.androidInput, { color: colors.label }]}
 			submitBehavior="submit"

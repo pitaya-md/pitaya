@@ -731,6 +731,15 @@ impl Bridge {
             GuestMessage::LeafOpened { leaf } => PluginEvent::LeafOpened(leaf),
             GuestMessage::LeafRevealed { id } => PluginEvent::LeafRevealed { id },
             GuestMessage::LeafClosed { id } => PluginEvent::LeafClosed { id },
+            GuestMessage::ViewRequested { view, target } => {
+                PluginEvent::ViewRequested { view, target }
+            }
+            GuestMessage::ModalOpened { id, view, title } => {
+                PluginEvent::ModalOpened { id, view, title }
+            }
+            GuestMessage::ViewChanged { id, content } => PluginEvent::ViewChanged { id, content },
+            GuestMessage::ViewClosed { id } => PluginEvent::ViewClosed { id },
+            GuestMessage::StatusItemsChanged { items } => PluginEvent::StatusItemsChanged(items),
             GuestMessage::Contributions { contributions } => {
                 PluginEvent::Contributed(contributions)
             }

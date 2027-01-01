@@ -1,9 +1,7 @@
-import type { MarkdownToolbarCommandId } from "@pitaya/editor/markdown-format-commands"
-
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import type { SymbolName } from "@/components/ui/Symbol"
+import type { WritingContext } from "@/features/editor/noteEditors"
 import type { KeyboardToolbarAction } from "@/features/note/noteChromeTypes"
-import type { WritingContext } from "@/features/workspace/workspaceProtocol"
 
 type MobileEditorCommandId =
 	| "mobile.slash"
@@ -15,7 +13,7 @@ type MobileEditorCommandId =
 	| "mobile.undo"
 	| "mobile.redo"
 
-type EditorCommandId = MarkdownToolbarCommandId | MobileEditorCommandId
+type EditorCommandId = `format.${string}` | MobileEditorCommandId
 
 interface CommandSpec {
 	commandId: EditorCommandId

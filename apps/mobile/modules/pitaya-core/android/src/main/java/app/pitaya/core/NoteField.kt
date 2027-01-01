@@ -17,10 +17,13 @@ import app.pitaya.core.rust.SuggestionChoice
 import app.pitaya.core.rust.TypedStart
 import app.pitaya.core.rust.WritingContext
 import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
+import expo.modules.kotlin.sharedobjects.SharedObject
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
 import kotlin.math.abs
@@ -38,42 +41,99 @@ class NoteTheme : Record {
   @Field val manifest: String? = null
   @Field val stylesheet: String? = null
   @Field val isDark = false
+  @Field val isSource = false
+}
+
+class NoteShortcut : Record {
+  @Field val command = ""
+  @Field val key = ""
+  @Field val withAlt = false
+  @Field val withShift = false
 }
 
 class NoteFieldModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PitayaNoteField")
 
+    Class(FieldNote::class) {
+      Constructor { FieldNote(appContext) }
+
+      AsyncFunction("isShown") { note: FieldNote, promise: Promise ->
+        note.whenShown { promise.resolve() }
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("open") { note: FieldNote, name: String, source: String ->
+        note.field().open(name, source)
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("rename") { note: FieldNote, name: String ->
+        note.field().name = name
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("share") { note: FieldNote, location: String, path: String, id: String, name: String ->
+        val core = appContext.registry.getModule<PitayaCoreModule>()
+          ?: throw IllegalStateException("The core is not there")
+        val vault = core.openVaults.at(location)
+        note.field().text.share { open, listener -> vault.shareNote(path, open, id, name, listener) }
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("close") { note: FieldNote, version: Int? ->
+        note.field().text.close(version?.toUInt())
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("read") { note: FieldNote ->
+        note.field().text.read()?.let { read ->
+          mapOf(
+            "text" to read.text.front + read.text.text,
+            "start" to read.text.front.length,
+            "version" to read.text.version.toLong(),
+            "typedVersion" to read.text.typedVersion.toLong(),
+            "cursor" to read.cursor,
+            "mayWrite" to (read.saved?.mayWrite ?: true),
+            "leavesStamps" to (read.saved?.leavesStamps ?: false),
+          )
+        }
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("catchUp") { note: FieldNote ->
+        note.field().text.takeTurn(isLast = true)
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("noteIsSaved") { note: FieldNote, number: Int ->
+        note.field().text.noteIsSaved(number.toUInt())
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("reload") { note: FieldNote, source: String, version: Int ->
+        note.field().text.reload(source, version.toUInt())?.toLong()
+      }.runOnQueue(Queues.MAIN)
+    }
+
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onShortcut", "onFilling")
+
+      Prop("note") { view: NoteField, note: FieldNote -> view.note = note }
 
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
       Prop("isWritable") { view: NoteField, isWritable: Boolean -> view.setWritable(isWritable) }
 
+      Prop("mayChange") { view: NoteField, mayChange: Boolean -> view.text.mayChange = mayChange }
+
+      Prop("shortcuts") { view: NoteField, shortcuts: List<NoteShortcut> -> view.text.shortcuts = shortcuts }
+
       Prop("coveredBelow") { view: NoteField, height: Float -> view.setCoveredBelow(height) }
 
-      OnViewDestroys { view: NoteField -> view.text.close() }
-
-      AsyncFunction("open") { view: NoteField, name: String, source: String ->
-        view.open(name, source)
-      }
-
-      AsyncFunction("close") { view: NoteField -> view.text.close() }
-
-      AsyncFunction("read") { view: NoteField ->
-        view.text.read()?.let { (note, cursor) ->
-          mapOf("text" to note.text, "version" to note.version.toLong(), "cursor" to cursor)
-        }
-      }
-
-      AsyncFunction("reload") { view: NoteField, source: String, version: Int ->
-        view.text.reload(source, version.toUInt())?.toLong()
-      }
+      OnViewDidUpdateProps { view: NoteField -> view.note?.showIn(view) }
 
       AsyncFunction("run") { view: NoteField, command: String -> view.text.run(command) }
 
-      AsyncFunction("insert") { view: NoteField, text: String -> view.text.insert(text) }
+      AsyncFunction("fold") { view: NoteField, command: String -> view.text.fold(command) }
+
+      AsyncFunction("copied") { view: NoteField, command: String -> view.text.copied(command) }
+
+      AsyncFunction("insert") { view: NoteField, text: String, replaces: Boolean ->
+        view.text.insert(text, replaces)
+      }
 
       AsyncFunction("choose") { view: NoteField, text: String?, command: String? ->
         view.text.choose(text?.let(SuggestionChoice::Text) ?: SuggestionChoice.Command(command.orEmpty()))
@@ -87,7 +147,13 @@ class NoteFieldModule : Module() {
         view.text.pictures.locate(name, location)
       }
 
+      AsyncFunction("wantMissingPictures") { view: NoteField -> view.text.pictures.wantMissing() }
+
       AsyncFunction("showLine") { view: NoteField, number: Int -> view.showLine(number) }
+
+      AsyncFunction("putCursor") { view: NoteField, offset: Int, promise: Promise ->
+        view.text.putCursor(offset) { promise.resolve() }
+      }
 
       AsyncFunction("find") { view: NoteField, query: String, steps: Int? ->
         val (current, total) = view.text.search(query, steps)
@@ -97,22 +163,55 @@ class NoteFieldModule : Module() {
   }
 }
 
+/**
+ * The note that a field shows. The field goes away with its screen, and the app still has to take the
+ * last letters from it.
+ */
+class FieldNote(appContext: AppContext) : SharedObject(appContext) {
+  private var field: NoteField? = null
+  private var onShown = {}
+
+  override val releasesAfterPendingViewUpdates = true
+
+  fun field() = field ?: throw IllegalStateException("The note has no field")
+
+  fun showIn(field: NoteField) {
+    if (this.field === field) return
+    this.field = field
+    onShown()
+    onShown = {}
+  }
+
+  fun whenShown(answer: () -> Unit) {
+    if (field == null) onShown = answer else answer()
+  }
+
+  override fun sharedObjectDidRelease() {
+    val field = field ?: return
+    field.post { field.text.close() }
+  }
+}
+
 /** The text of a note, which scrolls in the room that the screen gives it. */
 @SuppressLint("ViewConstructor")
 class NoteField(context: Context, appContext: AppContext) :
   ExpoView(context, appContext), NoteTextViewListener {
-  private val onEdit by EventDispatcher<Unit>()
+  private val onEdit by EventDispatcher<Map<String, Boolean>>()
   private val onWritingContext by EventDispatcher<Map<String, String>>()
   private val onLink by EventDispatcher<Map<String, Any>>()
   private val onCopyCode by EventDispatcher<Map<String, String>>()
   private val onPictureWanted by EventDispatcher<Map<String, String>>()
   private val onPicturePasted by EventDispatcher<Map<String, String>>()
   private val onTyped by EventDispatcher<Map<String, String>>()
+  private val onFilling by EventDispatcher<Map<String, Boolean>>()
+  private val onShortcut by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
 
+  internal var note: FieldNote? = null
+
   /** What the app calls the open note. */
-  private var name = ""
+  internal var name = ""
 
   /** Whether the person asked to write before the text could take the focus. */
   private var wantsToWrite = false
@@ -143,7 +242,7 @@ class NoteField(context: Context, appContext: AppContext) :
     val community = if (manifest == null || stylesheet == null) null else {
       CommunityTheme(manifest, stylesheet)
     }
-    val look = NoteLook(theme.appearance, community, theme.isDark)
+    val look = NoteLook(theme.appearance, community, theme.isDark, theme.isSource)
     val sheet = NoteSheet(look, text.pictures, context)
     setBackgroundColor(sheet.page.background.toInt())
     text.setSheet(sheet)
@@ -182,7 +281,21 @@ class NoteField(context: Context, appContext: AppContext) :
 
   override fun onPlace(top: Int) = scroll.smoothScrollTo(0, top)
 
-  override fun onEdit() = onEdit(Unit)
+  override fun onEdit(isTyped: Boolean) = onEdit(mapOf("isTyped" to isTyped))
+
+  override fun onSaveWanted(number: UInt) = tell("saveWanted", mapOf("number" to number.toLong()))
+
+  override fun onTextSetAside() = tell("textSetAside", mapOf("note" to name))
+
+  override fun onTextUnkept(text: String) = tell("textUnkept", mapOf("note" to name, "text" to text))
+
+  private fun tell(event: String, fields: Map<String, Any>) {
+    note?.emit(event, fields)
+  }
+
+  override fun onFilling(isWaiting: Boolean) = onFilling(mapOf("isWaiting" to isWaiting))
+
+  override fun onShortcut(command: String) = onShortcut(mapOf("command" to command))
 
   override fun onWritingContext(context: WritingContext) =
     onWritingContext(mapOf("context" to context.name.lowercase()))

@@ -3,7 +3,7 @@ import Foundation
 
 public final class PitayaCoreModule: Module {
 	private let servers = Servers()
-	private let openVaults = OpenVaults()
+	let openVaults = OpenVaults()
 	private let marketplace = SharedMarketplace()
 	private let importing = RunningImport()
 	/// The default queue of Expo runs one call at a time for all modules, and these wait for a server.
@@ -478,14 +478,6 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.setUnsavedNotes(notes: notes) }
 		}.runOnQueue(work)
 
-		AsyncFunction("setLiveRole") { (vault: String, note: String, role: SharedRole?) in
-			try within(vault) { try $0.setLiveRole(note: note, role: role?.inCore) }
-		}.runOnQueue(work)
-
-		AsyncFunction("connectionHeard") { (vault: String, note: String) in
-			try within(vault) { try $0.connectionHeard(note: note) }
-		}.runOnQueue(work)
-
 		AsyncFunction("setSyncPreferences") { (vault: String, preferences: String) in
 			try within(vault) { try $0.setSyncPreferences(preferences: preferences) }
 		}.runOnQueue(work)
@@ -889,17 +881,6 @@ private enum MarketplaceKind: String, Enumerable {
 		switch self {
 		case .plugin: .plugin
 		case .theme: .theme
-		}
-	}
-}
-
-private enum SharedRole: String, Enumerable {
-	case leader, follower
-
-	var inCore: LiveRole {
-		switch self {
-		case .leader: .leader
-		case .follower: .follower
 		}
 	}
 }

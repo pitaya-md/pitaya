@@ -1,3 +1,4 @@
+import { commandRegistry } from "@pitaya/commands"
 import { useHotkeysStore } from "@pitaya/commands/hotkeys"
 import {
 	bootstrapApp,
@@ -29,6 +30,7 @@ import { startExternalVaultRefresh } from "@/features/vault/externalVaultRefresh
 import { cleanErrorMessage } from "@/features/vault/vaultErrors"
 import { readVaultSettings } from "@/platform/settings"
 import { getMobileVaultAccess } from "@/platform/vaultAccess"
+import { noteEditors } from "@/features/editor/noteEditors"
 
 export interface MobileRuntimeState {
 	ready: boolean
@@ -53,6 +55,12 @@ async function opensByItself(vaultPath: string): Promise<boolean> {
 	return settings?.general.autoOpenLastVault ?? true
 }
 
+function startHotkeys(): () => void {
+	const sync = () => useHotkeysStore.getState().syncCommands(commandRegistry.getAll())
+	sync()
+	return commandRegistry.subscribe(sync)
+}
+
 export function useMobileRuntime(): MobileRuntimeState {
 	const [state, setState] = useState<MobileRuntimeState>({ ready: false, startupError: null })
 
@@ -65,6 +73,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 				void loadRecentSearches(vault.path)
 			},
 		})
+		const stopHotkeys = startHotkeys()
 		const stopSettings = startSettings()
 		const stopDatabases = startDatabases()
 		const stopTasks = startTasks()
@@ -81,7 +90,13 @@ export function useMobileRuntime(): MobileRuntimeState {
 		const stopInstallationCleanUp = startInstallationCleanUp()
 		const stopExtensionSync = startMobileExtensionSync()
 		const appStateSubscription = AppState.addEventListener("change", (appState) => {
-			if (appState === "background" || appState === "inactive") void flushPendingWrites()
+			if (appState !== "background" && appState !== "inactive") return
+			void flushPendingWrites()
+			// The editor can still have the last letters, or never answer.
+			void noteEditors
+				.flush()
+				.then(flushPendingWrites)
+				.catch((error: unknown) => console.error("[Pitaya Mobile] last letters not saved", error))
 		})
 
 		void bootstrapApp()
@@ -112,6 +127,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 			stopTaskReminders()
 			stopDatabases()
 			stopSettings()
+			stopHotkeys()
 			stopTasks()
 			stopComments()
 			stopBookmarks()

@@ -126,6 +126,7 @@ impl Engine {
         // Who comes back begins again with the file, which can have words that nobody else saw.
         if matches!(known, None | Some(Live::Left { .. })) && !matches!(next, Live::Left { .. }) {
             self.forget_heard(path);
+            self.held_texts.remove(path);
         }
         // Before the text of the others gets into the file.
         self.store.mark(path, Mark::Live)?;
@@ -460,6 +461,9 @@ impl Engine {
             self.store.unmark(from, Mark::Adopted)?;
         }
         self.room_texts.remove(from);
+        if let Some(texts) = self.held_texts.remove(from) {
+            self.held_texts.insert(to.clone(), texts);
+        }
         if let Some(live) = self.live.remove(from) {
             self.live.entry(to.clone()).or_insert(live);
             self.live_names.insert(from.clone(), to.clone());
@@ -467,8 +471,8 @@ impl Engine {
             if let Some(absences) = self.absences.remove(from) {
                 self.absences.insert(to.clone(), absences);
             }
-            if let Some(words) = self.live_words.remove(from) {
-                self.live_words.insert(to.clone(), words);
+            if let Some(lines) = self.live_lines.remove(from) {
+                self.live_lines.insert(to.clone(), lines);
             }
             if let Some(lines) = self.missed_lines.remove(from) {
                 self.missed_lines.insert(to.clone(), lines);

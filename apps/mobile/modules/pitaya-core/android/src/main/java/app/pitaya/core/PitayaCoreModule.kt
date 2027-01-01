@@ -21,7 +21,6 @@ import app.pitaya.core.rust.ItemOrder
 import app.pitaya.core.rust.KeptSide
 import app.pitaya.core.rust.KeptVersion
 import app.pitaya.core.rust.LinkEnd
-import app.pitaya.core.rust.LiveRole
 import app.pitaya.core.rust.Marketplace
 import app.pitaya.core.rust.MarketplaceItem
 import app.pitaya.core.rust.MemberGroup
@@ -100,7 +99,7 @@ class PitayaCoreModule : Module() {
     Servers(appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost())
   }
 
-  private val openVaults by lazy {
+  internal val openVaults by lazy {
     val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
     OpenVaults(File(context.filesDir, "Pitaya/state.json").path)
   }
@@ -538,14 +537,6 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("setUnsavedNotes") Coroutine { vault: String, notes: List<String> ->
       within(vault) { it.setUnsavedNotes(notes) }
-    }
-
-    AsyncFunction("setLiveRole") Coroutine { vault: String, note: String, role: String? ->
-      within(vault) { it.setLiveRole(note, role?.let { name -> LiveRole.valueOf(name.uppercase()) }) }
-    }
-
-    AsyncFunction("connectionHeard") Coroutine { vault: String, note: String ->
-      within(vault) { it.connectionHeard(note) }
     }
 
     AsyncFunction("setSyncPreferences") Coroutine { vault: String, preferences: String ->

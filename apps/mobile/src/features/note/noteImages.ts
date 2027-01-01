@@ -2,9 +2,9 @@ import { getErrorMessage } from "@pitaya/core"
 import { File } from "expo-file-system"
 import * as ImagePicker from "expo-image-picker"
 
+import { noteEditors } from "@/features/editor/noteEditors"
 import { toast } from "@/features/feedback/useToast"
 import { extensionForMimeType, saveNoteImage, writeNoteImage } from "@/features/note/noteImageFiles"
-import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 
 const MOBILE_INSERT_TEXT_COMMAND = "mobile.insert-text"
 
@@ -15,8 +15,8 @@ function extensionFor(asset: ImagePicker.ImagePickerAsset): string {
 
 /** The person can open another note while the picture is saved. */
 function insertInNote(filePath: string, markdown: string): void {
-	if (workspaceChannel.getShownNote() === filePath) {
-		workspaceChannel.sendCommand(MOBILE_INSERT_TEXT_COMMAND, markdown)
+	if (noteEditors.getPath() === filePath) {
+		noteEditors.run(MOBILE_INSERT_TEXT_COMMAND, markdown)
 	} else {
 		toast("The note closed before the image was ready. The image is in the vault.")
 	}

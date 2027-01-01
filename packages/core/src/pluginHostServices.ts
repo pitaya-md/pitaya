@@ -77,8 +77,8 @@ export function openPluginMarkdownTab(
 
 /**
  * Plugin host services backed by core stores. Hosts spread this into `createPluginHost({...})`,
- * complete `activeEditor` from its `getFilePath`, and add their platform services (editor runtime,
- * theme, community loading).
+ * complete `activeEditor` from its `getFilePath`, and add their platform services (theme,
+ * community loading).
  */
 export function createCoreServices() {
 	return {

@@ -583,10 +583,6 @@ export interface PitayaCoreModule {
 	syncNow(vault: string): Promise<void>
 	/** Every note with text that is not on the disk yet. Sync leaves its file alone. */
 	setUnsavedNotes(vault: string, notes: string[]): Promise<void>
-	/** Who sends a note that others edit at the same time. `null` syncs it like any other. */
-	setLiveRole(vault: string, note: string, role: "leader" | "follower" | null): Promise<void>
-	/** The live connection of a note that this phone leads brought something just now. */
-	connectionHeard(vault: string, note: string): Promise<void>
 	/** Takes `SyncPreferences` as JSON, and writes them to `.pitaya/sync.json`. */
 	setSyncPreferences(vault: string, preferences: string): Promise<void>
 	conflictTexts(vault: string, note: string): Promise<ConflictTexts>

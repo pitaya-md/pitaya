@@ -18,10 +18,13 @@ use live_index::LiveIndex;
 use notes_index::Bookmarks;
 use plugin_host::{
     Bookmark, ConsoleLevel, Contents, DomEvent, EditorCommand, EditorEdit, FileTimes, FormFactor,
-    HostError, HostEvent, HostResult, LayoutBox, Limits, Manifest, MenuKind, OpenTarget,
-    OperatingSystem, Platform, Plugin, PluginError, PluginEvent, PluginId, PluginKind, PluginSpec,
-    PreviewSection, Processor, Reply, SectionInfo, StatusSide, VaultPath, Viewport, WorkspaceState,
-    WriteMode, dom::NodeId,
+    HostError, HostEvent, HostResult, LayoutBox, Limits, MenuKind, OpenTarget, OperatingSystem,
+    Platform, Plugin, PluginError, PluginEvent, PluginId, PluginKind, PluginSpec, PreviewSection,
+    Processor, Reply, SectionInfo, StatusSide, VaultPath, Viewport, WorkspaceState, WriteMode,
+    dom::NodeId,
+};
+use plugin_vault::{
+    PluginPackage, are_among_own, failure, granted, plugin_bookmarks, plugin_path, vault_change,
 };
 use property_ui::VaultProperties;
 use rustc_hash::FxHashMap;
@@ -31,12 +34,11 @@ use vault::VaultEvent;
 use workspace::{HeldError, OpenVault, OpenVaultEvent, Workspace};
 
 use crate::{
-    app_host::{AppHost, Look, Message, Shared, plugin_bookmarks},
+    app_host::{AppHost, Look, Message, Shared},
     blocks::PluginBlocks,
     callouts::DeclaredCallout,
     contributions::{Contributions, List, view_id},
-    files::{failure, plugin_path, vault_change},
-    installed::{self, BlockedPlugins, Installed, granted},
+    installed::{BlockedPlugins, Installed},
     leaves::{LeafId, OpenLeaf, edge},
     marks::read_styles,
     menu::DeclaredItem,
@@ -51,18 +53,6 @@ use crate::{
 
 /// The version of Obsidian's API that plugins compare against.
 const OBSIDIAN_VERSION: &str = "1.13.0";
-
-/// What a plugin is made of.
-pub struct PluginPackage {
-    pub kind: PluginKind,
-    pub manifest: Manifest,
-    /// The text of `main.js`.
-    pub source: String,
-    /// The text of `styles.css`.
-    pub styles: Option<String>,
-    /// Where it is installed. The plugin keeps its settings there.
-    pub folder: vault::VaultPath,
-}
 
 /// How a plugin that is turned on does.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -234,7 +224,7 @@ impl Plugins {
             cx.background_executor().clone(),
         ));
         if let Some(snapshot) = index.read(cx).snapshot() {
-            shared.set_index(snapshot.clone());
+            shared.notes().set_index(snapshot.clone());
         }
         let follow = cx.spawn(async move |this, cx| {
             while let Ok(message) = messages.recv().await {
@@ -254,7 +244,7 @@ impl Plugins {
             }),
             cx.observe(&index, |this, index, cx| {
                 if let Some(snapshot) = index.read(cx).snapshot() {
-                    this.shared.set_index(snapshot.clone());
+                    this.shared.notes().set_index(snapshot.clone());
                 }
                 this.follow_bookmarks(index.read(cx).bookmarks());
             }),
@@ -816,7 +806,7 @@ impl Plugins {
             VaultEvent::Changed {
                 changes, snapshot, ..
             } => (changes, snapshot),
-            VaultEvent::ConfigChanged(paths) if installed::are_among_own(paths) => {
+            VaultEvent::ConfigChanged(paths) if are_among_own(paths) => {
                 return self.look_for_plugins(cx);
             }
             _ => return,
@@ -845,7 +835,7 @@ impl Plugins {
                 return;
             };
             this.update(cx, |this, _| {
-                this.shared.set_index(index);
+                this.shared.notes().set_index(index);
                 for path in notes {
                     this.broadcast(&HostEvent::MetadataChanged { path });
                 }

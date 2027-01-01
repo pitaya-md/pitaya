@@ -12,8 +12,8 @@ use crate::{
     dom::{Batch, NodeId},
     host::{
         Bookmark, Command, ConsoleLevel, DeleteTarget, DomEvent, EditorCommand, EditorEdit,
-        FileTimes, Leaf, Menu, MenuKind, Notification, OpenTarget, Processor, StatusSide,
-        VaultChange, Viewport, WriteMode,
+        FileTimes, Leaf, Menu, MenuKind, Notification, OpenTarget, Processor, StatusItem,
+        StatusSide, VaultChange, ViewContent, Viewport, WriteMode,
     },
     plugin::Failure,
     vault_path::VaultPath,
@@ -355,6 +355,26 @@ pub(crate) enum GuestMessage {
     LeafClosed {
         id: String,
     },
+    ViewRequested {
+        view: String,
+        #[serde(default)]
+        target: OpenTarget,
+    },
+    ModalOpened {
+        id: String,
+        view: String,
+        title: String,
+    },
+    ViewChanged {
+        id: String,
+        content: ViewContent,
+    },
+    ViewClosed {
+        id: String,
+    },
+    StatusItemsChanged {
+        items: Vec<StatusItem>,
+    },
     Contributions {
         contributions: Value,
     },
@@ -400,6 +420,9 @@ pub(crate) enum Method {
     CloseSettings,
     Disable,
     OpenView,
+    ShowView,
+    ActInView,
+    HideView,
     RenderSection,
     ReleaseSection,
     Suggest,

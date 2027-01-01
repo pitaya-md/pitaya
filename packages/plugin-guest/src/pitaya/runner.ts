@@ -6,7 +6,6 @@ import type {
 } from "@pitaya.md/api"
 import { PLUGIN_PERMISSIONS } from "@pitaya.md/api"
 import type { HostClient } from "../client"
-import type { HTMLElement } from "../dom/element"
 import type {
 	CommandInfo,
 	EncodedProperty,
@@ -17,7 +16,6 @@ import type {
 	VaultChange,
 } from "../host"
 import { reportMissing } from "../missing"
-import { setIconSource } from "../obsidian/icons"
 import type { RenderedSection } from "../obsidian/sections"
 import type { PluginRunner } from "../runner"
 import { createContext, type Subscriptions } from "./context"
@@ -25,8 +23,7 @@ import { Folds } from "./folds"
 import { InlineRules } from "./inline-rules"
 import { firstOf } from "./limits"
 import { SemanticRules } from "./semantic-rules"
-import { StatusItems } from "./status-items"
-import { PitayaViews } from "./views"
+import type { StatusItems, Surface, Views } from "./surface"
 
 type Cleanup = () => void
 
@@ -73,7 +70,7 @@ function toFileEvent(change: VaultChange) {
 export class PitayaRunner implements PluginRunner {
 	readonly #client: HostClient
 	readonly #manifest: PluginManifest
-	readonly #body: HTMLElement
+	readonly #surface: Surface
 	readonly #report: (error: unknown) => void
 	readonly #cleanups = new Set<Cleanup>()
 	readonly #subscriptions: Subscriptions = {
@@ -88,7 +85,7 @@ export class PitayaRunner implements PluginRunner {
 	#inlineRules: InlineRules | null = null
 	#semanticRules: SemanticRules | null = null
 	#folds: Folds | null = null
-	#views: PitayaViews | null = null
+	#views: Views | null = null
 	#statusItems: StatusItems | null = null
 	#context: PluginContext | null = null
 	#implementation: Promise<PluginImplementation> | null = null
@@ -96,12 +93,12 @@ export class PitayaRunner implements PluginRunner {
 	constructor(
 		client: HostClient,
 		manifest: PluginManifest,
-		body: HTMLElement,
+		surface: Surface,
 		report: (error: unknown) => void,
 	) {
 		this.#client = client
 		this.#manifest = manifest
-		this.#body = body
+		this.#surface = surface
 		this.#report = report
 	}
 
@@ -127,11 +124,8 @@ export class PitayaRunner implements PluginRunner {
 		for (const [key, setting] of Object.entries(definition.settings ?? {})) {
 			this.#settings[key] = saved?.[key] ?? setting.default
 		}
-		setIconSource(() => this.#client.query({ type: "icons.names" }))
-		const views = new PitayaViews({
-			client: this.#client,
+		const views = this.#surface.createViews({
 			definition,
-			body: this.#body,
 			context: () => this.#enabledContext(),
 			activate: () => this.#activate(),
 			report: this.#report,
@@ -158,6 +152,7 @@ export class PitayaRunner implements PluginRunner {
 				return true
 			},
 			views,
+			(manifest) => this.#surface.getVaultPath(manifest),
 			this.#report,
 		)
 		const { contributes } = definition
@@ -188,17 +183,16 @@ export class PitayaRunner implements PluginRunner {
 					"property types",
 					this.#report,
 				).map(({ type, baseType, displayName, icon }) => ({ type, baseType, displayName, icon })),
+				...this.#surface.describe(definition),
 			},
 		})
 		this.#addTextRules()
 		this.#addFolds()
 		views.add()
-		this.#statusItems = new StatusItems(
-			this.#client,
-			definition.manifest.id,
+		this.#statusItems = this.#surface.createStatusItems(
+			definition,
 			firstOf(statusItems, mostStatusItems, "status bar items", this.#report),
 			this.#settings,
-			this.#body,
 			(command) => this.#runOwnCommand(command, null),
 		)
 		if (definition.activation === "startup") await this.#activate()
@@ -380,11 +374,8 @@ export class PitayaRunner implements PluginRunner {
 			case "bookmarks":
 				this.#notify(bookmarks, message.bookmarks)
 				return
-			case "leaf-shown":
-				this.#views?.leafShown(message.id)
-				return
-			case "leaf-closed":
-				this.#views?.leafClosed(message.id)
+			default:
+				this.#views?.receive(message)
 		}
 	}
 

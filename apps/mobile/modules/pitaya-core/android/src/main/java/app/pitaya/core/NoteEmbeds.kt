@@ -37,6 +37,16 @@ internal sealed interface EmbedLook {
   fun draw(canvas: Canvas, place: EmbedPlace)
 }
 
+/** It moves under the finger when it is wider than the page. */
+internal interface SidewaysLook : EmbedLook {
+  fun isWider(room: Int): Boolean
+
+  fun moveBy(distance: Float, room: Int)
+}
+
+/** A diagram does not become smaller than this to fit into the page, or nobody could read it. */
+private const val LEAST_DIAGRAM = 0.7f
+
 internal fun embedLook(embed: NoteEmbed, sheet: NoteSheet): EmbedLook = when (val content = embed.content) {
   is EmbedContent.Note -> PictureLook(embed.label, sheet)
   is EmbedContent.Picture -> {
@@ -92,7 +102,7 @@ private class PictureLook(
   width: Int? = null,
   height: Int? = null,
   override val isBlock: Boolean = false,
-) : EmbedLook {
+) : SidewaysLook {
   private val width = width?.let { it * sheet.density }
   private val height = height?.let { it * sheet.density }
   private val card = sheet.page.card
@@ -106,6 +116,11 @@ private class PictureLook(
     it.typeface = plain.typeface
     it.color = card.text.toInt()
   }
+  private val leastWidth =
+    if (picture is PictureKey.Diagram) picture.size.width * sheet.density * LEAST_DIAGRAM else 0f
+
+  /** How much of its left side is beyond the page. */
+  private var hidden = 0f
   private val textWidth = ceil(paint.measureText(label)) + 1
 
   private val isCard
@@ -113,7 +128,13 @@ private class PictureLook(
 
   override fun forget(picture: PictureKey) = picture == this.picture
 
-  override fun width(room: Int) = area(room).width().roundToInt()
+  override fun width(room: Int) = minOf(area(room).width().roundToInt(), room)
+
+  override fun isWider(room: Int) = leastWidth > room
+
+  override fun moveBy(distance: Float, room: Int) {
+    hidden = (hidden + distance).coerceIn(0f, maxOf(leastWidth - room, 0f))
+  }
 
   override fun above(drop: Int, room: Int) =
     if (isCard) 0 else area(room).height().roundToInt() + 2 * gap - drop
@@ -132,7 +153,7 @@ private class PictureLook(
       height == null -> width
       else -> minOf(width, height * shape)
     }
-    val across = minOf(widest, room.toFloat())
+    val across = maxOf(minOf(widest, room.toFloat()), leastWidth)
     return RectF(0f, 0f, across, across / shape)
   }
 
@@ -140,10 +161,13 @@ private class PictureLook(
     val (left, bottom, room) = Triple(place.left, place.bottom, place.room)
     val area = area(room)
     if (isCard) return drawCard(canvas, RectF(left, bottom - place.row, left + area.width(), bottom))
-    val beside = if (isBlock) (room - area.width()) / 2 else 0f
-    area.offsetTo(left + beside, bottom - gap - area.height())
+    val beside = if (isBlock) maxOf(room - area.width(), 0f) / 2 else 0f
+    area.offsetTo(left + beside - hidden, bottom - gap - area.height())
     val bitmap = sheet.pictures.bitmap(picture!!) { ceil(area(room, it).width()).toInt() }
+    canvas.save()
+    canvas.clipRect(left, area.top, left + room, area.bottom)
     canvas.drawRoundRect(area, radius, radius, bitmap?.let { filled(it, area) } ?: fill)
+    canvas.restore()
   }
 
   private fun drawCard(canvas: Canvas, area: RectF) {

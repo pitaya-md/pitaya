@@ -13,11 +13,11 @@ use gpui::{
 };
 use markdown_ui::{MenuSource, SuggestionSource};
 use plugin_host::{PluginId, SectionInfo, dom::NodeId};
+use plugin_vault::plugin_path;
 use ui::{Button, ControlSize, IconName};
 use workspace::ShownNote;
 
 use crate::{
-    files::plugin_path,
     menu::EditorMenu,
     plugins::{Plugins, Section},
     suggestions::PluginSuggestions,

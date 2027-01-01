@@ -1,8 +1,8 @@
 //! Finds out whether the file on the server still is the text that people shared live.
 
-use std::{cmp::Reverse, collections::BTreeMap, ops::Bound};
+use std::{cmp::Reverse, collections::BTreeMap};
 
-use merge::{LastWord, common_start, continues, words};
+use merge::{LastWord, common_start, continues};
 use rustc_hash::{FxHashMap, FxHashSet};
 use sync::{ContentHash, SyncPath, wire::RemoteFile};
 use sync_client::Error as ServerError;
@@ -169,9 +169,20 @@ impl Engine {
     /// after this computer lost them and the app closed. What this device last agreed on with the
     /// server is older.
     pub(crate) fn start_from_shared(&mut self, path: &SyncPath, there: &RemoteFile) -> Result<()> {
-        let known = self.store.file(path).and_then(|record| record.version);
-        if self.live.contains_key(path) || known.is_none() || known >= Some(there.version) {
+        if self.live.contains_key(path) {
             return Ok(());
+        }
+        let held = self.held_texts.remove(path).unwrap_or_default();
+        let known = self.store.file(path).and_then(|record| record.version);
+        if known.is_none() || known >= Some(there.version) {
+            return Ok(());
+        }
+        // The file continues this text, and has all of it.
+        if let Some(content) = there.checksum.filter(|content| held.contains(content))
+            && self.store.adopted(path)?.is_none()
+        {
+            self.settle(path, content, there.version)?;
+            return self.store.forget_shared(path);
         }
         let Some(content) = self.store.shared(path) else {
             return Ok(());
@@ -203,7 +214,7 @@ impl Engine {
             let version = self.store.adopted(path)?.unwrap_or(version);
             self.store.mark_adopted(path, version)?;
             self.start_from(path, &start, version)?;
-            self.hear_words(path, shared.as_bytes());
+            self.hear_lines(path, shared.as_bytes());
         }
         Ok(())
     }
@@ -235,13 +246,9 @@ impl Engine {
         sent: &FxHashSet<Vec<u8>>,
         missing: &Missing,
     ) -> Vec<u8> {
-        let had = self.live_words.get(path);
-        let is_old = |word: &[u8]| {
-            had.is_some_and(|had| {
-                let next = had.range::<[u8], _>((Bound::Included(word), Bound::Unbounded));
-                next.take(1).any(|other| other.starts_with(word))
-            })
-        };
+        let had = self.live_lines.get(path);
+        let is_old =
+            |text: &[u8]| lines(text).all(|line| had.is_some_and(|had| had.contains(line)));
         let there: FxHashSet<_> = lines(changed).collect();
         let written_again = self.written_again(path, shared, changed);
         let is_known = |line: &[u8]| {
@@ -362,8 +369,15 @@ impl Engine {
         }
     }
 
+    /// Tells sync which texts a shared note had here, oldest first, before its sharing ends. The
+    /// file continues each of them, so a version on the server that is one of them has no news.
+    pub fn hear_held(&mut self, path: &SyncPath, texts: Vec<ContentHash>) {
+        let path = self.live_name(path);
+        self.held_texts.insert(path, texts);
+    }
+
     pub(crate) fn forget_heard(&mut self, path: &SyncPath) {
-        self.live_words.remove(path);
+        self.live_lines.remove(path);
         self.missed_lines.remove(path);
     }
 
@@ -381,16 +395,32 @@ impl Engine {
             }
             self.hear_room(path, &text.bytes);
             if self.store.adopted(path)?.is_none() {
-                self.hear_words(path, &text.bytes);
+                self.hear_lines(path, &text.bytes);
+                self.remember_shared(path, &text.bytes)?;
             }
         }
         Ok(())
     }
 
+    /// The app can be closed at any moment, without a word to the others or to sync.
+    fn remember_shared(&mut self, path: &SyncPath, text: &[u8]) -> Result<()> {
+        let content = ContentHash::of(text);
+        let before = self.store.shared(path);
+        if before == Some(content) {
+            return Ok(());
+        }
+        self.store.set_shared(path, content)?;
+        self.seal_start(content, text)?;
+        match before {
+            Some(_) => self.release_starts(None),
+            None => Ok(()),
+        }
+    }
+
     /// Keeps in mind what a shared text had.
-    pub(crate) fn hear_words(&mut self, path: &SyncPath, shared: &[u8]) {
-        let had = self.live_words.entry(path.clone()).or_default();
-        had.extend(words(shared).map(<[u8]>::to_vec));
+    pub(crate) fn hear_lines(&mut self, path: &SyncPath, shared: &[u8]) {
+        let had = self.live_lines.entry(path.clone()).or_default();
+        had.extend(lines(shared).map(<[u8]>::to_vec));
     }
 
     /// What the versions since the `known` one have of a shared text. With all of it, the file on

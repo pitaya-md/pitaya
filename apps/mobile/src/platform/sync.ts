@@ -1,5 +1,4 @@
 import type {
-	CollabFileSyncRole,
 	EffectiveAccess,
 	Platform,
 	SyncActivity,
@@ -56,7 +55,6 @@ let unsavedNotes: readonly string[] = []
 let isSignedOut = false
 /** Starts and stops one after the other, because finding a vault takes a while. */
 let turn: Promise<void> = Promise.resolve()
-const liveRoles = new Map<string, CollabFileSyncRole>()
 
 function on<Name extends keyof SyncListeners>(
 	name: Name,
@@ -94,13 +92,14 @@ function report(error: unknown): void {
 function announceChange(vault: CorePath, change: CoreFileChange): void {
 	const root = vault.root.logicalPath
 	if (change.kind === "renamed") {
-		emitSyntheticWatchEvent(joinPath(root, change.from), "deleted")
-		emitSyntheticWatchEvent(joinPath(root, change.path), "created")
+		const movedTo = joinPath(root, change.path)
+		emitSyntheticWatchEvent(joinPath(root, change.from), "deleted", { movedTo })
+		emitSyntheticWatchEvent(movedTo, "created")
 		return
 	}
 	const entry =
 		change.kind === "modified" && change.entry ? toCoreFileEntry(vault, change.entry) : undefined
-	emitSyntheticWatchEvent(joinPath(root, change.path), change.kind, entry)
+	emitSyntheticWatchEvent(joinPath(root, change.path), change.kind, { entry })
 }
 
 /** The core renews the session by itself, and the app hears here that it ended. */
@@ -166,24 +165,11 @@ async function stop(unlinked: string | null): Promise<void> {
 	const last = active
 	active = null
 	isSignedOut = false
-	const notes = [...liveRoles.keys()]
-	liveRoles.clear()
 	const vault = unlinked === null ? last?.vault : await toCorePath(unlinked)
 	if (!vault) return
 	await askVault(vault, async (core, location) => {
 		await core.stopSync(location, unlinked !== null)
-		for (const note of notes) await core.setLiveRole(location, note, null)
 	})
-}
-
-export async function setLiveRole(note: string, role: CollabFileSyncRole | null): Promise<void> {
-	if (role) liveRoles.set(note, role)
-	else if (!liveRoles.delete(note)) return
-	await tell((core, vault) => core.setLiveRole(vault, note, role))
-}
-
-export function connectionHeard(note: string): Promise<void> {
-	return tell((core, vault) => core.connectionHeard(vault, note))
 }
 
 export const syncApi = {
@@ -193,7 +179,6 @@ export const syncApi = {
 			active = { vault, serverUrl }
 			await sendUnsavedNotes()
 			await askVault(vault, async (core, location) => {
-				for (const [note, role] of liveRoles) await core.setLiveRole(location, note, role)
 				await core.startSync(location, serverUrl, vaultId, getOldState(vaultPath))
 				if (AppState.currentState === "background") await core.pauseSync(location, true)
 			})

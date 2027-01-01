@@ -24,16 +24,6 @@ const POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inlin
 /// Takes a while when the page has diagrams, so call it from a background thread. After
 /// [`Canceller::cancel`] it returns soon, and the file is not complete.
 pub fn html(page: &Page, canceller: &Canceller) -> String {
-    file(page, Artist::new(canceller.clone()))
-}
-
-/// Like [`html`], with the source of a Mermaid diagram in place of its picture. The code that draws
-/// them is larger than the whole core of the phone.
-pub fn html_with_mermaid_source(page: &Page) -> String {
-    file(page, Artist::without_mermaid(Canceller::default()))
-}
-
-fn file(page: &Page, artist: Artist) -> String {
     let title = encode_text(&page.title);
     let starts_with_title =
         matches!(page.blocks.first(), Some(Block::Heading(heading)) if heading.level == 1);
@@ -41,7 +31,7 @@ fn file(page: &Page, artist: Artist) -> String {
         true => String::new(),
         false => format!("<h1>{title}</h1>\n"),
     };
-    let content = content(page, artist);
+    let content = fragment(page, canceller);
     format!(
         "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n\
          <meta http-equiv=\"Content-Security-Policy\" content=\"{POLICY}\">\n\
@@ -55,13 +45,9 @@ fn file(page: &Page, artist: Artist) -> String {
 /// What the page shows below its title, for a page that something else puts around it. As slow as
 /// [`html`].
 pub fn fragment(page: &Page, canceller: &Canceller) -> String {
-    content(page, Artist::new(canceller.clone()))
-}
-
-fn content(page: &Page, artist: Artist) -> String {
     let writer = Writer {
         formulas: Allowance::default(),
-        artist: RefCell::new(artist),
+        artist: RefCell::new(Artist::new(canceller.clone())),
     };
     writer.blocks(&page.blocks) + &writer.footnotes(&page.footnotes)
 }

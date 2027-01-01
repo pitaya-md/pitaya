@@ -7,8 +7,8 @@ counts as finished.
 ## Where the apps are
 
 - **Desktop** is Rust and GPUI. No TypeScript runs in it except the guest bundle of plugins, on Hermes.
-- **Mobile** is React Native. Its editor and its plugins run in a WebView, and sync and search are
-  TypeScript. The Rust core is in the app, but no screen uses it yet.
+- **Mobile** is React Native. Notes, sync and search come from the Rust core, and only
+  plugins run in a WebView.
 - **Web** is unchanged and not part of this migration.
 
 ## Desktop

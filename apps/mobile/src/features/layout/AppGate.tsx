@@ -19,7 +19,7 @@ const NESTED_STACK = { headerShown: false }
 
 export function AppGate() {
 	const { ready } = useMobileRuntime()
-	const { colors } = useMobileColors()
+	const { colors, scheme } = useMobileColors()
 	const vault = useVaultStore((state) => state.vault)
 	const holdingStart = useStartHold()
 	const inVault = vault !== null && !holdingStart
@@ -35,7 +35,12 @@ export function AppGate() {
 
 	return (
 		<>
-			<Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }}>
+			<Stack
+				screenOptions={{
+					contentStyle: { backgroundColor: colors.background },
+					statusBarStyle: scheme === "dark" ? "light" : "dark",
+				}}
+			>
 				<Stack.Protected guard={!inVault}>
 					<Stack.Screen name="start" options={{ headerShown: false }} />
 				</Stack.Protected>

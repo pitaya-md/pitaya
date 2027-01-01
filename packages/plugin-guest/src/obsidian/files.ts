@@ -1,6 +1,6 @@
 import { isUnsupported } from "../client"
 import type { App } from "./app"
-import { frontmatterText, getFrontMatterInfo, parseYaml, stringifyYaml } from "./metadata"
+import { frontmatterText, getFrontMatterInfo, parseYaml, stringifyYaml } from "./frontmatter"
 import { joinPath, normalizePath, parentPath, splitExtension } from "./paths"
 import { ConfirmationModal } from "./popups"
 import type { TAbstractFile, TFile, TFolder } from "./vault"

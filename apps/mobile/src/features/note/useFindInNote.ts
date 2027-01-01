@@ -1,17 +1,20 @@
-import { useRef, useState } from "react"
+import { useFocusEffect } from "expo-router"
+import { useCallback, useRef, useState } from "react"
 
-import { workspaceChannel } from "@/features/workspace/workspaceChannel"
-import type { WorkspaceFindResult } from "@/features/workspace/workspaceProtocol"
+import { type FindResult, noteEditors } from "@/features/editor/noteEditors"
+import { findRequest } from "@/features/note/findRequest"
 
-const EMPTY_RESULT: WorkspaceFindResult = { current: 0, total: 0 }
+const EMPTY_RESULT: FindResult = { current: 0, total: 0 }
 
 export function useFindInNote() {
 	const [open, setOpen] = useState(false)
 	const [query, setQueryState] = useState("")
-	const [result, setResult] = useState<WorkspaceFindResult>(EMPTY_RESULT)
+	const [result, setResult] = useState<FindResult>(EMPTY_RESULT)
 	const requestRef = useRef(0)
 
-	function track(promise: Promise<WorkspaceFindResult>) {
+	useFocusEffect(useCallback(() => findRequest.answerWith(() => setOpen(true)), []))
+
+	function track(promise: Promise<FindResult>) {
 		const request = ++requestRef.current
 		void promise.then(
 			(next) => {
@@ -25,12 +28,12 @@ export function useFindInNote() {
 
 	function setQuery(next: string) {
 		setQueryState(next)
-		track(workspaceChannel.find(next))
+		track(noteEditors.find(next))
 	}
 
 	function step(direction: "next" | "prev") {
 		if (!query) return
-		track(workspaceChannel.find(query, direction))
+		track(noteEditors.find(query, direction))
 	}
 
 	function show() {
@@ -41,7 +44,7 @@ export function useFindInNote() {
 		setOpen(false)
 		setQueryState("")
 		setResult(EMPTY_RESULT)
-		track(workspaceChannel.find(""))
+		track(noteEditors.find(""))
 	}
 
 	return { close, open, query, result, setQuery, show, step }

@@ -5,7 +5,7 @@ use std::{
     io,
     path::PathBuf,
     sync::{
-        Arc,
+        Arc, Weak,
         mpsc::{self, RecvTimeoutError, TryRecvError},
     },
     thread::{self, JoinHandle},
@@ -28,6 +28,7 @@ use crate::{
     CoreError, OpenVault, Problem, Server, VaultEntry,
     error::json,
     known_access::KnownAccess,
+    live_note::{Heard, Inbox},
     old_sync_state,
     open_vault::{milliseconds, parse},
 };
@@ -39,6 +40,8 @@ const LONGEST_RETRY: Duration = Duration::from_secs(60);
 const ACCESS_RETRY: Duration = Duration::from_secs(10 * 60);
 /// How long the engine waits for the app to save an open note.
 const LONGEST_SAVE: Duration = Duration::from_secs(2);
+/// How long it waits for the server to have what is in a live note.
+const LONGEST_ANSWER: Duration = Duration::from_secs(2);
 /// A message can be on its way for this long. One that comes later was sent after the text arrived.
 const ON_THE_WAY: Duration = Duration::from_secs(5);
 /// After that, another device can lead because the connection of this phone ended. It is longer than
@@ -59,6 +62,8 @@ pub enum LiveRole {
     Leader,
     /// Another device sends it.
     Follower,
+    /// There is no connection to the others, so the file waits.
+    Waiting,
 }
 
 impl From<LiveRole> for sync_engine::LiveRole {
@@ -66,6 +71,7 @@ impl From<LiveRole> for sync_engine::LiveRole {
         match role {
             LiveRole::Leader => Self::Leader,
             LiveRole::Follower => Self::Follower,
+            LiveRole::Waiting => Self::Waiting,
         }
     }
 }
@@ -209,13 +215,23 @@ enum FileChange {
     },
 }
 
+/// How sync stands for a note that wants to talk to the others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Connection {
+    /// It does not run, or waits until the app is in front again.
+    Off,
+    /// It runs without the server.
+    Lost,
+    Online,
+}
+
 /// Nothing here holds a lock while it calls the app or waits for the engine.
 #[derive(Default)]
 pub(crate) struct SyncState {
     run: Mutex<Run>,
     notes: Arc<Notes>,
     /// The notes that are edited together with others, also before the engine runs.
-    live: Mutex<FxHashMap<SyncPath, LiveRole>>,
+    pub(crate) live: Mutex<FxHashMap<SyncPath, LiveRole>>,
     /// Locked after `run`, never before.
     access: Mutex<KnownAccess>,
 }
@@ -248,6 +264,16 @@ struct Notes {
     unsaved: Mutex<FxHashSet<VaultPath>>,
     changed: Condvar,
     reached: Mutex<FxHashMap<VaultPath, Reached>>,
+    /// The open notes that talk to the others here in the core.
+    live: Mutex<Vec<Weak<Inbox>>>,
+}
+
+impl Notes {
+    fn live(&self) -> Vec<Arc<Inbox>> {
+        let mut live = self.live.lock();
+        live.retain(|inbox| inbox.strong_count() > 0);
+        live.iter().filter_map(Weak::upgrade).collect()
+    }
 }
 
 /// Whether the others have what is in the file of a live note. The app sends the text to them before
@@ -306,6 +332,12 @@ impl OpenNotes for AskedNotes {
     }
 
     fn has_reached_others(&self, note: &VaultPath, file: Revision) -> bool {
+        let live = self.notes.live();
+        if let Some(inbox) = live.iter().find(|inbox| inbox.note == *note) {
+            let (answer, answered) = mpsc::channel();
+            inbox.tell(Heard::ReachAsked { file, answer });
+            return answered.recv_timeout(LONGEST_ANSWER).is_ok();
+        }
         let mut reached = self.notes.reached.lock();
         let reached = reached.entry(note.clone()).or_default();
         reached.is_known(file, Instant::now())
@@ -626,6 +658,64 @@ impl SyncState {
     /// Ends what syncs now. What ends goes on for as long as one request.
     pub(crate) fn stop(&self) {
         drop(self.run.lock().active.take());
+        self.tell_live_notes();
+    }
+
+    /// Has an open note hear when something about sync changes, and when the engine asks about it.
+    pub(crate) fn follow(&self, note: &Arc<Inbox>) {
+        self.notes.live.lock().push(Arc::downgrade(note));
+    }
+
+    fn tell_live_notes(&self) {
+        for inbox in self.notes.live() {
+            inbox.tell(Heard::SyncChanged);
+        }
+    }
+
+    pub(crate) fn connection(&self) -> Connection {
+        match &self.run.lock().active {
+            Some(Active {
+                stage: Stage::Running(sync),
+                is_paused: false,
+                ..
+            }) => match sync.status().phase {
+                Phase::Paused | Phase::Interrupted { .. } | Phase::Starting => Connection::Lost,
+                Phase::Syncing | Phase::UpToDate => Connection::Online,
+            },
+            _ => Connection::Off,
+        }
+    }
+
+    pub(crate) fn has_unsaved(&self, note: &VaultPath) -> bool {
+        self.notes.unsaved.lock().contains(note)
+    }
+
+    /// Asks the engine, which calls `answer` on its own thread. When sync ends before that, `answer` is
+    /// dropped.
+    pub(crate) fn ask(&self, answer: impl FnOnce(&mut Engine, &VaultFiles) + Send + 'static) {
+        let asked = self.with_sync(|sync| {
+            let files = sync.files().clone();
+            drop(sync.run(move |engine| answer(engine, &files)));
+        });
+        if asked.is_err() {
+            log::trace!("sync is off, so nobody answers a note");
+        }
+    }
+
+    pub(crate) fn set_role(&self, note: SyncPath, role: Option<LiveRole>) {
+        let run = self.run.lock();
+        let mut live = self.live.lock();
+        match role {
+            Some(role) => live.insert(note.clone(), role),
+            None => live.remove(&note),
+        };
+        if let Some(Active {
+            stage: Stage::Running(sync),
+            ..
+        }) = &run.active
+        {
+            set_live(sync, note, role);
+        }
     }
 
     fn with_sync<T>(&self, ask: impl FnOnce(&Sync) -> T) -> Result<T, CoreError> {
@@ -770,6 +860,7 @@ impl SyncState {
         }
         drop(run);
         tell(&**listener, &Event::Status(StatusLine::of(&status, None)));
+        self.tell_live_notes();
     }
 
     /// The engine answers between two files, and tells the app itself, so nobody waits for it.
@@ -859,7 +950,7 @@ fn failed(error: &dyn std::error::Error) -> CoreError {
     }
 }
 
-fn synced_path(path: &str) -> Result<SyncPath, CoreError> {
+pub(crate) fn synced_path(path: &str) -> Result<SyncPath, CoreError> {
     path.parse().map_err(|error| failed(&error))
 }
 
@@ -969,6 +1060,8 @@ impl OpenVault {
             Stage::Running(sync) => sync.resume(),
             Stage::Starting(_) => active.try_again(),
         }
+        drop(run);
+        self.sync.tell_live_notes();
     }
 
     /// Asks the server at once, also when an earlier try did not work.
@@ -997,34 +1090,6 @@ impl OpenVault {
         if has_waited.unwrap_or(false) {
             self.sync_now();
         }
-        Ok(())
-    }
-
-    /// Save the note before. `None` syncs it like any other.
-    pub fn set_live_role(&self, note: &str, role: Option<LiveRole>) -> Result<(), CoreError> {
-        self.sync.notes.reached.lock().remove(&parse(note)?);
-        let note = synced_path(note)?;
-        let run = self.sync.run.lock();
-        let mut live = self.sync.live.lock();
-        match role {
-            Some(role) => live.insert(note.clone(), role),
-            None => live.remove(&note),
-        };
-        if let Some(Active {
-            stage: Stage::Running(sync),
-            ..
-        }) = &run.active
-        {
-            set_live(sync, note, role);
-        }
-        Ok(())
-    }
-
-    /// The app heard something on the live connection of a note that this phone leads. The file of
-    /// such a note is only sent when the connection is known to live.
-    pub fn connection_heard(&self, note: &str) -> Result<(), CoreError> {
-        let mut reached = self.sync.notes.reached.lock();
-        reached.entry(parse(note)?).or_default().heard = Some(Instant::now());
         Ok(())
     }
 
@@ -1174,106 +1239,10 @@ mod tests {
     use rusqlite::Connection;
     use serde_json::Value;
     use sync::ContentHash;
-    use sync_client::SystemClock;
-    use sync_test_server::{PlanLimits, Rules, TestServer};
+    use sync_test_server::{PlanLimits, Rules};
 
     use super::*;
-    use crate::{
-        Protection,
-        test_phone::{Keychain, connect},
-    };
-
-    const EMAIL: &str = "ada@example.org";
-    const PASSWORD: &str = "a long password";
-    const VAULT: &str = "0193d1c2-0000-7000-8000-000000000001";
-    const PATIENCE: Duration = Duration::from_secs(20);
-
-    #[derive(Default)]
-    struct Heard(Mutex<Vec<Value>>);
-
-    impl SyncListener for Heard {
-        fn tell(&self, event: String) {
-            self.0.lock().push(serde_json::from_str(&event).unwrap());
-        }
-    }
-
-    impl Heard {
-        fn last(&self, kind: &str) -> Value {
-            let events = self.0.lock();
-            let last = events.iter().rfind(|event| event["type"] == kind);
-            last.cloned().unwrap_or_default()
-        }
-    }
-
-    struct Phone {
-        folder: tempfile::TempDir,
-        vault: OpenVault,
-        server: Arc<Server>,
-        heard: Arc<Heard>,
-    }
-
-    impl Phone {
-        fn new(server: &TestServer) -> Self {
-            let core = connect(server, &Arc::new(Keychain::default()));
-            let page = core.begin_sign_in(false).unwrap();
-            let link = server.browse(&page, EMAIL, PASSWORD).unwrap();
-            core.finish_sign_in(&link).unwrap();
-            let folder = tempfile::tempdir().unwrap();
-            Self {
-                vault: OpenVault::new(folder.path().to_str().unwrap()).unwrap(),
-                folder,
-                server: Arc::new(core),
-                heard: Arc::default(),
-            }
-        }
-
-        fn start(&self, old_state: Option<String>) {
-            let (server, heard) = (self.server.clone(), self.heard.clone());
-            let started = self
-                .vault
-                .start_sync(server, VAULT.to_owned(), old_state, heard);
-            started.unwrap();
-        }
-
-        fn write(&self, path: &str, text: &str) {
-            self.vault.write_text(path, text, false).unwrap();
-        }
-
-        fn text(&self, path: &str) -> Option<String> {
-            fs::read_to_string(self.folder.path().join(path)).ok()
-        }
-
-        fn status(&self) -> Value {
-            self.heard.last("status")
-        }
-    }
-
-    fn wait_until(what: &str, is_true: impl Fn() -> bool) {
-        let deadline = Instant::now() + PATIENCE;
-        while !is_true() {
-            assert!(Instant::now() < deadline, "never happened: {what}");
-            thread::sleep(Duration::from_millis(20));
-        }
-    }
-
-    fn server() -> TestServer {
-        let server = TestServer::new(Arc::new(SystemClock));
-        server.set_rules(Rules {
-            leads_in: true,
-            ..Rules::default()
-        });
-        server
-    }
-
-    fn two_phones(server: &TestServer) -> [Phone; 2] {
-        let phones = [Phone::new(server), Phone::new(server)];
-        let created =
-            phones[0]
-                .server
-                .create_vault(VAULT.to_owned(), "Notes", Protection::Standard);
-        created.unwrap();
-        phones
-    }
+    use crate::test_phone::{EMAIL, Phone, VAULT, server, two_phones, wait_until};
 
     #[test]
     fn two_phones_share_notes_and_decide_a_conflict() {
@@ -1354,22 +1323,27 @@ mod tests {
         let has = |text| move || ada.text("note.md").as_deref() == Some(text);
         wait_until("bob has the note", || bob.text("note.md").is_some());
 
-        bob.vault.connection_heard("note.md").unwrap();
+        let hear = || {
+            let mut reached = bob.vault.sync.notes.reached.lock();
+            reached.entry(parse("note.md").unwrap()).or_default().heard = Some(Instant::now());
+        };
+        let note = synced_path("note.md").unwrap();
+        hear();
         bob.vault
-            .set_live_role("note.md", Some(LiveRole::Leader))
-            .unwrap();
+            .sync
+            .set_role(note.clone(), Some(LiveRole::Leader));
         bob.write("note.md", "two\n");
         thread::sleep(ON_THE_WAY + Duration::from_secs(2));
         assert!(has("one\n")(), "sent without a sign of the connection");
         wait_until("the file goes once the connection lives", || {
-            bob.vault.connection_heard("note.md").unwrap();
+            hear();
             has("two\n")()
         });
 
         bob.write("note.md", "three\n");
         thread::sleep(ON_THE_WAY + Duration::from_secs(2));
         assert!(has("two\n")(), "sent with the sign of an earlier text");
-        bob.vault.set_live_role("note.md", None).unwrap();
+        bob.vault.sync.set_role(note, None);
         wait_until("the file goes when the note is left", has("three\n"));
     }
 

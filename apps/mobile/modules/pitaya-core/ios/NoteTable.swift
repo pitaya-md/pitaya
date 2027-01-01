@@ -1,7 +1,7 @@
 import UIKit
 
 /// A table, which moves sideways under the finger when it is wider than the page.
-final class TableLook: NoteEmbedLook {
+final class TableLook: NoteSidewaysLook {
 	private struct Row {
 		let frame: CGRect
 		let cells: [CellText]
@@ -191,7 +191,7 @@ private final class CellText {
 		let inside = CGPoint(x: max(point.x - frame.minX, 0), y: max(point.y - frame.minY, 0))
 		switch paragraph.hit(inside) {
 		case .character(let place), .embed(let place): return place
-		case .copyButton, nil: return 0
+		case .button, nil: return 0
 		}
 	}
 

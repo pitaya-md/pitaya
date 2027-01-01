@@ -4,7 +4,6 @@ import type {
 	BookmarkToggleResult,
 	Disposable,
 	PluginContext,
-	PluginFoldProviderRegistration,
 	PluginManifest,
 	PluginNotification,
 	PluginPermission,
@@ -13,17 +12,7 @@ import type {
 	WorkspaceMarkdownTab,
 	WorkspaceOpenOptions,
 } from "@pitaya.md/api"
-import type { EditorViewLike } from "./editorViews"
 import type { PluginMarkdownStyleHost } from "./pluginStyles"
-
-export interface RegisteredEditorFoldProvider extends PluginFoldProviderRegistration {
-	pluginId: string
-	registrationKey: string
-}
-
-export interface EditorContributionSnapshot {
-	foldProviders: RegisteredEditorFoldProvider[]
-}
 
 export interface PluginHostServices {
 	getVaultPath(): string | null
@@ -43,13 +32,6 @@ export interface PluginHostServices {
 		getContent(): string | null
 		insertAtCursor(text: string): void
 		replaceSelection(text: string): void
-	}
-	editorRuntime?: {
-		reconfigure(
-			view: EditorViewLike,
-			contributions: EditorContributionSnapshot,
-			isCurrent: () => boolean,
-		): unknown
 	}
 	bookmarks: {
 		list(): BookmarkEntry[]

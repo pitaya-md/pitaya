@@ -10,6 +10,7 @@ import app.pitaya.core.rust.IconStep
 import app.pitaya.core.rust.NoteBox
 import app.pitaya.core.rust.NoteCalloutTitle
 import app.pitaya.core.rust.NoteIcon
+import app.pitaya.core.rust.NoteLineButton
 import app.pitaya.core.rust.NoteLineStyle
 import app.pitaya.core.rust.NoteLook
 import app.pitaya.core.rust.NoteTextStyle
@@ -42,7 +43,7 @@ internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context
   private val lines = mutableListOf<LineLook>()
   private val titles = mutableListOf<TitleLook>()
   private val embeds = mutableListOf<EmbedLook>()
-  private val copyButtons = mutableMapOf<String, CopyLook>()
+  private val buttons = mutableMapOf<NoteLineButton, ButtonLook>()
 
   fun text(number: UInt): TextLook {
     if (number.toInt() >= texts.size) {
@@ -80,10 +81,13 @@ internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context
     return text(span.style).takeIf { it != text(0u) }?.let(::TextSpan)
   }
 
-  fun copyButton(language: String): CopyLook = copyButtons.getOrPut(language) {
+  fun button(button: NoteLineButton): ButtonLook = buttons.getOrPut(button) {
     val color = page.copyColor.toInt()
-    val icon = iconLook(page.copy, page.copySize * scale, color)
-    CopyLook(icon, language, page.copyLabelSize * scale, color)
+    val (icon, label) = when (button) {
+      is NoteLineButton.Copy -> page.copy to button.language
+      is NoteLineButton.Unfold -> page.unfold to ""
+    }
+    ButtonLook(iconLook(icon, page.copySize * scale, color), label, page.copyLabelSize * scale, color)
   }
 
   private fun textLook(style: NoteTextStyle) = TextLook(
@@ -105,7 +109,7 @@ internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context
     firstIndent = (style.firstIndent * scale).roundToInt(),
     indent = (style.indent * scale).roundToInt(),
     boxes = style.boxes.map(::boxLook),
-    codeLanguage = style.codeLanguage,
+    button = style.button,
     hasEmbeds = style.hasEmbeds,
   )
 
@@ -214,20 +218,20 @@ internal class TitleLook(
   }
 }
 
-/** Copies the code of a block, after the name of its language. It is at the end of the line. */
-internal class CopyLook(private val icon: IconLook, private val language: String, size: Float, color: Int) {
+/** A button at the end of a line, after its label. */
+internal class ButtonLook(private val icon: IconLook, private val label: String, size: Float, color: Int) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG).also {
     it.textSize = size
     it.color = color
   }
-  private val gap = if (language.isEmpty()) 0f else icon.size / 2
+  private val gap = if (label.isEmpty()) 0f else icon.size / 2
 
-  val width = paint.measureText(language) + gap + icon.size
+  val width = paint.measureText(label) + gap + icon.size
 
   fun draw(canvas: Canvas, end: Float, middle: Float) {
     icon.draw(canvas, end - icon.size, middle)
     val baseline = middle - (paint.ascent() + paint.descent()) / 2
-    canvas.drawText(language, end - width, baseline, paint)
+    canvas.drawText(label, end - width, baseline, paint)
   }
 }
 
@@ -240,8 +244,7 @@ internal data class LineLook(
   val indent: Int,
   /** From the outermost one on. */
   val boxes: List<BoxLook>,
-  /** For a line with the button of [CopyLook]. */
-  val codeLanguage: String?,
+  val button: NoteLineButton?,
   /** Whether a row is as high as the highest embed in it. */
   val hasEmbeds: Boolean,
 )

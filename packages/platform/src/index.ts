@@ -4,7 +4,6 @@ import type { Appearance } from "./interfaces/Appearance"
 import type { AppUpdates } from "./interfaces/AppUpdates"
 import type { Capabilities } from "./interfaces/Capabilities"
 import type { Clipboard } from "./interfaces/Clipboard"
-import type { Collab } from "./interfaces/Collab"
 import type { Device } from "./interfaces/Device"
 import type { Devices } from "./interfaces/Devices"
 import type { Dialog } from "./interfaces/Dialog"
@@ -54,17 +53,6 @@ export type {
 } from "./interfaces/AppUpdates"
 export type { Capabilities } from "./interfaces/Capabilities"
 export type { Clipboard } from "./interfaces/Clipboard"
-export type {
-	Collab,
-	CollabAvailability,
-	CollabChannel,
-	CollabChannelEvent,
-	CollabCloseReason,
-	CollabFileSyncRole,
-	CollabFrameOp,
-	CollabPeer,
-	CollabWelcome,
-} from "./interfaces/Collab"
 export type { Device, DeviceInfo } from "./interfaces/Device"
 export type { AccountDevice, Devices } from "./interfaces/Devices"
 export type {
@@ -184,7 +172,6 @@ export interface Platform {
 	sync: Sync
 	members: Members
 	shares: Shares
-	collab: Collab
 	devices: Devices
 	noteIndex: NoteIndex
 	noteStamps: NoteStamps

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const PATH = "/vault/Note.md"
-const HEAD = "---\ntags: []\n---\n"
+const BY_HAND = { persist: true, prepare: true }
 const disk = vi.hoisted(() => ({ content: "" }))
 const joinTypedText = vi.hoisted(() =>
 	vi.fn(async (_base: string, typed: string, current: string) => typed + current),
@@ -39,74 +39,94 @@ describe("typing over an outside change", () => {
 	beforeEach(async () => {
 		noteCache.clear()
 		joinTypedText.mockClear()
-		disk.content = `${HEAD}one\n`
+		disk.content = "one\n"
 		await noteCache.read(PATH)
 	})
 
 	afterEach(() => noteCache.clear())
 
-	it("joins the typed text with the new body and shows the result", async () => {
+	it("joins the typed text with the new one and shows the result", async () => {
 		const onChange = vi.fn()
 		const session = openNoteDocumentSession(PATH, { onChange })
-		expect(session.updateBody("one\ntwo\n", { baseRevision: 1 })).toBe(true)
+		expect(session.updateText("one\ntwo\n", { baseRevision: 1, ...BY_HAND })).toBe(true)
 		await noteCache.flush(PATH)
-		await changeOutside(`${HEAD}outside\n`)
+		await changeOutside("outside\n")
 
-		expect(session.updateBody("one\ntwo\nthree\n", { baseRevision: 1 })).toBe(false)
-		expect(await session.joinBody("one\ntwo\nthree\n", 1)).toBe(true)
+		expect(session.updateText("one\ntwo\nthree\n", { baseRevision: 1, ...BY_HAND })).toBe(false)
+		expect(await session.joinText("one\ntwo\nthree\n", 1)).toBe(true)
 		expect(joinTypedText).toHaveBeenCalledWith("one\ntwo\n", "one\ntwo\nthree\n", "outside\n")
 		const joined = "one\ntwo\nthree\noutside\n"
-		expect(onChange.mock.lastCall?.[0]).toMatchObject({ body: joined, revision: 3 })
+		expect(onChange.mock.lastCall?.[0]).toMatchObject({ text: joined, textRevision: 3 })
 		await noteCache.flush(PATH)
-		expect(disk.content).toBe(`${HEAD}${joined}`)
+		expect(disk.content).toBe(joined)
 	})
 
 	it("uses what was already typed as the base of the next text", async () => {
 		const session = openNoteDocumentSession(PATH, { onChange: vi.fn() })
-		await changeOutside(`${HEAD}outside\n`)
-		await Promise.all([session.joinBody("one\na", 1), session.joinBody("one\nab", 1)])
+		await changeOutside("outside\n")
+		await Promise.all([session.joinText("one\na", 1), session.joinText("one\nab", 1)])
 		expect(joinTypedText.mock.calls[0]?.[0]).toBe("one\n")
 		expect(joinTypedText.mock.calls[1]?.[0]).toBe("one\na")
 	})
 
 	it("joins again when the note changes meanwhile", async () => {
 		const session = openNoteDocumentSession(PATH, { onChange: vi.fn() })
-		await changeOutside(`${HEAD}outside\n`)
+		await changeOutside("outside\n")
 		joinTypedText.mockImplementationOnce(async (_base, typed, current) => {
-			await changeOutside(`${HEAD}later\n`)
+			await changeOutside("later\n")
 			return typed + current
 		})
-		expect(await session.joinBody("one\ntwo\n", 1)).toBe(true)
+		expect(await session.joinText("one\ntwo\n", 1)).toBe(true)
 		await noteCache.flush(PATH)
-		expect(disk.content).toBe(`${HEAD}one\ntwo\nlater\n`)
+		expect(disk.content).toBe("one\ntwo\nlater\n")
 	})
 
 	it("writes the text of a note that was left meanwhile", async () => {
 		const session = openNoteDocumentSession(PATH, { onChange: vi.fn() })
-		await changeOutside(`${HEAD}outside\n`)
-		const joined = session.joinBody("one\ntwo\n", 1)
+		await changeOutside("outside\n")
+		const joined = session.joinText("one\ntwo\n", 1)
 		session.dispose()
 		expect(await joined).toBe(true)
 		await noteCache.flush(PATH)
-		expect(disk.content).toBe(`${HEAD}one\ntwo\noutside\n`)
+		expect(disk.content).toBe("one\ntwo\noutside\n")
 	})
 
 	it("joins a change of the file with text that waits to be saved", async () => {
 		const onChange = vi.fn()
 		const session = openNoteDocumentSession(PATH, { onChange })
-		session.updateBody("one\ntwo\n", { baseRevision: 1 })
-		await changeOutside(`outside\n`)
-		expect(joinTypedText).toHaveBeenCalledWith(`${HEAD}one\n`, `${HEAD}one\ntwo\n`, "outside\n")
-		expect(onChange.mock.lastCall?.[0]).toMatchObject({ body: "one\ntwo\noutside\n", revision: 2 })
+		session.updateText("one\ntwo\n", { baseRevision: 1, ...BY_HAND })
+		await changeOutside("outside\n")
+		expect(joinTypedText).toHaveBeenCalledWith("one\n", "one\ntwo\n", "outside\n")
+		expect(onChange.mock.lastCall?.[0]).toMatchObject({
+			text: "one\ntwo\noutside\n",
+			textRevision: 2,
+		})
 		await noteCache.flush(PATH)
-		expect(disk.content).toBe(`${HEAD}one\ntwo\noutside\n`)
+		expect(disk.content).toBe("one\ntwo\noutside\n")
 	})
 
 	it("does not save over a change that nobody told it about", async () => {
 		const session = openNoteDocumentSession(PATH, { onChange: vi.fn() })
-		session.updateBody("one\ntwo\n", { baseRevision: 1 })
+		session.updateText("one\ntwo\n", { baseRevision: 1, ...BY_HAND })
 		disk.content = "outside\n"
 		await noteCache.flush(PATH)
-		expect(disk.content).toBe(`${HEAD}one\ntwo\noutside\n`)
+		expect(disk.content).toBe("one\ntwo\noutside\n")
+	})
+
+	it("writes the last letters under the new path of a renamed note", async () => {
+		const session = openNoteDocumentSession(PATH, { onChange: vi.fn() })
+		const renamed = "/vault/Renamed.md"
+		noteCache.renamePath(PATH, renamed)
+		expect(session.updateText("one\ntwo\n", { baseRevision: 1, ...BY_HAND })).toBe(true)
+		expect(noteCache.getEntry(PATH)).toBeUndefined()
+		expect(noteCache.getEntry(renamed)).toMatchObject({ content: "one\ntwo\n", dirty: true })
+	})
+
+	it("catches up with what another session of the note wrote", () => {
+		const behind = openNoteDocumentSession(PATH, { onChange: vi.fn() })
+		const ahead = openNoteDocumentSession(PATH, { onChange: vi.fn() })
+		ahead.updateText("one\ntwo\n", { baseRevision: 1, ...BY_HAND })
+		behind.catchUp()
+		expect(behind.getSnapshot()).toMatchObject({ text: "one\ntwo\n", textRevision: 2 })
 	})
 })

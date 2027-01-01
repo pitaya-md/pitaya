@@ -16,14 +16,12 @@ crates/           Rust desktop app and its libraries (docs/development/architect
 apps/mobile       Expo React Native app (outside the default CI gate)
 packages/core     platform-neutral stores, NoteCache, vault index, indexing, runtimes, sync state
 packages/platform platform interfaces + pure path/vault/sync rules shared by every adapter
-packages/editor   CodeMirror 6 runtime, Live Preview, Reading View
 packages/renderer sanitized Markdown → HTML pipeline (reading, export, callouts, math)
 packages/commands command registry, hotkeys, Vim names
-packages/properties  frontmatter and inline tags of a note, until the editor of the phone is native
+packages/properties  frontmatter and inline tags of a note on the phone
 packages/plugin-api  public `@pitaya.md/api` contract for community plugins
 packages/plugin-host-core  portable plugin host and contribution store
-packages/sync-api     fetch-only server client for live editing on mobile
-packages/…        collab
+packages/sync-api     fetch-only server client of mobile
 tools/benchmarks  micro benchmarks of the TypeScript packages
 docs/             contributor and community (plugin/theme author) docs
 ```
@@ -83,8 +81,8 @@ desktop gate) and `Mobile and Web` by hand.
 - **Commands.** Every app and plugin action is a `CommandEntry` in `@pitaya/commands`; the palette,
   hotkeys, native menus, context menus, slash menu, toolbar, and Vim execute the same ids. Never
   keep a separate command list for one surface.
-- **Editor.** CodeMirror value imports stay behind the lazy runtime loader in `@pitaya/editor`.
-  Frontmatter never enters CodeMirror; the crate `properties` owns structured metadata.
+- **Editor.** Both apps edit and read notes in Rust. A phone shows them in the text view of the
+  system, which applies what `mobile_core` answers. The crate `properties` owns structured metadata.
 - **Notes.** UI reads and writes notes only through `noteCache` (`@pitaya/core`); out-of-editor
   edits use `mutateNote`. Renames and moves go through `vaultStore`.
 - **Notifications** go through `getPlatform().notifications`, never DOM toasts or browser APIs.

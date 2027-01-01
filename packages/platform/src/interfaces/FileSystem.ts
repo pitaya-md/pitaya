@@ -28,6 +28,8 @@ export interface WatchEvent {
 	kind: "created" | "modified" | "deleted" | "renamed"
 	watcherId?: string
 	entry?: FileEntry
+	/** Where a `deleted` file or folder went, when it only has another path now. */
+	movedTo?: string
 }
 
 export interface WatchOptions {

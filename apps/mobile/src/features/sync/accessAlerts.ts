@@ -4,6 +4,7 @@ import { joinPath, VAULT_CONFIG_DIR } from "@pitaya/platform/utils"
 
 import { showToast } from "@/features/feedback/toastStore"
 import { openVersionHistory } from "@/features/navigation/routes"
+import { canEditNote } from "@/features/note/noteAccess"
 
 /** Long enough for somebody who just came back to the app. */
 const SHOWN_MS = 15_000
@@ -13,13 +14,18 @@ const TOGETHER_MS = 1000
 function tellUndone([first, ...others]: readonly string[]): void {
 	if (!first) return
 	if (others.length > 0) {
-		showToast(
-			`You can only view ${others.length + 1} notes that you changed. What you wrote is in their version history.`,
-			{ duration: SHOWN_MS },
-		)
+		const notes = `${others.length + 1} notes that you changed`
+		const reason = canEditNote(first)
+			? `Others also changed ${notes}.`
+			: `You can only view ${notes}.`
+		showToast(`${reason} What you wrote is in their version history.`, { duration: SHOWN_MS })
 		return
 	}
-	showToast(`You can only view “${getNoteTitle(first)}”. What you wrote is in its version history.`, {
+	const note = `“${getNoteTitle(first)}”`
+	const reason = canEditNote(first)
+		? `Others changed ${note} while you were not connected.`
+		: `You can only view ${note}.`
+	showToast(`${reason} What you wrote is in its version history.`, {
 		action: { label: "Show", onPress: () => openVersionHistory(first) },
 		duration: SHOWN_MS,
 	})

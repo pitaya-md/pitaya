@@ -5,9 +5,6 @@ export interface ResolvedBookmark {
 	stale: boolean
 }
 
-/** `taken` also opens the keyboard. `blocked` keeps the focus and the keyboard away. */
-export type WebViewFocus = "allowed" | "blocked" | "taken"
-
 interface PitayaNativeModule {
 	createBookmark(uri: string): string | null
 	resolveBookmark(bookmark: string): ResolvedBookmark | null
@@ -22,8 +19,8 @@ interface PitayaNativeModule {
 	openFolderAccessSettings?(): Promise<void>
 	/** Android only. */
 	setNavigationBarDark?(dark: boolean): Promise<void>
-	/** Android only. `nativeId` names a view with a web view in it. */
-	setWebViewFocus?(nativeId: string, focus: WebViewFocus): Promise<void>
+	/** Android only. Nothing inside the view that `nativeId` names takes the focus or the keyboard. */
+	keepFocusOut?(nativeId: string): Promise<void>
 	extractPdfText(uri: string): Promise<string[]>
 }
 

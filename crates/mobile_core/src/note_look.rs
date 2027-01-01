@@ -36,6 +36,8 @@ const SHRUNK_COLUMN: f32 = 5.;
 /// depend on the density of the screen.
 #[derive(uniffi::Object)]
 pub struct NoteLook {
+    /// Whether notes show as their files have them, with only the text in its look.
+    pub(crate) is_source: bool,
     style: NoteStyle,
     theme: Theme,
     text_styles: Mutex<Styles<TextKey, NoteTextStyle>>,
@@ -93,11 +95,18 @@ pub struct NoteLineStyle {
     pub indent: f32,
     /// From the outermost one on.
     pub boxes: Vec<NoteBox>,
-    /// For a line with a button that copies the code below it. The name shows before the button, and
-    /// can be empty.
-    pub code_language: Option<String>,
+    pub button: Option<NoteLineButton>,
     /// Whether a row is as high as the highest embed in it.
     pub has_embeds: bool,
+}
+
+/// At the end of a line.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum NoteLineButton {
+    /// Copies the code below it. The name shows before the button, and can be empty.
+    Copy { language: String },
+    /// Opens the lines that are folded after it.
+    Unfold,
 }
 
 /// What is behind the text of a line. Lines that follow each other draw one box together.
@@ -174,6 +183,8 @@ pub struct NotePage {
     pub rule: u32,
     pub rule_width: f32,
     pub copy: NoteIcon,
+    /// Also as large and in the color of the one that copies.
+    pub unfold: NoteIcon,
     pub copy_size: f32,
     pub copy_label_size: f32,
     /// Of the button that copies code, and of the name of the language.
@@ -285,7 +296,13 @@ pub(crate) struct TextKey {
 pub(crate) struct LineKey {
     pub layers: Vec<LineLayer>,
     pub is_hidden: bool,
-    pub code_language: Option<Box<str>>,
+    pub button: Option<LineButton>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum LineButton {
+    Copy(Box<str>),
+    Unfold,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -347,7 +364,12 @@ impl NoteLook {
     /// `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
     /// because a note without a look would not show at all.
     #[uniffi::constructor]
-    pub fn new(appearance: &str, community: Option<CommunityTheme>, is_dark: bool) -> Self {
+    pub fn new(
+        appearance: &str,
+        community: Option<CommunityTheme>,
+        is_dark: bool,
+        is_source: bool,
+    ) -> Self {
         let appearance = read_appearance(appearance).unwrap_or_else(|error| {
             log::error!("a note shows without the appearance of the vault: {error}");
             AppearanceSettings::default()
@@ -367,8 +389,9 @@ impl NoteLook {
         let theme = theme_for(&appearance, chosen, scheme);
         let style = NoteStyle::new(&theme, &WantedFonts, false);
         Self {
+            is_source,
             text_styles: Styles::with_plain(text_style(&style, &theme, &TextKey::default())),
-            line_styles: Styles::with_plain(line_style(&style, &LineKey::default())),
+            line_styles: Styles::with_plain(line_style(&style, &LineKey::default(), is_source)),
             callout_titles: Styles::new(),
             embeds: Embeds::new(),
             style,
@@ -395,6 +418,7 @@ impl NoteLook {
             rule: argb(parts.rule),
             rule_width: parts.hairline,
             copy: NoteIcon::new(IconName::Copy),
+            unfold: NoteIcon::new(IconName::ChevronRight),
             copy_size: parts.icon_size,
             copy_label_size: parts.label_size,
             copy_color: argb(parts.faint),
@@ -454,7 +478,7 @@ impl NoteLook {
 
     pub(crate) fn line_number(&self, key: LineKey) -> u32 {
         let mut styles = self.line_styles.lock();
-        styles.number(key, |key| line_style(&self.style, key))
+        styles.number(key, |key| line_style(&self.style, key, self.is_source))
     }
 
     /// The size and the color of the text in a line with these layers, and the height of its rows.
@@ -710,7 +734,7 @@ fn size_and_row_height(style: &NoteStyle, text: &TextStyle) -> (f32, f32) {
     (size, row_height)
 }
 
-fn line_style(style: &NoteStyle, key: &LineKey) -> NoteLineStyle {
+fn line_style(style: &NoteStyle, key: &LineKey, is_source: bool) -> NoteLineStyle {
     let mut line = NoteLineStyle {
         row_height: 0.,
         space_above: 0.,
@@ -718,15 +742,23 @@ fn line_style(style: &NoteStyle, key: &LineKey) -> NoteLineStyle {
         first_indent: 0.,
         indent: 0.,
         boxes: Vec::new(),
-        code_language: None,
+        button: None,
         has_embeds: key.layers.contains(&LineLayer::Embed),
     };
     if key.is_hidden {
         return line;
     }
-    line.code_language = key.code_language.as_deref().map(str::to_owned);
+    line.button = key.button.as_ref().map(|button| match button {
+        LineButton::Copy(language) => NoteLineButton::Copy {
+            language: language.to_string(),
+        },
+        LineButton::Unfold => NoteLineButton::Unfold,
+    });
     let text = text_of_line(style, &key.layers);
     (_, line.row_height) = size_and_row_height(style, &text);
+    if is_source {
+        return line;
+    }
     let mut outsets = BOX_OUTSETS.into_iter();
     let mut hanging = 0.;
     for layer in &key.layers {

@@ -39,13 +39,13 @@ const registrations = new Set<WatchRegistration>()
 export function emitSyntheticWatchEvent(
 	path: string,
 	kind: WatchEvent["kind"],
-	entry?: FileEntry,
+	{ entry, movedTo }: { entry?: FileEntry; movedTo?: string } = {},
 ): void {
 	for (const registration of registrations) {
 		if (!isPathOrDescendant(path, registration.path)) continue
 		const relativePath = getWatchRelativePath(path, registration.path)
 		if (isHiddenVaultPath(relativePath, { includeHidden: registration.includeHidden })) continue
-		registration.callback({ entry, kind, path, watcherId: path })
+		registration.callback({ entry, kind, movedTo, path, watcherId: path })
 	}
 }
 

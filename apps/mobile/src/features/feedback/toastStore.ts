@@ -28,7 +28,7 @@ function subscribe(listener: () => void): () => void {
 	}
 }
 
-function getToast(): Toast | null {
+export function getToast(): Toast | null {
 	return current
 }
 
@@ -53,7 +53,9 @@ export function showToast(
 	if (timer) clearTimeout(timer)
 	current = toast
 	notify()
-	timer = setTimeout(() => dismissToast(toast.id), toast.duration)
+	timer = Number.isFinite(toast.duration)
+		? setTimeout(() => dismissToast(toast.id), toast.duration)
+		: null
 	return toast.id
 }
 

@@ -8,11 +8,13 @@ mod android;
 mod drawn_sources;
 mod error;
 mod known_access;
+mod live_note;
 mod marketplace;
 mod members;
 mod note_commands;
 mod note_embed;
 mod note_export;
+mod note_folds;
 mod note_icon;
 mod note_links;
 mod note_look;
@@ -48,6 +50,7 @@ mod vault_templates;
 
 pub use account::{AccountDevice, AccountPlan};
 pub use error::{CoreError, Problem};
+pub use live_note::{LiveNote, LiveNoteListener, LivePerson, LiveTurn, SavedNote};
 pub use marketplace::{
     BlockedItem, InstalledItem, ItemGroup, ItemGroupKind, ItemKind, ItemListing, ItemOrder,
     Marketplace, MarketplaceItem, TakenBack, permission_words,
@@ -60,7 +63,8 @@ pub use note_icon::{IconStep, NoteIcon};
 pub use note_links::{LinkEnd, NoteLink};
 pub use note_look::{
     CommunityTheme, NoteBar, NoteBorder, NoteBox, NoteCalloutTitle, NoteCard, NoteCheckbox,
-    NoteCorners, NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTableLook, NoteTextStyle,
+    NoteCorners, NoteLineButton, NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTableLook,
+    NoteTextStyle,
 };
 pub use note_patch::{NoteLines, NotePatch, NoteSpan, SpanContent};
 pub use note_suggestions::{NoteSuggestion, SuggestionChoice, TypedStart};

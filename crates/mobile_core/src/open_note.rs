@@ -1,5 +1,6 @@
-use std::{ops::Range, sync::Arc, time::Instant};
+use std::{fmt, ops::Range, sync::Arc, time::Instant};
 
+use collab::body_start;
 use markdown::{Document, Edit};
 use merge::text_edits;
 use note_text::{
@@ -13,12 +14,13 @@ use note_text::{
 use parking_lot::Mutex;
 use text::{
     Bias, Buffer, ChangeSet, Closers, EditError, EditKind, FindError, FindOptions, FindQuery,
-    PairTarget, Selection, Selections, Transaction, TypedPair, empty_pair_around,
+    PairTarget, Selection, Selections, Snapshot, Transaction, TypedPair, empty_pair_around,
 };
 
 use crate::{
     CoreError, NoteLook, NotePatch, Problem, SuggestionChoice, SvgPicture, TypedStart,
-    note_commands::{insert, insert_rule, replace, run, today},
+    note_commands::{copied, duplicate_lines, insert, insert_rule, replace, run, today},
+    note_folds::Folds,
     note_links::NoteLink,
     note_patch::{Button, Moved, Painted, Painter, union},
 };
@@ -35,6 +37,8 @@ pub struct OpenNote {
 }
 
 struct State {
+    /// The properties of the note, which the view does not show.
+    front: Arc<str>,
     buffer: Buffer,
     /// The text of the buffer in one piece, for the parser.
     source: String,
@@ -44,6 +48,9 @@ struct State {
     cursor: Option<Selection>,
     /// Where the callouts start that are not folded as their source says.
     toggled: Vec<usize>,
+    folds: Folds,
+    /// The match that a search is at, whose source shows.
+    found: Option<Range<usize>>,
     /// The part with the cursor as the view has it.
     painted: Option<Painted>,
     /// Where code still has the colors of before an edit.
@@ -53,6 +60,37 @@ struct State {
     is_typing: bool,
     /// How often the text changed.
     version: u32,
+    /// The version that the last change by the person here made.
+    typed_version: u32,
+    /// How often the note started again. The changes of a buffer do not go back beyond that.
+    starts: u32,
+}
+
+/// The whole text of a note at one moment.
+#[derive(Clone)]
+pub(crate) struct Shown {
+    front: Arc<str>,
+    body: Snapshot,
+    starts: u32,
+    pub typed_version: u32,
+}
+
+impl Shown {
+    pub fn len(&self) -> usize {
+        self.front.len() + self.body.len()
+    }
+
+    /// Where a place in the whole text is in the view. A place in the properties is at the start.
+    pub fn units(&self, offset: usize) -> u32 {
+        let offset = offset.saturating_sub(self.front.len());
+        self.body.offset_to_utf16(offset.min(self.body.len())) as u32
+    }
+}
+
+impl fmt::Display for Shown {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}{}", self.front, self.body)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
@@ -84,8 +122,12 @@ pub struct NoteUpdate {
 
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct NoteText {
+    /// The properties, which come before the text and which the view does not show.
+    pub front: String,
     pub text: String,
     pub version: u32,
+    /// The version that the last change by the person here made. The later ones came from elsewhere.
+    pub typed_version: u32,
 }
 
 /// Some lines of a note, for a view that cannot take a long one at once.
@@ -131,10 +173,13 @@ pub enum WritingContext {
 
 #[uniffi::export]
 impl OpenNote {
+    /// `text` is all that the file has. The view shows what comes after the properties, and all
+    /// offsets are in that part.
     #[uniffi::constructor]
     pub fn new(text: &str, look: Arc<NoteLook>) -> Result<Self, CoreError> {
+        let (front, body) = text.split_at(body_start(text));
         Ok(Self {
-            state: Mutex::new(State::new(text, look, 0)?),
+            state: Mutex::new(State::new(front.into(), body, look, 0)?),
         })
     }
 
@@ -142,7 +187,12 @@ impl OpenNote {
     /// the screen is what the person wrote, so it wins. Undo does not go back beyond this.
     pub fn restart(&self, shown: &str, cursor: Option<NoteRange>) -> Result<NoteUpdate, CoreError> {
         let mut state = self.state.lock();
-        *state = State::new(shown, state.look.clone(), state.version + 1)?;
+        let version = state.version + 1;
+        *state = State {
+            typed_version: version,
+            starts: state.starts + 1,
+            ..State::new(state.front.clone(), shown, state.look.clone(), version)?
+        };
         let text = state.buffer.snapshot();
         state.cursor = cursor.map(|cursor| {
             let range = text.range_from_utf16(&cursor.units());
@@ -160,8 +210,10 @@ impl OpenNote {
     pub fn text(&self) -> NoteText {
         let state = self.state.lock();
         NoteText {
+            front: state.front.to_string(),
             text: state.source.clone(),
             version: state.version,
+            typed_version: state.typed_version,
         }
     }
 
@@ -274,7 +326,9 @@ impl OpenNote {
         if cursor == state.cursor {
             return Vec::new();
         }
-        let ranges = state.parts([state.cursor, cursor].into_iter().flatten());
+        let hidden = cursor.map_or(Vec::new(), |cursor| state.folds.around(&ends(cursor)));
+        let cursors = [state.cursor, cursor].into_iter().flatten();
+        let ranges = state.joined(cursors.map(|cursor| cursor.range()).chain(hidden.clone()));
         let mut before: Vec<_> = state.painted.take().into_iter().collect();
         before.retain(|painted| ranges.contains(&painted.range));
         let painter = state.painter();
@@ -283,6 +337,7 @@ impl OpenNote {
                 before.push(painter.look_at(range.clone()));
             }
         }
+        state.folds.open(|fold| hidden.contains(fold));
         state.cursor = cursor;
         state.is_typing = false;
         if let Some(cursor) = cursor {
@@ -296,6 +351,9 @@ impl OpenNote {
     pub fn undrawn_diagrams(&self, part: NoteRange) -> Vec<String> {
         let state = self.state.lock();
         let range = state.buffer.snapshot().range_from_utf16(&part.units());
+        if state.look.is_source {
+            return Vec::new();
+        }
         let cursor = state.cursor.map(|cursor| cursor.range());
         let painter = state.painter();
         let diagrams = painter.diagrams(range).filter(|(range, source)| {
@@ -367,11 +425,13 @@ impl OpenNote {
         place.map_or(offset, |place| text.offset_to_utf16(place) as u32)
     }
 
-    /// Follows a tap on the character at `offset`.
-    pub fn tap(&self, offset: u32) -> Result<Option<NoteTap>, CoreError> {
+    /// Follows a tap on the character at `offset`. A task stays as it is unless the person `may_change`
+    /// the note.
+    pub fn tap(&self, offset: u32, may_change: bool) -> Result<Option<NoteTap>, CoreError> {
         let mut state = self.state.lock();
         let offset = state.buffer.snapshot().offset_from_utf16(offset as usize);
         let update = match state.painter().button_at(offset) {
+            Some(Button::Checkbox(..)) if !may_change => return Ok(None),
             Some(Button::Checkbox(marker, is_checked)) => {
                 let edits = complete_task(&state.source, marker, is_checked, today());
                 let changes = ChangeSet::new(&state.buffer.snapshot(), edits)?;
@@ -407,6 +467,10 @@ impl OpenNote {
                 let line_ending = state.buffer.line_ending();
                 insert_rule(&state.buffer.snapshot(), cursor.head, line_ending)
             }
+            "editor.duplicate-line" => {
+                let line_ending = state.buffer.line_ending();
+                duplicate_lines(&state.buffer.snapshot(), cursor, line_ending)
+            }
             "mobile.insert-tag" => insert(&state.buffer.snapshot(), cursor, "#", ""),
             "mobile.insert-wikilink" => insert(&state.buffer.snapshot(), cursor, "[[", "]]"),
             _ => run(command, state.note()?, &cursor.into()),
@@ -414,13 +478,76 @@ impl OpenNote {
         state.apply(answer)
     }
 
-    /// Puts a text at the cursor, before the selected one.
-    pub fn insert(&self, text: &str) -> Result<Option<NoteUpdate>, CoreError> {
+    /// The text that a command puts on the clipboard. `at` is where the cursor is or was last.
+    pub fn copied(&self, command: &str, at: NoteRange) -> Result<Option<String>, CoreError> {
+        let state = self.state.lock();
+        let text = state.buffer.snapshot();
+        let range = text.range_from_utf16(&at.units());
+        let at = Selection::new(range.start, range.end);
+        Ok(copied(command, &state.note()?, &text, at))
+    }
+
+    /// Runs a command that only folds or opens lines, also while nobody writes. `at` is where the
+    /// cursor is or was last. `None` when nothing looks different.
+    pub fn fold(&self, command: &str, at: NoteRange) -> Option<NoteUpdate> {
+        let mut state = self.state.lock();
+        let state = &mut *state;
+        if state.look.is_source {
+            return None;
+        }
+        let text = state.buffer.snapshot();
+        let line = text.line_range(text.row_at(text.offset_from_utf16(at.start as usize)));
+        let (source, document) = (&state.source, &state.document);
+        let changed = match command {
+            "editor.toggle-fold" => state.folds.toggle(source, document, line),
+            "editor.unfold-current" => state.folds.open_line(&line),
+            "editor.fold-all" => state.folds.fold_all(source, document),
+            "editor.unfold-all" => state.folds.open(|_| true),
+            _ => return None,
+        };
+        if changed.is_empty() {
+            return None;
+        }
+        let hiding = (state.cursor).map(|cursor| state.folds.around(&ends(cursor)));
+        let moved = hiding.and_then(|folds| folds.iter().map(|fold| fold.start).min());
+        Some(state.show_folds(changed, moved))
+    }
+
+    /// Opens what hides the text at `offset`, such as a heading.
+    pub fn reveal(&self, offset: u32) -> Option<NoteUpdate> {
+        let mut state = self.state.lock();
+        let offset = state.buffer.snapshot().offset_from_utf16(offset as usize);
+        let changed = state.open_around(offset);
+        (!changed.is_empty()).then(|| state.show_folds(changed, None))
+    }
+
+    /// Shows a match of a search until the next one, or until there is none. What is drawn, such as a
+    /// table, has no place for it, so its source shows.
+    pub fn show_found(&self, found: Option<NoteRange>) -> Option<NoteUpdate> {
+        let mut state = self.state.lock();
+        let found = found.map(|found| state.buffer.snapshot().range_from_utf16(&found.units()));
+        if found == state.found {
+            return None;
+        }
+        let mut changed = found
+            .as_ref()
+            .map_or(Vec::new(), |found| state.open_around(found.end));
+        changed.extend(found.clone());
+        changed.extend(std::mem::replace(&mut state.found, found));
+        Some(state.show_folds(changed, None))
+    }
+
+    /// Puts a text at the cursor, before the selected one or in its place.
+    pub fn insert(&self, text: &str, replaces: bool) -> Result<Option<NoteUpdate>, CoreError> {
         let mut state = self.state.lock();
         let Some(cursor) = state.cursor else {
             return Ok(None);
         };
-        let answer = insert(&state.buffer.snapshot(), cursor, text, "");
+        let snapshot = state.buffer.snapshot();
+        let answer = match replaces {
+            true => replace(&snapshot, cursor.range(), text.to_owned()),
+            false => insert(&snapshot, cursor, text, ""),
+        };
         state.apply(answer)
     }
 
@@ -496,11 +623,9 @@ impl OpenNote {
         if state.version != version {
             return Ok(None);
         }
-        let snapshot = state.buffer.snapshot();
-        let changes = ChangeSet::new(&snapshot, text_edits(&state.source, text))?;
-        let cursor = state.cursor.map(|cursor| cursor.map(&changes));
-        let received = state.buffer.receive(changes)?;
-        state.follow(received, cursor, None).map(Some)
+        let (front, body) = text.split_at(body_start(text));
+        let edits = text_edits(&state.source, body);
+        state.receive(front, edits).map(Some)
     }
 
     /// Where a text is in the note, whatever its case.
@@ -531,6 +656,62 @@ impl OpenNote {
     }
 }
 
+impl OpenNote {
+    pub(crate) fn shown(&self) -> Shown {
+        self.state.lock().shown()
+    }
+
+    /// Where the person writes, in the whole text.
+    pub(crate) fn cursor(&self) -> Option<Selection> {
+        let state = self.state.lock();
+        let front = state.front.len();
+        let cursor = state.cursor?;
+        Some(Selection::new(cursor.anchor + front, cursor.head + front))
+    }
+
+    /// What leads from an older text to the one of now. All of them are places in the older one.
+    pub(crate) fn changes_since(&self, older: &Shown) -> Vec<(Range<usize>, String)> {
+        let state = self.state.lock();
+        let mut changes = match state.front == older.front {
+            true => Vec::new(),
+            false => text_edits(&older.front, &state.front),
+        };
+        let front = older.front.len();
+        let moved = |range: &Range<usize>, text| (range.start + front..range.end + front, text);
+        if state.starts == older.starts {
+            let body = state.buffer.changes_since(&older.body);
+            let body = body.edits().iter();
+            changes.extend(body.map(|edit| moved(&edit.range, edit.text.to_string())));
+        } else {
+            let body = text_edits(&older.body.to_string(), &state.source).into_iter();
+            changes.extend(body.map(|(range, text)| moved(&range, text)));
+        }
+        changes
+    }
+
+    /// Takes what others did in the whole text, which is `text` after that.
+    pub(crate) fn receive(
+        &self,
+        edits: Vec<(Range<usize>, String)>,
+        text: &str,
+    ) -> Result<NoteUpdate, CoreError> {
+        let mut state = self.state.lock();
+        let before = state.front.len();
+        let (front, body) = text.split_at(body_start(text));
+        let is_in_body = edits.iter().all(|(range, _)| range.start >= before);
+        let edits = match is_in_body && *state.front == *front {
+            true => {
+                let edits = edits.into_iter();
+                let moved =
+                    edits.map(|(range, text)| (range.start - before..range.end - before, text));
+                moved.collect()
+            }
+            false => text_edits(&state.source, body),
+        };
+        state.receive(front, edits)
+    }
+}
+
 /// Only what differs between two texts at `start`. Keyboards replace the whole word for each letter.
 fn narrowed<'a>(start: usize, old: &str, new: &'a str) -> (Range<usize>, &'a str) {
     fn same(pairs: impl Iterator<Item = (char, char)>) -> usize {
@@ -542,6 +723,10 @@ fn narrowed<'a>(start: usize, old: &str, new: &'a str) -> (Range<usize>, &'a str
     let after = same(old.chars().rev().zip(new.chars().rev()));
     let start = start + before;
     (start..start + old.len() - after, &new[..new.len() - after])
+}
+
+fn ends(selection: Selection) -> [usize; 2] {
+    [selection.anchor, selection.head]
 }
 
 fn is_list_item(line: &str) -> bool {
@@ -556,20 +741,62 @@ fn is_list_item(line: &str) -> bool {
 }
 
 impl State {
-    fn new(text: &str, look: Arc<NoteLook>, version: u32) -> Result<Self, CoreError> {
+    fn new(
+        front: Arc<str>,
+        text: &str,
+        look: Arc<NoteLook>,
+        version: u32,
+    ) -> Result<Self, CoreError> {
         Ok(Self {
+            front,
             buffer: Buffer::new(text),
             source: text.to_owned(),
             document: Document::parse(text)?,
             look,
             cursor: None,
             toggled: Vec::new(),
+            folds: Folds::default(),
+            found: None,
             painted: None,
             uncolored: None,
             closers: Closers::default(),
             is_typing: false,
             version,
+            typed_version: 0,
+            starts: 0,
         })
+    }
+
+    fn shown(&self) -> Shown {
+        Shown {
+            front: self.front.clone(),
+            body: self.buffer.snapshot(),
+            starts: self.starts,
+            typed_version: self.typed_version,
+        }
+    }
+
+    /// Makes changes that came from elsewhere. What the person types stays something to finish as long
+    /// as it is the same.
+    fn receive(
+        &mut self,
+        front: &str,
+        edits: Vec<(Range<usize>, String)>,
+    ) -> Result<NoteUpdate, CoreError> {
+        let changes = ChangeSet::new(&self.buffer.snapshot(), edits)?;
+        let cursor = self.cursor.map(|cursor| cursor.map(&changes));
+        let typed = self.typed().map(|(_, typed)| typed);
+        let received = self.buffer.receive(changes)?;
+        let has_same_text = received.is_none();
+        let mut update = self.follow(received, cursor, None)?;
+        if *self.front != *front {
+            self.front = front.into();
+            self.version += u32::from(has_same_text);
+            update.version = self.version;
+        }
+        self.is_typing = true;
+        self.is_typing = typed.is_some() && self.typed().map(|(_, typed)| typed) == typed;
+        Ok(update)
     }
 
     fn bytes(&self, start: u32, length: u32) -> Result<Range<usize>, CoreError> {
@@ -682,6 +909,7 @@ impl State {
             .transact(changes, kind, before.into(), cursor.into(), now)?;
         let update = self.follow(edited, Some(cursor), typed)?;
         self.is_typing = true;
+        self.typed_version = self.version;
         Ok(update)
     }
 
@@ -694,29 +922,67 @@ impl State {
         let edited =
             (self.buffer).transact(changes, EditKind::Other, before.into(), after.into(), now)?;
         let cursor = self.cursor.map(|_| after);
-        self.follow(edited, cursor, None)
+        let update = self.follow(edited, cursor, None)?;
+        self.typed_version = self.version;
+        Ok(update)
     }
 
-    fn fold(&mut self, callout: usize) -> NoteUpdate {
+    fn toggle(&mut self, callout: usize) {
         match self.toggled.iter().position(|other| *other == callout) {
             Some(index) => {
                 self.toggled.swap_remove(index);
             }
             None => self.toggled.push(callout),
         }
-        let range = self.painter().around(callout..callout);
+    }
+
+    fn fold(&mut self, callout: usize) -> NoteUpdate {
+        self.toggle(callout);
+        let moved = self.painter().gap_at_cursor();
+        self.show_folds(Some(callout..callout), moved)
+    }
+
+    /// Opens the folds and callouts that hide the text at `offset`, and returns where they were.
+    fn open_around(&mut self, offset: usize) -> Vec<Range<usize>> {
+        if self.look.is_source {
+            return Vec::new();
+        }
+        let folds = self.folds.around(&[offset]);
+        let mut changed = self.folds.open(|fold| folds.contains(fold));
+        // A callout is never inside of another one.
+        if let Some(callout) = self.painter().folded_callout_around(offset) {
+            self.toggle(callout);
+            changed.push(callout..callout);
+        }
+        changed
+    }
+
+    /// Shows what opened or folded in `changed`, with the cursor at a place that shows.
+    fn show_folds(
+        &mut self,
+        changed: impl IntoIterator<Item = Range<usize>>,
+        moved: Option<usize>,
+    ) -> NoteUpdate {
+        let moved = moved.map(Selection::caret);
+        let ranges = self.joined(
+            changed
+                .into_iter()
+                .chain(moved.map(|cursor| cursor.range())),
+        );
         let text = self.buffer.snapshot();
-        let moved = self.painter().gap_at_cursor().map(Selection::caret);
         self.cursor = moved.or(self.cursor);
         NoteUpdate {
             edits: Vec::new(),
             cursor: moved.map(|cursor| text.range_to_utf16(&cursor.range()).into()),
-            patches: self.paint(vec![range], &[], None, None),
+            patches: self.paint(ranges, &[], None, None),
             version: self.version,
         }
     }
 
     fn follow_link(&self, offset: usize) -> Option<NoteTap> {
+        if self.look.is_source {
+            return None;
+        }
         let (piece, link) = link_at(&self.source, &self.document, offset)?;
         let range = piece.resolve(link.span);
         let writes_in_it = self.cursor.is_some_and(|cursor| {
@@ -753,8 +1019,9 @@ impl State {
         let Some((edited, cursor)) = step(&mut self.buffer, Instant::now()) else {
             return Ok(None);
         };
-        self.follow(Some(edited), Some(cursor.primary()), None)
-            .map(Some)
+        let update = self.follow(Some(edited), Some(cursor.primary()), None)?;
+        self.typed_version = self.version;
+        Ok(Some(update))
     }
 
     /// Parses again what a change of the buffer touched.
@@ -802,10 +1069,18 @@ impl State {
                 *callout = edited.changes.map_offset(*callout, Bias::Right);
             }
             self.uncolored = (self.uncolored.take()).map(|range| widened(&range, &edited.changes));
+            self.found = (self.found.take()).map(|range| widened(&range, &edited.changes));
             self.toggled.retain(|callout| {
                 (self.source.get(*callout..)).is_some_and(|rest| rest.starts_with("[!"))
             });
+            let moved =
+                (self.folds).follow(&self.source, &self.document, &edited.after, &edited.changes);
+            touched.extend(moved);
             self.version += 1;
+        }
+        if let Some(cursor) = cursor {
+            let hidden = self.folds.around(&ends(cursor));
+            touched.extend(self.folds.open(|fold| hidden.contains(fold)));
         }
         let left = std::mem::replace(&mut self.cursor, cursor);
         let cursors = self.parts([left, cursor].into_iter().flatten());
@@ -827,7 +1102,9 @@ impl State {
             document: &self.document,
             look: &self.look,
             toggled: &self.toggled,
+            folds: &self.folds,
             cursor: self.cursor.map(|cursor| cursor.range()),
+            found: self.found.as_ref(),
         }
     }
 
@@ -960,7 +1237,7 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::*;
-    use crate::SpanContent;
+    use crate::{NoteSpan, SpanContent};
 
     const NOTE: &str = "# Café 🍵 **plan**\n\nSome *text* with a [link](https://a.b) and `code`.\n\n\
         - one\n  - [ ] two 🥝\n  - [x] **three**\n1. first\n\n> [!tip]- Title\n> quoted ~~old~~\n\n\
@@ -968,7 +1245,7 @@ mod tests {
         > $x^2$ and\n> $$\n> \\frac{a}{b}\n> $$\n\n```pitaya-draw\n{\n}\n```\nend";
 
     fn look() -> Arc<NoteLook> {
-        Arc::new(NoteLook::new("{}", None, false))
+        Arc::new(NoteLook::new("{}", None, false, false))
     }
 
     /// A text view that does what it is told and nothing else.
@@ -1056,7 +1333,7 @@ mod tests {
         }
 
         fn tap(&mut self, offset: usize) -> Option<NoteTap> {
-            let tap = self.note.tap(offset as u32).unwrap();
+            let tap = self.note.tap(offset as u32, true).unwrap();
             if let Some(NoteTap::Update { update }) = &tap {
                 self.follow(update);
             }
@@ -1327,6 +1604,19 @@ mod tests {
     }
 
     #[test]
+    fn a_match_opens_only_a_callout_that_is_folded() {
+        for (text, opened) in [
+            ("> [!tip]- A %%b\n> two%%", vec![2]),
+            ("> [!tip]+ A %%b\n> two%%", vec![]),
+        ] {
+            let view = View::new(text);
+            let mut state = view.note.state.lock();
+            state.open_around(text.find("two").unwrap() + 1);
+            assert_eq!(state.toggled, opened);
+        }
+    }
+
+    #[test]
     fn a_tap_checks_a_task_folds_a_callout_and_follows_a_link() {
         let mut view = View::new(
             "é\n- [ ] one 🔁 every day 📅 2027-01-31\n- [x] two\n\n> [!tip]- Title\n> body\n\n\
@@ -1556,5 +1846,95 @@ mod tests {
         };
         let update = view.note.edit(edit, true).unwrap();
         assert_eq!(update.edits, []);
+    }
+
+    #[test]
+    fn a_match_in_something_drawn_shows_its_source_until_the_next_one() {
+        let text = "one\n\n| mango | b |\n| --- | --- |\n| c | mango |\n\n$$\nmango\n$$\n\nend\n";
+        let mut view = View::new(text);
+        let shows = |view: &View, place: NoteRange| {
+            let (_, content, _) = view.looks[place.start as usize].unwrap();
+            content == SpanContent::Text
+        };
+        let matches = view.note.find("mango").unwrap();
+        for current in &matches {
+            let update = view.note.show_found(Some(*current)).unwrap();
+            view.follow(&update);
+            view.check();
+            let is_table = current.start < matches[2].start;
+            for (index, place) in matches.iter().enumerate() {
+                assert_eq!(shows(&view, *place), (index < 2) == is_table, "{index}");
+            }
+        }
+        view.type_at(0..0, "more ");
+        view.check();
+        let update = view.note.show_found(None).unwrap();
+        view.follow(&update);
+        view.check();
+        for place in view.note.find("mango").unwrap() {
+            assert!(!shows(&view, place));
+        }
+    }
+
+    #[test]
+    fn what_is_folded_is_left_out_until_the_cursor_or_an_edit_is_in_it() {
+        let text = "# One\n\ntext\n\n## Two\n\n- a\n  - b\n\n# Three\nend";
+        let mut view = View::new(text);
+        let at = |text: &str, part: &str| text.find(part).unwrap();
+        let hidden = |view: &View, part: &str| {
+            let (_, content, _) = view.looks[view.text().find(part).unwrap()].unwrap();
+            content == SpanContent::Hidden
+        };
+        let fold = |view: &mut View, command: &str, offset: usize| {
+            let update = view.note.fold(command, NoteRange::from(offset..offset));
+            update.inspect(|update| view.follow(update))
+        };
+
+        fold(&mut view, "editor.toggle-fold", at(text, "# One")).unwrap();
+        assert!(hidden(&view, "text") && hidden(&view, "b") && !hidden(&view, "Three"));
+        view.check();
+
+        view.select(Some(5..5));
+        view.type_at(5..5, "!");
+        assert!(hidden(&view, "text"));
+        view.check();
+        view.select(Some(at(&view.text(), "b")..at(&view.text(), "b")));
+        assert!(!hidden(&view, "text"));
+        view.check();
+
+        let item = at(&view.text(), "a\n");
+        let update = fold(&mut view, "editor.toggle-fold", item).unwrap();
+        let end = at(&view.text(), "- a") + 3;
+        assert_eq!(update.cursor, Some(NoteRange::from(end..end)));
+        view.check();
+
+        fold(&mut view, "editor.fold-all", 0).unwrap();
+        assert!(hidden(&view, "Two") && hidden(&view, "end"));
+        view.check();
+        let found = view.note.find("b").unwrap()[0];
+        let update = view.note.reveal(found.start).unwrap();
+        view.follow(&update);
+        assert!(!hidden(&view, "b") && hidden(&view, "end"));
+        view.check();
+        fold(&mut view, "editor.unfold-all", 0).unwrap();
+        assert!(!hidden(&view, "end"));
+        assert_eq!(fold(&mut view, "editor.unfold-all", 0), None);
+        view.check();
+    }
+
+    #[test]
+    fn markdown_source_shows_every_character() {
+        let note = OpenNote::new(NOTE, Arc::new(NoteLook::new("{}", None, false, true))).unwrap();
+        let whole = NoteRange::from(0..NOTE.encode_utf16().count());
+        let patch = note.paint(whole);
+        let is_text = |span: &NoteSpan| span.content == SpanContent::Text;
+        assert!(patch.spans.iter().all(is_text));
+    }
+
+    #[test]
+    fn a_task_stays_as_it_is_without_the_right_to_change_it() {
+        let view = View::new("- [ ] one");
+        assert_eq!(view.note.tap(3, false).unwrap(), None);
+        assert_eq!(view.text(), view.note.text().text);
     }
 }

@@ -1,0 +1,27 @@
+[package]
+name = "phone_plugins"
+description = "Runs the plugins of the vault that is open on a phone, and answers what they ask."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/phone_plugins.rs"
+
+[dependencies]
+log.workspace = true
+notes_index.workspace = true
+parking_lot.workspace = true
+plugin_host.workspace = true
+plugin_vault.workspace = true
+thiserror.workspace = true
+vault.workspace = true
+
+[dev-dependencies]
+plugin_host = { workspace = true, features = ["test-support"] }
+serde_json.workspace = true
+tempfile.workspace = true

@@ -44,8 +44,7 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 ## NoteCache
 
 - UI reads and writes notes only through `noteCache`. It always stores the complete raw note;
-  editors receive only the Markdown body and recombine edits with the cached frontmatter prefix
-  (`openNoteDocumentSession`). Frontmatter never enters CodeMirror.
+  the editor gets and gives back all of it through `openNoteDocumentSession`.
 - `openTab` starts a preload, `read` shares it, and first reads use `fs.readFileSnapshot`. Dirty
   entries stay authoritative until flushed. `write` only marks dirty; flushes are single-flight per
   path, call `stampNote`, and use `writeFileSnapshot`.
@@ -56,8 +55,8 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   transform may ask the Rust core: it runs again when the text changed meanwhile.
 - `stampNote` writes the creation time and who edited last, as the vault asks, through
   `getPlatform().noteStamps`. A failure never holds a save: the text goes to the disk as it is.
-- Live documents (`writeLive`, `attachLiveDocument`) route collaboration content through the cache;
-  only local editor edits set `prepare`, which prevents `last_edited` ping-pong between peers.
+- Only what a person typed here sets `prepare`, which prevents `last_edited` ping-pong between people
+  who write in one note at once.
 
 ## Workspace and Tabs
 

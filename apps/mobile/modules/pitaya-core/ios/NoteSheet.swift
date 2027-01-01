@@ -11,7 +11,7 @@ final class NoteSheet {
 	private var fonts: [UInt32: UIFont] = [:]
 	private var paragraphs: [UInt32: NSParagraphStyle] = [:]
 	private var boxes: [UInt32: NoteBoxes] = [:]
-	private var copyButtons: [UInt32: NoteCopyButton] = [:]
+	private var buttons: [UInt32: NoteButtonLook] = [:]
 	private var titles: [NoteCalloutTitle] = []
 	private var embeds: [NoteEmbedLook] = []
 	private var known: [Look: [NSAttributedString.Key: Any]] = [:]
@@ -74,6 +74,11 @@ final class NoteSheet {
 		text.setAttributes(attributes, range: range)
 	}
 
+	/// Of text without any formatting.
+	var plain: [NSAttributedString.Key: Any] {
+		attributes(Look(style: 0, content: .text, line: 0, isEnd: false, room: nil))
+	}
+
 	private func attributes(_ look: Look) -> [NSAttributedString.Key: Any] {
 		if let attributes = known[look] { return attributes }
 		let line = lineStyle(look.line)
@@ -113,7 +118,7 @@ final class NoteSheet {
 			}
 		}
 		attributes[.noteBoxes] = boxes(look.line)
-		attributes[.noteCopyButton] = copyButton(look.line)
+		attributes[.noteButton] = button(look.line)
 		known[look] = attributes
 		return attributes
 	}
@@ -160,12 +165,12 @@ final class NoteSheet {
 		return boxes
 	}
 
-	private func copyButton(_ number: UInt32) -> NoteCopyButton? {
-		if let button = copyButtons[number] { return button }
-		guard let language = lineStyle(number).codeLanguage else { return nil }
-		let button = NoteCopyButton(language, page: page, scale: scale)
-		copyButtons[number] = button
-		return button
+	private func button(_ number: UInt32) -> NoteButtonLook? {
+		if let button = buttons[number] { return button }
+		guard let button = lineStyle(number).button else { return nil }
+		let look = NoteButtonLook(button, page: page, scale: scale)
+		buttons[number] = look
+		return look
 	}
 
 	private func add(
@@ -216,7 +221,7 @@ extension NSAttributedString.Key {
 	static let noteElement = Self("pitaya.element")
 	static let noteMark = Self("pitaya.mark")
 	static let noteBoxes = Self("pitaya.boxes")
-	static let noteCopyButton = Self("pitaya.copyButton")
+	static let noteButton = Self("pitaya.button")
 }
 
 extension UIColor {

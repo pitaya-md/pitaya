@@ -24,14 +24,6 @@ export {
 	VAULT_FILES,
 } from "@pitaya/platform/utils"
 export {
-	type CollabNoteBinding,
-	type CollabNoteState,
-	getCollabNoteState,
-	retainCollabNote,
-	subscribeCollabNotes,
-} from "./collab/collabRuntime"
-export { useCollabNote, useCollabNoteState } from "./collab/useCollabNote"
-export {
 	type InviteDeepLink,
 	parseInviteDeepLink,
 } from "./deepLinks/inviteDeepLink"
@@ -86,6 +78,7 @@ export {
 	type NoteDocumentSession,
 	type NoteDocumentSessionOptions,
 	type NoteDocumentSnapshot,
+	type NoteTextUpdate,
 	openNoteDocumentSession,
 } from "./runtime/noteDocumentSession"
 export {

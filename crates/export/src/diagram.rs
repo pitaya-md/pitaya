@@ -25,8 +25,6 @@ const MOST_BYTES: usize = 128 * 1024 * 1024;
 /// Draws the diagrams of one file.
 pub(crate) struct Artist {
     canceller: Canceller,
-    /// A pointer, so that a program that never draws Mermaid does not carry the code for it.
-    mermaid: Option<fn(&Self, &str) -> Option<Drawn>>,
     look: Look,
     time: Duration,
     bytes: usize,
@@ -69,16 +67,7 @@ impl PictureLink {
 impl Artist {
     pub fn new(canceller: Canceller) -> Self {
         Self {
-            mermaid: Some(Self::mermaid),
-            ..Self::without_mermaid(canceller)
-        }
-    }
-
-    /// Leaves Mermaid diagrams as their source.
-    pub fn without_mermaid(canceller: Canceller) -> Self {
-        Self {
             canceller,
-            mermaid: None,
             look: Look::of(Theme::builtin(ColorScheme::Light), WHITE),
             time: PATIENCE,
             bytes: MOST_BYTES,
@@ -95,7 +84,7 @@ impl Artist {
         }
         let start = Instant::now();
         let drawn = match diagram.kind {
-            DiagramKind::Mermaid => self.mermaid.and_then(|draw| draw(self, &diagram.source)),
+            DiagramKind::Mermaid => self.mermaid(&diagram.source),
             DiagramKind::Drawing => self.drawing(&diagram.source),
         };
         self.time = self.time.saturating_sub(start.elapsed());

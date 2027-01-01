@@ -154,11 +154,12 @@ function isTabsFocused(): boolean {
 	return false
 }
 
-export function showActiveNote(): boolean {
+/** Returns its path. */
+export function showActiveNote(): string | null {
 	const filePath = activeTab()?.filePath
-	if (!filePath) return false
+	if (!filePath) return null
 	showNoteRoute(filePath)
-	return true
+	return filePath
 }
 
 export function showActiveTab(): void {

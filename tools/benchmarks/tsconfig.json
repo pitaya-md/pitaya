@@ -10,6 +10,6 @@
 		"types": ["node"],
 		"allowImportingTsExtensions": true
 	},
-	"include": ["**/*.ts", "../../packages/editor/src/assets.d.ts"],
+	"include": ["**/*.ts"],
 	"exclude": ["node_modules"]
 }
