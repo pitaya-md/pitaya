@@ -26,11 +26,13 @@ final class NoteElement: NSObject {
 	/// What a finger can tap. `nil` for what is no button.
 	func buttonWidth(in row: CGRect) -> CGFloat? {
 		if case .checkbox = content { return CGFloat(page.checkboxSize) * scale }
-		return embed?.size(room: row.width).width ?? title?.width
+		if let embed { return embed.isBlock ? row.width : embed.size(room: row.width).width }
+		return title?.width
 	}
 
-	/// `row` begins where the element does and ends with the room for text.
-	func draw(in row: CGRect, _ context: CGContext) {
+	/// `row` begins where the element does and ends with the room for text. `baseline` is where a text
+	/// without any offset would stand.
+	func draw(in row: CGRect, baseline: CGFloat, _ context: CGContext) {
 		switch content {
 		case .bullet:
 			let size = CGFloat(page.bulletSize) * scale
@@ -47,7 +49,7 @@ final class NoteElement: NSObject {
 		case .calloutTitle:
 			title?.draw(in: row, context)
 		case .embed:
-			embed?.draw(in: row, context)
+			embed?.draw(in: row, baseline: baseline, context)
 		case .text, .hidden:
 			break
 		}
@@ -148,18 +150,10 @@ final class NoteCopyButton: NSObject {
 
 private extension NoteIcon {
 	func draw(in box: CGRect, _ color: UIColor, _ context: CGContext) {
-		func point(_ x: Float, _ y: Float) -> CGPoint {
-			CGPoint(x: box.minX + CGFloat(x) * box.width, y: box.minY + CGFloat(y) * box.height)
-		}
-		for step in steps {
-			switch step {
-			case .move(let x, let y): context.move(to: point(x, y))
-			case .line(let x, let y): context.addLine(to: point(x, y))
-			case .curve(let x1, let y1, let x2, let y2, let x, let y):
-				context.addCurve(to: point(x, y), control1: point(x1, y1), control2: point(x2, y2))
-			case .close: context.closePath()
-			}
-		}
+		context.saveGState()
+		context.translateBy(x: box.minX, y: box.minY)
+		context.addPath(outline(steps, box.width))
+		context.restoreGState()
 		context.setStrokeColor(color.cgColor)
 		context.setLineWidth(CGFloat(strokeWidth) * box.width)
 		context.setLineCap(.round)
@@ -204,8 +198,9 @@ final class NoteParagraph: NSTextLayoutFragment {
 		boxes?.draw(behind: wholeLine.offsetBy(dx: point.x, dy: point.y), context)
 		for line in textLineFragments { drawMarks(of: line, at: point, context) }
 		super.draw(at: point, in: context)
-		for (element, row, _) in elements {
-			element.draw(in: row.offsetBy(dx: point.x, dy: point.y), context)
+		for (element, row, baseline, _) in elements {
+			let row = row.offsetBy(dx: point.x, dy: point.y)
+			element.draw(in: row, baseline: baseline + point.y, context)
 		}
 		copyButton?.draw(in: firstRow.offsetBy(dx: point.x, dy: point.y), context)
 	}
@@ -217,7 +212,7 @@ final class NoteParagraph: NSTextLayoutFragment {
 		{
 			return .copyButton
 		}
-		for (element, row, place) in elements where row.minY..<row.maxY ~= point.y {
+		for (element, row, _, place) in elements where row.minY..<row.maxY ~= point.y {
 			guard let width = element.buttonWidth(in: row) else { continue }
 			let area = (row.minX - Self.reach)...(row.minX + width + Self.reach)
 			if area ~= point.x { return .character(place) }
@@ -276,10 +271,10 @@ final class NoteParagraph: NSTextLayoutFragment {
 		textLayoutManager?.textContainer?.size.width ?? layoutFragmentFrame.width
 	}
 
-	/// Each with its room, and the character that it is on.
-	private var elements: [(NoteElement, CGRect, Int)] {
+	/// Each with its room, the baseline of its row, and the character that it is on.
+	private var elements: [(NoteElement, CGRect, CGFloat, Int)] {
 		textLineFragments.flatMap { line in
-			var found: [(NoteElement, CGRect, Int)] = []
+			var found: [(NoteElement, CGRect, CGFloat, Int)] = []
 			let text = line.attributedString
 			text.enumerateAttribute(.noteElement, in: line.characterRange) { value, range, _ in
 				guard let element = value as? NoteElement else { return }
@@ -287,7 +282,7 @@ final class NoteParagraph: NSTextLayoutFragment {
 				let start = bounds.minX + line.locationForCharacter(at: range.location).x
 				let width = roomForText - layoutFragmentFrame.minX - start
 				let row = CGRect(x: start, y: bounds.minY, width: width, height: bounds.height)
-				found.append((element, row, range.location))
+				found.append((element, row, bounds.minY + line.glyphOrigin.y, range.location))
 			}
 			return found
 		}
