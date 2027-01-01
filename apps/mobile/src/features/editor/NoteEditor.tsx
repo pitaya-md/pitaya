@@ -10,10 +10,14 @@ import {
 	isNoteCommand,
 	noteShortcuts,
 } from "@/features/editor/noteCommands"
-import { noteEditors, type NoteEditorHandle, type WritingContext } from "@/features/editor/noteEditors"
+import {
+	noteEditors,
+	type NoteEditorHandle,
+	type WritingContext,
+} from "@/features/editor/noteEditors"
 import { followNoteLink } from "@/features/editor/noteLinks"
 import { noteSuggestions } from "@/features/editor/noteSuggestions"
-import { createOpenNote } from "@/features/editor/openNote"
+import { createOpenNote, lastCursor } from "@/features/editor/openNote"
 import { toast } from "@/features/feedback/useToast"
 import { findRequest } from "@/features/note/findRequest"
 import { useCanEditNote } from "@/features/note/noteAccess"
@@ -124,8 +128,10 @@ export function NoteEditor({
 	const [note] = useState(() =>
 		createOpenNote({
 			onChange: (snapshot) => setFrontmatterProblem(snapshot.projection.frontmatterError),
-			onCursor: ({ column, line, offset }) =>
-				useEditorStore.getState().updateCursor({ col: column, line, offset }),
+			onCursor(path, { column, line, offset }) {
+				const { activeFilePath, updateCursor } = useEditorStore.getState()
+				if (path === activeFilePath) updateCursor({ col: column, line, offset })
+			},
 			onError: (error) => setFailure({ error }),
 			onOpen: setOpenPath,
 			onSettled(error) {
@@ -159,6 +165,10 @@ export function NoteEditor({
 			async find(query, direction) {
 				const found = await fieldRef.current?.find(query, direction ? STEPS[direction] : null)
 				return found ?? { current: 0, total: 0 }
+			},
+			async returnToCursor() {
+				const offset = lastCursor(filePath)
+				if (offset !== null) await fieldRef.current?.putCursor(offset)
 			},
 			choose(suggestion) {
 				const field = fieldRef.current

@@ -147,6 +147,10 @@ class NoteFieldModule : Module() {
 
       AsyncFunction("showLine") { view: NoteField, number: Int -> view.showLine(number) }
 
+      AsyncFunction("putCursor") { view: NoteField, offset: Int, promise: Promise ->
+        view.text.putCursor(offset) { promise.resolve() }
+      }
+
       AsyncFunction("find") { view: NoteField, query: String, steps: Int? ->
         val (current, total) = view.text.search(query, steps)
         mapOf("current" to current, "total" to total)

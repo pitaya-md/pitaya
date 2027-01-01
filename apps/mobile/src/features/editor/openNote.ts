@@ -18,8 +18,7 @@ const STALE_COMMIT_ERROR = "The note changed before this edit could be applied."
 
 interface OpenNoteOptions {
 	onChange: (snapshot: NoteDocumentSnapshot) => void
-	/** Only while the screen is in front. */
-	onCursor: (cursor: NoteCursor) => void
+	onCursor: (filePath: string, cursor: NoteCursor) => void
 	/** The note could not be read. */
 	onError: (error: unknown) => void
 	/** The field shows a note. */
@@ -31,6 +30,17 @@ interface OpenNoteOptions {
 /** Only one screen has a note open, also when two show the same one. */
 const holders = new Map<string, OpenNote>()
 
+interface Place {
+	filePath: string
+	offset: number
+}
+
+/** Where the cursor was in the note that the person left last. */
+let lastPlace: Place | null = null
+
+export const lastCursor = (filePath: string): number | null =>
+	lastPlace?.filePath === filePath ? lastPlace.offset : null
+
 async function share(note: FieldNote, filePath: string): Promise<void> {
 	const user = useAuthStore.getState().user
 	if (!user) return
@@ -39,13 +49,20 @@ async function share(note: FieldNote, filePath: string): Promise<void> {
 }
 
 /** The note of one screen: its session with the file, and its text in the native field. */
-export function createOpenNote({ onChange, onCursor, onError, onOpen, onSettled }: OpenNoteOptions) {
+export function createOpenNote({
+	onChange,
+	onCursor,
+	onError,
+	onOpen,
+	onSettled,
+}: OpenNoteOptions) {
 	const fieldNote = createFieldNote()
 	const sessions = new Map<string, NoteDocumentSession>()
 	let isShown = false
 	let isInFront = false
 	let latest: NoteDocumentSnapshot | null = null
 	let closing: Promise<unknown> = Promise.resolve()
+	let place: Place | null = null
 
 	/** Returns the first revision of the note that has the text. */
 	async function commit(filePath: string, text: string, update: NoteTextUpdate): Promise<number> {
@@ -64,8 +81,9 @@ export function createOpenNote({ onChange, onCursor, onError, onOpen, onSettled 
 		commit,
 		save: (filePath) => noteCache.flush(filePath),
 		onClosed: (filePath) => noteCache.restoreDiskContent(filePath),
-		onCursor(cursor) {
-			if (isInFront) onCursor(cursor)
+		onCursor(filePath, cursor) {
+			place = { filePath, offset: cursor.offset }
+			onCursor(filePath, cursor)
 		},
 		onSettled,
 	})
@@ -107,9 +125,12 @@ export function createOpenNote({ onChange, onCursor, onError, onOpen, onSettled 
 			isShown = true
 			await show()
 		},
-		setInFront(next: boolean): Promise<void> {
+		async setInFront(next: boolean): Promise<void> {
+			const isLeft = isInFront && !next
 			isInFront = next
-			return next ? show() : text.catchUp()
+			if (next) return show()
+			await text.catchUp()
+			if (isLeft) lastPlace = place
 		},
 		/** Another screen shows the note from now on. */
 		letGo: (filePath: string) => text.close(filePath).catch(onSettled),
@@ -135,6 +156,7 @@ export function createOpenNote({ onChange, onCursor, onError, onOpen, onSettled 
 						session.dispose()
 						const isLast = holders.get(filePath) === note
 						if (isLast) holders.delete(filePath)
+						if (isLast && isInFront) lastPlace = place
 						return isSaved && isLast
 					})
 				closing = closed

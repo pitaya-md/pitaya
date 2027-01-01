@@ -2,10 +2,7 @@ import type { NoteDocumentSnapshot, NoteTextUpdate } from "@pitaya/core"
 import type { NoteCursor } from "@/features/editor/noteEditors"
 import type { FieldNote, FieldText } from "../../../modules/pitaya-core/noteField"
 
-type Field = Pick<
-	FieldNote,
-	"open" | "close" | "read" | "reload" | "catchUp" | "noteIsSaved"
->
+type Field = Pick<FieldNote, "open" | "close" | "read" | "reload" | "catchUp" | "noteIsSaved">
 
 interface ShownNote {
 	filePath: string
@@ -26,7 +23,7 @@ interface NoteFieldTextOptions<F extends Field> {
 	/** Writes what was committed into the file. */
 	save: (filePath: string) => Promise<void>
 	onClosed: (filePath: string) => void
-	onCursor: (cursor: NoteCursor) => void
+	onCursor: (filePath: string, cursor: NoteCursor) => void
 	onSettled: (error: unknown) => void
 }
 
@@ -101,6 +98,7 @@ export function createNoteFieldText<F extends Field>({
 				note = null
 				return true
 			}
+			onCursor(note.filePath, cursorAt(read.text.slice(read.start), read.cursor))
 			if (read.version === note.version) {
 				if (isEdited) continue
 				return true
@@ -116,7 +114,6 @@ export function createNoteFieldText<F extends Field>({
 				onSettled(null)
 			}
 			note = { ...note, text: read.text, version: read.version }
-			onCursor(cursorAt(read.text.slice(read.start), read.cursor))
 			skipSameText()
 		}
 		return true

@@ -23,6 +23,8 @@ export interface NoteEditorHandle {
 	run(commandId: string, payload?: unknown): void
 	find(query: string, direction?: "next" | "prev"): Promise<FindResult>
 	choose(suggestion: NoteSuggestion): void
+	/** Puts the cursor where it was when the person left the note. */
+	returnToCursor(): Promise<void>
 }
 
 const mounted = new Set<NoteEditorHandle>()
@@ -53,6 +55,7 @@ export const noteEditors = {
 	getPath: () => current?.filePath ?? null,
 	run: (commandId: string, payload?: unknown) => current?.run(commandId, payload),
 	choose: (suggestion: NoteSuggestion) => current?.choose(suggestion),
+	returnToCursor: async () => current?.returnToCursor(),
 	async find(query: string, direction?: "next" | "prev"): Promise<FindResult> {
 		return current?.find(query, direction) ?? { current: 0, total: 0 }
 	},

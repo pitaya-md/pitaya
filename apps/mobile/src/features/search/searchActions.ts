@@ -24,6 +24,12 @@ export function runAction(command: CommandEntry, query: string): void {
 	}
 	if (!isNoteCommand(command.id)) return run()
 	const filePath = showActiveNote()
-	if (filePath) noteEditors.whenInFront(filePath, run)
-	else toast("Open a note first")
+	if (filePath) {
+		noteEditors.whenInFront(filePath, () => {
+			noteEditors
+				.returnToCursor()
+				.then(run)
+				.catch((error) => console.error("[Command failed]", error))
+		})
+	} else toast("Open a note first")
 }

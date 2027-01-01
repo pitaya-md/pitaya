@@ -477,6 +477,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     whenTopIsKnown(start, show)
   }
 
+  fun putCursor(offset: Int, done: () -> Unit) = whenShown(offset) {
+    setSelection(minOf(offset, text.length))
+    done()
+  }
+
   private fun whenTopIsKnown(offset: Int, show: (top: Int) -> Unit) {
     reveal(offset)
     whenShown(offset) { layout?.let { show(it.getLineTop(it.getLineForOffset(offset))) } }

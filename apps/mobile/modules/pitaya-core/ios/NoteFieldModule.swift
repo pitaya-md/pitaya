@@ -157,6 +157,11 @@ public final class NoteFieldModule: Module {
 				view.text.showLine(number)
 			}
 
+			AsyncFunction("putCursor") { (view: NoteField, offset: Int) in
+				view.text.selectedRange = NSRange(
+					location: min(offset, view.text.textStorage.length), length: 0)
+			}
+
 			AsyncFunction("find") { (view: NoteField, query: String, steps: Int?) -> [String: Int] in
 				let (current, total) = view.text.search(query, steps: steps)
 				return ["current": current, "total": total]

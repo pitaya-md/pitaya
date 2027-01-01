@@ -73,6 +73,8 @@ export interface NoteFieldHandle {
 	stopWriting(): Promise<void>
 	/** Scrolls to a line of the note, from zero. */
 	showLine(line: number): Promise<void>
+	/** Counts as `cursor` of `FieldText`, and answers once the field has that much of the note. */
+	putCursor(offset: number): Promise<void>
 	/**
 	 * Answers `onPictureWanted`. `location` is a path of the system, or `null` for a picture that is
 	 * missing.
