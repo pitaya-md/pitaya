@@ -24,6 +24,7 @@ bindgen = ["uniffi/cli"]
 [dependencies]
 async-channel.workspace = true
 css.workspace = true
+icons.workspace = true
 indexmap.workspace = true
 jiff = { workspace = true, features = ["tzdb-concatenated"] }
 log.workspace = true
@@ -52,6 +53,7 @@ theme_settings.workspace = true
 thiserror.workspace = true
 uniffi.workspace = true
 url.workspace = true
+usvg.workspace = true
 vault.workspace = true
 zeroize.workspace = true
 

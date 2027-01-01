@@ -20,6 +20,7 @@ import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -58,6 +59,10 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   EditText(context, null, 0, R.style.PitayaNoteText) {
   private var note: OpenNote? = null
   private var sheet: NoteSheet? = null
+  private var backdrop: NoteBackdrop? = null
+
+  /** Where the backdrop was drawn, in pixels from the top of this view. */
+  private var painted = IntRange.EMPTY
 
   /** Whether the text or the cursor changes because the core said so. */
   private var isFollowing = false
@@ -104,6 +109,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   fun setSheet(next: NoteSheet) {
     sheet = next
+    backdrop = NoteBackdrop(next)
     val plain = next.text(0u)
     setTextSize(TypedValue.COMPLEX_UNIT_PX, plain.size)
     setTextColor(plain.color)
@@ -503,19 +509,35 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   }
 
   override fun onDraw(canvas: Canvas) {
-    drawMatches(canvas)
+    // After a change of the theme of the system there may be no layout until `super` makes one.
+    val isReady = layout != null
+    drawBackdrop(canvas)
     super.onDraw(canvas)
+    if (!isReady) invalidate()
   }
 
-  private fun drawMatches(canvas: Canvas) {
+  /** The system records all of this view, and not only what the screen shows of it. */
+  private fun visibleArea(): Rect {
+    val screen = parent as? View ?: return Rect(0, 0, width, height)
+    return Rect(0, 0, width, screen.height).apply { offset(0, screen.scrollY - top) }
+  }
+
+  /** The system moves what this view drew before, which has nothing far from the screen. */
+  fun onScreenMoved() {
+    val shown = visibleArea()
+    if (shown.top < painted.first || shown.bottom > painted.last) invalidate()
+  }
+
+  private fun drawBackdrop(canvas: Canvas) {
     val page = sheet?.page ?: return
     val layout = layout ?: return
-    if (matches.isEmpty()) return
-    val shown = canvas.clipBounds
+    val shown = visibleArea().apply { inset(0, -height()) }
+    painted = shown.top..shown.bottom
     val first = layout.getLineStart(layout.getLineForVertical(shown.top - totalPaddingTop))
     val last = layout.getLineEnd(layout.getLineForVertical(shown.bottom - totalPaddingTop))
     canvas.save()
     canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
+    backdrop?.draw(canvas, layout, text, first, last)
     val (area, paint) = Path() to Paint()
     matches.forEachIndexed { index, found ->
       val start = found.start.toInt()
