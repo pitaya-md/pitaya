@@ -52,6 +52,14 @@ pub(crate) struct Stamp {
 }
 
 impl Stamp {
+    pub(crate) fn known(day: Date, has_more: bool) -> Self {
+        Self {
+            day: Day::Known(day),
+            order: None,
+            has_more,
+        }
+    }
+
     /// `machine` is what the page says for programs, and `year` the one that a value without any is in.
     pub(crate) fn read(text: &str, machine: Option<&str>, year: Option<i16>) -> Option<Self> {
         let (start, has_end) = match text.split_once('→') {

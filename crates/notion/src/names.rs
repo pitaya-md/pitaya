@@ -4,6 +4,7 @@ use vault::{FileName, VaultPath};
 
 /// Room for a number and an ending within the 255 bytes that a disk gives a name.
 const MOST_BYTES: usize = 200;
+const LONGEST_ENDING: usize = 20;
 const ID_LENGTH: usize = 32;
 
 /// The id that Notion puts at the end of a name, after a space, and the name without it.
@@ -51,6 +52,16 @@ pub(crate) fn portable(title: &str) -> String {
             Some((device, rest)) => format!("{device}_.{rest}"),
             None => format!("{name}_"),
         },
+    }
+}
+
+/// The name of a file and its ending, both [`portable`].
+pub(crate) fn file_name(name: &str) -> (String, String) {
+    match name.rsplit_once('.') {
+        Some((stem, ending)) if ending.len() <= LONGEST_ENDING && !stem.is_empty() => {
+            (portable(stem), format!(".{}", portable(ending)))
+        }
+        _ => (portable(name), String::new()),
     }
 }
 

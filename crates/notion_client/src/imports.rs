@@ -2,7 +2,7 @@
 //! folder is there: it comes after the folder, and goes before it.
 
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs::{self, File, TryLockError},
     io,
     path::{Path, PathBuf},
@@ -247,6 +247,11 @@ impl Download {
 
     pub fn database(&self, id: &Id) -> Result<Option<DatabaseRecord>> {
         self.folder.database(id)
+    }
+
+    /// The names of the people in the workspace, as far as the key may know them.
+    pub fn people(&self) -> Result<BTreeMap<Id, String>> {
+        Ok(self.folder.people()?.unwrap_or_default())
     }
 
     /// Where a file is on this computer.

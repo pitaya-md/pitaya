@@ -1,7 +1,7 @@
 //! Goes from the chosen pages to all that is inside of them.
 
 use std::{
-    collections::{BTreeSet, HashSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     sync::atomic::Ordering,
     thread,
 };
@@ -20,6 +20,9 @@ const WORKERS: usize = 4;
 const DEEPEST: usize = 64;
 /// A page brings at most this many values of a property.
 const MOST_VALUES: usize = 25;
+
+/// How many properties a request can name.
+const MOST_PROPERTIES: usize = 100;
 
 /// What a download brought.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -82,6 +85,7 @@ impl<'a> Crawl<'a> {
     }
 
     pub(crate) fn run(self, roots: &[Root]) -> Result<Summary> {
+        self.people()?;
         for root in roots {
             match root {
                 Root::Page(id) => self.add_page(id.clone()),
@@ -107,6 +111,24 @@ impl<'a> Crawl<'a> {
             .problems
             .sort_by(|left, right| left.id.cmp(&right.id));
         Ok(summary)
+    }
+
+    /// The names of the people in the workspace, because pages can have only their ids. Some keys may
+    /// not ask for them.
+    fn people(&self) -> Result<()> {
+        let mut people = BTreeMap::new();
+        let listed = self.client.list("users", self.progress, |user| {
+            people.extend(Id::of(&user).zip(user["name"].as_str().map(str::to_owned)));
+            Ok(())
+        });
+        match listed {
+            Ok(()) => self.folder.keep_people(&people),
+            Err(error) if error.is_of_one() => {
+                log::info!("the people of Notion are not listed: {error}");
+                Ok(())
+            }
+            Err(error) => Err(error),
+        }
     }
 
     fn work(&self) {
@@ -335,8 +357,10 @@ impl<'a> Crawl<'a> {
         if database["in_trash"] == true {
             return Ok(false);
         }
+        let all = database["data_sources"].as_array();
+        let all = all.map_or(&[][..], Vec::as_slice);
         let mut sources = Vec::new();
-        for source in database["data_sources"].as_array().into_iter().flatten() {
+        for source in all {
             let Some(source) = Id::of(source).filter(|source| !self.excluded.contains(source))
             else {
                 continue;
@@ -347,7 +371,7 @@ impl<'a> Crawl<'a> {
                 Err(error) => return Err(error),
             }
         }
-        if sources.is_empty() {
+        if sources.is_empty() && !all.is_empty() {
             return Ok(false);
         }
         let views = match self.views(id) {
@@ -359,6 +383,10 @@ impl<'a> Crawl<'a> {
             }
             Err(error) => return Err(error),
         };
+        // A database that only shows those of others has nothing but views.
+        if sources.is_empty() && views.is_empty() {
+            return Ok(false);
+        }
         let again = || self.client.get(&path, self.progress);
         let files = self
             .client
@@ -390,11 +418,14 @@ impl<'a> Crawl<'a> {
         let properties = source["properties"].as_object();
         let properties = properties.into_iter().flat_map(|all| all.values());
         let ids = properties.filter_map(|property| property["id"].as_str());
-        // Without them, rows only have their title.
+        // Without them, rows only have their title. Notion takes so many for one page, and does not
+        // say how many for a query, so with more of them each row is asked for on its own.
         let wanted: Vec<_> = ids
             .filter(|id| is_in_address(id))
             .map(|id| format!("filter_properties={id}"))
             .collect();
+        let has_all = wanted.len() <= MOST_PROPERTIES;
+        let wanted = if has_all { &*wanted } else { &[] };
         let path = format!("{path}/query?{}", wanted.join("&"));
         let mut rows = Vec::new();
         let mut known = HashSet::new();
@@ -419,7 +450,7 @@ impl<'a> Crawl<'a> {
                             self.folder.keep_page(&row, &record)?;
                             self.add(Job::Page {
                                 id: row,
-                                is_known: true,
+                                is_known: has_all,
                             });
                         }
                         Ok(())

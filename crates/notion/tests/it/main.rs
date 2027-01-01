@@ -3,6 +3,8 @@
     reason = "helpers outside #[test] functions unwrap too"
 )]
 
+mod account;
+
 use std::{
     fs,
     io::{Cursor, Write},
@@ -531,7 +533,7 @@ About Buy: paint
     let report = target.read("Notion/Notion import.md");
     for line in [
         "| Project | Relation | Project | Links | Links to the notes of [[Projects]] |",
-        "| Total | Rollup | Total | Text | The value on the day of the export, not calculated again |",
+        "| Total | Rollup | Total | Text | The value that it had in Notion, not calculated again |",
         "| Paid | Checkbox | Paid (Tasks) | Checkbox |  |",
     ] {
         assert!(report.contains(line), "{report}");
