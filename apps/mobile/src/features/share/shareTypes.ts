@@ -9,25 +9,15 @@ export interface ShareGroup {
 }
 
 export interface ShareSubject {
-	folderPath: string | null
-	name: string
 	description: string
 	viewNames: string[]
 	propertyCount: number
 	rowTemplateNames: string[]
 	sampleCount: number
-	previewRows: SharePreviewRow[]
-	ownerName: string
-}
-
-export interface SharePreviewRow {
-	title: string
-	status: string
-	date: string
 }
 
 export interface ShareTemplateInput {
-	subject: ShareSubject
+	folderPath: string | null
 	audience: ShareAudience
 	groupId: string | null
 	name: string

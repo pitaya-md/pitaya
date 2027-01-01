@@ -1,111 +1,33 @@
 import {
 	getLinkedRemoteVaultId,
 	shareDatabaseTemplate,
-	useAuthStore,
-	useDatabaseStore,
 	useMembersStore,
 	useVaultStore,
 } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { getBaseName } from "@pitaya/platform/utils"
-import type { DatabaseRow, DatabaseView } from "@pitaya/properties/database"
 
 import type {
 	ShareGroup,
-	SharePreviewRow,
 	ShareSubject,
 	ShareTemplateInput,
 	ShareTemplateOutcome,
 } from "@/features/share/shareTypes"
+import { readDatabasePage, readSharedDatabase } from "@/platform/databases"
 
-const SAMPLE_LIMIT = 3
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-function viewLabel(view: DatabaseView): string {
-	if (view.name.trim()) return view.name
-	return view.type.charAt(0).toUpperCase() + view.type.slice(1)
-}
-
-function collectPropertyKeys(views: DatabaseView[], templateKeys: string[]): number {
-	const keys = new Set<string>(templateKeys)
-	for (const view of views) {
-		for (const key of [
-			view.group,
-			view.date,
-			view.cover,
-			...(view.columns ?? []),
-			...(view.sort ?? []).map((sort) => sort.key),
-			...(view.filters ?? []).map((filter) => filter.key),
-		]) {
-			if (key && !key.startsWith("$")) keys.add(key)
-		}
-	}
-	return keys.size
-}
-
-function metaString(meta: Record<string, unknown>, matcher: RegExp): string {
-	for (const [key, value] of Object.entries(meta)) {
-		if (!matcher.test(key)) continue
-		if (typeof value === "string" && value.trim()) return value
-		if (Array.isArray(value) && typeof value[0] === "string") return value[0]
-	}
-	return ""
-}
-
-function shortDate(value: string): string {
-	const parsed = new Date(value)
-	if (Number.isNaN(parsed.getTime())) return value
-	return `${MONTHS[parsed.getMonth()]} ${parsed.getDate()}`
-}
-
-function toPreviewRow(row: DatabaseRow): SharePreviewRow {
-	const meta = row.meta as Record<string, unknown>
+/** `null` when the folder is not a database. */
+export async function loadShareSubject(folderPath: string): Promise<ShareSubject | null> {
+	const vaultPath = useVaultStore.getState().vault?.path
+	if (!vaultPath) return null
+	const page = await readDatabasePage(vaultPath, folderPath, null, "")
+	if (!page) return null
+	const all = { hasExamples: true, hasTemplates: true, hint: null }
+	const preset = await readSharedDatabase(vaultPath, folderPath, all)
 	return {
-		date: shortDate(metaString(meta, /due|date|when/iu)),
-		status: metaString(meta, /status|state|stage/iu) || "In progress",
-		title: row.title,
-	}
-}
-
-function ownerName(): string {
-	const user = useAuthStore.getState().user
-	return user?.displayName || user?.email || "You"
-}
-
-export function loadShareSubject(folderPath: string | undefined): ShareSubject {
-	const store = useDatabaseStore.getState()
-	const entry = folderPath ? store.databases[folderPath] : undefined
-	if (!entry) {
-		return {
-			description: "",
-			folderPath: folderPath ?? null,
-			name: folderPath ? getBaseName(folderPath) : "Database",
-			ownerName: ownerName(),
-			previewRows: [],
-			propertyCount: 0,
-			rowTemplateNames: [],
-			sampleCount: 0,
-			viewNames: [],
-		}
-	}
-	const rows = Object.values(store.rowsByFolder[entry.folderPath]?.rows ?? {}).sort(
-		(left, right) => right.mtime - left.mtime,
-	)
-	const templates = entry.config.templates ?? []
-	const previewRows = rows.slice(0, 2).map(toPreviewRow)
-	return {
-		description: entry.description,
-		folderPath: entry.folderPath,
-		name: entry.name,
-		ownerName: ownerName(),
-		previewRows,
-		propertyCount: collectPropertyKeys(
-			entry.config.views,
-			templates.flatMap((template) => Object.keys(template.properties ?? {})),
-		),
-		rowTemplateNames: templates.map((template) => template.name),
-		sampleCount: Math.min(SAMPLE_LIMIT, rows.length),
-		viewNames: entry.config.views.map(viewLabel),
+		description: preset.hint,
+		propertyCount: preset.propertyCount,
+		rowTemplateNames: page.templates.map((template) => template.name),
+		sampleCount: preset.sampleCount,
+		viewNames: page.views.map((view) => view.name),
 	}
 }
 
@@ -126,9 +48,14 @@ export async function publishTemplate(
 	groupName: string | null,
 ): Promise<ShareTemplateOutcome> {
 	const vault = useVaultStore.getState().vault
-	if (!vault || !input.subject.folderPath) throw new Error("Choose a database to share.")
+	if (!vault || !input.folderPath) throw new Error("Choose a database to share.")
 	if (getLinkedRemoteVaultId() === null) throw new Error("Link this vault to share templates.")
-	const info = await shareDatabaseTemplate(vault, input.subject.folderPath, input.name, {
+	const preset = await readSharedDatabase(vault.path, input.folderPath, {
+		hasExamples: input.includeSamples,
+		hasTemplates: input.includeRowTemplates,
+		hint: input.description,
+	})
+	const info = await shareDatabaseTemplate(vault, input.folderPath, input.name, preset.text, {
 		audience: input.audience,
 		description: input.description,
 		groupId: input.groupId,

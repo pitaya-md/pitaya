@@ -1,29 +1,19 @@
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
 
-import {
-	OptionPill,
-	PersonLabel,
-	RowDue,
-	rowOwnerName,
-	rowStatusOption,
-} from "@/features/database/DatabaseCells"
+import { DueLabel, OptionPill, PersonLabel } from "@/features/database/DatabaseCells"
 import { DatabaseRowMenu } from "@/features/database/DatabaseRowMenu"
-import type { DatabaseViewModel } from "@/features/database/useDatabaseView"
+import type { OpenDatabase } from "@/features/database/useDatabase"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 const IS_IOS = Platform.OS === "ios"
 
-export function DatabaseGalleryView({ model }: { model: DatabaseViewModel }) {
+export function DatabaseGalleryView({ database }: { database: OpenDatabase }) {
 	const { colors } = useMobileColors()
-	const rows = model.result?.rows ?? []
 
 	return (
 		<View style={styles.grid}>
-			{rows.map((row) => {
-				const option = rowStatusOption(row, model)
-				const owner = rowOwnerName(row, model)
-				return (
-					<DatabaseRowMenu key={row.path} model={model} row={row}>
+			{database.page.rows.map((row) => (
+					<DatabaseRowMenu key={row.path} database={database} row={row}>
 						{(handlers) => (
 							<Pressable
 								accessibilityRole="button"
@@ -40,7 +30,7 @@ export function DatabaseGalleryView({ model }: { model: DatabaseViewModel }) {
 										numberOfLines={5}
 										style={[styles.coverText, { color: colors.secondaryLabel }]}
 									>
-										{row.excerpt || row.preview}
+										{row.excerpt}
 									</Text>
 								</View>
 								<View style={styles.body}>
@@ -48,16 +38,15 @@ export function DatabaseGalleryView({ model }: { model: DatabaseViewModel }) {
 										{row.title}
 									</Text>
 									<View style={styles.meta}>
-										{option ? <OptionPill option={option} /> : null}
-										{owner ? <PersonLabel name={owner} showName={false} size={18} /> : null}
-										<RowDue model={model} row={row} small />
+										{row.status ? <OptionPill option={row.status} /> : null}
+										{row.owner ? <PersonLabel name={row.owner} showName={false} size={18} /> : null}
+										{row.due ? <DueLabel due={row.due} small /> : null}
 									</View>
 								</View>
 							</Pressable>
 						)}
 					</DatabaseRowMenu>
-				)
-			})}
+			))}
 		</View>
 	)
 }

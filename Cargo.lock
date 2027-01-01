@@ -5670,6 +5670,7 @@ dependencies = [
  "parking_lot 0.13.0",
  "plugin_manifest",
  "pretty_assertions",
+ "properties",
  "rusqlite",
  "rustc-hash 2.1.5",
  "rustls-platform-verifier",
@@ -5692,6 +5693,7 @@ dependencies = [
  "uniffi",
  "url",
  "usvg 0.47.0",
+ "uuid",
  "vault",
  "zeroize",
 ]

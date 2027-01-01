@@ -9,7 +9,6 @@ export const VAULT_FILES = {
 	bookmarks: `${VAULT_CONFIG_DIR}/bookmarks.json`,
 	cache: VAULT_CACHE_DIR,
 	comments: `${VAULT_CONFIG_DIR}/comments`,
-	databaseRows: `${VAULT_CACHE_DIR}/database-rows`,
 	history: `${VAULT_CONFIG_DIR}/history`,
 	localState: `${VAULT_CONFIG_DIR}/local.json`,
 	pluginsSyncManifest: `${VAULT_CONFIG_DIR}/plugins.sync.json`,

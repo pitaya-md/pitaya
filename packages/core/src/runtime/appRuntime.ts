@@ -14,7 +14,6 @@ import { inferFileTabKind, useWorkspaceStore, type WorkspaceState } from "../sto
 import { resolveSyncServerUrl } from "../sync/serverConfig"
 import { completeFirstRunOnboarding } from "./appStartup"
 import { startCommentsRuntime } from "./commentsRuntime"
-import { startDatabaseRuntime } from "./databaseRuntime"
 
 export interface AppRuntimeOptions {
 	persistWorkspace?: boolean
@@ -225,7 +224,6 @@ export function startAppRuntime(options: AppRuntimeOptions = {}): () => void {
 	const disposers = [
 		startVaultSession(options),
 		startCollabRuntime(),
-		startDatabaseRuntime(),
 		startCommentsRuntime(),
 		startNoteIndex(),
 	]

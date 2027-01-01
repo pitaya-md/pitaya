@@ -1,12 +1,12 @@
 import { ScrollView, StyleSheet } from "react-native"
 
 import { FilterChip } from "@/components/ui/FilterChip"
-import type { DatabaseViewModel } from "@/features/database/useDatabaseView"
+import type { OpenDatabase } from "@/features/database/useDatabase"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 /** The views of the database, when there is more than one to choose from. */
-export function DatabaseViewBar({ model }: { model: DatabaseViewModel }) {
-	const views = model.config?.views ?? []
+export function DatabaseViewBar({ database }: { database: OpenDatabase }) {
+	const { view: current, views } = database.page
 	if (views.length < 2) return null
 
 	return (
@@ -22,9 +22,9 @@ export function DatabaseViewBar({ model }: { model: DatabaseViewModel }) {
 					label={view.name}
 					onPress={() => {
 						triggerSelectionHaptic()
-						model.selectView(view.id)
+						database.selectView(view.id)
 					}}
-					selected={view.id === model.activeView?.id}
+					selected={view.id === current.id}
 				/>
 			))}
 		</ScrollView>

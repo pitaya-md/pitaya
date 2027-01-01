@@ -220,5 +220,8 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - Everything that needs the server is wrapped in `RequireAccount`; local features never require an
   account. `features/account/accountServer.ts` owns the server choice; linked vaults keep the server
   they were linked with.
-- Database queries come from `@pitaya/properties/database` —
-  never re-group, filter, or sort in screens.
+- Everything about databases is in the crate `properties`, which the desktop uses too.
+  `platform/databases.ts` asks it: a page comes with its rows filtered, sorted, grouped and in words,
+  so screens never read a value, a filter or a date themselves. `features/database` keeps which folders
+  are databases (`databasesStore.ts`), changes the note with the views through `mutateNote`
+  (`databaseActions.ts`) and keeps it in step with renames (`startDatabases.ts`).

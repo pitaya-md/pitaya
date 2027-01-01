@@ -5,11 +5,13 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled,
     Subscription, WeakEntity, Window, div, prelude::FluentBuilder,
 };
+use jiff::Timestamp;
 use markdown::patch_frontmatter;
 use properties::{
     VaultSchema,
     database::{
         DatabaseConfig, Preset, PresetNote, PresetProperty, View, ViewKind, database_note_path,
+        new_row_text,
     },
 };
 use property_ui::VaultProperties;
@@ -22,7 +24,7 @@ use ui::{
 use vault::{FileName, VaultPath};
 use workspace::{OpenVault, Workspace};
 
-use crate::{folders::open_folder, open_database::new_note};
+use crate::folders::open_folder;
 
 const WIDTH: f32 = 420.;
 const TALLEST_LIST: f32 = 240.;
@@ -169,9 +171,13 @@ fn files(
     schema: &VaultSchema,
 ) -> anyhow::Result<(String, Vec<(FileName, String)>)> {
     let settings = patch_frontmatter("", &[config.change()])?.apply("");
+    let now = Timestamp::now().into();
     let samples = samples.iter().map(|sample| {
         let name = FileName::parse(&format!("{}.md", sample.title))?;
-        Ok((name, new_note(&sample.properties, &sample.body, schema)?))
+        Ok((
+            name,
+            new_row_text(&sample.properties, &sample.body, schema, &now)?,
+        ))
     });
     Ok((settings, samples.collect::<anyhow::Result<_>>()?))
 }

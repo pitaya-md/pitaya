@@ -1,6 +1,5 @@
 import {
 	applyVaultSettingsImport,
-	convertFolderToDatabase,
 	openVaultSession,
 	registerVaultFolder,
 	useVaultStore,
@@ -23,6 +22,7 @@ import { type FileEntry, getPlatform } from "@pitaya/platform"
 import { getBaseName, getParentPath, joinPath } from "@pitaya/platform/utils"
 import { Platform } from "react-native"
 
+import { convertFolder } from "@/features/database/databaseActions"
 import {
 	destinationPath,
 	extensionLabel,
@@ -280,7 +280,7 @@ async function importCsvDatabase(
 		notes += 1
 	}
 	try {
-		await convertFolderToDatabase(folderPath)
+		await convertFolder(folderPath)
 	} catch {
 		return { notes, path: folderPath }
 	}

@@ -336,6 +336,17 @@ impl Database {
             .collect()
     }
 
+    /// The settings for a preset. A view without columns shows what its notes have, and a preset
+    /// has no notes, so each view names its columns.
+    pub fn shared_config(&self) -> DatabaseConfig {
+        let mut config = self.config.clone();
+        for view in config.views.iter_mut() {
+            let columns = self.columns(view).into_iter();
+            view.columns = columns.map(|column| column.key().to_owned()).collect();
+        }
+        config
+    }
+
     /// Tells whether only the app writes this key.
     pub fn is_read_only(&self, key: &str) -> bool {
         key.starts_with('$')

@@ -24,6 +24,7 @@ mod shared_templates;
 mod test_phone;
 mod themes;
 mod typed_text;
+mod vault_databases;
 mod vault_notes;
 mod vault_search;
 mod vault_sync;
@@ -55,6 +56,9 @@ pub use shared_templates::{
 };
 pub use themes::{ThemeManifest, builtin_themes, community_themes, read_theme_manifest};
 pub use typed_text::join_typed_text;
+pub use vault_databases::{
+    change_database, database_presets, is_database_text, read_database_preset,
+};
 pub use vault_notes::{Backlink, PropertyUse, TaggedNote, VaultTag};
 pub use vault_search::{FoundNote, Passage, PassagePart};
 pub use vault_sync::{

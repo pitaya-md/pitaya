@@ -1,45 +1,27 @@
-import {
-	getPropertyValueList,
-	isCustomPropertyColor,
-	isEmptyPropertyValue,
-	type PropertyDefinition,
-	type PropertyOption,
-	resolvePropertyOption,
-} from "@pitaya/properties"
-import { type DatabaseRow, getPropertyBaseType } from "@pitaya/properties/database"
+import { isCustomPropertyColor, type PropertyOption } from "@pitaya/properties"
 import { Platform, StyleSheet, Text, View } from "react-native"
 
 import { Avatar } from "@/components/ui/Avatar"
 import { StatusPill } from "@/components/ui/StatusPill"
-import {
-	type DueTone,
-	firstName,
-	formatPropertyValue,
-	formatRelativeDue,
-	isRowDone,
-	optionTone,
-	resolvePersonName,
-} from "@/features/database/databaseFormat"
-import type { DatabaseViewModel } from "@/features/database/useDatabaseView"
+import { firstName, optionTone } from "@/features/database/databaseFormat"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { DatabaseCell, DatabaseDue } from "@/platform/databases"
 import type { MobileColors } from "@/theme/themeLook"
 
 const IS_IOS = Platform.OS === "ios"
 
-export function dueToneColor(tone: DueTone, colors: MobileColors): string {
+function dueToneColor(tone: DatabaseDue["tone"], colors: MobileColors): string {
 	switch (tone) {
-		case "over":
+		case "late":
 			return colors.destructiveText
 		case "soon":
 			return colors.tint
-		case "muted":
-			return colors.tertiaryLabel
 		default:
 			return colors.secondaryLabel
 	}
 }
 
-export function OptionPill({ option }: { option: PropertyOption }) {
+export function OptionPill({ option }: { option: Pick<PropertyOption, "color" | "label"> }) {
 	return (
 		<StatusPill
 			dotColor={isCustomPropertyColor(option.color) ? option.color : undefined}
@@ -47,20 +29,6 @@ export function OptionPill({ option }: { option: PropertyOption }) {
 			tone={optionTone(option.color)}
 		/>
 	)
-}
-
-export function rowStatusOption(row: DatabaseRow, model: DatabaseViewModel): PropertyOption | null {
-	const key = model.roles.statusKey
-	const definition = key ? model.resolved.byKey.get(key) : undefined
-	const value = key ? getPropertyValueList(row.meta[key])[0] : undefined
-	if (!definition || value === undefined) return null
-	return resolvePropertyOption(definition, value)
-}
-
-export function rowOwnerName(row: DatabaseRow, model: DatabaseViewModel): string | null {
-	const key = model.roles.ownerKey
-	const value = key ? getPropertyValueList(row.meta[key])[0] : undefined
-	return value === undefined ? null : resolvePersonName(value, model.authorConfig)
 }
 
 export function PersonLabel({
@@ -85,23 +53,8 @@ export function PersonLabel({
 	)
 }
 
-export function RowDue({
-	model,
-	row,
-	small = false,
-}: {
-	model: DatabaseViewModel
-	row: DatabaseRow
-	small?: boolean
-}) {
+export function DueLabel({ due, small = false }: { due: DatabaseDue; small?: boolean }) {
 	const { colors } = useMobileColors()
-	const key = model.roles.dateKey
-	if (!key) return null
-	const due = formatRelativeDue(
-		row.meta[key],
-		model.queryContext.today,
-		isRowDone(row, model.roles),
-	)
 	return (
 		<Text
 			numberOfLines={1}
@@ -115,44 +68,21 @@ export function RowDue({
 	)
 }
 
-export function DatabaseCellValue({
-	definition,
-	model,
-	row,
-}: {
-	definition: PropertyDefinition
-	model: DatabaseViewModel
-	row: DatabaseRow
-}) {
+export function DatabaseCellValue({ cell }: { cell: DatabaseCell }) {
 	const { colors } = useMobileColors()
-	const value = row.meta[definition.key]
-	const baseType = getPropertyBaseType(definition)
-	if (baseType === "date") {
-		const due = formatRelativeDue(value, model.queryContext.today, isRowDone(row, model.roles))
-		return (
-			<Text numberOfLines={1} style={[styles.cellText, { color: dueToneColor(due.tone, colors) }]}>
-				{due.label}
-			</Text>
-		)
-	}
-	if (isEmptyPropertyValue(value)) {
+	if (cell === "empty") {
 		return <Text style={[styles.cellText, { color: colors.tertiaryLabel }]}>—</Text>
 	}
-	if (baseType === "select" && definition.key === model.roles.statusKey) {
-		return <OptionPill option={resolvePropertyOption(definition, getPropertyValueList(value)[0])} />
-	}
-	if (baseType === "person") {
-		return (
-			<PersonLabel name={resolvePersonName(getPropertyValueList(value)[0], model.authorConfig)} />
-		)
-	}
-	const muted = baseType === "tags"
+	if ("option" in cell) return <OptionPill option={cell.option} />
+	if ("person" in cell) return <PersonLabel name={cell.person} />
+	if ("due" in cell) return <DueLabel due={cell.due} />
+	const isTags = "tags" in cell
 	return (
 		<Text
 			numberOfLines={1}
-			style={[styles.cellText, { color: muted ? colors.tertiaryLabel : colors.label }]}
+			style={[styles.cellText, { color: isTags ? colors.tertiaryLabel : colors.label }]}
 		>
-			{formatPropertyValue(definition, value, model.authorConfig)}
+			{isTags ? cell.tags : cell.text}
 		</Text>
 	)
 }

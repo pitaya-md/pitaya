@@ -1,10 +1,8 @@
 import {
-	createDatabase,
 	refreshTeamTemplates,
 	type TemplateDefinition,
 	type TemplateRenderContext,
 	type TemplateVault,
-	useTemplateSharingStore,
 	useTemplateStore,
 	useVaultStore,
 	VAULT_FILES,
@@ -16,7 +14,10 @@ import { getTemplateGroups, isTeamTemplate, renderTemplate } from "@pitaya/core/
 import { useEffect, useMemo } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
+import { createDatabase } from "@/features/database/databaseActions"
+import { useTeamDatabases } from "@/features/database/useTeamDatabases"
 import { getOpenedPublicTemplate } from "@/features/marketplace/marketplaceAdapter"
+import { readDatabasePreset } from "@/platform/databases"
 import type {
 	DatabaseTemplate,
 	MarketNoteTemplate,
@@ -180,22 +181,24 @@ export function ensureTeamTemplates(): void {
 }
 
 export function useTeamDatabaseTemplates(): DatabaseTemplate[] {
-	const presets = useTemplateSharingStore((state) => state.teamDatabasePresets)
-	return useMemo(() => {
-		return presets.map((shared) => ({
-			id: shared.preset.id,
-			name: shared.preset.name,
-			defaultName: shared.preset.name,
-			defaultFolder: shared.groupName ?? "",
-			meta: {
-				groupName: shared.groupName ?? TEAM_GROUP_FALLBACK,
-				ownerName: shared.ownerName,
-				updatedLabel: "",
-			},
-			preset: shared.preset,
-			previewRows: [],
-		}))
-	}, [presets])
+	const databases = useTeamDatabases()
+	return useMemo(
+		() =>
+			databases.map((shared) => ({
+				id: shared.id,
+				name: shared.name,
+				defaultName: shared.name,
+				defaultFolder: shared.groupName ?? "",
+				meta: {
+					groupName: shared.groupName ?? TEAM_GROUP_FALLBACK,
+					ownerName: shared.ownerName,
+					updatedLabel: "",
+				},
+				preset: shared,
+				previewRows: [],
+			})),
+		[databases],
+	)
 }
 
 export function useVaultTemplates(): {
@@ -296,7 +299,8 @@ export function resolveMarketplaceEntry(
 	if (teamDatabase) return toDatabaseEntry(teamDatabase)
 	const opened = getOpenedPublicTemplate(marketplaceId)
 	if (!opened) return null
-	if (opened.database) {
+	const preset = opened.database === null ? null : readDatabasePreset(opened.database)
+	if (preset) {
 		const id = `market-${marketplaceId}`
 		return toDatabaseEntry({
 			id,
@@ -304,7 +308,7 @@ export function resolveMarketplaceEntry(
 			defaultName: opened.template.name,
 			defaultFolder: "",
 			meta: null,
-			preset: { ...opened.database, id, name: opened.template.name },
+			preset,
 			previewRows: [],
 		})
 	}
@@ -426,13 +430,14 @@ export async function createFromTemplateEntry(
 	const vaultStore = useVaultStore.getState()
 
 	if (entry.kind === "database") {
-		const created = await createDatabase({
+		const path = await createDatabase({
 			name: input.title.trim() || entry.database.defaultName,
 			parentPath,
-			preset: entry.database.preset,
+			preset: entry.database.preset.text,
+			hasSamples: false,
 		})
 		await vaultStore.refreshFiles()
-		return { kind: "database", path: created.folderPath }
+		return { kind: "database", path }
 	}
 
 	await ensureFolder(parentPath)

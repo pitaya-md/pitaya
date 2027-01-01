@@ -1,6 +1,6 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
+import { getBaseName, getErrorMessage, useVaultStore } from "@pitaya/core"
 import { useGlobalSearchParams } from "expo-router"
-import { createContext, type ReactNode, use, useMemo, useState } from "react"
+import { createContext, type ReactNode, use, useEffect, useMemo, useState } from "react"
 
 import { toast } from "@/features/feedback/useToast"
 import {
@@ -43,33 +43,39 @@ function useShareTemplateController() {
 	const params = useGlobalSearchParams<{ folderPath?: string | string[] }>()
 	const [folderPath] = useState(() => readParam(params.folderPath))
 	const vaultName = useVaultStore((state) => state.vault?.name ?? "this vault")
-	const subject = useMemo<ShareSubject>(() => loadShareSubject(folderPath), [folderPath])
+	const [subject, setSubject] = useState<ShareSubject | null>(null)
 	const groups = useMemo<ShareGroup[]>(() => loadShareGroups(vaultName), [vaultName])
 	const [audience, setAudience] = useState<ShareAudience>("market")
 	const [groupId, setGroupId] = useState<string | null>(() => groups[0]?.id ?? null)
-	const [name, setName] = useState(subject.name)
-	const [description, setDescription] = useState(subject.description)
+	const [name, setName] = useState(() => (folderPath ? getBaseName(folderPath) : "Database"))
+	const [typedDescription, setDescription] = useState<string | null>(null)
+	const description = typedDescription ?? subject?.description ?? ""
 	const [includeRowTemplates, setIncludeRowTemplates] = useState(true)
 	const [includeSamples, setIncludeSamples] = useState(false)
 	const [busy, setBusy] = useState(false)
 	const [outcome, setOutcome] = useState<ShareTemplateOutcome | null>(null)
 	const [copied, setCopied] = useState(false)
 
+	useEffect(() => {
+		if (!folderPath) return
+		loadShareSubject(folderPath).then(setSubject, (error: unknown) => toast(getErrorMessage(error)))
+	}, [folderPath])
+
 	const group = groups.find((item) => item.id === groupId) ?? groups[0]
 	const groupName = group?.name ?? `Everyone in ${vaultName}`
 
 	async function share(): Promise<boolean> {
-		if (busy || !name.trim()) return false
+		if (busy || !subject || !name.trim()) return false
 		setBusy(true)
 		const result = await attemptPublish(
 			{
 				audience,
 				description: description.trim(),
+				folderPath: folderPath ?? null,
 				groupId: audience === "team" ? (group?.id ?? null) : null,
 				includeRowTemplates,
 				includeSamples,
 				name: name.trim(),
-				subject,
 			},
 			audience === "team" ? groupName : null,
 		)
