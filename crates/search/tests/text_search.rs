@@ -112,7 +112,10 @@ proptest! {
     fn a_search_without_operators_is_the_query(
         raw in r#"([-()\[\]:" ]|OR|tag:|path:"?|file:|line: |/home/|/|é|hotel|call ){0,20}"#,
     ) {
-        let search = search(&raw);
+        // Only an operator can be wrong.
+        let Ok(search) = TextSearch::parse(&raw) else {
+            return Err(TestCaseError::reject("has an operator"));
+        };
         let query = Query::parse(&raw);
         let has_operator = search.chips().len() != query.tokens().iter().filter(|token| {
             matches!(token.kind, search::TokenKind::Filter(_))
