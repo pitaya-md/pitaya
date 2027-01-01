@@ -113,8 +113,7 @@ The goals on the computer of a person, for a vault of 50,000 notes (p95):
 
 ## Rules That Came From Measuring
 
-- **Lazy loading:** keep heavy modules lazy. CodeMirror values load through the `@pitaya/editor`
-  runtime loader, and overlays are preloaded at idle.
+- **Lazy loading:** keep heavy modules lazy, and preload overlays at idle.
 - **Incremental updates:** prefer patching over rebuilding. `VaultIndex` deltas replaced full tree
   rebuilds. One change at 50k files went from about 30 ms to 0.25 ms.
 - **Renderer thread:** keep parsing off it when it can move. Search snippets are built in the

@@ -23,7 +23,7 @@ interface OpenNoteOptions {
 	/** The note could not be read. */
 	onError: (error: unknown) => void
 	/** The field shows a note. */
-	onOpen: () => void
+	onOpen: (filePath: string) => void
 	/** What was written was accepted, or why it was not. */
 	onSettled: (error: unknown) => void
 }
@@ -79,9 +79,10 @@ export function createOpenNote({ onChange, onCursor, onError, onOpen, onSettled 
 			holders.set(filePath, note)
 			await holder?.letGo(filePath)
 		}
-		if (!latest) return
-		await text.show(latest)
-		onOpen()
+		const shown = latest
+		if (!shown) return
+		await text.show(shown)
+		onOpen(shown.filePath)
 	}
 
 	fieldNote.addListener("saveWanted", ({ number }) => {

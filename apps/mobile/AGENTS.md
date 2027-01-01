@@ -16,7 +16,7 @@ with `bun run check:mobile`, `bun run test:mobile`, and `bun run doctor:mobile` 
 ```
 src/app/          Expo Router routes only; each screen re-exports a feature screen
 src/bootstrap/    mobileHost (one-time init), pluginHost (plugin UI mirror), commands
-src/features/     feature modules (home, files, note, search, today, sync, settings, workspace WebView, …)
+src/features/     feature modules (home, files, note, search, today, sync, settings, plugin WebView, …)
 src/components/ui shared native primitives (Symbol, Form, dialogs, NativeMenu, MarkdownBlock)
 src/platform/     Expo adapter for @pitaya/platform, one `xxxApi` per domain
 src/theme/        built-in themes of the core and what native screens draw with
@@ -92,51 +92,49 @@ Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` fil
 - `useMobileRuntime` starts `startAppRuntime({ persistWorkspace: false })` and
   calls `flushPendingWrites()` when the app goes to the background.
 
-## Native Note Editor
+## Note Editor
 
-Builds with `EXPO_PUBLIC_NATIVE_EDITOR=1` show notes in the text view of the system
-(`PitayaNoteField` in `modules/pitaya-core`) in place of CodeMirror. Other builds do not change.
+Notes are edited and read in the text view of the system (`PitayaNoteField` in `modules/pitaya-core`),
+which shows the Markdown itself.
 
-- The text view shows the Markdown itself. `OpenNote` of `mobile_core` has the text, its look, the
-  commands, undo, and search, and no letter goes through JavaScript.
-- The view applies what the core answers and nothing more. It never decides how a part looks.
-- `noteFieldText.ts` gives the note what was typed before the view takes a newer text. Joining two
-  texts is the work of the note session.
-- `workspaceChannel` is the way in for screens, the same one as for the WebView.
-- It does not follow live notes yet, so those go through their file.
+- `OpenNote` of `mobile_core` has the text, its look, the commands, undo, and search. No letter goes
+  through JavaScript. The view applies what the core answers and never decides how a part looks.
+- Each screen of a note has its own `NoteEditor`, which stays as it is behind a sheet. `FieldNote` holds
+  the native text until `release()`, because on leaving a screen its view goes away first.
+- `openNote.ts` lets only one screen have a note open. `noteFieldText.ts` gives the note what was typed
+  before the view takes a newer text. Joining two texts is the work of the note session.
+- `noteEditors` is the way in for other screens: commands go to the editor in front, and
+  `whenInFront` waits for a note that is about to open.
+- `noteCommands.ts` is the only list of the commands of a note, for the palette and the keys of a
+  keyboard.
+- Commits are debounced (750 ms) and flushed before a plugin reads a file, document switches, and hide.
+- Live editing with others is in the core too. The app only tells it who the person is.
 
-## Workspace WebView
+## Plugin WebView
 
-One persistent `"use dom"` WebView holds the single CodeMirror editor and the plugin host (the
-Obsidian model). Native keeps the shell, core stores, and note sessions.
+One persistent hidden `"use dom"` WebView runs the plugin host (the Obsidian model). Native keeps the
+shell, core stores, and notes.
 
-- CodeMirror, editor extensions, plugin modules, stores, and class instances stay inside the
-  WebView and never cross the bridge. Native screens may import only the CodeMirror-free
-  `@pitaya/editor/editor-config` and editor types.
+- Plugin modules and class instances stay inside the WebView and never cross the bridge.
 - One channel, one typed protocol (`features/workspace/workspaceProtocol.ts`). The WebView takes no
   data props (Expo DOM resends props on every render): web → native is the single `send` prop,
   native → web is the single imperative `receive`. Requests carry an `id` and get one `reply`.
 - Native forwards only `forwardedPlatformMethods` (async, JSON-only) and typed service calls. Every
   `ready` re-hydrates from scratch (a crashed WebView is reloaded by Expo).
-- A `"use dom"` component runs in the WebView of Expo. `react-native-webview` is only for the workspace
-  on iOS, for its keyboard options: on Android it gives a page its props after the first script ran,
-  so the page stays blank, and on both systems it breaks props with a line break or a backtick.
+- A plugin reads the open note from `activeNoteBody` and writes in it with the service call
+  `insertText`. Without community plugins no text of a note goes to the page.
+- On Android the page would take the focus of any screen that leaves it free, so `keepFocusOut` blocks it.
 - No WebView of ours stops a page from going to another address, and any page in it can call the app.
   Every `"use dom"` page that shows links calls `openLinksOutside`.
 - `workspaceState.ts` publishes only changed keys. `workspaceRealm.ts` is web-realm only; never
   import native modules there.
-- Commits are debounced (750 ms) and flushed before native calls, document switches, hide, and
-  blur; stale `baseRevision` commits are rejected by the note session.
-- The WebView loads the editor runtime on connect; code languages load on demand; vault plugins
-  load after the first paint. Editor CSS uses theme variables only.
-- Markdown format commands and the toolbar layout come from `@pitaya/editor/markdown-format-commands`;
-  do not keep a mobile-only catalog. Nothing about properties renders inside the WebView.
+- Vault plugins load a few seconds after the page.
 
 ## Themes
 
 - The core resolves every theme with the rules of the desktop (`theme`, `theme_settings`): both variants
   with the options, accent, fonts and sizes of the vault. `features/themes/themeStore` holds its answer.
-  Native screens, the workspace WebView, and the Markdown WebViews all read it; nothing else picks a
+  Native screens, the plugin WebView, and the Markdown WebViews all read it; nothing else picks a
   theme or a color scheme, and TypeScript never parses theme CSS or a theme manifest.
 - `crates/mobile_core/src/themes.rs` says which token each color role of native screens has, glass
   included. A new role goes there. `src/theme/themeLook.ts` only gives glass its shapes.

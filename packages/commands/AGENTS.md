@@ -25,7 +25,7 @@ must all originate here.
 - Put user-facing names in `label`, grouping in `category`, and optional direct Vim names in
   `aliases`.
 - Put configurable keyboard shortcuts in `hotkey`; there is no separate display `shortcut` field. Use `scope: "global"` for app-level shortcuts,
-  `scope: "editor"` for CodeMirror-owned shortcuts, and `scope: "file-explorer"` for shortcuts
+  `scope: "editor"` for shortcuts of the note editor, and `scope: "file-explorer"` for shortcuts
   that are interpreted only while the desktop file tree has focus.
 - Use `execute(context)` for all dispatch paths. Callers should pass `palette`, `hotkey`, `vim`,
   `slash`, `menu`, `api`, or `test` as the source.

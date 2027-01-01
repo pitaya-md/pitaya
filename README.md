@@ -14,7 +14,7 @@ changing how your notes are stored.
 
 - **Plain files.** Vaults are ordinary folders of Markdown, readable in any editor. Pitaya keeps its
   own state in a hidden `.pitaya/` folder.
-- **Live Preview editor** built on CodeMirror, with callouts, tables, tasks, code blocks, math,
+- **Live Preview editor** with callouts, tables, tasks, code blocks, math,
   `#tags`, `==highlights==` and wikilinks, plus a Reading View.
 - **Properties and databases.** Frontmatter properties with a vault schema; folders can become
   databases with table, board, calendar and gallery views.
@@ -67,14 +67,13 @@ apps/
 packages/
   core/             App logic: stores, vault index, note cache, indexing, sync state
   platform/         Platform interfaces (filesystem, dialogs, windows) and vault file rules
-  editor/           CodeMirror runtime, Live Preview and Reading View
   renderer/         Sanitized Markdown rendering pipeline
-  properties/       Frontmatter and inline tags, for the editor of the phone
+  properties/       Frontmatter and inline tags on the phone
   sync-api/         Sync server API client
   plugin-api/       Public plugin API, published as @pitaya.md/api (MIT)
   plugin-host-core/ Plugin host, permissions and contributions
   ui/               Shared React primitives
-  ...               commands, collab, plugin-guest
+  ...               commands, plugin-guest
 tools/              Benchmarks and development tooling
 docs/               Contributor and community documentation
 ```

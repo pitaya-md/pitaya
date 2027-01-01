@@ -1,6 +1,6 @@
 import type { DOMProps } from "expo/dom"
 import { useEffect, useRef } from "react"
-import { Platform, StyleSheet, View } from "react-native"
+import { StyleSheet, View } from "react-native"
 
 import { WORKSPACE_FRAME_ID, workspaceChannel } from "@/features/workspace/workspaceChannel"
 import type { WorkspaceViewHandle } from "@/features/workspace/workspaceProtocol"
@@ -9,7 +9,7 @@ import WorkspaceWebView from "@/features/workspace/WorkspaceWebView"
 const domProps: DOMProps = {
 	containerStyle: { flex: 1 },
 	scrollEnabled: false,
-	useExpoDOMWebView: Platform.OS === "android",
+	useExpoDOMWebView: true,
 }
 
 /** The page that runs the plugins, out of sight and of reach. */

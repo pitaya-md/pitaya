@@ -26,7 +26,7 @@ export interface NoteEditorHandle {
 }
 
 const mounted = new Set<NoteEditorHandle>()
-const places = new Map<string, number>()
+const waiting = new Map<string, (() => void)[]>()
 let current: NoteEditorHandle | null = null
 
 /** The editors of the screens that are open. The last one that was in front takes the commands. */
@@ -38,8 +38,17 @@ export const noteEditors = {
 			if (current === editor) current = null
 		}
 	},
+	/** The screen is in front, and shows its note. */
 	enter(editor: NoteEditorHandle): void {
 		current = editor
+		const works = waiting.get(editor.filePath) ?? []
+		waiting.delete(editor.filePath)
+		for (const work of works) work()
+	},
+	/** Also for a note whose screen is about to open. */
+	whenInFront(filePath: string, work: () => void): void {
+		if (current?.filePath === filePath) return work()
+		waiting.set(filePath, [...(waiting.get(filePath) ?? []), work])
 	},
 	getPath: () => current?.filePath ?? null,
 	run: (commandId: string, payload?: unknown) => current?.run(commandId, payload),
@@ -50,13 +59,7 @@ export const noteEditors = {
 	async flush(): Promise<void> {
 		await Promise.all(Array.from(mounted, (editor) => editor.flush()))
 	},
-	/** For a note that is about to open. */
-	requestLine(filePath: string, line: number): void {
-		places.set(filePath, line)
-	},
-	takeLine(filePath: string): number | null {
-		const line = places.get(filePath) ?? null
-		places.delete(filePath)
-		return line
+	showLine(filePath: string, line: number): void {
+		noteEditors.whenInFront(filePath, () => noteEditors.run("mobile.reveal-line", line))
 	},
 }

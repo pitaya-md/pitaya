@@ -1,6 +1,7 @@
 import { type CommandEntry, executeCommand } from "@pitaya/commands"
 
 import { isNoteCommand } from "@/features/editor/noteCommands"
+import { noteEditors } from "@/features/editor/noteEditors"
 import { toast } from "@/features/feedback/useToast"
 import { showActiveNote } from "@/features/navigation/routes"
 
@@ -18,9 +19,11 @@ export function matchActions(commands: readonly CommandEntry[], query: string): 
 
 /** A command of the editor changes the open note, so the note is shown before it runs. */
 export function runAction(command: CommandEntry, query: string): void {
-	if (isNoteCommand(command.id) && !showActiveNote()) {
-		toast("Open a note first")
-		return
+	const run = () => {
+		executeCommand(command.id, { input: query, source: "palette" })
 	}
-	executeCommand(command.id, { input: query, source: "palette" })
+	if (!isNoteCommand(command.id)) return run()
+	const filePath = showActiveNote()
+	if (filePath) noteEditors.whenInFront(filePath, run)
+	else toast("Open a note first")
 }

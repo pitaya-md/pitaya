@@ -115,7 +115,8 @@ export function NoteEditor({
 	const [commitProblem, setCommitProblem] = useState<string | null>(null)
 	const [frontmatterProblem, setFrontmatterProblem] = useState<string | null>(null)
 	const [isFilling, setIsFilling] = useState(false)
-	const [isOpen, setIsOpen] = useState(false)
+	const [openPath, setOpenPath] = useState<string | null>(null)
+	const isOpen = openPath === filePath
 	const fieldRef = useRef<NoteFieldHandle>(null)
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const [failure, setFailure] = useState<{ error: unknown } | null>(null)
@@ -126,7 +127,7 @@ export function NoteEditor({
 			onCursor: ({ column, line, offset }) =>
 				useEditorStore.getState().updateCursor({ col: column, line, offset }),
 			onError: (error) => setFailure({ error }),
-			onOpen: () => setIsOpen(true),
+			onOpen: setOpenPath,
 			onSettled(error) {
 				setCommitProblem(error ? getErrorMessage(error) : null)
 				if (error) reportFailure(error)
@@ -189,14 +190,12 @@ export function NoteEditor({
 	useEffect(() => noteEditors.add(editor), [editor])
 
 	useEffect(() => {
-		if (isInFront) noteEditors.enter(editor)
 		note.setInFront(isInFront).catch(reportFailure)
-	}, [editor, isInFront, note])
+	}, [isInFront, note])
 
 	useEffect(() => {
-		const line = isOpen && isInFront ? noteEditors.takeLine(filePath) : null
-		if (line !== null) fieldRef.current?.showLine(line).catch(reportFailure)
-	}, [filePath, isInFront, isOpen])
+		if (isInFront && isOpen) noteEditors.enter(editor)
+	}, [editor, isInFront, isOpen])
 
 	useEffect(() => {
 		if (!isOpen || !isInFront || !isSettled || !takeCursorRequest(filePath)) return
@@ -236,11 +235,6 @@ export function NoteEditor({
 		else noteSuggestions.clear()
 	}
 
-	function showLineOf(path: string, line: number): void {
-		if (path === filePath) fieldRef.current?.showLine(line).catch(reportFailure)
-		else noteEditors.requestLine(path, line)
-	}
-
 	async function showPicture(name: string): Promise<void> {
 		const location = await findPicture(filePath, name).catch((error) => {
 			console.warn("[Picture not found]", error)
@@ -271,7 +265,7 @@ export function NoteEditor({
 				onCopyCode={({ nativeEvent }) => void copyCode(nativeEvent.code).catch(reportFailure)}
 				onEdit={({ nativeEvent }) => handleEdit(nativeEvent.isTyped)}
 				onFilling={({ nativeEvent }) => setIsFilling(nativeEvent.isWaiting)}
-				onLink={({ nativeEvent }) => followNoteLink(filePath, nativeEvent, showLineOf)}
+				onLink={({ nativeEvent }) => followNoteLink(filePath, nativeEvent, noteEditors.showLine)}
 				onPicturePasted={({ nativeEvent: { note: target, location, mimeType } }) =>
 					void insertPastedImage(target, location, mimeType).catch(reportFailure)
 				}
