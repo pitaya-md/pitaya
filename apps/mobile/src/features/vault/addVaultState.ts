@@ -1,6 +1,5 @@
 import type { VaultRegistryEntry } from "@pitaya/platform"
 
-import { DEFAULT_VAULT_COLOR } from "@/features/onboarding/vaultAppearance"
 import type { Protection, ServerVault } from "@/features/vault/serverVaults"
 
 export type AddVaultPath = "create" | "open" | "download"
@@ -15,7 +14,6 @@ export interface PickedVaultFolder {
 export interface AddVaultState {
 	path: AddVaultPath | null
 	name: string
-	color: string
 	folder: PickedVaultFolder | null
 	mode: "keep" | "sync" | null
 	/** The id of a vault of the server, or `NEW_REMOTE`. */
@@ -34,7 +32,6 @@ export function createAddVaultState(
 	const path = start === "choose" ? null : start
 	return {
 		busy: false,
-		color: DEFAULT_VAULT_COLOR,
 		entry: null,
 		folder: null,
 		mode: path === "download" ? "sync" : null,

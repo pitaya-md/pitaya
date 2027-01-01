@@ -101,8 +101,7 @@ export function VaultSwitcherSheet() {
 							<FormCheckRow
 								checked={item.entry.uuid === currentUuid}
 								disabled={submitting && !opening}
-								icon={{ name: "circle", sf: "circle.fill" }}
-								iconColor={item.color}
+								icon={{ name: "folder", sf: "folder" }}
 								key={item.entry.uuid}
 								onPress={() => void handleOpen(item)}
 								subtitle={accessLabel(access.get(item.entry.uuid))}

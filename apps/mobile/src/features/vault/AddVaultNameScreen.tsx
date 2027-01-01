@@ -1,8 +1,7 @@
 import { Stack } from "expo-router"
 
 import { FormSection, NativeForm } from "@/components/ui/Form"
-import { FormButton, FormPicker, FormTextField } from "@/features/onboarding/FormControls"
-import { vaultColorOptions } from "@/features/onboarding/vaultAppearance"
+import { FormButton, FormTextField } from "@/features/onboarding/FormControls"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
 
@@ -25,15 +24,6 @@ export function AddVaultNameScreen() {
 						onChangeText={(name) => patch({ name })}
 						onSubmit={canContinue ? next : undefined}
 						placeholder="Vault name"
-					/>
-				</FormSection>
-				<FormSection title="Appearance">
-					<FormPicker
-						icon={{ name: "palette", sf: "paintpalette" }}
-						label="Color"
-						onChange={(color) => patch({ color })}
-						options={vaultColorOptions}
-						value={state.color}
 					/>
 				</FormSection>
 				<FormSection>
