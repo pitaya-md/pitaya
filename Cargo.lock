@@ -2551,6 +2551,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
+name = "file_lock"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "tempfile",
+]
+
+[[package]]
 name = "filedescriptor"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5585,10 +5593,14 @@ dependencies = [
  "async-channel",
  "css",
  "indexmap",
+ "jiff",
  "jni",
  "log",
  "markdown",
  "marketplace",
+ "merge",
+ "note_style",
+ "note_text",
  "parking_lot 0.13.0",
  "plugin_manifest",
  "pretty_assertions",
@@ -5606,6 +5618,7 @@ dependencies = [
  "sync_engine",
  "sync_test_server",
  "tempfile",
+ "text",
  "theme",
  "theme_settings",
  "thiserror 2.0.24",
@@ -10343,6 +10356,7 @@ dependencies = [
  "async-channel",
  "blake3",
  "dunce",
+ "file_lock",
  "ignore",
  "jiff",
  "log",

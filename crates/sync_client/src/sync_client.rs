@@ -47,6 +47,7 @@ pub use profile::picture_type;
 pub use public_templates::{InvalidTemplateSlug, TemplateSlug};
 pub use rooms::{Room, RoomEvent};
 pub use server_url::{InvalidServerUrl, ServerUrl};
+pub use session::DeletedAccount;
 pub use shares::{InvalidPageLink, PublicLink, PublicLinks, SharedPageLink};
 pub use sharing::{CreatedInvite, GroupChange, NewInvite, SettingsChange};
 pub use slot::{AccountSlot, KnownAccount};

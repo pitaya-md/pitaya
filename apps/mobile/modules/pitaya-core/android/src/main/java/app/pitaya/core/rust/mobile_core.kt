@@ -821,6 +821,32 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_uninstall(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_notelook_line_styles(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_notelook_page(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_notelook_text_styles(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_edit(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_find(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_insert(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_paint(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_reload(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_run(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_select(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_set_look(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_text(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_writing_context(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_create_folder(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_delete(
@@ -909,6 +935,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_delete_vault(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_server_deleted_account(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_server_device_id(
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_finish_sign_in(
@@ -930,6 +958,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_synclistener_tell(
     ): Int
     external fun uniffi_mobile_core_checksum_constructor_marketplace_new(
+    ): Int
+    external fun uniffi_mobile_core_checksum_constructor_notelook_new(
+    ): Int
+    external fun uniffi_mobile_core_checksum_constructor_opennote_new(
     ): Int
     external fun uniffi_mobile_core_checksum_constructor_openvault_new(
     ): Int
@@ -986,6 +1018,44 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_marketplace_uninstall(`ptr`: Long,`vault`: Long,`kind`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_clone_notelook(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_notelook(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_constructor_notelook_new(`appearance`: RustBuffer.ByValue,`community`: RustBuffer.ByValue,`isDark`: Byte,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_method_notelook_line_styles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_notelook_page(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_notelook_text_styles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_clone_opennote(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_opennote(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_constructor_opennote_new(`text`: RustBuffer.ByValue,`look`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_method_opennote_edit(`ptr`: Long,`edit`: RustBuffer.ByValue,`isComposing`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_find(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_insert(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_paint(`ptr`: Long,`part`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_reload(`ptr`: Long,`text`: RustBuffer.ByValue,`version`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_run(`ptr`: Long,`command`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_select(`ptr`: Long,`cursor`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_set_look(`ptr`: Long,`look`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_opennote_text(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_writing_context(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_clone_openvault(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_free_openvault(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1092,6 +1162,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_delete_vault(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_method_server_deleted_account(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_device_id(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_finish_sign_in(`ptr`: Long,`link`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1295,6 +1367,45 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_marketplace_uninstall() and 0xFFFF) != 45345) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_notelook_line_styles() and 0xFFFF) != 47682) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_notelook_page() and 0xFFFF) != 55585) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_notelook_text_styles() and 0xFFFF) != 26229) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_edit() and 0xFFFF) != 56788) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_find() and 0xFFFF) != 31218) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 51041) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_paint() and 0xFFFF) != 20670) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_reload() and 0xFFFF) != 33488) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_run() and 0xFFFF) != 19336) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_select() and 0xFFFF) != 51761) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_set_look() and 0xFFFF) != 28104) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_text() and 0xFFFF) != 23045) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_writing_context() and 0xFFFF) != 1632) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_create_folder() and 0xFFFF) != 20877) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1427,6 +1538,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_server_delete_vault() and 0xFFFF) != 7040) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_server_deleted_account() and 0xFFFF) != 12067) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_server_device_id() and 0xFFFF) != 60190) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1458,6 +1572,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_marketplace_new() and 0xFFFF) != 60142) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 48457) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_constructor_opennote_new() and 0xFFFF) != 9610) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_openvault_new() and 0xFFFF) != 33112) {
@@ -1674,6 +1794,29 @@ public object FfiConverterUInt: FfiConverter<UInt, Int> {
 
     override fun write(value: UInt, buf: ByteBuffer) {
         buf.putInt(value.toInt())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterFloat: FfiConverter<Float, Float> {
+    override fun lift(value: Float): Float {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Float {
+        return buf.getFloat()
+    }
+
+    override fun lower(value: Float): Float {
+        return value
+    }
+
+    override fun allocationSize(value: Float) = 4UL
+
+    override fun write(value: Float, buf: ByteBuffer) {
+        buf.putFloat(value)
     }
 }
 
@@ -2310,6 +2453,826 @@ public object FfiConverterTypeMarketplace: FfiConverter<Marketplace, Long> {
     override fun allocationSize(value: Marketplace) = 8UL
 
     override fun write(value: Marketplace, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * How notes look under a theme. Colors are `0xAARRGGBB`, and lengths are in pixels that do not
+ * depend on the density of the screen.
+ */
+public interface NoteLookInterface {
+    
+    /**
+     * The same for the styles of lines.
+     */
+    fun `lineStyles`(`first`: kotlin.UInt): List<NoteLineStyle>
+    
+    fun `page`(): NotePage
+    
+    /**
+     * The text styles from number `first` on. New ones come as notes need them, and a number never
+     * changes its style.
+     */
+    fun `textStyles`(`first`: kotlin.UInt): List<NoteTextStyle>
+    
+    companion object
+}
+
+/**
+ * How notes look under a theme. Colors are `0xAARRGGBB`, and lengths are in pixels that do not
+ * depend on the density of the screen.
+ */
+open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+    /**
+     * `appearance` is that part of `app.json`. The built-in theme stands in without a community
+     * theme.
+     */
+    constructor(`appearance`: kotlin.String, `community`: CommunityTheme?, `isDark`: kotlin.Boolean) :
+        this(UniffiWithHandle, 
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_constructor_notelook_new(
+    
+        
+        FfiConverterString.lower(`appearance`),
+        FfiConverterOptionalTypeCommunityTheme.lower(`community`),
+        FfiConverterBoolean.lower(`isDark`),_status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_notelook(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_notelook(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    
+    /**
+     * The same for the styles of lines.
+     */override fun `lineStyles`(`first`: kotlin.UInt): List<NoteLineStyle> {
+            return FfiConverterSequenceTypeNoteLineStyle.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_notelook_line_styles(
+        it,
+        
+        FfiConverterUInt.lower(`first`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `page`(): NotePage {
+            return FfiConverterTypeNotePage.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_notelook_page(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The text styles from number `first` on. New ones come as notes need them, and a number never
+     * changes its style.
+     */override fun `textStyles`(`first`: kotlin.UInt): List<NoteTextStyle> {
+            return FfiConverterSequenceTypeNoteTextStyle.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_notelook_text_styles(
+        it,
+        
+        FfiConverterUInt.lower(`first`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteLook: FfiConverter<NoteLook, Long> {
+    override fun lower(value: NoteLook): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): NoteLook {
+        return NoteLook(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): NoteLook {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: NoteLook) = 8UL
+
+    override fun write(value: NoteLook, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * The text of a note while a text view of the system shows it. The view draws the source itself,
+ * and this says how each part of it looks. Commands, undo and search are also here, so that both
+ * systems follow the rules of the desktop.
+ *
+ * Unlike the rest of this crate, its calls belong on the thread of the view. All offsets are in
+ * UTF-16 units.
+ */
+public interface OpenNoteInterface {
+    
+    /**
+     * Follows a change that the view already made, and says what else changes because of it, such as
+     * the next marker of a list. It changes nothing more while an input method `is_composing`.
+     */
+    fun `edit`(`edit`: NoteEdit, `isComposing`: kotlin.Boolean): NoteUpdate
+    
+    /**
+     * Where a text is in the note, whatever its case.
+     */
+    fun `find`(`text`: kotlin.String): List<NoteRange>
+    
+    /**
+     * Puts a text in place of the selected one.
+     */
+    fun `insert`(`text`: kotlin.String): NoteUpdate?
+    
+    /**
+     * How a part of the note looks, with the whole blocks that it touches.
+     */
+    fun `paint`(`part`: NoteRange): NotePatch
+    
+    /**
+     * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
+     * sends it knows. `None` when the person wrote since then: their text has to go into the new one
+     * first. Undo does not take back what others wrote.
+     */
+    fun `reload`(`text`: kotlin.String, `version`: kotlin.UInt): NoteUpdate?
+    
+    /**
+     * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
+     */
+    fun `run`(`command`: kotlin.String): NoteUpdate?
+    
+    /**
+     * Follows the cursor, or `None` when the person stops writing. Returns the parts whose syntax
+     * appears or disappears.
+     */
+    fun `select`(`cursor`: NoteRange?): List<NotePatch>
+    
+    /**
+     * Draws the note with another look from now on. The view asks for all of it again.
+     */
+    fun `setLook`(`look`: NoteLook)
+    
+    fun `text`(): NoteText
+    
+    fun `writingContext`(): WritingContext
+    
+    companion object
+}
+
+/**
+ * The text of a note while a text view of the system shows it. The view draws the source itself,
+ * and this says how each part of it looks. Commands, undo and search are also here, so that both
+ * systems follow the rules of the desktop.
+ *
+ * Unlike the rest of this crate, its calls belong on the thread of the view. All offsets are in
+ * UTF-16 units.
+ */
+open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+    constructor(`text`: kotlin.String, `look`: NoteLook) :
+        this(UniffiWithHandle, 
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_constructor_opennote_new(
+    
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterTypeNoteLook.lower(`look`),_status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_opennote(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_opennote(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    
+    /**
+     * Follows a change that the view already made, and says what else changes because of it, such as
+     * the next marker of a list. It changes nothing more while an input method `is_composing`.
+     */
+    @Throws(CoreException::class)override fun `edit`(`edit`: NoteEdit, `isComposing`: kotlin.Boolean): NoteUpdate {
+            return FfiConverterTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_edit(
+        it,
+        
+        FfiConverterTypeNoteEdit.lower(`edit`),
+        FfiConverterBoolean.lower(`isComposing`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Where a text is in the note, whatever its case.
+     */
+    @Throws(CoreException::class)override fun `find`(`text`: kotlin.String): List<NoteRange> {
+            return FfiConverterSequenceTypeNoteRange.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_find(
+        it,
+        
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Puts a text in place of the selected one.
+     */
+    @Throws(CoreException::class)override fun `insert`(`text`: kotlin.String): NoteUpdate? {
+            return FfiConverterOptionalTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_insert(
+        it,
+        
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * How a part of the note looks, with the whole blocks that it touches.
+     */override fun `paint`(`part`: NoteRange): NotePatch {
+            return FfiConverterTypeNotePatch.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_paint(
+        it,
+        
+        FfiConverterTypeNoteRange.lower(`part`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
+     * sends it knows. `None` when the person wrote since then: their text has to go into the new one
+     * first. Undo does not take back what others wrote.
+     */
+    @Throws(CoreException::class)override fun `reload`(`text`: kotlin.String, `version`: kotlin.UInt): NoteUpdate? {
+            return FfiConverterOptionalTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_reload(
+        it,
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterUInt.lower(`version`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
+     */
+    @Throws(CoreException::class)override fun `run`(`command`: kotlin.String): NoteUpdate? {
+            return FfiConverterOptionalTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_run(
+        it,
+        
+        FfiConverterString.lower(`command`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Follows the cursor, or `None` when the person stops writing. Returns the parts whose syntax
+     * appears or disappears.
+     */override fun `select`(`cursor`: NoteRange?): List<NotePatch> {
+            return FfiConverterSequenceTypeNotePatch.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_select(
+        it,
+        
+        FfiConverterOptionalTypeNoteRange.lower(`cursor`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Draws the note with another look from now on. The view asks for all of it again.
+     */override fun `setLook`(`look`: NoteLook)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_set_look(
+        it,
+        
+        FfiConverterTypeNoteLook.lower(`look`),_status)
+}
+    }
+    
+    
+
+    override fun `text`(): NoteText {
+            return FfiConverterTypeNoteText.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_text(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `writingContext`(): WritingContext {
+            return FfiConverterTypeWritingContext.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_writing_context(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOpenNote: FfiConverter<OpenNote, Long> {
+    override fun lower(value: OpenNote): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): OpenNote {
+        return OpenNote(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): OpenNote {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: OpenNote) = 8UL
+
+    override fun write(value: OpenNote, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
@@ -3824,6 +4787,12 @@ public interface ServerInterface {
     fun `deleteVault`(`id`: kotlin.String)
     
     /**
+     * The email of the account that was deleted while this phone was signed in to it, until the next
+     * sign-in.
+     */
+    fun `deletedAccount`(): kotlin.String?
+    
+    /**
      * Which device the server sees, for the requests that TypeScript still makes.
      */
     fun `deviceId`(): kotlin.String
@@ -4157,6 +5126,24 @@ open class Server: Disposable, AutoCloseable, ServerInterface
 }
     }
     
+    
+
+    
+    /**
+     * The email of the account that was deleted while this phone was signed in to it, until the next
+     * sign-in.
+     */
+    @Throws(CoreException::class)override fun `deletedAccount`(): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_server_deleted_account(
+        it,
+        _status)
+}
+    }
+    )
+    }
     
 
     
@@ -4788,6 +5775,47 @@ public object FfiConverterTypeBlockedItem: FfiConverterRustBuffer<BlockedItem> {
 
 
 
+/**
+ * The manifest of a community theme with its stylesheet for the wanted variant.
+ */
+data class CommunityTheme (
+    var `manifest`: kotlin.String
+    , 
+    var `stylesheet`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityTheme: FfiConverterRustBuffer<CommunityTheme> {
+    override fun read(buf: ByteBuffer): CommunityTheme {
+        return CommunityTheme(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityTheme) = (
+            FfiConverterString.allocationSize(value.`manifest`) +
+            FfiConverterString.allocationSize(value.`stylesheet`)
+    )
+
+    override fun write(value: CommunityTheme, buf: ByteBuffer) {
+            FfiConverterString.write(value.`manifest`, buf)
+            FfiConverterString.write(value.`stylesheet`, buf)
+    }
+}
+
+
+
 data class ConflictTexts (
     var `local`: kotlin.String
     , 
@@ -5265,6 +6293,510 @@ public object FfiConverterTypeMarketplaceItem: FfiConverterRustBuffer<Marketplac
 
 
 
+data class NoteCheckbox (
+    var `fill`: kotlin.UInt
+    , 
+    var `border`: kotlin.UInt
+    , 
+    var `borderWidth`: kotlin.Float
+    , 
+    var `radius`: kotlin.Float
+    , 
+    /**
+     * The color of what is in the box.
+     */
+    var `mark`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteCheckbox: FfiConverterRustBuffer<NoteCheckbox> {
+    override fun read(buf: ByteBuffer): NoteCheckbox {
+        return NoteCheckbox(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteCheckbox) = (
+            FfiConverterUInt.allocationSize(value.`fill`) +
+            FfiConverterUInt.allocationSize(value.`border`) +
+            FfiConverterFloat.allocationSize(value.`borderWidth`) +
+            FfiConverterFloat.allocationSize(value.`radius`) +
+            FfiConverterUInt.allocationSize(value.`mark`)
+    )
+
+    override fun write(value: NoteCheckbox, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`fill`, buf)
+            FfiConverterUInt.write(value.`border`, buf)
+            FfiConverterFloat.write(value.`borderWidth`, buf)
+            FfiConverterFloat.write(value.`radius`, buf)
+            FfiConverterUInt.write(value.`mark`, buf)
+    }
+}
+
+
+
+/**
+ * `length` units from `start` become `text`.
+ */
+data class NoteEdit (
+    var `start`: kotlin.UInt
+    , 
+    var `length`: kotlin.UInt
+    , 
+    var `text`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteEdit: FfiConverterRustBuffer<NoteEdit> {
+    override fun read(buf: ByteBuffer): NoteEdit {
+        return NoteEdit(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteEdit) = (
+            FfiConverterUInt.allocationSize(value.`start`) +
+            FfiConverterUInt.allocationSize(value.`length`) +
+            FfiConverterString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: NoteEdit, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`start`, buf)
+            FfiConverterUInt.write(value.`length`, buf)
+            FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+data class NoteLineStyle (
+    /**
+     * Of each row of the line. Zero for a line that is not shown.
+     */
+    var `rowHeight`: kotlin.Float
+    , 
+    var `spaceAbove`: kotlin.Float
+    , 
+    var `spaceBelow`: kotlin.Float
+    , 
+    /**
+     * Where the first row starts.
+     */
+    var `firstIndent`: kotlin.Float
+    , 
+    /**
+     * Where the rows after it start.
+     */
+    var `indent`: kotlin.Float
+    , 
+    var `trailingIndent`: kotlin.Float
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer<NoteLineStyle> {
+    override fun read(buf: ByteBuffer): NoteLineStyle {
+        return NoteLineStyle(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteLineStyle) = (
+            FfiConverterFloat.allocationSize(value.`rowHeight`) +
+            FfiConverterFloat.allocationSize(value.`spaceAbove`) +
+            FfiConverterFloat.allocationSize(value.`spaceBelow`) +
+            FfiConverterFloat.allocationSize(value.`firstIndent`) +
+            FfiConverterFloat.allocationSize(value.`indent`) +
+            FfiConverterFloat.allocationSize(value.`trailingIndent`)
+    )
+
+    override fun write(value: NoteLineStyle, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`rowHeight`, buf)
+            FfiConverterFloat.write(value.`spaceAbove`, buf)
+            FfiConverterFloat.write(value.`spaceBelow`, buf)
+            FfiConverterFloat.write(value.`firstIndent`, buf)
+            FfiConverterFloat.write(value.`indent`, buf)
+            FfiConverterFloat.write(value.`trailingIndent`, buf)
+    }
+}
+
+
+
+/**
+ * Whole lines that follow each other and have one look.
+ */
+data class NoteLines (
+    var `start`: kotlin.UInt
+    , 
+    var `length`: kotlin.UInt
+    , 
+    /**
+     * For [`NoteLook::line_styles`].
+     */
+    var `style`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteLines: FfiConverterRustBuffer<NoteLines> {
+    override fun read(buf: ByteBuffer): NoteLines {
+        return NoteLines(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteLines) = (
+            FfiConverterUInt.allocationSize(value.`start`) +
+            FfiConverterUInt.allocationSize(value.`length`) +
+            FfiConverterUInt.allocationSize(value.`style`)
+    )
+
+    override fun write(value: NoteLines, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`start`, buf)
+            FfiConverterUInt.write(value.`length`, buf)
+            FfiConverterUInt.write(value.`style`, buf)
+    }
+}
+
+
+
+data class NotePage (
+    var `background`: kotlin.UInt
+    , 
+    var `caret`: kotlin.UInt
+    , 
+    var `selection`: kotlin.UInt
+    , 
+    var `searchMatch`: kotlin.UInt
+    , 
+    var `selectedSearchMatch`: kotlin.UInt
+    , 
+    var `gutter`: kotlin.Float
+    , 
+    var `maxTextWidth`: kotlin.Float
+    , 
+    var `bullet`: kotlin.UInt
+    , 
+    var `bulletSize`: kotlin.Float
+    , 
+    var `checkboxSize`: kotlin.Float
+    , 
+    var `toDo`: NoteCheckbox
+    , 
+    var `done`: NoteCheckbox
+    , 
+    var `rule`: kotlin.UInt
+    , 
+    var `ruleWidth`: kotlin.Float
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
+    override fun read(buf: ByteBuffer): NotePage {
+        return NotePage(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterTypeNoteCheckbox.read(buf),
+            FfiConverterTypeNoteCheckbox.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NotePage) = (
+            FfiConverterUInt.allocationSize(value.`background`) +
+            FfiConverterUInt.allocationSize(value.`caret`) +
+            FfiConverterUInt.allocationSize(value.`selection`) +
+            FfiConverterUInt.allocationSize(value.`searchMatch`) +
+            FfiConverterUInt.allocationSize(value.`selectedSearchMatch`) +
+            FfiConverterFloat.allocationSize(value.`gutter`) +
+            FfiConverterFloat.allocationSize(value.`maxTextWidth`) +
+            FfiConverterUInt.allocationSize(value.`bullet`) +
+            FfiConverterFloat.allocationSize(value.`bulletSize`) +
+            FfiConverterFloat.allocationSize(value.`checkboxSize`) +
+            FfiConverterTypeNoteCheckbox.allocationSize(value.`toDo`) +
+            FfiConverterTypeNoteCheckbox.allocationSize(value.`done`) +
+            FfiConverterUInt.allocationSize(value.`rule`) +
+            FfiConverterFloat.allocationSize(value.`ruleWidth`)
+    )
+
+    override fun write(value: NotePage, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`background`, buf)
+            FfiConverterUInt.write(value.`caret`, buf)
+            FfiConverterUInt.write(value.`selection`, buf)
+            FfiConverterUInt.write(value.`searchMatch`, buf)
+            FfiConverterUInt.write(value.`selectedSearchMatch`, buf)
+            FfiConverterFloat.write(value.`gutter`, buf)
+            FfiConverterFloat.write(value.`maxTextWidth`, buf)
+            FfiConverterUInt.write(value.`bullet`, buf)
+            FfiConverterFloat.write(value.`bulletSize`, buf)
+            FfiConverterFloat.write(value.`checkboxSize`, buf)
+            FfiConverterTypeNoteCheckbox.write(value.`toDo`, buf)
+            FfiConverterTypeNoteCheckbox.write(value.`done`, buf)
+            FfiConverterUInt.write(value.`rule`, buf)
+            FfiConverterFloat.write(value.`ruleWidth`, buf)
+    }
+}
+
+
+
+/**
+ * How a part of a note looks. It always has whole lines. Offsets and lengths are in UTF-16 units,
+ * as both systems count them.
+ */
+data class NotePatch (
+    var `start`: kotlin.UInt
+    , 
+    var `length`: kotlin.UInt
+    , 
+    /**
+     * They follow each other from `start`, without gaps.
+     */
+    var `spans`: List<NoteSpan>
+    , 
+    /**
+     * Lines that are not here have the line style 0.
+     */
+    var `lines`: List<NoteLines>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNotePatch: FfiConverterRustBuffer<NotePatch> {
+    override fun read(buf: ByteBuffer): NotePatch {
+        return NotePatch(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypeNoteSpan.read(buf),
+            FfiConverterSequenceTypeNoteLines.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NotePatch) = (
+            FfiConverterUInt.allocationSize(value.`start`) +
+            FfiConverterUInt.allocationSize(value.`length`) +
+            FfiConverterSequenceTypeNoteSpan.allocationSize(value.`spans`) +
+            FfiConverterSequenceTypeNoteLines.allocationSize(value.`lines`)
+    )
+
+    override fun write(value: NotePatch, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`start`, buf)
+            FfiConverterUInt.write(value.`length`, buf)
+            FfiConverterSequenceTypeNoteSpan.write(value.`spans`, buf)
+            FfiConverterSequenceTypeNoteLines.write(value.`lines`, buf)
+    }
+}
+
+
+
+data class NoteRange (
+    var `start`: kotlin.UInt
+    , 
+    var `length`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteRange: FfiConverterRustBuffer<NoteRange> {
+    override fun read(buf: ByteBuffer): NoteRange {
+        return NoteRange(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteRange) = (
+            FfiConverterUInt.allocationSize(value.`start`) +
+            FfiConverterUInt.allocationSize(value.`length`)
+    )
+
+    override fun write(value: NoteRange, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`start`, buf)
+            FfiConverterUInt.write(value.`length`, buf)
+    }
+}
+
+
+
+/**
+ * A stretch of the source with one look.
+ */
+data class NoteSpan (
+    var `length`: kotlin.UInt
+    , 
+    /**
+     * For [`NoteLook::text_styles`].
+     */
+    var `style`: kotlin.UInt
+    , 
+    var `content`: SpanContent
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteSpan: FfiConverterRustBuffer<NoteSpan> {
+    override fun read(buf: ByteBuffer): NoteSpan {
+        return NoteSpan(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterTypeSpanContent.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteSpan) = (
+            FfiConverterUInt.allocationSize(value.`length`) +
+            FfiConverterUInt.allocationSize(value.`style`) +
+            FfiConverterTypeSpanContent.allocationSize(value.`content`)
+    )
+
+    override fun write(value: NoteSpan, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`length`, buf)
+            FfiConverterUInt.write(value.`style`, buf)
+            FfiConverterTypeSpanContent.write(value.`content`, buf)
+    }
+}
+
+
+
+data class NoteStroke (
+    var `thickness`: kotlin.Float
+    , 
+    var `color`: kotlin.UInt
+    , 
+    var `isWavy`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteStroke: FfiConverterRustBuffer<NoteStroke> {
+    override fun read(buf: ByteBuffer): NoteStroke {
+        return NoteStroke(
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteStroke) = (
+            FfiConverterFloat.allocationSize(value.`thickness`) +
+            FfiConverterUInt.allocationSize(value.`color`) +
+            FfiConverterBoolean.allocationSize(value.`isWavy`)
+    )
+
+    override fun write(value: NoteStroke, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`thickness`, buf)
+            FfiConverterUInt.write(value.`color`, buf)
+            FfiConverterBoolean.write(value.`isWavy`, buf)
+    }
+}
+
+
+
 /**
  * What a list shows of a note.
  */
@@ -5325,6 +6857,214 @@ public object FfiConverterTypeNoteSummary: FfiConverterRustBuffer<NoteSummary> {
             FfiConverterString.write(value.`folder`, buf)
             FfiConverterDouble.write(value.`modified`, buf)
             FfiConverterString.write(value.`firstLine`, buf)
+    }
+}
+
+
+
+data class NoteText (
+    var `text`: kotlin.String
+    , 
+    var `version`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteText: FfiConverterRustBuffer<NoteText> {
+    override fun read(buf: ByteBuffer): NoteText {
+        return NoteText(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteText) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterUInt.allocationSize(value.`version`)
+    )
+
+    override fun write(value: NoteText, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterUInt.write(value.`version`, buf)
+    }
+}
+
+
+
+data class NoteTextStyle (
+    /**
+     * From the most wanted one on. Names such as `monospace` and `system-ui` stand for a font of
+     * the system.
+     */
+    var `families`: List<kotlin.String>
+    , 
+    var `size`: kotlin.Float
+    , 
+    /**
+     * From 1 to 1000, where 400 is normal.
+     */
+    var `weight`: kotlin.Float
+    , 
+    var `isItalic`: kotlin.Boolean
+    , 
+    var `color`: kotlin.UInt
+    , 
+    var `background`: kotlin.UInt?
+    , 
+    var `cornerRadius`: kotlin.Float
+    , 
+    /**
+     * How far the background goes beyond both ends of the text, without taking room.
+     */
+    var `outset`: kotlin.Float
+    , 
+    /**
+     * A line around the background.
+     */
+    var `border`: kotlin.UInt?
+    , 
+    /**
+     * How far the text stands above its row, or below it when negative.
+     */
+    var `rise`: kotlin.Float
+    , 
+    var `underline`: NoteStroke?
+    , 
+    var `strikethrough`: NoteStroke?
+    , 
+    var `isLink`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteTextStyle: FfiConverterRustBuffer<NoteTextStyle> {
+    override fun read(buf: ByteBuffer): NoteTextStyle {
+        return NoteTextStyle(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterOptionalTypeNoteStroke.read(buf),
+            FfiConverterOptionalTypeNoteStroke.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteTextStyle) = (
+            FfiConverterSequenceString.allocationSize(value.`families`) +
+            FfiConverterFloat.allocationSize(value.`size`) +
+            FfiConverterFloat.allocationSize(value.`weight`) +
+            FfiConverterBoolean.allocationSize(value.`isItalic`) +
+            FfiConverterUInt.allocationSize(value.`color`) +
+            FfiConverterOptionalUInt.allocationSize(value.`background`) +
+            FfiConverterFloat.allocationSize(value.`cornerRadius`) +
+            FfiConverterFloat.allocationSize(value.`outset`) +
+            FfiConverterOptionalUInt.allocationSize(value.`border`) +
+            FfiConverterFloat.allocationSize(value.`rise`) +
+            FfiConverterOptionalTypeNoteStroke.allocationSize(value.`underline`) +
+            FfiConverterOptionalTypeNoteStroke.allocationSize(value.`strikethrough`) +
+            FfiConverterBoolean.allocationSize(value.`isLink`)
+    )
+
+    override fun write(value: NoteTextStyle, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`families`, buf)
+            FfiConverterFloat.write(value.`size`, buf)
+            FfiConverterFloat.write(value.`weight`, buf)
+            FfiConverterBoolean.write(value.`isItalic`, buf)
+            FfiConverterUInt.write(value.`color`, buf)
+            FfiConverterOptionalUInt.write(value.`background`, buf)
+            FfiConverterFloat.write(value.`cornerRadius`, buf)
+            FfiConverterFloat.write(value.`outset`, buf)
+            FfiConverterOptionalUInt.write(value.`border`, buf)
+            FfiConverterFloat.write(value.`rise`, buf)
+            FfiConverterOptionalTypeNoteStroke.write(value.`underline`, buf)
+            FfiConverterOptionalTypeNoteStroke.write(value.`strikethrough`, buf)
+            FfiConverterBoolean.write(value.`isLink`, buf)
+    }
+}
+
+
+
+/**
+ * What the view does to show the note again.
+ */
+data class NoteUpdate (
+    /**
+     * What the view does not have yet. All of them are places in its text as it is now, in order,
+     * so the last one goes first.
+     */
+    var `edits`: List<NoteEdit>
+    , 
+    /**
+     * Where the cursor goes after the edits.
+     */
+    var `cursor`: NoteRange?
+    , 
+    /**
+     * Every part that looks different after the edits.
+     */
+    var `patches`: List<NotePatch>
+    , 
+    var `version`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteUpdate: FfiConverterRustBuffer<NoteUpdate> {
+    override fun read(buf: ByteBuffer): NoteUpdate {
+        return NoteUpdate(
+            FfiConverterSequenceTypeNoteEdit.read(buf),
+            FfiConverterOptionalTypeNoteRange.read(buf),
+            FfiConverterSequenceTypeNotePatch.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteUpdate) = (
+            FfiConverterSequenceTypeNoteEdit.allocationSize(value.`edits`) +
+            FfiConverterOptionalTypeNoteRange.allocationSize(value.`cursor`) +
+            FfiConverterSequenceTypeNotePatch.allocationSize(value.`patches`) +
+            FfiConverterUInt.allocationSize(value.`version`)
+    )
+
+    override fun write(value: NoteUpdate, buf: ByteBuffer) {
+            FfiConverterSequenceTypeNoteEdit.write(value.`edits`, buf)
+            FfiConverterOptionalTypeNoteRange.write(value.`cursor`, buf)
+            FfiConverterSequenceTypeNotePatch.write(value.`patches`, buf)
+            FfiConverterUInt.write(value.`version`, buf)
     }
 }
 
@@ -5412,6 +7152,8 @@ data class SyncedVersion (
     , 
     var `authorName`: kotlin.String?
     , 
+    var `isAuthorDeleted`: kotlin.Boolean
+    , 
     var `deviceId`: kotlin.String?
     , 
     var `deviceName`: kotlin.String?
@@ -5438,6 +7180,7 @@ public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersio
         return SyncedVersion(
             FfiConverterUInt.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
@@ -5447,6 +7190,7 @@ public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersio
     override fun allocationSize(value: SyncedVersion) = (
             FfiConverterUInt.allocationSize(value.`version`) +
             FfiConverterOptionalString.allocationSize(value.`authorName`) +
+            FfiConverterBoolean.allocationSize(value.`isAuthorDeleted`) +
             FfiConverterOptionalString.allocationSize(value.`deviceId`) +
             FfiConverterOptionalString.allocationSize(value.`deviceName`) +
             FfiConverterOptionalString.allocationSize(value.`createdAt`)
@@ -5455,6 +7199,7 @@ public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersio
     override fun write(value: SyncedVersion, buf: ByteBuffer) {
             FfiConverterUInt.write(value.`version`, buf)
             FfiConverterOptionalString.write(value.`authorName`, buf)
+            FfiConverterBoolean.write(value.`isAuthorDeleted`, buf)
             FfiConverterOptionalString.write(value.`deviceId`, buf)
             FfiConverterOptionalString.write(value.`deviceName`, buf)
             FfiConverterOptionalString.write(value.`createdAt`, buf)
@@ -6275,6 +8020,136 @@ public object FfiConverterTypeProtection: FfiConverterRustBuffer<Protection> {
 
 
 /**
+ * What shows where a stretch of the source is.
+ */
+sealed class SpanContent {
+    
+    object Text : SpanContent()
+    
+    
+    /**
+     * Syntax that takes no room, because the cursor is not in what it belongs to.
+     */
+    object Hidden : SpanContent()
+    
+    
+    /**
+     * Drawn in the room before the text of its line.
+     */
+    object Bullet : SpanContent()
+    
+    
+    /**
+     * Drawn in the room before the text of its line.
+     */
+    data class Checkbox(
+        val `isChecked`: kotlin.Boolean) : SpanContent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Drawn across the line.
+     */
+    object Rule : SpanContent()
+    
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
+    override fun read(buf: ByteBuffer): SpanContent {
+        return when(buf.getInt()) {
+            1 -> SpanContent.Text
+            2 -> SpanContent.Hidden
+            3 -> SpanContent.Bullet
+            4 -> SpanContent.Checkbox(
+                FfiConverterBoolean.read(buf),
+                )
+            5 -> SpanContent.Rule
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: SpanContent): ULong = when(value) {
+        is SpanContent.Text -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is SpanContent.Hidden -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is SpanContent.Bullet -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is SpanContent.Checkbox -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterBoolean.allocationSize(value.`isChecked`)
+            )
+        }
+        is SpanContent.Rule -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: SpanContent, buf: ByteBuffer) {
+        when(value) {
+            is SpanContent.Text -> {
+                buf.putInt(1)
+                Unit
+            }
+            is SpanContent.Hidden -> {
+                buf.putInt(2)
+                Unit
+            }
+            is SpanContent.Bullet -> {
+                buf.putInt(3)
+                Unit
+            }
+            is SpanContent.Checkbox -> {
+                buf.putInt(4)
+                FfiConverterBoolean.write(value.`isChecked`, buf)
+                Unit
+            }
+            is SpanContent.Rule -> {
+                buf.putInt(5)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * What the account can do with the content of a vault.
  */
 
@@ -6314,6 +8189,44 @@ public object FfiConverterTypeVaultAccess: FfiConverterRustBuffer<VaultAccess> {
     override fun allocationSize(value: VaultAccess) = 4UL
 
     override fun write(value: VaultAccess, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * What the cursor is in, which decides the actions above the keyboard.
+ */
+
+enum class WritingContext {
+    
+    TEXT,
+    LIST,
+    SELECTION;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeWritingContext: FfiConverterRustBuffer<WritingContext> {
+    override fun read(buf: ByteBuffer) = try {
+        WritingContext.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: WritingContext) = 4UL
+
+    override fun write(value: WritingContext, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -6486,6 +8399,38 @@ public object FfiConverterOptionalTypeAccount: FfiConverterRustBuffer<Account?> 
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeCommunityTheme: FfiConverterRustBuffer<CommunityTheme?> {
+    override fun read(buf: ByteBuffer): CommunityTheme? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCommunityTheme.read(buf)
+    }
+
+    override fun allocationSize(value: CommunityTheme?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCommunityTheme.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CommunityTheme?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCommunityTheme.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeFileOrigin: FfiConverterRustBuffer<FileOrigin?> {
     override fun read(buf: ByteBuffer): FileOrigin? {
         if (buf.get().toInt() == 0) {
@@ -6604,6 +8549,102 @@ public object FfiConverterOptionalTypeMarketplaceItem: FfiConverterRustBuffer<Ma
         } else {
             buf.put(1)
             FfiConverterTypeMarketplaceItem.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeNoteRange: FfiConverterRustBuffer<NoteRange?> {
+    override fun read(buf: ByteBuffer): NoteRange? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNoteRange.read(buf)
+    }
+
+    override fun allocationSize(value: NoteRange?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNoteRange.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NoteRange?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNoteRange.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeNoteStroke: FfiConverterRustBuffer<NoteStroke?> {
+    override fun read(buf: ByteBuffer): NoteStroke? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNoteStroke.read(buf)
+    }
+
+    override fun allocationSize(value: NoteStroke?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNoteStroke.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NoteStroke?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNoteStroke.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeNoteUpdate: FfiConverterRustBuffer<NoteUpdate?> {
+    override fun read(buf: ByteBuffer): NoteUpdate? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNoteUpdate.read(buf)
+    }
+
+    override fun allocationSize(value: NoteUpdate?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNoteUpdate.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NoteUpdate?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNoteUpdate.write(value, buf)
         }
     }
 }
@@ -6938,6 +8979,174 @@ public object FfiConverterSequenceTypeMarketplaceItem: FfiConverterRustBuffer<Li
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeNoteEdit: FfiConverterRustBuffer<List<NoteEdit>> {
+    override fun read(buf: ByteBuffer): List<NoteEdit> {
+        val len = buf.getInt()
+        return List<NoteEdit>(len) {
+            FfiConverterTypeNoteEdit.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteEdit>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteEdit.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteEdit>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteEdit.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteLineStyle: FfiConverterRustBuffer<List<NoteLineStyle>> {
+    override fun read(buf: ByteBuffer): List<NoteLineStyle> {
+        val len = buf.getInt()
+        return List<NoteLineStyle>(len) {
+            FfiConverterTypeNoteLineStyle.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteLineStyle>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteLineStyle.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteLineStyle>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteLineStyle.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteLines: FfiConverterRustBuffer<List<NoteLines>> {
+    override fun read(buf: ByteBuffer): List<NoteLines> {
+        val len = buf.getInt()
+        return List<NoteLines>(len) {
+            FfiConverterTypeNoteLines.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteLines>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteLines.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteLines>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteLines.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNotePatch: FfiConverterRustBuffer<List<NotePatch>> {
+    override fun read(buf: ByteBuffer): List<NotePatch> {
+        val len = buf.getInt()
+        return List<NotePatch>(len) {
+            FfiConverterTypeNotePatch.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NotePatch>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNotePatch.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NotePatch>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNotePatch.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteRange: FfiConverterRustBuffer<List<NoteRange>> {
+    override fun read(buf: ByteBuffer): List<NoteRange> {
+        val len = buf.getInt()
+        return List<NoteRange>(len) {
+            FfiConverterTypeNoteRange.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteRange>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteRange.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteRange>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteRange.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteSpan: FfiConverterRustBuffer<List<NoteSpan>> {
+    override fun read(buf: ByteBuffer): List<NoteSpan> {
+        val len = buf.getInt()
+        return List<NoteSpan>(len) {
+            FfiConverterTypeNoteSpan.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteSpan>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteSpan.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteSpan>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteSpan.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer<List<NoteSummary>> {
     override fun read(buf: ByteBuffer): List<NoteSummary> {
         val len = buf.getInt()
@@ -6956,6 +9165,34 @@ public object FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer<List<N
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeNoteSummary.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer<List<NoteTextStyle>> {
+    override fun read(buf: ByteBuffer): List<NoteTextStyle> {
+        val len = buf.getInt()
+        return List<NoteTextStyle>(len) {
+            FfiConverterTypeNoteTextStyle.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteTextStyle>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteTextStyle.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteTextStyle>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteTextStyle.write(it, buf)
         }
     }
 }

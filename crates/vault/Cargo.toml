@@ -20,6 +20,7 @@ harness = false
 async-channel.workspace = true
 blake3.workspace = true
 dunce.workspace = true
+file_lock.workspace = true
 ignore.workspace = true
 jiff.workspace = true
 log.workspace = true

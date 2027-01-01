@@ -96,6 +96,10 @@ async function mapLimited<T, R>(items: readonly T[], limit: number, run: (item: 
 	return results
 }
 
+function authorOf({ authorName, isAuthorDeleted }: VersionInfo): string {
+	return isAuthorDeleted ? "Deleted account" : (authorName ?? "Someone")
+}
+
 async function loadServerEntries(filePath: string): Promise<BaseEntry[]> {
 	const target = serverTarget(filePath)
 	if (!target) return []
@@ -114,7 +118,7 @@ async function loadServerEntries(filePath: string): Promise<BaseEntry[]> {
 		return {
 			id: `server-${version.version}`,
 			title: `Version ${version.version}`,
-			who: isMine ? "You" : (version.authorName ?? "Someone"),
+			who: isMine ? "You" : authorOf(version),
 			device: isMine ? CURRENT_DEVICE_NAME : (version.deviceName ?? "Another device"),
 			isMine,
 			isCurrent: false,

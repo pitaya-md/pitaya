@@ -361,6 +361,101 @@ RustBuffer uniffi_mobile_core_fn_method_marketplace_saved_blocks(uint64_t ptr, R
 void uniffi_mobile_core_fn_method_marketplace_uninstall(uint64_t ptr, uint64_t vault, RustBuffer kind, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_NOTELOOK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_NOTELOOK
+uint64_t uniffi_mobile_core_fn_clone_notelook(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_NOTELOOK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_NOTELOOK
+void uniffi_mobile_core_fn_free_notelook(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_NOTELOOK_NEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_NOTELOOK_NEW
+uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, RustBuffer community, int8_t is_dark, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
+RustBuffer uniffi_mobile_core_fn_method_notelook_line_styles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_PAGE
+RustBuffer uniffi_mobile_core_fn_method_notelook_page(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_TEXT_STYLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_TEXT_STYLES
+RustBuffer uniffi_mobile_core_fn_method_notelook_text_styles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_OPENNOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_OPENNOTE
+uint64_t uniffi_mobile_core_fn_clone_opennote(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_OPENNOTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_OPENNOTE
+void uniffi_mobile_core_fn_free_opennote(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_OPENNOTE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_OPENNOTE_NEW
+uint64_t uniffi_mobile_core_fn_constructor_opennote_new(RustBuffer text, uint64_t look, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_EDIT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_EDIT
+RustBuffer uniffi_mobile_core_fn_method_opennote_edit(uint64_t ptr, RustBuffer edit, int8_t is_composing, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_FIND
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_FIND
+RustBuffer uniffi_mobile_core_fn_method_opennote_find(uint64_t ptr, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_INSERT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_INSERT
+RustBuffer uniffi_mobile_core_fn_method_opennote_insert(uint64_t ptr, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_PAINT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_PAINT
+RustBuffer uniffi_mobile_core_fn_method_opennote_paint(uint64_t ptr, RustBuffer part, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RELOAD
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RELOAD
+RustBuffer uniffi_mobile_core_fn_method_opennote_reload(uint64_t ptr, RustBuffer text, uint32_t version, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RUN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_RUN
+RustBuffer uniffi_mobile_core_fn_method_opennote_run(uint64_t ptr, RustBuffer command, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_SELECT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_SELECT
+RustBuffer uniffi_mobile_core_fn_method_opennote_select(uint64_t ptr, RustBuffer cursor, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_SET_LOOK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_SET_LOOK
+void uniffi_mobile_core_fn_method_opennote_set_look(uint64_t ptr, uint64_t look, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_TEXT
+RustBuffer uniffi_mobile_core_fn_method_opennote_text(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_WRITING_CONTEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_WRITING_CONTEXT
+RustBuffer uniffi_mobile_core_fn_method_opennote_writing_context(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_OPENVAULT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_OPENVAULT
 uint64_t uniffi_mobile_core_fn_clone_openvault(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -624,6 +719,11 @@ RustBuffer uniffi_mobile_core_fn_method_server_create_vault(uint64_t ptr, RustBu
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DELETE_VAULT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DELETE_VAULT
 void uniffi_mobile_core_fn_method_server_delete_vault(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DELETED_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DELETED_ACCOUNT
+RustBuffer uniffi_mobile_core_fn_method_server_deleted_account(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DEVICE_ID
@@ -1072,6 +1172,84 @@ uint16_t uniffi_mobile_core_checksum_method_marketplace_uninstall(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_LINE_STYLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_LINE_STYLES
+uint16_t uniffi_mobile_core_checksum_method_notelook_line_styles(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_PAGE
+uint16_t uniffi_mobile_core_checksum_method_notelook_page(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_TEXT_STYLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_TEXT_STYLES
+uint16_t uniffi_mobile_core_checksum_method_notelook_text_styles(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_EDIT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_EDIT
+uint16_t uniffi_mobile_core_checksum_method_opennote_edit(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_FIND
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_FIND
+uint16_t uniffi_mobile_core_checksum_method_opennote_find(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_INSERT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_INSERT
+uint16_t uniffi_mobile_core_checksum_method_opennote_insert(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_PAINT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_PAINT
+uint16_t uniffi_mobile_core_checksum_method_opennote_paint(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RELOAD
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RELOAD
+uint16_t uniffi_mobile_core_checksum_method_opennote_reload(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RUN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_RUN
+uint16_t uniffi_mobile_core_checksum_method_opennote_run(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SELECT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SELECT
+uint16_t uniffi_mobile_core_checksum_method_opennote_select(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SET_LOOK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_SET_LOOK
+uint16_t uniffi_mobile_core_checksum_method_opennote_set_look(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_TEXT
+uint16_t uniffi_mobile_core_checksum_method_opennote_text(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_WRITING_CONTEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENNOTE_WRITING_CONTEXT
+uint16_t uniffi_mobile_core_checksum_method_opennote_writing_context(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CREATE_FOLDER
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CREATE_FOLDER
 uint16_t uniffi_mobile_core_checksum_method_openvault_create_folder(void
@@ -1336,6 +1514,12 @@ uint16_t uniffi_mobile_core_checksum_method_server_delete_vault(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DELETED_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DELETED_ACCOUNT
+uint16_t uniffi_mobile_core_checksum_method_server_deleted_account(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DEVICE_ID
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DEVICE_ID
 uint16_t uniffi_mobile_core_checksum_method_server_device_id(void
@@ -1399,6 +1583,18 @@ uint16_t uniffi_mobile_core_checksum_method_synclistener_tell(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_MARKETPLACE_NEW
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_MARKETPLACE_NEW
 uint16_t uniffi_mobile_core_checksum_constructor_marketplace_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_NOTELOOK_NEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_NOTELOOK_NEW
+uint16_t uniffi_mobile_core_checksum_constructor_notelook_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_OPENNOTE_NEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_OPENNOTE_NEW
+uint16_t uniffi_mobile_core_checksum_constructor_opennote_new(void
     
 );
 #endif

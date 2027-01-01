@@ -81,6 +81,8 @@ pub(crate) struct State {
     pub codes: IndexMap<String, Code>,
     /// Devices that someone removed, by their refresh tokens.
     pub removed: Vec<String>,
+    /// The refresh tokens of deleted accounts.
+    pub deleted: Vec<String>,
     pub vaults: IndexMap<String, Vault>,
     pub public_templates: Vec<PublicTemplate>,
     pub invites: Vec<Invite>,
@@ -278,6 +280,7 @@ impl State {
             devices: IndexMap::new(),
             codes: IndexMap::new(),
             removed: Vec::new(),
+            deleted: Vec::new(),
             vaults: IndexMap::new(),
             public_templates: Vec::new(),
             invites: Vec::new(),

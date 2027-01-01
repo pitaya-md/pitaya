@@ -17,6 +17,9 @@ it("opens what the Rust code sealed, and its own links", async () => {
 
 	const { key, wrappedKey } = shareCrypto.createShareKey(vaultKey)
 	const note = new TextEncoder().encode("a shared note")
-	const sealed = await shareCrypto.sealShareBundle(note, shareCrypto.unwrapShareKey(wrappedKey, vaultKey))
+	const sealed = await shareCrypto.sealShareBundle(
+		note,
+		shareCrypto.unwrapShareKey(wrappedKey, vaultKey),
+	)
 	expect(await shareCrypto.openShareBundle(sealed, key)).toEqual(note)
 })

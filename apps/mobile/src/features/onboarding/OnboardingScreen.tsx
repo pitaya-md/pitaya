@@ -124,7 +124,7 @@ export function OnboardingScreen({
 	function selectRecent(entry: VaultRegistryEntry) {
 		triggerSelectionHaptic()
 		const state = access.get(entry.uuid)
-		if (state === "needsAccess") {
+		if (state === "needsAccess" && Platform.OS === "ios") {
 			confirmReauthorize(entry, () => openRecent(entry))
 			return
 		}

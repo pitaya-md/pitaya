@@ -26,6 +26,9 @@ pub enum Error {
     Closing,
     #[error("sign in to continue")]
     SignedOut,
+    /// Only the renewal of a session hears this. The client keeps it and goes on as signed out.
+    #[error("the account was deleted")]
+    AccountDeleted,
     #[error("this is another account than the one that belongs here")]
     OtherAccount,
     #[error("the email or the password is wrong")]
@@ -97,6 +100,7 @@ impl Error {
             return Self::CursorExpired;
         }
         match error.code.as_deref() {
+            Some("account_deleted") => return Self::AccountDeleted,
             Some("code_invalid") => return Self::SignInExpired,
             Some("invite_wrong_account") => return Self::InviteForAnother,
             _ => {}

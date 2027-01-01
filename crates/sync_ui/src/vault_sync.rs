@@ -169,6 +169,7 @@ enum Details {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum StartProblem {
     SignedOut,
+    AccountDeleted,
     KeysLocked,
     NoAccess,
     WaitingForKey,
@@ -308,6 +309,10 @@ impl StartProblem {
     fn summary(&self) -> Summary {
         match self {
             Self::SignedOut => Summary::new("Sign in to sync", IconName::TriangleWarning),
+            Self::AccountDeleted => Summary {
+                detail: Some("Your notes stay on this computer.".into()),
+                ..Summary::new("This account was deleted", IconName::TriangleWarning)
+            },
             Self::KeysLocked => {
                 Summary::new("Enter your password to sync", IconName::TriangleWarning)
             }
@@ -1522,8 +1527,9 @@ impl VaultSync {
         // A problem of one account says nothing about the next one.
         let is_active = !matches!(self.run, Run::Off);
         if is_active && *account.read(cx).state() == AccountState::SignedOut {
+            let problem = self.signed_out(cx);
             self.leave(cx);
-            self.run = Run::Stopped(StartProblem::SignedOut);
+            self.run = Run::Stopped(problem);
             return;
         }
         let account = account.read(cx);
@@ -1534,7 +1540,10 @@ impl VaultSync {
             return;
         }
         let is_signed_out = match &self.run {
-            Run::Stopped(problem) => *problem == StartProblem::SignedOut,
+            Run::Stopped(problem) => matches!(
+                problem,
+                StartProblem::SignedOut | StartProblem::AccountDeleted
+            ),
             Run::On { .. } => matches!(
                 &self.status.phase,
                 Phase::Interrupted {
@@ -1547,6 +1556,20 @@ impl VaultSync {
         let waits_for_account = is_signed_out || has_keys && self.needs_password();
         if waits_for_account {
             self.sync_now(cx);
+        }
+    }
+
+    fn signed_out(&self, cx: &mut Context<Self>) -> StartProblem {
+        let person = self.link.as_ref().and_then(|link| link.person.as_ref());
+        // An account that has nobody signed in belongs to no person, so the first one is asked too.
+        let accounts = [self.account.clone(), self.first_account(cx)];
+        let is_deleted = accounts.into_iter().flatten().any(|account| {
+            let deleted = account.read(cx).deleted();
+            deleted.is_some_and(|deleted| person.is_none_or(|person| person == deleted))
+        });
+        match is_deleted {
+            true => StartProblem::AccountDeleted,
+            false => StartProblem::SignedOut,
         }
     }
 
@@ -1676,7 +1699,12 @@ impl VaultSync {
             Run::Starting { problem, .. } if failed.pause(FIRST_RETRY).is_some() => {
                 *problem = Some(failed.problem.clone());
             }
-            run => *run = Run::Stopped(failed.problem.clone()),
+            run => {
+                *run = Run::Stopped(failed.problem.clone());
+                if failed.problem == StartProblem::SignedOut {
+                    self.run = Run::Stopped(self.signed_out(cx));
+                }
+            }
         }
         self.keep_full_access(cx);
         if matches!(

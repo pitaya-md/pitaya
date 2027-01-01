@@ -7,7 +7,7 @@ import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import { followSavedBlocks } from "@/features/marketplace/blockedPlugins"
 import { reloadCommunityThemes } from "@/features/themes/themeSync"
 import { askCore, CoreProblem, hasCore } from "@/platform/core"
-import { askVault, type CorePath, findCorePath } from "@/platform/coreVaults"
+import { askVault, type CorePath, toCorePath } from "@/platform/coreVaults"
 import type {
 	InstalledItem,
 	MarketplaceItem,
@@ -103,15 +103,15 @@ export async function openMarketplaceList(): Promise<boolean> {
 	return state.hasList
 }
 
-/** `null` without a vault, and for a folder that only a provider of Android reaches. */
+/** `null` without an open vault. */
 async function findVault(): Promise<CorePath | null> {
 	const vault = useVaultStore.getState().vault
-	return hasCore && vault ? findCorePath(vault.path) : null
+	return hasCore && vault ? toCorePath(vault.path) : null
 }
 
 async function getVault(): Promise<CorePath> {
 	const vault = await findVault()
-	if (!vault) throw new CoreProblem("vault", "Nothing can be installed in this kind of folder yet.")
+	if (!vault) throw new CoreProblem("vault", "Open a vault first.")
 	return vault
 }
 

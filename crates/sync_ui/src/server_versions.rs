@@ -63,7 +63,10 @@ fn remote_version(version: FileVersion) -> RemoteVersion {
         number: version.version,
         saved: version.created_at.as_deref().and_then(moment),
         hash: hash.and_then(|hash| VersionHash::parse(&hash)),
-        author: version.author_name,
+        author: match version.author_deleted {
+            true => Some("Deleted account".to_owned()),
+            false => version.author_name,
+        },
         device: version.device_name,
     }
 }

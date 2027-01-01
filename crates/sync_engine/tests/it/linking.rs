@@ -32,7 +32,8 @@ fn a_vault_moves_to_the_server_and_to_a_new_device() {
         first.write(&format!("folder/{number}.md"), &format!("note {number}"));
     }
     let settings = first.root().join(".pitaya/sync.json");
-    fs::write(&settings, r#"{"config": {"future": 1}, "other": 2}"#).unwrap();
+    let from_a_phone = r#"{"config": {"future": 1}, "other": 2, "preferences": null}"#;
+    fs::write(&settings, from_a_phone).unwrap();
 
     let official = Server::Official;
     world.server.set_faults(Faults {

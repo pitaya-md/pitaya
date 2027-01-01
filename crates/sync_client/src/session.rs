@@ -24,6 +24,15 @@ pub(crate) struct Stored {
     /// The email of the account that someone removed this device from, until the next sign-in.
     #[serde(default)]
     pub removed_from: Option<String>,
+    /// The account that this device was signed in to when it was deleted, until the next sign-in.
+    #[serde(default)]
+    pub deleted_account: Option<DeletedAccount>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeletedAccount {
+    pub user_id: UserId,
+    pub email: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -45,6 +54,7 @@ impl Stored {
             device_id: new_device_id(),
             session: None,
             removed_from: None,
+            deleted_account: None,
         }
     }
 
@@ -100,6 +110,7 @@ mod tests {
                 identity_key: Some(Secret::new("identity-text".to_owned())),
             }),
             removed_from: None,
+            deleted_account: None,
         };
         assert!(!format!("{stored:?}").contains("-text"));
     }

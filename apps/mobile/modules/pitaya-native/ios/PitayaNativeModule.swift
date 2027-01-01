@@ -28,10 +28,6 @@ public class PitayaNativeModule: Module {
       return ["uri": key, "stale": stale]
     }
 
-    Function("takePersistablePermission") { (_: String) -> Bool in
-      return true
-    }
-
     AsyncFunction("extractPdfText") { (uri: String) -> [String] in
       guard let url = URL(string: uri) else {
         throw Exception(name: "InvalidUri", description: "The PDF path is not a valid URL.")

@@ -54,16 +54,17 @@ class PitayaNativeModule : Module() {
 
     Function("resolveBookmark") { _: String -> null as Map<String, Any>? }
 
-    Function("takePersistablePermission") { uri: String ->
-      val context = appContext.reactContext ?: return@Function false
-      val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-      try {
-        context.contentResolver.takePersistableUriPermission(Uri.parse(uri), flags)
-        true
-      } catch (error: SecurityException) {
-        false
-      }
+    Function("folderPath") { uri: String ->
+      appContext.reactContext?.let { DeviceFolders.path(it, Uri.parse(uri)) }
     }
+
+    Function("hasFolderAccess") {
+      appContext.reactContext?.let(DeviceFolders::isAllowed) ?: false
+    }
+
+    AsyncFunction("openFolderAccessSettings") {
+      appContext.currentActivity?.let(DeviceFolders::openSettings)
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("setNavigationBarDark") { dark: Boolean ->
       val window = appContext.currentActivity?.window ?: return@AsyncFunction

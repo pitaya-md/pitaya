@@ -281,6 +281,8 @@ export interface PitayaCoreModule {
 	account(server: string): Promise<Account | null>
 	/** The email of the account that someone removed this phone from, until the next sign-in. */
 	removedFrom(server: string): Promise<string | null>
+	/** The email of the account that was deleted while this phone was signed in to it. */
+	deletedAccount(server: string): Promise<string | null>
 	/** Returns the page to open in the browser of the system. It goes into no log. */
 	beginSignIn(server: string, registers: boolean): Promise<string>
 	/** Takes the `pitaya://sign-in` link that the page came back with. */
