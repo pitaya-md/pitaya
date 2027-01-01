@@ -343,7 +343,10 @@ impl AccountDialog {
                         cx.background_spawn(
                             async move { read_account(download, &client, &progress) },
                         );
-                    read.await.map(|account| Origin::Account { account, name })
+                    read.await.map(|account| Origin::Account {
+                        account: Box::new(account),
+                        name,
+                    })
                 }
                 Err(error) => Err(error),
             };

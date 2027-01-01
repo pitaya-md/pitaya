@@ -65,7 +65,7 @@ async fn open(archive: PathBuf, workspace: WeakEntity<Workspace>, mut cx: AsyncW
     }
     let read = cx.background_spawn(async move { Source::read(&archive) });
     let stage = match read.await {
-        Ok(source) => Ok(Origin::Archive(source)),
+        Ok(source) => Ok(Origin::Archive(Box::new(source))),
         Err(SourceError::Markdown) => Err("This export is in Markdown & CSV"),
         Err(SourceError::NoPages) => Err("This file has no pages of Notion in HTML"),
         Err(error) => {
@@ -99,9 +99,9 @@ fn show(
 
 /// What was read, and is not a part of the vault yet.
 enum Origin {
-    Archive(Source),
+    Archive(Box<Source>),
     Account {
-        account: Account,
+        account: Box<Account>,
         /// That of the workspace in Notion.
         name: String,
     },
