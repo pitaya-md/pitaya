@@ -184,7 +184,7 @@ which shows the Markdown itself.
 - `pluginsStore.ts` holds what the core says about each plugin. A view arrives as data, and
   `PluginViewNodes` is the only native renderer of it.
 - A plugin that is on and asks for something new does not run until the person agrees, and the app
-  asks them. Installing never turns a plugin on.
+  asks them. A refusal turns it off. Installing never turns a plugin on.
 - The app calls `savePlugins` when it leaves the screen, because the system may end it then.
 - The core keeps which plugins are on in `.pitaya/local.json`. TypeScript leaves those fields alone.
 - The Marketplace is the crate `marketplace`, through `modules/pitaya-core`: lists, search, checks,
