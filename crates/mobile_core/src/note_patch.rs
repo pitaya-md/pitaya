@@ -62,79 +62,60 @@ pub struct NoteLines {
     pub style: u32,
 }
 
-impl NotePatch {
-    /// What looks different from `before`, which had the same part before an edit that `edited`
-    /// covers now. `None` when they are not the same part.
-    pub(crate) fn changed_since(&self, before: &Self, edited: Range<u32>) -> Option<Range<u32>> {
-        let end = self.start + self.length;
-        if before.start != self.start || edited.start < self.start || end < edited.end {
-            return None;
-        }
-        let is_same = |(new, old): &(&NoteSpan, &NoteSpan)| new == old;
-        let length = |(span, _): (&NoteSpan, &NoteSpan)| span.length;
-        let pairs = self.spans.iter().zip(&before.spans);
-        let first: u32 = pairs.take_while(is_same).map(length).sum();
-        let pairs = self.spans.iter().rev().zip(before.spans.iter().rev());
-        let last: u32 = pairs.take_while(is_same).map(length).sum();
+/// A part of a note with all that decides how it looks.
+pub(crate) struct Painted {
+    pub range: Range<usize>,
+    parts: Parts,
+}
 
-        let mut changed = edited.start.min(self.start + first)..edited.end.max(end - last);
-        let grown = i64::from(self.length) - i64::from(before.length);
-        for (range, moved) in [(self.start..edited.start, 0), (edited.end..end, grown)] {
-            let mut at = range.start;
-            while at < range.end {
-                let (style, until) = self.line_style(at);
-                let (old_style, old_until) =
-                    before.line_style(u32::try_from(i64::from(at) - moved).ok()?);
-                let old_until = i64::from(old_until) + moved;
-                let next = i64::from(until.min(range.end)).min(old_until) as u32;
-                if style != old_style {
-                    changed = changed.start.min(at)..changed.end.max(next);
-                }
-                at = next.max(at + 1);
-            }
-        }
-        Some(changed)
-    }
+/// The edits between two looks at a note, as one.
+#[derive(Clone, Debug)]
+pub(crate) struct Moved {
+    pub replaced: Range<usize>,
+    pub inserted: Range<usize>,
+}
 
-    /// The style of the line at `offset`, and where another one can start.
-    fn line_style(&self, offset: u32) -> (u32, u32) {
-        let next = (self.lines).partition_point(|line| line.start + line.length <= offset);
-        match self.lines.get(next) {
-            Some(line) if line.start <= offset => (line.style, line.start + line.length),
-            Some(line) => (0, line.start),
-            None => (0, u32::MAX),
+impl Moved {
+    fn offset(&self, offset: usize) -> usize {
+        if offset <= self.replaced.start {
+            offset
+        } else if offset >= self.replaced.end {
+            offset - self.replaced.end + self.inserted.end
+        } else {
+            self.inserted.start
         }
     }
 
-    /// Only what is in `range`, which has whole lines of it.
-    pub(crate) fn cut(self, range: Range<u32>) -> Self {
-        let clip = |start: u32, length: u32| {
-            let end = (start + length).min(range.end);
-            let start = start.max(range.start);
-            (start < end).then(|| (start, end - start))
-        };
-        let mut at = self.start;
-        let spans = self.spans.into_iter().filter_map(|span| {
-            let start = at;
-            at += span.length;
-            let (_, length) = clip(start, span.length)?;
-            Some(NoteSpan { length, ..span })
-        });
-        let lines = self.lines.into_iter().filter_map(|line| {
-            let (start, length) = clip(line.start, line.length)?;
-            Some(NoteLines {
-                start,
-                length,
-                ..line
-            })
-        });
-        Self {
-            spans: spans.collect(),
-            lines: lines.collect(),
-            start: range.start,
-            length: range.end - range.start,
-        }
+    fn range(&self, range: &Range<usize>) -> Range<usize> {
+        self.offset(range.start)..self.offset(range.end)
     }
+}
+
+/// The ranges that only one of two lists has with the same look, between what both have at their
+/// ends.
+fn differing<'a, T: PartialEq>(
+    after: impl DoubleEndedIterator<Item = (Range<usize>, T)> + Clone + 'a,
+    before: impl DoubleEndedIterator<Item = (Range<usize>, T)> + Clone + 'a,
+) -> Option<Range<usize>> {
+    let (mut after, mut before) = (after.peekable(), before.peekable());
+    while let (Some(one), Some(other)) = (after.peek(), before.peek())
+        && one == other
+    {
+        after.next();
+        before.next();
+    }
+    let (mut after, mut before) = (after.rev().peekable(), before.rev().peekable());
+    while let (Some(one), Some(other)) = (after.peek(), before.peek())
+        && one == other
+    {
+        after.next();
+        before.next();
+    }
+    after.chain(before).map(|(range, _)| range).reduce(union)
+}
+
+fn union(one: Range<usize>, other: Range<usize>) -> Range<usize> {
+    one.start.min(other.start)..one.end.max(other.end)
 }
 
 pub(crate) struct Painter<'a> {
@@ -438,8 +419,8 @@ impl Painter<'_> {
         parts.languages.range(line).next().map(|(start, _)| *start)
     }
 
-    /// Paints `range`, which [`Self::around`] gave.
-    pub fn paint(&self, range: Range<usize>) -> NotePatch {
+    /// What is in `range`, which [`Self::around`] gave, with the colors of its code.
+    pub fn look_at(&self, range: Range<usize>) -> Painted {
         let mut parts = self.parts(range.clone());
         let uncolored = Uncolored {
             ranges: Vec::new(),
@@ -448,12 +429,71 @@ impl Painter<'_> {
         let tokens = Colored::new(self.text.clone(), uncolored).tokens;
         let tokens = tokens.into_iter();
         (parts.marks).extend(tokens.map(|(range, token)| (range, TextLayer::Token(token))));
+        Painted { range, parts }
+    }
+
+    pub fn paint(&self, painted: &Painted) -> NotePatch {
+        self.patch(painted, painted.range.clone())
+    }
+
+    /// The lines of `painted` that changed since `before`, if any. A block of code is one part, and
+    /// both systems take long to lay out thousands of lines for each letter.
+    pub fn paint_changes(
+        &self,
+        painted: &Painted,
+        before: &Painted,
+        moved: Option<&Moved>,
+        typed: Option<Range<usize>>,
+    ) -> Option<NotePatch> {
+        let still = Moved {
+            replaced: 0..0,
+            inserted: 0..0,
+        };
+        let same = moved.unwrap_or(&still);
+        if same.range(&before.range) != painted.range {
+            return Some(self.paint(painted));
+        }
+        let (new, old) = (&painted.parts, &before.parts);
+        let marks = differing(
+            new.marks
+                .iter()
+                .map(|(range, layer)| (range.clone(), *layer)),
+            old.marks
+                .iter()
+                .map(|(range, layer)| (same.range(range), *layer)),
+        );
+        let covers = differing(
+            (new.covers.iter()).map(|cover| (cover.range.clone(), cover.content)),
+            (old.covers.iter()).map(|cover| (same.range(&cover.range), cover.content)),
+        );
+        let line = |(start, layers)| (start..start, layers);
+        let lines = differing(
+            (new.lines.iter()).map(|(start, layers)| line((*start, layers))),
+            (old.lines.iter()).map(|(start, layers)| line((same.offset(*start), layers))),
+        );
+        let name = |(start, name)| (start..start, name);
+        let languages = differing(
+            (new.languages.iter()).map(|(start, language)| name((*start, language))),
+            (old.languages.iter()).map(|(start, language)| name((same.offset(*start), language))),
+        );
+        let edited = moved.map(|moved| moved.inserted.clone());
+        let typed = typed.filter(|typed| touches(typed, &painted.range));
+        let changed = [edited, typed, marks, covers, lines, languages];
+        let changed = changed.into_iter().flatten().reduce(union)?;
+        let start = self.line_start(changed.start).max(painted.range.start);
+        let end = changed.end.min(painted.range.end);
+        let end = self.whole_line(self.line_start(end)).end;
+        Some(self.patch(painted, start..end.min(painted.range.end)))
+    }
+
+    /// `range` has whole lines of `painted`.
+    fn patch(&self, painted: &Painted, range: Range<usize>) -> NotePatch {
         let units = self.text.range_to_utf16(&range);
         NotePatch {
             start: units.start as u32,
             length: units.len() as u32,
-            lines: self.lines(&range, &parts),
-            spans: self.spans(&range, &parts),
+            lines: self.lines(&range, &painted.parts),
+            spans: self.spans(&range, &painted.parts),
         }
     }
 
@@ -509,12 +549,14 @@ impl Painter<'_> {
     }
 
     fn spans(&self, range: &Range<usize>, parts: &Parts) -> Vec<NoteSpan> {
-        let mut marks: Vec<_> = parts.marks.iter().enumerate().collect();
-        marks.sort_by_key(|(_, (mark, _))| mark.start);
-        let edges = parts.marks.iter().map(|(mark, _)| mark);
-        let edges = edges.chain(parts.covers.iter().map(|cover| &cover.range));
-        let line_edges = parts.lines.keys().map(|start| self.whole_line(*start));
-        let edges = edges.cloned().chain(line_edges).chain([range.clone()]);
+        let is_inside = |part: &Range<usize>| part.start < range.end && range.start < part.end;
+        let marks = parts.marks.iter().filter(|(mark, _)| is_inside(mark));
+        let covers = parts.covers.iter().filter(|cover| is_inside(&cover.range));
+        let edges = marks.clone().map(|(mark, _)| mark.clone());
+        let edges = edges.chain(covers.clone().map(|cover| cover.range.clone()));
+        let line_edges = parts.lines.range(range.clone());
+        let edges = edges.chain(line_edges.map(|(start, _)| self.whole_line(*start)));
+        let edges = edges.chain([range.clone()]);
         let mut cuts: Vec<usize> = edges
             .flat_map(|edge| [edge.start, edge.end])
             .filter(|cut| (range.start..=range.end).contains(cut))
@@ -522,8 +564,10 @@ impl Painter<'_> {
         cuts.sort_unstable();
         cuts.dedup();
 
+        let mut marks: Vec<_> = marks.enumerate().collect();
+        marks.sort_by_key(|(_, (mark, _))| mark.start);
         let mut marks = marks.into_iter().peekable();
-        let mut covers = parts.covers.iter().peekable();
+        let mut covers = covers.peekable();
         let mut active_marks = Vec::new();
         let mut active_covers: Vec<&Cover> = Vec::new();
         let mut line = (range.start..range.start, &[][..]);

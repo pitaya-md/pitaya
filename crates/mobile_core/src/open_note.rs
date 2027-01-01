@@ -18,7 +18,7 @@ use crate::{
     CoreError, NoteLook, NotePatch, Problem,
     note_commands::{insert, insert_rule, run, today},
     note_links::NoteLink,
-    note_patch::{Button, Painter},
+    note_patch::{Button, Moved, Painted, Painter},
 };
 
 /// The text of a note while a text view of the system shows it. The view draws the source itself,
@@ -43,7 +43,7 @@ struct State {
     /// Where the callouts start that are not folded as their source says.
     toggled: Vec<usize>,
     /// The last part that the view got, as long as nothing else changed.
-    painted: Option<NotePatch>,
+    painted: Option<Painted>,
     /// How often the text changed.
     version: u32,
 }
@@ -138,7 +138,7 @@ impl OpenNote {
         Ok(NoteUpdate {
             edits: Vec::new(),
             cursor,
-            patches: state.paint(whole),
+            patches: state.paint(whole, &[], None, None),
             version: state.version,
         })
     }
@@ -174,7 +174,7 @@ impl OpenNote {
         };
         NotePart {
             text: state.source[wanted.start..end].to_owned(),
-            patch: painter.paint(blocks),
+            patch: painter.paint(&painter.look_at(blocks)),
             missing: (text.offset_to_utf16(text.len()) - text.offset_to_utf16(end)) as u32,
         }
     }
@@ -191,7 +191,7 @@ impl OpenNote {
         let state = self.state.lock();
         let range = state.buffer.snapshot().range_from_utf16(&part.units());
         let painter = state.painter();
-        painter.paint(painter.around(range))
+        painter.paint(&painter.look_at(painter.around(range)))
     }
 
     /// Follows a change that the view already made, and says what else changes because of it, such as
@@ -200,6 +200,7 @@ impl OpenNote {
         let mut state = self.state.lock();
         let text = state.buffer.snapshot();
         let range = state.bytes(edit.start, edit.length)?;
+        let shown = range.start..range.start + edit.text.len();
         let (range, inserted) = narrowed(range.start, &text.slice(range), &edit.text);
         let typed = ChangeSet::new(&text, [(range.clone(), inserted)])?;
         let end = range.start + inserted.len();
@@ -209,17 +210,18 @@ impl OpenNote {
             && let Some(edited) = insert_newline(state.note()?, &before.into())?
             && !edited.changes.is_empty()
         {
-            let shown = text.apply(&typed).to_string();
+            let typed = text.apply(&typed).to_string();
+            let cursor = edited.selections.primary();
             let mut update =
-                state.transact(edited.changes, EditKind::Other, edited.selections.primary())?;
-            update.edits = difference(&shown, &state.source);
+                state.transact(edited.changes, EditKind::Other, cursor, Some(shown))?;
+            update.edits = difference(&typed, &state.source);
             return Ok(update);
         }
         let kind = match inserted.is_empty() {
             true => EditKind::Deleting,
             false => EditKind::Typing,
         };
-        let mut update = state.transact(typed, kind, Selection::caret(end))?;
+        let mut update = state.transact(typed, kind, Selection::caret(end), Some(shown))?;
         update.edits.clear();
         update.cursor = None;
         Ok(update)
@@ -238,13 +240,16 @@ impl OpenNote {
             return Vec::new();
         }
         let ranges = state.parts([state.cursor, cursor].into_iter().flatten());
-        let before = state.paint(ranges.clone());
+        let before = match state.painted.take() {
+            Some(painted) if ranges == [painted.range.clone()] => vec![painted],
+            _ => {
+                let painter = state.painter();
+                let ranges = ranges.iter().cloned();
+                ranges.map(|range| painter.look_at(range)).collect()
+            }
+        };
         state.cursor = cursor;
-        let after = state.paint(ranges);
-        let both = after.into_iter().zip(before);
-        both.filter(|(after, before)| after != before)
-            .map(|(after, _)| after)
-            .collect()
+        state.paint(ranges, &before, None, None)
     }
 
     /// Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
@@ -324,7 +329,7 @@ impl OpenNote {
         let changes = ChangeSet::new(&snapshot, text_edits(&state.source, text))?;
         let cursor = state.cursor.map(|cursor| cursor.map(&changes));
         let received = state.buffer.receive(changes)?;
-        state.follow(received, cursor).map(Some)
+        state.follow(received, cursor, None).map(Some)
     }
 
     /// Where a text is in the note, whatever its case.
@@ -420,7 +425,7 @@ impl State {
             return Ok(None);
         };
         let cursor = edited.selections.primary();
-        self.transact(edited.changes, EditKind::Other, cursor)
+        self.transact(edited.changes, EditKind::Other, cursor, None)
             .map(Some)
     }
 
@@ -429,6 +434,7 @@ impl State {
         changes: ChangeSet,
         kind: EditKind,
         cursor: Selection,
+        typed: Option<Range<usize>>,
     ) -> Result<NoteUpdate, CoreError> {
         let start = changes.edits().first().map_or(0, |edit| edit.range.start);
         let before = self.cursor.unwrap_or(Selection::caret(start));
@@ -436,7 +442,7 @@ impl State {
         let edited = self
             .buffer
             .transact(changes, kind, before.into(), cursor.into(), now)?;
-        self.follow(edited, Some(cursor))
+        self.follow(edited, Some(cursor), typed)
     }
 
     /// Makes a change that is not where the cursor is.
@@ -447,7 +453,7 @@ impl State {
         let edited =
             (self.buffer).transact(changes, EditKind::Other, before.into(), after.into(), now)?;
         let cursor = self.cursor.map(|_| after);
-        self.follow(edited, cursor)
+        self.follow(edited, cursor, None)
     }
 
     fn fold(&mut self, callout: usize) -> NoteUpdate {
@@ -464,7 +470,7 @@ impl State {
         NoteUpdate {
             edits: Vec::new(),
             cursor: moved.map(|cursor| text.range_to_utf16(&cursor.range()).into()),
-            patches: self.paint(vec![range]),
+            patches: self.paint(vec![range], &[], None, None),
             version: self.version,
         }
     }
@@ -506,7 +512,8 @@ impl State {
         let Some((edited, cursor)) = step(&mut self.buffer, Instant::now()) else {
             return Ok(None);
         };
-        self.follow(Some(edited), Some(cursor.primary())).map(Some)
+        self.follow(Some(edited), Some(cursor.primary()), None)
+            .map(Some)
     }
 
     /// Parses again what a change of the buffer touched.
@@ -514,10 +521,11 @@ impl State {
         &mut self,
         edited: Option<Transaction>,
         cursor: Option<Selection>,
+        typed: Option<Range<usize>>,
     ) -> Result<NoteUpdate, CoreError> {
         let mut touched = Vec::new();
         let mut edits = Vec::new();
-        let mut changed = None;
+        let mut moved = None;
         if let Some(edited) = edited {
             let changes = edited.changes.edits();
             edits.extend(changes.iter().map(|edit| {
@@ -539,7 +547,10 @@ impl State {
                     inserted: inserted.len(),
                 };
                 let reparsed = self.document.edit(&self.source, &edit)?;
-                changed = Some(inserted);
+                moved = Some(Moved {
+                    replaced: edit.range,
+                    inserted,
+                });
                 touched.push(reparsed.edited);
                 touched.extend(reparsed.referring);
             }
@@ -556,17 +567,11 @@ impl State {
         let cursors = self.parts([left, cursor].into_iter().flatten());
         let ranges = self.joined(touched.into_iter().chain(cursors));
         let text = self.buffer.snapshot();
-        let painted = self.painted.take();
-        let mut patches = self.paint(ranges);
-        if let (Some(before), Some(changed), [patch]) = (painted, changed, patches.as_mut_slice())
-            && let Some(part) = self.changed_part(patch, &before, changed)
-        {
-            *patch = patch.clone().cut(part);
-        }
+        let before = self.painted.take();
         Ok(NoteUpdate {
             edits,
             cursor: cursor.map(|cursor| text.range_to_utf16(&cursor.range()).into()),
-            patches,
+            patches: self.paint(ranges, before.as_slice(), moved.as_ref(), typed),
             version: self.version,
         })
     }
@@ -602,41 +607,31 @@ impl State {
         ranges
     }
 
-    fn paint(&mut self, ranges: Vec<Range<usize>>) -> Vec<NotePatch> {
+    /// Paints `ranges`, or only what changed in those that `before` has. The view lost the looks of
+    /// what was `typed`, also where the text is the same as before.
+    fn paint(
+        &mut self,
+        ranges: Vec<Range<usize>>,
+        before: &[Painted],
+        moved: Option<&Moved>,
+        typed: Option<Range<usize>>,
+    ) -> Vec<NotePatch> {
         let painter = self.painter();
-        let patches: Vec<_> = (ranges.into_iter())
-            .map(|range| painter.paint(range))
-            .collect();
-        self.painted = match patches.as_slice() {
-            [patch] => Some(patch.clone()),
-            _ => None,
-        };
+        let is_same = ranges.len() == before.len();
+        let mut patches = Vec::new();
+        let mut painted = Vec::new();
+        for (index, range) in ranges.into_iter().enumerate() {
+            let part = painter.look_at(range);
+            match before.get(index).filter(|_| is_same) {
+                Some(before) => {
+                    patches.extend(painter.paint_changes(&part, before, moved, typed.clone()))
+                }
+                None => patches.push(painter.paint(&part)),
+            }
+            painted.push(part);
+        }
+        self.painted = painted.pop().filter(|_| painted.is_empty());
         patches
-    }
-
-    /// The whole lines of `patch` that look different after an edit that `edited` covers. A block of
-    /// code is one part, and both systems take long to lay out thousands of lines for each letter.
-    fn changed_part(
-        &self,
-        patch: &NotePatch,
-        before: &NotePatch,
-        edited: Range<usize>,
-    ) -> Option<Range<u32>> {
-        let text = self.buffer.snapshot();
-        let whole_lines = |range: Range<usize>| {
-            let (first, last) = (text.row_at(range.start), text.row_at(range.end));
-            let end = match last + 1 < text.line_count() {
-                true => text.line_range(last + 1).start,
-                false => text.len(),
-            };
-            let units = text.range_to_utf16(&(text.line_range(first).start..end));
-            units.start as u32..units.end as u32
-        };
-        let changed = patch.changed_since(before, whole_lines(edited))?;
-        let changed = text.range_from_utf16(&(changed.start as usize..changed.end as usize));
-        let part = whole_lines(changed);
-        let end = patch.start + patch.length;
-        Some(part.start.max(patch.start)..part.end.min(end))
     }
 }
 
@@ -896,6 +891,8 @@ mod tests {
             update.patches.iter().map(|patch| patch.length).sum::<u32>()
         };
         assert!(typed(&mut view, at, "/") < 30);
+        view.type_at(at..at + 1, "/");
+        view.check();
         assert!(typed(&mut view, at + 1, "*") > 200);
     }
 

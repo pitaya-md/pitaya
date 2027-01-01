@@ -38,7 +38,9 @@ async function offerNote(path: string): Promise<void> {
 	const question = `Create “${title}”?`
 	if (!(await ask(question, "There is no note with this name yet.", "Create Note"))) return
 	const { createFileWithContent } = useVaultStore.getState()
-	openNote(await createFileWithContent(getParentPath(path), getBaseName(path), ""))
+	openNote(await createFileWithContent(getParentPath(path), getBaseName(path), ""), {
+		keepsBelow: true,
+	})
 }
 
 /** `showLine` is for a link that names a heading or block of the note at `path`. */
@@ -53,7 +55,7 @@ async function openFile(
 	if (isPdfPath(path)) return openPdf(path)
 	if (!isMarkdownPath(path)) return toast(`“${getBaseName(path)}” does not open on the phone yet`)
 	if (line !== null) showLine(path, line)
-	openNote(path)
+	openNote(path, { keepsBelow: true })
 }
 
 async function open(
