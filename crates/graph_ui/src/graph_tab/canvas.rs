@@ -298,7 +298,9 @@ impl Picture {
         window.paint_layer(|window| {
             for (index, node, middle, radius) in &in_view {
                 let color = match node.kind {
-                    _ if center == Some(*index) => colors.focused,
+                    _ if center == Some(*index) || self.shown.center == Some(*index) => {
+                        colors.focused
+                    }
                     _ if let Some(color) = self.group_color(*index) => color,
                     NodeKind::Note => colors.note,
                     NodeKind::Missing => colors.missing,

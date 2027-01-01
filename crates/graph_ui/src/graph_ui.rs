@@ -11,11 +11,12 @@ use workspace::{
 };
 
 pub use graph_tab::GraphTab;
-pub use options::{Group, Options};
+pub use options::{Group, LocalLinks, Options};
 
-/// Adds the tab, its button in the sidebar and the command. Call it after `workspace::init`.
+/// Adds the tabs, a button in the sidebar and the commands. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     ItemKinds::add(GraphTab::kind(), cx)?;
+    ItemKinds::add(GraphTab::local_kind(), cx)?;
     let link = SidebarLink::new("graph", "Graph", GraphTab::ICON, GraphTab::ID, "view.graph");
     SidebarLinks::add(link.after(VaultSearch::ID), cx)?;
     let show = Command::in_workspace("view.graph", "Show Graph", |workspace, window, cx| {
@@ -23,5 +24,12 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
         workspace.open(location, window, cx);
     });
     let show = show.menu(MenuName::View, 1).icon(GraphTab::ICON);
-    Commands::register("View", [show], cx)
+    let show_local =
+        Command::in_workspace("view.local-graph", "Open Local Graph", GraphTab::open_local);
+    let show_local = show_local
+        .menu(MenuName::View, 1)
+        .note_menu(1)
+        .more_menu(3)
+        .icon(GraphTab::ICON);
+    Commands::register("View", [show, show_local], cx)
 }

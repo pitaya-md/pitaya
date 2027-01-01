@@ -8,13 +8,13 @@ use gpui::{
 };
 use search::Filter;
 use ui::{
-    Button, ButtonVariant, ColorWell, ControlSize, Icon, IconName, Label, Scrollbar, Slider,
-    Switch, TextField, TextFieldEvent, ThemeContext, Tone, Tooltip, hsla, menu_surface,
-    rems_from_px,
+    Button, ButtonVariant, ColorWell, ControlSize, Icon, IconName, Label, MenuItem, Popover,
+    Scrollbar, Slider, Switch, TextField, TextFieldEvent, ThemeContext, Tone, Tooltip, hsla,
+    menu_surface, rems_from_px,
 };
 
 use super::GraphTab;
-use crate::options::{DISTANCE, Group, Options, PART, REPEL, SIZE, TEXT_FADE};
+use crate::options::{DEPTH, DISTANCE, Group, LocalLinks, Options, PART, REPEL, SIZE, TEXT_FADE};
 
 const WIDTH: f32 = 280.;
 /// So that the arrow of a section is above its first option.
@@ -190,10 +190,16 @@ impl GraphTab {
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Small)
             .tooltip(Tooltip::new("Groups stay as they are"))
-            .disabled(self.options == self.options.restored())
+            .disabled(
+                self.options == self.options.restored()
+                    && self
+                        .local_links()
+                        .is_none_or(|links| *links == LocalLinks::default()),
+            )
             .on_click(cx.listener(|this, _, _, cx| {
                 let restored = this.options.restored();
                 this.set_options(restored, cx);
+                this.set_local_links(LocalLinks::default(), cx);
             }));
         let list = div()
             .id("graph-options-scroll")
@@ -278,6 +284,9 @@ impl GraphTab {
         let muted = cx.theme().colors.text_muted;
         let mut list = vec![self.panel.search.clone().into_any_element()];
         list.extend(problem(&options.search, cx));
+        if let Some(links) = self.local_links() {
+            list.extend(self.local_filters(links, cx));
+        }
         list.extend([
             self.switch(
                 "Tags",
@@ -296,14 +305,62 @@ impl GraphTab {
             existing_only,
         ]);
         list.extend(why.map(|why| note(why.into(), muted, cx)));
-        list.push(self.switch(
-            "Orphans",
-            options.orphans,
-            false,
-            |options, is_on| options.orphans = is_on,
-            cx,
-        ));
+        // Everything near a note has a link.
+        if self.local.is_none() {
+            list.push(self.switch(
+                "Orphans",
+                options.orphans,
+                false,
+                |options, is_on| options.orphans = is_on,
+                cx,
+            ));
+        }
         list
+    }
+
+    fn on_links<T: Copy + 'static>(
+        assign: fn(&mut LocalLinks, T),
+        cx: &Context<Self>,
+    ) -> impl Fn(T, &mut Window, &mut App) + use<T> {
+        let tab = cx.weak_entity();
+        move |value, _, cx| {
+            let change = |this: &mut Self, cx: &mut Context<Self>| {
+                if let Some(mut links) = this.local_links().cloned() {
+                    assign(&mut links, value);
+                    this.set_local_links(links, cx);
+                }
+            };
+            tab.update(cx, change).ok();
+        }
+    }
+
+    fn local_filters(&self, links: &LocalLinks, cx: &mut Context<Self>) -> [AnyElement; 4] {
+        let range = f64::from(*DEPTH.start())..=f64::from(*DEPTH.end());
+        let on_change = Self::on_links(|links, depth: f64| links.depth = depth as u8, cx);
+        let depth = Slider::new("Depth", "Depth", links.depth.into(), range)
+            .step(1.)
+            .on_change(on_change);
+        let depth = div().w(rems_from_px(110.)).child(depth);
+        let switch = |label: &'static str, is_on, assign| {
+            let on_toggle = Self::on_links(assign, cx);
+            let control = Switch::new(label, label, is_on)
+                .size(ControlSize::Small)
+                .hide_label()
+                .on_toggle(on_toggle);
+            row(Label::new(label), control)
+        };
+        [
+            row(Label::new(format!("Depth: {}", links.depth)), depth),
+            switch("Incoming links", links.incoming, |links, is_on| {
+                links.incoming = is_on;
+            }),
+            switch("Outgoing links", links.outgoing, |links, is_on| {
+                links.outgoing = is_on;
+            }),
+            switch("Neighbor links", links.neighbors, |links, is_on| {
+                links.neighbors = is_on;
+            }),
+        ]
     }
 
     fn groups_list(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -351,19 +408,36 @@ impl GraphTab {
             };
             tab.update(cx, change).ok();
         });
-        let remove = Button::icon_only(
-            ("graph-group-remove", index),
-            IconName::Close,
-            "Remove Group",
-        )
-        .size(ControlSize::Small)
-        .on_click(cx.listener(move |this, _, _, cx| {
-            this.change(cx, |options| {
-                if index < options.groups.len() {
-                    options.groups.remove(index);
-                }
-            });
-        }));
+        let last = self.options.groups.len().saturating_sub(1);
+        let tab = cx.weak_entity();
+        let change = move |change: fn(&mut Vec<Group>, usize)| {
+            let tab = tab.clone();
+            move |_: &mut Window, cx: &mut App| {
+                let change = |this: &mut Self, cx: &mut Context<Self>| {
+                    this.change(cx, |options| {
+                        if index < options.groups.len() {
+                            change(&mut options.groups, index);
+                        }
+                    });
+                };
+                tab.update(cx, change).ok();
+            }
+        };
+        let more = Button::icon_only(
+            ("graph-group-more", index),
+            IconName::MoreHorizontal,
+            "Group Actions",
+        );
+        let more = Popover::menu(more.size(ControlSize::Small), move |menu, _, _| {
+            let up = change(|groups, index| move_group(groups, index, index.saturating_sub(1)));
+            let down = change(|groups, index| move_group(groups, index, index + 1));
+            let remove = change(|groups, index| _ = groups.remove(index));
+            menu.item(MenuItem::new("Move Up", up).disabled(index == 0))
+                .item(MenuItem::new("Move Down", down).disabled(index >= last))
+                .separator()
+                .item(MenuItem::new("Remove Group", remove).destructive())
+        })
+        .without_arrow();
         let dragged = DraggedGroup {
             index,
             group: group.clone(),
@@ -389,10 +463,7 @@ impl GraphTab {
             })
             .on_drop(cx.listener(move |this, dragged: &DraggedGroup, _, cx| {
                 this.change(cx, |options| {
-                    if dragged.index < options.groups.len() {
-                        let group = options.groups.remove(dragged.index);
-                        options.groups.insert(index, group);
-                    }
+                    move_group(&mut options.groups, dragged.index, index);
                 });
             }))
             .child(
@@ -403,7 +474,7 @@ impl GraphTab {
                     .child(handle)
                     .child(div().flex_1().min_w_0().child(field.field.clone()))
                     .child(color)
-                    .child(remove),
+                    .child(more),
             )
             .children(problem(&group.search, cx))
             .into_any_element()
@@ -512,6 +583,13 @@ impl GraphTab {
         let slider = Slider::new(label, label, value, range)
             .on_change(move |value, window, cx| on_change(&value, window, cx));
         row(Label::new(label), div().w(rems_from_px(110.)).child(slider))
+    }
+}
+
+fn move_group(groups: &mut Vec<Group>, from: usize, to: usize) {
+    if from < groups.len() && to < groups.len() {
+        let group = groups.remove(from);
+        groups.insert(to, group);
     }
 }
 

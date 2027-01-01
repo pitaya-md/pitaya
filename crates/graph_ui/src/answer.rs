@@ -2,10 +2,13 @@
 
 use std::sync::Arc;
 
-use graph::{Filters, Forces, Graph, Layout, Node, NodeKind, Place};
+use graph::{Around, Filters, Forces, Graph, Layout, Node, NodeKind, Place};
 use rustc_hash::FxHashMap;
 use search::{CancelToken, Cancelled, Filter};
 use settings::Exclusions;
+use vault::VaultPath;
+
+use crate::options::LocalLinks;
 
 /// Nodes of two kinds can have the same name.
 pub(crate) type Key = (NodeKind, Arc<str>);
@@ -31,12 +34,21 @@ pub(crate) struct Shown {
     pub graph: Graph,
     /// How many links lead to each node.
     pub references: Vec<u32>,
+    /// The note that a local graph is about.
+    pub center: Option<usize>,
+}
+
+/// What a local graph is about.
+pub(crate) struct Near {
+    pub note: Option<VaultPath>,
+    pub links: LocalLinks,
 }
 
 impl Shown {
-    fn is_same(&self, graph: &Graph) -> bool {
+    fn is_same(&self, graph: &Graph, center: Option<usize>) -> bool {
         let (known, nodes) = (self.graph.nodes(), graph.nodes());
-        self.graph.links() == graph.links()
+        self.center == center
+            && self.graph.links() == graph.links()
             && known.len() == nodes.len()
             && known
                 .iter()
@@ -52,7 +64,9 @@ pub(crate) struct Question {
     pub search: Filter,
     /// The searches of the groups. An empty one has no files.
     pub groups: Vec<Filter>,
-    /// Without the search, which has to be prepared.
+    /// Nothing for the graph of the whole vault.
+    pub local: Option<Near>,
+    /// Without the search, which has to be prepared, and what is near the note.
     pub filters: Filters,
     pub forces: Forces,
     /// What shows now, and where its nodes are.
@@ -87,6 +101,37 @@ impl Source {
     }
 }
 
+impl Near {
+    fn part(
+        &self,
+        whole: &Graph,
+        filters: Filters,
+        notes: &notes_index::Snapshot,
+    ) -> (Graph, Option<usize>) {
+        let note = self.note.as_ref().map(VaultPath::as_str);
+        let find = |graph: &Graph| {
+            let mut nodes = graph.nodes().iter();
+            nodes.position(|node| {
+                matches!(node.kind, NodeKind::Note | NodeKind::Attachment)
+                    && Some(&*node.name) == note
+            })
+        };
+        let Some(center) = find(whole) else {
+            return (Graph::default(), None);
+        };
+        let around = Some(Around {
+            center: center as u32,
+            depth: self.links.depth,
+            incoming: self.links.incoming,
+            outgoing: self.links.outgoing,
+            neighbors: self.links.neighbors,
+        });
+        let graph = whole.filtered(&Filters { around, ..filters }, notes);
+        let center = find(&graph);
+        (graph, center)
+    }
+}
+
 impl Question {
     pub fn answer(self, cancel: &CancelToken) -> Result<Answer, Cancelled> {
         let whole = self.whole.clone();
@@ -99,10 +144,13 @@ impl Question {
             search,
             ..self.filters
         };
-        let graph = whole.filtered(&filters, &self.source.notes);
+        let (graph, center) = match &self.local {
+            None => (whole.filtered(&filters, &self.source.notes), None),
+            Some(near) => near.part(&whole, filters, &self.source.notes),
+        };
         let groups = self.groups(&graph, cancel)?;
         let shown = self.shown.as_deref();
-        if shown.is_some_and(|shown| shown.is_same(&graph)) {
+        if shown.is_some_and(|shown| shown.is_same(&graph, center)) {
             return Ok(Answer {
                 whole,
                 change: None,
@@ -116,7 +164,11 @@ impl Question {
         }
         let layout = Layout::new(&graph, self.forces, |node| known.get(&key(node)).copied());
         let references = graph.references();
-        let shown = Arc::new(Shown { graph, references });
+        let shown = Arc::new(Shown {
+            graph,
+            references,
+            center,
+        });
         let change = Some(Change {
             shown,
             layout,
@@ -180,12 +232,14 @@ mod tests {
             whole: None,
             search: Filter::parse(search).unwrap(),
             groups: Vec::new(),
+            local: None,
             filters: Filters {
                 search: None,
                 tags: true,
                 attachments: true,
                 missing: true,
                 orphans: true,
+                around: None,
             },
             forces: Forces::default(),
             shown: None,
