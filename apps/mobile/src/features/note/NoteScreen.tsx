@@ -8,7 +8,7 @@ import {
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { selectContextMenuItems, usePluginStore } from "@pitaya/plugin-host-core"
 import { Stack, useLocalSearchParams } from "expo-router"
-import { useState, useSyncExternalStore } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { Keyboard, Platform, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -36,6 +36,7 @@ import { captureNote } from "@/features/note/noteCapture"
 import { buildNoteBottomMenuGroups } from "@/features/note/noteMenu"
 import { type FindInNote, useFindInNote } from "@/features/note/useFindInNote"
 import { useNoteMenu } from "@/features/note/useNoteMenu"
+import { ViewOnlySign } from "@/features/note/ViewOnlySign"
 import { presentPropertyRoute } from "@/features/properties/propertyRoutes"
 import { useNoteProperties } from "@/features/properties/useNoteProperties"
 import { presentInsertTemplate } from "@/features/templates/insertTemplate"
@@ -152,7 +153,11 @@ export function NoteScreen() {
 	const title = (filePath && getNotePathPresentation(filePath, vaultPath).title) || "Note"
 	const relativePath = filePath && vaultPath ? (toVaultRelativePath(filePath, vaultPath) ?? "") : ""
 	const writingAbove = titleEditing || propertyEditing
-	const editing = keyboardVisible && !find.open && !writingAbove && mode !== "reading"
+	const editing =
+		keyboardVisible && !find.open && !writingAbove && mode !== "reading" && canEdit
+	useEffect(() => {
+		if (!canEdit) hideKeyboard()
+	}, [canEdit])
 	const changeMode = (next: EditorMode) => {
 		triggerSelectionHaptic()
 		setMode(next)
@@ -202,6 +207,7 @@ export function NoteScreen() {
 							onEditingChange={setTitleEditing}
 							title={title}
 						/>
+						{canEdit ? null : <ViewOnlySign />}
 						<NoteConflictBanner filePath={filePath} vaultPath={vaultPath} />
 						{session.live ? <PresenceRow session={session} /> : null}
 						<NotePropertiesBlock

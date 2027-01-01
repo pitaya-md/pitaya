@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated"
+import Animated, { FadeInDown, FadeOutDown, useReducedMotion } from "react-native-reanimated"
 import { FullWindowOverlay } from "react-native-screens"
 
 import { dismissToast, useToastState } from "@/features/feedback/toastStore"
@@ -8,6 +8,8 @@ import { useMobileColors } from "@/hooks/useMobileColors"
 
 export function ToastHost() {
 	const toast = useToastState()
+	/** Without animations, one that has to enter can stay transparent. */
+	const still = useReducedMotion()
 	const { colors } = useMobileColors()
 	const bottom = useToastBottomOffset()
 	if (!toast) return null
@@ -16,8 +18,8 @@ export function ToastHost() {
 		<FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>
 			<View pointerEvents="box-none" style={[styles.host, { bottom }]}>
 				<Animated.View
-					entering={FadeInDown.duration(220)}
-					exiting={FadeOutDown.duration(180)}
+					entering={still ? undefined : FadeInDown.duration(220)}
+					exiting={still ? undefined : FadeOutDown.duration(180)}
 					key={toast.id}
 					style={[
 						styles.toast,
