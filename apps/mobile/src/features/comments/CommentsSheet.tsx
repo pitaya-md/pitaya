@@ -11,6 +11,7 @@ import {
 	TextInput,
 	View,
 } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { Avatar } from "@/components/ui/Avatar"
 import { EmptyState } from "@/components/ui/EmptyState"
@@ -27,6 +28,7 @@ import { SendButton } from "@/features/comments/SendButton"
 import { toast } from "@/features/feedback/useToast"
 import { dismissSheet } from "@/features/navigation/routes"
 import { useSheetFilePath } from "@/features/note/noteSheetParams"
+import { useKeyboardVisible } from "@/hooks/useKeyboardVisible"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { CommentMessage, CommentPart, CommentThread } from "@/platform/comments"
 import { triggerSelectionHaptic } from "@/utils/haptics"
@@ -104,6 +106,9 @@ function MentionList({
 
 function Composer({ filePath, thread }: { filePath: string; thread: CommentThread }) {
 	const { colors } = useMobileColors()
+	const insets = useSafeAreaInsets()
+	const keyboardVisible = useKeyboardVisible()
+	const spaceBelow = IS_IOS || keyboardVisible ? 12 : 12 + insets.bottom
 	const [draft, setDraft] = useState("")
 	const mentionMatch = MENTION_QUERY.exec(draft)
 	const query = mentionMatch?.[1]?.toLocaleLowerCase() ?? null
@@ -128,7 +133,12 @@ function Composer({ filePath, thread }: { filePath: string; thread: CommentThrea
 	}
 
 	return (
-		<View style={[styles.composer, { borderTopColor: colors.separator }]}>
+		<View
+			style={[
+				styles.composer,
+				{ borderTopColor: colors.separator, paddingBottom: spaceBelow },
+			]}
+		>
 			<MentionList candidates={candidates} onPick={pick} />
 			<View style={styles.composerRow}>
 				<TextInput
@@ -251,7 +261,7 @@ export function CommentsSheet() {
 					keyExtractor={(thread) => thread.id}
 					ListEmptyComponent={
 						<EmptyState
-							description="Select text in the note and add a comment to start a thread."
+							description="Threads start on a computer: select text in the note and add a comment."
 							icon={{ name: "chat", sf: "text.bubble" }}
 							title="No comments yet"
 						/>
@@ -299,7 +309,6 @@ const styles = StyleSheet.create({
 	composer: {
 		borderTopWidth: StyleSheet.hairlineWidth,
 		gap: 8,
-		paddingBottom: 12,
 		paddingHorizontal: 16,
 		paddingTop: 8,
 	},
