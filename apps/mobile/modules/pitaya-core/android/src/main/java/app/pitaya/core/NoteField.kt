@@ -41,18 +41,27 @@ class NoteTheme : Record {
   @Field val isSource = false
 }
 
+class NoteShortcut : Record {
+  @Field val command = ""
+  @Field val key = ""
+  @Field val withAlt = false
+  @Field val withShift = false
+}
+
 class NoteFieldModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PitayaNoteField")
 
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside", "onTextUnkept")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside", "onTextUnkept", "onShortcut")
 
       Prop("noteTheme") { view: NoteField, theme: NoteTheme -> view.setTheme(theme) }
 
       Prop("isWritable") { view: NoteField, isWritable: Boolean -> view.setWritable(isWritable) }
 
       Prop("mayChange") { view: NoteField, mayChange: Boolean -> view.text.mayChange = mayChange }
+
+      Prop("shortcuts") { view: NoteField, shortcuts: List<NoteShortcut> -> view.text.shortcuts = shortcuts }
 
       Prop("coveredBelow") { view: NoteField, height: Float -> view.setCoveredBelow(height) }
 
@@ -97,6 +106,10 @@ class NoteFieldModule : Module() {
 
       AsyncFunction("run") { view: NoteField, command: String -> view.text.run(command) }
 
+      AsyncFunction("fold") { view: NoteField, command: String -> view.text.fold(command) }
+
+      AsyncFunction("copied") { view: NoteField, command: String -> view.text.copied(command) }
+
       AsyncFunction("insert") { view: NoteField, text: String -> view.text.insert(text) }
 
       AsyncFunction("choose") { view: NoteField, text: String?, command: String? ->
@@ -135,6 +148,7 @@ class NoteField(context: Context, appContext: AppContext) :
   private val onSaveWanted by EventDispatcher<Map<String, Long>>()
   private val onTextSetAside by EventDispatcher<Unit>()
   private val onTextUnkept by EventDispatcher<Map<String, String>>()
+  private val onShortcut by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
 
@@ -216,6 +230,8 @@ class NoteField(context: Context, appContext: AppContext) :
   override fun onTextSetAside() = onTextSetAside(Unit)
 
   override fun onTextUnkept(text: String) = onTextUnkept(mapOf("text" to text))
+
+  override fun onShortcut(command: String) = onShortcut(mapOf("command" to command))
 
   override fun onWritingContext(context: WritingContext) =
     onWritingContext(mapOf("context" to context.name.lowercase()))

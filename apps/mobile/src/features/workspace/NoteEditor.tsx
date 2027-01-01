@@ -1,9 +1,12 @@
 import { getErrorMessage, noteCache, useAuthStore, useEditorStore } from "@pitaya/core"
+import { useHotkeysStore } from "@pitaya/commands/hotkeys"
 import { getPlatform } from "@pitaya/platform"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { StyleSheet, Text, View } from "react-native"
 
+import { copiesText, foldsLines, noteShortcuts } from "@/features/editor/noteCommands"
 import { toast } from "@/features/feedback/useToast"
+import { findRequest } from "@/features/note/findRequest"
 import { canEditNote, useCanEditNote } from "@/features/note/noteAccess"
 import { insertImageFromLibrary, insertPastedImage } from "@/features/note/noteImages"
 import { keepText } from "@/features/sync/keepText"
@@ -11,7 +14,11 @@ import { themeStore } from "@/features/themes/themeStore"
 import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
 import { followNoteLink } from "@/features/workspace/noteLinks"
 import { noteSuggestions } from "@/features/workspace/noteSuggestions"
-import { type NoteFieldEditor, workspaceChannel } from "@/features/workspace/workspaceChannel"
+import {
+	isEditorCommand,
+	type NoteFieldEditor,
+	workspaceChannel,
+} from "@/features/workspace/workspaceChannel"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { toCorePath } from "@/platform/coreVaults"
 import { findPicture } from "@/platform/noteIndex"
@@ -33,8 +40,22 @@ function reportFailure(error: unknown): void {
 	console.error("[Note editor failed]", error)
 }
 
-function runCommand(field: NoteFieldHandle, commandId: string, payload: unknown): Promise<void> {
+async function copyText(text: string | null): Promise<void> {
+	if (!text) return toast("Nothing to copy here")
+	await getPlatform().clipboard.writeText(text)
+	toast("Copied")
+}
+
+async function runCommand(
+	field: NoteFieldHandle,
+	commandId: string,
+	payload?: unknown,
+): Promise<void> {
+	if (foldsLines(commandId)) return field.fold(commandId)
+	if (copiesText(commandId)) return copyText(await field.copied(commandId))
 	switch (commandId) {
+		case "editor.find":
+			return findRequest.ask()
 		case "mobile.focus":
 			return field.startWriting()
 		case "mobile.blur":
@@ -94,6 +115,11 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const { appearance, manifest, palette, sheets } = theme
 	const { scheme } = palette
+	const bindings = useHotkeysStore((state) => state.bindings)
+	const shortcuts = useMemo(
+		() => noteShortcuts(bindings, isEditorCommand),
+		[bindings],
+	)
 	const noteTheme = useMemo(
 		() => ({
 			appearance,
@@ -227,6 +253,10 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				onSaveWanted={({ nativeEvent }) =>
 					void textRef.current?.saveFor(nativeEvent.number).catch(reportFailure)
 				}
+				onShortcut={({ nativeEvent }) => {
+					const field = fieldRef.current
+					if (field) runCommand(field, nativeEvent.command).catch(reportFailure)
+				}}
 				onTextSetAside={() => {
 					if (filePathRef.current) noteCache.tellTextSetAside(filePathRef.current)
 				}}
@@ -238,6 +268,7 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })
 				}
 				ref={fieldRef}
+				shortcuts={shortcuts}
 				style={styles.field}
 			/>
 		</View>

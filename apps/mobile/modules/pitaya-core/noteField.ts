@@ -40,6 +40,10 @@ export interface NoteFieldHandle {
 	 */
 	reload(text: string, version: number): Promise<number | null>
 	run(command: string): Promise<void>
+	/** Folds or opens lines, also while nobody writes. */
+	fold(command: string): Promise<void>
+	/** The text that a command copies, or `null` when there is nothing for it at the cursor. */
+	copied(command: string): Promise<string | null>
 	insert(text: string): Promise<void>
 	/** Puts one of the two in the place of what the last `onTyped` told. */
 	choose(text: string | null, command: string | null): Promise<void>
@@ -55,6 +59,15 @@ export interface NoteFieldHandle {
 	showPicture(name: string, location: string | null): Promise<void>
 	/** Without `steps`, goes to the first match after the cursor. */
 	find(query: string, steps: number | null): Promise<{ current: number; total: number }>
+}
+
+/** The keys of a real keyboard for a command, with Command or Control. */
+export interface NoteShortcut {
+	command: string
+	label: string
+	key: string
+	withAlt: boolean
+	withShift: boolean
 }
 
 /** The start of something that suggestions can finish. */
@@ -89,6 +102,7 @@ export interface NoteFieldProps extends ViewProps {
 	isWritable: boolean
 	/** Without it a tap on a task does nothing, also while nobody writes. */
 	mayChange: boolean
+	shortcuts: NoteShortcut[]
 	/** How much of its end something else covers. */
 	coveredBelow: number
 	/** `isTyped` tells what the person here did from what others did. */
@@ -107,6 +121,7 @@ export interface NoteFieldProps extends ViewProps {
 	onPicturePasted: (
 		event: NativeSyntheticEvent<{ note: string; location: string; mimeType: string }>,
 	) => void
+	onShortcut: (event: NativeSyntheticEvent<{ command: string }>) => void
 	/** Without fields when there is nothing to finish. */
 	onTyped: (event: NativeSyntheticEvent<Partial<TypedStart>>) => void
 	onWritingContext: (

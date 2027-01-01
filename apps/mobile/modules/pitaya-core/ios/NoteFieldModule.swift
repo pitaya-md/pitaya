@@ -9,6 +9,14 @@ struct NoteTheme: Record {
 	@Field var isSource = false
 }
 
+struct NoteShortcut: Record {
+	@Field var command = ""
+	@Field var label = ""
+	@Field var key = ""
+	@Field var withAlt = false
+	@Field var withShift = false
+}
+
 public final class NoteFieldModule: Module {
 	public func definition() -> ModuleDefinition {
 		Name("PitayaNoteField")
@@ -17,7 +25,7 @@ public final class NoteFieldModule: Module {
 			Events(
 				"onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted",
 				"onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside",
-				"onTextUnkept")
+				"onTextUnkept", "onShortcut")
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
 				view.setTheme(theme)
@@ -29,6 +37,10 @@ public final class NoteFieldModule: Module {
 
 			Prop("mayChange") { (view: NoteField, mayChange: Bool) in
 				view.text.mayChange = mayChange
+			}
+
+			Prop("shortcuts") { (view: NoteField, shortcuts: [NoteShortcut]) in
+				view.text.shortcuts = shortcuts
 			}
 
 			Prop("coveredBelow") { (view: NoteField, height: Double) in
@@ -82,6 +94,14 @@ public final class NoteFieldModule: Module {
 				view.text.run(command)
 			}
 
+			AsyncFunction("fold") { (view: NoteField, command: String) in
+				view.text.fold(command)
+			}
+
+			AsyncFunction("copied") { (view: NoteField, command: String) -> String? in
+				try view.text.copied(command)
+			}
+
 			AsyncFunction("insert") { (view: NoteField, text: String) in
 				view.text.insertInNote(text)
 			}
@@ -127,6 +147,7 @@ final class NoteField: ExpoView {
 	let onSaveWanted = EventDispatcher()
 	let onTextSetAside = EventDispatcher()
 	let onTextUnkept = EventDispatcher()
+	let onShortcut = EventDispatcher()
 	let text = NoteTextView.make()
 	/// What the app calls the open note.
 	var name = ""
@@ -140,6 +161,7 @@ final class NoteField: ExpoView {
 		text.onSaveWanted = { [weak self] number in self?.onSaveWanted(["number": Int(number)]) }
 		text.onTextSetAside = { [weak self] in self?.onTextSetAside() }
 		text.onTextUnkept = { [weak self] text in self?.onTextUnkept(["text": text]) }
+		text.onShortcut = { [weak self] command in self?.onShortcut(["command": command]) }
 		text.onWritingContext = { [weak self] context in
 			self?.onWritingContext(["context": "\(context)"])
 		}

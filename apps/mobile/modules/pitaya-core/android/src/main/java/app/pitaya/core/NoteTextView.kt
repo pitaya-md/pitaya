@@ -41,6 +41,7 @@ import app.pitaya.core.rust.LiveNote
 import app.pitaya.core.rust.LiveNoteListener
 import app.pitaya.core.rust.LivePerson
 import app.pitaya.core.rust.NoteEdit
+import app.pitaya.core.rust.NoteLineButton
 import app.pitaya.core.rust.NoteLink
 import app.pitaya.core.rust.NotePatch
 import app.pitaya.core.rust.NoteRange
@@ -85,6 +86,8 @@ internal interface NoteTextViewListener {
   fun onTextSetAside()
 
   fun onTextUnkept(text: String)
+
+  fun onShortcut(command: String)
 
   fun onWritingContext(context: WritingContext)
 
@@ -132,6 +135,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   /** Without it a tap on a task does nothing, also while nobody writes. */
   var mayChange = false
+
+  var shortcuts = emptyList<NoteShortcut>()
   private var pending: NoteUpdate? = null
   private var revealed: IntRange? = null
   private val reveal = Runnable { paintRevealed() }
@@ -355,6 +360,14 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     write { it.run(command) }
   }
 
+  /** Folds or opens lines, by default those of the cursor. */
+  fun fold(command: String, at: NoteRange = selection()) {
+    follow(note?.fold(command, at) ?: return)
+    invalidate()
+  }
+
+  fun copied(command: String): String? = note?.copied(command, selection())
+
   fun insert(text: String) {
     write { it.insert(text) }
   }
@@ -430,7 +443,10 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     } else if (matches.isNotEmpty()) {
       match = (match + steps).mod(matches.size)
     }
-    matches.getOrNull(match)?.start?.toInt()?.let { at -> whenShown(at) { showRow(at) } }
+    matches.getOrNull(match)?.let { found ->
+      reveal((found.start + found.length).toInt())
+      whenShown(found.start.toInt()) { showRow(found.start.toInt()) }
+    }
     invalidate()
     return match + 1 to matches.size
   }
@@ -455,8 +471,14 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     whenTopIsKnown(start, show)
   }
 
-  private fun whenTopIsKnown(offset: Int, show: (top: Int) -> Unit) = whenShown(offset) {
-    layout?.let { show(it.getLineTop(it.getLineForOffset(offset))) }
+  private fun whenTopIsKnown(offset: Int, show: (top: Int) -> Unit) {
+    reveal(offset)
+    whenShown(offset) { layout?.let { show(it.getLineTop(it.getLineForOffset(offset))) } }
+  }
+
+  /** Opens what hides a place of the note. */
+  private fun reveal(offset: Int) {
+    follow(note?.reveal(offset.toUInt()) ?: return)
   }
 
   /** Waits until the view has the text at `offset` and what the screen shows after it. */
@@ -853,13 +875,16 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   }
 
   override fun onKeyShortcut(key: Int, event: KeyEvent): Boolean {
-    val command = when {
-      key == KeyEvent.KEYCODE_Y -> "mobile.redo"
-      key != KeyEvent.KEYCODE_Z -> return super.onKeyShortcut(key, event)
-      event.isShiftPressed -> "mobile.redo"
-      else -> "mobile.undo"
+    val name = if (key == KeyEvent.KEYCODE_ENTER) "enter" else event.getUnicodeChar(0).toChar().lowercase()
+    val shortcut = shortcuts.find {
+      it.key == name && it.withAlt == event.isAltPressed && it.withShift == event.isShiftPressed
     }
-    run(command)
+    when {
+      shortcut != null -> listener.onShortcut(shortcut.command)
+      key == KeyEvent.KEYCODE_Y -> run("mobile.redo")
+      key != KeyEvent.KEYCODE_Z -> return super.onKeyShortcut(key, event)
+      else -> run(if (event.isShiftPressed) "mobile.redo" else "mobile.undo")
+    }
     return true
   }
 
@@ -899,10 +924,17 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val (across, down) = x - totalPaddingLeft to (y - totalPaddingTop).toInt()
     if (down !in 0 until layout.height) return false
     val row = layout.getLineForVertical(down)
-    if (isOnCopyButton(across, layout.getLineStart(row))) {
-      val code = note.code(layout.getLineStart(row).toUInt()) ?: return false
-      listener.onCopyCode(code)
-      return true
+    val start = layout.getLineStart(row)
+    when (buttonAt(across, start)) {
+      is NoteLineButton.Copy -> {
+        listener.onCopyCode(note.code(start.toUInt()) ?: return false)
+        return true
+      }
+      is NoteLineButton.Unfold -> {
+        fold("editor.unfold-current", NoteRange(start.toUInt(), 0u))
+        return true
+      }
+      null -> Unit
     }
     val table = tableAt(layout, across, down)
     val reach = REACH * resources.displayMetrics.density
@@ -931,11 +963,12 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     return true
   }
 
-  private fun isOnCopyButton(across: Float, start: Int): Boolean {
-    val sheet = sheet ?: return false
+  private fun buttonAt(across: Float, start: Int): NoteLineButton? {
+    val sheet = sheet ?: return null
     val line = text.getSpans(start, start, LineSpan::class.java).find { text.getSpanStart(it) == start }
-    val button = sheet.copyButton(line?.look?.codeLanguage ?: return false)
-    return across >= sheet.textWidth - button.width - REACH * sheet.density
+    val button = line?.look?.button ?: return null
+    val reach = sheet.button(button).width + REACH * sheet.density
+    return button.takeIf { across >= sheet.textWidth - reach }
   }
 
   /** A table under a finger, and where it stands. */

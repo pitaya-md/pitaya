@@ -191,7 +191,7 @@ private final class CellText {
 		let inside = CGPoint(x: max(point.x - frame.minX, 0), y: max(point.y - frame.minY, 0))
 		switch paragraph.hit(inside) {
 		case .character(let place), .embed(let place): return place
-		case .copyButton, nil: return 0
+		case .button, nil: return 0
 		}
 	}
 

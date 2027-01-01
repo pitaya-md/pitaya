@@ -122,29 +122,35 @@ private struct CalloutTitle {
 }
 
 /// Copies the code of a block, after the name of its language. It is at the end of the line.
-final class NoteCopyButton: NSObject {
+final class NoteButtonLook: NSObject {
+	let button: NoteLineButton
 	private let icon: NoteIcon
 	private let color: UIColor
 	private let size: CGFloat
 	private let gap: CGFloat
-	private let language: NSAttributedString
+	private let label: NSAttributedString
 
-	init(_ language: String, page: NotePage, scale: CGFloat) {
-		icon = page.copy
+	init(_ button: NoteLineButton, page: NotePage, scale: CGFloat) {
+		self.button = button
+		let name: String
+		switch button {
+		case .copy(let language): (icon, name) = (page.copy, language)
+		case .unfold: (icon, name) = (page.unfold, "")
+		}
 		color = UIColor(argb: page.copyColor)
 		size = CGFloat(page.copySize) * scale
-		gap = language.isEmpty ? 0 : size / 2
+		gap = name.isEmpty ? 0 : size / 2
 		let font = UIFont.systemFont(ofSize: CGFloat(page.copyLabelSize) * scale)
-		self.language = NSAttributedString(
-			string: language, attributes: [.font: font, .foregroundColor: color])
+		label = NSAttributedString(
+			string: name, attributes: [.font: font, .foregroundColor: color])
 	}
 
-	var width: CGFloat { language.size().width + gap + size }
+	var width: CGFloat { label.size().width + gap + size }
 
 	func draw(in row: CGRect, _ context: CGContext) {
 		let box = CGRect(x: row.maxX - size, y: row.midY - size / 2, width: size, height: size)
 		icon.draw(in: box, color, context)
-		language.draw(at: row.maxX - width, middle: row.midY, context)
+		label.draw(at: row.maxX - width, middle: row.midY, context)
 	}
 }
 
@@ -183,7 +189,7 @@ final class NoteParagraph: NSTextLayoutFragment {
 	private static let reach: CGFloat = 8
 
 	enum Hit {
-		case copyButton
+		case button(NoteLineButton)
 		/// Counted from where this paragraph begins.
 		case character(Int)
 		/// The same for what stands for a part of the source, where the cursor goes into that part.
@@ -191,7 +197,7 @@ final class NoteParagraph: NSTextLayoutFragment {
 	}
 
 	override var renderingSurfaceBounds: CGRect {
-		guard boxes != nil || copyButton != nil || !elements.isEmpty else { return super.renderingSurfaceBounds }
+		guard boxes != nil || button != nil || !elements.isEmpty else { return super.renderingSurfaceBounds }
 		let outset = boxes?.outset ?? 0
 		return super.renderingSurfaceBounds.union(wholeLine.insetBy(dx: -outset, dy: 0))
 	}
@@ -204,15 +210,15 @@ final class NoteParagraph: NSTextLayoutFragment {
 			let row = row.offsetBy(dx: point.x, dy: point.y)
 			element.draw(in: row, baseline: baseline + point.y, context)
 		}
-		copyButton?.draw(in: firstRow.offsetBy(dx: point.x, dy: point.y), context)
+		button?.draw(in: firstRow.offsetBy(dx: point.x, dy: point.y), context)
 	}
 
 	/// What is under a finger. Beside the text of a row that is its end.
 	func hit(_ point: CGPoint) -> Hit? {
-		if let copyButton, point.y < firstRow.maxY,
-			point.x >= firstRow.maxX - copyButton.width - Self.reach
+		if let button, point.y < firstRow.maxY,
+			point.x >= firstRow.maxX - button.width - Self.reach
 		{
-			return .copyButton
+			return .button(button.button)
 		}
 		for (element, row, _, place) in elements where row.minY..<row.maxY ~= point.y {
 			guard let width = element.buttonWidth(in: row) else { continue }
@@ -260,7 +266,7 @@ final class NoteParagraph: NSTextLayoutFragment {
 
 	private var boxes: NoteBoxes? { ofLine(.noteBoxes) as? NoteBoxes }
 
-	private var copyButton: NoteCopyButton? { ofLine(.noteCopyButton) as? NoteCopyButton }
+	private var button: NoteButtonLook? { ofLine(.noteButton) as? NoteButtonLook }
 
 	private func ofLine(_ key: NSAttributedString.Key) -> Any? {
 		guard let text = textLineFragments.first?.attributedString, text.length > 0 else { return nil }

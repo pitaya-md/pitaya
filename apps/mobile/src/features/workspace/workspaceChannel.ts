@@ -12,6 +12,7 @@ import { createPluginUiMirror, type JsonValue } from "@pitaya/plugin-host-core"
 import type { ReactNode, RefObject } from "react"
 import { setBookmark, toggleBookmark } from "@/features/bookmarks/bookmarksStore"
 import { openMobileNote } from "@/bootstrap/appCommands"
+import { createNoteCommands } from "@/features/editor/noteCommands"
 import { saveNoteImage } from "@/features/note/noteImageFiles"
 import { openPluginView } from "@/features/plugins/openPluginView"
 import { receiveCollabBridgeMessage } from "@/features/workspace/collabBridge"
@@ -167,6 +168,7 @@ function toWorkspaceDocument(snapshot: NoteDocumentSnapshot): WorkspaceDocument 
 
 function attachNoteField(editor: NoteFieldEditor): () => void {
 	noteField = editor
+	registerEditorCommands(createNoteCommands(sendCommand))
 	if (shownDocument) editor.show(shownDocument)
 	return () => {
 		if (noteField === editor) noteField = null
@@ -248,14 +250,19 @@ export function isEditorCommand(commandId: string): boolean {
 }
 
 function registerEditorCommandProxies(commands: readonly EditorCommandSummary[]): void {
+	registerEditorCommands(
+		commands.map((command) => ({
+			id: command.id,
+			label: command.label,
+			category: command.category,
+			aliases: command.aliases,
+			execute: () => sendCommand(command.id),
+		})),
+	)
+}
+
+function registerEditorCommands(entries: CommandEntry[]): void {
 	unregisterEditorCommands?.()
-	const entries: CommandEntry[] = commands.map((command) => ({
-		id: command.id,
-		label: command.label,
-		category: command.category,
-		aliases: command.aliases,
-		execute: () => sendCommand(command.id),
-	}))
 	unregisterEditorCommands = registerCommands(entries)
 	editorCommandIds = new Set(entries.map((entry) => entry.id))
 }
@@ -266,7 +273,7 @@ async function receive(message: WorkspaceOutboundMessage): Promise<void> {
 			handleReady()
 			return
 		case "editorCommands":
-			registerEditorCommandProxies(message.commands)
+			if (!noteField) registerEditorCommandProxies(message.commands)
 			return
 		case "collab":
 			receiveCollabBridgeMessage(message.message)
