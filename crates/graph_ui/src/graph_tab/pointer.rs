@@ -45,7 +45,7 @@ impl GraphTab {
         let near = nodes.filter_map(|(node, (place, references))| {
             let middle = self.view.origin + camera.shown((place.x.into(), place.y.into()));
             let away = (position - middle).magnitude() as f32;
-            let radius = radius(*references, camera.zoom);
+            let radius = radius(*references, self.options.node_size, camera.zoom);
             (away <= radius + AROUND_NODE).then_some((node, middle, radius, away - radius))
         });
         let (node, middle, radius, _) = near.min_by(|a, b| a.3.total_cmp(&b.3))?;
