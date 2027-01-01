@@ -859,9 +859,9 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_uninstall(
     ): Int
-    external fun uniffi_mobile_core_checksum_method_notelook_callout_titles(
-    ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_embeds(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_notelook_callout_titles(
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_line_styles(
     ): Int
@@ -1157,6 +1157,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_server_team_templates(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_svgpicture_height(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_svgpicture_pixels(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_svgpicture_width(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_synclistener_tell(
     ): Int
     external fun uniffi_mobile_core_checksum_constructor_marketplace_new(
@@ -1168,6 +1174,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_constructor_openvault_new(
     ): Int
     external fun uniffi_mobile_core_checksum_constructor_server_new(
+    ): Int
+    external fun uniffi_mobile_core_checksum_constructor_svgpicture_drawing(
+    ): Int
+    external fun uniffi_mobile_core_checksum_constructor_svgpicture_read(
     ): Int
     external fun ffi_mobile_core_uniffi_contract_version(
     ): Int
@@ -1226,9 +1236,9 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_notelook_new(`appearance`: RustBuffer.ByValue,`community`: RustBuffer.ByValue,`isDark`: Byte,uniffi_out_err: Pointer, 
     ): Long
-    external fun uniffi_mobile_core_fn_method_notelook_callout_titles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
-    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_embeds(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_notelook_callout_titles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_line_styles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1548,6 +1558,20 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_server_team_templates(`ptr`: Long,`vault`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_clone_svgpicture(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_svgpicture(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_constructor_svgpicture_drawing(`source`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_constructor_svgpicture_read(`svg`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_method_svgpicture_height(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Float
+    external fun uniffi_mobile_core_fn_method_svgpicture_pixels(`ptr`: Long,`width`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_svgpicture_width(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Float
     external fun uniffi_mobile_core_fn_clone_synclistener(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_free_synclistener(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1828,10 +1852,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_marketplace_uninstall() and 0xFFFF) != 45345) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_notelook_callout_titles() and 0xFFFF) != 32844) {
+    if ((lib.uniffi_mobile_core_checksum_method_notelook_embeds() and 0xFFFF) != 44956) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_notelook_embeds() and 0xFFFF) != 62528) {
+    if ((lib.uniffi_mobile_core_checksum_method_notelook_callout_titles() and 0xFFFF) != 32844) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_notelook_line_styles() and 0xFFFF) != 47682) {
@@ -2275,6 +2299,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_server_team_templates() and 0xFFFF) != 6706) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_svgpicture_height() and 0xFFFF) != 49922) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_svgpicture_pixels() and 0xFFFF) != 39279) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_svgpicture_width() and 0xFFFF) != 16101) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_synclistener_tell() and 0xFFFF) != 59743) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2291,6 +2324,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_server_new() and 0xFFFF) != 6410) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_constructor_svgpicture_drawing() and 0xFFFF) != 37356) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_constructor_svgpicture_read() and 0xFFFF) != 53461) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -3290,14 +3329,14 @@ public object FfiConverterTypeMarketplace: FfiConverter<Marketplace, Long> {
 public interface NoteLookInterface {
     
     /**
+     * Like [`Self::text_styles`], for what shows in place of the source.
+     */
+    fun `embeds`(`first`: kotlin.UInt): List<NoteEmbed>
+    
+    /**
      * The same for what callouts show in place of their types.
      */
     fun `calloutTitles`(`first`: kotlin.UInt): List<NoteCalloutTitle>
-    
-    /**
-     * The same for pictures and embedded notes.
-     */
-    fun `embeds`(`first`: kotlin.UInt): List<NoteEmbed>
     
     /**
      * The same for the styles of lines.
@@ -3442,12 +3481,12 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
 
     
     /**
-     * The same for what callouts show in place of their types.
-     */override fun `calloutTitles`(`first`: kotlin.UInt): List<NoteCalloutTitle> {
-            return FfiConverterSequenceTypeNoteCalloutTitle.lift(
+     * Like [`Self::text_styles`], for what shows in place of the source.
+     */override fun `embeds`(`first`: kotlin.UInt): List<NoteEmbed> {
+            return FfiConverterSequenceTypeNoteEmbed.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
-    UniffiLib.uniffi_mobile_core_fn_method_notelook_callout_titles(
+    UniffiLib.uniffi_mobile_core_fn_method_notelook_embeds(
         it,
         
         FfiConverterUInt.lower(`first`),_status)
@@ -3459,12 +3498,12 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
 
     
     /**
-     * The same for pictures and embedded notes.
-     */override fun `embeds`(`first`: kotlin.UInt): List<NoteEmbed> {
-            return FfiConverterSequenceTypeNoteEmbed.lift(
+     * The same for what callouts show in place of their types.
+     */override fun `calloutTitles`(`first`: kotlin.UInt): List<NoteCalloutTitle> {
+            return FfiConverterSequenceTypeNoteCalloutTitle.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
-    UniffiLib.uniffi_mobile_core_fn_method_notelook_embeds(
+    UniffiLib.uniffi_mobile_core_fn_method_notelook_callout_titles(
         it,
         
         FfiConverterUInt.lower(`first`),_status)
@@ -8038,6 +8077,339 @@ public object FfiConverterTypeServer: FfiConverter<Server, Long> {
 
 
 /**
+ * A picture without pixels of its own, which can be drawn in any size.
+ */
+public interface SvgPictureInterface {
+    
+    fun `height`(): kotlin.Float
+    
+    /**
+     * Draws the picture `width` pixels wide, or smaller when it would take too much memory.
+     */
+    fun `pixels`(`width`: kotlin.UInt): SvgPixels?
+    
+    fun `width`(): kotlin.Float
+    
+    companion object
+}
+
+/**
+ * A picture without pixels of its own, which can be drawn in any size.
+ */
+open class SvgPicture: Disposable, AutoCloseable, SvgPictureInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_svgpicture(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_svgpicture(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    override fun `height`(): kotlin.Float {
+            return FfiConverterFloat.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_svgpicture_height(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Draws the picture `width` pixels wide, or smaller when it would take too much memory.
+     */override fun `pixels`(`width`: kotlin.UInt): SvgPixels? {
+            return FfiConverterOptionalTypeSvgPixels.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_svgpicture_pixels(
+        it,
+        
+        FfiConverterUInt.lower(`width`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `width`(): kotlin.Float {
+            return FfiConverterFloat.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_svgpicture_width(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    companion object {
+        
+    /**
+     * Takes the text of a block with a drawing.
+     */
+    @Throws(CoreException::class) fun `drawing`(`source`: kotlin.String): SvgPicture {
+            return FfiConverterTypeSvgPicture.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_constructor_svgpicture_drawing(
+    
+        
+        FfiConverterString.lower(`source`),_status)
+}
+    )
+    }
+    
+
+        
+    /**
+     * Takes the text of an SVG. Files that it names stay out of the picture.
+     */
+    @Throws(CoreException::class) fun `read`(`svg`: kotlin.ByteArray): SvgPicture {
+            return FfiConverterTypeSvgPicture.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_constructor_svgpicture_read(
+    
+        
+        FfiConverterByteArray.lower(`svg`),_status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSvgPicture: FfiConverter<SvgPicture, Long> {
+    override fun lower(value: SvgPicture): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): SvgPicture {
+        return SvgPicture(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): SvgPicture {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: SvgPicture) = 8UL
+
+    override fun write(value: SvgPicture, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
  * Hears what sync does, as JSON, from any thread and in order.
  */
 public interface SyncListener {
@@ -9733,24 +10105,15 @@ public object FfiConverterTypeNoteEdit: FfiConverterRustBuffer<NoteEdit> {
 
 
 /**
- * A picture, or a note that is shown in another.
+ * What shows in place of a part of the source.
  */
 data class NoteEmbed (
+    /**
+     * For a card, when there is nothing to draw.
+     */
     var `label`: kotlin.String
     , 
-    /**
-     * The web address of the picture, or what [`OpenVault::find_picture`] takes. `None` for a note.
-     *
-     * [`OpenVault::find_picture`]: crate::OpenVault::find_picture
-     */
-    var `picture`: kotlin.String?
-    , 
-    /**
-     * As the source gives them.
-     */
-    var `width`: kotlin.UInt?
-    , 
-    var `height`: kotlin.UInt?
+    var `content`: EmbedContent
     
 ){
     
@@ -9768,24 +10131,94 @@ public object FfiConverterTypeNoteEmbed: FfiConverterRustBuffer<NoteEmbed> {
     override fun read(buf: ByteBuffer): NoteEmbed {
         return NoteEmbed(
             FfiConverterString.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterOptionalUInt.read(buf),
-            FfiConverterOptionalUInt.read(buf),
+            FfiConverterTypeEmbedContent.read(buf),
         )
     }
 
     override fun allocationSize(value: NoteEmbed) = (
             FfiConverterString.allocationSize(value.`label`) +
-            FfiConverterOptionalString.allocationSize(value.`picture`) +
-            FfiConverterOptionalUInt.allocationSize(value.`width`) +
-            FfiConverterOptionalUInt.allocationSize(value.`height`)
+            FfiConverterTypeEmbedContent.allocationSize(value.`content`)
     )
 
     override fun write(value: NoteEmbed, buf: ByteBuffer) {
             FfiConverterString.write(value.`label`, buf)
-            FfiConverterOptionalString.write(value.`picture`, buf)
-            FfiConverterOptionalUInt.write(value.`width`, buf)
-            FfiConverterOptionalUInt.write(value.`height`, buf)
+            FfiConverterTypeEmbedContent.write(value.`content`, buf)
+    }
+}
+
+
+
+/**
+ * A formula in the size and the colors of the text around it. Its shapes begin at the left end of
+ * the baseline, and `y` grows downwards.
+ */
+data class NoteFormula (
+    var `width`: kotlin.Float
+    , 
+    var `ascent`: kotlin.Float
+    , 
+    var `descent`: kotlin.Float
+    , 
+    /**
+     * It has lines of its own, and stands in the middle of them.
+     */
+    var `isBlock`: kotlin.Boolean
+    , 
+    /**
+     * Of the text around it, for [`NoteLook::text_styles`].
+     */
+    var `textStyle`: kotlin.UInt
+    , 
+    /**
+     * Of a row with only that text.
+     */
+    var `rowHeight`: kotlin.Float
+    , 
+    var `shapes`: List<NoteShape>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteFormula: FfiConverterRustBuffer<NoteFormula> {
+    override fun read(buf: ByteBuffer): NoteFormula {
+        return NoteFormula(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterSequenceTypeNoteShape.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteFormula) = (
+            FfiConverterFloat.allocationSize(value.`width`) +
+            FfiConverterFloat.allocationSize(value.`ascent`) +
+            FfiConverterFloat.allocationSize(value.`descent`) +
+            FfiConverterBoolean.allocationSize(value.`isBlock`) +
+            FfiConverterUInt.allocationSize(value.`textStyle`) +
+            FfiConverterFloat.allocationSize(value.`rowHeight`) +
+            FfiConverterSequenceTypeNoteShape.allocationSize(value.`shapes`)
+    )
+
+    override fun write(value: NoteFormula, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`width`, buf)
+            FfiConverterFloat.write(value.`ascent`, buf)
+            FfiConverterFloat.write(value.`descent`, buf)
+            FfiConverterBoolean.write(value.`isBlock`, buf)
+            FfiConverterUInt.write(value.`textStyle`, buf)
+            FfiConverterFloat.write(value.`rowHeight`, buf)
+            FfiConverterSequenceTypeNoteShape.write(value.`shapes`, buf)
     }
 }
 
@@ -10297,6 +10730,52 @@ public object FfiConverterTypeNoteRange: FfiConverterRustBuffer<NoteRange> {
     override fun write(value: NoteRange, buf: ByteBuffer) {
             FfiConverterUInt.write(value.`start`, buf)
             FfiConverterUInt.write(value.`length`, buf)
+    }
+}
+
+
+
+data class NoteShape (
+    var `steps`: List<IconStep>
+    , 
+    /**
+     * The width of its lines. `None` for a shape that is filled.
+     */
+    var `stroke`: kotlin.Float?
+    , 
+    var `color`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteShape: FfiConverterRustBuffer<NoteShape> {
+    override fun read(buf: ByteBuffer): NoteShape {
+        return NoteShape(
+            FfiConverterSequenceTypeIconStep.read(buf),
+            FfiConverterOptionalFloat.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteShape) = (
+            FfiConverterSequenceTypeIconStep.allocationSize(value.`steps`) +
+            FfiConverterOptionalFloat.allocationSize(value.`stroke`) +
+            FfiConverterUInt.allocationSize(value.`color`)
+    )
+
+    override fun write(value: NoteShape, buf: ByteBuffer) {
+            FfiConverterSequenceTypeIconStep.write(value.`steps`, buf)
+            FfiConverterOptionalFloat.write(value.`stroke`, buf)
+            FfiConverterUInt.write(value.`color`, buf)
     }
 }
 
@@ -11168,6 +11647,52 @@ public object FfiConverterTypeSharedTemplate: FfiConverterRustBuffer<SharedTempl
 
 
 
+data class SvgPixels (
+    var `width`: kotlin.UInt
+    , 
+    var `height`: kotlin.UInt
+    , 
+    /**
+     * Red, green, blue and alpha of each pixel, where alpha is already in the other three.
+     */
+    var `bytes`: kotlin.ByteArray
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSvgPixels: FfiConverterRustBuffer<SvgPixels> {
+    override fun read(buf: ByteBuffer): SvgPixels {
+        return SvgPixels(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SvgPixels) = (
+            FfiConverterUInt.allocationSize(value.`width`) +
+            FfiConverterUInt.allocationSize(value.`height`) +
+            FfiConverterByteArray.allocationSize(value.`bytes`)
+    )
+
+    override fun write(value: SvgPixels, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`width`, buf)
+            FfiConverterUInt.write(value.`height`, buf)
+            FfiConverterByteArray.write(value.`bytes`, buf)
+    }
+}
+
+
+
 /**
  * A version of a file on the server.
  */
@@ -11846,6 +12371,151 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
     }
 
 }
+
+
+
+sealed class EmbedContent {
+    
+    /**
+     * A note that is shown in another, as a card.
+     */
+    object Note : EmbedContent()
+    
+    
+    data class Picture(
+        /**
+         * The web address, or what [`OpenVault::find_picture`] takes.
+         *
+         * [`OpenVault::find_picture`]: crate::OpenVault::find_picture
+         */
+        val `name`: kotlin.String, 
+        /**
+         * As the source gives them.
+         */
+        val `width`: kotlin.UInt?, 
+        val `height`: kotlin.UInt?) : EmbedContent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Formula(
+        val `formula`: app.pitaya.core.rust.NoteFormula) : EmbedContent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Drawing(
+        /**
+         * What [`SvgPicture::drawing`] takes.
+         *
+         * [`SvgPicture::drawing`]: crate::SvgPicture::drawing
+         */
+        val `source`: kotlin.String) : EmbedContent()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeEmbedContent : FfiConverterRustBuffer<EmbedContent>{
+    override fun read(buf: ByteBuffer): EmbedContent {
+        return when(buf.getInt()) {
+            1 -> EmbedContent.Note
+            2 -> EmbedContent.Picture(
+                FfiConverterString.read(buf),
+                FfiConverterOptionalUInt.read(buf),
+                FfiConverterOptionalUInt.read(buf),
+                )
+            3 -> EmbedContent.Formula(
+                FfiConverterTypeNoteFormula.read(buf),
+                )
+            4 -> EmbedContent.Drawing(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: EmbedContent): ULong = when(value) {
+        is EmbedContent.Note -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is EmbedContent.Picture -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`name`)
+                + FfiConverterOptionalUInt.allocationSize(value.`width`)
+                + FfiConverterOptionalUInt.allocationSize(value.`height`)
+            )
+        }
+        is EmbedContent.Formula -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeNoteFormula.allocationSize(value.`formula`)
+            )
+        }
+        is EmbedContent.Drawing -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`source`)
+            )
+        }
+    }
+
+    override fun write(value: EmbedContent, buf: ByteBuffer) {
+        when(value) {
+            is EmbedContent.Note -> {
+                buf.putInt(1)
+                Unit
+            }
+            is EmbedContent.Picture -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`name`, buf)
+                FfiConverterOptionalUInt.write(value.`width`, buf)
+                FfiConverterOptionalUInt.write(value.`height`, buf)
+                Unit
+            }
+            is EmbedContent.Formula -> {
+                buf.putInt(3)
+                FfiConverterTypeNoteFormula.write(value.`formula`, buf)
+                Unit
+            }
+            is EmbedContent.Drawing -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`source`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
 
 
 
@@ -12810,7 +13480,7 @@ sealed class SpanContent {
     }
     
     /**
-     * A picture, or a card with the name of an embedded note.
+     * A picture, a formula, or a card with the name of an embedded note.
      */
     data class Embed(
         /**
@@ -13136,6 +13806,38 @@ public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
         } else {
             buf.put(1)
             FfiConverterUInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalFloat: FfiConverterRustBuffer<kotlin.Float?> {
+    override fun read(buf: ByteBuffer): kotlin.Float? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterFloat.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Float?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterFloat.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Float?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterFloat.write(value, buf)
         }
     }
 }
@@ -13648,6 +14350,38 @@ public object FfiConverterOptionalTypeNoteUpdate: FfiConverterRustBuffer<NoteUpd
         } else {
             buf.put(1)
             FfiConverterTypeNoteUpdate.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeSvgPixels: FfiConverterRustBuffer<SvgPixels?> {
+    override fun read(buf: ByteBuffer): SvgPixels? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSvgPixels.read(buf)
+    }
+
+    override fun allocationSize(value: SvgPixels?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSvgPixels.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SvgPixels?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSvgPixels.write(value, buf)
         }
     }
 }
@@ -14400,6 +15134,34 @@ public object FfiConverterSequenceTypeNoteRange: FfiConverterRustBuffer<List<Not
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeNoteRange.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteShape: FfiConverterRustBuffer<List<NoteShape>> {
+    override fun read(buf: ByteBuffer): List<NoteShape> {
+        val len = buf.getInt()
+        return List<NoteShape>(len) {
+            FfiConverterTypeNoteShape.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteShape>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteShape.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteShape>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteShape.write(it, buf)
         }
     }
 }

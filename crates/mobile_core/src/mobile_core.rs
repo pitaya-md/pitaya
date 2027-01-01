@@ -5,11 +5,13 @@
 mod account;
 #[cfg(target_os = "android")]
 mod android;
+mod drawn_sources;
 mod error;
 mod known_access;
 mod marketplace;
 mod members;
 mod note_commands;
+mod note_embed;
 mod note_icon;
 mod note_links;
 mod note_look;
@@ -23,6 +25,7 @@ mod reader;
 mod recent_notes;
 mod server;
 mod shared_templates;
+mod svg_picture;
 #[cfg(test)]
 mod test_phone;
 mod text_rows;
@@ -48,11 +51,12 @@ pub use marketplace::{
 pub use members::{
     InvitePreview, MemberGroup, NotePresence, PendingInvite, VaultMember, VaultPeople,
 };
+pub use note_embed::{EmbedContent, NoteEmbed, NoteFormula, NoteShape};
 pub use note_icon::{IconStep, NoteIcon};
 pub use note_links::{LinkEnd, NoteLink};
 pub use note_look::{
     CommunityTheme, NoteBar, NoteBorder, NoteBox, NoteCalloutTitle, NoteCard, NoteCheckbox,
-    NoteCorners, NoteEmbed, NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTextStyle,
+    NoteCorners, NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTextStyle,
 };
 pub use note_patch::{NoteLines, NotePatch, NoteSpan, SpanContent};
 pub use open_note::{NoteEdit, NoteRange, NoteTap, NoteText, NoteUpdate, OpenNote, WritingContext};
@@ -64,6 +68,7 @@ pub use server::{Account, InviteRole, Protection, Server, ServerVault, VaultAcce
 pub use shared_templates::{
     NewTemplate, OpenedTemplate, PublicTemplate, SharedTemplate, TemplateAudience, TemplateKind,
 };
+pub use svg_picture::{SvgPicture, SvgPixels};
 pub use text_rows::{changed_words, text_changes};
 pub use themes::{ThemeManifest, builtin_themes, community_themes, read_theme_manifest};
 pub use typed_text::join_typed_text;

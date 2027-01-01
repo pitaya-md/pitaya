@@ -743,7 +743,8 @@ mod tests {
 
     const NOTE: &str = "# Café 🍵 **plan**\n\nSome *text* with a [link](https://a.b) and `code`.\n\n\
         - one\n  - [ ] two 🥝\n  - [x] **three**\n1. first\n\n> [!tip]- Title\n> quoted ~~old~~\n\n\
-        ```rust\nfn main() {}\n```\n\nTitle\n===\n\n| a | b |\n|---|---|\n| ![x](y.png) | [[z]] |\n\n---\nend";
+        ```rust\nfn main() {}\n```\n\nTitle\n===\n\n| a | b |\n|---|---|\n| ![x](y.png) | [[z]] |\n\n---\n\
+        > $x^2$ and\n> $$\n> \\frac{a}{b}\n> $$\n\n```pitaya-draw\n{\n}\n```\nend";
 
     fn look() -> Arc<NoteLook> {
         Arc::new(NoteLook::new("{}", None, false))
@@ -987,6 +988,27 @@ mod tests {
         let inside = source.find("c.png").unwrap();
         view.note.select(Some(NoteRange::from(inside..inside)));
         assert_eq!(embeds(&view.whole()), [11, 11, 9]);
+    }
+
+    #[test]
+    fn a_formula_shows_in_its_first_line_and_a_broken_one_keeps_its_source() {
+        let source = "$x^2$ $\\frac{$\n\n$$\n\\sqrt{2}\n$$\nend";
+        let mut view = View::new(source);
+        let content = |view: &View, text: &str| {
+            let at = source.find(text).unwrap();
+            view.looks[at].unwrap().1
+        };
+        let is_embed = |content| matches!(content, SpanContent::Embed { .. });
+        assert!(is_embed(content(&view, "x^2")));
+        assert!(!is_embed(content(&view, "frac")));
+        assert!(is_embed(content(&view, "$$")));
+        assert_eq!(content(&view, "sqrt"), SpanContent::Hidden);
+
+        let inside = source.find("sqrt").unwrap();
+        view.select(Some(inside..inside));
+        view.check();
+        assert_ne!(content(&view, "sqrt"), SpanContent::Hidden);
+        assert!(!is_embed(content(&view, "$$")));
     }
 
     #[test]

@@ -127,17 +127,20 @@ internal data class LineSpan(val look: LineLook) :
     val isFirst = start == 0 || text[start - 1] == '\n'
     if (isFirst) drop = (look.rowHeight + metrics.descent + metrics.ascent) / 2
     metrics.descent = drop
-    metrics.ascent = drop - rowHeight(text, start, end)
+    metrics.ascent = drop - look.rowHeight
+    if (look.hasEmbeds) makeRoom(text, start, end, metrics)
     if (isFirst) metrics.ascent -= look.above
     if (end == text.length || text[end - 1] == '\n') metrics.descent += look.below
     metrics.top = metrics.ascent
     metrics.bottom = metrics.descent
   }
 
-  private fun rowHeight(text: CharSequence, start: Int, end: Int): Int {
-    if (!look.hasEmbeds) return look.rowHeight
-    val elements = (text as Spanned).getSpans(start, end, ElementSpan::class.java)
-    return maxOf(look.rowHeight, elements.maxOfOrNull { it.embed?.rowHeight(it.room) ?: 0 } ?: 0)
+  private fun makeRoom(text: CharSequence, start: Int, end: Int, metrics: Paint.FontMetricsInt) {
+    for (span in (text as Spanned).getSpans(start, end, ElementSpan::class.java)) {
+      val embed = span.embed ?: continue
+      metrics.descent = maxOf(metrics.descent, embed.below(span.room))
+      metrics.ascent = minOf(metrics.ascent, -embed.above(drop, span.room))
+    }
   }
 
   override fun getLeadingMargin(first: Boolean) = if (first) look.firstIndent else look.indent
