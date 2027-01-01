@@ -113,7 +113,7 @@ final class NoteTextView: UITextView {
 	}
 
 	func open(_ source: String) throws {
-		guard let sheet else { return }
+		guard let sheet else { throw ThemeMissing() }
 		close()
 		let note = try OpenNote(text: source, look: sheet.look)
 		self.note = note
@@ -479,7 +479,11 @@ final class NoteTextView: UITextView {
 		let text = NSMutableAttributedString(string: note.text().text)
 		let whole = NoteRange(start: 0, length: UInt32(text.length))
 		sheet.apply(note.paint(part: whole), to: text)
-		following { textStorage.setAttributedString(text) }
+		following {
+			textStorage.setAttributedString(text)
+			// The cursor of an empty note has no letter to take its size from.
+			if text.length == 0 { typingAttributes = sheet.plain }
+		}
 	}
 
 	private func following(_ change: () -> Void) {

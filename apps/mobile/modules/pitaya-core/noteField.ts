@@ -117,11 +117,14 @@ export type NoteLink =
 export interface NoteFieldProps extends ViewProps {
 	ref?: Ref<NoteFieldHandle>
 	note: FieldNote
-	/** `appearance` is that part of `app.json`. A community theme also has its two files. */
+	/**
+	 * `appearance` is that part of `app.json`. Only a community theme has the two files. They are never
+	 * `null`, because Expo then refuses the whole theme on iPhone without a word.
+	 */
 	noteTheme: {
 		appearance: string
-		manifest: string | null
-		stylesheet: string | null
+		manifest?: string
+		stylesheet?: string
 		isDark: boolean
 		/** Shows the Markdown as the file has it. */
 		isSource: boolean

@@ -147,10 +147,9 @@ export function NoteEditor({
 	const noteTheme = useMemo(
 		() => ({
 			appearance,
-			manifest,
-			stylesheet: sheets?.[scheme] ?? null,
 			isDark: scheme === "dark",
 			isSource,
+			...(manifest && sheets ? { manifest, stylesheet: sheets[scheme] } : null),
 		}),
 		[appearance, isSource, manifest, scheme, sheets],
 	)

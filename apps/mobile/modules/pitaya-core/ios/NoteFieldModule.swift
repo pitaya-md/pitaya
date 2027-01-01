@@ -210,6 +210,10 @@ final class FieldMissing: Exception, @unchecked Sendable {
 	override var reason: String { "The note has no field" }
 }
 
+final class ThemeMissing: Exception, @unchecked Sendable {
+	override var reason: String { "The note has no theme" }
+}
+
 /// The text of a note, in the room that the screen gives it.
 final class NoteField: ExpoView {
 	let onEdit = EventDispatcher()

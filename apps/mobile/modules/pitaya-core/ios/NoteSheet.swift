@@ -74,6 +74,11 @@ final class NoteSheet {
 		text.setAttributes(attributes, range: range)
 	}
 
+	/// Of text without any formatting.
+	var plain: [NSAttributedString.Key: Any] {
+		attributes(Look(style: 0, content: .text, line: 0, isEnd: false, room: nil))
+	}
+
 	private func attributes(_ look: Look) -> [NSAttributedString.Key: Any] {
 		if let attributes = known[look] { return attributes }
 		let line = lineStyle(look.line)
