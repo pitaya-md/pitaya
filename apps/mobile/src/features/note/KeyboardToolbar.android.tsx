@@ -29,7 +29,12 @@ function ToolbarButton({
 	)
 }
 
-export function KeyboardToolbar({ actions, more, onHideKeyboard }: KeyboardToolbarProps) {
+export function KeyboardToolbar({
+	actions,
+	more,
+	onHideKeyboard,
+	onMenuOpenChange,
+}: KeyboardToolbarProps) {
 	const { colors } = useMobileColors()
 	return (
 		<View pointerEvents="box-none" style={styles.row}>
@@ -42,7 +47,12 @@ export function KeyboardToolbar({ actions, more, onHideKeyboard }: KeyboardToolb
 						onPress={action.onPress}
 					/>
 				))}
-				<NativeMenu accessibilityLabel="More formatting" groups={more} icon={MORE_ICON} />
+				<NativeMenu
+					accessibilityLabel="More formatting"
+					groups={more}
+					icon={MORE_ICON}
+					onOpenChange={onMenuOpenChange}
+				/>
 			</View>
 			<View style={[styles.hide, { backgroundColor: colors.accentSubtle }]}>
 				<ToolbarButton icon={HIDE_KEYBOARD_ICON} label="Hide keyboard" onPress={onHideKeyboard} />

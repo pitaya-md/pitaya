@@ -19,10 +19,10 @@ vi.mock("@/platform/themes", async () => {
 			return JSON.parse(source)
 		},
 		async resolveTheme(
-			appearance: Record<string, unknown>,
+			appearance: string,
 			theme: { manifest: string; light: string; dark: string } | null,
 		) {
-			core.asked.push(appearance)
+			core.asked.push(JSON.parse(appearance))
 			if (!theme) return JSON.stringify(looks)
 			const { name } = JSON.parse(theme.manifest)
 			const look = (scheme: "light" | "dark") => {

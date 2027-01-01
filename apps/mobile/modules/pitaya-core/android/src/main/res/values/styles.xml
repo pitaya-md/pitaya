@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The core undoes, because the system forgets its steps when a command changes the text. -->
+  <style name="PitayaNoteText" parent="@android:style/Widget.EditText">
+    <item name="android:allowUndo">false</item>
+  </style>
+</resources>

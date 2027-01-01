@@ -92,6 +92,19 @@ Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` fil
 - `useMobileRuntime` starts `startAppRuntime({ persistWorkspace: false })` and
   calls `flushPendingWrites()` when the app goes to the background.
 
+## Native Note Editor
+
+Builds with `EXPO_PUBLIC_NATIVE_EDITOR=1` show notes in the text view of the system
+(`PitayaNoteField` in `modules/pitaya-core`) in place of CodeMirror. Other builds do not change.
+
+- The text view shows the Markdown itself. `OpenNote` of `mobile_core` has the text, its look, the
+  commands, undo, and search, and no letter goes through JavaScript.
+- The view applies what the core answers and nothing more. It never decides how a part looks.
+- `noteFieldText.ts` gives the note what was typed before the view takes a newer text. Joining two
+  texts is the work of the note session.
+- `workspaceChannel` is the way in for screens, the same one as for the WebView.
+- It does not follow live notes yet, so those go through their file.
+
 ## Workspace WebView
 
 One persistent `"use dom"` WebView holds the single CodeMirror editor and the plugin host (the
