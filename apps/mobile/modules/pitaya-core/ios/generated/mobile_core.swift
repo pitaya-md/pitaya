@@ -1816,6 +1816,11 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      */
     func isPairKey(part: NoteRange, text: String)  -> Bool
     
+    /**
+     * Whether the person writes code, which a keyboard must not correct.
+     */
+    func isWritingCode()  -> Bool
+    
     func length()  -> UInt32
     
     /**
@@ -2110,6 +2115,18 @@ open func isPairKey(part: NoteRange, text: String) -> Bool  {
             self.uniffiCloneHandle(),
         FfiConverterTypeNoteRange_lower(part),
         FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Whether the person writes code, which a keyboard must not correct.
+     */
+open func isWritingCode() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_is_writing_code(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -16194,6 +16211,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_is_pair_key() != 44260) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_is_writing_code() != 61438) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_length() != 54530) {

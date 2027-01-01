@@ -955,6 +955,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_is_pair_key(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_is_writing_code(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_length(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_paint(
@@ -1437,6 +1439,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_opennote_insert(`ptr`: Long,`text`: RustBuffer.ByValue,`replaces`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_is_pair_key(`ptr`: Long,`part`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_mobile_core_fn_method_opennote_is_writing_code(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_mobile_core_fn_method_opennote_length(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Int
@@ -2190,6 +2194,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_is_pair_key() and 0xFFFF) != 44260) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_is_writing_code() and 0xFFFF) != 61438) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_length() and 0xFFFF) != 54530) {
@@ -5166,6 +5173,11 @@ public interface OpenNoteInterface {
      */
     fun `isPairKey`(`part`: NoteRange, `text`: kotlin.String): kotlin.Boolean
     
+    /**
+     * Whether the person writes code, which a keyboard must not correct.
+     */
+    fun `isWritingCode`(): kotlin.Boolean
+    
     fun `length`(): kotlin.UInt
     
     /**
@@ -5554,6 +5566,22 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         
         FfiConverterTypeNoteRange.lower(`part`),
         FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Whether the person writes code, which a keyboard must not correct.
+     */override fun `isWritingCode`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_is_writing_code(
+        it,
+        _status)
 }
     }
     )

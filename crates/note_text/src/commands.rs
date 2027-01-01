@@ -14,7 +14,7 @@ mod styles;
 mod tables;
 mod turn;
 
-pub use insert::{NewBlock, insert_block, insert_image, toggle_math};
+pub use insert::{NewBlock, delete_fence, insert_block, insert_image, open_fence, toggle_math};
 pub use lines::complete_task;
 pub use lines::{toggle_heading, toggle_task, toggle_task_done};
 pub use links::{paste_link, toggle_link};
