@@ -50,6 +50,8 @@ pub(crate) struct Question {
     /// Everything in the vault, when it was read already from this source.
     pub whole: Option<Arc<Graph>>,
     pub search: Filter,
+    /// The searches of the groups. An empty one has no files.
+    pub groups: Vec<Filter>,
     /// Without the search, which has to be prepared.
     pub filters: Filters,
     pub forces: Forces,
@@ -64,6 +66,8 @@ pub(crate) struct Answer {
     pub whole: Arc<Graph>,
     /// Nothing when the same nodes and links show already.
     pub change: Option<Change>,
+    /// The group of each node that shows.
+    pub groups: Arc<[Option<u32>]>,
 }
 
 pub(crate) struct Change {
@@ -85,7 +89,8 @@ impl Source {
 
 impl Question {
     pub fn answer(self, cancel: &CancelToken) -> Result<Answer, Cancelled> {
-        let whole = self.whole.unwrap_or_else(|| Arc::new(self.source.read()));
+        let whole = self.whole.clone();
+        let whole = whole.unwrap_or_else(|| Arc::new(self.source.read()));
         let search = match self.search.is_empty() {
             true => None,
             false => Some(self.search.prepare(&self.source.words, cancel)?),
@@ -95,11 +100,13 @@ impl Question {
             ..self.filters
         };
         let graph = whole.filtered(&filters, &self.source.notes);
+        let groups = self.groups(&graph, cancel)?;
         let shown = self.shown.as_deref();
         if shown.is_some_and(|shown| shown.is_same(&graph)) {
             return Ok(Answer {
                 whole,
                 change: None,
+                groups,
             });
         }
         let mut known = self.known;
@@ -115,7 +122,25 @@ impl Question {
             layout,
             known,
         });
-        Ok(Answer { whole, change })
+        Ok(Answer {
+            whole,
+            change,
+            groups,
+        })
+    }
+
+    fn groups(&self, graph: &Graph, cancel: &CancelToken) -> Result<Arc<[Option<u32>]>, Cancelled> {
+        let asked = (0..)
+            .zip(&self.groups)
+            .filter(|(_, group)| !group.is_empty());
+        let (indexes, groups): (Vec<u32>, Vec<_>) = asked.unzip();
+        let groups = groups.into_iter();
+        let groups = groups.map(|group| group.prepare(&self.source.words, cancel));
+        let groups: Vec<_> = groups.collect::<Result<_, _>>()?;
+        let found = graph.groups(&groups, &self.source.notes).into_iter();
+        Ok(found
+            .map(|found| found.map(|group| indexes[group as usize]))
+            .collect())
     }
 }
 
@@ -154,6 +179,7 @@ mod tests {
             },
             whole: None,
             search: Filter::parse(search).unwrap(),
+            groups: Vec::new(),
             filters: Filters {
                 search: None,
                 tags: true,

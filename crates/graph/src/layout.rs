@@ -150,10 +150,12 @@ impl Layout {
         self.warmth
     }
 
-    /// Changes the forces, and moves everything again.
+    /// Moves everything again, unless the forces are the same.
     pub fn set_forces(&mut self, forces: Forces) {
-        self.forces = forces;
-        self.warm(HELD_WARMTH);
+        if self.forces != forces {
+            self.forces = forces;
+            self.warm(HELD_WARMTH);
+        }
     }
 
     /// Lets things move again, where 1 is as much as at the start.

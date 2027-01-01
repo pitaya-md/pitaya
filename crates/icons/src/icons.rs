@@ -137,6 +137,7 @@ icons! {
     Globe "globe" ["globe"];
     GraduationCap "graduation-cap" ["graduation-cap"];
     Grid "grid" ["layout-grid"];
+    GripVertical "grip-vertical" ["grip-vertical"];
     Hand "hand" ["hand"];
     Hash "hash" ["hash"];
     Heading "heading" ["heading"];

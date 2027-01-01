@@ -3577,6 +3577,7 @@ dependencies = [
 name = "graph_ui"
 version = "0.1.0"
 dependencies = [
+ "css",
  "gpui",
  "graph",
  "history_ui",
@@ -3588,6 +3589,7 @@ dependencies = [
  "rustc-hash 2.1.5",
  "search",
  "secrets",
+ "serde",
  "serde_json",
  "settings",
  "sync",
@@ -3597,6 +3599,7 @@ dependencies = [
  "tags_ui",
  "tempfile",
  "test_window",
+ "theme",
  "ui",
  "vault",
  "workspace",
