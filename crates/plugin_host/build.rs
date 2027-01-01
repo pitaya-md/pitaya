@@ -32,7 +32,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .emit_async_break_check(true)
         .es6_block_scoping(true)
         .async_generators(true);
-    for name in ["guest", "intl"] {
+    for name in ["guest", "phone", "intl"] {
         let source = fs::read_to_string(output.join(name).with_extension("js"))?;
         let bytecode = rusty_hermes::compile(&source, &format!("pitaya:{name}"), &options)?;
         fs::write(output.join(name).with_extension("hbc"), bytecode)?;

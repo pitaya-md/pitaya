@@ -785,7 +785,8 @@ In the desktop app, `plugin_ui` has one `Plugins` for each open vault:
   typing nor drawing waits for it. A field that is being typed in checks only the base type.
 - Views of `definePlugin` plugins return a description, which `packages/plugin-guest/src/pitaya`
   turns into elements of the same leaves and dialogs. `crates/dom_view/src/views.css` styles them. A
-  pane tells the plugin when it is on the screen, and only then does the view run.
+  pane tells the plugin when it is on the screen, and only then does the view run. On a phone
+  `plugin_host` gives that description itself as `PluginEvent::ViewChanged`, without elements.
 - `page.rs` draws what a plugin puts on the page itself, such as a list under a field. It lies over
   the window that the user is in, and takes the pointer only where it draws something.
 - `plugin_settings.rs` is the page of a plugin in the settings window: the tab that an Obsidian

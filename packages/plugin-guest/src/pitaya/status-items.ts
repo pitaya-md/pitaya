@@ -1,13 +1,9 @@
-import type { PluginDefinition } from "@pitaya.md/api"
 import type { HostClient } from "../client"
 import type { HTMLElement } from "../dom/element"
 import { createHtml } from "../dom/extensions"
 import { getIcon, setIcon, setTooltip } from "../obsidian/icons"
+import type { StatusItem, StatusItems } from "./surface"
 import { loneIcon } from "./view-nodes"
-
-type StatusItem = NonNullable<
-	NonNullable<PluginDefinition["contributes"]>["statusBarItems"]
->[number]
 
 interface ShownItem {
 	element: HTMLElement
@@ -15,7 +11,7 @@ interface ShownItem {
 }
 
 /** What a plugin declares for the status bar. An item with `when` follows that setting. */
-export class StatusItems {
+export class DocumentStatusItems implements StatusItems {
 	readonly #pluginId: string
 	readonly #container: HTMLElement
 	readonly #run: (command: string) => void

@@ -409,6 +409,25 @@ impl Plugin {
         )
     }
 
+    /// Shows a view where the guest has no document. What it draws comes as
+    /// [`crate::PluginEvent::ViewChanged`] with this id, which the application chooses, until
+    /// [`Plugin::hide_view`]. Without a state the view has its own first one.
+    pub fn show_view(&self, id: &str, view: &str, state: Option<&Map<String, Value>>) -> Call<()> {
+        let args = json!({ "id": id, "view": view, "state": state });
+        self.call(Method::ShowView, args)
+    }
+
+    /// Tells a view or a dialog what the user did, with the name that its descriptor gives to it.
+    pub fn act_in_view(&self, id: &str, action: &str, payload: &Value) -> Call<()> {
+        let args = json!({ "id": id, "action": action, "payload": payload });
+        self.call(Method::ActInView, args)
+    }
+
+    /// The view or the dialog is no longer on the screen.
+    pub fn hide_view(&self, id: &str) -> Call<()> {
+        self.call(Method::HideView, json!({ "id": id }))
+    }
+
     /// Runs the plugin's processors on a section. The section stays in the plugin's document, and
     /// what the processors started stays alive, until [`Plugin::release_section`].
     pub fn render_section(&self, section: &PreviewSection) -> Call<RenderedSection> {

@@ -10,9 +10,30 @@ use std::{
 
 use rusty_hermes::{Error, InterruptHandle, Runtime, RuntimeConfig, Value};
 
-use crate::{plugin::StopReason, watchdog};
+use crate::{
+    plugin::{FormFactor, StopReason},
+    watchdog,
+};
 
-static GUEST: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/guest.hbc"));
+/// Each build has the guest of its own device alone. The tests need both.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+static GUEST: Option<&[u8]> = Some(include_bytes!(concat!(env!("OUT_DIR"), "/guest.hbc")));
+#[cfg(any(target_os = "android", target_os = "ios"))]
+static GUEST: Option<&[u8]> = None;
+#[cfg(any(
+    target_os = "android",
+    target_os = "ios",
+    test,
+    feature = "test-support"
+))]
+static PHONE_GUEST: Option<&[u8]> = Some(include_bytes!(concat!(env!("OUT_DIR"), "/phone.hbc")));
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    test,
+    feature = "test-support"
+)))]
+static PHONE_GUEST: Option<&[u8]> = None;
 const GUEST_URL: &str = "pitaya:guest";
 static INTL: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/intl.hbc"));
 const INTL_URL: &str = "pitaya:intl";
@@ -25,6 +46,16 @@ pub struct Limits {
     pub turn: Duration,
     /// The same bound while the plugin's bundle is evaluated and enabled.
     pub startup: Duration,
+}
+
+impl Limits {
+    /// A phone ends an application that takes too much memory, with every plugin in it.
+    pub fn of_phone() -> Self {
+        Self {
+            memory: 128 << 20,
+            ..Self::default()
+        }
+    }
 }
 
 impl Default for Limits {
@@ -122,8 +153,18 @@ impl Engine {
         &self.runtime
     }
 
-    pub(crate) fn guest_boot(&self) -> rusty_hermes::Result<rusty_hermes::Function<'_>> {
-        self.runtime.eval_bytes(GUEST, GUEST_URL)?.into_function()
+    pub(crate) fn guest_boot(
+        &self,
+        device: FormFactor,
+    ) -> rusty_hermes::Result<rusty_hermes::Function<'_>> {
+        let guest = match device {
+            FormFactor::Desktop => GUEST,
+            FormFactor::Phone | FormFactor::Tablet => PHONE_GUEST,
+        };
+        let guest = guest.ok_or_else(|| {
+            Error::RuntimeError(format!("this build has no guest for a {device:?}"))
+        })?;
+        self.runtime.eval_bytes(guest, GUEST_URL)?.into_function()
     }
 
     pub(crate) fn intl_installer(runtime: &Runtime) -> rusty_hermes::Result<Value<'_>> {
