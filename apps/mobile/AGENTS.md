@@ -87,8 +87,9 @@ Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` fil
 ## Startup
 
 - `AppGate` renders startup state from `useMobileRuntime`, which runs core `bootstrapApp()` and
-  `openLastVault()`. If no vault opens, render only `OnboardingScreen`; a vault that needs folder
-  access again is listed as "Needs access", not an error.
+  `openLastVault()`. If no vault opens, `Stack.Protected` shows the `/start` stack; a vault that needs
+  folder access again is listed as "Needs access", not an error. The vault opens only after the last
+  question of that start, including the look of the first vault.
 - `useMobileRuntime` starts `startAppRuntime({ persistWorkspace: false })` and
   calls `flushPendingWrites()` when the app goes to the background.
 

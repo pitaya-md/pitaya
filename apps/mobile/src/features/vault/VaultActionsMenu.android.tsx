@@ -8,13 +8,12 @@ import {
 } from "@expo/ui/jetpack-compose"
 import { clickable } from "@expo/ui/jetpack-compose/modifiers"
 import { Fragment, useState } from "react"
-import { StyleSheet, View } from "react-native"
 
 import { SymbolIcon } from "@/components/ui/Symbol"
 import type { VaultActionsMenuProps } from "@/features/vault/vaultActionsTypes"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
-export function VaultActionsMenu({ color, groups, subtitle, title, value }: VaultActionsMenuProps) {
+export function VaultActionsMenu({ groups, icon, subtitle, title, value }: VaultActionsMenuProps) {
 	const { colors } = useMobileColors()
 	const [expanded, setExpanded] = useState(false)
 	const supporting = [subtitle, value].filter(Boolean).join(" · ")
@@ -44,7 +43,7 @@ export function VaultActionsMenu({ color, groups, subtitle, title, value }: Vaul
 					) : null}
 					<ListItem.LeadingContent>
 						<RNHostView matchContents>
-							<View style={[styles.dot, { backgroundColor: color }]} />
+							<SymbolIcon color={colors.secondaryLabel} name={icon.name} size={24} />
 						</RNHostView>
 					</ListItem.LeadingContent>
 					<ListItem.TrailingContent>
@@ -95,11 +94,3 @@ export function VaultActionsMenu({ color, groups, subtitle, title, value }: Vaul
 		</DropdownMenu>
 	)
 }
-
-const styles = StyleSheet.create({
-	dot: {
-		borderRadius: 999,
-		height: 12,
-		width: 12,
-	},
-})
