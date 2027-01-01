@@ -10,6 +10,7 @@ import app.pitaya.core.rust.DeletedFile
 import app.pitaya.core.rust.FileOrigin
 import app.pitaya.core.rust.FoundNote
 import app.pitaya.core.rust.InstalledItem
+import app.pitaya.core.rust.InvitePreview
 import app.pitaya.core.rust.InviteRole
 import app.pitaya.core.rust.ItemGroup
 import app.pitaya.core.rust.ItemKind
@@ -20,9 +21,12 @@ import app.pitaya.core.rust.KeptVersion
 import app.pitaya.core.rust.LiveRole
 import app.pitaya.core.rust.Marketplace
 import app.pitaya.core.rust.MarketplaceItem
+import app.pitaya.core.rust.MemberGroup
+import app.pitaya.core.rust.NotePresence
 import app.pitaya.core.rust.NoteSummary
 import app.pitaya.core.rust.NoteTask
 import app.pitaya.core.rust.OpenVault
+import app.pitaya.core.rust.PendingInvite
 import app.pitaya.core.rust.PropertyUse
 import app.pitaya.core.rust.Protection
 import app.pitaya.core.rust.Server
@@ -34,6 +38,8 @@ import app.pitaya.core.rust.TextFile
 import app.pitaya.core.rust.ThemeManifest
 import app.pitaya.core.rust.VaultEntry
 import app.pitaya.core.rust.VaultIdentity
+import app.pitaya.core.rust.VaultMember
+import app.pitaya.core.rust.VaultPeople
 import app.pitaya.core.rust.VaultTag
 import app.pitaya.core.rust.builtinThemes
 import app.pitaya.core.rust.communityThemes
@@ -310,6 +316,35 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("acceptInvite") Coroutine { server: String, token: String, key: String? ->
       on(server) { it.acceptInvite(token, key).fields() }
+    }
+
+    AsyncFunction("previewInvite") Coroutine { server: String, token: String ->
+      on(server) { it.previewInvite(token).fields() }
+    }
+
+    AsyncFunction("cancelInvite") Coroutine { server: String, vault: String, id: String ->
+      on(server) { it.cancelInvite(vault, id) }
+    }
+
+    AsyncFunction("vaultPeople") Coroutine { server: String, vault: String ->
+      on(server) { it.vaultPeople(vault).fields() }
+    }
+
+    AsyncFunction("setMemberRole") Coroutine
+      { server: String, vault: String, member: String, role: String ->
+        on(server) { it.setMemberRole(vault, member, InviteRole.valueOf(role.uppercase())) }
+      }
+
+    AsyncFunction("removeMember") Coroutine { server: String, vault: String, member: String ->
+      on(server) { it.removeMember(vault, member) }
+    }
+
+    AsyncFunction("createGroup") Coroutine { server: String, vault: String, name: String ->
+      on(server) { it.createGroup(vault, name).fields() }
+    }
+
+    AsyncFunction("deleteGroup") Coroutine { server: String, vault: String, id: String ->
+      on(server) { it.deleteGroup(vault, id) }
     }
 
     AsyncFunction("deviceId") Coroutine { server: String ->
@@ -594,3 +629,37 @@ private fun ServerVault.fields() = mapOf(
   "memberCount" to memberCount?.toLong(),
   "noteCount" to noteCount?.toLong(),
 )
+
+private fun InvitePreview.fields() = mapOf(
+  "vaultName" to vaultName,
+  "inviterName" to inviterName,
+  "role" to role,
+)
+
+private fun VaultPeople.fields() = mapOf(
+  "members" to members.map { it.fields() },
+  "groups" to groups.map { it.fields() },
+  "invites" to invites.map { it.fields() },
+  "presence" to presence.map { it.fields() },
+)
+
+private fun VaultMember.fields() = mapOf(
+  "userId" to userId,
+  "email" to email,
+  "displayName" to displayName,
+  "avatarUrl" to avatarUrl,
+  "role" to role,
+  "joinedAt" to joinedAt,
+)
+
+private fun MemberGroup.fields() = mapOf("id" to id, "name" to name, "memberIds" to memberIds)
+
+private fun PendingInvite.fields() = mapOf(
+  "id" to id,
+  "email" to email,
+  "role" to role,
+  "expiresAt" to expiresAt,
+)
+
+private fun NotePresence.fields() =
+  mapOf("userId" to userId, "path" to path, "canWrite" to canWrite)

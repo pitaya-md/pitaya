@@ -61,7 +61,7 @@ export function InviteScreen() {
 			? "Sign in on the server that this invite comes from to join."
 			: (error ??
 				(preview
-					? `${preview.inviterName} invited you as ${preview.role}. After joining, link it to a folder on this device.`
+					? `${preview.inviterName ?? "Someone"} invited you as ${preview.role}. After joining, link it to a folder on this device.`
 					: "Checking the invite…"))
 
 	return (

@@ -37,8 +37,8 @@ pub use template::{
 };
 pub use usage::{Cleaned, HistoryUsage, Plan, Quota, Reclaimable, Usage};
 pub use vault::{
-    Capabilities, EncryptionMode, InvitePreview, Member, RemoteVault, VaultInvite, VaultOverview,
-    VaultSummary, parse_invites, parse_vault, parse_vaults,
+    Capabilities, EncryptionMode, InvitePreview, Member, Presence, RemoteVault, VaultInvite,
+    VaultOverview, VaultSummary, parse_invites, parse_vault, parse_vaults,
 };
 
 use std::{fmt, str::FromStr};
