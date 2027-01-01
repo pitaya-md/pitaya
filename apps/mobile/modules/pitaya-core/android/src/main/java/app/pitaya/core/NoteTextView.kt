@@ -44,6 +44,7 @@ import app.pitaya.core.rust.NoteEdit
 import app.pitaya.core.rust.NoteLineButton
 import app.pitaya.core.rust.NoteLink
 import app.pitaya.core.rust.NotePatch
+import app.pitaya.core.rust.NotePlugins
 import app.pitaya.core.rust.NoteRange
 import app.pitaya.core.rust.NoteTap
 import app.pitaya.core.rust.NoteText
@@ -170,6 +171,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private var sideways: Pair<SidewaysLook, Int>? = null
 
   private var live: LiveNote? = null
+  private var plugins: NotePlugins? = null
+  private val pluginTurn = Runnable { paintPlugins() }
   private var people = emptyList<LivePerson>()
   private val others = NoteOthers(resources.displayMetrics)
   private val turns = Handler(Looper.getMainLooper())
@@ -242,6 +245,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       if (note?.text()?.let { it.version != version } == true) return false
     }
     stopSharing()
+    stopPlugins()
     removeCallbacks(reveal)
     removeCallbacks(color)
     note?.destroy()
@@ -279,6 +283,32 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     }
     live = null
     people = emptyList()
+  }
+
+  /** Plugins change how the note looks from now on. */
+  fun showPlugins(show: (OpenNote, LiveNoteListener) -> NotePlugins) {
+    val note = note ?: return
+    stopPlugins()
+    plugins = show(note, object : LiveNoteListener {
+      override fun wake() {
+        turns.post(pluginTurn)
+      }
+    })
+  }
+
+  private fun stopPlugins() {
+    turns.removeCallbacks(pluginTurn)
+    plugins?.run {
+      stop()
+      destroy()
+    }
+    plugins = null
+  }
+
+  private fun paintPlugins() {
+    val patches = plugins?.take() ?: return
+    if (patches.isEmpty()) return
+    keepingPlace { following { for (patch in patches) paint(patch, text) } }
   }
 
   fun noteIsSaved(number: UInt) {

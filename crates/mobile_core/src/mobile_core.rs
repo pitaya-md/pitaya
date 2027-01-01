@@ -19,6 +19,7 @@ mod note_icon;
 mod note_links;
 mod note_look;
 mod note_patch;
+mod note_plugins;
 mod note_suggestions;
 mod note_table;
 mod old_sync_state;
@@ -63,11 +64,12 @@ pub use note_embed::{EmbedContent, NoteEmbed, NoteFormula, NoteShape};
 pub use note_icon::{IconStep, NoteIcon};
 pub use note_links::{LinkEnd, NoteLink};
 pub use note_look::{
-    CommunityTheme, NoteBar, NoteBorder, NoteBox, NoteCalloutTitle, NoteCard, NoteCheckbox,
-    NoteCorners, NoteLineButton, NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTableLook,
-    NoteTextStyle,
+    CommunityTheme, NoteAddedRun, NoteAddedText, NoteBar, NoteBorder, NoteBox, NoteCalloutTitle,
+    NoteCard, NoteCheckbox, NoteCorners, NoteLineButton, NoteLineStyle, NoteLook, NotePage,
+    NoteStroke, NoteTableLook, NoteTextStyle,
 };
 pub use note_patch::{NoteLines, NotePatch, NoteSpan, SpanContent};
+pub use note_plugins::NotePlugins;
 pub use note_suggestions::{NoteSuggestion, SuggestionChoice, TypedStart};
 pub use note_table::{CellAlignment, NoteCell, NoteTable, NoteTableRow, table_columns};
 pub use open_note::{NoteEdit, NoteRange, NoteTap, NoteText, NoteUpdate, OpenNote, WritingContext};

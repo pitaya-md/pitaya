@@ -289,6 +289,8 @@ export interface PluginContributed {
 	contextMenuItems: PluginContextMenuItemContribution<string>[]
 	views: Pick<PluginViewContribution<string, never>, "id" | "label" | "icon" | "location">[]
 	sidebarItems: PluginSidebarItemContribution<string>[]
+	/** For `noteTheme` of a note field. */
+	callouts?: unknown[]
 }
 
 export interface PluginStatusItem {

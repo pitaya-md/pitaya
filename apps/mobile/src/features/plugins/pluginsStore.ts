@@ -72,6 +72,10 @@ export function pluginViews(plugins: readonly VaultPlugin[]): OfferedView[] {
 	)
 }
 
+/** As JSON, so that equal ones are the same. */
+export const declaredCallouts = ({ plugins }: PluginsStore): string =>
+	JSON.stringify(plugins.flatMap(({ contributed }) => contributed?.callouts ?? []))
+
 export const hasPluginSettings = ({ contributed }: VaultPlugin): boolean =>
 	Object.keys(contributed?.settings ?? {}).length > 0
 

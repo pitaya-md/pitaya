@@ -13,6 +13,7 @@ import androidx.core.view.doOnNextLayout
 import app.pitaya.core.rust.CommunityTheme
 import app.pitaya.core.rust.NoteLink
 import app.pitaya.core.rust.NoteLook
+import app.pitaya.core.rust.OpenVault
 import app.pitaya.core.rust.SuggestionChoice
 import app.pitaya.core.rust.TypedStart
 import app.pitaya.core.rust.WritingContext
@@ -42,6 +43,7 @@ class NoteTheme : Record {
   @Field val stylesheet: String? = null
   @Field val isDark = false
   @Field val isSource = false
+  @Field val callouts = "[]"
 }
 
 class NoteShortcut : Record {
@@ -52,6 +54,12 @@ class NoteShortcut : Record {
 }
 
 class NoteFieldModule : Module() {
+  private fun vaultAt(location: String): OpenVault {
+    val core = appContext.registry.getModule<PitayaCoreModule>()
+      ?: throw IllegalStateException("The core is not there")
+    return core.openVaults.at(location)
+  }
+
   override fun definition() = ModuleDefinition {
     Name("PitayaNoteField")
 
@@ -71,10 +79,13 @@ class NoteFieldModule : Module() {
       }.runOnQueue(Queues.MAIN)
 
       AsyncFunction("share") { note: FieldNote, location: String, path: String, id: String, name: String ->
-        val core = appContext.registry.getModule<PitayaCoreModule>()
-          ?: throw IllegalStateException("The core is not there")
-        val vault = core.openVaults.at(location)
+        val vault = vaultAt(location)
         note.field().text.share { open, listener -> vault.shareNote(path, open, id, name, listener) }
+      }.runOnQueue(Queues.MAIN)
+
+      AsyncFunction("showPlugins") { note: FieldNote, location: String, path: String ->
+        val vault = vaultAt(location)
+        note.field().text.showPlugins { open, listener -> vault.showPlugins(path, open, listener) }
       }.runOnQueue(Queues.MAIN)
 
       AsyncFunction("close") { note: FieldNote, version: Int? ->
@@ -242,7 +253,7 @@ class NoteField(context: Context, appContext: AppContext) :
     val community = if (manifest == null || stylesheet == null) null else {
       CommunityTheme(manifest, stylesheet)
     }
-    val look = NoteLook(theme.appearance, community, theme.isDark, theme.isSource)
+    val look = NoteLook(theme.appearance, community, theme.isDark, theme.isSource, theme.callouts)
     val sheet = NoteSheet(look, text.pictures, context)
     setBackgroundColor(sheet.page.background.toInt())
     text.setSheet(sheet)

@@ -53,6 +53,7 @@ internal data class ElementSpan(
       is SpanContent.Embed -> sheet.embed(content.number).width(room)
       is SpanContent.Bullet, is SpanContent.Checkbox -> line.indent - line.firstIndent
       is SpanContent.CalloutTitle -> sheet.title(content.number).width.roundToInt()
+      is SpanContent.Added -> sheet.added(content.number).width.roundToInt()
       else -> 0
     }
 
@@ -79,6 +80,7 @@ internal data class ElementSpan(
         canvas.restore()
       }
       is SpanContent.CalloutTitle -> sheet.title(content.number).draw(canvas, x, middle, y.toFloat())
+      is SpanContent.Added -> sheet.added(content.number).draw(canvas, x, y.toFloat())
       is SpanContent.Rule -> {
         val half = maxOf(page.ruleWidth * sheet.density, 1f) / 2
         canvas.drawRect(x, middle - half, x + sheet.textWidth, middle + half, filled(page.rule))

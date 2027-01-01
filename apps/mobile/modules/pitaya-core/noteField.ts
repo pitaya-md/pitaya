@@ -43,6 +43,8 @@ declare class FieldNote extends SharedObject<FieldNoteEvents> {
 	 * `name` are those of the account.
 	 */
 	share(vault: string, path: string, id: string, name: string): Promise<void>
+	/** Lets the plugins of the vault change how the open note looks. */
+	showPlugins(vault: string, path: string): Promise<void>
 	/** With a `version`, closes only a note that is still that one, and returns whether it did. */
 	close(version: number | null): Promise<boolean>
 	/** Takes what others wrote and waits for a pause of the person here. */
@@ -128,6 +130,8 @@ export interface NoteFieldProps extends ViewProps {
 		isDark: boolean
 		/** Shows the Markdown as the file has it. */
 		isSource: boolean
+		/** The types of callouts that plugins declare, as JSON. */
+		callouts: string
 	}
 	/** Without it the field takes neither the focus nor the keyboard. */
 	isWritable: boolean

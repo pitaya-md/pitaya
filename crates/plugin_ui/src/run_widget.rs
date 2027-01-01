@@ -9,10 +9,11 @@ use gpui::{
     Window, div, px, size,
 };
 use markdown_ui::{LinkTarget, LivePreview, OpenLink};
+use plugin_looks::ShownRun;
 use theme::Hook;
 use ui::{ThemeContext, ThemeFont, hsla};
 
-use crate::{marks::mark_style, texts::ShownRun};
+use crate::marks::mark_style;
 
 /// The thickness of the line under a link, in font sizes.
 const LINK_UNDERLINE: Pixels = px(1.);
@@ -57,7 +58,7 @@ fn draw(
         .id(index)
         .flex_none()
         .whitespace_nowrap()
-        .child(run.text.clone());
+        .child(SharedString::from(run.text.clone()));
     if run.is_code {
         let size = tokens.code_font_size.resolve(font_size.into());
         let size = px(size.px) + font_size * (size.percent / 100.);

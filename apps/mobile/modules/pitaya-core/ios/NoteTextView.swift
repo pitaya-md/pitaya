@@ -49,6 +49,7 @@ final class NoteTextView: UITextView {
 	private var writingContext: WritingContext?
 	private var typed: TypedStart?
 	private var live: LiveNote?
+	private var plugins: NotePlugins?
 	private var people: [LivePerson] = []
 	private let others = NoteOthers()
 	private var nextTurn: DispatchWorkItem?
@@ -131,6 +132,7 @@ final class NoteTextView: UITextView {
 			if let note, note.text().version != version { return false }
 		}
 		stopSharing()
+		stopPlugins()
 		reveal?.cancel()
 		color?.cancel()
 		note = nil
@@ -158,6 +160,25 @@ final class NoteTextView: UITextView {
 		live = nil
 		people = []
 		drawOthers()
+	}
+
+	/// Plugins change how the note looks from now on.
+	func showPlugins(_ show: (OpenNote, LiveNoteListener) throws -> NotePlugins) rethrows {
+		guard let note else { return }
+		stopPlugins()
+		plugins = try show(note, LiveWake { [weak self] in self?.paintPlugins() })
+	}
+
+	private func stopPlugins() {
+		plugins?.stop()
+		plugins = nil
+	}
+
+	private func paintPlugins() {
+		guard let patches = plugins?.take(), !patches.isEmpty else { return }
+		// The keyboard holds on to the text that it composes.
+		guard markedTextRange == nil else { return postpone(patches.map(\.range)) }
+		paint(patches)
 	}
 
 	func noteIsSaved(_ number: UInt32) {
