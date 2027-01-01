@@ -161,7 +161,6 @@ describe("vaultStore file creation and cache ownership", () => {
 			expect(noteCache.getEntry(filePath)).toMatchObject({
 				content: platform.files.get(filePath),
 				dirty: false,
-				localCreatedAt: expect.any(Number),
 			})
 			expect(noteCache.getEntry(filePath)?.hash).toContain("local-created:")
 		} finally {

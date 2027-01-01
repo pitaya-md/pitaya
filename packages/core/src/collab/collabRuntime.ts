@@ -9,6 +9,7 @@ import type {
 import { MAX_COLLAB_NOTE_BYTES } from "@pitaya/collab/constants"
 import { type CollabAvailability, getPlatform } from "@pitaya/platform"
 import { isMarkdownPath, toVaultRelativePath } from "@pitaya/platform/utils"
+import { keepNoteVersion } from "../history/keepNoteVersion"
 import { noteCache } from "../noteCache"
 import { canReadVaultPath } from "../stores/accessStore"
 import { useAuthStore } from "../stores/authStore"
@@ -82,12 +83,18 @@ function readLocalParts(filePath: string) {
 }
 
 function takeCollabSnapshot(filePath: string): void {
-	if (!noteCache.takeSnapshot(filePath, "pre-sync")) return
+	const entry = noteCache.getEntry(filePath)
+	if (!entry) return
+	keepNoteVersion(filePath, entry.content, "external")
 	useSyncLogStore
 		.getState()
-		.log("warn", "Live session replaced unsynced local changes; a snapshot was kept", {
-			path: filePath,
-		})
+		.log(
+			"warn",
+			"Live session replaced unsynced local changes; they are in the history of the note",
+			{
+				path: filePath,
+			},
+		)
 }
 
 function loadCollabAvailability(vaultId: string): Promise<CollabAvailability> {
@@ -226,6 +233,7 @@ export function startCollabRuntime(): () => void {
 		useVaultStore.subscribe(handleContextChange),
 		useRemoteVaultStore.subscribe(handleContextChange),
 		useAuthStore.subscribe(handleContextChange),
+		noteCache.onTextSetAside((path) => registry?.close(path)),
 		noteCache.onPathChange((oldPath, newPath) => {
 			if (!registry) return
 			if (newPath) registry.rename(oldPath, newPath)

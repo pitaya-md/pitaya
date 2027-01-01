@@ -18,6 +18,8 @@ export function attachCollabPersistence({ filePath, noteDocument, session }: Col
 	let live = false
 	let flushQueued = false
 	let localChanges = false
+	/** Also for an editor in a web view, whose changes come in like those of others. */
+	let typedHere = false
 	let remoteChanges = false
 	let lastWrittenContent: string | null = null
 	let lastStatus = session.getSnapshot().status
@@ -34,7 +36,10 @@ export function attachCollabPersistence({ filePath, noteDocument, session }: Col
 		if (disposed || !live) return
 		const content = joinNoteParts(noteDocument.readParts())
 		lastWrittenContent = content
-		noteCache.writeLive(filePath, content, { persist: canWrite(), prepare, notify })
+		// What a person typed while the right to write went away is refused, and kept, by the save.
+		const persist = canWrite() || typedHere
+		typedHere = false
+		noteCache.writeLive(filePath, content, { persist, prepare, notify })
 	}
 
 	const queueWrite = () => {
@@ -50,6 +55,7 @@ export function attachCollabPersistence({ filePath, noteDocument, session }: Col
 
 	const handleTransaction = (transaction: DocumentTransaction) => {
 		if (!live || transaction.changed.size === 0) return
+		typedHere ||= noteDocument.undoManager.trackedOrigins.has(transaction.origin)
 		if (noteDocument.isLocalEditorTransaction(transaction)) localChanges = true
 		else remoteChanges = true
 		queueWrite()
@@ -86,6 +92,7 @@ export function attachCollabPersistence({ filePath, noteDocument, session }: Col
 
 	return () => {
 		if (disposed) return
+		if (flushQueued) writeDocument()
 		const wasLive = live
 		const writable = canWrite()
 		disposed = true

@@ -1,20 +1,17 @@
-import type { EffectiveAccess, EffectiveAccessLevel } from "@pitaya/platform"
+import type { EffectiveAccess } from "@pitaya/platform"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { type AccessEvaluator, createAccessEvaluator } from "../sync/access"
 import { getCurrentVaultPath } from "./vaultRuntime"
 
-export interface AccessState {
+interface AccessState {
 	access: EffectiveAccess | null
 	accessVaultPath: string | null
 	evaluator: AccessEvaluator
 
 	setAccess: (access: EffectiveAccess | null, vaultPath?: string | null) => void
 	resetAccess: () => void
-	levelForPath: (relativePath: string, isDirectory?: boolean) => EffectiveAccessLevel
-	canReadPath: (relativePath: string, isDirectory?: boolean) => boolean
-	canWritePath: (relativePath: string, isDirectory?: boolean) => boolean
 }
 
 function isSameAccess(left: EffectiveAccess, right: EffectiveAccess | null): boolean {
@@ -38,13 +35,6 @@ export const useAccessStore = create<AccessState>()(
 			resetAccess: () => {
 				set({ access: null, accessVaultPath: null, evaluator: createAccessEvaluator(null) })
 			},
-
-			levelForPath: (relativePath, isDirectory) =>
-				get().evaluator.levelOf(relativePath, isDirectory),
-			canReadPath: (relativePath, isDirectory) =>
-				get().evaluator.canRead(relativePath, isDirectory),
-			canWritePath: (relativePath, isDirectory) =>
-				get().evaluator.canWrite(relativePath, isDirectory),
 		}),
 		{ name: "accessStore" },
 	),

@@ -633,7 +633,31 @@ export const pluginEditorRuntime = {
 		),
 }
 
-export async function readonlyExtension() {
+let readOnlyCompartment: EditorRuntimeCompartment | null = null
+
+function getReadOnlyCompartment(runtime: EditorRuntimeModules): EditorRuntimeCompartment {
+	readOnlyCompartment ??= new runtime.state.Compartment()
+	return readOnlyCompartment
+}
+
+function readOnlyExtensions(runtime: EditorRuntimeModules, readOnly: boolean) {
+	return [
+		runtime.state.EditorState.readOnly.of(readOnly),
+		runtime.view.EditorView.editable.of(!readOnly),
+	]
+}
+
+export function readOnlyExtension(runtime: EditorRuntimeModules, readOnly: boolean) {
+	return getReadOnlyCompartment(runtime).of(readOnlyExtensions(runtime, readOnly))
+}
+
+/** Every document has a state of its own, so this is also for the one that was just shown. */
+export async function reconfigureReadOnly(
+	view: EditorRuntimeView,
+	readOnly: boolean,
+): Promise<void> {
 	const runtime = await loadEditorRuntime()
-	return runtime.state.EditorState.readOnly.of(true)
+	view.dispatch({
+		effects: getReadOnlyCompartment(runtime).reconfigure(readOnlyExtensions(runtime, readOnly)),
+	})
 }

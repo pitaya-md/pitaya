@@ -3,7 +3,7 @@
 import { clipboardImageExtension } from "@pitaya/editor/clipboard"
 import { runEditorHistory } from "@pitaya/editor/collab"
 import { EditorView, evictEditorDocument } from "@pitaya/editor/editor-view"
-import { readonlyExtension } from "@pitaya/editor/extensions"
+import { readOnlyExtension, reconfigureReadOnly } from "@pitaya/editor/extensions"
 import { reconfigureMarkdownKeymap } from "@pitaya/editor/keymap"
 import { resolveNoteAssetPath } from "@pitaya/editor/note-assets"
 import { loadEditorRuntime } from "@pitaya/editor/runtime"
@@ -247,7 +247,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 		(runtime) => searchHighlightExtension(runtime),
 		(runtime) =>
 			writingContextExtension(runtime, (context) => realm.reportWritingContext(context)),
-		async () => (readOnlyRef.current ? await readonlyExtension() : []),
+		(runtime) => readOnlyExtension(runtime, readOnlyRef.current),
 		(runtime) =>
 			slashCommandExtension(runtime, {
 				enabled: () => !readOnlyRef.current && slashCommandsEnabledRef.current,
@@ -262,7 +262,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 
 	function handleChange(body: string) {
 		const current = documentRef.current
-		if (readOnlyRef.current || !current) return
+		if (!current) return
 		if (collabMirror.getState()?.filePath === current.filePath) return
 		setCommitError(null)
 		commits.hold({ filePath: current.filePath, body, revision: current.revision })
@@ -329,6 +329,11 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 		readOnlyRef.current = readOnly
 		slashCommandsEnabledRef.current = slashCommandsEnabled
 	}, [readOnly, slashCommandsEnabled])
+
+	useEffect(() => {
+		const view = viewRef.current
+		if (viewReady && view) void reconfigureReadOnly(view, readOnly)
+	}, [activeDocument?.filePath, readOnly, viewReady])
 
 	useEffect(
 		() => openLinksOutside(document, (url) => getPlatform().app.openExternalUrl(url)),
