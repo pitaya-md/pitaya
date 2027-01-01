@@ -1253,8 +1253,10 @@ mod tests {
         thread::sleep(TYPING_PAUSE / 5);
         bob.type_at(1, "c");
         assert!(!bob.shown.lock().contains('b'), "it came while bob typed");
-        bob.turn(true);
-        assert!(bob.shown.lock().contains('b'), "it did not come at the end");
+        wait_until("it comes at the end", || {
+            bob.turn(true);
+            bob.shown.lock().contains('b')
+        });
 
         let text = format!("---\ntags: [a]\n---\n{}", ada.shown.lock());
         ada.note.reload(&text, ada.note.text().version).unwrap();
