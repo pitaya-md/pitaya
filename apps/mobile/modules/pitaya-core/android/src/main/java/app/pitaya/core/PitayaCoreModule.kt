@@ -78,6 +78,7 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.modules.ModuleDefinitionBuilder
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import java.io.File
@@ -103,6 +104,17 @@ class PitayaCoreModule : Module() {
 
     Events("sync")
 
+    files()
+    searches()
+    databases()
+    versionsAndSync()
+    accounts()
+    themesAndMarketplace()
+  }
+
+  /* A method of Java holds at most 64 KB, so the calls are in parts. */
+
+  private fun ModuleDefinitionBuilder.files() {
     AsyncFunction("recentNotes") Coroutine { vault: String, limit: Int ->
       core { recentNotes(vault, limit.toUInt()).map { it.fields() } }
     }
@@ -159,7 +171,9 @@ class PitayaCoreModule : Module() {
     AsyncFunction("deleteEntry") Coroutine { vault: String, path: String ->
       within(vault) { it.delete(path) }
     }
+  }
 
+  private fun ModuleDefinitionBuilder.searches() {
     AsyncFunction("searchNotes") Coroutine { vault: String, query: String, limit: Int ->
       within(vault) { open -> open.search(query, limit.toUInt()).map { it.fields() } }
     }
@@ -194,7 +208,9 @@ class PitayaCoreModule : Module() {
     AsyncFunction("planReminders") Coroutine { vault: String, now: String, settings: String ->
       within(vault) { it.planReminders(now, settings) }
     }
+  }
 
+  private fun ModuleDefinitionBuilder.databases() {
     AsyncFunction("databases") Coroutine { vault: String ->
       within(vault) { it.databases() }
     }
@@ -411,7 +427,9 @@ class PitayaCoreModule : Module() {
     AsyncFunction("propertyUses") Coroutine { vault: String, keys: List<String> ->
       within(vault) { open -> open.propertyUses(keys).map { it.fields() } }
     }
+  }
 
+  private fun ModuleDefinitionBuilder.versionsAndSync() {
     AsyncFunction("noteVersions") Coroutine { vault: String, note: String ->
       within(vault) { open -> open.versions(note).map { it.fields() } }
     }
@@ -493,7 +511,9 @@ class PitayaCoreModule : Module() {
     AsyncFunction("fileOrigin") Coroutine { vault: String, path: String ->
       within(vault) { it.fileOrigin(path)?.fields() }
     }
+  }
 
+  private fun ModuleDefinitionBuilder.accounts() {
     AsyncFunction("checkServer") Coroutine { server: String ->
       on(server) {
         it.check()
@@ -659,7 +679,9 @@ class PitayaCoreModule : Module() {
     AsyncFunction("vaultKey") Coroutine { server: String, id: String ->
       on(server) { it.vaultKey(id) }
     }
+  }
 
+  private fun ModuleDefinitionBuilder.themesAndMarketplace() {
     AsyncFunction("textChanges") Coroutine { before: String, after: String ->
       core { textChanges(before, after) }
     }
