@@ -57,6 +57,7 @@ picture_files = { path = "crates/picture_files" }
 picture_limits = { path = "crates/picture_limits" }
 pip_ui = { path = "crates/pip_ui" }
 plugin_host = { path = "crates/plugin_host" }
+plugin_manifest = { path = "crates/plugin_manifest" }
 plugin_notes = { path = "crates/plugin_notes" }
 plugin_ui = { path = "crates/plugin_ui" }
 properties = { path = "crates/properties" }
@@ -100,6 +101,7 @@ note_edit = { path = "crates/note_edit" }
 note_sidebar = { path = "crates/note_sidebar" }
 note_suggestions = { path = "crates/note_suggestions" }
 note_style = { path = "crates/note_style" }
+note_text = { path = "crates/note_text" }
 notes_index = { path = "crates/notes_index" }
 word_count = { path = "crates/word_count" }
 workspace = { path = "crates/workspace" }
@@ -307,6 +309,7 @@ obsidian = { opt-level = "s" }
 onboarding = { opt-level = "s" }
 pdf_ui = { opt-level = "s" }
 pip_ui = { opt-level = "s" }
+plugin_manifest = { opt-level = "s" }
 plugin_notes = { opt-level = "s" }
 plugin_ui = { opt-level = "s" }
 properties_panel = { opt-level = "s" }

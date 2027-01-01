@@ -1,12 +1,11 @@
 mod convert;
 
-use crate::{callout::CalloutKind, highlight::Token};
 use convert::{editor_style, line_style, mark_style, table_style};
 use editor::{EditorStyle, LineStyle, MarkStyle};
 use gpui::{App, Edges, Hsla, Pixels, StyleRefinement, px};
 use markdown::{ListKind, callout_family};
-pub(crate) use note_style::{ItemMarker, Mark};
-use note_style::{ItemStyle, ItemStyles, NoteStyle};
+use note_style::{ItemMarker, ItemStyle, ItemStyles, Mark, NoteStyle};
+use note_text::{CalloutKind, Token};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use theme::{CalloutTypes, Hook, HookStyle, IconPlace, Theme};

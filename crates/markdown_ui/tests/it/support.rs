@@ -36,6 +36,27 @@ pub fn parse_selection(marked: &str) -> (String, Option<Selection>) {
     (text, selection)
 }
 
+/// The opposite of [`parse_selection`].
+pub fn mark(text: &str, selections: &Selections) -> String {
+    let mut marked = text.to_owned();
+    let selections: Vec<_> = selections.iter().collect();
+    for selection in selections.iter().rev() {
+        if !selection.is_caret() {
+            let range = selection.range();
+            let (first, last) = if selection.is_reversed() {
+                ('‸', '‹')
+            } else {
+                ('‹', '‸')
+            };
+            marked.insert(range.end, last);
+            marked.insert(range.start, first);
+        } else {
+            marked.insert(selection.head, '‸');
+        }
+    }
+    marked
+}
+
 /// What a note reads like with a selection: hidden text is left out, and `{name}` stands for a
 /// widget. Without a selection nothing is revealed.
 pub fn shown(marked: &str) -> String {

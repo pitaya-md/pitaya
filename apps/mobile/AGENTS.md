@@ -15,7 +15,7 @@ with `bun run check:mobile`, `bun run test:mobile`, and `bun run doctor:mobile` 
 
 ```
 src/app/          Expo Router routes only; each screen re-exports a feature screen
-src/bootstrap/    mobileHost (one-time init), pluginHost (plugin UI mirror), marketplace, commands
+src/bootstrap/    mobileHost (one-time init), pluginHost (plugin UI mirror), commands
 src/features/     feature modules (home, files, note, search, today, sync, settings, workspace WebView, …)
 src/components/ui shared native primitives (Symbol, Form, dialogs, NativeMenu, MarkdownBlock)
 src/platform/     Expo adapter for @pitaya/platform, one `xxxApi` per domain
@@ -178,7 +178,11 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
   re-implement host logic.
 - Community bundles never run in Hermes; they run in the WebView with no isolation. Restricted mode
   (`plugins.allowCommunity`) is enforced only by the WebView host; installing never enables a plugin.
-- Catalog filtering, grouping, and action state come from `@pitaya/marketplace` selectors.
+- The Marketplace is the crate `marketplace`, through `modules/pitaya-core`: lists, search, checks,
+  installing and texts of refusals. TypeScript only asks it again after a change
+  (`features/marketplace/marketplaceStore.ts`) and stops a plugin while its files change.
+- No plugin starts before the blocked ones are read (`blockedPlugins` of `WorkspaceState`), and the
+  code of a blocked one never runs. Its switch stays as it was.
 
 ## Shared Behavior
 

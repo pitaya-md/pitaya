@@ -110,7 +110,7 @@
     `.pitaya/inbox.md`, and every `.pitaya/comments/**/*.json` sidecar always sync.
     `.pitaya/plugins.sync.json` (`VAULT_FILES.pluginsSyncManifest`) and `.pitaya/themes.sync.json`
     (`VAULT_FILES.themesSyncManifest`) are the extension manifests, one file per opt-in flag
-    (`syncPluginMetadata`, `syncThemeMetadata`); `@pitaya/marketplace` owns them.
+    (`syncPluginMetadata`, `syncThemeMetadata`); `apps/mobile/src/features/extensions` owns them.
 - This package is portable: `check:boundaries` rejects `node:`, React, Electron, Expo/React Native
   imports, and DOM globals here.
 - `Platform.clipboard` (`writeText`/`readText`) is the only clipboard access for shared and desktop UI

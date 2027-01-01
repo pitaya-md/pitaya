@@ -32,10 +32,13 @@ export class CoreProblem extends Error {
 	}
 }
 
+/** What Expo puts before the message of the core on Android. */
+const expoPrefix = /^[\s\S]*?→ Caused by: /u
+
 function toProblem(error: unknown): CoreProblem {
 	const { code, message } = error as { code?: unknown; message?: unknown }
 	const kind = typeof code === "string" && problems.has(code) ? (code as Problem) : "other"
-	return new CoreProblem(kind, typeof message === "string" ? message : String(error))
+	return new CoreProblem(kind, (typeof message === "string" ? message : String(error)).replace(expoPrefix, ""))
 }
 
 /** Expo Go does not have the core. */

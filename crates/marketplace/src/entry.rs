@@ -1,7 +1,7 @@
 use std::fmt;
 
 use jiff::Timestamp;
-use plugin_host::Permission;
+use plugin_manifest::Permission;
 use serde::Deserialize;
 use serde_json::Value;
 use thiserror::Error;

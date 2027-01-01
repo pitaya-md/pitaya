@@ -1,20 +1,18 @@
 use super::LivePreview;
-use crate::{
-    actions::*,
-    commands::{
-        Answer, CommandError, ListForm, NewBlock, Note, TableCommand, TableCopy, TextStyle,
-        break_line_in_cell, change_table, copy_cells, copy_table, delete_selected_parts,
-        edit_table, fit_cell, indent, insert_block, insert_image, insert_line_break,
-        insert_newline, next_cell, next_row, outdent, paste_cells, paste_link, previous_cell,
-        toggle_heading, toggle_link, toggle_list, toggle_math, toggle_quote, toggle_style,
-        toggle_task, toggle_task_done, turn_into_text,
-    },
-};
+use crate::actions::*;
 use editor::{
     Editor, Selections,
     actions::{Backspace, Copy, Cut, InsertNewline, InsertTab, Paste},
 };
 use gpui::{Action, App, ClipboardItem, Context, WeakEntity};
+use note_text::commands::{
+    Answer, CommandError, ListForm, NewBlock, Note, TableCommand, TableCopy, TextStyle,
+    break_line_in_cell, change_table, copy_cells, copy_table, delete_selected_parts, edit_table,
+    fit_cell, indent, insert_block, insert_image, insert_line_break, insert_newline, next_cell,
+    next_row, outdent, paste_cells, paste_link, previous_cell, toggle_heading, toggle_link,
+    toggle_list, toggle_math, toggle_quote, toggle_style, toggle_task, toggle_task_done,
+    turn_into_text,
+};
 
 /// Makes the editor answer the actions that know Markdown.
 pub(super) fn listen(

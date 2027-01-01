@@ -14,6 +14,8 @@ import { AppState } from "react-native"
 import { startAccount } from "@/features/account/account"
 import { startAccountServerSync } from "@/features/account/accountServer"
 import { startMobileExtensionSync } from "@/features/extensions/extensionSync"
+import { startBlockedPlugins } from "@/features/marketplace/blockedPlugins"
+import { startInstallationCleanUp } from "@/features/marketplace/marketplaceStore"
 import { startSyncAlerts } from "@/features/sync/syncAlerts"
 import { startMobileThemeSync } from "@/features/themes/themeSync"
 import { startReminderIndexing } from "@/features/today/reminderIndexing"
@@ -50,6 +52,8 @@ export function useMobileRuntime(): MobileRuntimeState {
 		const stopReminderIndexing = startReminderIndexing()
 		const stopExternalVaultRefresh = startExternalVaultRefresh()
 		const themeSync = startMobileThemeSync()
+		const stopBlockedPlugins = startBlockedPlugins()
+		const stopInstallationCleanUp = startInstallationCleanUp()
 		const stopExtensionSync = startMobileExtensionSync()
 		const appStateSubscription = AppState.addEventListener("change", (appState) => {
 			if (appState === "background" || appState === "inactive") void flushPendingWrites()
@@ -71,6 +75,8 @@ export function useMobileRuntime(): MobileRuntimeState {
 			canceled = true
 			appStateSubscription.remove()
 			stopExtensionSync()
+			stopInstallationCleanUp()
+			stopBlockedPlugins()
 			themeSync.stop()
 			stopSyncAlerts()
 			stopAccountServerSync()

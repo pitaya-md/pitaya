@@ -4,7 +4,7 @@ import { definePlugin, PLUGIN_PERMISSIONS, type PluginDefinition } from "@pitaya
 export type CommunityPluginFs = Pick<FileSystem, "readFile">
 
 export interface CommunityPluginFiles {
-	manifest: { id: string; main: string }
+	manifest: { id: string; main: string; version: string }
 	code: string
 	styles: string | null
 }
@@ -28,6 +28,7 @@ interface CommunityManifestFile {
 	id?: unknown
 	main?: unknown
 	styles?: unknown
+	version?: unknown
 }
 
 const esmPattern = /\bexport\s+(default|\{|\*|class|const|function|let|var)|\bimport\s+/
@@ -105,7 +106,11 @@ export async function readCommunityPluginFiles(
 			pluginId,
 			dirPath: dir.path,
 			files: {
-				manifest: { id: pluginId, main: manifest.main },
+				manifest: {
+					id: pluginId,
+					main: manifest.main,
+					version: typeof manifest.version === "string" ? manifest.version : "",
+				},
 				code,
 				styles: await scopeCommunityStyles(stylesSource),
 			},

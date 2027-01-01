@@ -5,7 +5,12 @@
 #[cfg(target_os = "android")]
 mod android;
 mod error;
+mod marketplace;
+mod note_commands;
+mod note_look;
+mod note_patch;
 mod old_sync_state;
+mod open_note;
 mod open_vault;
 mod phone_keychain;
 mod recent_notes;
@@ -16,6 +21,15 @@ mod themes;
 mod vault_sync;
 
 pub use error::{CoreError, Problem};
+pub use marketplace::{
+    BlockedItem, InstalledItem, ItemGroup, ItemGroupKind, ItemKind, ItemListing, ItemOrder,
+    Marketplace, MarketplaceItem, TakenBack, permission_words,
+};
+pub use note_look::{
+    CommunityTheme, NoteCheckbox, NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTextStyle,
+};
+pub use note_patch::{NoteLines, NotePatch, NoteSpan, SpanContent};
+pub use open_note::{NoteEdit, NoteRange, NoteText, NoteUpdate, OpenNote, WritingContext};
 pub use open_vault::{ChangeReason, KeptVersion, OpenVault, TextFile, VaultEntry, VaultIdentity};
 pub use phone_keychain::{KeychainFailure, PhoneKeychain};
 pub use recent_notes::{NoteSummary, recent_notes};

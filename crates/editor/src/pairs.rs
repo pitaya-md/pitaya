@@ -3,17 +3,7 @@
 use crate::view::{Editor, report};
 use gpui::{App, Context};
 use std::{ops::Range, rc::Rc, sync::Arc};
-use text::{Bias, ChangeSet, EditKind, Selection, Selections, Snapshot};
-
-/// The characters that come in pairs at one place of a text.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Pairs {
-    /// Typing the first one adds the second one behind the caret, or puts both around the selected
-    /// text. The two are the same for quotes.
-    pub closing: &'static [(char, char)],
-    /// Characters that are only put around selected text, one on each side.
-    pub around: &'static [char],
-}
+use text::{Bias, ChangeSet, EditKind, Pairs, Selection, Selections, Snapshot};
 
 pub(crate) type PairsAt = Rc<dyn Fn(usize, &App) -> Pairs>;
 
@@ -21,22 +11,6 @@ pub(crate) type PairsAt = Rc<dyn Fn(usize, &App) -> Pairs>;
 const BEFORE: &str = ")]}:;>.,!?|*_~=";
 /// What a quote does not open after.
 const ENDS: &str = ")]}.,!?…";
-
-impl Pairs {
-    fn closer(self, typed: char) -> Option<char> {
-        let mut closing = self.closing.iter();
-        closing.find(|(open, _)| *open == typed).map(|pair| pair.1)
-    }
-
-    fn around(self, typed: char) -> Option<char> {
-        let is_around = self.around.contains(&typed);
-        self.closer(typed).or(is_around.then_some(typed))
-    }
-
-    fn is_closer(self, typed: char) -> bool {
-        self.closing.iter().any(|(_, close)| *close == typed)
-    }
-}
 
 /// Edits in order, and the selections after them.
 #[derive(Default)]

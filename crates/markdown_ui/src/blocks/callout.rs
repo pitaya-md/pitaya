@@ -1,8 +1,9 @@
-use crate::{callout::CalloutKind, style::MarkdownStyle};
+use crate::style::MarkdownStyle;
 use gpui::{
     App, ClickEvent, InteractiveElement, IntoElement, ParentElement, Refineable, SharedString,
     StatefulInteractiveElement, Styled, Window, div,
 };
+use note_text::CalloutKind;
 use ui::{Icon, IconName, IconShape};
 
 /// The icon at the start of a callout's title, and the title itself when the note has none.
