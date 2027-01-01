@@ -15123,6 +15123,17 @@ fileprivate struct FfiConverterDictionaryStringUInt32: FfiConverterRustBuffer {
     }
 }
 /**
+ * The emoji that every phone draws: all of them in groups, or the best fits for a query.
+ */
+public func findEmoji(query: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_find_emoji(
+        FfiConverterString.lower(query),uniffiCallStatus
+    )
+})
+}
+/**
  * What permissions of a manifest let a plugin do, in plain words. One that this version does not know
  * keeps its name.
  */
@@ -15487,6 +15498,9 @@ private let initializationResult: InitializationResult = {
     let scaffolding_contract_version = ffi_mobile_core_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_find_emoji() != 16536) {
+        return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_permission_words() != 5670) {
         return InitializationResult.apiChecksumMismatch

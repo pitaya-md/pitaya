@@ -1413,6 +1413,11 @@ void uniffi_mobile_core_fn_init_callback_vtable_synclistener(const UniffiVTableC
 void uniffi_mobile_core_fn_method_synclistener_tell(uint64_t ptr, RustBuffer event, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_FIND_EMOJI
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_FIND_EMOJI
+RustBuffer uniffi_mobile_core_fn_func_find_emoji(RustBuffer query, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_PERMISSION_WORDS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_PERMISSION_WORDS
 RustBuffer uniffi_mobile_core_fn_func_permission_words(RustBuffer names, RustCallStatus *_Nonnull out_status
@@ -1819,6 +1824,12 @@ void ffi_mobile_core_rust_future_free_void(uint64_t handle
 #ifndef UNIFFI_FFIDEF_FFI_MOBILE_CORE_RUST_FUTURE_COMPLETE_VOID
 #define UNIFFI_FFIDEF_FFI_MOBILE_CORE_RUST_FUTURE_COMPLETE_VOID
 void ffi_mobile_core_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_FIND_EMOJI
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_FIND_EMOJI
+uint16_t uniffi_mobile_core_checksum_func_find_emoji(void
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_PERMISSION_WORDS

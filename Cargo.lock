@@ -2239,14 +2239,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "emoji"
+version = "0.1.0"
+dependencies = [
+ "unicode-properties",
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "emoji_picker"
 version = "0.1.0"
 dependencies = [
+ "emoji",
  "gpui",
  "rand 0.9.5",
  "ui",
- "unicode-properties",
- "unicode-segmentation",
 ]
 
 [[package]]
@@ -4852,6 +4859,7 @@ dependencies = [
  "markdown_ui",
  "notes_index",
  "pretty_assertions",
+ "properties",
  "rustc-hash 2.1.5",
  "search",
  "test_window",
@@ -5669,6 +5677,7 @@ dependencies = [
  "comments",
  "css",
  "drawing",
+ "emoji",
  "export",
  "formula",
  "html_markdown",
@@ -7584,6 +7593,7 @@ dependencies = [
 name = "properties"
 version = "0.1.0"
 dependencies = [
+ "emoji",
  "icu_collator",
  "icu_locale_core",
  "indexmap",

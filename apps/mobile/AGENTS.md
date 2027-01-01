@@ -230,7 +230,8 @@ shell, core stores, and notes.
 - Everything about properties is in the crate `properties`, which the desktop uses too.
   `platform/properties.ts` asks it: a note comes with what its block shows, in order and in words, and an
   edit gives back the text of the note. `useNoteProperties` keeps them and writes through `mutateNote`.
-  Screens never read a value or the schema of the vault themselves.
+  Screens never read a value or the schema of the vault themselves. The icon of a note is its property
+  `icon`, when that is one emoji of the crate `emoji`, and never shows in the block.
 - Everything about databases is in the same crate.
   `platform/databases.ts` asks it: a page comes with its rows filtered, sorted, grouped and in words,
   so screens never read a value, a filter or a date themselves. `features/database` keeps which folders

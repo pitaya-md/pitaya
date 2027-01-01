@@ -15,6 +15,7 @@ import { buildNoteMenuGroups } from "@/features/note/noteMenu"
 export function useNoteMenu({
 	filePath,
 	mode,
+	hasIcon,
 	hasProperties,
 	onChangeMode,
 	onDialog,
@@ -26,6 +27,7 @@ export function useNoteMenu({
 }: {
 	filePath: string | null
 	mode: EditorMode
+	hasIcon: boolean
 	hasProperties: boolean
 	onChangeMode: (mode: EditorMode) => void
 	onDialog: (dialog: NoteDialog) => void
@@ -55,9 +57,11 @@ export function useNoteMenu({
 			label: item.text ?? item.tooltip ?? item.id,
 			onPress: item.onClick,
 		})),
+		hasIcon,
 		hasProperties,
 		tabCount,
 		onProperties,
+		onIcon: () => presentSheet("note-icon", sheetParams),
 		onChangeMode,
 		onFind,
 		onNewNote: () => {

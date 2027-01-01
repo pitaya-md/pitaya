@@ -32,6 +32,7 @@ export type SettingsPage =
 export type SheetName =
 	| "properties"
 	| "outline"
+	| "note-icon"
 	| "comments"
 	| "people"
 	| "export"
