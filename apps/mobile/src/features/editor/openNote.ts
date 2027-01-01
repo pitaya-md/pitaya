@@ -106,12 +106,8 @@ export function createOpenNote({
 	fieldNote.addListener("saveWanted", ({ number }) => {
 		text.saveFor(number).catch(onSettled)
 	})
-	fieldNote.addListener("textSetAside", () => {
-		if (latest) noteCache.tellTextSetAside(latest.filePath)
-	})
-	fieldNote.addListener("textUnkept", ({ text: unkept }) => {
-		if (latest) keepText(latest.filePath, unkept)
-	})
+	fieldNote.addListener("textSetAside", (event) => noteCache.tellTextSetAside(event.note))
+	fieldNote.addListener("textUnkept", (event) => keepText(event.note, event.text))
 
 	const note = {
 		fieldNote,

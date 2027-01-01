@@ -281,9 +281,9 @@ class NoteField(context: Context, appContext: AppContext) :
 
   override fun onSaveWanted(number: UInt) = tell("saveWanted", mapOf("number" to number.toLong()))
 
-  override fun onTextSetAside() = tell("textSetAside", emptyMap())
+  override fun onTextSetAside() = tell("textSetAside", mapOf("note" to name))
 
-  override fun onTextUnkept(text: String) = tell("textUnkept", mapOf("text" to text))
+  override fun onTextUnkept(text: String) = tell("textUnkept", mapOf("note" to name, "text" to text))
 
   private fun tell(event: String, fields: Map<String, Any>) {
     note?.emit(event, fields)

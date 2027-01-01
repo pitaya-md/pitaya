@@ -229,11 +229,15 @@ final class NoteField: ExpoView {
 		text.onSaveWanted = { [weak self] number in
 			self?.note?.emit(event: "saveWanted", payload: ["number": Int(number)])
 		}
-		text.onTextSetAside = { [weak self] in self?.note?.emit(event: "textSetAside") }
-		text.onTextUnkept = { [weak self] text in
-			self?.note?.emit(event: "textUnkept", payload: ["text": text])
-		}
 		text.onShortcut = { [weak self] command in self?.onShortcut(["command": command]) }
+		text.onTextSetAside = { [weak self] in
+			guard let self else { return }
+			note?.emit(event: "textSetAside", payload: ["note": name])
+		}
+		text.onTextUnkept = { [weak self] text in
+			guard let self else { return }
+			note?.emit(event: "textUnkept", payload: ["note": name, "text": text])
+		}
 		text.onWritingContext = { [weak self] context in
 			self?.onWritingContext(["context": "\(context)"])
 		}

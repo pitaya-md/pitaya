@@ -22,9 +22,9 @@ type FieldNoteEvents = {
 	/** The file has to have the text of now, before another device looks after it. */
 	saveWanted: (event: { number: number }) => void
 	/** What the person wrote went to the history of the note, because they may not write it. */
-	textSetAside: () => void
+	textSetAside: (event: { note: string }) => void
 	/** The same, but the history did not take the text, which is nowhere else. */
-	textUnkept: (event: { text: string }) => void
+	textUnkept: (event: { note: string; text: string }) => void
 }
 
 /**
