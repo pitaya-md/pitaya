@@ -7,9 +7,10 @@ use futures::{FutureExt, pin_mut, select_biased};
 use gpui::{App, Entity, Task, Window};
 use markdown_ui::{Accept, Suggestion, SuggestionSource, Suggestions, Typed};
 use plugin_host::{EditorSuggestions, PluginId};
+use plugin_vault::plugin_path;
 use workspace::{Document, ShownNote};
 
-use crate::{files::plugin_path, plugins::Plugins};
+use crate::plugins::Plugins;
 
 /// How long the list waits for plugins. Enter can wait for the list, so this has to be short.
 const PATIENCE: Duration = Duration::from_millis(300);

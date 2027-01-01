@@ -7,7 +7,7 @@ use picture_limits::PictureLoader;
 use plugin_host::{Permission, Permissions, PluginId, VaultPath};
 use ui::IconName;
 
-use crate::files::Files;
+use plugin_vault::Files;
 
 /// The pictures that one plugin shows. Those of the vault have an address that starts with
 /// `app://pitaya.local/vault/`, as `Vault.getResourcePath` gives it.

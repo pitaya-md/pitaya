@@ -59,7 +59,8 @@ the library root. The binary crate is `pitaya`.
 | `plugin_manifest` | what a plugin says about itself: its manifest, its id, and its permissions with their words | none |
 | `dom_view` | draws the DOM of a plugin: boxes, text, tables, controls and events, and the page that plugins expect | GPUI, `css`, `editor`, `plugin_host`, `theme`, `ui` |
 | `plugin_notes` | what plugins read of a note: its metadata and its blocks as HTML | `markdown`, `plugin_host` |
-| `plugin_ui` | runs the plugins of each open vault: the real `Host`, their switches, blocks, tabs, panels and commands | GPUI, `dom_view`, `export`, `live_index`, `native_ui`, `plugin_host`, `plugin_notes`, `properties`, `property_ui`, `settings_ui`, `workspace` |
+| `plugin_vault` | an open vault as its plugins see it, for the desktop and the phone: files, notes and links, what is installed and turned on, storage, secrets and web requests | `notes_index`, `plugin_host`, `plugin_notes`, `secrets`, `vault` |
+| `plugin_ui` | runs the plugins of each open vault: the real `Host`, turning them on and off, blocks, tabs, panels and commands | GPUI, `dom_view`, `export`, `live_index`, `native_ui`, `plugin_host`, `plugin_notes`, `plugin_vault`, `properties`, `property_ui`, `settings_ui`, `workspace` |
 | `marketplace` | the list of plugins and themes that other people made: what is in it, what is blocked, and downloading, checking, installing, updating and removing | `css`, `font_files`, `icon_files`, `picture_files`, `plugin_manifest`, `theme`, `vault` |
 | `marketplace_ui` | the Marketplace tab: finding, installing, updating and removing plugins and themes, and the templates that everyone can use | GPUI, `markdown_ui`, `marketplace`, `plugin_ui`, `settings_ui`, `sync_client`, `sync_ui`, `templates`, `templates_ui`, `workspace` |
 | `text` | the text of a document: snapshots, changes, selections, undo history and search, for any app that edits notes | |

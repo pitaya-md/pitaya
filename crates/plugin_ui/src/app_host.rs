@@ -12,7 +12,6 @@ use std::{
 use async_channel::Sender;
 use gpui::{App, AppContext, BackgroundExecutor, Context};
 use native_ui::NotificationPermission as SystemPermission;
-use notes_index::{Bookmarks, Snapshot};
 use parking_lot::RwLock;
 use plugin_host::{
     Bookmark, Contents, DatabaseLocation, DeleteTarget, EditorCommand, EditorEdit, EditorState,
@@ -20,15 +19,10 @@ use plugin_host::{
     Links, Notification, NotificationPermission, OpenTarget, PluginEvent, PluginId, Reply,
     SectionInfo, VaultEntry, VaultPath, WorkspaceState, WriteMode, dom::NodeId,
 };
+use plugin_vault::{DueSave, Files, Notes, Secrets, Storage, Web};
 use vault::Vault;
 
-use crate::{
-    files::{Files, failure, plugin_path},
-    plugins::Plugins,
-    secrets::{SecretKeeper, Secrets},
-    storage::Storage,
-    web::Web,
-};
+use crate::{plugins::Plugins, secrets::SecretKeeper};
 
 /// How long a plugin waits for an answer of the main thread, which may be busy with a frame.
 const PATIENCE: Duration = Duration::from_secs(2);
@@ -48,8 +42,7 @@ pub(crate) enum Message {
 /// What the hosts of all plugins of a vault have in common.
 pub(crate) struct Shared {
     files: Arc<Files>,
-    /// The one place where plugins learn about links and tags.
-    index: RwLock<Option<Snapshot>>,
+    notes: Notes,
     look: RwLock<Look>,
     storage: Storage,
     secrets: Secrets,
@@ -79,12 +72,13 @@ impl Shared {
         messages: Sender<Message>,
         executor: BackgroundExecutor,
     ) -> Self {
+        let files = Arc::new(Files::new(vault.clone()));
         Self {
-            storage: Storage::new(vault.clone(), executor.clone()),
-            secrets: Secrets::new(vault.clone(), keeper),
+            storage: Storage::new(vault.clone()),
+            secrets: Secrets::new(vault, keeper.0),
             web: Web::default(),
-            files: Arc::new(Files::new(vault)),
-            index: RwLock::default(),
+            notes: Notes::new(files.clone()),
+            files,
             look: RwLock::new(look),
             messages,
             executor,
@@ -104,13 +98,8 @@ impl Shared {
         self.messages.try_send(message).is_ok()
     }
 
-    pub(crate) fn set_index(&self, index: Snapshot) {
-        *self.index.write() = Some(index);
-    }
-
-    fn index(&self) -> HostResult<Snapshot> {
-        let index = self.index.read().clone();
-        index.ok_or(HostError::Unsupported("links before the vault is read"))
+    pub(crate) fn notes(&self) -> &Notes {
+        &self.notes
     }
 
     pub(crate) fn set_look(&self, look: Look) {
@@ -174,37 +163,10 @@ impl AppHost {
         let work = async move { reply.send(work(&files)) };
         self.shared.executor.spawn(work).detach();
     }
-
-    fn text(&self, path: &VaultPath) -> HostResult<Option<Arc<str>>> {
-        if path.is_config() || !path.name().to_ascii_lowercase().ends_with(".md") {
-            return Ok(None);
-        }
-        match self
-            .shared
-            .files
-            .vault()
-            .read(&self.shared.files.locate(path)?)
-        {
-            Ok(note) => Ok(Some(note.text)),
-            Err(vault::Error::NotFound(_) | vault::Error::NotUtf8(_)) => Ok(None),
-            Err(error) => Err(failure(path, error)),
-        }
-    }
 }
 
 const fn missing<R>(what: &'static str) -> HostResult<R> {
     Err(HostError::Unsupported(what))
-}
-
-pub(crate) fn plugin_bookmarks(bookmarks: &Bookmarks) -> Vec<Bookmark> {
-    let bookmarks = bookmarks.items().iter().filter_map(|bookmark| {
-        let added_at = bookmark.added_at.as_f64().unwrap_or_default();
-        Some(Bookmark {
-            path: plugin_path(&bookmark.path)?,
-            added_at: added_at as u64,
-        })
-    });
-    bookmarks.collect()
 }
 
 impl Host for AppHost {
@@ -213,55 +175,23 @@ impl Host for AppHost {
     }
 
     fn metadata(&self, path: &VaultPath) -> HostResult<Option<FileMetadata>> {
-        let text = self.text(path)?;
-        Ok(text.map(|text| plugin_notes::metadata(&text)))
+        self.shared.notes.metadata(path)
     }
 
     fn links(&self) -> HostResult<Links> {
-        let mut links = Links::default();
-        let index = self.shared.index.read().clone();
-        for (path, note) in index.iter().flat_map(Snapshot::notes) {
-            let Some(source) = plugin_path(path) else {
-                continue;
-            };
-            let mut resolved = BTreeMap::new();
-            let mut unresolved = BTreeMap::new();
-            for link in note.links() {
-                let target = index.as_ref().and_then(|index| index.follow(&link, path));
-                let count: &mut u32 = match target {
-                    Some(target) => resolved.entry(target.to_string()).or_default(),
-                    None if link.target.contains("://") => continue,
-                    None => unresolved.entry(link.target.to_owned()).or_default(),
-                };
-                *count += 1;
-            }
-            links.resolved.insert(source.clone(), resolved);
-            links.unresolved.insert(source, unresolved);
-        }
-        Ok(links)
+        self.shared.notes.links()
     }
 
     fn link_target(&self, link: &str, source: &VaultPath) -> HostResult<Option<VaultPath>> {
-        let index = self.shared.index()?;
-        let source = self.shared.files.locate(source)?;
-        let target = index.follow_wiki_link(link, &source);
-        Ok(target.and_then(plugin_path))
+        self.shared.notes.link_target(link, source)
     }
 
     fn link_text(&self, path: &VaultPath) -> HostResult<Option<String>> {
-        let path = self.shared.files.locate(path)?;
-        Ok(self.shared.index()?.link_text(&path))
+        self.shared.notes.link_text(path)
     }
 
     fn tags(&self) -> HostResult<BTreeMap<String, u32>> {
-        let index = self.shared.index.read();
-        let tags = index.iter().flat_map(Snapshot::tags);
-        Ok(tags
-            .map(|(tag, count)| {
-                let count = u32::try_from(count).unwrap_or(u32::MAX);
-                (format!("#{}", tag.trim_start_matches('#')), count)
-            })
-            .collect())
+        self.shared.notes.tags()
     }
 
     fn editor(&self) -> HostResult<Option<EditorState>> {
@@ -304,9 +234,7 @@ impl Host for AppHost {
     }
 
     fn bookmarks(&self) -> HostResult<Vec<Bookmark>> {
-        let bookmarks = Bookmarks::read(self.shared.files.vault());
-        let bookmarks = bookmarks.map_err(|error| HostError::Failed(error.to_string()))?;
-        Ok(plugin_bookmarks(&bookmarks))
+        self.shared.notes.bookmarks()
     }
 
     fn layout_boxes(
@@ -371,7 +299,15 @@ impl Host for AppHost {
     }
 
     fn store_value(&self, plugin: &PluginId, key: &str, value: Option<String>) -> HostResult<()> {
-        self.shared.storage.store(plugin, key, value)
+        if let Some(due) = self.shared.storage.store(plugin, key, value)? {
+            let delay = self.shared.executor.timer(DueSave::DELAY);
+            let save = async move {
+                delay.await;
+                due.save();
+            };
+            self.shared.executor.spawn(save).detach();
+        }
+        Ok(())
     }
 
     fn stored_keys(&self, plugin: &PluginId) -> HostResult<Vec<String>> {

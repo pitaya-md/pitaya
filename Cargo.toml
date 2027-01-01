@@ -64,6 +64,7 @@ plugin_host = { path = "crates/plugin_host" }
 plugin_manifest = { path = "crates/plugin_manifest" }
 plugin_notes = { path = "crates/plugin_notes" }
 plugin_ui = { path = "crates/plugin_ui" }
+plugin_vault = { path = "crates/plugin_vault" }
 properties = { path = "crates/properties" }
 pitaya = { path = "crates/pitaya" }
 properties_panel = { path = "crates/properties_panel" }
@@ -327,6 +328,7 @@ pip_ui = { opt-level = "s" }
 plugin_manifest = { opt-level = "s" }
 plugin_notes = { opt-level = "s" }
 plugin_ui = { opt-level = "s" }
+plugin_vault = { opt-level = "s" }
 properties_panel = { opt-level = "s" }
 property_ui = { opt-level = "s" }
 settings_ui = { opt-level = "s" }

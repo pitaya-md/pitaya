@@ -38,7 +38,7 @@ const OWN_HEADERS: [&str; 6] = [
 const CREDENTIALS: [&str; 3] = ["authorization", "cookie", "proxy-authorization"];
 
 #[derive(Clone, Default)]
-pub(crate) struct Web(Arc<Mutex<Queue>>);
+pub struct Web(Arc<Mutex<Queue>>);
 
 #[derive(Default)]
 struct Queue {
@@ -65,7 +65,7 @@ static AGENT: LazyLock<Agent> = LazyLock::new(|| {
 
 impl Web {
     /// Answers from a thread of its own, because a slow server must not hold up anything else.
-    pub(crate) fn send(&self, request: HttpRequest, reply: Reply<HttpResponse>) {
+    pub fn send(&self, request: HttpRequest, reply: Reply<HttpResponse>) {
         let mut queue = self.0.lock();
         queue.waiting.push_back((request, reply));
         if queue.threads == MAX_THREADS {
