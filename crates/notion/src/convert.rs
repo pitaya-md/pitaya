@@ -22,7 +22,7 @@ use crate::{
 };
 
 /// Nobody writes lists this deep. What is deeper comes as plain text.
-const DEEPEST: usize = 64;
+pub(crate) const DEEPEST: usize = 64;
 const LONGEST_ICON: usize = 32;
 
 /// Writes the page `file`, whose text is `html`.
@@ -58,16 +58,29 @@ pub(crate) fn note(
     if let Some((database, fitted)) = own {
         changes.push(settings(database, fitted).change());
     }
-    if !changes.is_empty() {
-        text = patch_frontmatter(&text, &changes)?.apply(&text);
-    }
-    Ok((text, page.findings))
+    Ok((with_properties(text, &changes)?, page.findings))
 }
 
 fn properties(dom: &Dom, file: &SourceFile) -> Vec<PropertyChange> {
     let header = dom.root().find(|node| node.has_class("page-header-icon"));
     let icon = header.map(|header| header.text().trim().to_owned());
     about(icon.as_deref(), file.title.as_deref())
+}
+
+/// Puts `changes` above `text`, which has no properties yet. A divider that starts the page would
+/// open a block of properties, so it is written in another way.
+pub(crate) fn with_properties(
+    mut text: String,
+    changes: &[PropertyChange],
+) -> Result<String, PatchError> {
+    if text
+        .lines()
+        .next()
+        .is_some_and(|line| line.trim_end() == "---")
+    {
+        text.replace_range(..3, "***");
+    }
+    Ok(patch_frontmatter(&text, changes)?.apply(&text))
 }
 
 /// The icon of a page, and its title where the file cannot have it as a name. The title still finds

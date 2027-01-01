@@ -1,7 +1,7 @@
 //! Turns the blocks of a page into the Markdown of a note.
 
 use import::{Findings, Fitted};
-use markdown::{PatchError, patch_frontmatter};
+use markdown::PatchError;
 use notion_client::{Block as Source, Id};
 use serde_json::Value;
 
@@ -12,7 +12,7 @@ use crate::{
         Block, Kind, add_line, callout, code_of, heading, item_of, join, math, quote, table_of,
     },
     column::words,
-    convert::about,
+    convert::{about, with_properties},
     inline::{Line, Place, Style, encoded},
     links::Links,
 };
@@ -58,10 +58,7 @@ impl<'a> Writer<'a> {
         if let Some((table, fitted)) = row {
             changes.extend(self.properties(page, table, fitted));
         }
-        if !changes.is_empty() {
-            text = patch_frontmatter(&text, &changes)?.apply(&text);
-        }
-        Ok(text)
+        with_properties(text, &changes)
     }
 
     /// The note of a database, which has its settings.
@@ -97,8 +94,7 @@ impl<'a> Writer<'a> {
         let mut changes = about(icon, Some(&self.account.databases[table].name));
         let (settings, _) = self.account.settings(table, fitted);
         changes.push(settings.change());
-        text = patch_frontmatter(&text, &changes)?.apply(&text);
-        Ok(text)
+        with_properties(text, &changes)
     }
 
     fn emoji<'v>(&mut self, icon: &'v Value) -> Option<&'v str> {

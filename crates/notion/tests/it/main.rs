@@ -656,3 +656,37 @@ Status: of the wall
         "{report}"
     );
 }
+
+#[test]
+fn a_page_that_starts_with_a_divider_has_no_properties_from_its_text() {
+    let deep = format!(
+        "{}deep\n{}",
+        "<aside>\n".repeat(5_000),
+        "</aside>\n".repeat(5_000)
+    );
+    let formats: [(&str, [Vec<u8>; 2]); 2] = [
+        (
+            "html",
+            ["Home", "A: b"].map(|title| page(title, "<hr/><p>mine: 1</p><hr/><p>End</p>")),
+        ),
+        (
+            "md",
+            ["Home", "A: b"]
+                .map(|title| format!("# {title}\n\n---\n\nmine: 1\n\n---\n\nEnd\n").into_bytes()),
+        ),
+    ];
+    for (extension, [home, other]) in formats {
+        let source = read(&archive(&[
+            (&format!("Home {HOME}.{extension}"), &home),
+            (&format!("A b {PLAN}.{extension}"), &other),
+            (&format!("Deep {OTHER}.md"), deep.as_bytes()),
+        ]))
+        .unwrap();
+        let target = Target::new(&[]);
+        target.import(&source, &Progress::default()).unwrap();
+        let text = "***\n\nmine: 1\n\n---\n\nEnd\n";
+        assert_eq!(target.read("Notion/Home.md"), text);
+        let titled = format!("---\naliases:\n  - \"A: b\"\n---\n{text}");
+        assert_eq!(target.read("Notion/A - b.md"), titled);
+    }
+}

@@ -3,7 +3,7 @@
 use import::{Findings, Fitted};
 use markdown::{
     Block as Parsed, BlockKind, Document, Inline, InlineKind, Link, LinkTarget, Patch, PatchError,
-    PropertyChange, Replacement, Section, Value, patch_frontmatter,
+    PropertyChange, Replacement, Section, Value,
 };
 use notes_index::IncomingLinks;
 use vault::VaultPath;
@@ -12,7 +12,7 @@ use crate::{
     Finding, Source,
     blocks::{Block, Kind as BlockType, callout, prefixed},
     column::{Reading, words},
-    convert::{about, missed},
+    convert::{DEEPEST, about, missed, with_properties},
     csv::Table,
     database::Database,
     date::Stamp,
@@ -146,6 +146,7 @@ pub(crate) fn note(
         links: Links { links, folder },
         file,
         findings: Findings::default(),
+        depth: 0,
     };
     let text = page.callouts(body.unwrap_or_default());
     let mut text = page.with_links(&text).trim_end().to_owned();
@@ -162,10 +163,7 @@ pub(crate) fn note(
     if let Some((database, fitted)) = own {
         changes.push(settings(database, fitted).change());
     }
-    if !changes.is_empty() {
-        text = patch_frontmatter(&text, &changes)?.apply(&text);
-    }
-    Ok((text, page.findings))
+    Ok((with_properties(text, &changes)?, page.findings))
 }
 
 struct Page<'a> {
@@ -173,6 +171,7 @@ struct Page<'a> {
     links: Links<'a>,
     file: &'a SourceFile,
     findings: Findings<Finding>,
+    depth: usize,
 }
 
 /// The fence that `line` opens: its character and its length.
@@ -204,29 +203,36 @@ fn code_lines(lines: &[&str]) -> Vec<bool> {
     is_code.collect()
 }
 
+/// For each line that opens an `<aside>`, the line that closes it.
+fn asides(lines: &[&str]) -> Vec<Option<usize>> {
+    let mut ends = vec![None; lines.len()];
+    let mut open = Vec::new();
+    for (index, is_code) in code_lines(lines).into_iter().enumerate() {
+        match lines[index].trim() {
+            "<aside>" if !is_code => open.push(index),
+            "</aside>" if !is_code => {
+                if let Some(start) = open.pop() {
+                    ends[start] = Some(index);
+                }
+            }
+            _ => {}
+        }
+    }
+    ends
+}
+
 impl Page<'_> {
     /// Notion writes a callout as an `<aside>`.
     fn callouts(&mut self, text: &str) -> String {
+        if self.depth >= DEEPEST {
+            return text.to_owned();
+        }
         let lines: Vec<_> = text.split('\n').collect();
-        let is_code = code_lines(&lines);
+        let ends = asides(&lines);
         let mut written: Vec<String> = Vec::new();
         let mut index = 0;
         while let Some(line) = lines.get(index) {
-            let mark = |index: usize| (!is_code[index]).then(|| lines[index].trim());
-            let end = (mark(index) == Some("<aside>"))
-                .then(|| {
-                    let mut depth = 0;
-                    (index..lines.len()).find(|index| {
-                        match mark(*index) {
-                            Some("<aside>") => depth += 1,
-                            Some("</aside>") => depth -= 1,
-                            _ => {}
-                        }
-                        depth == 0
-                    })
-                })
-                .flatten();
-            let Some(end) = end else {
+            let Some(end) = ends[index] else {
                 written.push((*line).to_owned());
                 index += 1;
                 continue;
@@ -236,7 +242,9 @@ impl Page<'_> {
                 .iter()
                 .map(|line| line.strip_prefix(indent).unwrap_or(line.trim_start()));
             let inside = inside.collect::<Vec<_>>().join("\n");
+            self.depth += 1;
             let inside = self.callouts(inside.trim());
+            self.depth -= 1;
             let callout = self.callout(inside.trim());
             // What stands right below a quote would become a part of it.
             let is_blank = |line: Option<&&str>| line.is_none_or(|line| line.trim().is_empty());
