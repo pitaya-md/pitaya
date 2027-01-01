@@ -440,7 +440,7 @@ export function createWorkspaceRealm() {
 				stateListeners.delete(listener)
 			}
 		},
-		commit(filePath: string, body: string, revision: number): Promise<void> {
+		commit(filePath: string, body: string, revision: number): Promise<number> {
 			return requestNative((id) => ({ type: "commit", id, filePath, body, revision }))
 		},
 		saveImage(filePath: string, mimeType: string, base64: string): Promise<string | null> {

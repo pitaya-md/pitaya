@@ -799,6 +799,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_read_theme_manifest(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_join_typed_text(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_browse(
     ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_clean_up(
@@ -1200,6 +1202,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_read_theme_manifest(`source`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_join_typed_text(`base`: RustBuffer.ByValue,`typed`: RustBuffer.ByValue,`current`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun ffi_mobile_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_mobile_core_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: Pointer, 
@@ -1332,6 +1336,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_read_theme_manifest() and 0xFFFF) != 2726) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_join_typed_text() and 0xFFFF) != 28992) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_marketplace_browse() and 0xFFFF) != 60694) {
@@ -9410,6 +9417,23 @@ public object FfiConverterSequenceOptionalTypeTextFile: FfiConverterRustBuffer<L
     
         
         FfiConverterString.lower(`source`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * One text with what the person typed over `base` and what something else made of `base` meanwhile.
+         * Where both changed the same lines, what the person typed stays.
+         */ fun `joinTypedText`(`base`: kotlin.String, `typed`: kotlin.String, `current`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_join_typed_text(
+    
+        
+        FfiConverterString.lower(`base`),
+        FfiConverterString.lower(`typed`),
+        FfiConverterString.lower(`current`),_status)
 }
     )
     }

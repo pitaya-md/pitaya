@@ -232,6 +232,10 @@ public final class PitayaCoreModule: Module {
 			try self.on(server) { try $0.vaultKey(id: id) }
 		}.runOnQueue(work)
 
+		AsyncFunction("joinTypedText") { (base: String, typed: String, current: String) in
+			joinTypedText(base: base, typed: typed, current: current)
+		}.runOnQueue(work)
+
 		AsyncFunction("readThemeManifest") { (source: String) in
 			try core { try readThemeManifest(source: source).fields }
 		}.runOnQueue(work)
