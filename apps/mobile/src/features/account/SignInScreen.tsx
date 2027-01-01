@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Alert } from "react-native"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
-import { type AccountState, DELETED_ACCOUNT, signIn, useAccount } from "@/features/account/account"
+import { type AccountState, signIn, useAccount, whySignedOut } from "@/features/account/account"
 import {
 	chooseServer,
 	getAccountServer,
@@ -31,11 +31,11 @@ export function SignInScreen() {
 	return <SignInForm onDone={closeRoute} />
 }
 
-function accountFooter({ deletedAccount, isAvailable, removedFrom }: AccountState): string {
-	if (!isAvailable) return "Expo Go can't sign in. Install the Pitaya app."
+function accountFooter(state: AccountState): string {
+	if (!state.isAvailable) return "Expo Go can't sign in. Install the Pitaya app."
 	const page = "The page of the server opens for you to sign in. Pitaya never sees your password."
-	if (deletedAccount) return `${DELETED_ACCOUNT} ${page}`
-	return removedFrom ? `This device was removed from ${removedFrom}. ${page}` : page
+	const reason = whySignedOut(state)
+	return reason ? `${reason} ${page}` : page
 }
 
 export function SignInForm({ onCancel, onDone }: { onCancel?: () => void; onDone: () => void }) {
