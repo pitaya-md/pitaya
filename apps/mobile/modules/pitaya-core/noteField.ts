@@ -27,7 +27,10 @@ export interface NoteFieldHandle {
 	stopWriting(): Promise<void>
 	/** Scrolls to a line of the note, from zero. */
 	showLine(line: number): Promise<void>
-	/** Answers `onPictureWanted`. `location` is a path of the system, or `null` for a picture that is missing. */
+	/**
+	 * Answers `onPictureWanted`. `location` is a path of the system, or `null` for a picture that is
+	 * missing.
+	 */
 	showPicture(name: string, location: string | null): Promise<void>
 	/** Without `steps`, goes to the first match after the cursor. */
 	find(query: string, steps: number | null): Promise<{ current: number; total: number }>

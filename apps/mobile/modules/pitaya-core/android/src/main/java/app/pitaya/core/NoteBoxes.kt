@@ -62,8 +62,8 @@ private class Rounded(box: BoxLook, width: Int, height: Int) {
 }
 
 /**
- * Draws what is behind the text between two offsets, the buttons of code beside it, and the pictures in it. The spans of the system for this are looked up
- * in the whole note for each frame.
+ * Draws what is behind the text between two offsets, the buttons of code beside it, and the pictures
+ * in it. The spans of the system for this are looked up in the whole note for each frame.
  */
 internal class NoteBackdrop(private val sheet: NoteSheet) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
