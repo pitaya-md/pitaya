@@ -34,6 +34,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react"
+import { flushSync } from "react-dom"
 import { openLinksOutside } from "@/components/ui/documentLinks"
 import {
 	executeMobileEditorMarkdownCommand,
@@ -350,6 +351,22 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 	)
 
 	useEffect(() => {
+		let waiting: WorkspaceDocument | null = null
+
+		function showDocument(next: WorkspaceDocument) {
+			waiting = null
+			documentRef.current = next
+			// The editor needs the new text before the next key, or that key goes with a wrong revision.
+			if (viewRef.current) flushSync(() => setActiveDocument(next))
+			else setActiveDocument(next)
+		}
+
+		/** Shows the newer text of the open note once it also has all that was typed here. */
+		function showWaitingDocument() {
+			if (!waiting || commits.hasText()) return
+			if (waiting.revision >= commits.acceptedRevision(waiting.filePath)) showDocument(waiting)
+		}
+
 		flushPendingCommitRef.current = async () => {
 			if (timerRef.current) {
 				clearTimeout(timerRef.current)
@@ -359,6 +376,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 			pendingCursorRef.current = null
 			if (cursor) realm.reportCursor(cursor)
 			await commits.flush()
+			showWaitingDocument()
 		}
 
 		void loadEditorRuntime()
@@ -375,11 +393,17 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 			{
 				openDocument(next) {
 					const current = documentRef.current
-					closedFilePathsRef.current.delete(next.filePath)
-					if (current?.filePath === next.filePath && current.revision >= next.revision) {
+					const reopened = closedFilePathsRef.current.delete(next.filePath)
+					const sameNote = current?.filePath === next.filePath && !reopened
+					if (sameNote && current.revision >= next.revision) {
 						const unchanged = { ...next, body: current.body, revision: current.revision }
 						documentRef.current = unchanged
 						setActiveDocument(unchanged)
+						return
+					}
+					if (sameNote) {
+						waiting = next
+						void flushPendingCommitRef.current()
 						return
 					}
 					if (current && current.filePath !== next.filePath) {
@@ -389,8 +413,8 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 					if (!viewRef.current && firstOpenAtRef.current === null) {
 						firstOpenAtRef.current = performance.now()
 					}
-					documentRef.current = next
-					setActiveDocument(next)
+					commits.startOver(next.filePath)
+					showDocument(next)
 				},
 				async closeDocument(filePath) {
 					const view = viewRef.current
@@ -541,6 +565,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 					collab={collabBinding}
 					commandExecutor={executeMobileEditorMarkdownCommand}
 					content={activeDocument.body}
+					contentRevision={activeDocument.revision}
 					documentKey={activeDocument.filePath}
 					editorConfig={codeMirrorConfig}
 					extraExtensions={extraExtensions}

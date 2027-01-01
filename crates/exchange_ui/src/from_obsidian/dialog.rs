@@ -1,23 +1,29 @@
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{path::PathBuf, sync::Arc};
 
 use anyhow::{Context as _, Result};
 use gpui::{
     App, AppContext, AsyncWindowContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle,
     Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, PathPromptOptions,
     Render, StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity, Window, div,
-    prelude::FluentBuilder, px,
+    prelude::FluentBuilder,
 };
+use import::{ImportError, Progress};
 use live_index::LiveIndex;
-use obsidian::{Finding, Import, ImportError, Progress, Source, import};
+use obsidian::{Finding, Import, Source, import};
 use settings_ui::{DialogHeader, Disclosure};
 use ui::{
-    Button, ButtonVariant, Label, ModalKind, ProgressBar, Spinner, Switch, TextField,
-    TextFieldEvent, ThemeContext, Toast, ToastKind, Tone, rems_from_px,
+    Button, ButtonVariant, Label, ModalKind, Spinner, Switch, TextField, TextFieldEvent, Toast,
+    ToastKind, Tone, rems_from_px,
 };
 use vault::{Vault, VaultPath};
 use workspace::{OpenVault, Workspace};
 
 use plugin_ui::PluginOffers;
+
+use crate::parts::{
+    self, buttons, count, folder_field, frame, heading, imported_title, labeled_folder,
+    left_out_lines, muted, problem_line, source_title, story_part, tick, typed_folder,
+};
 
 use super::{
     plugins::{self, Added},
@@ -25,33 +31,17 @@ use super::{
 };
 
 const FAILURE: &str = "The Vault Was Not Imported";
-const TICK: Duration = Duration::from_millis(50);
-const WIDTH: f32 = 520.;
-const MOST_LEFT_OUT_SHOWN: usize = 20;
 
 /// Asks for the folder of an Obsidian vault and shows what to do with it.
 pub(crate) fn choose_vault(_: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
-    let chosen = cx.prompt_for_paths(PathPromptOptions {
+    let options = PathPromptOptions {
         files: false,
         directories: true,
         multiple: false,
         prompt: Some("Choose Vault".into()),
-    });
-    cx.spawn_in(window, async move |this, cx| {
-        let chosen = match chosen.await {
-            Ok(Ok(Some(paths))) => paths.into_iter().next(),
-            Ok(Err(error)) => {
-                this.update(cx, |this, cx| this.report(FAILURE, &error, cx))
-                    .ok();
-                None
-            }
-            Ok(Ok(None)) | Err(_) => None,
-        };
-        if let Some(chosen) = chosen {
-            open(Some(chosen), &this, cx).await;
-        }
-    })
-    .detach();
+    };
+    let open = async move |chosen, this, mut cx| open(Some(chosen), &this, &mut cx).await;
+    parts::choose(options, FAILURE, open, window, cx);
 }
 
 /// Does the same with the settings that Obsidian left in the open vault itself.
@@ -149,12 +139,7 @@ impl ObsidianDialog {
     ) -> Self {
         let mut subscriptions = Vec::new();
         let folder = is_import.then(|| {
-            let folder = cx.new(|cx| TextField::new("Folder", window, cx));
-            let name = VaultPath::parse(&source.name()).ok();
-            let name = name.map(|name| vault.read(cx).files().available_path(&name));
-            if let Some(name) = name {
-                folder.update(cx, |field, cx| field.set_text(name.as_str(), cx));
-            }
+            let folder = folder_field(&source.name(), &vault, window, cx);
             subscriptions.push(
                 cx.subscribe_in(&folder, window, |this, _, event, window, cx| match event {
                     TextFieldEvent::Submitted => this.start(window, cx),
@@ -190,22 +175,10 @@ impl ObsidianDialog {
 
     /// The folder that the user typed, or what is wrong with it.
     fn target(&self, cx: &Context<Self>) -> Result<Option<VaultPath>, String> {
-        let Some(folder) = &self.folder else {
-            return Ok(None);
-        };
-        let text = folder.read(cx).text(cx);
-        let path = VaultPath::parse(text.trim().trim_matches('/'));
-        let path = path.map_err(|error| match error {
-            vault::PathError::Empty => "Name the new folder".to_owned(),
-            error => error.to_string(),
-        })?;
-        if !path.is_followed() || path.is_config() {
-            return Err("A folder that starts with a dot is hidden".to_owned());
-        }
-        if self.vault.read(cx).files().contains(&path) {
-            return Err(format!("“{path}” is there already. Choose another name"));
-        }
-        Ok(Some(path))
+        let folder = self.folder.as_ref();
+        folder
+            .map(|folder| typed_folder(folder, &self.vault, cx))
+            .transpose()
     }
 
     fn start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -220,14 +193,7 @@ impl ObsidianDialog {
         self.stage = Stage::Running {
             progress: progress.clone(),
             themes: None,
-            _tick: cx.spawn(async move |this, cx| {
-                loop {
-                    cx.background_executor().timer(TICK).await;
-                    if this.update(cx, |_, cx| cx.notify()).is_err() {
-                        return;
-                    }
-                }
-            }),
+            _tick: tick(cx),
         };
         window.focus(&self.focus, cx);
         cx.notify();
@@ -320,21 +286,6 @@ impl ObsidianDialog {
                  The notes stay as they are."
             ),
         };
-        let notes = count(source.note_count(), "note");
-        let files = match source.attachment_count() {
-            0 => notes,
-            others => format!("{notes} and {}", count(others, "other file")),
-        };
-        let name = div()
-            .flex_1()
-            .min_w_0()
-            .child(
-                div()
-                    .text_size(rems_from_px(18.))
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(source.name()),
-            )
-            .child(Label::new(files).tone(Tone::Secondary));
         let change = self.folder.is_some().then(|| {
             Button::new("change", "Change…")
                 .variant(ButtonVariant::Ghost)
@@ -355,22 +306,13 @@ impl ObsidianDialog {
             .flex()
             .flex_col()
             .gap(rems_from_px(18.))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(rems_from_px(12.))
-                    .child(name)
-                    .children(change),
-            )
-            .children(self.folder.as_ref().map(|folder| {
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(rems_from_px(6.))
-                    .child(Label::new("New folder in this vault").weight(FontWeight::MEDIUM))
-                    .child(folder.clone())
-            }))
+            .child(source_title(
+                source.name(),
+                source.note_count(),
+                source.attachment_count(),
+                change,
+            ))
+            .children(self.folder.as_ref().map(labeled_folder))
             .child(if source.has_config() {
                 let label = "Put attachments and daily notes where Obsidian did";
                 div()
@@ -402,11 +344,7 @@ impl ObsidianDialog {
                 self.details("What comes along", cx)
                     .child(muted(text.trim().to_owned(), cx)),
             )
-            .children(problem.map(|problem| {
-                div()
-                    .text_color(cx.theme().colors.error_text)
-                    .child(problem.to_owned())
-            }))
+            .children(problem.map(|problem| problem_line(problem, cx)))
             .child(
                 buttons()
                     .child(
@@ -449,28 +387,13 @@ impl ObsidianDialog {
         Disclosure::new("differences", label, self.shows_differences, toggle)
     }
 
-    fn running(&self, progress: &Arc<Progress>, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn running(&self, progress: &Arc<Progress>) -> impl IntoElement + use<> {
         let count = self.source.note_count() + self.source.attachment_count();
-        let done = progress.done();
-        let share = done as f32 / count.max(1) as f32;
         let text = match self.folder {
-            Some(_) => format!("{done} of {count} files"),
+            Some(_) => format!("{} of {count} files", progress.done()),
             None => "Reading the settings…".to_owned(),
         };
-        let progress = progress.clone();
-        div()
-            .flex()
-            .flex_col()
-            .gap(rems_from_px(14.))
-            .child(ProgressBar::new("progress", "Importing", share))
-            .child(Label::new(text).tone(Tone::Secondary))
-            .child(
-                buttons().child(
-                    Button::new("stop", "Cancel")
-                        .variant(ButtonVariant::Secondary)
-                        .on_click(cx.listener(move |_, _, _, _| progress.cancel())),
-                ),
-            )
+        parts::running(progress, count, text)
     }
 }
 
@@ -563,31 +486,18 @@ impl Outcome {
                         General page";
             findings.push((line.to_owned(), excluded.join(", ")));
         }
-        let left_out = import.left_out.iter();
-        let mut left_out: Vec<_> = left_out
-            .take(MOST_LEFT_OUT_SHOWN)
-            .map(|file| format!("{}: {}", file.path, file.reason))
-            .collect();
-        let hidden = import.left_out.len() - left_out.len();
-        if hidden > 0 {
-            left_out.push(format!("and {hidden} more"));
-        }
         Self {
             copied: target.map(|target| (target, import.notes, import.attachments)),
             findings,
             applied,
             plugins,
-            left_out,
+            left_out: left_out_lines(&import.left_out),
         }
     }
 
     fn title(&self) -> String {
         match &self.copied {
-            Some((folder, notes, others)) => format!(
-                "{} and {} are in “{folder}”",
-                count(*notes, "note"),
-                count(*others, "other file")
-            ),
+            Some((folder, notes, others)) => imported_title(folder, *notes, *others),
             None => "The settings of Obsidian are in use".to_owned(),
         }
     }
@@ -615,23 +525,6 @@ impl Outcome {
         if applied.has_settings {
             came.push("the places for attachments and daily notes".to_owned());
         }
-        let small = cx.theme().metrics.font_size - px(1.);
-        let part = |title: &'static str, lines: Vec<(String, Option<String>)>| {
-            (!lines.is_empty()).then(|| {
-                let lines = lines.into_iter().map(|(line, detail)| {
-                    let detail = detail.filter(|detail| !detail.is_empty());
-                    div()
-                        .child(div().child(line))
-                        .children(detail.map(|detail| muted(detail, cx).text_size(small)))
-                });
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(rems_from_px(6.))
-                    .child(Label::new(title).weight(FontWeight::MEDIUM))
-                    .children(lines)
-            })
-        };
         let mut problems = applied.problems.clone();
         problems.extend_from_slice(&self.plugins.problems);
         let offers = self.plugins.offers.clone();
@@ -647,30 +540,28 @@ impl Outcome {
                     .on_click(move |_, _, cx| offers.update(cx, PluginOffers::turn_on)),
             )
         });
-        let plain = |lines: &[String]| lines.iter().map(|line| (line.clone(), None)).collect();
+        let plain = |lines: &[String]| -> Vec<_> {
+            lines.iter().map(|line| (line.clone(), None)).collect()
+        };
         let findings = self.findings.iter();
         let findings = findings.map(|(line, examples)| (line.clone(), Some(examples.clone())));
-        let heading = div()
-            .text_size(rems_from_px(18.))
-            .font_weight(FontWeight::MEDIUM)
-            .child(self.title());
         let story = div()
             .flex()
             .flex_col()
             .gap(rems_from_px(16.))
-            .child(heading)
-            .children(part("Did not come along", plain(&self.left_out)))
-            .children(part("Not added", plain(&problems)))
+            .child(heading(self.title()))
+            .children(story_part("Did not come along", plain(&self.left_out), cx))
+            .children(story_part("Not added", plain(&problems), cx))
             .when(!came.is_empty(), |story| {
                 let text = format!("Also taken over: {}.", came.join(", "));
                 story.child(dialog.details("See what came", cx).child(muted(text, cx)))
             })
             .when(!self.findings.is_empty(), |story| {
-                story.child(
-                    dialog
-                        .differences(cx)
-                        .children(part("Different here", findings.collect())),
-                )
+                story.child(dialog.differences(cx).children(story_part(
+                    "Different here",
+                    findings,
+                    cx,
+                )))
             })
             .children(offers.map(|offers| {
                 div()
@@ -700,20 +591,6 @@ impl Outcome {
                     .children(turn_on),
             )
     }
-}
-
-/// Text that may need more than one line.
-fn muted(text: String, cx: &App) -> gpui::Div {
-    div().text_color(cx.theme().colors.text_muted).child(text)
-}
-
-fn buttons() -> gpui::Div {
-    div().flex().justify_end().gap(rems_from_px(8.))
-}
-
-fn count(number: usize, name: &str) -> String {
-    let plural = if number == 1 { "" } else { "s" };
-    format!("{number} {name}{plural}")
 }
 
 fn describe(finding: Finding) -> &'static str {
@@ -764,23 +641,13 @@ impl Render for ObsidianDialog {
                 themes: Some(steps),
                 ..
             } => converting(steps, cx).into_any_element(),
-            Stage::Running { progress, .. } => self.running(progress, cx).into_any_element(),
+            Stage::Running { progress, .. } => self.running(progress).into_any_element(),
             Stage::Done(outcome) => outcome.view(self, cx).into_any_element(),
         };
         let this = cx.weak_entity();
         let header = DialogHeader::new(title, move |_, cx| {
             this.update(cx, |_, cx| cx.emit(DismissEvent)).ok();
         });
-        div()
-            .track_focus(&self.focus)
-            .w(rems_from_px(WIDTH))
-            .max_w_full()
-            .min_h_0()
-            .p(rems_from_px(20.))
-            .flex()
-            .flex_col()
-            .gap(rems_from_px(18.))
-            .child(header)
-            .child(content)
+        frame(&self.focus, header, content)
     }
 }

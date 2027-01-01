@@ -413,6 +413,8 @@ export interface PitayaCoreModule {
 	accessToken(server: string, refused: string | null): Promise<string>
 	vaultKey(server: string, id: string): Promise<string | null>
 
+	/** One text with both changes of `base`. Where they meet, `typed` stays. */
+	joinTypedText(base: string, typed: string, current: string): Promise<string>
 	/** Rejects with the reason when the manifest is not valid. */
 	readThemeManifest(source: string): Promise<ThemeManifest>
 	/**
