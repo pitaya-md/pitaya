@@ -1,7 +1,6 @@
 import {
 	getTaskSource,
 	revertTaskEditSafely,
-	selectAllTasks,
 	toggleTaskWithUndo,
 	useTasksStore,
 } from "@pitaya/core"
@@ -28,7 +27,7 @@ export const todayEmptyTitles: Record<TodayTabKey, string> = {
 }
 
 export function useTodayTasks(tab: TodayTabKey) {
-	const tasks = useTasksStore(selectAllTasks)
+	const tasks = useTasksStore((state) => state.tasks)
 	const inboxPath = useTasksStore((state) => state.inboxPath)
 	const untimedReminderTime = useSettingsStore((state) => state.settings.tasks.untimedReminderTime)
 	const today = toIsoDate(new Date())

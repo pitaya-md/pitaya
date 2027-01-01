@@ -60,13 +60,7 @@ export {
 	readCurrentNoteContent,
 	restoreLocalVersion,
 } from "./history/restoreLocalVersion"
-export {
-	extractNoteMetadata,
-	type IndexedNoteMetadata,
-	type NoteMetadata,
-	type NoteMetadataUpdate,
-	noteMetadataIndex,
-} from "./indexing/noteMetadataIndex"
+export { type NoteIndexState, useNoteIndexStore } from "./indexing/noteIndex"
 export {
 	type ExternalChangeEvent,
 	type LiveDocumentHandler,
@@ -78,7 +72,6 @@ export {
 } from "./noteCache"
 export { mutateNote } from "./notes/mutateNote"
 export { extractHeadings, findActiveHeadingIndex, type NoteHeading } from "./notes/outline"
-export { openNoteAtLine, openWikiLink, resolveWikiLink } from "./notes/wikiLinks"
 export {
 	createCoreServices,
 	getWorkspaceOpenTabOptions,
@@ -188,18 +181,9 @@ export {
 } from "./runtime/propertiesRuntime"
 export {
 	addTaskFromQuickAdd,
-	describeSidebarTaskTime,
 	describeTaskReminder,
 	getTaskSource,
-	isInboxTask,
-	openTaskInNote,
-	openTodayView,
-	readTodayViewState,
 	revertTaskEditSafely,
-	TODAY_VIEW_ID,
-	type TodayTab,
-	type TodayViewState,
-	toggleTaskInNote,
 	toggleTaskWithUndo,
 } from "./runtime/taskActions"
 export {
@@ -207,7 +191,6 @@ export {
 	resolveTaskNotificationTarget,
 	type TaskNotificationTarget,
 } from "./runtime/taskNotificationActions"
-export { planVaultReminders } from "./runtime/tasksRuntime"
 export {
 	addPublicNoteTemplate,
 	databaseTemplateShareKey,
@@ -323,12 +306,10 @@ export {
 	type CursorPosition,
 	type DocumentOverview,
 	type EditorMode,
-	type EditorRevealRequest,
 	type EditorState,
 	selectActiveDocument,
 	useEditorStore,
 } from "./stores/editorStore"
-export { type Backlink, type LinksState, selectBacklinks, useLinksStore } from "./stores/linksStore"
 export { type MembersState, useMembersStore } from "./stores/membersStore"
 export { type NoteSharesState, useNoteSharesStore } from "./stores/noteSharesStore"
 export {
@@ -359,16 +340,9 @@ export {
 	shouldIgnoreSyncPath,
 	useSyncStore,
 } from "./stores/syncStore"
-export {
-	selectSortedTags,
-	type TagColor,
-	type TagEntry,
-	type TagsState,
-	useTagsStore,
-} from "./stores/tagsStore"
+export { selectUsedTags, type TagsState, useTagsStore } from "./stores/tagsStore"
 export {
 	findTaskById,
-	selectAllTasks,
 	type TaskLineEdit,
 	type TasksState,
 	useTasksStore,
@@ -535,7 +509,6 @@ export {
 } from "./utils/fileTree"
 export { type FolderNoteCount, getFolderNoteCounts } from "./utils/folders"
 export {
-	addTagToFrontmatter,
 	createDefaultFrontmatter,
 	extractAllTags,
 	extractInlineTags,
@@ -544,11 +517,9 @@ export {
 	hasFrontmatter,
 	type ParsedNote,
 	parseNoteFrontmatter,
-	removeTagFromFrontmatter,
 	renameTagInContent,
 	updateFrontmatterField,
 } from "./utils/frontmatter"
-export { createWikiLinkResolver, type WikiLinkResolver } from "./utils/links"
 export {
 	canStepNavigationHistory,
 	EMPTY_NAVIGATION_HISTORY,
@@ -560,15 +531,6 @@ export {
 	stepNavigationHistory,
 } from "./utils/navigationHistory"
 export { type AppOperationError, getErrorMessage, reportAppError } from "./utils/reportAppError"
-export {
-	buildTagTree,
-	getTagPageModel,
-	isTagOrDescendant,
-	type TagPageModel,
-	type TagPageNote,
-	type TagTreeNode,
-	type TagTreeSource,
-} from "./utils/tagHierarchy"
 export {
 	buildDiffRows,
 	countWordChanges,

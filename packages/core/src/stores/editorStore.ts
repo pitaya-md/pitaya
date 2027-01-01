@@ -17,24 +17,15 @@ export interface DocumentOverview {
 	headings: NoteHeading[]
 }
 
-export interface EditorRevealRequest {
-	filePath: string
-	line: number
-	requestId: number
-}
-
 export interface EditorState {
 	activeFilePath: string | null
 	mode: EditorMode
 	cursor: CursorPosition | null
 	document: DocumentOverview | null
-	revealRequest: EditorRevealRequest | null
 
 	setActiveFile: (filePath: string | null) => void
 	updateCursor: (cursor: CursorPosition) => void
 	updateDocument: (filePath: string, body: string) => void
-	requestReveal: (filePath: string, line: number) => void
-	clearReveal: (requestId: number) => void
 	setMode: (mode: EditorMode) => void
 	flushActive: () => Promise<void>
 }
@@ -46,24 +37,11 @@ export const useEditorStore = create<EditorState>()(
 			mode: "live-preview" as EditorMode,
 			cursor: null,
 			document: null,
-			revealRequest: null,
 
 			setActiveFile: (filePath) => {
 				set((s) => {
 					s.activeFilePath = filePath
 					s.cursor = null
-				})
-			},
-
-			requestReveal: (filePath, line) => {
-				set((s) => {
-					s.revealRequest = { filePath, line, requestId: (s.revealRequest?.requestId ?? 0) + 1 }
-				})
-			},
-
-			clearReveal: (requestId) => {
-				set((s) => {
-					if (s.revealRequest?.requestId === requestId) s.revealRequest = null
 				})
 			},
 

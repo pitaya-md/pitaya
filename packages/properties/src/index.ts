@@ -20,13 +20,6 @@ export {
 } from "./definitions"
 export { getObservedPropertyDefinitions } from "./discovery/observed"
 export {
-	getPropertyValueUsage,
-	invalidatePropertySuggestionSchema,
-	invalidatePropertySuggestions,
-	type PropertyValueUsage,
-	suggestProperties,
-} from "./discovery/suggestions"
-export {
 	extractFrontmatterBody,
 	FrontmatterParseError,
 	locateFrontmatter,
@@ -95,8 +88,6 @@ export type {
 	PropertiesFileService,
 	PropertiesIdentityService,
 	PropertiesMetadataService,
-	PropertiesNoteIndexService,
-	PropertiesNoteIndexSnapshot,
 	PropertiesNoteService,
 	PropertiesRuntime,
 	PropertiesUiStateService,

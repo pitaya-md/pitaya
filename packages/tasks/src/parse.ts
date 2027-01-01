@@ -1,6 +1,6 @@
 import { isClockTime, isIsoDate } from "./dates"
 import { formatRepeat, parseRepeat } from "./recurrence"
-import type { Task, TaskFields, TaskPatch, TaskRef, TaskReminder } from "./types"
+import type { TaskFields, TaskPatch, TaskRef, TaskReminder } from "./types"
 
 const TASK_LINE_PATTERN =
 	/^((?:[ \t]*>[ \t]?)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\](?:[ \t]+(.*))?$/
@@ -103,15 +103,6 @@ export function isTaskLine(line: string): boolean {
 	return TASK_LINE_PATTERN.test(line)
 }
 
-function hashText(text: string): string {
-	let hash = 0x811c9dc5
-	for (let index = 0; index < text.length; index++) {
-		hash ^= text.charCodeAt(index)
-		hash = Math.imul(hash, 0x01000193)
-	}
-	return (hash >>> 0).toString(36)
-}
-
 function skipFrontmatter(lines: readonly string[]): number {
 	if (lines[0] !== "---") return 0
 	for (let index = 1; index < lines.length; index++) {
@@ -147,11 +138,10 @@ function closesFence(line: string, fence: OpenFence): boolean {
 
 function forEachTaskLine(
 	lines: readonly string[],
-	visit: (line: string, index: number, parsed: ParsedTaskLine, bodyStart: number) => void,
+	visit: (line: string, index: number, parsed: ParsedTaskLine) => void,
 ): void {
-	const bodyStart = skipFrontmatter(lines)
 	let fence: OpenFence | null = null
-	for (let index = bodyStart; index < lines.length; index++) {
+	for (let index = skipFrontmatter(lines); index < lines.length; index++) {
 		const line = lines[index] ?? ""
 		if (fence) {
 			if (closesFence(line, fence)) fence = null
@@ -160,35 +150,8 @@ function forEachTaskLine(
 		fence = readFence(line)
 		if (fence || !line.includes("[")) continue
 		const parsed = parseTaskLineParts(line)
-		if (parsed?.fields.title) visit(line, index, parsed, bodyStart)
+		if (parsed?.fields.title) visit(line, index, parsed)
 	}
-}
-
-export function parseTasks(path: string, content: string): Task[] {
-	if (!content.includes("[")) return []
-	const tasks: Task[] = []
-	const occurrences = new Map<string, number>()
-	forEachTaskLine(content.split(/\r?\n/), (line, index, parsed, bodyStart) => {
-		const titleHash = hashText(parsed.fields.title)
-		const occurrence = occurrences.get(titleHash) ?? 0
-		occurrences.set(titleHash, occurrence + 1)
-		tasks.push({
-			...parsed.fields,
-			id: `${path}::${titleHash}::${occurrence}`,
-			path,
-			line: index,
-			bodyLine: index - bodyStart,
-			raw: line,
-		})
-	})
-	return tasks
-}
-
-export function getTaskIdPath(id: string): string {
-	const occurrenceSeparator = id.lastIndexOf("::")
-	if (occurrenceSeparator <= 0) return id
-	const hashSeparator = id.lastIndexOf("::", occurrenceSeparator - 1)
-	return hashSeparator < 0 ? id : id.slice(0, hashSeparator)
 }
 
 function formatToken(kind: TokenKind, fields: TaskFields): string | null {

@@ -13,6 +13,7 @@ use vault::{
 
 use crate::{
     CoreError,
+    vault_notes::NotesIndex,
     vault_search::SearchIndex,
     vault_sync::{self, SyncState},
 };
@@ -29,6 +30,7 @@ pub struct OpenVault {
     pub(crate) vault: Vault,
     pub(crate) sync: Arc<SyncState>,
     pub(crate) search: Mutex<SearchIndex>,
+    pub(crate) notes: Mutex<NotesIndex>,
     /// The notes that a person types in, with what the last of these writes put on the disk.
     typed: Mutex<HashMap<VaultPath, Revision>>,
 }
@@ -94,6 +96,7 @@ impl OpenVault {
             vault,
             sync,
             search: Mutex::default(),
+            notes: Mutex::default(),
             typed: Mutex::default(),
         })
     }

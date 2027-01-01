@@ -74,14 +74,12 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 
 ## Indexing
 
-- `noteMetadataIndex` (`src/indexing/noteMetadataIndex.ts`) is the only vault-wide note parser: one
-  read and one parse per changed note (fingerprint `{mtime, size}`) producing tags (shared
-  `@pitaya/properties/tags` rule), wiki links, tasks, and frontmatter properties. Persisted as
-  `.pitaya/cache/notes-index.json`. Extend `NoteMetadata` instead of adding another parser.
-- `tagsStore`, `linksStore`, and `tasksStore` are derived views of that index; their build/update
-  calls delegate to it. Components select `fileTags[path]`, `tagColors`, `selectSortedTags`.
-- The screens that need the index build it (`useEnsureVaultIndexed` in `apps/mobile`).
-  Property suggestions read the index through the properties `noteIndex` service.
+- Nothing here parses the notes of a vault. `getPlatform().noteIndex` answers what they have: tags,
+  links, tasks, and the use of properties, as the files are on the disk at the call.
+- `startNoteIndex` (`src/indexing/noteIndex.ts`) fills `tagsStore` and `tasksStore` after a vault opens
+  and after files change. What asks on its own, such as the links to a note, asks again when
+  `useNoteIndexStore().version` changes.
+- An edit of a task or a tag saves the note first, then reads the index again.
 
 ## Databases
 
@@ -139,7 +137,6 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 - Frontmatter: new property behavior belongs in `@pitaya/properties`; core keeps a compatibility
   facade (`parseFrontmatter`, tag helpers). `@pitaya/core/frontmatter` and
   `@pitaya/core/bookmark-paths` stay store-free for the mobile WebView realm.
-- Wiki links: resolve with `createWikiLinkResolver`; `#Heading` and `#^block` subpaths open the note.
 
 ## Testing
 
