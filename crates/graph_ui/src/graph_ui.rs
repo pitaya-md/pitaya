@@ -8,7 +8,6 @@ use gpui::App;
 use ui::IconName;
 use workspace::{
     Command, Commands, IdTaken, ItemKinds, Location, MenuName, SidebarLink, SidebarLinks,
-    VaultSearch,
 };
 
 pub use graph_tab::GraphTab;
@@ -19,7 +18,7 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     ItemKinds::add(GraphTab::kind(), cx)?;
     ItemKinds::add(GraphTab::local_kind(), cx)?;
     let link = SidebarLink::new("graph", "Graph", GraphTab::ICON, GraphTab::ID, "view.graph");
-    SidebarLinks::add(link.after(VaultSearch::ID), cx)?;
+    SidebarLinks::add(link, cx)?;
     let show = Command::in_workspace("view.graph", "Show Graph", |workspace, window, cx| {
         let location = Location::new(GraphTab::ID, None, serde_json::Value::Null);
         workspace.open(location, window, cx);
