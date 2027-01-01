@@ -2,13 +2,13 @@ import { getPlatform } from "@pitaya/platform"
 import { Stack } from "expo-router"
 import { useState } from "react"
 
-import { StepCode, StepField, StepScreen, StepToggle } from "@/components/ui/StepScreen"
+import { StepCode, StepField, StepNote, StepScreen, StepToggle } from "@/components/ui/StepScreen"
 import { openAccountPage, unlockKeys, useAccount } from "@/features/account/account"
 import { describeProblem } from "@/features/account/problems"
 import { toast } from "@/features/feedback/useToast"
 
 /** Asks for the password or the recovery key, which opens the private vaults on this device. */
-export function KeysForm({ onDone }: { onDone: () => void }) {
+export function KeysForm({ onDone }: { onDone: () => void | Promise<void> }) {
 	const { account } = useAccount()
 	const [typed, setTyped] = useState("")
 	const [busy, setBusy] = useState(false)
@@ -22,7 +22,7 @@ export function KeysForm({ onDone }: { onDone: () => void }) {
 		try {
 			const created = (await unlockKeys(typed)).recoveryKey
 			if (created) setRecoveryKey(created)
-			else onDone()
+			else await onDone()
 		} catch (error) {
 			setProblem(describeProblem(error))
 		} finally {
@@ -67,8 +67,29 @@ export function KeysForm({ onDone }: { onDone: () => void }) {
 }
 
 /** The core gives a new key only once, so Done waits for the check. */
-function NewRecoveryKey({ onDone, recoveryKey }: { onDone: () => void; recoveryKey: string }) {
+function NewRecoveryKey({
+	onDone,
+	recoveryKey,
+}: {
+	onDone: () => void | Promise<void>
+	recoveryKey: string
+}) {
 	const [saved, setSaved] = useState(false)
+	const [busy, setBusy] = useState(false)
+	const [problem, setProblem] = useState<string | null>(null)
+
+	async function finish() {
+		setBusy(true)
+		setProblem(null)
+		try {
+			await onDone()
+		} catch (error) {
+			setProblem(describeProblem(error))
+		} finally {
+			setBusy(false)
+		}
+	}
+
 	return (
 		<>
 			<Stack.Screen options={{ gestureEnabled: false, headerBackVisible: false }} />
@@ -83,12 +104,13 @@ function NewRecoveryKey({ onDone, recoveryKey }: { onDone: () => void; recoveryK
 					},
 				]}
 				message="It opens your private vaults if you forget the password. Write it down or keep it in a password manager. Pitaya shows it only once."
-				primary={{ disabled: !saved, label: "Done", onPress: onDone }}
+				primary={{ busy, disabled: !saved, label: "Done", onPress: () => void finish() }}
 				symbol={{ name: "key", sf: "key.fill" }}
 				title="Save Your Recovery Key"
 			>
 				<StepCode value={recoveryKey} />
 				<StepToggle label="I saved the key in a safe place" onValueChange={setSaved} value={saved} />
+				{problem ? <StepNote>{problem}</StepNote> : null}
 			</StepScreen>
 		</>
 	)

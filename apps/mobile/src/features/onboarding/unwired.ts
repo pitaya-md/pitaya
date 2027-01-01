@@ -17,19 +17,3 @@ const UNSUPPORTED: Unsupported = { status: "unsupported" }
 export function saveFolderExclusions(_patterns: readonly string[]): Unsupported {
 	return UNSUPPORTED
 }
-
-/**
- * NOT WIRED: the phone core does not list the invitations that wait for this account.
- * The desktop reads them in `crates/sync_ui/src/start` (`AccountStart`, the vault list).
- */
-export function listPendingInvites(): Unsupported {
-	return UNSUPPORTED
-}
-
-/**
- * NOT WIRED: the phone core does not say whether the email of the account is confirmed.
- * The desktop shows that notice on the vault list of `crates/sync_ui/src/start`.
- */
-export function unconfirmedEmail(): Unsupported {
-	return UNSUPPORTED
-}

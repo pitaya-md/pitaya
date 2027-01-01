@@ -3,7 +3,6 @@ import { router } from "expo-router"
 import { StepChoice, StepNote, StepScreen, StepSpinner } from "@/components/ui/StepScreen"
 import { signOut, useAccount } from "@/features/account/account"
 import { describeProblem } from "@/features/account/problems"
-import { listPendingInvites, unconfirmedEmail } from "@/features/onboarding/unwired"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
 import { useServerVaults } from "@/features/vault/serverVaults"
@@ -13,8 +12,6 @@ export function AccountVaultsScreen() {
 	const account = useAccount().account
 	const flow = useAddVault()
 	const { isLoading, problem, refresh, vaults } = useServerVaults()
-	const invites = listPendingInvites()
-	const email = unconfirmedEmail()
 
 	if (!account) {
 		return (
@@ -67,10 +64,6 @@ export function AccountVaultsScreen() {
 					detail={describeServerVault(vault)}
 					key={vault.id}
 					onPress={() => {
-						if (vault.access === "locked" || !account.hasKeys) {
-							router.push("/start/keys")
-							return
-						}
 						flow.patch({
 							mode: "sync",
 							name: vault.name,
@@ -78,14 +71,13 @@ export function AccountVaultsScreen() {
 							remote: vault,
 							remoteId: vault.id,
 						})
-						pushAddVaultStep(vault.access === "waiting" ? "waiting" : "get")
+						if (!account.hasKeys) pushAddVaultStep("keys")
+						else pushAddVaultStep(vault.access === "waiting" ? "waiting" : "get")
 					}}
 					symbol={{ name: "folder", sf: "folder" }}
 					title={vault.name}
 				/>
 			))}
-			{invites.status === "unsupported" ? null : null}
-			{email.status === "unsupported" ? null : null}
 			<StepChoice
 				detail="Start from nothing, with the name that you want"
 				onPress={() => {

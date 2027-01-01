@@ -9,6 +9,7 @@ export function AddVaultKeysScreen() {
 
 	async function finish() {
 		const finished = await finishSyncedVault(flow.state, flow.patch)
+		if (finished.result === "keys") throw new Error("This vault is still locked. Try again.")
 		if (finished.result !== "done") return
 		if (finished.entry) flow.patch({ entry: finished.entry })
 		if (isNewRemote(flow.state) || flow.state.path === "download") {
@@ -18,5 +19,5 @@ export function AddVaultKeysScreen() {
 		pushAddVaultStep("protection")
 	}
 
-	return <KeysForm onDone={() => void finish()} />
+	return <KeysForm onDone={finish} />
 }

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react"
 
 import type { StepScheme } from "@/components/ui/stepScreenTypes"
 import type { FolderContents } from "@/features/onboarding/folderContents"
@@ -35,6 +35,11 @@ export function VaultFlowProvider({
 	const [scheme, setScheme] = useState<StepScheme>("system")
 	const [usesObsidian, setUsesObsidian] = useState(true)
 
+	const patch = useCallback(
+		(next: Partial<AddVaultState>) => setState((current) => ({ ...current, ...next })),
+		[],
+	)
+
 	useEffect(() => {
 		setVaultFlowBase(base)
 	}, [base])
@@ -45,7 +50,7 @@ export function VaultFlowProvider({
 			contents,
 			hidden,
 			isFirst,
-			patch: (next: Partial<AddVaultState>) => setState((current) => ({ ...current, ...next })),
+			patch,
 			scheme,
 			setContents,
 			setHidden,
@@ -54,7 +59,7 @@ export function VaultFlowProvider({
 			state,
 			usesObsidian,
 		}),
-		[base, contents, hidden, isFirst, scheme, state, usesObsidian],
+		[base, contents, hidden, isFirst, patch, scheme, state, usesObsidian],
 	)
 
 	return <AddVaultContext value={value}>{children}</AddVaultContext>

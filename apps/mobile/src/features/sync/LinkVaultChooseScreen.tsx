@@ -73,7 +73,7 @@ export function LinkVaultChooseScreen() {
 		return (
 			<>
 				<Stack.Screen options={{ headerLargeTitleEnabled: false, title: "" }} />
-				<KeysForm onDone={() => void link()} />
+				<KeysForm onDone={link} />
 			</>
 		)
 	}

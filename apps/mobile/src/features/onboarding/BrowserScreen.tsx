@@ -6,9 +6,11 @@ import { signIn, useAccount } from "@/features/account/account"
 import { serverLabel, useAccountServer } from "@/features/account/accountServer"
 import { describeProblem } from "@/features/account/problems"
 import { takeInvite } from "@/features/onboarding/pendingInvite"
+import { useAddVault } from "@/features/vault/addVaultContext"
 import { acceptInvite } from "@/features/vault/serverVaults"
 
 export function BrowserScreen() {
+	const flow = useAddVault()
 	const server = useAccountServer()
 	const account = useAccount().account
 	const [problem, setProblem] = useState<string | null>(null)
@@ -32,6 +34,7 @@ export function BrowserScreen() {
 				return
 			}
 			setBusy(false)
+			flow.patch({ mode: null, path: null, remote: null, remoteId: null })
 			router.replace(signed.hasKeys ? "/start/vaults" : "/start/keys")
 		} catch (error) {
 			setProblem(describeProblem(error))
