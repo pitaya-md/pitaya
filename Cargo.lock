@@ -5993,6 +5993,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "notion_client"
+version = "0.1.0"
+dependencies = [
+ "file_lock",
+ "jiff",
+ "log",
+ "parking_lot 0.13.0",
+ "percent-encoding",
+ "pretty_assertions",
+ "rustls",
+ "secrets",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "ureq",
+ "url",
+ "zeroize",
+]
+
+[[package]]
 name = "ntapi"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

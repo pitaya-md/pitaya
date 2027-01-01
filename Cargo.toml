@@ -311,6 +311,7 @@ mcp_server = { opt-level = "s" }
 note_sidebar = { opt-level = "s" }
 note_suggestions = { opt-level = "s" }
 notion = { opt-level = "s" }
+notion_client = { opt-level = "s" }
 obsidian = { opt-level = "s" }
 onboarding = { opt-level = "s" }
 pdf_ui = { opt-level = "s" }
