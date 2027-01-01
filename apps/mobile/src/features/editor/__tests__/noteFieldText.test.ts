@@ -40,6 +40,7 @@ function openApp(text: string) {
 		field: () => field,
 		share: async () => {},
 		canEdit: () => true,
+		latest: (filePath) => (filePath === PATH ? snapshot(filePath) : null),
 		async save() {
 			log.push(`saved ${note.text}`)
 		},
@@ -56,11 +57,11 @@ function openApp(text: string) {
 		onCursor: () => {},
 		onSettled: (error) => problems.push(error),
 	})
-	function show(filePath = PATH) {
+	function snapshot(filePath: string) {
 		const projection = { meta: {}, frontmatterError: null } as never
-		const { revision, text } = note
-		return sync.show({ filePath, projection, text, textRevision: revision })
+		return { filePath, projection, text: note.text, textRevision: note.revision }
 	}
+	const show = (filePath = PATH) => sync.show(snapshot(filePath))
 	function write(text: string) {
 		field.text += text
 		field.version += 1
@@ -91,6 +92,15 @@ describe("createNoteFieldText", () => {
 		await app.sync.flush()
 		expect(app.note.text).toBe("one!+two")
 		expect(app.field.text).toBe("one!+two")
+	})
+
+	it("opens with what another screen wrote after the note was last shown here", async () => {
+		const app = openApp("one")
+		const shown = app.show()
+		app.note.text = "one from there"
+		app.note.revision += 1
+		await shown
+		expect(app.field.text).toBe("one from there")
 	})
 
 	it("keeps what is typed while a commit is on its way", async () => {

@@ -20,6 +20,8 @@ interface NoteFieldTextOptions<F extends Field> {
 	canEdit: (filePath: string) => boolean
 	/** Returns the first revision of the note that has the text. */
 	commit: (filePath: string, text: string, update: NoteTextUpdate) => Promise<number>
+	/** The note as it is now. Another screen or a closing note can have written in it. */
+	latest: (filePath: string) => NoteDocumentSnapshot | null
 	/** Writes what was committed into the file. */
 	save: (filePath: string) => Promise<void>
 	onClosed: (filePath: string) => void
@@ -44,6 +46,7 @@ export function createNoteFieldText<F extends Field>({
 	canEdit,
 	commit,
 	field,
+	latest,
 	onClosed,
 	onCursor,
 	onSettled,
@@ -135,8 +138,9 @@ export function createNoteFieldText<F extends Field>({
 		isEdited = false
 	}
 
-	async function open(target: F, { filePath, text, textRevision }: NoteDocumentSnapshot) {
+	async function open(target: F, next: NoteDocumentSnapshot) {
 		await leave(target)
+		const { filePath, text, textRevision } = latest(next.filePath) ?? next
 		accepted = 0
 		await target.open(filePath, text)
 		note = { filePath, text, revision: textRevision, version: 0 }

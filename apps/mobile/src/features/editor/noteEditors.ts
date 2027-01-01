@@ -28,7 +28,8 @@ export interface NoteEditorHandle {
 }
 
 const mounted = new Set<NoteEditorHandle>()
-const waiting = new Map<string, (() => void)[]>()
+/** What to do once the note is in front. Only the last request counts. */
+let waiting: { filePath: string; work: () => void } | null = null
 let current: NoteEditorHandle | null = null
 
 /** The editors of the screens that are open. The last one that was in front takes the commands. */
@@ -43,14 +44,18 @@ export const noteEditors = {
 	/** The screen is in front, and shows its note. */
 	enter(editor: NoteEditorHandle): void {
 		current = editor
-		const works = waiting.get(editor.filePath) ?? []
-		waiting.delete(editor.filePath)
-		for (const work of works) work()
+		const request = waiting
+		waiting = null
+		if (request?.filePath === editor.filePath) request.work()
+	},
+	/** The person left the screen of the note, maybe before it could show. */
+	leave(filePath: string): void {
+		if (waiting?.filePath === filePath) waiting = null
 	},
 	/** Also for a note whose screen is about to open. */
 	whenInFront(filePath: string, work: () => void): void {
 		if (current?.filePath === filePath) return work()
-		waiting.set(filePath, [...(waiting.get(filePath) ?? []), work])
+		waiting = { filePath, work }
 	},
 	getPath: () => current?.filePath ?? null,
 	run: (commandId: string, payload?: unknown) => current?.run(commandId, payload),

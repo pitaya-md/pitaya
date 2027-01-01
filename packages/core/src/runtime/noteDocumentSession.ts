@@ -29,12 +29,15 @@ export interface NoteTextUpdate {
 }
 
 export interface NoteDocumentSession {
+	/** Changes when the note gets another path. */
 	readonly filePath: string
 	getSnapshot: () => NoteDocumentSnapshot | null
 	getRawContent: () => string | null
 	updateText: (text: string, update: NoteTextUpdate) => boolean
 	/** For a text that `updateText` refused, because something else had replaced its base. */
 	joinText: (text: string, baseRevision: number) => Promise<boolean>
+	/** Takes what another session of the note wrote. */
+	catchUp: () => void
 	dispose: () => void
 }
 
@@ -55,9 +58,10 @@ function markFileTabsDirty(filePath: string): void {
 }
 
 export function openNoteDocumentSession(
-	filePath: string,
+	openedPath: string,
 	options: NoteDocumentSessionOptions,
 ): NoteDocumentSession {
+	let filePath = openedPath
 	let disposed = false
 	let frontmatterPrefix = ""
 	let snapshot: NoteDocumentSnapshot | null = null
@@ -91,7 +95,7 @@ export function openNoteDocumentSession(
 		snapshot = {
 			textRevision: 1,
 			...snapshot,
-			filePath,
+			filePath: openedPath,
 			text,
 			projection: snapshot && isSamePrefix ? snapshot.projection : projectRawNote(text),
 		}
@@ -134,8 +138,14 @@ export function openNoteDocumentSession(
 		applyRawContent(content)
 	})
 
+	const stopFollowing = noteCache.onPathChange((oldPath, newPath) => {
+		if (oldPath === filePath && newPath) filePath = newPath
+	})
+
 	return {
-		filePath,
+		get filePath() {
+			return filePath
+		},
 		getSnapshot: () => snapshot,
 		getRawContent: () => snapshot?.text ?? null,
 		updateText: (text, { baseRevision, persist, prepare }) => {
@@ -157,9 +167,16 @@ export function openNoteDocumentSession(
 			joins = joined.catch(() => undefined)
 			return joined
 		},
+		catchUp: () => {
+			const entry = noteCache.getEntry(filePath)
+			if (entry) applyRawContent(entry.content)
+		},
 		dispose: () => {
 			disposed = true
-			void joins.finally(unsubscribe)
+			void joins.finally(() => {
+				unsubscribe()
+				stopFollowing()
+			})
 		},
 	}
 }

@@ -112,4 +112,21 @@ describe("typing over an outside change", () => {
 		await noteCache.flush(PATH)
 		expect(disk.content).toBe("one\ntwo\noutside\n")
 	})
+
+	it("writes the last letters under the new path of a renamed note", async () => {
+		const session = openNoteDocumentSession(PATH, { onChange: vi.fn() })
+		const renamed = "/vault/Renamed.md"
+		noteCache.renamePath(PATH, renamed)
+		expect(session.updateText("one\ntwo\n", { baseRevision: 1, ...BY_HAND })).toBe(true)
+		expect(noteCache.getEntry(PATH)).toBeUndefined()
+		expect(noteCache.getEntry(renamed)).toMatchObject({ content: "one\ntwo\n", dirty: true })
+	})
+
+	it("catches up with what another session of the note wrote", () => {
+		const behind = openNoteDocumentSession(PATH, { onChange: vi.fn() })
+		const ahead = openNoteDocumentSession(PATH, { onChange: vi.fn() })
+		ahead.updateText("one\ntwo\n", { baseRevision: 1, ...BY_HAND })
+		behind.catchUp()
+		expect(behind.getSnapshot()).toMatchObject({ text: "one\ntwo\n", textRevision: 2 })
+	})
 })

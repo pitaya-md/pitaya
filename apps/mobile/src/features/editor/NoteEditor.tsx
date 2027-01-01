@@ -204,6 +204,11 @@ export function NoteEditor({
 	}, [isInFront, note])
 
 	useEffect(() => {
+		if (!isInFront) return
+		return () => noteEditors.leave(filePath)
+	}, [filePath, isInFront])
+
+	useEffect(() => {
 		if (isInFront && isOpen) noteEditors.enter(editor)
 	}, [editor, isInFront, isOpen])
 

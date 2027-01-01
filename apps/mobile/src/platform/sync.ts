@@ -92,13 +92,14 @@ function report(error: unknown): void {
 function announceChange(vault: CorePath, change: CoreFileChange): void {
 	const root = vault.root.logicalPath
 	if (change.kind === "renamed") {
-		emitSyntheticWatchEvent(joinPath(root, change.from), "deleted")
-		emitSyntheticWatchEvent(joinPath(root, change.path), "created")
+		const movedTo = joinPath(root, change.path)
+		emitSyntheticWatchEvent(joinPath(root, change.from), "deleted", { movedTo })
+		emitSyntheticWatchEvent(movedTo, "created")
 		return
 	}
 	const entry =
 		change.kind === "modified" && change.entry ? toCoreFileEntry(vault, change.entry) : undefined
-	emitSyntheticWatchEvent(joinPath(root, change.path), change.kind, entry)
+	emitSyntheticWatchEvent(joinPath(root, change.path), change.kind, { entry })
 }
 
 /** The core renews the session by itself, and the app hears here that it ended. */

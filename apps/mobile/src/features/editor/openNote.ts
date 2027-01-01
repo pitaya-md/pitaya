@@ -79,7 +79,12 @@ export function createOpenNote({
 		share,
 		canEdit: canEditNote,
 		commit,
-		save: (filePath) => noteCache.flush(filePath),
+		latest(filePath) {
+			const session = sessions.get(filePath)
+			session?.catchUp()
+			return session?.getSnapshot() ?? null
+		},
+		save: (filePath) => noteCache.flush(sessions.get(filePath)?.filePath ?? filePath),
 		onClosed: (filePath) => noteCache.restoreDiskContent(filePath),
 		onCursor(filePath, cursor) {
 			place = { filePath, offset: cursor.offset }

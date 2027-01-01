@@ -327,11 +327,21 @@ export const useVaultStore = create<VaultState>((set, get) => {
 		}
 	}
 
+	/** An open note goes on under the path that another device gave it. */
+	const followMove = (vaultPath: string, from: string, to: string): boolean => {
+		const index = getVaultIndex()
+		if (isHiddenVaultPath(to, vaultPath) || !index.has(from) || index.has(to)) return false
+		get().applyFileChanges([{ kind: "rename", from, to }])
+		migrateVaultPathReferences(from, to)
+		return true
+	}
+
 	const handleWatchEvent = (vaultPath: string, event: WatchEvent): void => {
 		if ((event.kind === "created" || event.kind === "modified") && noteCache.getEntry(event.path)) {
 			void refreshOpenNote(event.path)
 		}
 		if (isHiddenVaultPath(event.path, vaultPath)) return
+		if (event.movedTo && followMove(vaultPath, event.path, event.movedTo)) return
 		pendingWatchEvents.set(normalizePath(event.path), event)
 		scheduleWatcherBatch(processWatcherBatch)
 	}
