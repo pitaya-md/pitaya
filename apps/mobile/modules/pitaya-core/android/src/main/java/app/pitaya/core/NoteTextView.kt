@@ -88,7 +88,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   val pictures = NotePictures(object : NotePictures.Listener {
     override fun onPictureWanted(name: String) = listener.onPictureWanted(name)
 
-    override fun onPictureRead(name: String) = measureAgain(name)
+    override fun onPictureRead(key: PictureKey) = measureAgain(key)
 
     override fun onPictureReady() = invalidate()
   })
@@ -581,7 +581,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   }
 
   /** What the screen shows stays where it is when a picture above it turns out higher or lower. */
-  private fun measureAgain(picture: String) {
+  private fun measureAgain(picture: PictureKey) {
     val first = layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
     val before = first?.let(::topOf)
     for (span in text.getSpans(0, text.length, ElementSpan::class.java)) {

@@ -10,16 +10,83 @@ import android.graphics.Shader
 import android.text.TextPaint
 import android.text.TextUtils
 import android.util.Size
+import app.pitaya.core.rust.EmbedContent
 import app.pitaya.core.rust.NoteEmbed
+import app.pitaya.core.rust.NoteFormula
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+/** Where an embed stands. `row` is the height of a row that has only text. */
+internal class EmbedPlace(val left: Float, val baseline: Float, val bottom: Float, val row: Int, val room: Int)
+
+/** What shows in place of a part of the source. */
+internal sealed interface EmbedLook {
+  val picture: PictureKey?
+    get() = null
+
+  fun width(room: Int): Int
+
+  /** What it takes of its row over the baseline, where the row of a text ends `drop` under it. */
+  fun above(drop: Int, room: Int): Int
+
+  fun below(room: Int): Int = 0
+
+  fun draw(canvas: Canvas, place: EmbedPlace)
+}
+
+internal fun embedLook(embed: NoteEmbed, sheet: NoteSheet): EmbedLook = when (val content = embed.content) {
+  is EmbedContent.Note -> PictureLook(embed.label, sheet)
+  is EmbedContent.Picture -> {
+    val key = PictureKey.Named(content.name)
+    PictureLook(embed.label, sheet, key, content.width?.toInt(), content.height?.toInt())
+  }
+  is EmbedContent.Drawing -> PictureLook(embed.label, sheet, PictureKey.Drawing(content.source), isBlock = true)
+  is EmbedContent.Formula -> FormulaLook(content.formula, sheet)
+}
+
+private class FormulaLook(private val formula: NoteFormula, private val sheet: NoteSheet) : EmbedLook {
+  private val gap = if (formula.isBlock) sheet.page.pictureGap * sheet.scale else 0f
+  private val shapes = formula.shapes.map { shape ->
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).also { it.color = shape.color.toInt() }
+    shape.stroke?.let {
+      paint.style = Paint.Style.STROKE
+      paint.strokeWidth = it * sheet.scale
+    }
+    outline(shape.steps, sheet.scale) to paint
+  }
+
+  /** What does not fit into the room becomes smaller. */
+  private fun shrink(room: Int) = minOf(room / (formula.width * sheet.scale), 1f)
+
+  override fun width(room: Int) = ceil(formula.width * sheet.scale * shrink(room)).toInt().coerceAtMost(room)
+
+  override fun above(drop: Int, room: Int) = ceil(formula.ascent * sheet.scale * shrink(room) + gap).toInt()
+
+  override fun below(room: Int) = ceil(formula.descent * sheet.scale * shrink(room) + gap).toInt()
+
+  override fun draw(canvas: Canvas, place: EmbedPlace) {
+    val beside = if (formula.isBlock) (place.room - width(place.room)) / 2f else 0f
+    val shrink = shrink(place.room)
+    canvas.save()
+    canvas.translate(place.left + beside, place.baseline)
+    canvas.scale(shrink, shrink)
+    for ((path, paint) in shapes) canvas.drawPath(path, paint)
+    canvas.restore()
+  }
+}
+
 /** A picture, or a card with a name for an embedded note and for a picture that cannot show. */
-internal class EmbedLook(embed: NoteEmbed, private val sheet: NoteSheet) {
-  val picture = embed.picture
-  private val label = embed.label
-  private val width = embed.width?.let { it.toInt() * sheet.density }
-  private val height = embed.height?.let { it.toInt() * sheet.density }
+private class PictureLook(
+  private val label: String,
+  private val sheet: NoteSheet,
+  override val picture: PictureKey? = null,
+  width: Int? = null,
+  height: Int? = null,
+  /** It stands in the middle of the page. */
+  private val isBlock: Boolean = false,
+) : EmbedLook {
+  private val width = width?.let { it * sheet.density }
+  private val height = height?.let { it * sheet.density }
   private val card = sheet.page.card
   private val radius = card.radius * sheet.scale
   private val padding = card.padding * sheet.scale
@@ -36,10 +103,10 @@ internal class EmbedLook(embed: NoteEmbed, private val sheet: NoteSheet) {
   private val isCard
     get() = picture == null || sheet.pictures.isBroken(picture)
 
-  fun width(room: Int) = area(room).width().roundToInt()
+  override fun width(room: Int) = area(room).width().roundToInt()
 
-  /** What it takes of a row, or nothing when it fits into any row. */
-  fun rowHeight(room: Int) = if (isCard) 0 else area(room).height().roundToInt() + 2 * gap
+  override fun above(drop: Int, room: Int) =
+    if (isCard) 0 else area(room).height().roundToInt() + 2 * gap - drop
 
   private fun area(room: Int): RectF {
     if (isCard) return RectF(0f, 0f, minOf(textWidth + 2 * padding, room.toFloat()), 0f)
@@ -59,11 +126,12 @@ internal class EmbedLook(embed: NoteEmbed, private val sheet: NoteSheet) {
     return RectF(0f, 0f, across, across / shape)
   }
 
-  /** `bottom` is the end of the row, and `row` the height of one that has only text. */
-  fun draw(canvas: Canvas, left: Float, bottom: Float, row: Int, room: Int) {
+  override fun draw(canvas: Canvas, place: EmbedPlace) {
+    val (left, bottom, room) = Triple(place.left, place.bottom, place.room)
     val area = area(room)
-    if (isCard) return drawCard(canvas, RectF(left, bottom - row, left + area.width(), bottom))
-    area.offsetTo(left, bottom - gap - area.height())
+    if (isCard) return drawCard(canvas, RectF(left, bottom - place.row, left + area.width(), bottom))
+    val beside = if (isBlock) (room - area.width()) / 2 else 0f
+    area.offsetTo(left + beside, bottom - gap - area.height())
     val bitmap = sheet.pictures.bitmap(picture!!) { ceil(area(room, it).width()).toInt() }
     canvas.drawRoundRect(area, radius, radius, bitmap?.let { filled(it, area) } ?: fill)
   }

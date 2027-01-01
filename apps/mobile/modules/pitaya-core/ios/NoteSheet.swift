@@ -47,16 +47,21 @@ final class NoteSheet {
 		if look.content == .text {
 			let style = textStyle(look.style)
 			let font = font(look.style)
-			let above = (CGFloat(line.rowHeight) * scale - font.lineHeight) / 2
 			attributes[.font] = font
 			attributes[.foregroundColor] = UIColor(argb: style.color)
 			attributes[.noteMark] = NoteMark(style, font: font, scale: scale)
-			attributes[.baselineOffset] = above + CGFloat(style.rise) * scale
+			attributes[.baselineOffset] =
+				rise(of: look.style, rowHeight: line.rowHeight) + CGFloat(style.rise) * scale
 			add(style.underline, as: .underlineStyle, .underlineColor, to: &attributes)
 			add(style.strikethrough, as: .strikethroughStyle, .strikethroughColor, to: &attributes)
 		} else {
 			attributes[.font] = UIFont.systemFont(ofSize: 0.1)
 			attributes[.foregroundColor] = UIColor.clear
+			if case .embed(let number) = look.content {
+				let size = embed(number).size(room: textWidth - CGFloat(line.indent) * scale)
+				if look.isEnd { attributes[.kern] = size.width }
+				attributes[.baselineOffset] = look.isEnd ? size.above : -size.below
+			}
 			if look.content != .hidden, look.isEnd {
 				let element = NoteElement(look.content, sheet: self)
 				attributes[.noteElement] = element
@@ -65,11 +70,7 @@ final class NoteSheet {
 					attributes[.kern] = CGFloat(line.indent - line.firstIndent) * scale
 				case .calloutTitle:
 					attributes[.kern] = element.width
-				case .embed(let number):
-					let size = embed(number).size(room: textWidth - CGFloat(line.indent) * scale)
-					attributes[.kern] = size.width
-					attributes[.baselineOffset] = size.height
-				case .text, .hidden, .rule:
+				case .text, .hidden, .rule, .embed:
 					break
 				}
 			}
@@ -78,6 +79,11 @@ final class NoteSheet {
 		attributes[.noteCopyButton] = copyButton(look.line)
 		known[look] = attributes
 		return attributes
+	}
+
+	/// How far a text stands over the baseline of its row, to be in the middle of it.
+	func rise(of style: UInt32, rowHeight: Float) -> CGFloat {
+		(CGFloat(rowHeight) * scale - font(style).lineHeight) / 2
 	}
 
 	func font(_ number: UInt32) -> UIFont {
@@ -94,7 +100,7 @@ final class NoteSheet {
 
 	func embed(_ number: UInt32) -> NoteEmbedLook {
 		if number >= embeds.count {
-			embeds += look.embeds(first: UInt32(embeds.count)).map { NoteEmbedLook($0, self) }
+			embeds += look.embeds(first: UInt32(embeds.count)).map { embedLook($0, self) }
 		}
 		return embeds[Int(number)]
 	}
@@ -221,4 +227,21 @@ private extension UIFont.Weight {
 			default: .black
 			}
 	}
+}
+
+func outline(_ steps: [IconStep], _ scale: CGFloat) -> CGPath {
+	func point(_ x: Float, _ y: Float) -> CGPoint {
+		CGPoint(x: CGFloat(x) * scale, y: CGFloat(y) * scale)
+	}
+	let path = CGMutablePath()
+	for step in steps {
+		switch step {
+		case .move(let x, let y): path.move(to: point(x, y))
+		case .line(let x, let y): path.addLine(to: point(x, y))
+		case .curve(let x1, let y1, let x2, let y2, let x, let y):
+			path.addCurve(to: point(x, y), control1: point(x1, y1), control2: point(x2, y2))
+		case .close: path.closeSubpath()
+		}
+	}
+	return path
 }

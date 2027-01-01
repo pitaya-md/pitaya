@@ -6,26 +6,49 @@ import UIKit
 private let mostKept = 64 * 1024 * 1024
 /// Larger pictures take long to read, also when they show small.
 private let mostPixels: CGFloat = 120_000_000
-private let mostWebBytes = 32 * 1024 * 1024
+private let mostBytes = 32 * 1024 * 1024
 private let logger = Logger(subsystem: "app.pitaya", category: "note")
 
-/// The pictures of the open note, by what its source calls them. They load when the screen shows them.
+enum PictureKey: Hashable {
+	/// What the source calls it.
+	case named(String)
+	/// The text of its block.
+	case drawing(String)
+
+	fileprivate var cached: NSString {
+		switch self {
+		case .named(let name): return "named \(name)" as NSString
+		case .drawing(let source): return "drawing \(source)" as NSString
+		}
+	}
+}
+
+/// The pictures and drawings of the open note. They load when the screen shows them.
 final class NotePictures {
 	/// The one who hears this answers with `locate`.
 	var onWanted: (String) -> Void = { _ in }
 	/// A picture is there now, or cannot show.
-	var onRead: (String) -> Void = { _ in }
+	var onRead: (PictureKey) -> Void = { _ in }
 
 	typealias ShownWidth = (CGSize) -> CGFloat
+	fileprivate typealias Read = (size: CGSize, image: CGImage)
 
-	private struct Picture {
-		let address: URL?
-		/// In its own pixels.
-		let size: CGSize?
+	private enum Source {
+		case address(URL)
+		case drawing(String)
+		case missing
 	}
 
-	private var pictures: [String: Picture] = [:]
-	private var loading: [String: ShownWidth] = [:]
+	private struct Picture {
+		let source: Source
+		/// In its own pixels.
+		let size: CGSize?
+		/// More pixels than this do not exist, or take too much memory.
+		var mostWidth = CGFloat.infinity
+	}
+
+	private var pictures: [PictureKey: Picture] = [:]
+	private var loading: [PictureKey: ShownWidth] = [:]
 	private let images = NSCache<NSString, CGImage>()
 	/// What was asked for another note has another number.
 	private var generation = 0
@@ -43,76 +66,130 @@ final class NotePictures {
 	}
 
 	/// In its own pixels. `nil` until the picture was read.
-	func size(_ name: String) -> CGSize? { pictures[name]?.size }
+	func size(_ key: PictureKey) -> CGSize? { pictures[key]?.size }
 
-	func isBroken(_ name: String) -> Bool { pictures[name].map { $0.size == nil } ?? false }
+	func isBroken(_ key: PictureKey) -> Bool { pictures[key].map { $0.size == nil } ?? false }
 
 	/// Loads the picture when it is not in memory. `shownWidth` says how many pixels of the screen one
 	/// of some size takes.
-	func image(_ name: String, _ shownWidth: @escaping ShownWidth) -> CGImage? {
-		let image = images.object(forKey: name as NSString)
-		let known = pictures[name]
-		if let image, let size = known?.size,
-			CGFloat(image.width) >= min(shownWidth(size), size.width).rounded(.down)
+	func image(_ key: PictureKey, _ shownWidth: @escaping ShownWidth) -> CGImage? {
+		let image = images.object(forKey: key.cached)
+		let known = pictures[key]
+		if let image, let known, let size = known.size,
+			CGFloat(image.width) >= min(shownWidth(size), known.mostWidth).rounded(.down)
 		{
 			return image
 		}
-		guard !isBroken(name), loading[name] == nil else { return image }
-		loading[name] = shownWidth
-		let web = ["https://", "http://"].contains { name.hasPrefix($0) } ? URL(string: name) : nil
-		if let address = known?.address ?? web {
-			load(name, address, shownWidth)
-		} else {
+		guard !isBroken(key), loading[key] == nil else { return image }
+		loading[key] = shownWidth
+		if let source = known?.source ?? source(of: key) {
+			load(key, source, shownWidth)
+		} else if case .named(let name) = key {
 			// The one who hears this changes the text, which must not happen while it is drawn.
 			DispatchQueue.main.async { [onWanted] in onWanted(name) }
 		}
 		return image
 	}
 
+	private func source(of key: PictureKey) -> Source? {
+		switch key {
+		case .drawing(let source): return .drawing(source)
+		case .named(let name):
+			let isWeb = ["https://", "http://"].contains { name.hasPrefix($0) }
+			return isWeb ? URL(string: name).map { .address($0) } : nil
+		}
+	}
+
 	/// `location` is the path of the file, or `nil` when there is none.
 	func locate(_ name: String, _ location: String?) {
-		guard let shownWidth = loading[name], pictures[name] == nil else { return }
-		guard let location else { return finish(name, nil, nil) }
-		load(name, URL(fileURLWithPath: location), shownWidth)
+		let key = PictureKey.named(name)
+		guard let shownWidth = loading[key], pictures[key] == nil else { return }
+		guard let location else { return finish(key, .missing, nil) }
+		load(key, .address(URL(fileURLWithPath: location)), shownWidth)
 	}
 
-	private func load(_ name: String, _ address: URL, _ shownWidth: @escaping ShownWidth) {
+	private func load(_ key: PictureKey, _ source: Source, _ shownWidth: @escaping ShownWidth) {
 		let asked = generation
-		let done: ((size: CGSize, image: CGImage)?) -> Void = { read in
+		let done: (Read?) -> Void = { read in
 			DispatchQueue.main.async { [weak self] in
 				guard let self, asked == generation else { return }
-				finish(name, address, read)
+				finish(key, source, read)
 			}
 		}
-		if address.isFileURL {
-			work.async { done(CGImageSourceCreateWithURL(address as CFURL, nil).flatMap { read($0, shownWidth) }) }
-			return
+		switch source {
+		case .missing:
+			done(nil)
+		case .drawing(let source):
+			work.async { done(draw(shownWidth) { try SvgPicture.drawing(source: source) }) }
+		case .address(let address) where address.isFileURL:
+			work.async { done(readFile(address, shownWidth)) }
+		case .address(let address):
+			URLSession.shared.dataTask(with: address) { [work] data, response, error in
+				if let error { warn(error) }
+				work.async {
+					guard let data, data.count <= mostBytes else { return done(nil) }
+					if response?.mimeType == "image/svg+xml" {
+						return done(draw(shownWidth) { try SvgPicture.read(svg: data) })
+					}
+					let source = CGImageSourceCreateWithData(data as CFData, nil)
+					done(source.flatMap { read($0, shownWidth) })
+				}
+			}.resume()
 		}
-		URLSession.shared.dataTask(with: address) { [work] data, _, error in
-			if let error {
-				logger.warning("A picture cannot show: \(error.localizedDescription, privacy: .public)")
-			}
-			work.async {
-				let data = data.flatMap { $0.count <= mostWebBytes ? $0 : nil }
-				let source = data.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }
-				done(source.flatMap { read($0, shownWidth) })
-			}
-		}.resume()
 	}
 
-	private func finish(_ name: String, _ address: URL?, _ read: (size: CGSize, image: CGImage)?) {
-		loading[name] = nil
-		pictures[name] = Picture(address: address, size: read?.size)
-		if let image = read?.image {
-			images.setObject(image, forKey: name as NSString, cost: image.bytesPerRow * image.height)
+	private func finish(_ key: PictureKey, _ source: Source, _ read: Read?) {
+		let shownWidth = loading.removeValue(forKey: key)
+		var picture = Picture(source: source, size: read?.size)
+		if let (size, image) = read {
+			let width = CGFloat(image.width)
+			if let shownWidth, width < shownWidth(size).rounded(.down) { picture.mostWidth = width }
+			images.setObject(image, forKey: key.cached, cost: image.bytesPerRow * image.height)
 		}
-		onRead(name)
+		pictures[key] = picture
+		onRead(key)
 	}
+}
+
+private func warn(_ error: Error) {
+	logger.warning("A picture cannot show: \(error.localizedDescription, privacy: .public)")
+}
+
+private func readFile(_ file: URL, _ shownWidth: NotePictures.ShownWidth) -> NotePictures.Read? {
+	guard file.pathExtension.lowercased() == "svg" else {
+		return CGImageSourceCreateWithURL(file as CFURL, nil).flatMap { read($0, shownWidth) }
+	}
+	let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+	guard size <= mostBytes else { return nil }
+	return draw(shownWidth) { try SvgPicture.read(svg: Data(contentsOf: file)) }
+}
+
+private func draw(
+	_ shownWidth: NotePictures.ShownWidth, _ open: () throws -> SvgPicture
+) -> NotePictures.Read? {
+	let picture: SvgPicture
+	do {
+		picture = try open()
+	} catch {
+		warn(error)
+		return nil
+	}
+	let size = CGSize(width: CGFloat(picture.width()), height: CGFloat(picture.height()))
+	let wanted = UInt32(min(max(shownWidth(size), 1), CGFloat(UInt16.max)).rounded(.up))
+	guard let pixels = picture.pixels(width: wanted),
+		let bytes = CGDataProvider(data: pixels.bytes as CFData)
+	else { return nil }
+	let image = CGImage(
+		width: Int(pixels.width), height: Int(pixels.height), bitsPerComponent: 8, bitsPerPixel: 32,
+		bytesPerRow: Int(pixels.width) * 4, space: CGColorSpaceCreateDeviceRGB(),
+		bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+		provider: bytes, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+	return image.map { (size, $0) }
 }
 
 private func read(
 	_ source: CGImageSource, _ shownWidth: NotePictures.ShownWidth
-) -> (size: CGSize, image: CGImage)? {
+) -> NotePictures.Read? {
 	let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
 	guard let width = properties?[kCGImagePropertyPixelWidth] as? CGFloat,
 		let height = properties?[kCGImagePropertyPixelHeight] as? CGFloat,

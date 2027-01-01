@@ -10,6 +10,7 @@ import android.util.Log
 import android.util.LruCache
 import android.util.Size
 import androidx.annotation.RequiresApi
+import app.pitaya.core.rust.SvgPicture
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -17,35 +18,57 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import kotlin.math.ceil
 
 /** How many bytes of pictures stay in memory, which is a few screens. */
 private const val MOST_KEPT = 64 * 1024 * 1024
 
 /** Larger pictures take long to read, also when they show small. */
 private const val MOST_PIXELS = 120_000_000L
-private const val MOST_WEB_BYTES = 32 * 1024 * 1024
+private const val MOST_BYTES = 32 * 1024 * 1024
 private const val WEB_TIMEOUT = 15_000
+private val WEB = listOf("https://", "http://")
+private const val SVG = "image/svg+xml"
 
-/** The pictures of the open note, by what its source calls them. They load when they come near the screen. */
+internal sealed interface PictureKey {
+  /** What the source calls it. */
+  data class Named(val name: String) : PictureKey
+
+  /** The text of its block. */
+  data class Drawing(val source: String) : PictureKey
+}
+
+/** The pictures and drawings of the open note. They load when they come near the screen. */
 internal class NotePictures(private val listener: Listener) {
   interface Listener {
     /** The one who hears this answers with [NotePictures.locate]. */
     fun onPictureWanted(name: String)
 
     /** The size of a picture is known now, or that it cannot show. */
-    fun onPictureRead(name: String)
+    fun onPictureRead(key: PictureKey)
 
     fun onPictureReady()
   }
 
-  private class Picture(val source: Source, val size: Size?)
+  private class Picture(val source: Source, val size: Size?) {
+    /** More pixels than this do not exist, or take too much memory. */
+    var mostWidth = Int.MAX_VALUE
+  }
 
-  private class Source(val location: String, val isWeb: Boolean)
+  private sealed interface Source {
+    class Web(val address: String) : Source
 
-  private val pictures = HashMap<String, Picture>()
-  private val loading = HashMap<String, (Size) -> Int>()
-  private val bitmaps = object : LruCache<String, Bitmap>(MOST_KEPT) {
-    override fun sizeOf(name: String, bitmap: Bitmap) = bitmap.allocationByteCount
+    class Local(val file: File) : Source
+
+    class Drawing(val source: String) : Source
+
+    data object Missing : Source
+  }
+
+  private val pictures = HashMap<PictureKey, Picture>()
+  private val loading = HashMap<PictureKey, (Size) -> Int>()
+  private val bitmaps = object : LruCache<PictureKey, Bitmap>(MOST_KEPT) {
+    override fun sizeOf(key: PictureKey, bitmap: Bitmap) = bitmap.allocationByteCount
   }
 
   /** What was asked for another note has another number. */
@@ -59,35 +82,35 @@ internal class NotePictures(private val listener: Listener) {
   }
 
   /** In its own pixels. `null` until the picture was read. */
-  fun size(name: String): Size? = pictures[name]?.size
+  fun size(key: PictureKey): Size? = pictures[key]?.size
 
-  fun isBroken(name: String) = pictures[name]?.let { it.size == null } ?: false
+  fun isBroken(key: PictureKey) = pictures[key]?.let { it.size == null } ?: false
 
   /** Loads the picture when it is not in memory. `shownWidth` says how wide one of some size shows. */
-  fun bitmap(name: String, shownWidth: (Size) -> Int): Bitmap? {
-    val bitmap = bitmaps.get(name)
-    val known = pictures[name]
+  fun bitmap(key: PictureKey, shownWidth: (Size) -> Int): Bitmap? {
+    val bitmap = bitmaps.get(key)
+    val known = pictures[key]
     val size = known?.size
-    val isEnough = bitmap != null && size != null && bitmap.width >= minOf(shownWidth(size), size.width)
-    if (isEnough || isBroken(name) || name in loading) return bitmap
-    loading[name] = shownWidth
-    when {
-      known != null -> load(name, known.source, shownWidth)
-      name.startsWith("https://") || name.startsWith("http://") -> load(name, Source(name, true), shownWidth)
-      else -> listener.onPictureWanted(name)
+    val isEnough = bitmap != null && size != null && bitmap.width >= minOf(shownWidth(size), known.mostWidth)
+    if (isEnough || isBroken(key) || key in loading) return bitmap
+    loading[key] = shownWidth
+    val source = known?.source ?: when (key) {
+      is PictureKey.Drawing -> Source.Drawing(key.source)
+      is PictureKey.Named -> Source.Web(key.name).takeIf { WEB.any(key.name::startsWith) }
     }
+    if (source != null) load(key, source, shownWidth) else listener.onPictureWanted((key as PictureKey.Named).name)
     return bitmap
   }
 
   /** `location` is the path of the file, or `null` when there is none. */
   fun locate(name: String, location: String?) {
-    val shownWidth = loading[name] ?: return
-    if (name in pictures) return
-    val source = Source(location.orEmpty(), false)
-    if (location == null) finish(name, source, null) else load(name, source, shownWidth)
+    val key = PictureKey.Named(name)
+    val shownWidth = loading[key] ?: return
+    if (key in pictures) return
+    if (location == null) finish(key, Source.Missing, null) else load(key, Source.Local(File(location)), shownWidth)
   }
 
-  private fun load(name: String, source: Source, shownWidth: (Size) -> Int) {
+  private fun load(key: PictureKey, source: Source, shownWidth: (Size) -> Int) {
     val asked = generation
     WORKERS.execute {
       val read = try {
@@ -97,7 +120,7 @@ internal class NotePictures(private val listener: Listener) {
       } catch (error: OutOfMemoryError) {
         broken(error)
       }
-      MAIN.post { if (asked == generation) finish(name, source, read) }
+      MAIN.post { if (asked == generation) finish(key, source, read) }
     }
   }
 
@@ -107,12 +130,17 @@ internal class NotePictures(private val listener: Listener) {
     return null
   }
 
-  private fun finish(name: String, source: Source, read: Pair<Size, Bitmap>?) {
-    loading.remove(name)
-    val isNew = name !in pictures
-    pictures[name] = Picture(source, read?.first)
-    if (read != null) bitmaps.put(name, read.second)
-    if (isNew || read == null) listener.onPictureRead(name) else listener.onPictureReady()
+  private fun finish(key: PictureKey, source: Source, read: Pair<Size, Bitmap>?) {
+    val shownWidth = loading.remove(key)
+    val isNew = key !in pictures
+    val picture = Picture(source, read?.first)
+    pictures[key] = picture
+    if (read != null) {
+      val (size, bitmap) = read
+      if (shownWidth != null && bitmap.width < shownWidth(size)) picture.mostWidth = bitmap.width
+      bitmaps.put(key, bitmap)
+    }
+    if (isNew || read == null) listener.onPictureRead(key) else listener.onPictureReady()
   }
 
   private companion object {
@@ -124,15 +152,36 @@ internal class NotePictures(private val listener: Listener) {
       }
     }
 
-    fun read(source: Source, shownWidth: (Size) -> Int): Pair<Size, Bitmap> {
-      val isNew = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-      if (source.isWeb) {
-        val bytes = download(source.location)
-        if (isNew) return decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), shownWidth)
-        return decode(shownWidth) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
+    fun read(source: Source, shownWidth: (Size) -> Int): Pair<Size, Bitmap> = when (source) {
+      is Source.Web -> {
+        val (bytes, type) = download(source.address)
+        if (type?.startsWith(SVG) == true) {
+          SvgPicture.read(bytes).use { draw(it, shownWidth) }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+          decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), shownWidth)
+        } else {
+          decode(shownWidth) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
+        }
       }
-      if (isNew) return decode(ImageDecoder.createSource(File(source.location)), shownWidth)
-      return decode(shownWidth) { BitmapFactory.decodeFile(source.location, it) }
+      is Source.Local -> if (source.file.extension.equals("svg", ignoreCase = true)) {
+        if (source.file.length() > MOST_BYTES) throw IOException("The picture is too large")
+        SvgPicture.read(source.file.readBytes()).use { draw(it, shownWidth) }
+      } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        decode(ImageDecoder.createSource(source.file), shownWidth)
+      } else {
+        decode(shownWidth) { BitmapFactory.decodeFile(source.file.path, it) }
+      }
+      is Source.Drawing -> SvgPicture.drawing(source.source).use { draw(it, shownWidth) }
+      is Source.Missing -> throw IOException("There is no such picture")
+    }
+
+    private fun draw(picture: SvgPicture, shownWidth: (Size) -> Int): Pair<Size, Bitmap> {
+      val size = Size(ceil(picture.width()).toInt(), ceil(picture.height()).toInt())
+      val pixels = picture.pixels(shownWidth(size).coerceAtLeast(1).toUInt())
+        ?: throw IOException("The picture is too large")
+      val bitmap = Bitmap.createBitmap(pixels.width.toInt(), pixels.height.toInt(), Bitmap.Config.ARGB_8888)
+      bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(pixels.bytes))
+      return size to bitmap
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
@@ -168,7 +217,8 @@ internal class NotePictures(private val listener: Listener) {
       if (size.width.toLong() * size.height > MOST_PIXELS) throw IOException("The picture is too large")
     }
 
-    private fun download(address: String): ByteArray {
+    /** With the kind that the server says it is. */
+    private fun download(address: String): Pair<ByteArray, String?> {
       val connection = URL(address).openConnection() as HttpURLConnection
       connection.connectTimeout = WEB_TIMEOUT
       connection.readTimeout = WEB_TIMEOUT
@@ -180,9 +230,9 @@ internal class NotePictures(private val listener: Listener) {
             val count = input.read(part)
             if (count < 0) break
             bytes.write(part, 0, count)
-            if (bytes.size() > MOST_WEB_BYTES) throw IOException("The picture is too large")
+            if (bytes.size() > MOST_BYTES) throw IOException("The picture is too large")
           }
-          bytes.toByteArray()
+          bytes.toByteArray() to connection.contentType
         }
       } finally {
         connection.disconnect()

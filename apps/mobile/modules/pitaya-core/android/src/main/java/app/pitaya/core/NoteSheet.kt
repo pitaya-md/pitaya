@@ -17,6 +17,17 @@ import kotlin.math.roundToInt
 
 private const val BOLD = 600
 
+internal fun outline(steps: List<IconStep>, size: Float) = Path().apply {
+  for (step in steps) when (step) {
+    is IconStep.Move -> moveTo(step.x * size, step.y * size)
+    is IconStep.Line -> lineTo(step.x * size, step.y * size)
+    is IconStep.Curve -> cubicTo(
+      step.x1 * size, step.y1 * size, step.x2 * size, step.y2 * size, step.x * size, step.y * size,
+    )
+    is IconStep.Close -> close()
+  }
+}
+
 /** The styles of a look in the pixels of this screen, with the font size of the system. */
 internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context: Context) {
   val density = context.resources.displayMetrics.density
@@ -55,7 +66,7 @@ internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context
 
   fun embed(number: UInt): EmbedLook {
     if (number.toInt() >= embeds.size) {
-      look.embeds(embeds.size.toUInt()).mapTo(embeds) { EmbedLook(it, this) }
+      look.embeds(embeds.size.toUInt()).mapTo(embeds) { embedLook(it, this) }
     }
     return embeds[number.toInt()]
   }
@@ -118,18 +129,7 @@ internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context
   }
 
   private fun iconLook(icon: NoteIcon, size: Float, color: Int) =
-    IconLook(outline(icon, size), size, icon.strokeWidth * size, color)
-
-  private fun outline(icon: NoteIcon, size: Float) = Path().apply {
-    for (step in icon.steps) when (step) {
-      is IconStep.Move -> moveTo(step.x * size, step.y * size)
-      is IconStep.Line -> lineTo(step.x * size, step.y * size)
-      is IconStep.Curve -> cubicTo(
-        step.x1 * size, step.y1 * size, step.x2 * size, step.y2 * size, step.x * size, step.y * size,
-      )
-      is IconStep.Close -> close()
-    }
-  }
+    IconLook(outline(icon.steps, size), size, icon.strokeWidth * size, color)
 
   private fun typeface(style: NoteTextStyle): Typeface {
     val family = style.families.firstNotNullOfOrNull(::installed) ?: Typeface.DEFAULT
