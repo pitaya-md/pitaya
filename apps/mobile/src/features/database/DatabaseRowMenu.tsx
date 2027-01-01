@@ -1,38 +1,32 @@
-import { getBaseName, getErrorMessage, saveDatabaseRowTemplate, updateDatabaseCell } from "@pitaya/core"
-import { getPropertyValueList, getSortedPropertyOptions } from "@pitaya/properties"
-import type { DatabaseRow } from "@pitaya/properties/database"
+import { getBaseName, getErrorMessage } from "@pitaya/core"
 import type { Href } from "expo-router"
 
 import type { MenuGroup } from "@/components/ui/menuTypes"
-import type { DatabaseViewModel } from "@/features/database/useDatabaseView"
+import { changeRowStatus, saveRowTemplate } from "@/features/database/databaseActions"
+import type { OpenDatabase } from "@/features/database/useDatabase"
 import { toast } from "@/features/feedback/useToast"
 import { EntryContextMenu } from "@/features/file-explorer/EntryContextMenu"
 import type { EntryContextMenuProps } from "@/features/file-explorer/entryContextMenuTypes"
 import { useEntryMenuGroups } from "@/features/file-explorer/useEntryMenuGroups"
 import { openNote } from "@/features/navigation/routes"
+import type { DatabasePage, DatabaseRow } from "@/platform/databases"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
-function statusGroup(model: DatabaseViewModel, row: DatabaseRow): MenuGroup {
-	const { statusKey } = model.roles
-	const definition = statusKey ? model.resolved.byKey.get(statusKey) : undefined
-	if (!definition) return []
-	const current = getPropertyValueList(row.meta[definition.key]).map(String)
-	return getSortedPropertyOptions(definition).map((option) => ({
-		checked: current.includes(option.id),
+function statusGroup(status: DatabasePage["status"], row: DatabaseRow): MenuGroup {
+	if (!status) return []
+	return status.choices.map((option) => ({
+		checked: option.id === row.status?.id,
 		key: `status-${option.id}`,
 		label: option.label,
 		onPress: () => {
 			triggerSelectionHaptic()
-			const value = definition.multiple ? [option.id] : option.id
-			updateDatabaseCell(model.folderPath, row.path, definition.key, value).catch(
-				(error: unknown) => toast(getErrorMessage(error)),
-			)
+			void changeRowStatus(row, status, option.id)
 		},
 	}))
 }
 
 function saveAsTemplate(folderPath: string, row: DatabaseRow): void {
-	saveDatabaseRowTemplate(folderPath, row.path, row.title).then(
+	saveRowTemplate(folderPath, row).then(
 		() => toast(`Saved “${row.title}” as a template`),
 		(error: unknown) => toast(getErrorMessage(error)),
 	)
@@ -41,22 +35,22 @@ function saveAsTemplate(folderPath: string, row: DatabaseRow): void {
 /** A row is a note: a tap opens it, and holding it changes the status or the file. */
 export function DatabaseRowMenu({
 	children,
-	model,
+	database,
 	row,
 }: {
 	children: EntryContextMenuProps["children"]
-	model: DatabaseViewModel
+	database: OpenDatabase
 	row: DatabaseRow
 }) {
 	const entryGroups = useEntryMenuGroups()
 	const groups: MenuGroup[] = [
-		statusGroup(model, row),
+		statusGroup(database.page.status, row),
 		[
 			{
 				icon: { name: "file-plus", sf: "doc.badge.plus" },
 				key: "template",
 				label: "Save as row template",
-				onPress: () => saveAsTemplate(model.folderPath, row),
+				onPress: () => saveAsTemplate(database.folderPath, row),
 			},
 		],
 		...entryGroups({ isDir: false, name: getBaseName(row.path), path: row.path }),

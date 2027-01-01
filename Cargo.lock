@@ -5667,6 +5667,7 @@ dependencies = [
  "parking_lot 0.13.0",
  "plugin_manifest",
  "pretty_assertions",
+ "properties",
  "rusqlite",
  "rustc-hash 2.1.5",
  "rustls-platform-verifier",
@@ -5688,6 +5689,7 @@ dependencies = [
  "thiserror 2.0.24",
  "uniffi",
  "url",
+ "uuid",
  "vault",
  "zeroize",
 ]

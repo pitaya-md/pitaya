@@ -1,37 +1,36 @@
 import { getParentPath } from "@pitaya/core"
-import type { DatabaseView, DatabaseViewType } from "@pitaya/properties/database"
 import { Alert } from "react-native"
 
 import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
 import type { SymbolName } from "@/components/ui/Symbol"
-import type { DatabaseRowTemplateChoice } from "@/features/database/databaseAdapter"
 import { DATABASE_VIEW_OPTIONS } from "@/features/database/databaseFormat"
 import { openNewDatabase } from "@/features/database/databaseNavigation"
-import type { DatabaseViewModel } from "@/features/database/useDatabaseView"
+import type { OpenDatabase } from "@/features/database/useDatabase"
 import { presentSheet } from "@/features/navigation/routes"
+import type { DatabaseRowTemplate, DatabaseViewKind } from "@/platform/databases"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
-const VIEW_ICONS: Record<DatabaseViewType, SymbolName> = {
+const VIEW_ICONS: Record<DatabaseViewKind, SymbolName> = {
 	board: { name: "kanban", sf: "rectangle.split.3x1" },
 	calendar: { name: "calendar", sf: "calendar" },
 	gallery: { name: "grid", sf: "square.grid.2x2" },
 	table: { name: "table", sf: "tablecells" },
 }
 
-function templateIcon(template: DatabaseRowTemplateChoice): MenuItem["icon"] {
+function templateIcon(template: DatabaseRowTemplate): MenuItem["icon"] {
 	if (/bug/iu.test(template.id)) return { name: "bug", sf: "ladybug" }
 	return { name: "file-text", sf: "doc.text" }
 }
 
 export function buildNewRowGroups(
-	templates: DatabaseRowTemplateChoice[],
-	create: (template?: DatabaseRowTemplateChoice) => void,
+	templates: DatabaseRowTemplate[],
+	create: (template: string | null) => void,
 ): MenuGroup[] {
 	const blank: MenuItem = {
 		icon: { name: "pencil-line", sf: "square.and.pencil" },
 		key: "new-note",
 		label: "New note",
-		onPress: () => create(),
+		onPress: () => create(null),
 	}
 	if (templates.length === 0) return [[blank]]
 	return [
@@ -40,24 +39,24 @@ export function buildNewRowGroups(
 			icon: templateIcon(template),
 			key: `template-${template.id}`,
 			label: template.name,
-			onPress: () => create(template),
-			subtitle: template.subtitle || undefined,
+			onPress: () => create(template.id),
+			subtitle: template.headings || undefined,
 		})),
 	]
 }
 
-function confirmDeleteView(view: DatabaseView, onConfirm: () => void): void {
-	Alert.alert(`Delete “${view.name}”?`, "The notes in this database are not affected.", [
+function confirmDeleteView(name: string, onConfirm: () => void): void {
+	Alert.alert(`Delete “${name}”?`, "The notes in this database are not affected.", [
 		{ style: "cancel", text: "Cancel" },
 		{ onPress: onConfirm, style: "destructive", text: "Delete view" },
 	])
 }
 
 function activeViewGroup(
-	model: DatabaseViewModel,
-	view: DatabaseView,
+	database: OpenDatabase,
 	onRename: () => void,
 ): MenuGroup {
+	const { view, views } = database.page
 	return [
 		{
 			icon: { name: "pencil", sf: "pencil" },
@@ -69,39 +68,35 @@ function activeViewGroup(
 			icon: { name: "copy", sf: "plus.square.on.square" },
 			key: "duplicate-view",
 			label: "Duplicate view",
-			onPress: () => model.duplicateView(view),
+			onPress: database.duplicateView,
 		},
 		{
 			destructive: true,
-			disabled: (model.config?.views.length ?? 0) <= 1,
+			disabled: views.length <= 1,
 			icon: { name: "trash", sf: "trash" },
 			key: "delete-view",
 			label: "Delete view",
-			onPress: () => confirmDeleteView(view, () => model.removeView(view)),
+			onPress: () => confirmDeleteView(view.name, database.removeView),
 		},
 	]
 }
 
 export function buildDatabaseMoreGroups(
-	model: DatabaseViewModel,
+	database: OpenDatabase,
 	onRenameView: () => void,
 ): MenuGroup[] {
-	const { activeView, folderPath } = model
+	const { folderPath } = database
 	return [
-		...(activeView
-			? [
-					DATABASE_VIEW_OPTIONS.map((option) => ({
-						icon: VIEW_ICONS[option.value],
-						key: `new-${option.value}`,
-						label: `New ${option.label.toLowerCase()} view`,
-						onPress: () => {
-							triggerSelectionHaptic()
-							model.addView(option.value)
-						},
-					})),
-					activeViewGroup(model, activeView, onRenameView),
-				]
-			: []),
+		DATABASE_VIEW_OPTIONS.map((option) => ({
+			icon: VIEW_ICONS[option.value],
+			key: `new-${option.value}`,
+			label: `New ${option.label.toLowerCase()} view`,
+			onPress: () => {
+				triggerSelectionHaptic()
+				database.addView(option.value)
+			},
+		})),
+		activeViewGroup(database, onRenameView),
 		[
 			{
 				icon: { name: "external-link", sf: "square.and.arrow.up" },

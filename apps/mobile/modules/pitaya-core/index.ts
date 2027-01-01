@@ -295,6 +295,45 @@ export interface PitayaCoreModule {
 	/** The notes with this tag or one below it. */
 	taggedNotes(vault: string, tag: string): Promise<TaggedNote[]>
 	backlinks(vault: string, note: string): Promise<Backlink[]>
+	/** What has many parts about databases goes as JSON, in the shapes of `src/platform/databases.ts`. */
+	databases(vault: string): Promise<string>
+	plainFolders(vault: string, most: number): Promise<string>
+	databasePage(
+		vault: string,
+		folder: string,
+		view: string | null,
+		search: string,
+		reader: string,
+	): Promise<string | null>
+	addDatabaseRow(
+		vault: string,
+		folder: string,
+		view: string,
+		group: string | null,
+		template: string | null,
+		reader: string,
+	): Promise<string>
+	createDatabase(
+		vault: string,
+		parent: string,
+		name: string,
+		preset: string,
+		hasSamples: boolean,
+	): Promise<string>
+	detachedDatabase(vault: string, folder: string): Promise<string | null>
+	rowTemplate(vault: string, note: string): Promise<string>
+	databasePreset(
+		vault: string,
+		folder: string,
+		hint: string | null,
+		hasTemplates: boolean,
+		hasExamples: boolean,
+	): Promise<string>
+	sharedProperties(vault: string, note: string): Promise<string>
+	changeDatabase(text: string, change: string): string
+	isDatabaseText(text: string): boolean
+	databasePresets(): string
+	readDatabasePreset(text: string): string | null
 	/** What has many parts about tasks goes as JSON, in the shapes of `src/platform/tasks.ts`. */
 	taskLists(vault: string, today: string): Promise<string>
 	planReminders(vault: string, now: string, settings: string): Promise<string>

@@ -112,45 +112,6 @@ export {
 	toMentionCandidates,
 } from "./runtime/commentsRuntime"
 export {
-	type CreateDatabaseInput,
-	type CreateDatabaseRowInput,
-	type CreatedDatabase,
-	convertFolderToDatabase,
-	createDatabase,
-	createDatabaseRow,
-	deleteDatabaseRows,
-	exportDatabasePreset,
-	flushDatabaseConfigWrites,
-	getDatabaseQueryContext,
-	removeDatabase,
-	removeDatabaseRowTemplate,
-	saveDatabaseRowTemplate,
-	updateDatabaseCell,
-	updateDatabaseConfig,
-} from "./runtime/databaseActions"
-export { createDatabaseCommandEntries, DATABASE_COMMAND_IDS } from "./runtime/databaseCommands"
-export {
-	applyDatabaseRowContent,
-	isDatabaseRetained,
-	retainDatabase,
-} from "./runtime/databaseRuntime"
-export {
-	addDatabaseView,
-	createDatabaseRowInView,
-	cycleDatabaseViewSort,
-	removeDatabaseView,
-	renameDatabaseFolder,
-	renameDatabaseRowNote,
-	reorderDatabaseRowTitles,
-	updateDatabaseView,
-} from "./runtime/databaseViewActions"
-export {
-	DATABASE_VIEW_ID,
-	type DatabaseViewState,
-	openDatabaseView,
-	readDatabaseViewState,
-} from "./runtime/databaseWorkspace"
-export {
 	confirmDeleteEntry,
 	createFileCommandEntries,
 	createNote,
@@ -161,13 +122,6 @@ export {
 	type FileEntryActionTarget,
 	getFileEntryActions,
 } from "./runtime/fileActions"
-export {
-	closeNewDatabaseTab,
-	NEW_DATABASE_VIEW_ID,
-	type NewDatabaseViewState,
-	openNewDatabaseView,
-	readNewDatabaseViewState,
-} from "./runtime/newDatabaseWorkspace"
 export {
 	type NoteDocumentSession,
 	type NoteDocumentSessionOptions,
@@ -265,17 +219,6 @@ export {
 	selectNoteComments,
 	useCommentsStore,
 } from "./stores/commentsStore"
-export {
-	type DatabaseEntry,
-	type DatabaseRowsState,
-	type DatabaseRowsStatus,
-	type DatabaseState,
-	selectDatabaseByFolder,
-	selectDatabaseRows,
-	selectDatabaseRowsStatus,
-	selectViewNotePaths,
-	useDatabaseStore,
-} from "./stores/databaseStore"
 export { type DevicesState, useDevicesStore } from "./stores/devicesStore"
 export {
 	type DragPosition,
@@ -359,6 +302,8 @@ export {
 export {
 	getVaultIndex,
 	type OpenVaultOptions,
+	setDatabaseViewNotes,
+	subscribeRenames,
 	subscribeVaultFileChanges,
 	subscribeVaultIndexChanges,
 	trackCreatedFiles,

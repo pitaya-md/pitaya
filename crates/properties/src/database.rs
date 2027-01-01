@@ -10,6 +10,7 @@ mod environment;
 mod evaluation;
 mod field;
 mod filter;
+mod note;
 mod path;
 mod preset;
 mod row;
@@ -24,10 +25,13 @@ pub use config::{
 pub use entries::Entries;
 pub use environment::Environment;
 pub use evaluation::{Evaluation, Group, GroupKey};
+pub use note::{SettingsError, change_settings, new_row_text};
 pub use path::{
     database_folder, database_note_path, is_database_note_path, is_row_path, row_title,
 };
-pub use preset::{BuiltPreset, Preset, PresetError, PresetNote, PresetOption, PresetProperty};
+pub use preset::{
+    BuiltPreset, Preset, PresetError, PresetNote, PresetOption, PresetProperty, shared_values,
+};
 pub use row::{Row, RowFace, excerpt};
 pub use sort::reorder_titles;
 pub use store::{Change, Database, RowId};

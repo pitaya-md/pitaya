@@ -1,27 +1,20 @@
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
 import { SymbolIcon } from "@/components/ui/Symbol"
-import { PersonLabel, RowDue, rowOwnerName } from "@/features/database/DatabaseCells"
+import { DueLabel, PersonLabel } from "@/features/database/DatabaseCells"
 import { DatabaseRowMenu } from "@/features/database/DatabaseRowMenu"
-import {
-	type DatabaseCollectionProps,
-	GroupLabel,
-	visibleGroups,
-} from "@/features/database/DatabaseTableView"
+import { type DatabaseCollectionProps, GroupLabel } from "@/features/database/DatabaseTableView"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 const IS_IOS = Platform.OS === "ios"
 const COLUMN_WIDTH = 280
 
 export function DatabaseBoardView({
-	model,
+	database,
 	onCreate,
-}: Pick<DatabaseCollectionProps, "model" | "onCreate">) {
+}: Pick<DatabaseCollectionProps, "database" | "onCreate">) {
 	const { colors } = useMobileColors()
-	const groups = visibleGroups(model)
-	const grouped = Boolean(
-		model.activeView?.group && model.resolved.byKey.has(model.activeView.group),
-	)
+	const { group: groupKey, groups, rows } = database.page
 
 	return (
 		<ScrollView
@@ -33,19 +26,19 @@ export function DatabaseBoardView({
 			{groups.map((group) => (
 				<View
 					accessibilityLabel={group.label || "All notes"}
-					key={group.key}
+					key={group.id}
 					style={[styles.column, { backgroundColor: colors.secondaryBackground }]}
 				>
 					<View style={styles.columnHeader}>
-						<GroupLabel group={group} model={model} />
+						<GroupLabel group={group} />
 						<Text style={[styles.count, { color: colors.secondaryLabel }]}>
 							{group.rows.length}
 						</Text>
 					</View>
-					{group.rows.map((row) => {
-						const owner = rowOwnerName(row, model)
+					{group.rows.map((place) => {
+						const row = rows[place]
 						return (
-							<DatabaseRowMenu key={row.path} model={model} row={row}>
+							<DatabaseRowMenu key={row.path} database={database} row={row}>
 								{(handlers) => (
 									<Pressable
 										accessibilityRole="button"
@@ -61,8 +54,10 @@ export function DatabaseBoardView({
 											{row.title}
 										</Text>
 										<View style={styles.meta}>
-											{owner ? <PersonLabel name={owner} showName={false} size={18} /> : null}
-											<RowDue model={model} row={row} small />
+											{row.owner ? (
+												<PersonLabel name={row.owner} showName={false} size={18} />
+											) : null}
+											{row.due ? <DueLabel due={row.due} small /> : null}
 										</View>
 									</Pressable>
 								)}
@@ -72,7 +67,7 @@ export function DatabaseBoardView({
 					<Pressable
 						accessibilityLabel={`New note${group.label ? ` in ${group.label}` : ""}`}
 						accessibilityRole="button"
-						onPress={() => onCreate(grouped ? group : null)}
+						onPress={() => onCreate(groupKey === null ? null : group)}
 						style={({ pressed }) => [styles.add, { opacity: pressed ? 0.5 : 1 }]}
 					>
 						<SymbolIcon color={colors.secondaryLabel} name="plus" size={16} />

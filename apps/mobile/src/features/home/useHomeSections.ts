@@ -2,13 +2,13 @@ import {
 	getBaseName,
 	getFileTreeNodeTitle,
 	useBookmarksStore,
-	useDatabaseStore,
 	useFolderEntries,
 	useVaultStore,
 } from "@pitaya/core"
 import { usePluginStore } from "@pitaya/plugin-host-core"
 import { useMemo } from "react"
 
+import { useDatabases } from "@/features/database/databasesStore"
 import {
 	databaseNoteCount,
 	describeNote,
@@ -79,13 +79,13 @@ export function useHomeSections(now: number): HomeSection[] {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? "")
 	const files = useVaultStore((state) => state.files)
 	const bookmarks = useBookmarksStore((state) => state.bookmarks)
-	const databases = useDatabaseStore((state) => state.databases)
+	const databases = useDatabases()
 	const rootEntries = useFolderEntries(vaultPath)
 	const noteCounts = useFolderNoteCounts()
 	const plugins = usePluginItems()
 	const recentNotes = useRecentNotes(vaultPath, files)
 	const recent = useMemo(() => {
-		const databasePages = new Set(Object.values(databases).map((entry) => entry.viewNotePath))
+		const databasePages = new Set(Object.values(databases).map(({ notePath }) => notePath))
 		return recentNotes
 			.filter(({ entry }) => !databasePages.has(entry.path))
 			.slice(0, RECENT_NOTES)
@@ -97,12 +97,12 @@ export function useHomeSections(now: number): HomeSection[] {
 	const databaseItems = useMemo<FilesFolderItem[]>(
 		() =>
 			Object.values(databases)
-				.map<FilesFolderItem>(({ folderPath, name }) => ({
+				.map<FilesFolderItem>(({ folderPath }) => ({
 					database: true,
 					entry: { isDir: true, name: getBaseName(folderPath), path: folderPath },
 					kind: "folder",
 					noteCount: databaseNoteCount(noteCounts(folderPath)),
-					title: name,
+					title: getBaseName(folderPath),
 				}))
 				.sort(byTitle),
 		[databases, noteCounts],

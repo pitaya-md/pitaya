@@ -1,10 +1,4 @@
-import { getPropertyValueList, type PropertyDefinition } from "@pitaya/properties"
-import {
-	DATABASE_NO_VALUE_GROUP,
-	type DatabaseGroup,
-	type DatabaseRow,
-	getPropertyBaseType,
-} from "@pitaya/properties/database"
+import { getBaseName } from "@pitaya/core"
 import { useState } from "react"
 import {
 	Animated,
@@ -19,10 +13,11 @@ import {
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { Avatar } from "@/components/ui/Avatar"
 import { DatabaseCellValue, OptionPill } from "@/features/database/DatabaseCells"
-import { columnWidth, firstName, resolvePersonName } from "@/features/database/databaseFormat"
+import { columnWidth, firstName } from "@/features/database/databaseFormat"
 import { DatabaseRowMenu } from "@/features/database/DatabaseRowMenu"
-import type { DatabaseViewModel } from "@/features/database/useDatabaseView"
+import type { OpenDatabase } from "@/features/database/useDatabase"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { DatabaseGroup, DatabasePage, DatabaseRow } from "@/platform/databases"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"
@@ -32,30 +27,13 @@ const HEADER_HEIGHT = 36
 
 export interface DatabaseCollectionProps {
 	collapsed: ReadonlySet<string>
-	model: DatabaseViewModel
+	database: OpenDatabase
 	onCreate: (group: DatabaseGroup | null) => void
 	onToggleGroup: (key: string) => void
 }
 
-export function visibleGroups(model: DatabaseViewModel): DatabaseGroup[] {
-	const groups = model.result?.groups ?? []
-	const groupKey = model.activeView?.group
-	const excluded = new Set(
-		(model.activeView?.filters ?? [])
-			.filter((filter) => filter.key === groupKey && filter.op === "is_not")
-			.flatMap((filter) => getPropertyValueList(filter.value).map(String)),
-	)
-	return groups.filter(
-		(group) =>
-			group.rows.length > 0 ||
-			(group.key !== DATABASE_NO_VALUE_GROUP && !excluded.has(String(group.value))),
-	)
-}
-
-export function GroupLabel({ group, model }: { group: DatabaseGroup; model: DatabaseViewModel }) {
+export function GroupLabel({ group }: { group: DatabaseGroup }) {
 	const { colors } = useMobileColors()
-	const groupKey = model.activeView?.group
-	const definition = groupKey ? model.resolved.byKey.get(groupKey) : undefined
 	if (group.option) {
 		return (
 			<View>
@@ -63,12 +41,11 @@ export function GroupLabel({ group, model }: { group: DatabaseGroup; model: Data
 			</View>
 		)
 	}
-	if (definition && getPropertyBaseType(definition) === "person" && group.value !== undefined) {
-		const name = resolvePersonName(group.value, model.authorConfig)
+	if (group.person !== null) {
 		return (
 			<View style={styles.groupPerson}>
-				<Avatar name={name} size={18} />
-				<Text style={[styles.groupLabel, { color: colors.label }]}>{firstName(name)}</Text>
+				<Avatar name={group.person} size={18} />
+				<Text style={[styles.groupLabel, { color: colors.label }]}>{firstName(group.person)}</Text>
 			</View>
 		)
 	}
@@ -77,22 +54,40 @@ export function GroupLabel({ group, model }: { group: DatabaseGroup; model: Data
 	)
 }
 
+interface TableColumn {
+	key: string
+	name: string
+	/** Among the cells of a row. */
+	place: number
+	width: number
+}
+
+/** The headings of the groups already say what the column of the group would. */
+function tableColumns({ columns, group }: DatabasePage): TableColumn[] {
+	return columns
+		.map((column, place) => ({
+			key: column.key,
+			name: column.name,
+			place,
+			width: columnWidth(column),
+		}))
+		.filter(({ key }) => key !== group)
+}
+
 function TableRow({
 	columns,
-	model,
+	database,
 	row,
 	scrollX,
-	widths,
 }: {
-	columns: PropertyDefinition[]
-	model: DatabaseViewModel
+	columns: TableColumn[]
+	database: OpenDatabase
 	row: DatabaseRow
 	scrollX: Animated.Value
-	widths: number[]
 }) {
 	const { colors } = useMobileColors()
 	return (
-		<DatabaseRowMenu model={model} row={row}>
+		<DatabaseRowMenu database={database} row={row}>
 			{(handlers) => (
 				<Pressable
 					accessibilityRole="button"
@@ -114,9 +109,9 @@ function TableRow({
 							{row.title}
 						</Text>
 					</Animated.View>
-					{columns.map((definition, index) => (
-						<View key={definition.key} style={[styles.cell, { width: widths[index] }]}>
-							<DatabaseCellValue definition={definition} model={model} row={row} />
+					{columns.map(({ key, place, width }) => (
+						<View key={key} style={[styles.cell, { width }]}>
+							<DatabaseCellValue cell={row.cells[place]} />
 						</View>
 					))}
 				</Pressable>
@@ -127,25 +122,22 @@ function TableRow({
 
 export function DatabaseTableView({
 	collapsed,
-	model,
+	database,
 	onCreate,
 	onToggleGroup,
 }: DatabaseCollectionProps) {
 	const { colors } = useMobileColors()
 	const { width: windowWidth } = useWindowDimensions()
 	const [scrollX] = useState(() => new Animated.Value(0))
-	const groupKey = model.activeView?.group
-	const grouped = groupKey !== undefined && model.resolved.byKey.has(groupKey)
-	const columns = model.columns.filter((definition) => !grouped || definition.key !== groupKey)
-	const widths = columns.map((definition) => columnWidth(definition, model.roles))
+	const { page } = database
+	const { group: groupKey, rows, sort } = page
+	const grouped = groupKey !== null
+	const columns = tableColumns(page)
 	const tableWidth = Math.max(
 		windowWidth,
-		NAME_WIDTH + widths.reduce((sum, width) => sum + width, 0),
+		NAME_WIDTH + columns.reduce((sum, { width }) => sum + width, 0),
 	)
-	const sort = model.activeView?.sort?.[0]
-	const groups = grouped
-		? visibleGroups(model).filter((group) => group.rows.length > 0)
-		: visibleGroups(model)
+	const groups = grouped ? page.groups.filter((group) => group.rows.length > 0) : page.groups
 	const sticky = { transform: [{ translateX: scrollX }] }
 	const stickyWidth = { width: windowWidth }
 
@@ -158,7 +150,7 @@ export function DatabaseTableView({
 			scrollEventThrottle={16}
 			showsHorizontalScrollIndicator={false}
 		>
-			<View accessibilityLabel={model.entry?.name} style={{ width: tableWidth }}>
+			<View accessibilityLabel={getBaseName(database.folderPath)} style={{ width: tableWidth }}>
 				<View
 					style={[
 						styles.row,
@@ -175,18 +167,18 @@ export function DatabaseTableView({
 					>
 						<Text style={[styles.headerText, { color: colors.secondaryLabel }]}>Name</Text>
 					</Animated.View>
-					{columns.map((definition, index) => {
-						const sorted = sort?.key === definition.key
+					{columns.map(({ key, name, width }) => {
+						const sorted = sort?.key === key
 						return (
 							<Pressable
-								accessibilityLabel={`Sort by ${definition.name}`}
+								accessibilityLabel={`Sort by ${name}`}
 								accessibilityRole="button"
-								key={definition.key}
+								key={key}
 								onPress={() => {
 									triggerSelectionHaptic()
-									model.cycleSort(definition.key)
+									database.cycleSort(key)
 								}}
-								style={[styles.cell, { height: HEADER_HEIGHT, width: widths[index] }]}
+								style={[styles.cell, { height: HEADER_HEIGHT, width }]}
 							>
 								<Text
 									numberOfLines={1}
@@ -195,18 +187,16 @@ export function DatabaseTableView({
 										{ color: sorted ? colors.tint : colors.secondaryLabel },
 									]}
 								>
-									{sorted
-										? `${definition.name} ${sort?.dir === "desc" ? "↓" : "↑"}`
-										: definition.name}
+									{sorted ? `${name} ${sort?.isDescending ? "↓" : "↑"}` : name}
 								</Text>
 							</Pressable>
 						)
 					})}
 				</View>
 				{groups.map((group) => {
-					const isCollapsed = collapsed.has(group.key)
+					const isCollapsed = collapsed.has(group.id)
 					return (
-						<View key={group.key}>
+						<View key={group.id}>
 							{grouped ? (
 								<Animated.View
 									style={[
@@ -221,7 +211,7 @@ export function DatabaseTableView({
 										accessibilityState={{ expanded: !isCollapsed }}
 										onPress={() => {
 											triggerSelectionHaptic()
-											onToggleGroup(group.key)
+											onToggleGroup(group.id)
 										}}
 										style={styles.groupToggle}
 									>
@@ -230,7 +220,7 @@ export function DatabaseTableView({
 											name={isCollapsed ? "chevron-right" : "chevron-down"}
 											size={16}
 										/>
-										<GroupLabel group={group} model={model} />
+										<GroupLabel group={group} />
 										<Text style={[styles.groupCount, { color: colors.secondaryLabel }]}>
 											{group.rows.length}
 										</Text>
@@ -247,14 +237,13 @@ export function DatabaseTableView({
 							) : null}
 							{isCollapsed
 								? null
-								: group.rows.map((row) => (
+								: group.rows.map((place) => rows[place]).map((row) => (
 										<TableRow
 											columns={columns}
 											key={row.path}
-											model={model}
+											database={database}
 											row={row}
 											scrollX={scrollX}
-											widths={widths}
 										/>
 									))}
 							{grouped ? null : (

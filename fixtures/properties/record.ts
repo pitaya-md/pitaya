@@ -1,36 +1,6 @@
 // Records what the TypeScript apps do with each input. The Rust crates and Vitest both compare
 // themselves with the recorded files.
 import { resolvePropertyActorValue } from "../../packages/properties/src/actors"
-import { bucketRowsByDate, buildMonthGrid } from "../../packages/properties/src/database/calendar"
-import {
-	createDatabaseView,
-	detectDatabaseNote,
-	renameDatabaseOrderEntry,
-	serializeDatabaseConfig,
-} from "../../packages/properties/src/database/config"
-import {
-	getDatabaseRowTitle,
-	getDatabaseViewNotePath,
-	isDatabaseRowPath,
-	isDatabaseViewNoteCandidate,
-} from "../../packages/properties/src/database/paths"
-import {
-	getDatabaseAccentKey,
-	getDatabaseFilterOperators,
-	getDatabaseRowPreset,
-	getDatabaseViewColumns,
-	getPropertyBaseType,
-	isDatabasePropertyReadOnly,
-	queryDatabaseView,
-	resolveDatabaseProperties,
-} from "../../packages/properties/src/database/query"
-import { createDatabaseRow } from "../../packages/properties/src/database/rows"
-import {
-	buildDatabaseFromPreset,
-	createDatabasePresetFromConfig,
-	DATABASE_PRESETS,
-	parseDatabasePreset,
-} from "../../packages/properties/src/database/templates"
 import {
 	changePropertyType,
 	createPropertyDefinition,
@@ -50,7 +20,6 @@ import { getPropertyType } from "../../packages/properties/src/registry"
 import type {
 	PropertyDefinition,
 	PropertyFactoryOptions,
-	PropertyMap,
 } from "../../packages/properties/src/types"
 import {
 	getPropertyValueHref,
@@ -80,22 +49,8 @@ function createFactory(): PropertyFactoryOptions {
 	}
 }
 
-function toRow({ path, source, mtime = 0 }: { path: string; source: string; mtime?: number }) {
-	return createDatabaseRow(path, source, { mtime, size: source.length })
-}
-
 function describe(definition: PropertyDefinition) {
 	return { key: definition.key, name: definition.name, type: definition.type }
-}
-
-function withTimeZone<T>(timeZone: string, run: () => T): T {
-	const previous = Intl.DateTimeFormat().resolvedOptions().timeZone
-	process.env.TZ = timeZone
-	try {
-		return run()
-	} finally {
-		process.env.TZ = previous
-	}
 }
 
 type Recorder = (input: any) => unknown
@@ -185,108 +140,6 @@ export const recorders: Record<string, Recorder> = {
 			hidden: getHiddenPropertyDefinitions(properties, visible).map((property) => property.key),
 		}
 	},
-
-	rows(input) {
-		const { mtime: _mtime, size: _size, ...row } = toRow(input)
-		return row
-	},
-
-	paths({ path, folder }) {
-		return {
-			title: getDatabaseRowTitle(path),
-			isFolderNote: isDatabaseViewNoteCandidate(path),
-			isRow: isDatabaseRowPath(path, folder),
-			folderNote: getDatabaseViewNotePath(folder),
-		}
-	},
-
-	months({ year, month, weekStartsOn }) {
-		return buildMonthGrid(year, month - 1, weekStartsOn).map(({ date, inMonth }) => ({
-			date,
-			inMonth,
-		}))
-	},
-
-	configs({ source, rename, add }) {
-		const { isDatabase, config, error } = detectDatabaseNote(source)
-		if (!isDatabase) return null
-		const views = add ? [...config.views, createDatabaseView(add, config.views)] : config.views
-		const changed = { ...config, views }
-		return {
-			value: serializeDatabaseConfig(
-				rename ? renameDatabaseOrderEntry(changed, rename[0], rename[1]) : changed,
-			),
-			hasError: error !== null,
-		}
-	},
-
-	queries({ schema, rows: notes, config: source, context, timeZone, searches }) {
-		const { config } = detectDatabaseNote(source)
-		const rows = notes.map(toRow)
-		const resolved = resolveDatabaseProperties(schema, rows, config)
-		return withTimeZone(timeZone, () => ({
-			properties: resolved.properties.map((property) => ({
-				...describe(property),
-				base: getPropertyBaseType(property),
-				operators: getDatabaseFilterOperators(property),
-				readOnly: isDatabasePropertyReadOnly(property.key, resolved),
-			})),
-			views: config.views.map((view) => {
-				const { groups, rows: sorted } = queryDatabaseView(rows, view, resolved, context)
-				const { byDate, undated } = bucketRowsByDate(sorted, view.date)
-				return {
-					rows: sorted.map((row) => row.title),
-					groups: groups.map((group) => ({
-						key: group.key,
-						label: group.option || group.value === undefined ? group.label : String(group.value),
-						rows: group.rows.map((row) => row.title),
-						preset: getDatabaseRowPreset(view, group, context, resolved),
-					})),
-					days: view.type === "calendar" ? bucketTitles(byDate) : {},
-					undated: view.type === "calendar" ? undated.map((row) => row.title) : [],
-					columns: getDatabaseViewColumns(view, resolved).map((property) => property.key),
-					accent: getDatabaseAccentKey(view, resolved) ?? null,
-				}
-			}),
-			searches: searches.map((search: string) =>
-				queryDatabaseView(rows, config.views[0], resolved, context, search).rows.map(
-					(row) => row.title,
-				),
-			),
-		}))
-	},
-
-	presets({ id, json, schema }) {
-		const preset = json
-			? parseDatabasePreset(json)
-			: DATABASE_PRESETS.find((candidate) => candidate.id === id)
-		if (!preset) return null
-		const built = buildDatabaseFromPreset(schema, preset, createFactory())
-		return {
-			preset,
-			schema: built.schema,
-			changesSchema: built.schemaChanged,
-			config: serializeDatabaseConfig(built.config),
-			samples: built.samples,
-			exported: createDatabasePresetFromConfig({
-				id: "Copy",
-				name: "Copy",
-				hint: "A copy",
-				config: built.config,
-				schema: built.schema,
-				rows: built.samples,
-				includeSamples: true,
-			}),
-		}
-	},
-}
-
-function bucketTitles(buckets: Map<string, { title: string }[]>): PropertyMap {
-	return Object.fromEntries(
-		[...buckets]
-			.sort(([left], [right]) => (left < right ? -1 : 1))
-			.map(([day, rows]) => [day, rows.map((row) => row.title)]),
-	)
 }
 
 /** Runs a recorder and keeps only what JSON can store. */

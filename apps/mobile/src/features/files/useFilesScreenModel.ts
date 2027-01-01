@@ -2,7 +2,6 @@ import {
 	formatLastSyncedAt,
 	getFileTreeNodeTitle,
 	getFolderNoteCounts,
-	useDatabaseStore,
 	useFolderEntries,
 	useVaultStore,
 } from "@pitaya/core"
@@ -11,6 +10,7 @@ import { isMarkdownPath, normalizePath, toVaultRelativePath } from "@pitaya/plat
 import { useMemo } from "react"
 
 import { getNoteDetail } from "@/features/collab/collabAdapter"
+import { useDatabases } from "@/features/database/databasesStore"
 import { type FilesSortOrder, useFilesSortOrder } from "@/features/files/filesSort"
 
 export interface FilesFolderItem {
@@ -81,7 +81,7 @@ export function useFolderNoteCounts(): (folderPath: string) => number {
 
 export function useFilesScreenModel(folderPath: string | null, now: number) {
 	const vault = useVaultStore((state) => state.vault)
-	const databases = useDatabaseStore((state) => state.databases)
+	const databases = useDatabases()
 	const sortOrder = useFilesSortOrder()
 	const noteCounts = useFolderNoteCounts()
 	const currentPath = normalizePath(folderPath ?? vault?.path ?? "")

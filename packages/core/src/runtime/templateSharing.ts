@@ -6,7 +6,6 @@ import {
 	type TemplateShareInfo,
 	type TemplateShares,
 } from "@pitaya/platform"
-import { type DatabasePreset, parseDatabasePreset } from "@pitaya/properties/database"
 import { create } from "zustand"
 import { useAuthStore } from "../stores/authStore"
 import { useRemoteVaultStore } from "../stores/remoteVaultStore"
@@ -21,7 +20,6 @@ import {
 	readNoteTemplateBundle,
 	type TemplateDefinition,
 } from "../templates"
-import { exportDatabasePreset } from "./databaseActions"
 
 const databasePresetPath = "database.json"
 
@@ -29,7 +27,9 @@ export interface SharedDatabasePreset {
 	shareId: string
 	groupName: string | null
 	ownerName: string
-	preset: DatabasePreset
+	name: string
+	/** The text of the preset, as it was shared. */
+	preset: string
 }
 
 export interface TemplateSharingState {
@@ -160,16 +160,13 @@ export async function shareDatabaseTemplate(
 	vault: TemplateVault,
 	folderPath: string,
 	name: string,
+	preset: string,
 	options: ShareTemplateOptions,
 ): Promise<TemplateShareInfo> {
-	const preset = await exportDatabasePreset(folderPath, {
-		includeSamples: options.includeSamples,
-		hint: options.description,
-	})
 	const bundle: TemplateBundle = {
 		format: 1,
 		kind: "database",
-		files: [{ path: databasePresetPath, content: JSON.stringify(preset, null, 2) }],
+		files: [{ path: databasePresetPath, content: preset }],
 	}
 	return publish(vault, databaseTemplateShareKey(folderPath, vault.path), {
 		kind: "database",
@@ -215,15 +212,9 @@ export async function stopSharingTemplate(vault: TemplateVault, key: string): Pr
 	await useTemplateStore.getState().setShareLink(vault, key, null)
 }
 
-function readDatabaseBundle(bundle: TemplateBundle): DatabasePreset | null {
+function readDatabaseBundle(bundle: TemplateBundle): string | null {
 	if (bundle.kind !== "database") return null
-	const file = bundle.files.find((item) => item.path === databasePresetPath)
-	if (!file) return null
-	try {
-		return parseDatabasePreset(JSON.parse(file.content))
-	} catch {
-		return null
-	}
+	return bundle.files.find((item) => item.path === databasePresetPath)?.content ?? null
 }
 
 function toRemoteNoteTemplate(
@@ -303,7 +294,8 @@ export async function refreshTeamTemplates(): Promise<void> {
 					shareId: item.info.id,
 					groupName: item.info.groupName,
 					ownerName: item.info.ownerName,
-					preset: { ...preset, id: `team-${item.info.id}`, name: item.info.name },
+					name: item.info.name,
+					preset,
 				})
 			}
 		}
@@ -324,7 +316,7 @@ export async function refreshTeamTemplates(): Promise<void> {
 export interface OpenedPublicTemplate {
 	template: PublicTemplateInfo
 	note: { name: string; description: string; body: string; fields: TemplateDefinition } | null
-	database: DatabasePreset | null
+	database: string | null
 	files: string[]
 }
 

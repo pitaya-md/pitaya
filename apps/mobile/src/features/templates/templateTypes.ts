@@ -1,4 +1,4 @@
-import type { DatabasePreset } from "@pitaya/properties/database"
+import type { DatabasePreset } from "@/platform/databases"
 
 export interface TeamTemplateMeta {
 	ownerName: string

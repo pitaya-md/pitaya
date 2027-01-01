@@ -81,18 +81,6 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   `useNoteIndexStore().version` changes.
 - An edit of a tag saves the note first, then reads the index again.
 
-## Databases
-
-- `startDatabaseRuntime` finds folder-note candidates through the vault index and loads rows only
-  for folders held by `retainDatabase(folder)`, from that folder's children. No vault-wide
-  frontmatter scan.
-- Row reads use `noteCache.getEntry` for open notes and batched `fs.readTextFiles` otherwise.
-  `databaseRowCache.ts` persists rows under `.pitaya/cache/database-rows/`; bump `CACHE_VERSION` when
-  `createDatabaseRow` output changes.
-- Writes go through `databaseActions.ts` (optimistic cell patches with revert, debounced config
-  writes, per-folder serialized row creation). Pending writes overlay re-read rows so watcher echoes
-  never revert optimistic edits.
-
 ## Sync
 
 - `resolveSyncServerUrl(syncConfig)` is the source of truth for the active server. Auth is scoped by

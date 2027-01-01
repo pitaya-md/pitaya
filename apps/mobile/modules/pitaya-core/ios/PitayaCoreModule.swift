@@ -105,6 +105,75 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.planReminders(now: now, settings: settings) }
 		}.runOnQueue(work)
 
+		AsyncFunction("databases") { (vault: String) in
+			try within(vault) { try $0.databases() }
+		}.runOnQueue(work)
+
+		AsyncFunction("plainFolders") { (vault: String, most: UInt32) in
+			try within(vault) { try $0.plainFolders(most: most) }
+		}.runOnQueue(work)
+
+		AsyncFunction("databasePage") {
+			(vault: String, folder: String, view: String?, search: String, reader: String) in
+			try within(vault) {
+				try $0.databasePage(folder: folder, view: view, search: search, reader: reader)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("addDatabaseRow") {
+			(
+				vault: String, folder: String, view: String, group: String?, template: String?,
+				reader: String
+			) in
+			try within(vault) {
+				try $0.addDatabaseRow(
+					folder: folder, view: view, group: group, template: template, reader: reader)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("createDatabase") {
+			(vault: String, parent: String, name: String, preset: String, hasSamples: Bool) in
+			try within(vault) {
+				try $0.createDatabase(parent: parent, name: name, preset: preset, hasSamples: hasSamples)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("detachedDatabase") { (vault: String, folder: String) in
+			try within(vault) { try $0.detachedDatabase(folder: folder) }
+		}.runOnQueue(work)
+
+		AsyncFunction("rowTemplate") { (vault: String, note: String) in
+			try within(vault) { try $0.rowTemplate(note: note) }
+		}.runOnQueue(work)
+
+		AsyncFunction("databasePreset") {
+			(vault: String, folder: String, hint: String?, hasTemplates: Bool, hasExamples: Bool) in
+			try within(vault) {
+				try $0.databasePreset(
+					folder: folder, hint: hint, hasTemplates: hasTemplates, hasExamples: hasExamples)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("sharedProperties") { (vault: String, note: String) in
+			try within(vault) { try $0.sharedProperties(note: note) }
+		}.runOnQueue(work)
+
+		Function("changeDatabase") { (text: String, change: String) in
+			try core { try changeDatabase(text: text, change: change) }
+		}
+
+		Function("isDatabaseText") { (text: String) in
+			isDatabaseText(text: text)
+		}
+
+		Function("databasePresets") {
+			try core { try databasePresets() }
+		}
+
+		Function("readDatabasePreset") { (text: String) in
+			try core { try readDatabasePreset(text: text) }
+		}
+
 		Function("reminderActions") {
 			try core { try reminderActions() }
 		}

@@ -1,7 +1,6 @@
 import { getBaseName } from "@pitaya/core"
-import type { DatabaseFilter, DatabaseGroup } from "@pitaya/properties/database"
 import { Stack, useLocalSearchParams } from "expo-router"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
@@ -13,14 +12,9 @@ import { NativeMenu } from "@/components/ui/NativeMenu"
 import { SearchBar } from "@/components/ui/SearchBar"
 import { TextPromptDialog } from "@/components/ui/TextPromptDialog"
 import { toolbarMenuGroups } from "@/components/ui/toolbarMenuGroups"
-import {
-	type DatabaseRowTemplateChoice,
-	listDatabaseRowTemplates,
-} from "@/features/database/databaseAdapter"
 import { DatabaseBoardView } from "@/features/database/DatabaseBoardView"
 import { DatabaseCalendarView } from "@/features/database/DatabaseCalendarView"
 import { DatabaseFabMenu } from "@/features/database/DatabaseFabMenu"
-import { describeFilter, sameFilter } from "@/features/database/databaseFormat"
 import { DatabaseGalleryView } from "@/features/database/DatabaseGalleryView"
 import { buildDatabaseMoreGroups, buildNewRowGroups } from "@/features/database/databaseMenus"
 import { openDatabaseViewOptions, readParam } from "@/features/database/databaseNavigation"
@@ -29,10 +23,11 @@ import {
 	DatabaseTableView,
 } from "@/features/database/DatabaseTableView"
 import { DatabaseViewBar } from "@/features/database/DatabaseViewBar"
-import { type DatabaseViewModel, useDatabaseView } from "@/features/database/useDatabaseView"
+import { type OpenDatabase, useDatabase } from "@/features/database/useDatabase"
 import { openNote } from "@/features/navigation/routes"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { DatabaseFilter } from "@/platform/databases"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"
@@ -94,46 +89,37 @@ function DatabaseHeaderAndroid({
 }
 
 /** Without these a person cannot tell why some notes are missing. */
-function ActiveFilters({ model }: { model: DatabaseViewModel }) {
-	const filters = model.activeView?.filters ?? []
+function ActiveFilters({ database }: { database: OpenDatabase }) {
+	const filters = database.page.filters.filter((filter) => filter.isOn)
 	if (filters.length === 0) return null
 	const remove = (filter: DatabaseFilter) => {
 		triggerSelectionHaptic()
-		model.updateView((current) => {
-			const next = (current.filters ?? []).filter((item) => !sameFilter(item, filter))
-			return { ...current, filters: next.length ? next : undefined }
-		})
+		database.setFilter(filter, false)
 	}
 	return (
 		<View accessibilityLabel="Active filters" style={styles.activeFilters}>
-			{filters.map((filter) => {
-				const label = describeFilter(filter, model.resolved, model.authorConfig)
-				const text = `${label.property} ${label.operator}${label.value ? ` ${label.value}` : ""}`
-				return (
-					<FilterChip
-						accessibilityLabel={`Remove filter ${text}`}
-						key={`${filter.key}-${filter.op}-${JSON.stringify(filter.value)}`}
-						label={text}
-						onRemove={() => remove(filter)}
-						selected
-					/>
-				)
-			})}
+			{filters.map((filter) => (
+				<FilterChip
+					accessibilityLabel={`Remove filter ${filter.label}`}
+					key={JSON.stringify(filter.filter)}
+					label={filter.label}
+					onRemove={() => remove(filter)}
+					selected
+				/>
+			))}
 		</View>
 	)
 }
 
 function DatabaseCollection(props: DatabaseCollectionProps) {
-	const { colors } = useMobileColors()
-	const { model, onCreate } = props
-	if (model.loading) return <ActivityIndicator color={colors.tint} style={styles.loading} />
-	switch (model.activeView?.type) {
+	const { database, onCreate } = props
+	switch (database.page.view.kind) {
 		case "board":
-			return <DatabaseBoardView model={model} onCreate={onCreate} />
+			return <DatabaseBoardView database={database} onCreate={onCreate} />
 		case "calendar":
-			return <DatabaseCalendarView model={model} />
+			return <DatabaseCalendarView database={database} />
 		case "gallery":
-			return <DatabaseGalleryView model={model} />
+			return <DatabaseGalleryView database={database} />
 		default:
 			return <DatabaseTableView {...props} />
 	}
@@ -150,15 +136,14 @@ export function DatabaseScreen() {
 	const [search, setSearch] = useState("")
 	const [renaming, setRenaming] = useState(false)
 	const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
-	const model = useDatabaseView(folderPath, readParam(params.view), search)
-	const { activeView } = model
-	const name = model.entry?.name ?? getBaseName(folderPath)
-	const templates = useMemo(() => listDatabaseRowTemplates(model.config), [model.config])
+	const { page, ...actions } = useDatabase(folderPath, readParam(params.view), search)
+	const database = page ? { ...actions, page } : null
+	const name = getBaseName(folderPath)
 
-	async function createRow(group: DatabaseGroup | null, template?: DatabaseRowTemplateChoice) {
+	async function createRow(group: string | null, template: string | null) {
 		triggerSelectionHaptic()
-		const created = await model.createRow(group, template)
-		if (created) openNote(created.path, { reuseActive: true })
+		const path = await actions.createRow(group, template)
+		if (path) openNote(path, { reuseActive: true })
 	}
 
 	function toggleGroup(key: string) {
@@ -170,9 +155,9 @@ export function DatabaseScreen() {
 		})
 	}
 
-	const newGroups = buildNewRowGroups(templates, (template) => void createRow(null, template))
-	const moreGroups = buildDatabaseMoreGroups(model, () => setRenaming(true))
-	const openOptions = () => openDatabaseViewOptions(folderPath, activeView?.id)
+	const newGroups = buildNewRowGroups(page?.templates ?? [], (template) => void createRow(null, template))
+	const moreGroups = database ? buildDatabaseMoreGroups(database, () => setRenaming(true)) : []
+	const openOptions = () => openDatabaseViewOptions(folderPath, page?.view.id)
 
 	return (
 		<>
@@ -183,18 +168,18 @@ export function DatabaseScreen() {
 				keyboardShouldPersistTaps="handled"
 				style={{ backgroundColor: colors.background }}
 			>
-				{model.entry ? (
+				{database ? (
 					<>
-						<DatabaseViewBar model={model} />
-						<ActiveFilters model={model} />
+						<DatabaseViewBar database={database} />
+						<ActiveFilters database={database} />
 						<DatabaseCollection
 							collapsed={collapsed}
-							model={model}
-							onCreate={(group) => void createRow(group)}
+							database={database}
+							onCreate={(group) => void createRow(group?.id ?? null, null)}
 							onToggleGroup={toggleGroup}
 						/>
 					</>
-				) : model.registryReady ? (
+				) : page === null ? (
 					<EmptyState
 						icon={{ name: "table", sf: "tablecells" }}
 						description="This folder has no database view note yet. Use New database to turn it into one."
@@ -224,17 +209,17 @@ export function DatabaseScreen() {
 					newGroups={newGroups}
 					onOptions={openOptions}
 				/>
-			) : model.entry ? (
+			) : database ? (
 				<DatabaseFabMenu groups={newGroups} />
 			) : null}
-			{activeView ? (
+			{database ? (
 				<TextPromptDialog
 					confirmLabel="Rename"
-					initialValue={activeView.name}
+					initialValue={database.page.view.name}
 					onCancel={() => setRenaming(false)}
 					onConfirm={(next) => {
 						setRenaming(false)
-						if (next !== activeView.name) model.renameView(activeView, next)
+						if (next !== database.page.view.name) database.renameView(next)
 					}}
 					placeholder="View name"
 					title="Rename view"
