@@ -1,3 +1,4 @@
+import { useState } from "react"
 import {
 	ActivityIndicator,
 	Pressable,
@@ -21,6 +22,7 @@ import type {
 	StepToggleProps,
 } from "@/components/ui/stepScreenTypes"
 import { SymbolIcon } from "@/components/ui/Symbol"
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 function PrimaryButton({ busy = false, disabled = false, label, onPress }: StepAction) {
@@ -54,9 +56,13 @@ export function StepScreen({
 }: StepScreenProps) {
 	const { colors } = useMobileColors()
 	const insets = useSafeAreaInsets()
+	const keyboardHeight = useKeyboardHeight()
 	return (
 		<View style={[styles.root, { backgroundColor: colors.groupedBackground }]}>
-			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+			<ScrollView
+				contentContainerStyle={[styles.content, logo && { paddingTop: insets.top + 24 }]}
+				keyboardShouldPersistTaps="handled"
+			>
 				{logo ? (
 					<PitayaLogo />
 				) : symbol ? (
@@ -70,7 +76,7 @@ export function StepScreen({
 				) : null}
 				<View style={styles.children}>{children}</View>
 			</ScrollView>
-			<View style={[styles.actions, { paddingBottom: insets.bottom + 12 }]}>
+			<View style={[styles.actions, { paddingBottom: insets.bottom + keyboardHeight + 12 }]}>
 				{primary ? <PrimaryButton {...primary} /> : null}
 				{links.map((link) => (
 					<Pressable
@@ -101,6 +107,7 @@ export function StepField({
 	secure = false,
 }: StepFieldProps) {
 	const { colors } = useMobileColors()
+	const [initialValue] = useState(defaultValue)
 	return (
 		<View style={styles.field}>
 			<TextInput
@@ -109,7 +116,7 @@ export function StepField({
 				autoComplete={secure ? "current-password" : "off"}
 				autoCorrect={false}
 				autoFocus={autoFocus}
-				defaultValue={defaultValue}
+				defaultValue={initialValue}
 				onChangeText={onChangeText}
 				onSubmitEditing={onSubmit}
 				placeholder={placeholder}
@@ -244,7 +251,9 @@ const styles = StyleSheet.create({
 	},
 	content: {
 		alignItems: "center",
+		flexGrow: 1,
 		gap: 16,
+		justifyContent: "center",
 		paddingBottom: 16,
 		paddingHorizontal: 24,
 		paddingTop: 24,
