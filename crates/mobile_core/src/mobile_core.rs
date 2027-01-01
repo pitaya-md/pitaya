@@ -6,6 +6,7 @@ mod account;
 #[cfg(target_os = "android")]
 mod android;
 mod error;
+mod known_access;
 mod marketplace;
 mod members;
 mod note_commands;
@@ -33,6 +34,7 @@ mod vault_databases;
 mod vault_notes;
 mod vault_properties;
 mod vault_search;
+mod vault_settings;
 mod vault_sync;
 mod vault_tasks;
 mod vault_templates;

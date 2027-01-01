@@ -813,6 +813,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_read_database_preset(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_change_device_settings(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_default_settings(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_device_settings(
+    ): Int
     external fun uniffi_mobile_core_checksum_func_add_task(
     ): Int
     external fun uniffi_mobile_core_checksum_func_answer_reminder(
@@ -999,6 +1005,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_unlinked_mentions(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_change_settings(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_settings(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_conflict_texts(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_connection_heard(
@@ -1006,6 +1016,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_deleted_files(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_file_origin(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_follow_known_access(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_known_access(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_pause_sync(
     ): Int
@@ -1370,6 +1384,10 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_unlinked_mentions(`ptr`: Long,`path`: RustBuffer.ByValue,`linked`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_change_settings(`ptr`: Long,`changes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_settings(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_conflict_texts(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_connection_heard(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1377,6 +1395,10 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_deleted_files(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_file_origin(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_follow_known_access(`ptr`: Long,`state`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_known_access(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_pause_sync(`ptr`: Long,`isPaused`: Byte,uniffi_out_err: Pointer, 
     ): Unit
@@ -1558,6 +1580,12 @@ internal object UniffiLib {
     ): Byte
     external fun uniffi_mobile_core_fn_func_read_database_preset(`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_change_device_settings(`folder`: RustBuffer.ByValue,`changes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_default_settings(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_device_settings(`folder`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_add_task(`inbox`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`answers`: RustBuffer.ByValue,`today`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_answer_reminder(`text`: RustBuffer.ByValue,`reminder`: RustBuffer.ByValue,`action`: RustBuffer.ByValue,`now`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1729,6 +1757,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_read_database_preset() and 0xFFFF) != 58939) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_change_device_settings() and 0xFFFF) != 24982) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_default_settings() and 0xFFFF) != 3574) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_device_settings() and 0xFFFF) != 56463) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_add_task() and 0xFFFF) != 49532) {
@@ -2010,6 +2047,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_unlinked_mentions() and 0xFFFF) != 14828) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_change_settings() and 0xFFFF) != 25218) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_settings() and 0xFFFF) != 56263) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_conflict_texts() and 0xFFFF) != 38432) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2020,6 +2063,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_file_origin() and 0xFFFF) != 5489) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_follow_known_access() and 0xFFFF) != 58445) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_known_access() and 0xFFFF) != 51714) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_pause_sync() and 0xFFFF) != 64844) {
@@ -4496,6 +4545,13 @@ public interface OpenVaultInterface {
      */
     fun `unlinkedMentions`(`path`: kotlin.String, `linked`: List<kotlin.String>, `limit`: kotlin.UInt): List<FoundNote>
     
+    fun `changeSettings`(`changes`: kotlin.String): kotlin.String
+    
+    /**
+     * What belongs to the vault and follows it to every device.
+     */
+    fun `settings`(): kotlin.String
+    
     fun `conflictTexts`(`note`: kotlin.String): ConflictTexts
     
     /**
@@ -4510,6 +4566,17 @@ public interface OpenVaultInterface {
      * `None` for a file that the server does not have.
      */
     fun `fileOrigin`(`path`: kotlin.String): FileOrigin?
+    
+    /**
+     * Has the vault refuse, before sync connects, what this person could not change when it last
+     * did. `state` is the file of the app that keeps this.
+     */
+    fun `followKnownAccess`(`state`: kotlin.String)
+    
+    /**
+     * What this person may change as JSON, or `None` before the server ever said it.
+     */
+    fun `knownAccess`(): kotlin.String?
     
     /**
      * For the time that the app is in the background.
@@ -5699,6 +5766,38 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
     
 
     
+    @Throws(CoreException::class)override fun `changeSettings`(`changes`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_change_settings(
+        it,
+        
+        FfiConverterString.lower(`changes`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What belongs to the vault and follows it to every device.
+     */
+    @Throws(CoreException::class)override fun `settings`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_settings(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(CoreException::class)override fun `conflictTexts`(`note`: kotlin.String): ConflictTexts {
             return FfiConverterTypeConflictTexts.lift(
     callWithHandle {
@@ -5757,6 +5856,40 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         it,
         
         FfiConverterString.lower(`path`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Has the vault refuse, before sync connects, what this person could not change when it last
+     * did. `state` is the file of the app that keeps this.
+     */override fun `followKnownAccess`(`state`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_follow_known_access(
+        it,
+        
+        FfiConverterString.lower(`state`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * What this person may change as JSON, or `None` before the server ever said it.
+     */
+    @Throws(CoreException::class)override fun `knownAccess`(): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_known_access(
+        it,
+        _status)
 }
     }
     )
@@ -15023,6 +15156,50 @@ public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.Strin
     
         
         FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CoreException::class) fun `changeDeviceSettings`(`folder`: kotlin.String, `changes`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_change_device_settings(
+    
+        
+        FfiConverterString.lower(`folder`),
+        FfiConverterString.lower(`changes`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The settings of the vault and of the device as they are before anyone changes them, in one JSON
+         * object.
+         */
+    @Throws(CoreException::class) fun `defaultSettings`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_default_settings(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * What belongs to this device, whatever vault is open. `folder` is where the app keeps its own
+         * files.
+         */
+    @Throws(CoreException::class) fun `deviceSettings`(`folder`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_device_settings(
+    
+        
+        FfiConverterString.lower(`folder`),_status)
 }
     )
     }

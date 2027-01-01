@@ -1,4 +1,3 @@
-import { useSettingsStore } from "@pitaya/settings"
 import { useMemo, useState } from "react"
 import { Alert } from "react-native"
 
@@ -12,11 +11,12 @@ import { TaskScheduleSection } from "@/features/today/TaskScheduleSection"
 import { addToInbox } from "@/features/today/taskActions"
 import { NONE } from "@/features/today/taskOptions"
 import { readTaskForm, type TaskAnswer } from "@/platform/tasks"
+import { useSettings } from "@/features/settings/useSettings"
 
 const PLACEHOLDER = "Call Ana tomorrow at 3pm"
 
 export function QuickAddSheet() {
-	const settings = useSettingsStore((state) => state.settings.tasks)
+	const settings = useSettings((settings) => settings.tasks)
 	const [text, setText] = useState("")
 	const [answers, setAnswers] = useState<TaskAnswer[]>([])
 	const [submitting, setSubmitting] = useState(false)

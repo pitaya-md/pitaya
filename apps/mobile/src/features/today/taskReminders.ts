@@ -1,13 +1,13 @@
 import { useVaultStore } from "@pitaya/core"
 import { getPlatform, type NotificationActivation } from "@pitaya/platform"
 import { joinPath, VAULT_FILES } from "@pitaya/platform/utils"
-import { useSettingsStore } from "@pitaya/settings"
 import { AppState } from "react-native"
 
 import { openNote } from "@/features/navigation/routes"
 import { answerTaskReminder } from "@/features/today/taskActions"
 import { getTasks, refreshTasks, subscribeTasks } from "@/features/today/tasksStore"
 import { planReminders, reminderActions, type TaskReminder } from "@/platform/tasks"
+import { getSettings, subscribeSettings } from "@/platform/settingsState"
 
 const PLAN_DELAY_MS = 500
 const PLAN_AGAIN_MS = 30 * 60 * 1000
@@ -30,7 +30,7 @@ function toRequest(reminder: TaskReminder, silent: boolean) {
 async function planAgain(): Promise<void> {
 	const { vaultPath } = getTasks()
 	if (!vaultPath) return
-	const settings = useSettingsStore.getState().settings.tasks
+	const settings = getSettings().tasks
 	const reminders = await planReminders(vaultPath, settings)
 	if (getTasks().vaultPath !== vaultPath) return
 	const requests = reminders.map((reminder) => toRequest(reminder, !settings.sound))
@@ -68,8 +68,8 @@ export function startTaskReminders(): () => void {
 			planSoon()
 			answerWaiting()
 		}),
-		useSettingsStore.subscribe((state, previous) => {
-			if (state.settings.tasks !== previous.settings.tasks) planSoon()
+		subscribeSettings((settings, previous) => {
+			if (settings.tasks !== previous.tasks) planSoon()
 		}),
 		notifications.onActivation?.((activation) => {
 			waiting.push(activation)

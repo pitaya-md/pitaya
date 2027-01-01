@@ -1,8 +1,8 @@
 import { isMarkdownPath } from "@pitaya/platform/utils"
-import { useSettingsStore } from "@pitaya/settings"
 
 import { getBookmarks, setBookmark } from "@/features/bookmarks/bookmarksStore"
 import { refreshTemplates } from "@/features/templates/templatesStore"
+import { changeSettings } from "@/platform/settingsState"
 import { createTemplate, readTemplates } from "@/platform/templates"
 
 export interface VaultSettingsImportInput {
@@ -55,24 +55,24 @@ async function importDailyNotes(
 	vaultPath: string,
 	dailyNotes: NonNullable<VaultSettingsImportInput["dailyNotes"]>,
 ): Promise<void> {
-	const settings = useSettingsStore.getState()
 	const wanted = dailyNotes.templateName?.toLocaleLowerCase()
 	const template = wanted
 		? (await readOwnTemplates(vaultPath)).find((known) => templateName(known) === wanted)
 		: undefined
-	await settings.updateSetting("dailyNotes", "folder", dailyNotes.folder)
-	await settings.updateSetting("dailyNotes", "format", dailyNotes.format)
-	await settings.updateSetting("dailyNotes", "templateId", template?.id ?? "")
+	const { folder, format } = dailyNotes
+	await changeSettings({ dailyNotes: { folder, format, templateId: template?.id ?? "" } })
 }
 
 async function importAttachments(
 	attachments: NonNullable<VaultSettingsImportInput["attachments"]>,
 ): Promise<void> {
-	const settings = useSettingsStore.getState()
-	await settings.updateSetting("editor", "imageStorageLocation", attachments.location)
-	if (attachments.location === "custom") {
-		await settings.updateSetting("editor", "imageStorageCustomPath", attachments.customPath)
-	}
+	const { customPath, location } = attachments
+	await changeSettings({
+		editor: {
+			imageStorageLocation: location,
+			...(location === "custom" ? { imageStorageCustomPath: customPath } : {}),
+		},
+	})
 }
 
 export async function applyVaultSettingsImport(

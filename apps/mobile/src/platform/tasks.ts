@@ -1,7 +1,7 @@
-import type { TasksSettings } from "@pitaya/settings"
 
 import { askCoreNow } from "./core"
 import { askVault, toCorePath } from "./coreVaults"
+import type { TasksSettings } from "./settings"
 
 /** What the tasks of a vault are, as the core says it. Paths are relative to the vault. */
 export interface Task {

@@ -1,5 +1,3 @@
-import { reportAppError } from "@pitaya/core"
-import { type AppSettings, useSettingsStore } from "@pitaya/settings"
 import { Stack } from "expo-router"
 import { useEffect, useState } from "react"
 import { AppState, Platform } from "react-native"
@@ -16,12 +14,13 @@ import {
 import { ChoiceRow } from "@/features/today/TaskFormControls"
 import { askToRemindOnTime, canRemindOnTime } from "@/platform/notifications"
 import type { ChoiceOption } from "@/features/today/taskFormTypes"
+import type { TasksSettings } from "@/platform/settings"
+import { updateSetting, useSettings } from "@/features/settings/useSettings"
 
 const IS_IOS = Platform.OS === "ios"
 const FOOTER =
 	"Reminders fire on the device that is awake; other devices clear it when one handles it."
 
-type TasksSettings = AppSettings["tasks"]
 type DefaultReminder = TasksSettings["defaultReminder"]
 
 const defaultReminderOptions: ChoiceOption<DefaultReminder>[] = [
@@ -38,17 +37,7 @@ const digestTimeOptions: ChoiceOption<string>[] = [
 ]
 
 function updateTaskSetting<K extends keyof TasksSettings>(key: K, value: TasksSettings[K]): void {
-	void useSettingsStore
-		.getState()
-		.updateSetting("tasks", key, value)
-		.catch((cause: unknown) =>
-			reportAppError({
-				operation: "update-setting",
-				source: "mobile-notifications",
-				cause,
-				userMessage: "Unable to save this setting.",
-			}),
-		)
+	updateSetting("tasks", key, value)
 }
 
 function handleTest(): void {
@@ -122,7 +111,7 @@ function ExactAlarmsRow() {
 }
 
 export function NotificationsSettingsScreen() {
-	const tasks = useSettingsStore((state) => state.settings.tasks)
+	const tasks = useSettings((settings) => settings.tasks)
 
 	useEffect(() => {
 		void loadNotificationPermission()

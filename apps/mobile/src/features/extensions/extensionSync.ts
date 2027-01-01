@@ -1,10 +1,10 @@
 import { useSyncStore, useVaultStore } from "@pitaya/core"
 import { selectPluginSyncSnapshot, usePluginStore } from "@pitaya/plugin-host-core"
-import { useSettingsStore } from "@pitaya/settings"
 
 import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import type { ExtensionSyncKind } from "@/features/extensions/extensionPlan"
 import { startExtensionSync } from "@/features/extensions/extensionSyncRuntime"
+import { getSettings, subscribeSettings } from "@/platform/settingsState"
 
 const SYNC_FLAGS = {
 	plugins: "syncPluginMetadata",
@@ -19,13 +19,13 @@ export function startMobileExtensionSync(): () => void {
 				if (state.vault !== previous.vault) listener()
 			}),
 		isSyncEnabled: (kind) => useSyncStore.getState().syncPreferences[SYNC_FLAGS[kind]],
-		isCommunityAllowed: () => useSettingsStore.getState().settings.plugins.allowCommunity,
+		isCommunityAllowed: () => getSettings().plugins.allowCommunity,
 		subscribeSettings: (listener) => {
 			const stopSync = useSyncStore.subscribe((state, previous) => {
 				if (state.syncPreferences !== previous.syncPreferences) listener()
 			})
-			const stopSettings = useSettingsStore.subscribe((state, previous) => {
-				if (state.settings.plugins !== previous.settings.plugins) listener()
+			const stopSettings = subscribeSettings((settings, previous) => {
+				if (settings.plugins !== previous.plugins) listener()
 			})
 			return () => {
 				stopSync()

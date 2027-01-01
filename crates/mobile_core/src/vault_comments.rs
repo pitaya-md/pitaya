@@ -111,7 +111,7 @@ impl OpenVault {
         text: &str,
         people: &str,
     ) -> Result<String, CoreError> {
-        let note = VaultPath::parse(note)?;
+        let note = self.note_to_comment(note)?;
         let people = read::<Vec<Person>>(people)?;
         let names: Vec<_> = people.iter().map(|person| &person.name).collect();
         let body = comments::stored(text, &names);
@@ -142,7 +142,7 @@ impl OpenVault {
         author: Option<String>,
         is_resolved: bool,
     ) -> Result<String, CoreError> {
-        let note = VaultPath::parse(note)?;
+        let note = self.note_to_comment(note)?;
         let author = author.as_deref().unwrap_or(LOCAL_AUTHOR);
         let changed = comments::change(&self.vault, &note, |comments| {
             if is_resolved {
@@ -182,6 +182,17 @@ impl OpenVault {
         let name = name.trim().to_lowercase();
         let mut names = mentioned(&note.text).into_iter();
         Ok(names.any(|mentioned| mentioned.trim().to_lowercase() == name))
+    }
+}
+
+impl OpenVault {
+    /// The server would refuse the comments of a person who can only read the note.
+    fn note_to_comment(&self, note: &str) -> Result<VaultPath, CoreError> {
+        let note = VaultPath::parse(note)?;
+        if self.vault.may_write(&note) {
+            return Ok(note);
+        }
+        Err(refused("You can read this note but not comment on it."))
     }
 }
 
@@ -237,6 +248,20 @@ mod tests {
         assert_eq!(news("bo"), [(json!("A/Note.md"), json!(true))]);
         assert_eq!(news("ada"), [(json!("A/Note.md"), json!(false))]);
         assert!(news("cy").is_empty());
+    }
+
+    #[test]
+    fn a_person_who_can_only_read_a_note_cannot_comment_on_it() {
+        let (_folder, open) = vault_with_a_comment();
+        let before = open.note_comments("A/Note.md").unwrap();
+        open.vault.set_permission(Some(|_: &VaultPath| false));
+
+        let author = || Some("bo".to_owned());
+        let replied = open.reply_to_comment("A/Note.md", "t", author(), "Because", PEOPLE);
+        assert!(replied.is_err());
+        let resolved = open.resolve_comment("A/Note.md", "t", author(), true);
+        assert!(resolved.is_err());
+        assert_eq!(open.note_comments("A/Note.md").unwrap(), before);
     }
 
     #[test]

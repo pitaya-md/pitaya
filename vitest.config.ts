@@ -35,7 +35,6 @@ export default defineConfig({
 			project("plugin-host-core", "packages/plugin-host-core"),
 			project("properties", "packages/properties", domProject),
 			project("renderer", "packages/renderer"),
-			project("settings", "packages/settings"),
 			project("sync-api", "packages/sync-api"),
 		],
 	},

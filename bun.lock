@@ -37,7 +37,6 @@
         "@pitaya/plugin-host-core": "workspace:*",
         "@pitaya/properties": "workspace:*",
         "@pitaya/renderer": "workspace:*",
-        "@pitaya/settings": "workspace:*",
         "@pitaya/sync-api": "workspace:*",
         "@pitaya/tasks": "workspace:*",
         "expo": "~58.1.5",
@@ -183,7 +182,6 @@
         "@pitaya/commands": "workspace:*",
         "@pitaya/platform": "workspace:*",
         "@pitaya/properties": "workspace:*",
-        "@pitaya/settings": "workspace:*",
         "@pitaya/sync-api": "workspace:*",
         "immer": "^10.1.1",
         "zustand": "^5.0.0",
@@ -340,15 +338,6 @@
         "remark-rehype": "^11.1.2",
         "unified": "^11.0.5",
         "unist-util-visit": "^5.1.0",
-      },
-    },
-    "packages/settings": {
-      "name": "@pitaya/settings",
-      "version": "0.1.0",
-      "dependencies": {
-        "@pitaya/platform": "workspace:*",
-        "zod": "^3.24.1",
-        "zustand": "^5.0.11",
       },
     },
     "packages/sync-api": {
@@ -1017,8 +1006,6 @@
     "@pitaya/properties": ["@pitaya/properties@workspace:packages/properties"],
 
     "@pitaya/renderer": ["@pitaya/renderer@workspace:packages/renderer"],
-
-    "@pitaya/settings": ["@pitaya/settings@workspace:packages/settings"],
 
     "@pitaya/sync-api": ["@pitaya/sync-api@workspace:packages/sync-api"],
 

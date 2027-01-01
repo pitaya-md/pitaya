@@ -54,10 +54,13 @@ import app.pitaya.core.rust.addTask
 import app.pitaya.core.rust.answerReminder
 import app.pitaya.core.rust.builtinThemes
 import app.pitaya.core.rust.changeDatabase
+import app.pitaya.core.rust.changeDeviceSettings
 import app.pitaya.core.rust.changeTask
 import app.pitaya.core.rust.changedWords
 import app.pitaya.core.rust.communityThemes
 import app.pitaya.core.rust.databasePresets
+import app.pitaya.core.rust.defaultSettings
+import app.pitaya.core.rust.deviceSettings
 import app.pitaya.core.rust.isDatabaseText
 import app.pitaya.core.rust.joinTypedText
 import app.pitaya.core.rust.permissionWords
@@ -88,7 +91,10 @@ class PitayaCoreModule : Module() {
     Servers(appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost())
   }
 
-  private val openVaults = OpenVaults()
+  private val openVaults by lazy {
+    val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+    OpenVaults(File(context.filesDir, "Pitaya/state.json").path)
+  }
 
   /** Keeps its lists next to the other files of the app. */
   private val marketplace by lazy {
@@ -381,6 +387,20 @@ class PitayaCoreModule : Module() {
       within(vault) { it.noteMentions(note, name) }
     }
 
+    AsyncFunction("settings") Coroutine { vault: String -> within(vault) { it.settings() } }
+
+    AsyncFunction("changeSettings") Coroutine { vault: String, changes: String ->
+      within(vault) { it.changeSettings(changes) }
+    }
+
+    AsyncFunction("deviceSettings") Coroutine { folder: String -> core { deviceSettings(folder) } }
+
+    AsyncFunction("changeDeviceSettings") Coroutine { folder: String, changes: String ->
+      core { changeDeviceSettings(folder, changes) }
+    }
+
+    Function("defaultSettings") { -> answer { defaultSettings() } }
+
     Function("readTeamTemplate") { bundle: String, remote: String, updatedAt: String ->
       answer { readTeamTemplate(bundle, remote, updatedAt) }
     }
@@ -444,6 +464,10 @@ class PitayaCoreModule : Module() {
       { vault: String, server: String, id: String, oldState: String? ->
         on(server) { openVaults.at(vault).startSync(it, id, oldState, listenerOf(vault)) }
       }
+
+    AsyncFunction("knownAccess") Coroutine { vault: String ->
+      within(vault) { it.knownAccess() }
+    }
 
     AsyncFunction("stopSync") Coroutine { vault: String, isUnlinked: Boolean ->
       within(vault) { it.stopSync(isUnlinked) }
@@ -733,7 +757,7 @@ class PitayaCoreModule : Module() {
         core {
           marketplace
             .browse(
-              vault?.let(openVaults::at),
+              vault?.let { openVaults.at(it) },
               kindOf(kind),
               query,
               ItemOrder.valueOf(order.uppercase()),
@@ -743,7 +767,7 @@ class PitayaCoreModule : Module() {
       }
 
     AsyncFunction("marketplaceItem") Coroutine { vault: String?, kind: String, id: String ->
-      core { marketplace.item(vault?.let(openVaults::at), kindOf(kind), id)?.fields() }
+      core { marketplace.item(vault?.let { openVaults.at(it) }, kindOf(kind), id)?.fields() }
     }
 
     AsyncFunction("marketplaceReadme") Coroutine { kind: String, id: String ->

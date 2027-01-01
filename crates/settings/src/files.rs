@@ -4,10 +4,11 @@ use markdown::ClockTime;
 use serde_json::{Map, Value};
 
 use crate::{
+    Error, Result,
     file::{SettingsFile, VaultFile, read_key, write_key},
     value::{
         ColorScheme, DatePattern, DefaultReminder, FontFamily, FontSize, ImageStorage, LineHeight,
-        SaveInterval, TabSize, TextWidth, UpdateChannel, WorkspaceMode,
+        SaveInterval, Stored, TabSize, TextWidth, UpdateChannel, WorkspaceMode,
     },
 };
 
@@ -45,6 +46,34 @@ macro_rules! settings_file {
             /// Every key of the file, as `section.key`.
             pub const KEYS: &'static [&'static str] =
                 &[$($(concat!($section_name, ".", $key_name),)*)*];
+
+            /// Every setting in the shape of the file, also those that have their default.
+            pub fn to_stored(&self) -> Map<String, Value> {
+                let mut stored = Map::new();
+                $($(write_key(&mut stored, $section_name, $key_name, &self.$section.$key);)*)*
+                stored
+            }
+
+            /// Takes changes in the shape of the file. A setting that does not exist, or a value
+            /// that it cannot have, is an error.
+            pub fn read_changes(changes: &Map<String, Value>) -> Result<impl Fn(&mut Self) + use<>> {
+                let changed = changes.iter().flat_map(|(section, values)| {
+                    let values = values.as_object().into_iter().flatten();
+                    values.map(move |(key, value)| (section.as_str(), key.as_str(), value))
+                });
+                let mut read: Vec<Box<dyn Fn(&mut Self)>> = Vec::new();
+                for (section, key, value) in changed {
+                    match (section, key) {
+                        $($(($section_name, $key_name) => {
+                            let value = <$type as Stored>::read(value)
+                                .ok_or_else(|| Error::invalid_setting(section, key))?;
+                            read.push(Box::new(move |file| file.$section.$key = value.clone()));
+                        })*)*
+                        _ => return Err(Error::invalid_setting(section, key)),
+                    }
+                }
+                Ok(move |file: &mut Self| read.iter().for_each(|change| change(file)))
+            }
         }
 
         impl SettingsFile for $file {

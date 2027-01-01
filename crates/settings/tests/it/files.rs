@@ -130,3 +130,22 @@ fn two_changes_of_the_device_at_once_both_arrive() {
     let settings = file.load().unwrap();
     assert!(!settings.updates.auto_check && settings.plugins.allow_community);
 }
+
+#[test]
+fn changes_in_the_shape_of_the_file_are_all_valid_or_none_arrives() {
+    let test = TestVault::new(Some(r#"{"editor": {"x": 1}}"#));
+    let changes = |changes: Value| VaultSettings::read_changes(changes.as_object().unwrap());
+    let valid = json!({"editor": {"tabSize": 4}, "tasks": {"digestTime": "07:15"}});
+    let changed = VaultSettings::update(&test.vault, changes(valid).unwrap()).unwrap();
+    assert_eq!(changed.to_stored()["tasks"]["digestTime"], json!("07:15"));
+    assert_eq!(changed.to_stored()["editor"]["wordWrap"], json!(true));
+    let stored: Value = serde_json::from_str(&test.app_json()).unwrap();
+    let expected = json!({"editor": {"x": 1, "tabSize": 4}, "tasks": {"digestTime": "07:15"}});
+    assert_eq!(stored, expected);
+    for invalid in [
+        json!({"editor": {"tabSize": 99}}),
+        json!({"editor": {"gone": 1}}),
+    ] {
+        assert!(matches!(changes(invalid), Err(Error::InvalidSetting(_))));
+    }
+}

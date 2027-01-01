@@ -1857,6 +1857,13 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      */
     func unlinkedMentions(path: String, linked: [String], limit: UInt32) throws  -> [FoundNote]
     
+    func changeSettings(changes: String) throws  -> String
+    
+    /**
+     * What belongs to the vault and follows it to every device.
+     */
+    func settings() throws  -> String
+    
     func conflictTexts(note: String) throws  -> ConflictTexts
     
     /**
@@ -1871,6 +1878,17 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      * `None` for a file that the server does not have.
      */
     func fileOrigin(path: String) throws  -> FileOrigin?
+    
+    /**
+     * Has the vault refuse, before sync connects, what this person could not change when it last
+     * did. `state` is the file of the app that keeps this.
+     */
+    func followKnownAccess(state: String) 
+    
+    /**
+     * What this person may change as JSON, or `None` before the server ever said it.
+     */
+    func knownAccess() throws  -> String?
     
     /**
      * For the time that the app is in the background.
@@ -2751,6 +2769,28 @@ open func unlinkedMentions(path: String, linked: [String], limit: UInt32)throws 
 })
 }
     
+open func changeSettings(changes: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_change_settings(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(changes),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * What belongs to the vault and follows it to every device.
+     */
+open func settings()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_settings(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
 open func conflictTexts(note: String)throws  -> ConflictTexts  {
     return try  FfiConverterTypeConflictTexts_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -2792,6 +2832,31 @@ open func fileOrigin(path: String)throws  -> FileOrigin?  {
     uniffi_mobile_core_fn_method_openvault_file_origin(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Has the vault refuse, before sync connects, what this person could not change when it last
+     * did. `state` is the file of the app that keeps this.
+     */
+open func followKnownAccess(state: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_follow_known_access(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(state),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * What this person may change as JSON, or `None` before the server ever said it.
+     */
+open func knownAccess()throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_known_access(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -12502,6 +12567,38 @@ public func readDatabasePreset(text: String)throws  -> String?  {
     )
 })
 }
+public func changeDeviceSettings(folder: String, changes: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_change_device_settings(
+        FfiConverterString.lower(folder),
+        FfiConverterString.lower(changes),uniffiCallStatus
+    )
+})
+}
+/**
+ * The settings of the vault and of the device as they are before anyone changes them, in one JSON
+ * object.
+ */
+public func defaultSettings()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_default_settings(uniffiCallStatus
+    )
+})
+}
+/**
+ * What belongs to this device, whatever vault is open. `folder` is where the app keeps its own
+ * files.
+ */
+public func deviceSettings(folder: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_device_settings(
+        FfiConverterString.lower(folder),uniffiCallStatus
+    )
+})
+}
 /**
  * The inbox with one more task at its end. `None` when the text names no task.
  */
@@ -12672,6 +12769,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_read_database_preset() != 58939) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_change_device_settings() != 24982) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_default_settings() != 3574) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_device_settings() != 56463) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_add_task() != 49532) {
@@ -12953,6 +13059,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_unlinked_mentions() != 14828) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_openvault_change_settings() != 25218) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_settings() != 56263) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_openvault_conflict_texts() != 38432) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -12963,6 +13075,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_file_origin() != 5489) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_follow_known_access() != 58445) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_known_access() != 51714) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_pause_sync() != 64844) {

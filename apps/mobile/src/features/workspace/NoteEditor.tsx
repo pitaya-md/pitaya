@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { StyleSheet, Text, View } from "react-native"
 
 import { toast } from "@/features/feedback/useToast"
+import { useCanEditNote } from "@/features/note/noteAccess"
 import { themeStore } from "@/features/themes/themeStore"
 import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
 import { followNoteLink } from "@/features/workspace/noteLinks"
@@ -53,6 +54,7 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		workspaceChannel.getBottomInset,
 	)
 	const isReading = useEditorStore((state) => state.mode === "reading")
+	const canEdit = useCanEditNote(useEditorStore((state) => state.activeFilePath))
 	const [commitProblem, setCommitProblem] = useState<string | null>(null)
 	const [frontmatterProblem, setFrontmatterProblem] = useState<string | null>(null)
 	const fieldRef = useRef<NoteFieldHandle>(null)
@@ -150,7 +152,7 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 			) : null}
 			<NoteField
 				coveredBelow={bottomInset}
-				isWritable={isShown && !isReading}
+				isWritable={isShown && !isReading && canEdit}
 				noteTheme={noteTheme}
 				onCopyCode={({ nativeEvent }) => void copyCode(nativeEvent.code).catch(reportFailure)}
 				onEdit={handleEdit}

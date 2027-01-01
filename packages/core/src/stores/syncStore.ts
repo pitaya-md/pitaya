@@ -55,7 +55,7 @@ export interface SyncState {
 	toggleExcludedPath: (relativePath: string, excluded: boolean) => Promise<void>
 	isPathExcluded: (relativePath: string) => boolean
 	startSync: (vaultId: string, vaultPath: string, serverUrl: string) => Promise<void>
-	stopSync: (options?: { isUnlinked: boolean }) => Promise<void>
+	stopSync: (options?: { unlinked: string }) => Promise<void>
 	/** Asks the server at once, also for the key of a vault that waits for one. */
 	syncNow: () => Promise<void>
 	resolveConflict: (path: string, resolution: ConflictResolution) => Promise<void>
@@ -128,13 +128,14 @@ function limitOf({ isFull, problem }: SyncStatus): SyncLimit | null {
 	return isFull && !problem ? "space" : null
 }
 
-let knownAccess = ""
-
+/** The notes with text that could not be saved before, or cannot any more, are saved at once. */
 function applyAccess(access: SyncStatus["access"]): void {
-	const described = JSON.stringify(access)
-	if (described === knownAccess) return
-	knownAccess = described
+	const before = useAccessStore.getState().access
 	useAccessStore.getState().setAccess(access)
+	if (useAccessStore.getState().access === before) return
+	noteCache
+		.flushAll()
+		.catch((error) => console.warn("[Notes not saved after a change of access]", error))
 }
 
 function logActivity(activity: SyncActivity): void {
@@ -282,7 +283,6 @@ export const useSyncStore = create<SyncState>()(
 				stopSync: async (options) => {
 					unsubscribe()
 					set(STOPPED)
-					knownAccess = ""
 					useAccessStore.getState().setAccess(null)
 					await getPlatform().sync.stop(options)
 				},

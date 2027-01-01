@@ -1,12 +1,12 @@
 import { useVaultStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { type EditorSettings, useSettingsStore } from "@pitaya/settings"
 
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import { SettingsPicker } from "@/features/settings/SettingsControls"
 import type { SettingsOption } from "@/features/settings/settingsControlTypes"
 import { openSettings } from "@/features/navigation/routes"
-import { updateSetting } from "@/features/settings/settingsPages"
+import type { EditorSettings } from "@/platform/settings"
+import { updateSetting, useSettings } from "@/features/settings/useSettings"
 
 type ImageLocation = EditorSettings["imageStorageLocation"]
 
@@ -47,7 +47,7 @@ function folderLabel(path: string, vaultPath: string | undefined, vaultName: str
 }
 
 export function EditorSettingsScreen() {
-	const editor = useSettingsStore((state) => state.settings.editor)
+	const editor = useSettings((settings) => settings.editor)
 	const vault = useVaultStore((state) => state.vault)
 	const customFolder = editor.imageStorageCustomPath
 		? folderLabel(editor.imageStorageCustomPath, vault?.path, vault?.name ?? "Vault")

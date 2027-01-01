@@ -10,7 +10,6 @@ import {
 } from "@pitaya/core"
 import type { SyncPreferences, VaultRegistryEntry } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
-import { useSettingsStore } from "@pitaya/settings"
 import { type ReactNode, useState } from "react"
 import { Alert, Platform, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -20,6 +19,7 @@ import { OnboardingIdentity } from "@/features/onboarding/OnboardingIdentity"
 import { OnboardingSync } from "@/features/onboarding/OnboardingSync"
 import { OnboardingWelcome } from "@/features/onboarding/OnboardingWelcome"
 import { SignInSheet } from "@/features/onboarding/SignInSheet"
+import { changeSettings } from "@/platform/settingsState"
 import { DEFAULT_VAULT_COLOR, vaultIconOptions } from "@/features/onboarding/vaultAppearance"
 import { openRegisteredVault, useVaultAccess } from "@/features/vault/vaultAccess"
 import { showVaultError } from "@/features/vault/vaultErrors"
@@ -178,7 +178,7 @@ export function OnboardingScreen({
 			})
 			await persistVaultColor(vault.uuid, color)
 			if (!folderPath) {
-				await useSettingsStore.getState().updateSetting("editor", "showLineNumbers", false)
+				await changeSettings({ editor: { showLineNumbers: false } })
 			}
 			finish()
 		})

@@ -27,7 +27,7 @@ impl Page {
         Self::Plugins,
     ];
 
-    /// The same in the TypeScript apps.
+    /// The name in links.
     pub fn id(self) -> &'static str {
         match self {
             Self::General => "general",
@@ -80,7 +80,7 @@ impl Page {
 /// What the settings window says about a field, and where search finds it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FieldInfo {
-    /// The same in the TypeScript apps, which link to fields by it.
+    /// The name in links.
     pub id: &'static str,
     pub page: Page,
     pub section: &'static str,

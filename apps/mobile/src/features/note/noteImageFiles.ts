@@ -1,9 +1,9 @@
 import { getParentPath, getRelativePath, joinPath, useVaultStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
-import { useSettingsStore } from "@pitaya/settings"
+import { getSettings } from "@/platform/settingsState"
 
 function imageDirectory(filePath: string, vaultPath: string): string {
-	const editor = useSettingsStore.getState().settings.editor
+	const editor = getSettings().editor
 	if (editor.imageStorageLocation === "root") return vaultPath
 	if (editor.imageStorageLocation === "custom") {
 		return editor.imageStorageCustomPath

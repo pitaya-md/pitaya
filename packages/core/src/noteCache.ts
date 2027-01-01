@@ -2,6 +2,7 @@ import { type FileMetadata, type FileSnapshot, getPlatform } from "@pitaya/platf
 import { isMarkdownPath, isPathOrDescendant, replacePathPrefix } from "@pitaya/platform/utils"
 import { keepNoteVersion } from "./history/keepNoteVersion"
 import { stampNote } from "./notes/stampNote"
+import { canWriteVaultPath } from "./stores/accessStore"
 
 export type SnapshotTrigger = "auto" | "manual" | "pre-save" | "pre-sync"
 
@@ -49,6 +50,7 @@ type ContentChangeListener = (filePath: string, content: string) => void
 type DiskContentListener = (entry: NoteCacheEntry) => void
 type PathChangeListener = (oldPath: string, newPath: string | null) => void
 type UnsavedNotesListener = (paths: string[]) => void
+type TextSetAsideListener = (path: string) => void
 
 interface ExternalChangeLoad {
 	latestHash: string
@@ -88,6 +90,7 @@ class NoteCache {
 	private diskContentListeners = new Set<DiskContentListener>()
 	private pathChangeListeners = new Set<PathChangeListener>()
 	private unsavedNotesListeners = new Set<UnsavedNotesListener>()
+	private textSetAsideListeners = new Set<TextSetAsideListener>()
 	private liveDocuments = new Map<string, LiveDocumentHandler>()
 	private flushes = new Map<string, Promise<void>>()
 	private externalChangeLoads = new Map<string, ExternalChangeLoad>()
@@ -235,6 +238,12 @@ class NoteCache {
 		this.unsavedNotesListeners.add(listener)
 		listener(this.unsavedNotes())
 		return () => this.unsavedNotesListeners.delete(listener)
+	}
+
+	/** Hears of a note whose text went to its history, because the person may only read it. */
+	onTextSetAside(listener: TextSetAsideListener): () => void {
+		this.textSetAsideListeners.add(listener)
+		return () => this.textSetAsideListeners.delete(listener)
 	}
 
 	private unsavedNotes(): string[] {
@@ -445,7 +454,14 @@ class NoteCache {
 		}
 
 		this.takeSnapshot(filePath, "pre-save")
-		const snapshot = await writeNoteSnapshot(filePath, preparedContent)
+		let snapshot: FileSnapshot
+		try {
+			snapshot = await writeNoteSnapshot(filePath, preparedContent)
+		} catch (error) {
+			if (canWriteVaultPath(filePath)) throw error
+			await this.setTextAside(filePath, entry)
+			return
+		}
 		entry.diskContent = preparedContent
 		entry.hash = snapshot.hash
 		entry.metadata = snapshot.metadata
@@ -457,6 +473,22 @@ class NoteCache {
 			return
 		}
 		this.notifyDiskContentChange(entry)
+	}
+
+	/** Shows what the file has again, once the text that it cannot have is in the history. */
+	private async setTextAside(filePath: string, entry: NoteCacheEntry): Promise<void> {
+		const { fs } = getPlatform()
+		if (!fs.keepNoteVersion) throw new Error(`The text of ${filePath} has nowhere to go`)
+		let kept: string
+		do {
+			kept = entry.content
+			await fs.keepNoteVersion(filePath, kept, "external")
+		} while (entry.content !== kept)
+		entry.content = entry.diskContent
+		entry.prepareOnSave = undefined
+		this.setDirty(entry, false)
+		this.notifyContentChange(filePath, entry.content)
+		for (const listener of this.textSetAsideListeners) listener(filePath)
 	}
 
 	onDiskContentChange(listener: DiskContentListener): () => void {

@@ -5,9 +5,9 @@ import {
 	trackCreatedFiles,
 	useVaultStore,
 } from "@pitaya/core"
-import { useSettingsStore } from "@pitaya/settings"
 
 import { findDailyNote, makeDailyNote } from "@/platform/templates"
+import { getSettings } from "@/platform/settingsState"
 
 /** The index adds a note without the folders that came with it, so a new folder asks for a scan. */
 export async function trackNewNote(filePath: string): Promise<void> {
@@ -21,7 +21,7 @@ export async function trackNewNote(filePath: string): Promise<void> {
 export async function getDailyNote(): Promise<string | null> {
 	const vaultPath = useVaultStore.getState().vault?.path
 	if (!vaultPath) return null
-	const settings = useSettingsStore.getState().settings.dailyNotes
+	const settings = getSettings().dailyNotes
 	const expected = await findDailyNote(vaultPath, settings)
 	if (getVaultIndex().has(expected)) return expected
 	const folder = getParentPath(expected)
