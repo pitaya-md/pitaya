@@ -11083,6 +11083,11 @@ data class LiveTurn (
      * its place.
      */
     var `hasSetTextAside`: kotlin.Boolean
+    , 
+    /**
+     * Those that the history did not take, for the app to hold until it does.
+     */
+    var `unkeptTexts`: List<kotlin.String>
     
 ){
     
@@ -11104,6 +11109,7 @@ public object FfiConverterTypeLiveTurn: FfiConverterRustBuffer<LiveTurn> {
             FfiConverterOptionalUInt.read(buf),
             FfiConverterOptionalUInt.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
         )
     }
 
@@ -11112,7 +11118,8 @@ public object FfiConverterTypeLiveTurn: FfiConverterRustBuffer<LiveTurn> {
             FfiConverterSequenceTypeLivePerson.allocationSize(value.`people`) +
             FfiConverterOptionalUInt.allocationSize(value.`wait`) +
             FfiConverterOptionalUInt.allocationSize(value.`savesFor`) +
-            FfiConverterBoolean.allocationSize(value.`hasSetTextAside`)
+            FfiConverterBoolean.allocationSize(value.`hasSetTextAside`) +
+            FfiConverterSequenceString.allocationSize(value.`unkeptTexts`)
     )
 
     override fun write(value: LiveTurn, buf: ByteBuffer) {
@@ -11121,6 +11128,7 @@ public object FfiConverterTypeLiveTurn: FfiConverterRustBuffer<LiveTurn> {
             FfiConverterOptionalUInt.write(value.`wait`, buf)
             FfiConverterOptionalUInt.write(value.`savesFor`, buf)
             FfiConverterBoolean.write(value.`hasSetTextAside`, buf)
+            FfiConverterSequenceString.write(value.`unkeptTexts`, buf)
     }
 }
 

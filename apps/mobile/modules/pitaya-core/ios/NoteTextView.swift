@@ -21,6 +21,7 @@ final class NoteTextView: UITextView {
 	var onSaveWanted: (UInt32) -> Void = { _ in }
 	/// Text of the person here went to the history of the note.
 	var onTextSetAside: () -> Void = {}
+	var onTextUnkept: (String) -> Void = { _ in }
 	var onWritingContext: (WritingContext) -> Void = { _ in }
 	var onLink: (NoteLink) -> Void = { _ in }
 	var onCopyCode: (String) -> Void = { _ in }
@@ -183,6 +184,7 @@ final class NoteTextView: UITextView {
 		if !turn.updates.isEmpty { onEdit(false) }
 		if let number = turn.savesFor { onSaveWanted(number) }
 		if turn.hasSetTextAside { onTextSetAside() }
+		turn.unkeptTexts.forEach(onTextUnkept)
 	}
 
 	/// What the screen shows stays where it is when others write above it.

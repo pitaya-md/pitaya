@@ -21,13 +21,14 @@ use sync::{
 };
 use sync_client::{Room, RoomEvent, VaultFiles};
 use sync_engine::LiveRole;
-use sync_ui::{ReachAsked, SyncAccount, VaultSync, VersionKept};
+use sync_ui::{ReachAsked, SyncAccount, TextSetAside, VaultSync};
 use vault::{Revision, Vault, VersionReason};
 use workspace::{Document, OpenVault, Problem};
 
 /// How long a note keeps its connection after it went out of sight. The server gives each person
 /// only a few.
 const OUT_OF_SIGHT: Duration = Duration::from_secs(10);
+const KEEP_AGAIN: Duration = Duration::from_secs(5);
 const RENAME_PAUSE: Duration = Duration::from_secs(1);
 /// How long sync has to find the shared text among the versions of the file. It may be in the middle
 /// of a long round.
@@ -806,6 +807,7 @@ async fn keep_roles(
     }
 }
 
+/// Tries again until the history has the text, also when the note is closed by then.
 fn keep_copy(
     vault: &Vault,
     document: &WeakEntity<Document>,
@@ -817,16 +819,37 @@ fn keep_copy(
     let Some(document) = document.upgrade() else {
         return;
     };
-    let (vault, path) = (vault.clone(), document.read(cx).path().clone());
-    let note = path.clone();
-    let kept = cx.background_spawn(async move {
-        let kept = vault.keep_version(&path, &text, VersionReason::External);
-        kept.inspect_err(|error| log::error!("a text of {path:?} was not kept: {error}"))
-    });
-    let sync = sync.clone();
+    let (vault, sync) = (vault.clone(), sync.clone());
+    let note = document.read(cx).path().clone();
+    let text: Arc<str> = text.into();
     cx.spawn(async move |_, cx| {
-        if kept.await.is_ok() && is_own {
-            sync.update(cx, |_, cx| cx.emit(VersionKept(note)));
+        let mut has_failed = false;
+        loop {
+            let kept = cx.background_spawn({
+                let (vault, note, text) = (vault.clone(), note.clone(), text.clone());
+                async move { vault.keep_version(&note, &text, VersionReason::External) }
+            });
+            let kept = kept.await;
+            let is_kept = kept.is_ok();
+            if let Err(error) = kept
+                && !has_failed
+            {
+                log::error!("a text of {note:?} was not kept: {error}");
+            }
+            if is_own && (is_kept || !has_failed) {
+                let (note, text) = (note.clone(), text.clone());
+                let set_aside = TextSetAside {
+                    note,
+                    text,
+                    is_kept,
+                };
+                sync.update(cx, |_, cx| cx.emit(set_aside));
+            }
+            if is_kept {
+                return;
+            }
+            has_failed = true;
+            cx.background_executor().timer(KEEP_AGAIN).await;
         }
     })
     .detach();
