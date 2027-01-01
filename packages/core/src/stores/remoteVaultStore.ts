@@ -49,7 +49,7 @@ export const useRemoteVaultStore = create<RemoteVaultState>()(
 			},
 
 			unlinkVault: async (vaultPath) => {
-				await useSyncStore.getState().stopSync({ isUnlinked: true })
+				await useSyncStore.getState().stopSync({ unlinked: vaultPath })
 				await unlinkRemoteVault(vaultPath)
 				useAccessStore.getState().resetAccess()
 				set((state) => {

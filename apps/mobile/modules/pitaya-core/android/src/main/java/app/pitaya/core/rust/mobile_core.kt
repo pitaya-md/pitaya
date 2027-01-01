@@ -1013,6 +1013,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_file_origin(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_follow_known_access(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_known_access(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_pause_sync(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_read_synced_version(
@@ -1383,6 +1387,10 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_deleted_files(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_file_origin(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_follow_known_access(`ptr`: Long,`state`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_known_access(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_pause_sync(`ptr`: Long,`isPaused`: Byte,uniffi_out_err: Pointer, 
     ): Unit
@@ -2041,6 +2049,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_file_origin() and 0xFFFF) != 5489) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_follow_known_access() and 0xFFFF) != 58445) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_known_access() and 0xFFFF) != 51714) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_pause_sync() and 0xFFFF) != 64844) {
@@ -4513,6 +4527,17 @@ public interface OpenVaultInterface {
     fun `fileOrigin`(`path`: kotlin.String): FileOrigin?
     
     /**
+     * Has the vault refuse, before sync connects, what this person could not change when it last
+     * did. `state` is the file of the app that keeps this.
+     */
+    fun `followKnownAccess`(`state`: kotlin.String)
+    
+    /**
+     * What this person may change as JSON, or `None` before the server ever said it.
+     */
+    fun `knownAccess`(): kotlin.String?
+    
+    /**
      * For the time that the app is in the background.
      */
     fun `pauseSync`(`isPaused`: kotlin.Boolean)
@@ -5771,6 +5796,40 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         it,
         
         FfiConverterString.lower(`path`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Has the vault refuse, before sync connects, what this person could not change when it last
+     * did. `state` is the file of the app that keeps this.
+     */override fun `followKnownAccess`(`state`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_follow_known_access(
+        it,
+        
+        FfiConverterString.lower(`state`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * What this person may change as JSON, or `None` before the server ever said it.
+     */
+    @Throws(CoreException::class)override fun `knownAccess`(): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_known_access(
+        it,
+        _status)
 }
     }
     )

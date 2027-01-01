@@ -103,6 +103,21 @@ pub fn follow_known_access(vault: &Vault, state: &Path) -> Result<(), UnknownAcc
     Ok(())
 }
 
+/// The form of an access for the app to keep. Full access has no limits to keep.
+pub fn limits_of(access: &Access, vault: &VaultId) -> Option<serde_json::Value> {
+    let Access::Limited { base, rules } = access else {
+        return None;
+    };
+    let limits = KnownLimits {
+        vault: vault.clone(),
+        base: *base,
+        rules: rules.clone(),
+    };
+    serde_json::to_value(limits)
+        .inspect_err(|error| log::error!("the access to a vault cannot be kept: {error}"))
+        .ok()
+}
+
 /// What this person could change when the app last heard from the server.
 pub fn access_from(limits: serde_json::Value, vault: &VaultId) -> Option<Access> {
     let limits = serde_json::from_value::<KnownLimits>(limits);

@@ -5,6 +5,7 @@ const mockReadFileSnapshot = vi.fn()
 const mockWriteFile = vi.fn()
 const mockHashFile = vi.fn()
 const mockGetFileMetadata = vi.fn()
+const mockKeepNoteVersion = vi.fn()
 
 vi.mock("@pitaya/platform", () => ({
 	getPlatform: vi.fn(() => ({
@@ -14,12 +15,15 @@ vi.mock("@pitaya/platform", () => ({
 			writeFile: mockWriteFile,
 			hashFile: mockHashFile,
 			getFileMetadata: mockGetFileMetadata,
+			keepNoteVersion: mockKeepNoteVersion,
 		},
 	})),
 	initPlatform: vi.fn(),
 }))
 
 import { noteCache } from "../noteCache"
+import { useAccessStore } from "./accessStore"
+import { setVaultRuntimeState } from "./vaultRuntime"
 
 const FILE_PATH = "/vault/test.md"
 
@@ -33,6 +37,7 @@ beforeEach(() => {
 	mockHashFile.mockResolvedValue("hash-initial")
 	mockGetFileMetadata.mockResolvedValue({ createdAt: 1, modifiedAt: 3 })
 	mockWriteFile.mockResolvedValue(undefined)
+	mockKeepNoteVersion.mockResolvedValue(undefined)
 	noteCache.clear()
 	vi.useFakeTimers()
 })
@@ -741,5 +746,48 @@ describe("isDirty() / getEntry() / getSnapshots()", () => {
 
 	it("getSnapshots returns empty array for nonexistent path", () => {
 		expect(noteCache.getSnapshots("/nonexistent.md")).toEqual([])
+	})
+})
+
+describe("a note that can only be read", () => {
+	const limitTo = (base: "view" | "edit") =>
+		useAccessStore.getState().setAccess({ all: false, base, rules: [] })
+
+	beforeEach(() => {
+		setVaultRuntimeState("/vault", async () => {})
+		mockWriteFile.mockRejectedValue(new Error("read only"))
+	})
+
+	afterEach(() => {
+		useAccessStore.getState().resetAccess()
+		setVaultRuntimeState(null, async () => {})
+	})
+
+	it("keeps the refused text in the history and shows the file again", async () => {
+		const setAside = vi.fn()
+		const stop = noteCache.onTextSetAside(setAside)
+		await seedEntry()
+		limitTo("view")
+		noteCache.write(FILE_PATH, "typed")
+		await noteCache.flush(FILE_PATH)
+		stop()
+
+		expect(mockKeepNoteVersion).toHaveBeenCalledWith(FILE_PATH, "typed", "external")
+		expect(noteCache.getEntry(FILE_PATH)).toMatchObject({
+			content: "initial content",
+			dirty: false,
+		})
+		expect(setAside).toHaveBeenCalledWith(FILE_PATH)
+	})
+
+	it("holds the text when it could not be kept, or when the write failed for another reason", async () => {
+		await seedEntry()
+		noteCache.write(FILE_PATH, "typed")
+		await expect(noteCache.flush(FILE_PATH)).rejects.toThrow("read only")
+		limitTo("view")
+		mockKeepNoteVersion.mockRejectedValueOnce(new Error("disk full"))
+		await expect(noteCache.flush(FILE_PATH)).rejects.toThrow("disk full")
+
+		expect(noteCache.getEntry(FILE_PATH)).toMatchObject({ content: "typed", dirty: true })
 	})
 })

@@ -369,8 +369,9 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				const pendingOnboardingNotePath = options?.createOnboardingNote
 					? await createOnboardingNote(metadata.path)
 					: null
-				const [files] = await Promise.all([
+				const [files, access] = await Promise.all([
 					platform.vault.scanVault(metadata.path),
+					platform.sync.getKnownAccess(metadata.path),
 					platform.vault
 						.updateVaultRegistry(
 							metadata.uuid,
@@ -389,6 +390,7 @@ export const useVaultStore = create<VaultState>((set, get) => {
 					handleWatchEvent(metadata.path, event),
 				)
 
+				useAccessStore.getState().setAccess(access, metadata.path)
 				set({
 					vault: metadata,
 					...resetVaultIndex(metadata.path, files),
@@ -424,11 +426,13 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			set({ loading: true, error: null })
 			try {
 				const metadata = await platform.vault.openVault(path)
-				const [files] = await Promise.all([
+				const [files, access] = await Promise.all([
 					platform.vault.scanVault(metadata.path),
+					platform.sync.getKnownAccess(metadata.path),
 					useSyncStore.getState().loadSyncPreferences(metadata.path),
 				])
 
+				useAccessStore.getState().setAccess(access, metadata.path)
 				set({
 					vault: metadata,
 					...resetVaultIndex(metadata.path, files),

@@ -1857,6 +1857,17 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func fileOrigin(path: String) throws  -> FileOrigin?
     
     /**
+     * Has the vault refuse, before sync connects, what this person could not change when it last
+     * did. `state` is the file of the app that keeps this.
+     */
+    func followKnownAccess(state: String) 
+    
+    /**
+     * What this person may change as JSON, or `None` before the server ever said it.
+     */
+    func knownAccess() throws  -> String?
+    
+    /**
      * For the time that the app is in the background.
      */
     func pauseSync(isPaused: Bool) 
@@ -2784,6 +2795,31 @@ open func fileOrigin(path: String)throws  -> FileOrigin?  {
     uniffi_mobile_core_fn_method_openvault_file_origin(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Has the vault refuse, before sync connects, what this person could not change when it last
+     * did. `state` is the file of the app that keeps this.
+     */
+open func followKnownAccess(state: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_follow_known_access(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(state),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * What this person may change as JSON, or `None` before the server ever said it.
+     */
+open func knownAccess()throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_known_access(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -12763,6 +12799,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_file_origin() != 5489) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_follow_known_access() != 58445) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_known_access() != 51714) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_pause_sync() != 64844) {

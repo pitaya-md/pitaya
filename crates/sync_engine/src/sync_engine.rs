@@ -44,7 +44,9 @@ pub use agent_undo::{Run, Undone, undo_runs};
 pub use engine::{Engine, EngineOptions, NoOpenNotes, OpenNotes};
 pub use error::Error;
 pub use keys::ChangedKey;
-pub use known_access::{Permission, UnknownAccess, access_from, can_write, follow_known_access};
+pub use known_access::{
+    Permission, UnknownAccess, access_from, can_write, follow_known_access, limits_of,
+};
 pub use live::LiveRole;
 pub use local::moved_entries;
 pub use resolve::{ConflictVersions, Resolution, ResolveError};

@@ -6,6 +6,7 @@ mod account;
 #[cfg(target_os = "android")]
 mod android;
 mod error;
+mod known_access;
 mod marketplace;
 mod members;
 mod note_commands;

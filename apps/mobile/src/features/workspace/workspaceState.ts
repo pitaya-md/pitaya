@@ -2,7 +2,9 @@ import { useHotkeysStore } from "@pitaya/commands/hotkeys"
 import {
 	createCoreServices,
 	type EditorMode,
+	useAccessStore,
 	useEditorStore,
+	useSyncStore,
 	useTagsStore,
 	useVaultStore,
 	useWorkspaceStore,
@@ -13,6 +15,7 @@ import { getPlatform } from "@pitaya/platform"
 import { getBookmarks, subscribeBookmarks } from "@/features/bookmarks/bookmarksStore"
 import type { MobileEditorConfig } from "@/features/editor/editorContract"
 import { getBlockedPlugins, subscribeBlockedPlugins } from "@/features/marketplace/blockedPlugins"
+import { canEditNote } from "@/features/note/noteAccess"
 import { createThemeSheet } from "@/features/themes/themeSheet"
 import { themeStore } from "@/features/themes/themeStore"
 import type { WorkspaceState } from "@/features/workspace/workspaceProtocol"
@@ -35,17 +38,23 @@ function memoize<T>(readDependencies: () => unknown[], compute: () => T): () => 
 	}
 }
 
-function createMobileEditorConfig(settings: AppSettings, mode: EditorMode): MobileEditorConfig {
+function createMobileEditorConfig(
+	settings: AppSettings,
+	mode: EditorMode,
+	canEdit: boolean,
+): MobileEditorConfig {
 	return {
 		...createEditorConfig({
 			appearance: { ...settings.appearance, workspaceMode: "full" },
 			editor: settings.editor,
 		}),
 		livePreview: mode !== "source",
-		readOnly: mode === "reading",
+		readOnly: mode === "reading" || !canEdit,
 		slashCommands: settings.editor.slashCommands,
 	}
 }
+
+const canEditActiveNote = () => canEditNote(useEditorStore.getState().activeFilePath)
 
 const readers: { [Key in keyof WorkspaceState]: () => WorkspaceState[Key] } = {
 	vaultPath: coreServices.getVaultPath,
@@ -62,8 +71,10 @@ const readers: { [Key in keyof WorkspaceState]: () => WorkspaceState[Key] } = {
 			getSettings().editor,
 			getSettings().appearance.editorFontSize,
 			useEditorStore.getState().mode,
+			canEditActiveNote(),
 		],
-		() => createMobileEditorConfig(getSettings(), useEditorStore.getState().mode),
+		() =>
+			createMobileEditorConfig(getSettings(), useEditorStore.getState().mode, canEditActiveNote()),
 	),
 	themeSheet: memoize(
 		() => [themeStore.getState()],
@@ -111,6 +122,8 @@ export function startWorkspaceStatePublisher(
 		useVaultStore.subscribe(publishChanges),
 		useWorkspaceStore.subscribe(publishChanges),
 		useEditorStore.subscribe(publishChanges),
+		useAccessStore.subscribe(publishChanges),
+		useSyncStore.subscribe(publishChanges),
 		subscribeBookmarks(publishChanges),
 		useTagsStore.subscribe(publishChanges),
 		subscribeSettings(publishChanges),

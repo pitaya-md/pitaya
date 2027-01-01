@@ -410,6 +410,10 @@ public final class PitayaCoreModule: Module {
 			}
 		}.runOnQueue(work)
 
+		AsyncFunction("knownAccess") { (vault: String) in
+			try within(vault) { try $0.knownAccess() }
+		}.runOnQueue(work)
+
 		AsyncFunction("stopSync") { (vault: String, isUnlinked: Bool) in
 			try within(vault) { try $0.stopSync(isUnlinked: isUnlinked) }
 		}.runOnQueue(work)

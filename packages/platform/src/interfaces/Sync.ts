@@ -116,8 +116,10 @@ export interface SyncPreferences {
 export interface Sync {
 	/** Reads the preferences that the vault keeps, so write them first. */
 	start(vaultId: string, vaultPath: string, serverUrl: string): Promise<void>
-	/** `isUnlinked` says that the vault leaves the server. */
-	stop(options?: { isUnlinked: boolean }): Promise<void>
+	/** `unlinked` is the path of a vault that leaves the server, also when it was not syncing. */
+	stop(options?: { unlinked: string }): Promise<void>
+	/** What this account could do in a vault when the server last said it. */
+	getKnownAccess(vaultPath: string): Promise<EffectiveAccess | null>
 	/** Asks the server at once, also when an earlier try did not work. */
 	syncNow(): Promise<void>
 	setPreferences(preferences: SyncPreferences): Promise<void>

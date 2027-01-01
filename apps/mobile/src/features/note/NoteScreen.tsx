@@ -30,6 +30,7 @@ import {
 } from "@/features/note/NoteHeader"
 import { NotePropertiesBlock } from "@/features/note/NotePropertiesBlock"
 import { NoteTitle } from "@/features/note/NoteTitle"
+import { useCanEditNote } from "@/features/note/noteAccess"
 import { insertImageFromLibrary } from "@/features/note/noteImages"
 import { captureNote } from "@/features/note/noteCapture"
 import { buildNoteBottomMenuGroups } from "@/features/note/noteMenu"
@@ -137,6 +138,7 @@ export function NoteScreen() {
 	const { colors } = useMobileColors()
 	const vaultPath = useVaultStore((state) => state.vault?.path)
 	const mode = useEditorStore((state) => state.mode)
+	const canEdit = useCanEditNote(filePath)
 	const setMode = useEditorStore((state) => state.setMode)
 	const keyboardVisible = useKeyboardVisible()
 	const find = useFindInNote()
@@ -194,7 +196,7 @@ export function NoteScreen() {
 				top={
 					<>
 						<NoteTitle
-							editable={mode !== "reading"}
+							editable={mode !== "reading" && canEdit}
 							editing={titleEditing}
 							filePath={filePath}
 							onEditingChange={setTitleEditing}

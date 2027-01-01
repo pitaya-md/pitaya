@@ -39,6 +39,7 @@ describe("vault watcher refresh coordination", () => {
 				claimVault: vi.fn().mockResolvedValue("claimed"),
 				releaseVault: vi.fn().mockResolvedValue(undefined),
 			},
+			sync: { getKnownAccess: vi.fn().mockResolvedValue(null) },
 			vault: {
 				openVault: vi.fn().mockResolvedValue({
 					uuid: "vault-id",

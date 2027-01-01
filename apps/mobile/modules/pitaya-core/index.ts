@@ -537,6 +537,8 @@ export interface PitayaCoreModule {
 	 * sync state before the core did.
 	 */
 	startSync(vault: string, server: string, id: string, oldState: string | null): Promise<void>
+	/** What the person may change as JSON, also before sync connects. `null` if nobody said it yet. */
+	knownAccess(vault: string): Promise<string | null>
 	/** `isUnlinked` says that the vault leaves the server. */
 	stopSync(vault: string, isUnlinked: boolean): Promise<void>
 	/** For the time that the app is in the background. */
