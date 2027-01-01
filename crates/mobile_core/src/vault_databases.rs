@@ -1066,13 +1066,13 @@ impl OpenVault {
         };
         let config = DatabaseNote::from_value(settings).config;
         let rows = rows_of(notes, folder).map(|file| row_of(&file));
-        let environment = reader.environment(self.schema()?)?;
+        let environment = reader.environment(self.schema()?, self.plugins.property_types())?;
         Ok(Some(Database::new(config, rows, environment)))
     }
 
     /// Adds what a preset needs to the properties of the vault.
     fn build(&self, preset: &Preset) -> Result<BuiltPreset, CoreError> {
-        let (schema, types) = (self.schema()?, PropertyTypes::default());
+        let (schema, types) = (self.schema()?, self.plugins.property_types());
         let build = |schema: &VaultSchema, types: &PropertyTypes, factory: &mut Factory<'_>| {
             preset.build(schema, types, factory)
         };

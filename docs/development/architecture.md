@@ -58,7 +58,7 @@ the library root. The binary crate is `pitaya`.
 | `plugin_host` | Hermes, plugin DOM, Pitaya and Obsidian APIs, permissions. Phones get their Hermes from `scripts/plugin-engine` | `css`, `plugin_manifest`, `thread_clock` |
 | `plugin_manifest` | what a plugin says about itself: its manifest, its id, and its permissions with their words | none |
 | `dom_view` | draws the DOM of a plugin: boxes, text, tables, controls and events, and the page that plugins expect | GPUI, `css`, `editor`, `plugin_host`, `theme`, `ui` |
-| `plugin_looks` | what plugins change in how a note looks, for the desktop and the phone: other texts, classes, callouts and folds | `css`, `export`, `markdown`, `plugin_host`, `theme` |
+| `plugin_looks` | what plugins change in a note, for the desktop and the phone: other texts, classes, callouts, folds and types of properties | `css`, `export`, `markdown`, `plugin_host`, `properties`, `theme` |
 | `plugin_notes` | what plugins read of a note: its metadata and its blocks as HTML | `markdown`, `plugin_host` |
 | `plugin_vault` | an open vault as its plugins see it, for the desktop and the phone: files, notes and links, what is installed and turned on, storage, secrets and web requests | `notes_index`, `plugin_host`, `plugin_notes`, `secrets`, `vault` |
 | `phone_plugins` | runs the plugins of the vault that is open on a phone: the `Host` of the phone, turning them on and off, one thread for what they write. The app implements its trait `App` | `notes_index`, `plugin_host`, `plugin_looks`, `plugin_vault`, `vault` |

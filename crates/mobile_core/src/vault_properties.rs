@@ -121,7 +121,7 @@ struct Showing<'a> {
     time_zone: TimeZone,
 }
 
-fn base_name(base: BaseType) -> &'static str {
+pub(crate) fn base_name(base: BaseType) -> &'static str {
     match base {
         BaseType::Text => "text",
         BaseType::Number => "number",
@@ -313,7 +313,7 @@ impl OpenVault {
             reader,
         } = read(context)?;
         let source = self.source(note, origin)?;
-        let (schema, types) = (self.schema()?, PropertyTypes::default());
+        let (schema, types) = (self.schema()?, self.plugins.property_types());
         let note = PropertyMap::read(text).map_err(failed)?;
         let showing = Showing {
             note: &note,
@@ -405,7 +405,7 @@ impl OpenVault {
             Edit::Choose(item) => ValueEdit::Choose(item),
             Edit::Draft(text) => ValueEdit::Draft(text),
         };
-        let patch = edit.patch(text, &property, &schema, &PropertyTypes::default());
+        let patch = edit.patch(text, &property, &schema, &self.plugins.property_types());
         Ok(patch.map_err(failed)?.apply(text))
     }
 
@@ -480,7 +480,9 @@ impl OpenVault {
     pub(crate) fn schema(&self) -> Result<VaultSchema, CoreError> {
         let path = StatePath::parse(StoredSchema::PATH).map_err(failed)?;
         let stored = self.vault.read_state::<StoredSchema>(&path)?;
-        let schema = stored.unwrap_or_default().read(&PropertyTypes::default());
+        let schema = stored
+            .unwrap_or_default()
+            .read(&self.plugins.property_types());
         schema.map_err(failed)
     }
 
@@ -490,7 +492,7 @@ impl OpenVault {
         edit: impl Fn(&mut VaultSchema, &PropertyTypes, &mut Factory<'_>) -> Result<R, SchemaError>,
     ) -> Result<R, CoreError> {
         let path = StatePath::parse(StoredSchema::PATH).map_err(failed)?;
-        let types = PropertyTypes::default();
+        let types = self.plugins.property_types();
         let edited = (self.vault).update_state(&path, |stored: &mut StoredSchema| {
             stored.edit(&types, &edit)
         })?;

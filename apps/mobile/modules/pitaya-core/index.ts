@@ -324,6 +324,16 @@ export interface PluginsState {
 	plugins: VaultPlugin[]
 	/** Folders without a plugin that Pitaya can read. */
 	broken: { id: string; reason: string }[]
+	/** The types of properties that the running plugins add. */
+	propertyTypes: PluginPropertyType[]
+}
+
+export interface PluginPropertyType {
+	/** As the schema of the vault names it, such as `rating:stars`. */
+	kind: string
+	name: string
+	/** The type whose controls show it. */
+	base: string
 }
 
 /** `null` for a plugin without settings, or one that is off. */

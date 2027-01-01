@@ -16,8 +16,9 @@ use plugin_host::{
     PluginId, Reply, Selection, Settings, StatusItem, StatusSide, StopReason, ViewContent,
     Viewport, WorkspaceState,
 };
-use plugin_looks::{DeclaredCallout, TextWriter};
+use plugin_looks::{DeclaredCallout, DeclaredType, TextWriter, property_types};
 use plugin_vault::{Found, Unaccepted, are_among_own, plugin_path};
+use properties::{PropertyType, PropertyTypes};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use vault::{VaultEvent, VaultPath};
@@ -25,6 +26,7 @@ use vault::{VaultEvent, VaultPath};
 use crate::{
     CoreError, OpenVault,
     error::{failed, json as to_json, read, refused},
+    vault_properties::base_name,
     vault_sync::{changes_in, spawn},
 };
 
@@ -102,6 +104,12 @@ impl PluginsSlot {
         shown
             .flat_map(|(_, shown)| DeclaredCallout::all(&shown.contributed["callouts"]))
             .collect()
+    }
+
+    /// The built-in types of properties and those that plugins declare.
+    pub(crate) fn property_types(&self) -> PropertyTypes {
+        self.current()
+            .map_or_else(PropertyTypes::default, |plugins| plugins.property_types())
     }
 
     pub(crate) fn vault_changed(&self, event: VaultEvent) {
@@ -197,6 +205,7 @@ type Answer = Box<dyn FnOnce(HostResult<Value>) + Send>;
 #[derive(Default)]
 struct Shown {
     contributed: Value,
+    property_types: Vec<DeclaredType>,
     commands: Vec<Command>,
     status_items: Vec<StatusItem>,
     folds: bool,
@@ -371,7 +380,10 @@ impl App for Screens {
         let id = plugin.as_str();
         match event {
             PluginEvent::Contributed(contributed) => {
-                self.change(plugin, |shown| shown.contributed = contributed);
+                self.change(plugin, |shown| {
+                    shown.property_types = DeclaredType::all(&contributed["propertyTypes"]);
+                    shown.contributed = contributed;
+                });
             }
             PluginEvent::CommandAdded(command) => self.change(plugin, |shown| {
                 shown.commands.retain(|known| known.id != command.id);
@@ -489,8 +501,30 @@ impl VaultPlugins {
         self.screens.tell_changed();
     }
 
+    fn property_types(&self) -> PropertyTypes {
+        let shown = self.screens.shown.lock();
+        let declared = shown.iter().filter(|(_, it)| !it.property_types.is_empty());
+        let declared = declared
+            .filter_map(|(id, it)| Some((self.running.plugin(id)?, it.property_types.as_slice())));
+        let mut declared: Vec<_> = declared.collect();
+        declared.sort_by(|(left, _), (right, _)| left.id().as_str().cmp(right.id().as_str()));
+        property_types(declared.iter().map(|(plugin, types)| (plugin, *types)))
+    }
+
     /// Every plugin of the vault with what it shows now.
     fn state(&self) -> Value {
+        let types = self.property_types();
+        let types = types
+            .iter()
+            .filter(|(kind, _)| matches!(kind, PropertyType::Custom(_)))
+            .map(|(kind, info)| {
+                json!({
+                    "kind": kind.name(),
+                    "name": info.display_name,
+                    "base": base_name(info.base),
+                })
+            });
+        let types: Vec<_> = types.collect();
         let (found, shown) = (self.found.lock(), self.screens.shown.lock());
         let nothing = Shown::default();
         let plugins = found.plugins.iter().map(|plugin| {
@@ -537,6 +571,7 @@ impl VaultPlugins {
         json!({
             "plugins": plugins.collect::<Vec<_>>(),
             "broken": broken.collect::<Vec<_>>(),
+            "propertyTypes": types,
         })
     }
 
@@ -924,6 +959,9 @@ mod tests {
                             replacement: {{ type: 'text', content: '→' }} }}],
                         callouts: [{{ type: 'decision', label: 'Decided', color: '#102030' }}],
                     }},
+                    propertyTypes: [{{ type: 'score', baseType: 'number', displayName: 'Score',
+                        icon: 'star', validate: (value) => ({{ valid: value <= 5 }}),
+                        serialize: (value) => value }}],
                     foldProviders: [{{ id: 'first', getFoldRange: ({{ lineNumber }}) =>
                         lineNumber === 1 ? {{ toLine: 2 }} : null }}],
                 }},
@@ -1021,6 +1059,14 @@ mod tests {
         assert_eq!(added(&patches()), 1);
         assert_eq!(added(&note.select(None)), 2);
         shown.stop();
+
+        let state_of_all: Value = read(&vault.plugin_state().unwrap()).unwrap();
+        assert_eq!(state_of_all["propertyTypes"][0]["kind"], "test:score");
+        let key = vault.define_property("Stars", "test:score").unwrap();
+        let scored = vault.edit_property("a", &key, r#"{ "draft": "4" }"#);
+        assert!(scored.unwrap().contains("stars: 4"));
+        let refused = vault.edit_property("a", &key, r#"{ "draft": "9" }"#);
+        assert!(refused.is_err());
 
         vault.run_plugin_command("test", "copy", "null").unwrap();
         let copy = folder.path().join("Copy.md");

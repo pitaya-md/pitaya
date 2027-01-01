@@ -18,7 +18,6 @@ mod plugin_settings;
 mod plugin_status;
 mod plugin_view;
 mod plugins;
-mod property_types;
 mod resources;
 mod run_widget;
 mod secrets;

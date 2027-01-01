@@ -23,7 +23,10 @@ use plugin_host::{
     Processor, Reply, SectionInfo, StatusSide, VaultPath, Viewport, WorkspaceState, WriteMode,
     dom::NodeId,
 };
-use plugin_looks::{DeclaredCallout, TextWriter, read_styles, shown_name, shown_reason};
+use plugin_looks::{
+    DeclaredCallout, DeclaredType, TextWriter, property_types, read_styles, shown_name,
+    shown_reason,
+};
 use plugin_vault::{
     PluginPackage, are_among_own, failure, granted, plugin_bookmarks, plugin_path, vault_change,
 };
@@ -43,7 +46,6 @@ use crate::{
     menu::DeclaredItem,
     page::PagePlace,
     plugin_settings,
-    property_types::{DeclaredType, property_types},
     resources::PluginResources,
     secrets::SecretKeeper,
     shown_text::{self, ShownText},
