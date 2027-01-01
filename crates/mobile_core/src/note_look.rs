@@ -6,7 +6,7 @@ use markdown::ListKind;
 use note_style::{
     CheckboxLook, Corners, Fill, ItemMarker, LineBorder, LineStyle, Mark, NoteStyle, Sides,
 };
-use note_text::{CalloutKind, CodeLook, InlineElement, LineLook, Token};
+use note_text::{CalloutKind, CodeLook, LineLook, Token};
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use settings::AppearanceSettings;
@@ -16,6 +16,7 @@ use theme::{
 use theme_settings::theme_for;
 
 use crate::{
+    note_embed::Embeds,
     note_icon::NoteIcon,
     themes::{parse, read_appearance},
 };
@@ -38,7 +39,7 @@ pub struct NoteLook {
     text_styles: Mutex<Styles<TextKey, NoteTextStyle>>,
     line_styles: Mutex<Styles<LineKey, NoteLineStyle>>,
     callout_titles: Mutex<Styles<CalloutKey, NoteCalloutTitle>>,
-    embeds: Mutex<Styles<NoteEmbed, NoteEmbed>>,
+    pub(crate) embeds: Embeds,
 }
 
 /// The manifest of a community theme with its stylesheet for the wanted variant.
@@ -138,19 +139,6 @@ pub struct NoteBar {
     pub color: u32,
 }
 
-/// A picture, or a note that is shown in another.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, uniffi::Record)]
-pub struct NoteEmbed {
-    pub label: String,
-    /// The web address of the picture, or what [`OpenVault::find_picture`] takes. `None` for a note.
-    ///
-    /// [`OpenVault::find_picture`]: crate::OpenVault::find_picture
-    pub picture: Option<String>,
-    /// As the source gives them.
-    pub width: Option<u32>,
-    pub height: Option<u32>,
-}
-
 /// What a callout shows in place of its type.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct NoteCalloutTitle {
@@ -241,6 +229,12 @@ pub(crate) enum LineLayer {
     Embed,
 }
 
+impl LineLayer {
+    pub fn is_code(&self) -> bool {
+        matches!(self, Self::Code { .. })
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum CodeLayer {
     Text,
@@ -278,13 +272,13 @@ struct CalloutKey {
 }
 
 /// Every style that a note needed, by number.
-struct Styles<K, S> {
+pub(crate) struct Styles<K, S> {
     numbers: FxHashMap<K, u32>,
     styles: Vec<S>,
 }
 
 impl<K: Eq + Hash, S: PartialEq> Styles<K, S> {
-    fn new() -> Mutex<Self> {
+    pub fn new() -> Mutex<Self> {
         Mutex::new(Self {
             numbers: FxHashMap::default(),
             styles: Vec::new(),
@@ -302,7 +296,14 @@ impl<K: Eq + Hash, S: PartialEq> Styles<K, S> {
         })
     }
 
-    fn number(&mut self, key: K, style: impl FnOnce(&K) -> S) -> u32 {
+    pub fn after(&self, first: u32) -> Vec<S>
+    where
+        S: Clone,
+    {
+        self.styles.iter().skip(first as usize).cloned().collect()
+    }
+
+    pub fn number(&mut self, key: K, style: impl FnOnce(&K) -> S) -> u32 {
         if let Some(number) = self.numbers.get(&key) {
             return *number;
         }
@@ -345,7 +346,7 @@ impl NoteLook {
             text_styles: Styles::with_plain(text_style(&style, &theme, &TextKey::default())),
             line_styles: Styles::with_plain(line_style(&style, &LineKey::default())),
             callout_titles: Styles::new(),
-            embeds: Styles::new(),
+            embeds: Embeds::new(),
             style,
             theme,
         }
@@ -385,26 +386,17 @@ impl NoteLook {
     /// The text styles from number `first` on. New ones come as notes need them, and a number never
     /// changes its style.
     pub fn text_styles(&self, first: u32) -> Vec<NoteTextStyle> {
-        let styles = &self.text_styles.lock().styles;
-        styles.iter().skip(first as usize).cloned().collect()
+        self.text_styles.lock().after(first)
     }
 
     /// The same for the styles of lines.
     pub fn line_styles(&self, first: u32) -> Vec<NoteLineStyle> {
-        let styles = &self.line_styles.lock().styles;
-        styles.iter().skip(first as usize).cloned().collect()
-    }
-
-    /// The same for pictures and embedded notes.
-    pub fn embeds(&self, first: u32) -> Vec<NoteEmbed> {
-        let styles = &self.embeds.lock().styles;
-        styles.iter().skip(first as usize).cloned().collect()
+        self.line_styles.lock().after(first)
     }
 
     /// The same for what callouts show in place of their types.
     pub fn callout_titles(&self, first: u32) -> Vec<NoteCalloutTitle> {
-        let styles = &self.callout_titles.lock().styles;
-        styles.iter().skip(first as usize).cloned().collect()
+        self.callout_titles.lock().after(first)
     }
 }
 
@@ -419,28 +411,11 @@ impl NoteLook {
         styles.number(key, |key| line_style(&self.style, key))
     }
 
-    pub(crate) fn embed_number(&self, element: InlineElement) -> u32 {
-        let embed = match element {
-            InlineElement::Note(label) => NoteEmbed {
-                label,
-                picture: None,
-                width: None,
-                height: None,
-            },
-            InlineElement::Image(image) => {
-                let (width, height) = image.size.unzip();
-                NoteEmbed {
-                    label: match image.alt.is_empty() {
-                        true => image.destination.clone(),
-                        false => image.alt,
-                    },
-                    picture: Some(image.destination),
-                    width,
-                    height: height.flatten(),
-                }
-            }
-        };
-        self.embeds.lock().number(embed, NoteEmbed::clone)
+    /// The size and the color of the text in a line with these layers, and the height of its rows.
+    pub(crate) fn plain_text(&self, lines: &[LineLayer]) -> (f32, Color, f32) {
+        let text = text_of_line(&self.style, lines);
+        let (size, row_height) = size_and_row_height(&self.style, &text);
+        (size, text.color.unwrap_or(Color::BLACK), row_height)
     }
 
     pub(crate) fn callout_title_number(
@@ -679,6 +654,16 @@ fn text_style(style: &NoteStyle, theme: &Theme, key: &TextKey) -> NoteTextStyle 
     }
 }
 
+fn size_and_row_height(style: &NoteStyle, text: &TextStyle) -> (f32, f32) {
+    let size = text.size.unwrap_or(style.page.font_size);
+    let row_height = match text.line_height {
+        Some(LineHeight::Px(height)) => height,
+        Some(LineHeight::Number(times)) => size * times,
+        Some(LineHeight::Normal) | None => size * NORMAL_LINE_HEIGHT,
+    };
+    (size, row_height)
+}
+
 fn line_style(style: &NoteStyle, key: &LineKey) -> NoteLineStyle {
     let mut line = NoteLineStyle {
         row_height: 0.,
@@ -695,12 +680,7 @@ fn line_style(style: &NoteStyle, key: &LineKey) -> NoteLineStyle {
     }
     line.code_language = key.code_language.as_deref().map(str::to_owned);
     let text = text_of_line(style, &key.layers);
-    let size = text.size.unwrap_or(style.page.font_size);
-    line.row_height = match text.line_height {
-        Some(LineHeight::Px(height)) => height,
-        Some(LineHeight::Number(times)) => size * times,
-        Some(LineHeight::Normal) | None => size * NORMAL_LINE_HEIGHT,
-    };
+    (_, line.row_height) = size_and_row_height(style, &text);
     let mut outsets = BOX_OUTSETS.into_iter();
     let mut hanging = 0.;
     for layer in &key.layers {
@@ -783,7 +763,7 @@ impl From<LineBorder> for NoteBorder {
     }
 }
 
-fn argb(color: Color) -> u32 {
+pub(crate) fn argb(color: Color) -> u32 {
     let [red, green, blue, alpha] = color.to_rgba8();
     u32::from_be_bytes([alpha, red, green, blue])
 }

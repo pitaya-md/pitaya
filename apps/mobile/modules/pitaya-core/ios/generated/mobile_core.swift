@@ -975,14 +975,14 @@ public func FfiConverterTypeMarketplace_lift(_ handle: UInt64) throws -> Marketp
 public protocol NoteLookProtocol: AnyObject, Sendable {
     
     /**
+     * Like [`Self::text_styles`], for what shows in place of the source.
+     */
+    func embeds(first: UInt32)  -> [NoteEmbed]
+    
+    /**
      * The same for what callouts show in place of their types.
      */
     func calloutTitles(first: UInt32)  -> [NoteCalloutTitle]
-    
-    /**
-     * The same for pictures and embedded notes.
-     */
-    func embeds(first: UInt32)  -> [NoteEmbed]
     
     /**
      * The same for the styles of lines.
@@ -1071,12 +1071,12 @@ public convenience init(appearance: String, community: CommunityTheme?, isDark: 
 
     
     /**
-     * The same for what callouts show in place of their types.
+     * Like [`Self::text_styles`], for what shows in place of the source.
      */
-open func calloutTitles(first: UInt32) -> [NoteCalloutTitle]  {
-    return try!  FfiConverterSequenceTypeNoteCalloutTitle.lift(try! rustCall() {
+open func embeds(first: UInt32) -> [NoteEmbed]  {
+    return try!  FfiConverterSequenceTypeNoteEmbed.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_mobile_core_fn_method_notelook_callout_titles(
+    uniffi_mobile_core_fn_method_notelook_embeds(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(first),uniffiCallStatus
     )
@@ -1084,12 +1084,12 @@ open func calloutTitles(first: UInt32) -> [NoteCalloutTitle]  {
 }
     
     /**
-     * The same for pictures and embedded notes.
+     * The same for what callouts show in place of their types.
      */
-open func embeds(first: UInt32) -> [NoteEmbed]  {
-    return try!  FfiConverterSequenceTypeNoteEmbed.lift(try! rustCall() {
+open func calloutTitles(first: UInt32) -> [NoteCalloutTitle]  {
+    return try!  FfiConverterSequenceTypeNoteCalloutTitle.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_mobile_core_fn_method_notelook_embeds(
+    uniffi_mobile_core_fn_method_notelook_callout_titles(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(first),uniffiCallStatus
     )
@@ -4347,6 +4347,182 @@ public func FfiConverterTypeServer_lift(_ handle: UInt64) throws -> Server {
 
 
 /**
+ * A picture without pixels of its own, which can be drawn in any size.
+ */
+public protocol SvgPictureProtocol: AnyObject, Sendable {
+    
+    func height()  -> Float
+    
+    /**
+     * Draws the picture `width` pixels wide, or smaller when it would take too much memory.
+     */
+    func pixels(width: UInt32)  -> SvgPixels?
+    
+    func width()  -> Float
+    
+}
+/**
+ * A picture without pixels of its own, which can be drawn in any size.
+ */
+open class SvgPicture: SvgPictureProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_svgpicture(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_svgpicture(handle, $0) }
+    }
+
+    
+    /**
+     * Takes the text of a block with a drawing.
+     */
+public static func drawing(source: String)throws  -> SvgPicture  {
+    return try  FfiConverterTypeSvgPicture_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_constructor_svgpicture_drawing(
+        FfiConverterString.lower(source),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Takes the text of an SVG. Files that it names stay out of the picture.
+     */
+public static func read(svg: Data)throws  -> SvgPicture  {
+    return try  FfiConverterTypeSvgPicture_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_constructor_svgpicture_read(
+        FfiConverterData.lower(svg),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+open func height() -> Float  {
+    return try!  FfiConverterFloat.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_svgpicture_height(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Draws the picture `width` pixels wide, or smaller when it would take too much memory.
+     */
+open func pixels(width: UInt32) -> SvgPixels?  {
+    return try!  FfiConverterOptionTypeSvgPixels.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_svgpicture_pixels(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(width),uniffiCallStatus
+    )
+})
+}
+    
+open func width() -> Float  {
+    return try!  FfiConverterFloat.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_svgpicture_width(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSvgPicture: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = SvgPicture
+
+    public static func lift(_ handle: UInt64) throws -> SvgPicture {
+        return SvgPicture(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: SvgPicture) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SvgPicture {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: SvgPicture, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSvgPicture_lift(_ handle: UInt64) throws -> SvgPicture {
+    return try FfiConverterTypeSvgPicture.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSvgPicture_lower(_ value: SvgPicture) -> UInt64 {
+    return FfiConverterTypeSvgPicture.lower(value)
+}
+
+
+
+
+
+
+/**
  * Hears what sync does, as JSON, from any thread and in order.
  */
 public protocol SyncListener: AnyObject, Sendable {
@@ -6466,37 +6642,23 @@ public func FfiConverterTypeNoteEdit_lift(_ buf: RustBuffer) throws -> NoteEdit 
 
 
 /**
- * A picture, or a note that is shown in another.
+ * What shows in place of a part of the source.
  */
 public struct NoteEmbed: Equatable, Hashable {
+    /**
+     * For a card, when there is nothing to draw.
+     */
     public var label: String
-    /**
-     * The web address of the picture, or what [`OpenVault::find_picture`] takes. `None` for a note.
-     *
-     * [`OpenVault::find_picture`]: crate::OpenVault::find_picture
-     */
-    public var picture: String?
-    /**
-     * As the source gives them.
-     */
-    public var width: UInt32?
-    public var height: UInt32?
+    public var content: EmbedContent
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(label: String, 
+    public init(
         /**
-         * The web address of the picture, or what [`OpenVault::find_picture`] takes. `None` for a note.
-         *
-         * [`OpenVault::find_picture`]: crate::OpenVault::find_picture
-         */picture: String?, 
-        /**
-         * As the source gives them.
-         */width: UInt32?, height: UInt32?) {
+         * For a card, when there is nothing to draw.
+         */label: String, content: EmbedContent) {
         self.label = label
-        self.picture = picture
-        self.width = width
-        self.height = height
+        self.content = content
     }
 
     
@@ -6516,17 +6678,13 @@ public struct FfiConverterTypeNoteEmbed: FfiConverterRustBuffer {
         return
             try NoteEmbed(
                 label: FfiConverterString.read(from: &buf), 
-                picture: FfiConverterOptionString.read(from: &buf), 
-                width: FfiConverterOptionUInt32.read(from: &buf), 
-                height: FfiConverterOptionUInt32.read(from: &buf)
+                content: FfiConverterTypeEmbedContent.read(from: &buf)
         )
     }
 
     public static func write(_ value: NoteEmbed, into buf: inout [UInt8]) {
         FfiConverterString.write(value.label, into: &buf)
-        FfiConverterOptionString.write(value.picture, into: &buf)
-        FfiConverterOptionUInt32.write(value.width, into: &buf)
-        FfiConverterOptionUInt32.write(value.height, into: &buf)
+        FfiConverterTypeEmbedContent.write(value.content, into: &buf)
     }
 }
 
@@ -6543,6 +6701,102 @@ public func FfiConverterTypeNoteEmbed_lift(_ buf: RustBuffer) throws -> NoteEmbe
 #endif
 @Sendable public func FfiConverterTypeNoteEmbed_lower(_ value: NoteEmbed) -> RustBuffer {
     return FfiConverterTypeNoteEmbed.lower(value)
+}
+
+
+/**
+ * A formula in the size and the colors of the text around it. Its shapes begin at the left end of
+ * the baseline, and `y` grows downwards.
+ */
+public struct NoteFormula: Equatable, Hashable {
+    public var width: Float
+    public var ascent: Float
+    public var descent: Float
+    /**
+     * It has lines of its own, and stands in the middle of them.
+     */
+    public var isBlock: Bool
+    /**
+     * Of the text around it, for [`NoteLook::text_styles`].
+     */
+    public var textStyle: UInt32
+    /**
+     * Of a row with only that text.
+     */
+    public var rowHeight: Float
+    public var shapes: [NoteShape]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(width: Float, ascent: Float, descent: Float, 
+        /**
+         * It has lines of its own, and stands in the middle of them.
+         */isBlock: Bool, 
+        /**
+         * Of the text around it, for [`NoteLook::text_styles`].
+         */textStyle: UInt32, 
+        /**
+         * Of a row with only that text.
+         */rowHeight: Float, shapes: [NoteShape]) {
+        self.width = width
+        self.ascent = ascent
+        self.descent = descent
+        self.isBlock = isBlock
+        self.textStyle = textStyle
+        self.rowHeight = rowHeight
+        self.shapes = shapes
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteFormula: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteFormula: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteFormula {
+        return
+            try NoteFormula(
+                width: FfiConverterFloat.read(from: &buf), 
+                ascent: FfiConverterFloat.read(from: &buf), 
+                descent: FfiConverterFloat.read(from: &buf), 
+                isBlock: FfiConverterBool.read(from: &buf), 
+                textStyle: FfiConverterUInt32.read(from: &buf), 
+                rowHeight: FfiConverterFloat.read(from: &buf), 
+                shapes: FfiConverterSequenceTypeNoteShape.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteFormula, into buf: inout [UInt8]) {
+        FfiConverterFloat.write(value.width, into: &buf)
+        FfiConverterFloat.write(value.ascent, into: &buf)
+        FfiConverterFloat.write(value.descent, into: &buf)
+        FfiConverterBool.write(value.isBlock, into: &buf)
+        FfiConverterUInt32.write(value.textStyle, into: &buf)
+        FfiConverterFloat.write(value.rowHeight, into: &buf)
+        FfiConverterSequenceTypeNoteShape.write(value.shapes, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteFormula_lift(_ buf: RustBuffer) throws -> NoteFormula {
+    return try FfiConverterTypeNoteFormula.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteFormula_lower(_ value: NoteFormula) -> RustBuffer {
+    return FfiConverterTypeNoteFormula.lower(value)
 }
 
 
@@ -7199,6 +7453,70 @@ public func FfiConverterTypeNoteRange_lift(_ buf: RustBuffer) throws -> NoteRang
 #endif
 @Sendable public func FfiConverterTypeNoteRange_lower(_ value: NoteRange) -> RustBuffer {
     return FfiConverterTypeNoteRange.lower(value)
+}
+
+
+public struct NoteShape: Equatable, Hashable {
+    public var steps: [IconStep]
+    /**
+     * The width of its lines. `None` for a shape that is filled.
+     */
+    public var stroke: Float?
+    public var color: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(steps: [IconStep], 
+        /**
+         * The width of its lines. `None` for a shape that is filled.
+         */stroke: Float?, color: UInt32) {
+        self.steps = steps
+        self.stroke = stroke
+        self.color = color
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteShape: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteShape: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteShape {
+        return
+            try NoteShape(
+                steps: FfiConverterSequenceTypeIconStep.read(from: &buf), 
+                stroke: FfiConverterOptionFloat.read(from: &buf), 
+                color: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteShape, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeIconStep.write(value.steps, into: &buf)
+        FfiConverterOptionFloat.write(value.stroke, into: &buf)
+        FfiConverterUInt32.write(value.color, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteShape_lift(_ buf: RustBuffer) throws -> NoteShape {
+    return try FfiConverterTypeNoteShape.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteShape_lower(_ value: NoteShape) -> RustBuffer {
+    return FfiConverterTypeNoteShape.lower(value)
 }
 
 
@@ -8322,6 +8640,70 @@ public func FfiConverterTypeSharedTemplate_lift(_ buf: RustBuffer) throws -> Sha
 }
 
 
+public struct SvgPixels: Equatable, Hashable {
+    public var width: UInt32
+    public var height: UInt32
+    /**
+     * Red, green, blue and alpha of each pixel, where alpha is already in the other three.
+     */
+    public var bytes: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(width: UInt32, height: UInt32, 
+        /**
+         * Red, green, blue and alpha of each pixel, where alpha is already in the other three.
+         */bytes: Data) {
+        self.width = width
+        self.height = height
+        self.bytes = bytes
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SvgPixels: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSvgPixels: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SvgPixels {
+        return
+            try SvgPixels(
+                width: FfiConverterUInt32.read(from: &buf), 
+                height: FfiConverterUInt32.read(from: &buf), 
+                bytes: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SvgPixels, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.width, into: &buf)
+        FfiConverterUInt32.write(value.height, into: &buf)
+        FfiConverterData.write(value.bytes, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSvgPixels_lift(_ buf: RustBuffer) throws -> SvgPixels {
+    return try FfiConverterTypeSvgPixels.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSvgPixels_lower(_ value: SvgPixels) -> RustBuffer {
+    return FfiConverterTypeSvgPixels.lower(value)
+}
+
+
 /**
  * A version of a file on the server.
  */
@@ -9255,6 +9637,113 @@ public func FfiConverterTypeCoreError_lift(_ buf: RustBuffer) throws -> CoreErro
 @Sendable public func FfiConverterTypeCoreError_lower(_ value: CoreError) -> RustBuffer {
     return FfiConverterTypeCoreError.lower(value)
 }
+
+
+
+public enum EmbedContent: Equatable, Hashable {
+    
+    /**
+     * A note that is shown in another, as a card.
+     */
+    case note
+    case picture(
+        /**
+         * The web address, or what [`OpenVault::find_picture`] takes.
+         *
+         * [`OpenVault::find_picture`]: crate::OpenVault::find_picture
+         */name: String, 
+        /**
+         * As the source gives them.
+         */width: UInt32?, height: UInt32?
+    )
+    case formula(formula: NoteFormula
+    )
+    case drawing(
+        /**
+         * What [`SvgPicture::drawing`] takes.
+         *
+         * [`SvgPicture::drawing`]: crate::SvgPicture::drawing
+         */source: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension EmbedContent: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeEmbedContent: FfiConverterRustBuffer {
+    typealias SwiftType = EmbedContent
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> EmbedContent {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .note
+        
+        case 2: return .picture(name: try FfiConverterString.read(from: &buf), width: try FfiConverterOptionUInt32.read(from: &buf), height: try FfiConverterOptionUInt32.read(from: &buf)
+        )
+        
+        case 3: return .formula(formula: try FfiConverterTypeNoteFormula.read(from: &buf)
+        )
+        
+        case 4: return .drawing(source: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: EmbedContent, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .note:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .picture(name,width,height):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(name, into: &buf)
+            FfiConverterOptionUInt32.write(width, into: &buf)
+            FfiConverterOptionUInt32.write(height, into: &buf)
+            
+        
+        case let .formula(formula):
+            writeInt(&buf, Int32(3))
+            FfiConverterTypeNoteFormula.write(formula, into: &buf)
+            
+        
+        case let .drawing(source):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(source, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeEmbedContent_lift(_ buf: RustBuffer) throws -> EmbedContent {
+    return try FfiConverterTypeEmbedContent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeEmbedContent_lower(_ value: EmbedContent) -> RustBuffer {
+    return FfiConverterTypeEmbedContent.lower(value)
+}
+
 
 
 
@@ -10454,7 +10943,7 @@ public enum SpanContent: Equatable, Hashable {
          */number: UInt32
     )
     /**
-     * A picture, or a card with the name of an embedded note.
+     * A picture, a formula, or a card with the name of an embedded note.
      */
     case embed(
         /**
@@ -10900,6 +11389,30 @@ fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionFloat: FfiConverterRustBuffer {
+    typealias SwiftType = Float?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterFloat.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterFloat.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
     typealias SwiftType = String?
 
@@ -11276,6 +11789,30 @@ fileprivate struct FfiConverterOptionTypeNoteUpdate: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeNoteUpdate.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeSvgPixels: FfiConverterRustBuffer {
+    typealias SwiftType = SvgPixels?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSvgPixels.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSvgPixels.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -11920,6 +12457,31 @@ fileprivate struct FfiConverterSequenceTypeNoteRange: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeNoteRange.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteShape: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteShape]
+
+    public static func write(_ value: [NoteShape], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteShape.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteShape] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteShape]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteShape.read(from: &buf))
         }
         return seq
     }
@@ -12840,10 +13402,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_marketplace_uninstall() != 45345) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_notelook_callout_titles() != 32844) {
+    if (uniffi_mobile_core_checksum_method_notelook_embeds() != 44956) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_notelook_embeds() != 62528) {
+    if (uniffi_mobile_core_checksum_method_notelook_callout_titles() != 32844) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_notelook_line_styles() != 47682) {
@@ -13287,6 +13849,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_server_team_templates() != 6706) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_svgpicture_height() != 49922) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_svgpicture_pixels() != 39279) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_svgpicture_width() != 16101) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_synclistener_tell() != 59743) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -13303,6 +13874,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_server_new() != 6410) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_constructor_svgpicture_drawing() != 37356) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_constructor_svgpicture_read() != 53461) {
         return InitializationResult.apiChecksumMismatch
     }
 

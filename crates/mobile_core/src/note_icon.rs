@@ -66,15 +66,7 @@ impl NoteIcon {
                     PathSegment::MoveTo(end) => (IconStep::Move { x: end.x, y: end.y }, end),
                     PathSegment::LineTo(end) => (IconStep::Line { x: end.x, y: end.y }, end),
                     PathSegment::QuadTo(middle, end) => {
-                        let toward = |from: f32, to: f32| from + (to - from) * 2. / 3.;
-                        let step = IconStep::Curve {
-                            x1: toward(at.0, middle.x),
-                            y1: toward(at.1, middle.y),
-                            x2: toward(end.x, middle.x),
-                            y2: toward(end.y, middle.y),
-                            x: end.x,
-                            y: end.y,
-                        };
+                        let step = curve(at, (middle.x, middle.y), (end.x, end.y));
                         (step, end)
                     }
                     PathSegment::CubicTo(first, second, end) => {
@@ -94,6 +86,19 @@ impl NoteIcon {
                 step
             }));
         }
+    }
+}
+
+/// The same curve with two points in the middle instead of one.
+pub(crate) fn curve(from: (f32, f32), middle: (f32, f32), to: (f32, f32)) -> IconStep {
+    let toward = |from: f32, to: f32| from + (to - from) * 2. / 3.;
+    IconStep::Curve {
+        x1: toward(from.0, middle.0),
+        y1: toward(from.1, middle.1),
+        x2: toward(to.0, middle.0),
+        y2: toward(to.1, middle.1),
+        x: to.0,
+        y: to.1,
     }
 }
 

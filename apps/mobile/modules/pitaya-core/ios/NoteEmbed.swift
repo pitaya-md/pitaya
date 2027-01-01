@@ -1,24 +1,119 @@
 import UIKit
 
+/// What shows in place of a part of the source.
+protocol NoteEmbedLook {
+	var picture: PictureKey? { get }
+	/// Whether it stands in the middle of the page.
+	var isBlock: Bool { get }
+
+	/// What it takes of a row, where `room` is the width of the text.
+	func size(room: CGFloat) -> EmbedSize
+
+	/// `row` begins where the embed does and ends with the room for text. `baseline` is where a text
+	/// without any offset would stand.
+	func draw(in row: CGRect, baseline: CGFloat, _ context: CGContext)
+}
+
+struct EmbedSize {
+	let width: CGFloat
+	/// From where a text without any offset would stand.
+	let above: CGFloat
+	let below: CGFloat
+}
+
+func embedLook(_ embed: NoteEmbed, _ sheet: NoteSheet) -> NoteEmbedLook {
+	switch embed.content {
+	case .note:
+		return PictureLook(embed.label, sheet)
+	case .picture(let name, let width, let height):
+		return PictureLook(embed.label, sheet, .named(name), width: width, height: height)
+	case .drawing(let source):
+		return PictureLook(embed.label, sheet, .drawing(source), isBlock: true)
+	case .formula(let formula):
+		return FormulaLook(formula, sheet)
+	}
+}
+
+private final class FormulaLook: NoteEmbedLook {
+	let picture: PictureKey? = nil
+	private let formula: NoteFormula
+	private let scale: CGFloat
+	private let gap: CGFloat
+	/// How far the text around it stands over the baseline of the row.
+	private let rise: CGFloat
+	private let shapes: [(path: CGPath, shape: NoteShape)]
+
+	init(_ formula: NoteFormula, _ sheet: NoteSheet) {
+		self.formula = formula
+		scale = sheet.scale
+		gap = formula.isBlock ? CGFloat(sheet.page.pictureGap) * scale : 0
+		rise = sheet.rise(of: formula.textStyle, rowHeight: formula.rowHeight)
+		shapes = formula.shapes.map { (outline($0.steps, sheet.scale), $0) }
+	}
+
+	var isBlock: Bool { formula.isBlock }
+
+	/// What does not fit into the room becomes smaller.
+	private func shrink(_ room: CGFloat) -> CGFloat {
+		min(room / (CGFloat(formula.width) * scale), 1)
+	}
+
+	func size(room: CGFloat) -> EmbedSize {
+		let scale = scale * shrink(room)
+		return EmbedSize(
+			width: CGFloat(formula.width) * scale,
+			above: CGFloat(formula.ascent) * scale + rise + gap,
+			below: CGFloat(formula.descent) * scale - rise + gap)
+	}
+
+	func draw(in row: CGRect, baseline: CGFloat, _ context: CGContext) {
+		let beside = isBlock ? (row.width - size(room: row.width).width) / 2 : 0
+		let shrink = shrink(row.width)
+		context.saveGState()
+		defer { context.restoreGState() }
+		context.translateBy(x: row.minX + beside, y: baseline - rise)
+		context.scaleBy(x: shrink, y: shrink)
+		for (path, shape) in shapes {
+			context.addPath(path)
+			let color = UIColor(argb: shape.color).cgColor
+			if let width = shape.stroke {
+				context.setStrokeColor(color)
+				context.setLineWidth(CGFloat(width) * scale)
+				context.strokePath()
+			} else {
+				context.setFillColor(color)
+				context.fillPath()
+			}
+		}
+	}
+}
+
 /// A picture, or a card with a name for an embedded note and for a picture that cannot show.
-final class NoteEmbedLook {
-	let picture: String?
-	private let embed: NoteEmbed
+private final class PictureLook: NoteEmbedLook {
+	let picture: PictureKey?
+	let isBlock: Bool
+	private let width: CGFloat?
+	private let height: CGFloat?
 	private let page: NotePage
 	private let scale: CGFloat
 	private let pictures: NotePictures
 	private let label: NSAttributedString
 
-	init(_ embed: NoteEmbed, _ sheet: NoteSheet) {
-		self.embed = embed
-		picture = embed.picture
+	init(
+		_ name: String, _ sheet: NoteSheet, _ picture: PictureKey? = nil, width: UInt32? = nil,
+		height: UInt32? = nil, isBlock: Bool = false
+	) {
+		self.picture = picture
+		self.isBlock = isBlock
+		self.width = width.map(CGFloat.init)
+		self.height = height.map(CGFloat.init)
 		page = sheet.page
 		scale = sheet.scale
 		pictures = sheet.pictures
 		let style = NSMutableParagraphStyle()
 		style.lineBreakMode = .byTruncatingTail
 		label = NSAttributedString(
-			string: embed.label,
+			string: name,
 			attributes: [
 				.font: sheet.font(0), .foregroundColor: UIColor(argb: page.card.text),
 				.paragraphStyle: style,
@@ -29,21 +124,21 @@ final class NoteEmbedLook {
 	private var padding: CGFloat { CGFloat(page.card.padding) * scale }
 	private var gap: CGFloat { CGFloat(page.pictureGap) * scale }
 
-	/// What it takes of a row, where `room` is the width of the text.
-	func size(room: CGFloat) -> CGSize {
+	func size(room: CGFloat) -> EmbedSize {
 		if isCard {
 			let height = label.size().height
-			return CGSize(width: min(label.size().width + 2 * padding, room), height: height)
+			let width = min(label.size().width + 2 * padding, room)
+			return EmbedSize(width: width, above: height, below: 0)
 		}
 		let area = area(room, picture.flatMap(pictures.size))
-		return CGSize(width: area.width, height: area.height + 2 * gap)
+		return EmbedSize(width: area.width, above: area.height + 2 * gap, below: 0)
 	}
 
 	private func area(_ room: CGFloat, _ size: CGSize?) -> CGSize {
 		let highest = CGFloat(page.maxPictureHeight)
 		let shape = size.map { $0.width / $0.height } ?? 1
 		let width: CGFloat
-		switch (embed.width.map(CGFloat.init), embed.height.map(CGFloat.init)) {
+		switch (self.width, self.height) {
 		case (let wide?, let high?): width = min(wide, high * shape)
 		case (let wide?, nil): width = wide
 		default: width = size.map { min($0.width, highest * shape) } ?? highest / 2
@@ -52,15 +147,15 @@ final class NoteEmbedLook {
 		return CGSize(width: across, height: across / shape)
 	}
 
-	/// `row` begins where the embed does and ends with the room for text.
-	func draw(in row: CGRect, _ context: CGContext) {
+	func draw(in row: CGRect, baseline: CGFloat, _ context: CGContext) {
 		let room = row.width
 		context.saveGState()
 		defer { context.restoreGState() }
 		guard !isCard, let picture else { return drawCard(in: row, context) }
 		let size = area(room, pictures.size(picture))
 		let area = CGRect(
-			origin: CGPoint(x: row.minX, y: row.midY - size.height / 2), size: size)
+			x: row.minX + (isBlock ? (row.width - size.width) / 2 : 0),
+			y: row.midY - size.height / 2, width: size.width, height: size.height)
 		clip(area, context)
 		let density = UITraitCollection.current.displayScale
 		let image = pictures.image(picture) { [weak self] in
@@ -77,7 +172,7 @@ final class NoteEmbedLook {
 	private func drawCard(in row: CGRect, _ context: CGContext) {
 		let size = size(room: row.width)
 		let area = CGRect(
-			x: row.minX, y: row.midY - size.height / 2, width: size.width, height: size.height)
+			x: row.minX, y: row.midY - size.above / 2, width: size.width, height: size.above)
 		clip(area, context)
 		fill(area, context)
 		UIGraphicsPushContext(context)

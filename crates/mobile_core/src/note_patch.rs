@@ -9,7 +9,11 @@ use note_text::{
 use text::Snapshot;
 use theme::CalloutTypes;
 
-use crate::note_look::{LineKey, LineLayer, NoteLook, TextKey, TextLayer};
+use crate::{
+    drawn_sources::{DrawnContent, DrawnSource, drawn_sources},
+    note_embed::FormulaKey,
+    note_look::{LineKey, LineLayer, NoteLook, TextKey, TextLayer},
+};
 
 /// How a part of a note looks. It always has whole lines. Offsets and lengths are in UTF-16 units,
 /// as both systems count them.
@@ -51,7 +55,7 @@ pub enum SpanContent {
         /// For [`NoteLook::callout_titles`].
         number: u32,
     },
-    /// A picture, or a card with the name of an embedded note.
+    /// A picture, a formula, or a card with the name of an embedded note.
     Embed {
         /// For [`NoteLook::embeds`].
         number: u32,
@@ -283,6 +287,36 @@ impl Parts {
         }
     }
 
+    /// Puts one thing in the first line of a source, and nothing in the lines after it.
+    fn replace(&mut self, source: &str, range: Range<usize>, content: SpanContent) {
+        let first = source[range.clone()].find('\n');
+        let first = first.map_or(range.end, |length| range.start + length);
+        self.covers.retain(|cover| !contains(&range, &cover.range));
+        let mut cover = |range: Range<usize>, content| {
+            if !range.is_empty() {
+                self.covers.push(Cover {
+                    range,
+                    content,
+                    reveal: None,
+                });
+            }
+        };
+        cover(range.start..first, content);
+        cover(first..range.end, SpanContent::Hidden);
+        let line = source[..range.start].rfind('\n').map_or(0, |at| at + 1);
+        for (at, _) in source[first..range.end].match_indices('\n') {
+            self.lines.entry(first + at + 1).or_default();
+        }
+        for (_, layers) in self.lines.range_mut(line..range.end) {
+            layers.retain(|layer| !layer.is_code());
+        }
+        self.languages.retain(|start, _| !range.contains(start));
+        self.code.retain(|code| {
+            let mut lines = code.lines.iter();
+            !lines.any(|line| contains(&range, line))
+        });
+    }
+
     /// Takes away what the cursor reveals. Of nested ranges only the innermost one counts, unless
     /// the cursor touches what an outer one covers.
     fn reveal(&mut self, cursor: &Range<usize>) {
@@ -360,7 +394,8 @@ impl Painter<'_> {
     }
 
     /// What is in `range`, which [`Self::around`] gave.
-    fn parts(&self, range: Range<usize>) -> Parts {
+    /// With the source of what is drawn.
+    fn undrawn_parts(&self, range: Range<usize>) -> Parts {
         let mut parts = Parts::default();
         let context = Context {
             toggled: self.toggled,
@@ -389,6 +424,12 @@ impl Painter<'_> {
                 });
             }
         }
+        parts
+    }
+
+    fn parts(&self, range: Range<usize>) -> Parts {
+        let mut parts = self.undrawn_parts(range.clone());
+        self.draw_sources(range, &mut parts);
         parts.covers.sort_by_key(|cover| cover.range.start);
         for cover in &parts.covers {
             if let SpanContent::Embed { .. } = cover.content {
@@ -400,6 +441,34 @@ impl Painter<'_> {
             }
         }
         parts
+    }
+
+    /// Covers the formulas and drawings that the cursor does not touch, so that an edit never waits
+    /// for one. What cannot be drawn keeps its source.
+    fn draw_sources(&self, range: Range<usize>, parts: &mut Parts) {
+        for drawn in drawn_sources(self.source, self.document, range) {
+            let DrawnSource { range, content } = drawn;
+            if (self.cursor.as_ref()).is_some_and(|cursor| touches(&range, cursor)) {
+                continue;
+            }
+            let number = match content {
+                DrawnContent::Drawing(text) => self.look.drawing_number(text),
+                DrawnContent::Formula { text, display } => {
+                    let lines = parts.lines.get(&self.line_start(range.start));
+                    let around = lines.into_iter().flatten().filter(|line| !line.is_code());
+                    let key = FormulaKey {
+                        source: text,
+                        display,
+                        lines: around.copied().collect(),
+                    };
+                    match self.look.formula_number(key) {
+                        Some(number) => number,
+                        None => continue,
+                    }
+                }
+            };
+            parts.replace(self.source, range, SpanContent::Embed { number });
+        }
     }
 
     /// What a tap on the character at `offset` does. The cursor goes into syntax that shows, and a
@@ -433,7 +502,7 @@ impl Painter<'_> {
     /// Where lines start that would be left out without the cursor in them.
     pub fn gap_at_cursor(mut self) -> Option<usize> {
         let cursor = self.cursor.take()?;
-        let parts = self.parts(self.around(cursor.clone()));
+        let parts = self.undrawn_parts(self.around(cursor.clone()));
         let gap = parts.covers.iter().find(|cover| {
             cover.content == SpanContent::Hidden
                 && cover.range.start < cursor.end
