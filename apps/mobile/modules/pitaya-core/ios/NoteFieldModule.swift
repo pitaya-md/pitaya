@@ -15,7 +15,7 @@ public final class NoteFieldModule: Module {
 		View(NoteField.self) {
 			Events(
 				"onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted",
-				"onPicturePasted", "onTyped")
+				"onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside")
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
 				view.setTheme(theme)
@@ -34,14 +34,38 @@ public final class NoteFieldModule: Module {
 				try view.text.open(source)
 			}
 
-			AsyncFunction("close") { (view: NoteField) in
-				view.text.close()
+			AsyncFunction("share") {
+				(view: NoteField, vault: String, path: String, id: String, name: String) in
+				guard let core = view.appContext?.moduleRegistry.get(moduleWithName: "PitayaCore")
+					as? PitayaCoreModule
+				else { throw Exceptions.AppContextLost() }
+				let open = try core.openVaults.at(vault)
+				try view.text.share { note, listener in
+					try open.shareNote(path: path, note: note, id: id, name: name, listener: listener)
+				}
+			}
+
+			AsyncFunction("close") { (view: NoteField, version: Int?) -> Bool in
+				view.text.close(version: version.map(UInt32.init))
 			}
 
 			AsyncFunction("read") { (view: NoteField) -> [String: Any]? in
-				view.text.read().map { note, cursor in
-					["text": note.text, "version": Int(note.version), "cursor": cursor]
+				view.text.read().map { note, cursor, saved in
+					[
+						"text": note.front + note.text, "start": note.front.utf16.count,
+						"version": Int(note.version), "typedVersion": Int(note.typedVersion),
+						"cursor": cursor, "mayWrite": saved?.mayWrite ?? true,
+						"leavesStamps": saved?.leavesStamps ?? false,
+					]
 				}
+			}
+
+			AsyncFunction("catchUp") { (view: NoteField) in
+				view.text.takeTurn(isLast: true)
+			}
+
+			AsyncFunction("noteIsSaved") { (view: NoteField, number: Int) in
+				view.text.noteIsSaved(UInt32(number))
 			}
 
 			AsyncFunction("reload") { (view: NoteField, source: String, version: Int) -> Int? in
@@ -94,6 +118,8 @@ final class NoteField: ExpoView {
 	let onPictureWanted = EventDispatcher()
 	let onPicturePasted = EventDispatcher()
 	let onTyped = EventDispatcher()
+	let onSaveWanted = EventDispatcher()
+	let onTextSetAside = EventDispatcher()
 	let text = NoteTextView.make()
 	/// What the app calls the open note.
 	var name = ""
@@ -103,7 +129,9 @@ final class NoteField: ExpoView {
 	required init(appContext: AppContext? = nil) {
 		super.init(appContext: appContext)
 		text.isEditable = false
-		text.onEdit = { [weak self] in self?.onEdit() }
+		text.onEdit = { [weak self] isTyped in self?.onEdit(["isTyped": isTyped]) }
+		text.onSaveWanted = { [weak self] number in self?.onSaveWanted(["number": Int(number)]) }
+		text.onTextSetAside = { [weak self] in self?.onTextSetAside() }
 		text.onWritingContext = { [weak self] context in
 			self?.onWritingContext(["context": "\(context)"])
 		}

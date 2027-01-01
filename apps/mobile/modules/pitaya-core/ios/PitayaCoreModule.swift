@@ -3,7 +3,7 @@ import Foundation
 
 public final class PitayaCoreModule: Module {
 	private let servers = Servers()
-	private let openVaults = OpenVaults()
+	let openVaults = OpenVaults()
 	private let marketplace = SharedMarketplace()
 	private let importing = RunningImport()
 	/// The default queue of Expo runs one call at a time for all modules, and these wait for a server.
