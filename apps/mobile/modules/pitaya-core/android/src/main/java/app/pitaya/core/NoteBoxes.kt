@@ -128,7 +128,8 @@ internal class NoteBackdrop(private val sheet: NoteSheet) {
       val isLast = end == text.length || text[end - 1] == '\n'
       val bottom = layout.getLineBottom(row) - if (isLast) span.line.below else 0
       val left = layout.getPrimaryHorizontal(start)
-      embed.draw(canvas, left, bottom.toFloat(), span.line.rowHeight, span.room)
+      val baseline = layout.getLineBaseline(row).toFloat()
+      embed.draw(canvas, EmbedPlace(left, baseline, bottom.toFloat(), span.line.rowHeight, span.room))
     }
   }
 

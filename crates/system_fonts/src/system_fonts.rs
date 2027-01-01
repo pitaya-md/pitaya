@@ -9,6 +9,7 @@ type SetFamily = fn(&mut Database, String);
 /// What stands in for the generic families, from the best one on.
 const SANS_SERIF: &[&str] = &[
     "Helvetica",
+    "Roboto",
     "Arial",
     "Liberation Sans",
     "Noto Sans",
@@ -33,6 +34,10 @@ pub fn system_fonts() -> Arc<Database> {
     static FONTS: LazyLock<Arc<Database>> = LazyLock::new(|| {
         let mut fonts = Database::new();
         fonts.load_system_fonts();
+        #[cfg(target_os = "android")]
+        fonts.load_fonts_dir("/system/fonts");
+        #[cfg(target_os = "ios")]
+        fonts.load_fonts_dir("/System/Library/Fonts");
         settle(&mut fonts);
         Arc::new(fonts)
     });

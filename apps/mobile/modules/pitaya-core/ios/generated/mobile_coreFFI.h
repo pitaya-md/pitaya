@@ -376,14 +376,14 @@ void uniffi_mobile_core_fn_free_notelook(uint64_t handle, RustCallStatus *_Nonnu
 uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, RustBuffer community, int8_t is_dark, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_CALLOUT_TITLES
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_CALLOUT_TITLES
-RustBuffer uniffi_mobile_core_fn_method_notelook_callout_titles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_EMBEDS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_EMBEDS
 RustBuffer uniffi_mobile_core_fn_method_notelook_embeds(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_CALLOUT_TITLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_CALLOUT_TITLES
+RustBuffer uniffi_mobile_core_fn_method_notelook_callout_titles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
@@ -1201,6 +1201,41 @@ RustBuffer uniffi_mobile_core_fn_method_server_team_template_content(uint64_t pt
 RustBuffer uniffi_mobile_core_fn_method_server_team_templates(uint64_t ptr, RustBuffer vault, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_SVGPICTURE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_SVGPICTURE
+uint64_t uniffi_mobile_core_fn_clone_svgpicture(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_SVGPICTURE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_SVGPICTURE
+void uniffi_mobile_core_fn_free_svgpicture(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_SVGPICTURE_DRAWING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_SVGPICTURE_DRAWING
+uint64_t uniffi_mobile_core_fn_constructor_svgpicture_drawing(RustBuffer source, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_SVGPICTURE_READ
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_SVGPICTURE_READ
+uint64_t uniffi_mobile_core_fn_constructor_svgpicture_read(RustBuffer svg, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SVGPICTURE_HEIGHT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SVGPICTURE_HEIGHT
+float uniffi_mobile_core_fn_method_svgpicture_height(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SVGPICTURE_PIXELS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SVGPICTURE_PIXELS
+RustBuffer uniffi_mobile_core_fn_method_svgpicture_pixels(uint64_t ptr, uint32_t width, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SVGPICTURE_WIDTH
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SVGPICTURE_WIDTH
+float uniffi_mobile_core_fn_method_svgpicture_width(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_IMPORTPROGRESS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_IMPORTPROGRESS
 uint64_t uniffi_mobile_core_fn_clone_importprogress(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -1884,15 +1919,15 @@ uint16_t uniffi_mobile_core_checksum_method_marketplace_uninstall(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
-uint16_t uniffi_mobile_core_checksum_method_notelook_callout_titles(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_EMBEDS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_EMBEDS
 uint16_t uniffi_mobile_core_checksum_method_notelook_embeds(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
+uint16_t uniffi_mobile_core_checksum_method_notelook_callout_titles(void
     
 );
 #endif
@@ -2802,6 +2837,24 @@ uint16_t uniffi_mobile_core_checksum_method_server_team_templates(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SVGPICTURE_HEIGHT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SVGPICTURE_HEIGHT
+uint16_t uniffi_mobile_core_checksum_method_svgpicture_height(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SVGPICTURE_PIXELS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SVGPICTURE_PIXELS
+uint16_t uniffi_mobile_core_checksum_method_svgpicture_pixels(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SVGPICTURE_WIDTH
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SVGPICTURE_WIDTH
+uint16_t uniffi_mobile_core_checksum_method_svgpicture_width(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_IMPORTPROGRESS_CANCEL
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_IMPORTPROGRESS_CANCEL
 uint16_t uniffi_mobile_core_checksum_method_importprogress_cancel(void
@@ -2847,6 +2900,18 @@ uint16_t uniffi_mobile_core_checksum_constructor_openvault_new(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_SERVER_NEW
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_SERVER_NEW
 uint16_t uniffi_mobile_core_checksum_constructor_server_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_SVGPICTURE_DRAWING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_SVGPICTURE_DRAWING
+uint16_t uniffi_mobile_core_checksum_constructor_svgpicture_drawing(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_SVGPICTURE_READ
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_CONSTRUCTOR_SVGPICTURE_READ
+uint16_t uniffi_mobile_core_checksum_constructor_svgpicture_read(void
     
 );
 #endif
