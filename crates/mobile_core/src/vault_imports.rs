@@ -704,13 +704,16 @@ mod tests {
     }
 
     #[test]
-    fn an_exported_note_has_its_pictures_and_its_first_table() {
+    fn an_exported_note_has_its_pictures_diagrams_and_its_first_table() {
         let mine = folder(&[("Work/Note.md", ""), ("Files/sea.svg", "<svg/>")]);
         fs::write(mine.path().join("Files/dot.png"), b"\x89PNG\r\n\x1a\nrest").unwrap();
         let vault = open(&mine);
-        let text = "---\ntags: [a, b]\n---\n![[dot.png]]\n\n| A |\n| --- |\n| 1 |\n";
+        let text = "---\ntags: [a, b]\n---\n![[dot.png]]\n\n| A |\n| --- |\n| 1 |\n\n\
+            ```mermaid\nflowchart TD\nA --> B\n```\n";
         let page = vault.export_html("Work/Note.md", text).unwrap();
         assert!(page.contains("data:image/png;base64,"), "{page}");
+        assert!(page.contains("data:image/svg+xml;base64,"), "{page}");
+        assert!(!page.contains("flowchart TD"), "{page}");
         let csv = vault.export_csv("Work/Note.md", text).unwrap();
         assert_eq!(csv, "\u{feff}A\r\n1\r\n");
         let (without, _) = text.split_once("\n\n").unwrap();
