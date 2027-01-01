@@ -9,7 +9,7 @@ import type { VaultMember } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { useEffect, useSyncExternalStore } from "react"
-import { Share } from "react-native"
+import { Alert, Share } from "react-native"
 
 import type { AvatarTint } from "@/components/ui/Avatar"
 import { describeProblem } from "@/features/account/problems"
@@ -226,14 +226,14 @@ export function usePendingInvites(): CollabPendingInvite[] {
 async function withLinkedVault(task: (vaultId: string) => Promise<void>): Promise<boolean> {
 	const vaultId = useRemoteVaultStore.getState().linkedVaultId
 	if (!vaultId) {
-		toast("Link this vault to share it")
+		Alert.alert("Link this vault to share it")
 		return false
 	}
 	try {
 		await task(vaultId)
 		return true
 	} catch (error) {
-		toast(describeProblem(error))
+		Alert.alert("Couldn't change sharing", describeProblem(error))
 		return false
 	}
 }

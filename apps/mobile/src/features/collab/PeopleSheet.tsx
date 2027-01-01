@@ -17,7 +17,6 @@ import {
 	usePendingInvites,
 } from "@/features/collab/collabAdapter"
 import type { CollabRole } from "@/features/collab/collabTypes"
-import { ToastHost } from "@/features/feedback/ToastHost"
 import { toast } from "@/features/feedback/useToast"
 import { dismissSheet, openSettings } from "@/features/navigation/routes"
 import { useSheetFilePath } from "@/features/note/noteSheetParams"
@@ -35,6 +34,12 @@ function confirmCancelInvite(id: string, email: string) {
 	])
 }
 
+const PAGE_UPDATE_TITLES = {
+	done: "Page updated",
+	idle: "Update page",
+	running: "Updating page…",
+}
+
 const PAGE_FOOTER =
 	"Edits from this phone reach the page when you update it, or with the next edit from a computer."
 
@@ -45,7 +50,7 @@ export function PeopleSheet() {
 	const linkSharing = useLinkSharing(filePath)
 	const [email, setEmail] = useState("")
 	const [fieldKey, setFieldKey] = useState(0)
-	const [updating, setUpdating] = useState(false)
+	const [pageUpdate, setPageUpdate] = useState<keyof typeof PAGE_UPDATE_TITLES>("idle")
 	const [role, setRole] = useState<CollabRole>("Editor")
 	const emailValid = EMAIL_PATTERN.test(email.trim())
 	const editing = session.presence.filter((entry) => !entry.person.isYou)
@@ -71,10 +76,9 @@ export function PeopleSheet() {
 
 	const updatePage = () => {
 		if (!filePath) return
-		setUpdating(true)
+		setPageUpdate("running")
 		void updateNotePage(filePath).then((updated) => {
-			setUpdating(false)
-			if (updated) toast("Page updated")
+			setPageUpdate(updated ? "done" : "idle")
 		})
 	}
 
@@ -177,6 +181,7 @@ export function PeopleSheet() {
 					<FormToggle
 						disabled={!filePath}
 						onValueChange={(value) => {
+							setPageUpdate("idle")
 							if (filePath) void setLinkSharing(filePath, value)
 						}}
 						subtitle="Anyone with the link can read this note"
@@ -188,16 +193,15 @@ export function PeopleSheet() {
 					) : null}
 					{linkSharing ? (
 						<FormRow
-							disabled={updating}
+							disabled={pageUpdate === "running"}
 							icon={{ name: "reload", sf: "arrow.clockwise" }}
 							onPress={updatePage}
 							tint
-							title={updating ? "Updating page…" : "Update page"}
+							title={PAGE_UPDATE_TITLES[pageUpdate]}
 						/>
 					) : null}
 				</FormSection>
 			</NativeForm>
-			<ToastHost />
 		</>
 	)
 }
