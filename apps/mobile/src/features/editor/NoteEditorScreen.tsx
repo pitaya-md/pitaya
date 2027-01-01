@@ -200,9 +200,11 @@ export function NoteEditorScreen({
 		}
 	}, [showEditor])
 
-	useEffect(() => {
-		workspaceChannel.setChrome(editorOwner, bottom)
-	}, [bottom, editorOwner])
+	useFocusEffect(
+		useCallback(() => {
+			workspaceChannel.setChrome(editorOwner, bottom)
+		}, [bottom, editorOwner]),
+	)
 
 	useEffect(() => () => workspaceChannel.clearChrome(editorOwner), [editorOwner])
 

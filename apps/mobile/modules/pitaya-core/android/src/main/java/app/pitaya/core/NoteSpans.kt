@@ -38,13 +38,16 @@ internal data class ElementSpan(
   val line: LineLook,
   val sheet: NoteSheet,
 ) : ReplacementSpan(), NoteSpan {
+  val width
+    get() = when (content) {
+      is SpanContent.Bullet, is SpanContent.Checkbox -> line.indent - line.firstIndent
+      is SpanContent.CalloutTitle -> sheet.title(content.number).width.roundToInt()
+      else -> 0
+    }
+
   override fun getSize(
     paint: Paint, text: CharSequence, start: Int, end: Int, metrics: Paint.FontMetricsInt?,
-  ): Int = when (content) {
-    is SpanContent.Bullet, is SpanContent.Checkbox -> line.indent - line.firstIndent
-    is SpanContent.CalloutTitle -> sheet.title(content.number).width.roundToInt()
-    else -> 0
-  }
+  ) = width
 
   override fun draw(
     canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int,

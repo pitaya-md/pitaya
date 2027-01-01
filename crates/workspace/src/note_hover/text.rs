@@ -1,10 +1,11 @@
 use gpui::{App, AppContext, Entity, Task};
 use markdown::Frontmatter;
+use note_text::{LinkedPlace, find_place};
 use vault::VaultPath;
 
 use super::HoveredNote;
 use crate::{
-    links::{LinkEnd, LinkedPlace, find_link, find_place},
+    links::{LinkEnd, find_link},
     open_vault::OpenVault,
 };
 

@@ -63,7 +63,7 @@ pub use item::{
     ActiveItem, Item, ItemEvent, ItemHandle, ItemKind, ItemKinds, Location, OnItemEvent, OpenItem,
     Reveal,
 };
-pub use links::{FileLink, LinkEnd, LinkFinder, find_link};
+pub use links::{LinkEnd, LinkFinder, find_link};
 pub use look::show_start_in;
 pub use note_extension::{AttachedExtensions, NoteExtension, NoteExtensions, ShownNote};
 pub use note_header::{HeadedNote, NoteHeaderItem, NoteHeaderItems};
@@ -71,6 +71,7 @@ pub use note_hover::{HoveredNote, NoteSpot};
 pub use note_icon::{NOTE_ICON, is_note_icon, note_icon};
 pub use note_preview::NotePreview;
 pub use note_status::NoteStatus;
+pub use note_text::FileLink;
 pub use note_view::{NoteView, find_picture, title as note_title};
 pub use open_vault::{
     ChangeWait, FolderPage, FolderPages, HeldError, LoadedVault, NoteIcons, OpenVault,

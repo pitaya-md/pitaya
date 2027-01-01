@@ -62,7 +62,7 @@ private class Rounded(box: BoxLook, width: Int, height: Int) {
 }
 
 /**
- * Draws what is behind the text between two offsets. The spans of the system for this are looked up
+ * Draws what is behind the text between two offsets, and the buttons of code beside it. The spans of the system for this are looked up
  * in the whole note for each frame.
  */
 internal class NoteBackdrop(private val sheet: NoteSheet) {
@@ -71,11 +71,15 @@ internal class NoteBackdrop(private val sheet: NoteSheet) {
 
   fun draw(canvas: Canvas, layout: Layout, text: Spanned, first: Int, last: Int) {
     for (span in text.getSpans(first, last, LineSpan::class.java)) {
-      if (span.look.boxes.isEmpty()) continue
+      if (span.look.boxes.isEmpty() && span.look.codeLanguage == null) continue
       val start = text.getSpanStart(span)
       val top = layout.getLineTop(layout.getLineForOffset(start))
       val bottom = layout.getLineBottom(layout.getLineForOffset(text.getSpanEnd(span) - 1))
       for (box in span.look.boxes) draw(canvas, box, top, bottom)
+      span.look.codeLanguage?.let {
+        val middle = top + span.look.above + span.look.rowHeight / 2f
+        sheet.copyButton(it).draw(canvas, sheet.textWidth.toFloat(), middle)
+      }
     }
     drawMarks(canvas, layout, text, first, last)
   }

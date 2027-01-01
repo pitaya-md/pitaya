@@ -2,17 +2,23 @@ use std::{ops::Range, sync::Arc, time::Instant};
 
 use markdown::{Document, Edit};
 use merge::text_edits;
-use note_text::commands::{Answer, CommandError, Note, insert_newline};
+use note_text::{
+    LinkTarget, LinkedPlace,
+    code::{code_at, widened},
+    commands::{Answer, CommandError, Note, complete_task, insert_newline},
+    find_place, link_at, target_of,
+};
 use parking_lot::Mutex;
 use text::{
-    Buffer, ChangeSet, EditError, EditKind, FindError, FindOptions, FindQuery, Selection,
+    Bias, Buffer, ChangeSet, EditError, EditKind, FindError, FindOptions, FindQuery, Selection,
     Selections, Transaction,
 };
 
 use crate::{
     CoreError, NoteLook, NotePatch, Problem,
-    note_commands::{insert, insert_rule, run},
-    note_patch::Painter,
+    note_commands::{insert, insert_rule, run, today},
+    note_links::NoteLink,
+    note_patch::{Button, Moved, Painted, Painter, union},
 };
 
 /// The text of a note while a text view of the system shows it. The view draws the source itself,
@@ -34,6 +40,12 @@ struct State {
     look: Arc<NoteLook>,
     /// `None` while nobody writes in the note, which then shows no syntax.
     cursor: Option<Selection>,
+    /// Where the callouts start that are not folded as their source says.
+    toggled: Vec<usize>,
+    /// The part with the cursor as the view has it.
+    painted: Option<Painted>,
+    /// Where code still has the colors of before an edit.
+    uncolored: Option<Range<usize>>,
     /// How often the text changed.
     version: u32,
 }
@@ -58,7 +70,7 @@ pub struct NoteUpdate {
     /// What the view does not have yet. All of them are places in its text as it is now, in order,
     /// so the last one goes first.
     pub edits: Vec<NoteEdit>,
-    /// Where the cursor goes after the edits.
+    /// Where the cursor goes after the edits, when the view does not have it there already.
     pub cursor: Option<NoteRange>,
     /// Every part that looks different after the edits.
     pub patches: Vec<NotePatch>,
@@ -75,10 +87,26 @@ pub struct NoteText {
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct NotePart {
     pub text: String,
-    /// How the text looks. It can begin before the text and end after it, with whole blocks.
+    /// How the text looks.
     pub patch: NotePatch,
     /// How much of the note comes after the text.
     pub missing: u32,
+}
+
+/// What a tap on the note did, or what it asks the app to do.
+#[derive(Clone, Debug, PartialEq, uniffi::Enum)]
+pub enum NoteTap {
+    /// It checked a task, or folded a callout without a change of the text.
+    Update {
+        update: NoteUpdate,
+    },
+    /// It leads to another place of this note.
+    Place {
+        start: u32,
+    },
+    Link {
+        link: NoteLink,
+    },
 }
 
 /// What the cursor is in, which decides the actions above the keyboard.
@@ -112,7 +140,7 @@ impl OpenNote {
         Ok(NoteUpdate {
             edits: Vec::new(),
             cursor,
-            patches: state.paint(whole),
+            patches: state.paint(whole, &[], None, None),
             version: state.version,
         })
     }
@@ -148,14 +176,16 @@ impl OpenNote {
         };
         NotePart {
             text: state.source[wanted.start..end].to_owned(),
-            patch: painter.paint(blocks),
+            patch: painter.patch(&painter.look_at(blocks), wanted.start..end),
             missing: (text.offset_to_utf16(text.len()) - text.offset_to_utf16(end)) as u32,
         }
     }
 
     /// Draws the note with another look from now on. The view asks for all of it again.
     pub fn set_look(&self, look: Arc<NoteLook>) {
-        self.state.lock().look = look;
+        let mut state = self.state.lock();
+        state.look = look;
+        state.painted = None;
     }
 
     /// How a part of the note looks, with the whole blocks that it touches.
@@ -163,7 +193,7 @@ impl OpenNote {
         let state = self.state.lock();
         let range = state.buffer.snapshot().range_from_utf16(&part.units());
         let painter = state.painter();
-        painter.paint(painter.around(range))
+        painter.paint(&painter.look_at(painter.around(range)))
     }
 
     /// Follows a change that the view already made, and says what else changes because of it, such as
@@ -172,6 +202,7 @@ impl OpenNote {
         let mut state = self.state.lock();
         let text = state.buffer.snapshot();
         let range = state.bytes(edit.start, edit.length)?;
+        let shown = range.start..range.start + edit.text.len();
         let (range, inserted) = narrowed(range.start, &text.slice(range), &edit.text);
         let typed = ChangeSet::new(&text, [(range.clone(), inserted)])?;
         let end = range.start + inserted.len();
@@ -181,18 +212,20 @@ impl OpenNote {
             && let Some(edited) = insert_newline(state.note()?, &before.into())?
             && !edited.changes.is_empty()
         {
-            let shown = text.apply(&typed).to_string();
+            let typed = text.apply(&typed).to_string();
+            let cursor = edited.selections.primary();
             let mut update =
-                state.transact(edited.changes, EditKind::Other, edited.selections.primary())?;
-            update.edits = difference(&shown, &state.source);
+                state.transact(edited.changes, EditKind::Other, cursor, Some(shown))?;
+            update.edits = difference(&typed, &state.source);
             return Ok(update);
         }
         let kind = match inserted.is_empty() {
             true => EditKind::Deleting,
             false => EditKind::Typing,
         };
-        let mut update = state.transact(typed, kind, Selection::caret(end))?;
+        let mut update = state.transact(typed, kind, Selection::caret(end), Some(shown))?;
         update.edits.clear();
+        update.cursor = None;
         Ok(update)
     }
 
@@ -209,13 +242,66 @@ impl OpenNote {
             return Vec::new();
         }
         let ranges = state.parts([state.cursor, cursor].into_iter().flatten());
-        let before = state.paint(ranges.clone());
+        let mut before: Vec<_> = state.painted.take().into_iter().collect();
+        before.retain(|painted| ranges.contains(&painted.range));
+        let painter = state.painter();
+        for range in &ranges {
+            if before.iter().all(|painted| painted.range != *range) {
+                before.push(painter.look_at(range.clone()));
+            }
+        }
         state.cursor = cursor;
-        let after = state.paint(ranges);
-        let both = after.into_iter().zip(before);
-        both.filter(|(after, before)| after != before)
-            .map(|(after, _)| after)
-            .collect()
+        state.paint(ranges, &before, None, None)
+    }
+
+    /// The colors of long code, which do not come with each letter. The view asks for them when the
+    /// person pauses.
+    pub fn color(&self) -> Option<NotePatch> {
+        let mut state = self.state.lock();
+        let uncolored = state.uncolored.take()?;
+        let before = state.painted.take();
+        let painter = state.painter();
+        let painted = painter.look_at(painter.around(uncolored));
+        let patch = match &before {
+            Some(before) if before.range == painted.range => {
+                painter.paint_changes(&painted, before, None, None)
+            }
+            _ => Some(painter.paint(&painted)),
+        };
+        state.painted = Some(painted);
+        patch
+    }
+
+    /// Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
+    /// there, as it does into syntax that shows.
+    pub fn takes_tap(&self, offset: u32) -> bool {
+        let state = self.state.lock();
+        let offset = state.buffer.snapshot().offset_from_utf16(offset as usize);
+        state.painter().button_at(offset).is_some() || state.follow_link(offset).is_some()
+    }
+
+    /// Follows a tap on the character at `offset`.
+    pub fn tap(&self, offset: u32) -> Result<Option<NoteTap>, CoreError> {
+        let mut state = self.state.lock();
+        let offset = state.buffer.snapshot().offset_from_utf16(offset as usize);
+        let update = match state.painter().button_at(offset) {
+            Some(Button::Checkbox(marker, is_checked)) => {
+                let edits = complete_task(&state.source, marker, is_checked, today());
+                let changes = ChangeSet::new(&state.buffer.snapshot(), edits)?;
+                state.change(changes)?
+            }
+            Some(Button::Fold(callout)) => state.fold(callout),
+            None => return Ok(state.follow_link(offset)),
+        };
+        Ok(Some(NoteTap::Update { update }))
+    }
+
+    /// The code of the block that starts in the line of `offset`.
+    pub fn code(&self, offset: u32) -> Option<String> {
+        let state = self.state.lock();
+        let text = state.buffer.snapshot();
+        let block = (state.painter()).code_block_at(text.offset_from_utf16(offset as usize))?;
+        code_at(&state.source, &state.document, block)
     }
 
     /// Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
@@ -263,7 +349,7 @@ impl OpenNote {
         let changes = ChangeSet::new(&snapshot, text_edits(&state.source, text))?;
         let cursor = state.cursor.map(|cursor| cursor.map(&changes));
         let received = state.buffer.receive(changes)?;
-        state.follow(received, cursor).map(Some)
+        state.follow(received, cursor, None).map(Some)
     }
 
     /// Where a text is in the note, whatever its case.
@@ -326,6 +412,9 @@ impl State {
             document: Document::parse(text)?,
             look,
             cursor: None,
+            toggled: Vec::new(),
+            painted: None,
+            uncolored: None,
             version,
         })
     }
@@ -357,7 +446,7 @@ impl State {
             return Ok(None);
         };
         let cursor = edited.selections.primary();
-        self.transact(edited.changes, EditKind::Other, cursor)
+        self.transact(edited.changes, EditKind::Other, cursor, None)
             .map(Some)
     }
 
@@ -366,6 +455,7 @@ impl State {
         changes: ChangeSet,
         kind: EditKind,
         cursor: Selection,
+        typed: Option<Range<usize>>,
     ) -> Result<NoteUpdate, CoreError> {
         let start = changes.edits().first().map_or(0, |edit| edit.range.start);
         let before = self.cursor.unwrap_or(Selection::caret(start));
@@ -373,7 +463,68 @@ impl State {
         let edited = self
             .buffer
             .transact(changes, kind, before.into(), cursor.into(), now)?;
-        self.follow(edited, Some(cursor))
+        self.follow(edited, Some(cursor), typed)
+    }
+
+    /// Makes a change that is not where the cursor is.
+    fn change(&mut self, changes: ChangeSet) -> Result<NoteUpdate, CoreError> {
+        let start = changes.edits().first().map_or(0, |edit| edit.range.start);
+        let before = self.cursor.unwrap_or(Selection::caret(start));
+        let after = before.map(&changes);
+        let now = Instant::now();
+        let edited =
+            (self.buffer).transact(changes, EditKind::Other, before.into(), after.into(), now)?;
+        let cursor = self.cursor.map(|_| after);
+        self.follow(edited, cursor, None)
+    }
+
+    fn fold(&mut self, callout: usize) -> NoteUpdate {
+        match self.toggled.iter().position(|other| *other == callout) {
+            Some(index) => {
+                self.toggled.swap_remove(index);
+            }
+            None => self.toggled.push(callout),
+        }
+        let range = self.painter().around(callout..callout);
+        let text = self.buffer.snapshot();
+        let moved = self.painter().gap_at_cursor().map(Selection::caret);
+        self.cursor = moved.or(self.cursor);
+        NoteUpdate {
+            edits: Vec::new(),
+            cursor: moved.map(|cursor| text.range_to_utf16(&cursor.range()).into()),
+            patches: self.paint(vec![range], &[], None, None),
+            version: self.version,
+        }
+    }
+
+    fn follow_link(&self, offset: usize) -> Option<NoteTap> {
+        let (piece, link) = link_at(&self.source, &self.document, offset)?;
+        let range = piece.resolve(link.span);
+        let writes_in_it = self.cursor.is_some_and(|cursor| {
+            let cursor = cursor.range();
+            cursor.start <= range.end && range.start <= cursor.end
+        });
+        if writes_in_it {
+            return None;
+        }
+        let target = target_of(&self.source, &self.document, piece, link)?;
+        let own_place = match LinkedPlace::read(&target) {
+            Some(LinkedPlace {
+                file: None,
+                subpath: Some(subpath),
+            }) => find_place(&self.source, &subpath).map(|place| place.start),
+            _ => None,
+        };
+        let place = match target {
+            LinkTarget::Footnote { definition, .. } => Some(definition?),
+            _ => own_place,
+        };
+        if let Some(place) = place {
+            let start = self.buffer.snapshot().offset_to_utf16(place) as u32;
+            return Some(NoteTap::Place { start });
+        }
+        let link = NoteLink::new(&target)?;
+        Some(NoteTap::Link { link })
     }
 
     fn step(
@@ -383,7 +534,8 @@ impl State {
         let Some((edited, cursor)) = step(&mut self.buffer, Instant::now()) else {
             return Ok(None);
         };
-        self.follow(Some(edited), Some(cursor.primary())).map(Some)
+        self.follow(Some(edited), Some(cursor.primary()), None)
+            .map(Some)
     }
 
     /// Parses again what a change of the buffer touched.
@@ -391,9 +543,11 @@ impl State {
         &mut self,
         edited: Option<Transaction>,
         cursor: Option<Selection>,
+        typed: Option<Range<usize>>,
     ) -> Result<NoteUpdate, CoreError> {
         let mut touched = Vec::new();
         let mut edits = Vec::new();
+        let mut moved = None;
         if let Some(edited) = edited {
             let changes = edited.changes.edits();
             edits.extend(changes.iter().map(|edit| {
@@ -410,27 +564,37 @@ impl State {
                 let inserted = replaced.start..edited.after.len() - kept;
                 self.source
                     .replace_range(replaced.clone(), &edited.after.slice(inserted.clone()));
-                let reparsed = self.document.edit(
-                    &self.source,
-                    &Edit {
-                        range: replaced,
-                        inserted: inserted.len(),
-                    },
-                )?;
+                let edit = Edit {
+                    range: replaced,
+                    inserted: inserted.len(),
+                };
+                let reparsed = self.document.edit(&self.source, &edit)?;
+                moved = Some(Moved {
+                    replaced: edit.range,
+                    inserted,
+                });
                 touched.push(reparsed.edited);
                 touched.extend(reparsed.referring);
             }
             self.cursor = self.cursor.map(|cursor| cursor.map(&edited.changes));
+            for callout in &mut self.toggled {
+                *callout = edited.changes.map_offset(*callout, Bias::Right);
+            }
+            self.uncolored = (self.uncolored.take()).map(|range| widened(&range, &edited.changes));
+            self.toggled.retain(|callout| {
+                (self.source.get(*callout..)).is_some_and(|rest| rest.starts_with("[!"))
+            });
             self.version += 1;
         }
         let left = std::mem::replace(&mut self.cursor, cursor);
         let cursors = self.parts([left, cursor].into_iter().flatten());
         let ranges = self.joined(touched.into_iter().chain(cursors));
         let text = self.buffer.snapshot();
+        let before = self.painted.take();
         Ok(NoteUpdate {
             edits,
             cursor: cursor.map(|cursor| text.range_to_utf16(&cursor.range()).into()),
-            patches: self.paint(ranges),
+            patches: self.paint(ranges, before.as_slice(), moved.as_ref(), typed),
             version: self.version,
         })
     }
@@ -441,6 +605,7 @@ impl State {
             text: self.buffer.snapshot(),
             document: &self.document,
             look: &self.look,
+            toggled: &self.toggled,
             cursor: self.cursor.map(|cursor| cursor.range()),
         }
     }
@@ -465,12 +630,61 @@ impl State {
         ranges
     }
 
-    fn paint(&self, ranges: Vec<Range<usize>>) -> Vec<NotePatch> {
+    /// Paints `ranges`, or only what changed in those that `before` has. The view lost the looks of
+    /// what was `typed`, also where the text is the same as before.
+    fn paint(
+        &mut self,
+        ranges: Vec<Range<usize>>,
+        before: &[Painted],
+        moved: Option<&Moved>,
+        typed: Option<Range<usize>>,
+    ) -> Vec<NotePatch> {
         let painter = self.painter();
-        ranges
-            .into_iter()
-            .map(|range| painter.paint(range))
-            .collect()
+        let same = moved.cloned().unwrap_or_default();
+        let mut parts = Vec::new();
+        for range in ranges {
+            let known = before.iter().find_map(|before| {
+                let known = same.range(&before.range);
+                let is_inside = range.start <= known.start && known.end <= range.end;
+                let is_whole = || known == range || painter.has_whole_pieces(&known);
+                (is_inside && is_whole()).then_some((known, before))
+            });
+            match known {
+                Some((known, before)) => parts.extend([
+                    (range.start..known.start, None),
+                    (known.clone(), Some(before)),
+                    (known.end..range.end, None),
+                ]),
+                None => parts.push((range, None)),
+            }
+        }
+        let mut patches = Vec::new();
+        let mut painted = Vec::new();
+        let mut uncolored = self.uncolored.clone();
+        for (range, before) in parts {
+            if range.is_empty() {
+                continue;
+            }
+            painted.push(match before {
+                Some(before) => {
+                    let (part, is_colored) = painter.look_again(range.clone(), before, moved);
+                    if !is_colored {
+                        uncolored = uncolored.into_iter().chain([range]).reduce(union);
+                    }
+                    patches.extend(painter.paint_changes(&part, before, moved, typed.clone()));
+                    part
+                }
+                None => {
+                    let part = painter.look_at(range);
+                    patches.push(painter.paint(&part));
+                    part
+                }
+            });
+        }
+        let at = self.cursor.map_or(0, |cursor| cursor.head);
+        self.painted = painted.into_iter().rfind(|part| part.range.start <= at);
+        self.uncolored = uncolored;
+        patches
     }
 }
 
@@ -528,7 +742,7 @@ mod tests {
     use crate::SpanContent;
 
     const NOTE: &str = "# Café 🍵 **plan**\n\nSome *text* with a [link](https://a.b) and `code`.\n\n\
-        - one\n  - [ ] two 🥝\n  - [x] **three**\n1. first\n\n> [!tip] Title\n> quoted ~~old~~\n\n\
+        - one\n  - [ ] two 🥝\n  - [x] **three**\n1. first\n\n> [!tip]- Title\n> quoted ~~old~~\n\n\
         ```rust\nfn main() {}\n```\n\nTitle\n===\n\n| a | b |\n|---|---|\n| ![x](y.png) | [[z]] |\n\n---\nend";
 
     fn look() -> Arc<NoteLook> {
@@ -619,6 +833,20 @@ mod tests {
             }
         }
 
+        fn tap(&mut self, offset: usize) -> Option<NoteTap> {
+            let tap = self.note.tap(offset as u32).unwrap();
+            if let Some(NoteTap::Update { update }) = &tap {
+                self.follow(update);
+            }
+            tap
+        }
+
+        /// Taps where `text` starts.
+        fn tap_on(&mut self, text: &str) -> Option<NoteTap> {
+            let all = self.text();
+            self.tap(all[..all.find(text).unwrap()].encode_utf16().count())
+        }
+
         fn text(&self) -> String {
             String::from_utf16(&self.units).unwrap()
         }
@@ -681,7 +909,8 @@ mod tests {
             let cursor = start..if random(3) == 0 { end } else { start };
             view.select(Some(cursor.clone()));
             view.check();
-            match random(5) {
+            match random(6) {
+                5 => drop(view.tap(start)),
                 0 | 1 => view.type_at(cursor, TYPED[random(TYPED.len())]),
                 2 => view.type_at(start..end, TYPED[random(TYPED.len())]),
                 3 => view.run(COMMANDS[random(COMMANDS.len())]),
@@ -694,6 +923,118 @@ mod tests {
             }
             view.check();
         }
+    }
+
+    #[test]
+    fn a_letter_in_a_block_of_code_paints_only_what_it_changes() {
+        let code = "let a = 1;\n".repeat(40);
+        let mut view = View::new(&format!("```rust\n{code}```\n"));
+        let at = "```rust\n".len() + 11 * 20;
+        view.select(Some(at..at));
+        let typed = |view: &mut View, at: usize, text: &str| {
+            let edit = NoteEdit {
+                start: at as u32,
+                length: 0,
+                text: text.to_owned(),
+            };
+            view.change(&edit);
+            let update = view.note.edit(edit, true).unwrap();
+            view.follow(&update);
+            view.check();
+            update.patches.iter().map(|patch| patch.length).sum::<u32>()
+        };
+        assert!(typed(&mut view, at, "/") < 30);
+        view.type_at(at..at + 1, "/");
+        view.check();
+        assert!(typed(&mut view, at + 1, "*") > 200);
+    }
+
+    #[test]
+    fn long_code_gets_its_colors_after_the_letter() {
+        let code = "let a = 1;\n".repeat(1_000);
+        let mut view = View::new(&format!("one\n\n```rust\n{code}```\n"));
+        let at = "one\n\n```rust\n".len() + 11 * 500;
+        view.select(Some(at..at));
+        for (at, text) in [(at, "/"), (at + 1, "*")] {
+            let edit = NoteEdit {
+                start: at as u32,
+                length: 0,
+                text: text.to_owned(),
+            };
+            view.change(&edit);
+            let update = view.note.edit(edit, true).unwrap();
+            assert!(update.patches.iter().all(|patch| patch.length < 30));
+            view.follow(&update);
+        }
+        view.select(Some(1..1));
+        let colors = view.note.color().unwrap();
+        view.paint(&colors);
+        view.check();
+        assert_eq!(view.note.color(), None);
+    }
+
+    #[test]
+    fn a_tap_checks_a_task_folds_a_callout_and_follows_a_link() {
+        let mut view = View::new(
+            "é\n- [ ] one 🔁 every day 📅 2027-01-31\n- [x] two\n\n> [!tip]- Title\n> body\n\n\
+            [[Plan#Next|plan]] [up](#%C3%A9) #tag [web](https://a.b) [[#Last]]\n\n# Last\n```rust\nlet a;\n```",
+        );
+        let hidden = |view: &View| {
+            let body = view.text().find("> body").unwrap();
+            let body = view.text()[..body].encode_utf16().count();
+            view.looks[body + 2].unwrap().1 == SpanContent::Hidden
+        };
+        assert!(hidden(&view));
+        view.tap_on("Title");
+        view.check();
+        assert!(!hidden(&view));
+        let body = view.text().find("body").unwrap();
+        let body = view.text()[..body].encode_utf16().count();
+        view.select(Some(body..body));
+        let Some(NoteTap::Update { update }) = view.tap_on("[!tip]") else {
+            panic!("the callout did not fold");
+        };
+        assert!(
+            update
+                .cursor
+                .is_some_and(|cursor| cursor.start < body as u32)
+        );
+        view.check();
+        assert!(hidden(&view));
+        view.select(None);
+
+        view.tap_on("[x]");
+        view.tap_on("[ ] one");
+        view.check();
+        assert!(view.text().contains("- [ ] one 🔁 every day 📅 "));
+        assert!(!view.text().contains("2027-01-31"));
+        assert!(view.text().contains("- [ ] two"));
+        view.run("mobile.undo");
+        view.check();
+        assert!(view.text().contains("📅 2027-01-31\n- [ ] two"));
+
+        let file = |target: &str| NoteTap::Link {
+            link: NoteLink::File {
+                target: target.to_owned(),
+                is_wiki: true,
+            },
+        };
+        assert_eq!(view.tap_on("plan]]"), Some(file("Plan#Next")));
+        assert!(matches!(view.tap_on("Last]]"), Some(NoteTap::Place { .. })));
+        assert!(matches!(
+            view.tap_on("web]"),
+            Some(NoteTap::Link {
+                link: NoteLink::Web { .. }
+            })
+        ));
+        let link = view.text().find("plan]]").unwrap();
+        let link = view.text()[..link].encode_utf16().count();
+        view.select(Some(link..link));
+        assert_eq!(view.tap_on("plan]]"), None);
+
+        let fence = view.text().find("```rust").unwrap();
+        let fence = view.text()[..fence].encode_utf16().count();
+        assert_eq!(view.note.code(fence as u32).as_deref(), Some("let a;"));
     }
 
     #[test]

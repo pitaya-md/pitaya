@@ -8,22 +8,29 @@ private let marginBelow: CGFloat = 24
 /// Syntax that a selection reaches waits this long, so that the text stays still under the finger.
 private let revealDelay: TimeInterval = 0.25
 
+/// The colors of long code come when the person stops typing for this long.
+private let colorDelay: TimeInterval = 0.3
+
 private let logger = Logger(subsystem: "app.pitaya", category: "note")
 
 /// Shows the source of a note with the look that the core gives it, and tells the core each change.
 final class NoteTextView: UITextView {
 	var onEdit: () -> Void = {}
 	var onWritingContext: (WritingContext) -> Void = { _ in }
+	var onLink: (NoteLink) -> Void = { _ in }
+	var onCopyCode: (String) -> Void = { _ in }
 
 	private var note: OpenNote?
 	private var sheet: NoteSheet?
 	private let history = NoteHistory()
+	private let taps = NoteTaps()
 	/// Whether the text or the cursor changes because the core said so.
 	private var isFollowing = false
 	private var pending: [NotePatch] = []
 	/// What gets its look later, because a keyboard composes text or a finger selects it.
 	private var stale: NSRange?
 	private var reveal: DispatchWorkItem?
+	private var color: DispatchWorkItem?
 	private var writingContext: WritingContext?
 
 	private var query = ""
@@ -56,6 +63,7 @@ final class NoteTextView: UITextView {
 		textStorage.delegate = self
 		textLayoutManager?.delegate = self
 		delegate = self
+		taps.attach(to: self)
 		history.run = { [weak self] command in self?.run(command) }
 	}
 
@@ -88,6 +96,7 @@ final class NoteTextView: UITextView {
 
 	func close() {
 		reveal?.cancel()
+		color?.cancel()
 		note = nil
 		pending = []
 		stale = nil
@@ -145,8 +154,12 @@ final class NoteTextView: UITextView {
 			if next.location == NSNotFound { break }
 			start = next.upperBound
 		}
+		showPlace(start)
+	}
+
+	private func showPlace(_ start: Int) {
 		// The start of a line comes to the top when the end of the text was on the screen before.
-		scrollRangeToVisible(NSRange(location: text.length, length: 0))
+		scrollRangeToVisible(NSRange(location: textStorage.length, length: 0))
 		scrollRangeToVisible(NSRange(location: start, length: 0))
 	}
 
@@ -181,6 +194,49 @@ final class NoteTextView: UITextView {
 		guard let selected = selectedTextRange, selectedRange.length > 0 else { return }
 		copy(sender)
 		replace(selected, withText: "")
+	}
+
+	/// What a tap does there, other than to move the cursor.
+	fileprivate func button(at point: CGPoint) -> NoteButton? {
+		let inside = CGPoint(x: point.x - textContainerInset.left, y: point.y - textContainerInset.top)
+		guard let note, let layout = textLayoutManager,
+			let paragraph = layout.textLayoutFragment(for: inside) as? NoteParagraph
+		else { return nil }
+		let frame = paragraph.layoutFragmentFrame
+		guard frame.minY..<frame.maxY ~= inside.y else { return nil }
+		let start = layout.offset(
+			from: layout.documentRange.location, to: paragraph.rangeInElement.location)
+		switch paragraph.hit(CGPoint(x: inside.x - frame.minX, y: inside.y - frame.minY)) {
+		case .copyButton:
+			return note.code(offset: UInt32(start)).map(NoteButton.copy)
+		case .character(let place):
+			let offset = UInt32(start + place)
+			return note.takesTap(offset: offset) ? .place(offset) : nil
+		case nil:
+			return nil
+		}
+	}
+
+	fileprivate func press(_ button: NoteButton) {
+		guard let note else { return }
+		switch button {
+		case .copy(let code):
+			onCopyCode(code)
+		case .place(let offset):
+			unmarkText()
+			do {
+				switch try note.tap(offset: offset) {
+				case .update(let update):
+					follow(update)
+					if !update.edits.isEmpty { onEdit() }
+				case .place(let start): showPlace(Int(start))
+				case .link(let link): onLink(link)
+				case nil: break
+				}
+			} catch {
+				if let update = restart(note, selectedRange, after: error) { follow(update) }
+			}
+		}
 	}
 
 	private func show(_ note: OpenNote, _ sheet: NoteSheet) {
@@ -237,8 +293,9 @@ final class NoteTextView: UITextView {
 			}
 			textStorage.endEditing()
 			paint(update.patches)
-			if let cursor = update.cursor, !update.edits.isEmpty { selectedRange = cursor.range }
+			if let cursor = update.cursor { selectedRange = cursor.range }
 		}
+		colorLater()
 		findAndShowAgain()
 		reportContext()
 	}
@@ -299,6 +356,7 @@ final class NoteTextView: UITextView {
 		let isLate = !pending.isEmpty || stale != nil || markedTextRange != nil
 		// Dictation does not always tell the delegate of the view.
 		DispatchQueue.main.async { [weak self] in self?.finishEdit() }
+		colorLater()
 		guard isLate else {
 			pending = update?.patches ?? []
 			return
@@ -331,6 +389,19 @@ final class NoteTextView: UITextView {
 		let start = min(stale.location, textStorage.length)
 		let length = min(stale.upperBound, textStorage.length) - start
 		paint([note.paint(part: NoteRange(start: UInt32(start), length: UInt32(length)))])
+	}
+
+	private func colorLater() {
+		color?.cancel()
+		let work = DispatchWorkItem { [weak self] in self?.paintColors() }
+		color = work
+		DispatchQueue.main.asyncAfter(deadline: .now() + colorDelay, execute: work)
+	}
+
+	private func paintColors() {
+		finishEdit()
+		guard let patch = note?.color() else { return }
+		if markedTextRange == nil { paint([patch]) } else { postpone([patch.range]) }
 	}
 
 	private func followCursor() {
@@ -438,6 +509,38 @@ extension NoteTextView: NSTextLayoutManagerDelegate {
 		in element: NSTextElement
 	) -> NSTextLayoutFragment {
 		NoteParagraph(textElement: element, range: element.elementRange)
+	}
+}
+
+private enum NoteButton {
+	case copy(String)
+	case place(UInt32)
+}
+
+/// Takes the taps that do more than move the cursor before the gestures of the system see them.
+private final class NoteTaps: NSObject, UIGestureRecognizerDelegate {
+	private weak var view: NoteTextView?
+
+	func attach(to view: NoteTextView) {
+		self.view = view
+		let recognizer = UITapGestureRecognizer(target: self, action: #selector(tap))
+		recognizer.delegate = self
+		view.addGestureRecognizer(recognizer)
+	}
+
+	@objc private func tap(_ recognizer: UITapGestureRecognizer) {
+		guard let view, let button = view.button(at: recognizer.location(in: view)) else { return }
+		view.press(button)
+	}
+
+	func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+		view?.button(at: recognizer.location(in: view)) != nil
+	}
+
+	func gestureRecognizer(
+		_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+	) -> Bool {
+		other is UITapGestureRecognizer
 	}
 }
 

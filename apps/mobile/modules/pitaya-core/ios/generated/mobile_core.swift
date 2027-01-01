@@ -1159,6 +1159,17 @@ public func FfiConverterTypeNoteLook_lift(_ handle: UInt64) throws -> NoteLook {
 public protocol OpenNoteProtocol: AnyObject, Sendable {
     
     /**
+     * The code of the block that starts in the line of `offset`.
+     */
+    func code(offset: UInt32)  -> String?
+    
+    /**
+     * The colors of long code, which do not come with each letter. The view asks for them when the
+     * person pauses.
+     */
+    func color()  -> NotePatch?
+    
+    /**
      * Follows a change that the view already made, and says what else changes because of it, such as
      * the next marker of a list. It changes nothing more while an input method `is_composing`.
      */
@@ -1215,6 +1226,17 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      * Draws the note with another look from now on. The view asks for all of it again.
      */
     func setLook(look: NoteLook) 
+    
+    /**
+     * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
+     * there, as it does into syntax that shows.
+     */
+    func takesTap(offset: UInt32)  -> Bool
+    
+    /**
+     * Follows a tap on the character at `offset`.
+     */
+    func tap(offset: UInt32) throws  -> NoteTap?
     
     func text()  -> NoteText
     
@@ -1291,6 +1313,32 @@ public convenience init(text: String, look: NoteLook)throws  {
 
     
 
+    
+    /**
+     * The code of the block that starts in the line of `offset`.
+     */
+open func code(offset: UInt32) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_code(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(offset),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The colors of long code, which do not come with each letter. The view asks for them when the
+     * person pauses.
+     */
+open func color() -> NotePatch?  {
+    return try!  FfiConverterOptionTypeNotePatch.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_color(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
     
     /**
      * Follows a change that the view already made, and says what else changes because of it, such as
@@ -1439,6 +1487,33 @@ open func setLook(look: NoteLook)  {try! rustCall() {
 }
 }
     
+    /**
+     * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
+     * there, as it does into syntax that shows.
+     */
+open func takesTap(offset: UInt32) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_takes_tap(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(offset),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Follows a tap on the character at `offset`.
+     */
+open func tap(offset: UInt32)throws  -> NoteTap?  {
+    return try  FfiConverterOptionTypeNoteTap.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_tap(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(offset),uniffiCallStatus
+    )
+})
+}
+    
 open func text() -> NoteText  {
     return try!  FfiConverterTypeNoteText_lift(try! rustCall() {
         uniffiCallStatus in
@@ -1514,6 +1589,11 @@ public func FfiConverterTypeOpenNote_lift(_ handle: UInt64) throws -> OpenNote {
  * note. [`OpenVault::entries`] looks at the disk again.
  */
 public protocol OpenVaultProtocol: AnyObject, Sendable {
+    
+    /**
+     * The file that a link in the note `from` leads to.
+     */
+    func followLink(from: String, target: String, isWiki: Bool) throws  -> LinkEnd
     
     /**
      * Does nothing when the folder exists.
@@ -1918,6 +1998,21 @@ public convenience init(location: String)throws  {
 
     
 
+    
+    /**
+     * The file that a link in the note `from` leads to.
+     */
+open func followLink(from: String, target: String, isWiki: Bool)throws  -> LinkEnd  {
+    return try  FfiConverterTypeLinkEnd_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_follow_link(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(from),
+        FfiConverterString.lower(target),
+        FfiConverterBool.lower(isWiki),uniffiCallStatus
+    )
+})
+}
     
     /**
      * Does nothing when the folder exists.
@@ -5162,6 +5257,81 @@ public func FfiConverterTypeKeptVersion_lift(_ buf: RustBuffer) throws -> KeptVe
 }
 
 
+/**
+ * What a link to a file of the vault leads to.
+ */
+public struct LinkEnd: Equatable, Hashable {
+    /**
+     * The file, or the one that a new note would be. `None` when there is no such file and it would
+     * not be a note.
+     */
+    public var path: String?
+    public var isMissing: Bool
+    /**
+     * The line of the heading or block that the link names, in the text after the frontmatter.
+     */
+    public var line: UInt32?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The file, or the one that a new note would be. `None` when there is no such file and it would
+         * not be a note.
+         */path: String?, isMissing: Bool, 
+        /**
+         * The line of the heading or block that the link names, in the text after the frontmatter.
+         */line: UInt32?) {
+        self.path = path
+        self.isMissing = isMissing
+        self.line = line
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension LinkEnd: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLinkEnd: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LinkEnd {
+        return
+            try LinkEnd(
+                path: FfiConverterOptionString.read(from: &buf), 
+                isMissing: FfiConverterBool.read(from: &buf), 
+                line: FfiConverterOptionUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: LinkEnd, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.path, into: &buf)
+        FfiConverterBool.write(value.isMissing, into: &buf)
+        FfiConverterOptionUInt32.write(value.line, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLinkEnd_lift(_ buf: RustBuffer) throws -> LinkEnd {
+    return try FfiConverterTypeLinkEnd.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLinkEnd_lower(_ value: LinkEnd) -> RustBuffer {
+    return FfiConverterTypeLinkEnd.lower(value)
+}
+
+
 public struct MarketplaceItem: Equatable, Hashable {
     public var id: String
     public var name: String
@@ -5655,9 +5825,16 @@ public func FfiConverterTypeNoteBox_lift(_ buf: RustBuffer) throws -> NoteBox {
  */
 public struct NoteCalloutTitle: Equatable, Hashable {
     public var icon: NoteIcon
+    /**
+     * Shows after the icon whether the callout is folded, when it can be.
+     */
+    public var fold: NoteIcon?
+    /**
+     * Of both icons.
+     */
     public var iconSize: Float
     /**
-     * After the icon, and after the label.
+     * After each icon, and after the label.
      */
     public var gap: Float
     public var color: UInt32
@@ -5672,9 +5849,15 @@ public struct NoteCalloutTitle: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(icon: NoteIcon, iconSize: Float, 
+    public init(icon: NoteIcon, 
         /**
-         * After the icon, and after the label.
+         * Shows after the icon whether the callout is folded, when it can be.
+         */fold: NoteIcon?, 
+        /**
+         * Of both icons.
+         */iconSize: Float, 
+        /**
+         * After each icon, and after the label.
          */gap: Float, color: UInt32, 
         /**
          * For a callout without a title of its own.
@@ -5683,6 +5866,7 @@ public struct NoteCalloutTitle: Equatable, Hashable {
          * For [`NoteLook::text_styles`].
          */labelStyle: UInt32) {
         self.icon = icon
+        self.fold = fold
         self.iconSize = iconSize
         self.gap = gap
         self.color = color
@@ -5707,6 +5891,7 @@ public struct FfiConverterTypeNoteCalloutTitle: FfiConverterRustBuffer {
         return
             try NoteCalloutTitle(
                 icon: FfiConverterTypeNoteIcon.read(from: &buf), 
+                fold: FfiConverterOptionTypeNoteIcon.read(from: &buf), 
                 iconSize: FfiConverterFloat.read(from: &buf), 
                 gap: FfiConverterFloat.read(from: &buf), 
                 color: FfiConverterUInt32.read(from: &buf), 
@@ -5717,6 +5902,7 @@ public struct FfiConverterTypeNoteCalloutTitle: FfiConverterRustBuffer {
 
     public static func write(_ value: NoteCalloutTitle, into buf: inout [UInt8]) {
         FfiConverterTypeNoteIcon.write(value.icon, into: &buf)
+        FfiConverterOptionTypeNoteIcon.write(value.fold, into: &buf)
         FfiConverterFloat.write(value.iconSize, into: &buf)
         FfiConverterFloat.write(value.gap, into: &buf)
         FfiConverterUInt32.write(value.color, into: &buf)
@@ -6018,6 +6204,11 @@ public struct NoteLineStyle: Equatable, Hashable {
      * From the outermost one on.
      */
     public var boxes: [NoteBox]
+    /**
+     * For a line with a button that copies the code below it. The name shows before the button, and
+     * can be empty.
+     */
+    public var codeLanguage: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -6033,13 +6224,18 @@ public struct NoteLineStyle: Equatable, Hashable {
          */indent: Float, 
         /**
          * From the outermost one on.
-         */boxes: [NoteBox]) {
+         */boxes: [NoteBox], 
+        /**
+         * For a line with a button that copies the code below it. The name shows before the button, and
+         * can be empty.
+         */codeLanguage: String?) {
         self.rowHeight = rowHeight
         self.spaceAbove = spaceAbove
         self.spaceBelow = spaceBelow
         self.firstIndent = firstIndent
         self.indent = indent
         self.boxes = boxes
+        self.codeLanguage = codeLanguage
     }
 
     
@@ -6063,7 +6259,8 @@ public struct FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer {
                 spaceBelow: FfiConverterFloat.read(from: &buf), 
                 firstIndent: FfiConverterFloat.read(from: &buf), 
                 indent: FfiConverterFloat.read(from: &buf), 
-                boxes: FfiConverterSequenceTypeNoteBox.read(from: &buf)
+                boxes: FfiConverterSequenceTypeNoteBox.read(from: &buf), 
+                codeLanguage: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -6074,6 +6271,7 @@ public struct FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer {
         FfiConverterFloat.write(value.firstIndent, into: &buf)
         FfiConverterFloat.write(value.indent, into: &buf)
         FfiConverterSequenceTypeNoteBox.write(value.boxes, into: &buf)
+        FfiConverterOptionString.write(value.codeLanguage, into: &buf)
     }
 }
 
@@ -6174,10 +6372,20 @@ public struct NotePage: Equatable, Hashable {
     public var done: NoteCheckbox
     public var rule: UInt32
     public var ruleWidth: Float
+    public var copy: NoteIcon
+    public var copySize: Float
+    public var copyLabelSize: Float
+    /**
+     * Of the button that copies code, and of the name of the language.
+     */
+    public var copyColor: UInt32
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(background: UInt32, caret: UInt32, selection: UInt32, searchMatch: UInt32, selectedSearchMatch: UInt32, maxTextWidth: Float, bullet: UInt32, bulletSize: Float, checkboxSize: Float, toDo: NoteCheckbox, done: NoteCheckbox, rule: UInt32, ruleWidth: Float) {
+    public init(background: UInt32, caret: UInt32, selection: UInt32, searchMatch: UInt32, selectedSearchMatch: UInt32, maxTextWidth: Float, bullet: UInt32, bulletSize: Float, checkboxSize: Float, toDo: NoteCheckbox, done: NoteCheckbox, rule: UInt32, ruleWidth: Float, copy: NoteIcon, copySize: Float, copyLabelSize: Float, 
+        /**
+         * Of the button that copies code, and of the name of the language.
+         */copyColor: UInt32) {
         self.background = background
         self.caret = caret
         self.selection = selection
@@ -6191,6 +6399,10 @@ public struct NotePage: Equatable, Hashable {
         self.done = done
         self.rule = rule
         self.ruleWidth = ruleWidth
+        self.copy = copy
+        self.copySize = copySize
+        self.copyLabelSize = copyLabelSize
+        self.copyColor = copyColor
     }
 
     
@@ -6221,7 +6433,11 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
                 toDo: FfiConverterTypeNoteCheckbox.read(from: &buf), 
                 done: FfiConverterTypeNoteCheckbox.read(from: &buf), 
                 rule: FfiConverterUInt32.read(from: &buf), 
-                ruleWidth: FfiConverterFloat.read(from: &buf)
+                ruleWidth: FfiConverterFloat.read(from: &buf), 
+                copy: FfiConverterTypeNoteIcon.read(from: &buf), 
+                copySize: FfiConverterFloat.read(from: &buf), 
+                copyLabelSize: FfiConverterFloat.read(from: &buf), 
+                copyColor: FfiConverterUInt32.read(from: &buf)
         )
     }
 
@@ -6239,6 +6455,10 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
         FfiConverterTypeNoteCheckbox.write(value.done, into: &buf)
         FfiConverterUInt32.write(value.rule, into: &buf)
         FfiConverterFloat.write(value.ruleWidth, into: &buf)
+        FfiConverterTypeNoteIcon.write(value.copy, into: &buf)
+        FfiConverterFloat.write(value.copySize, into: &buf)
+        FfiConverterFloat.write(value.copyLabelSize, into: &buf)
+        FfiConverterUInt32.write(value.copyColor, into: &buf)
     }
 }
 
@@ -6264,7 +6484,7 @@ public func FfiConverterTypeNotePage_lift(_ buf: RustBuffer) throws -> NotePage 
 public struct NotePart: Equatable, Hashable {
     public var text: String
     /**
-     * How the text looks. It can begin before the text and end after it, with whole blocks.
+     * How the text looks.
      */
     public var patch: NotePatch
     /**
@@ -6276,7 +6496,7 @@ public struct NotePart: Equatable, Hashable {
     // declare one manually.
     public init(text: String, 
         /**
-         * How the text looks. It can begin before the text and end after it, with whole blocks.
+         * How the text looks.
          */patch: NotePatch, 
         /**
          * How much of the note comes after the text.
@@ -6930,7 +7150,7 @@ public struct NoteUpdate: Equatable, Hashable {
      */
     public var edits: [NoteEdit]
     /**
-     * Where the cursor goes after the edits.
+     * Where the cursor goes after the edits, when the view does not have it there already.
      */
     public var cursor: NoteRange?
     /**
@@ -6947,7 +7167,7 @@ public struct NoteUpdate: Equatable, Hashable {
          * so the last one goes first.
          */edits: [NoteEdit], 
         /**
-         * Where the cursor goes after the edits.
+         * Where the cursor goes after the edits, when the view does not have it there already.
          */cursor: NoteRange?, 
         /**
          * Every part that looks different after the edits.
@@ -9203,6 +9423,212 @@ public func FfiConverterTypeLiveRole_lift(_ buf: RustBuffer) throws -> LiveRole 
 
 
 /**
+ * Where a link leads that leaves its note.
+ */
+
+public enum NoteLink: Equatable, Hashable {
+    
+    case web(address: String
+    )
+    /**
+     * Another app opens it, so the person has to agree first.
+     */
+    case app(address: String
+    )
+    /**
+     * It could run something, so nothing opens it.
+     */
+    case refused
+    case tag(tag: String
+    )
+    /**
+     * For [`OpenVault::follow_link`].
+     */
+    case file(target: String, 
+        /**
+         * Whether it is written as `[[target]]`.
+         */isWiki: Bool
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension NoteLink: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteLink: FfiConverterRustBuffer {
+    typealias SwiftType = NoteLink
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteLink {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .web(address: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 2: return .app(address: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 3: return .refused
+        
+        case 4: return .tag(tag: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 5: return .file(target: try FfiConverterString.read(from: &buf), isWiki: try FfiConverterBool.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NoteLink, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .web(address):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(address, into: &buf)
+            
+        
+        case let .app(address):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(address, into: &buf)
+            
+        
+        case .refused:
+            writeInt(&buf, Int32(3))
+        
+        
+        case let .tag(tag):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(tag, into: &buf)
+            
+        
+        case let .file(target,isWiki):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(target, into: &buf)
+            FfiConverterBool.write(isWiki, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteLink_lift(_ buf: RustBuffer) throws -> NoteLink {
+    return try FfiConverterTypeNoteLink.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteLink_lower(_ value: NoteLink) -> RustBuffer {
+    return FfiConverterTypeNoteLink.lower(value)
+}
+
+
+
+/**
+ * What a tap on the note did, or what it asks the app to do.
+ */
+
+public enum NoteTap: Equatable, Hashable {
+    
+    /**
+     * It checked a task, or folded a callout without a change of the text.
+     */
+    case update(update: NoteUpdate
+    )
+    /**
+     * It leads to another place of this note.
+     */
+    case place(start: UInt32
+    )
+    case link(link: NoteLink
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension NoteTap: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteTap: FfiConverterRustBuffer {
+    typealias SwiftType = NoteTap
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteTap {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .update(update: try FfiConverterTypeNoteUpdate.read(from: &buf)
+        )
+        
+        case 2: return .place(start: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 3: return .link(link: try FfiConverterTypeNoteLink.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NoteTap, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .update(update):
+            writeInt(&buf, Int32(1))
+            FfiConverterTypeNoteUpdate.write(update, into: &buf)
+            
+        
+        case let .place(start):
+            writeInt(&buf, Int32(2))
+            FfiConverterUInt32.write(start, into: &buf)
+            
+        
+        case let .link(link):
+            writeInt(&buf, Int32(3))
+            FfiConverterTypeNoteLink.write(link, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteTap_lift(_ buf: RustBuffer) throws -> NoteTap {
+    return try FfiConverterTypeNoteTap.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteTap_lower(_ value: NoteTap) -> RustBuffer {
+    return FfiConverterTypeNoteTap.lower(value)
+}
+
+
+
+/**
  * Why the app writes a note.
  */
 
@@ -10264,6 +10690,54 @@ fileprivate struct FfiConverterOptionTypeNoteBorder: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeNoteIcon: FfiConverterRustBuffer {
+    typealias SwiftType = NoteIcon?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNoteIcon.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNoteIcon.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeNotePatch: FfiConverterRustBuffer {
+    typealias SwiftType = NotePatch?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNotePatch.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNotePatch.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeNoteRange: FfiConverterRustBuffer {
     typealias SwiftType = NoteRange?
 
@@ -10400,6 +10874,30 @@ fileprivate struct FfiConverterOptionTypeLiveRole: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeLiveRole.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeNoteTap: FfiConverterRustBuffer {
+    typealias SwiftType = NoteTap?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNoteTap.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNoteTap.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -11784,6 +12282,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_notelook_text_styles() != 26229) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_code() != 31154) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_color() != 48319) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_edit() != 56788) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -11817,10 +12321,19 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_set_look() != 28104) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_takes_tap() != 34124) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_tap() != 47222) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_text() != 23045) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_writing_context() != 1632) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_follow_link() != 11540) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_create_folder() != 20877) {

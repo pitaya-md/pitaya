@@ -1,7 +1,7 @@
 import type { NoteIndex } from "@pitaya/platform"
 import { joinPath } from "@pitaya/platform/utils"
 
-import type { PitayaCoreModule } from "../../modules/pitaya-core"
+import type { LinkEnd, PitayaCoreModule } from "../../modules/pitaya-core"
 import { askVault, toCorePath } from "./coreVaults"
 
 async function ask<T>(
@@ -29,4 +29,17 @@ export const noteIndexApi: NoteIndex = {
 
 	propertyUses: (vaultPath, keys) =>
 		ask(vaultPath, (core, vault) => core.propertyUses(vault, keys)),
+}
+
+/** The file that a link in a note leads to. */
+export async function findLinkEnd(
+	notePath: string,
+	target: string,
+	isWiki: boolean,
+): Promise<LinkEnd> {
+	const note = await toCorePath(notePath)
+	const end = await askVault(note, (core, vault) =>
+		core.followLink(vault, note.path, target, isWiki),
+	)
+	return { ...end, path: end.path === null ? null : joinPath(note.root.logicalPath, end.path) }
 }
