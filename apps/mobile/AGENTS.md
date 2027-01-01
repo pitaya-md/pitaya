@@ -39,6 +39,11 @@ Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` fil
   Errors arrive with a `Problem` as their `code`; texts for the person belong to the screens.
 - The Kotlin file of `rustls-platform-verifier` is a copy of the version in `Cargo.lock`, because the
   crate ships it outside of Maven Central. The build stops when the two versions differ.
+- Android reads the lists of revoked certificates over HTTP, and refuses a certificate whose list it cannot
+  read. `network_security_config.xml`, a copy from the same crate, allows HTTP to the servers of these
+  lists and to no other. Its last block, `c.lencr.org`, is ours: keep it when you copy the file again, so
+  that an installed app accepts new issuers of Let's Encrypt. `app.config.ts` uses the file for
+  `APP_VARIANT=production`; other builds allow HTTP everywhere, for servers on the machine of a developer.
 
 ## UI Rules
 
