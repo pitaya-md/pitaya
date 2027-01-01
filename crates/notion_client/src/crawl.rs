@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     Block, Client, DatabaseRecord, Error, Id, PageContent, PageRecord, Problem, Progress, Result,
-    Root, SourceRecord, client::unreadable, folder::Folder,
+    Root, SourceRecord, StoredFile, client::unreadable, folder::Folder,
 };
 
 /// An answer takes longer than the time between two requests, so more than one is on its way.
@@ -46,6 +46,12 @@ struct Queue {
     working: usize,
     summary: Summary,
     failure: Option<Error>,
+}
+
+/// What comes with the blocks of a page.
+struct Found {
+    files: Vec<StoredFile>,
+    has_all_blocks: bool,
 }
 
 pub(crate) struct Crawl<'a> {
@@ -207,13 +213,21 @@ impl<'a> Crawl<'a> {
         }
         self.complete(id, &mut record.page)?;
         if !record.is_current() {
-            let mut files =
-                self.client
-                    .take_files(&record.page, self.folder, self.progress, || {
-                        self.client.get(&format!("pages/{id}"), self.progress)
-                    })?;
-            let blocks = self.blocks(id, &mut files, 0)?;
-            record.content = Some(PageContent::new(&record.page, blocks, files));
+            let again = || self.client.get(&format!("pages/{id}"), self.progress);
+            let files = self
+                .client
+                .take_files(&record.page, self.folder, self.progress, again)?;
+            let mut found = Found {
+                files,
+                has_all_blocks: true,
+            };
+            let blocks = self.blocks(id, &mut found, 0)?;
+            record.content = Some(PageContent::new(
+                &record.page,
+                blocks,
+                found.has_all_blocks,
+                found.files,
+            ));
         }
         self.folder.keep_page(id, &record)?;
         if let Some(content) = &record.content {
@@ -253,12 +267,7 @@ impl<'a> Crawl<'a> {
         Ok(())
     }
 
-    fn blocks(
-        &self,
-        parent: &Id,
-        files: &mut Vec<crate::StoredFile>,
-        depth: usize,
-    ) -> Result<Vec<Block>> {
+    fn blocks(&self, parent: &Id, found: &mut Found, depth: usize) -> Result<Vec<Block>> {
         let mut blocks = Vec::new();
         let path = format!("blocks/{parent}/children");
         self.client.list(&path, self.progress, |block| {
@@ -272,7 +281,7 @@ impl<'a> Crawl<'a> {
             let Some(id) = Id::of(&block.block) else {
                 continue;
             };
-            files.extend(self.client.take_files(
+            found.files.extend(self.client.take_files(
                 &block.block,
                 self.folder,
                 self.progress,
@@ -285,10 +294,13 @@ impl<'a> Crawl<'a> {
             if block.block["has_children"] != true || is_own || depth == DEEPEST {
                 continue;
             }
-            match self.blocks(&id, files, depth + 1) {
+            match self.blocks(&id, found, depth + 1) {
                 Ok(children) => block.children = children,
                 // Such as a copy of a synced block whose original is not shared.
-                Err(error) if error.is_of_one() => self.report(&id, &error),
+                Err(error) if error.is_of_one() => {
+                    found.has_all_blocks = false;
+                    self.report(&id, &error);
+                }
                 Err(error) => return Err(error),
             }
         }

@@ -1,6 +1,9 @@
 //! The files that Notion keeps for a page or a block. A file somewhere else on the web stays a link.
 
-use std::io::{self, Read, Write};
+use std::{
+    io::{self, Read, Write},
+    time::{Duration, Instant},
+};
 
 use percent_encoding::percent_decode_str;
 use serde::{Deserialize, Serialize};
@@ -15,6 +18,8 @@ use crate::{
 
 const LARGEST_FILE: u64 = 1 << 30;
 const CHUNK: usize = 64 * 1024;
+/// A file that took this long and did not come is not asked for again.
+const LONGEST_TRY: Duration = Duration::from_secs(10 * 60);
 
 /// A file of a page, a block or a database.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -121,8 +126,13 @@ impl Client {
             }
             let state = match state {
                 Ok(state) => state,
-                Err(error) if error.is_of_one() => {
-                    FileState::Failed("Notion did not give the file".to_owned())
+                Err(error) if error.is_of_one() => lost(),
+                Err(Error::Busy | Error::Unreachable(_)) => {
+                    // Without Notion, every other file would be waited for too.
+                    match self.account(progress) {
+                        Err(error) if !error.is_of_one() => return Err(error),
+                        _ => lost(),
+                    }
                 }
                 Err(error) => return Err(error),
             };
@@ -148,13 +158,16 @@ impl Client {
     ) -> Result<FileState> {
         let mut attempt = 1;
         loop {
+            let start = Instant::now();
             let mut size = 0;
             let taken = self.try_file(address, name, folder, progress, &mut size);
             if !matches!(taken, Ok(FileState::Here(_))) {
                 folder.give_back(size);
             }
             match taken {
-                Err(Error::Busy | Error::Unreachable(_)) if attempt < ATTEMPTS => {
+                Err(Error::Busy | Error::Unreachable(_))
+                    if attempt < ATTEMPTS && start.elapsed() < LONGEST_TRY =>
+                {
                     self.rest(attempt, progress)?;
                     attempt += 1;
                 }
@@ -204,6 +217,10 @@ impl Client {
         folder.keep_file(target, name)?;
         Ok(FileState::Here(name.to_owned()))
     }
+}
+
+fn lost() -> FileState {
+    FileState::Failed("Notion did not give the file".to_owned())
 }
 
 fn same<'a>(files: &'a [Hosted], wanted: &Hosted) -> Option<&'a Hosted> {

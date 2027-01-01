@@ -319,6 +319,40 @@ fn an_old_address_of_a_file_is_asked_for_again_and_a_lost_file_is_told() {
 }
 
 #[test]
+fn a_file_that_does_not_come_stops_nothing_and_is_asked_for_again() {
+    let notion = workspace();
+    let address = "https://files.test/one/cat%20a.png?secret=1";
+    notion.broken.lock().insert(address.to_owned());
+    let inside = format!("blocks/{}/children", id(11));
+    notion.refuse(&inside, 404, "object_not_found");
+    let place = Place::new();
+    let client = client(&notion, KEY);
+    let progress = Progress::default();
+    let download = place.imports.begin(&client, home(), &progress).unwrap();
+    let state = || {
+        let content = download.page(&id(HOME)).unwrap().unwrap().content.unwrap();
+        content.files[0].state.clone()
+    };
+    for _ in 0..2 {
+        let summary = download.run(&client, &progress).unwrap();
+        assert_eq!(summary.pages, [HOME, 100, 101, 102].map(id));
+        let problems = summary.problems.iter().map(|problem| &problem.id);
+        assert_eq!(problems.collect::<Vec<_>>(), [&id(11)]);
+        assert!(matches!(state(), FileState::Failed(_)));
+    }
+
+    notion.broken.lock().clear();
+    notion.answers.lock().remove(&inside);
+    let summary = download.run(&client, &progress).unwrap();
+    assert_eq!((summary.pages.len(), summary.problems.len()), (5, 0));
+    assert!(matches!(state(), FileState::Here(_)));
+
+    notion.broken.lock().insert(String::new());
+    let stopped = download.run(&client, &progress);
+    assert!(matches!(stopped, Err(Error::Unreachable(_))));
+}
+
+#[test]
 fn more_rows_than_a_query_gives_come_with_the_next_one() {
     let notion = workspace();
     let query = format!("data_sources/{}/query", id(TASKS_SOURCE));

@@ -1,6 +1,10 @@
 //! Notion in memory. Its answers have the shape of the examples in the reference of its API.
 
-use std::{collections::HashMap, io::Cursor, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    io::Cursor,
+    sync::Arc,
+};
 
 use notion_client::{Answer, Id, Progress, Request, Web};
 use parking_lot::Mutex;
@@ -48,9 +52,11 @@ pub fn row(number: u32, source: u32) -> Value {
 
 #[derive(Default)]
 pub struct Notion {
-    answers: Mutex<HashMap<String, (u16, Value)>>,
+    pub answers: Mutex<HashMap<String, (u16, Value)>>,
     lists: Mutex<HashMap<String, Vec<Value>>>,
     pub files: Mutex<HashMap<String, Result<Vec<u8>, String>>>,
+    /// Addresses that break the connection. An empty one breaks all.
+    pub broken: Mutex<HashSet<String>>,
     /// The connection of each key.
     pub keys: Mutex<HashMap<String, Id>>,
     /// What the next requests get instead of an answer.
@@ -180,6 +186,11 @@ impl Web for Notion {
         let address = request.url().to_string();
         self.printed.lock().push(format!("{request:?}"));
         self.asked.lock().push((host.clone(), address.clone(), key));
+        let broken = self.broken.lock();
+        if broken.contains(&address) || broken.contains("") {
+            return Err("the connection broke".to_owned());
+        }
+        drop(broken);
         let mut answer = Answer {
             status: 200,
             retry_after: None,

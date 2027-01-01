@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use tempfile::NamedTempFile;
 
-use crate::{Error, Id, Result, StoredFile};
+use crate::{Error, FileState, Id, Result, StoredFile};
 
 const ABOUT: &str = "about.json";
 const PAGES: &str = "pages";
@@ -38,6 +38,8 @@ pub struct PageContent {
     /// The change of the page that it belongs to, and when it was read.
     edited: String,
     read: Timestamp,
+    /// Whether all of it came. What did not is asked for again when the import continues.
+    is_whole: bool,
     pub blocks: Vec<Block>,
     pub files: Vec<StoredFile>,
 }
@@ -82,17 +84,25 @@ impl PageRecord {
             let is_later = |time: Timestamp| {
                 content.read.as_second() >= time.as_second().saturating_add(BLUR_IN_SECONDS)
             };
-            content.edited == edited && time.is_some_and(is_later)
+            content.is_whole && content.edited == edited && time.is_some_and(is_later)
         })
     }
 }
 
 impl PageContent {
-    pub(crate) fn new(page: &Value, blocks: Vec<Block>, files: Vec<StoredFile>) -> Self {
+    /// `has_all_blocks` is false when Notion did not give what is inside of a block.
+    pub(crate) fn new(
+        page: &Value,
+        blocks: Vec<Block>,
+        has_all_blocks: bool,
+        files: Vec<StoredFile>,
+    ) -> Self {
         let edited = page["last_edited_time"].as_str().unwrap_or_default();
+        let is_lost = |file: &StoredFile| matches!(file.state, FileState::Failed(_));
         Self {
             edited: edited.to_owned(),
             read: Timestamp::now(),
+            is_whole: has_all_blocks && !files.iter().any(is_lost),
             blocks,
             files,
         }
@@ -162,8 +172,11 @@ impl Folder {
 
     pub(crate) fn keep_file(&self, file: NamedTempFile, name: &str) -> Result<()> {
         let path = self.file(name);
+        // One that is there from before makes room.
+        let before = fs::metadata(&path).map_or(0, |before| before.len());
         let kept = file.persist(&path);
         kept.map_err(|error| Error::disk(&path, error.error))?;
+        self.give_back(before);
         Ok(())
     }
 
