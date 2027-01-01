@@ -1,7 +1,7 @@
 //! The bracket that belongs to the one beside a caret.
 
-use crate::{selection::Selections, snapshot::Snapshot};
 use std::ops::Range;
+use text::{Selections, Snapshot};
 
 /// How far a bracket is from the other one at most, so that a frame never waits for a long text.
 const REACH: usize = 10_000;

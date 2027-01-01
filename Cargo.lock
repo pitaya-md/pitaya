@@ -2208,11 +2208,10 @@ dependencies = [
  "log",
  "pretty_assertions",
  "proptest",
- "regex",
- "ropey",
  "rustc-hash 2.1.5",
  "serde_json",
  "smallvec",
+ "text",
  "thiserror 2.0.24",
  "unicode-bidi",
  "unicode-segmentation",
@@ -9454,6 +9453,17 @@ dependencies = [
  "ui",
  "vault",
  "workspace",
+]
+
+[[package]]
+name = "text"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "ropey",
+ "smallvec",
+ "thiserror 2.0.24",
+ "unicode-segmentation",
 ]
 
 [[package]]

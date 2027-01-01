@@ -1,5 +1,7 @@
+import { useVaultStore } from "@pitaya/core"
 import type { FileEntry } from "@pitaya/platform"
 import { getBaseName } from "@pitaya/platform/utils"
+import { useIsFocused } from "expo-router/react-navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { RECENT_NOTES_READ, selectRecentNotes } from "@/features/home/homeModel"
@@ -37,10 +39,12 @@ export function useRecentNotes(vaultPath: string, files: readonly FileEntry[]): 
 	const [fromCore, setFromCore] = useState<CoreNotes | null>(null)
 	const notes = fromCore?.vaultPath === vaultPath ? fromCore.notes : null
 	const lastReadVault = useRef<string | null>(null)
+	const focused = useIsFocused()
+	const entryVersion = useVaultStore((state) => (focused ? state.fileEntryVersion : null))
 
-	// `files` changes with every change on disk, which is when the core has to read again.
+	// Every save changes the version, so the core reads again only while the list is on the screen.
 	useEffect(() => {
-		if (!vaultPath) return
+		if (!vaultPath || entryVersion === null) return
 		let cancelled = false
 		const timer = setTimeout(
 			() => {
@@ -56,7 +60,7 @@ export function useRecentNotes(vaultPath: string, files: readonly FileEntry[]): 
 			cancelled = true
 			clearTimeout(timer)
 		}
-	}, [files, vaultPath])
+	}, [entryVersion, vaultPath])
 
 	return useMemo(
 		() => notes ?? selectRecentNotes(files, vaultPath).map((entry) => ({ entry })),

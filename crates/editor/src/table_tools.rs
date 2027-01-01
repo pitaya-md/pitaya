@@ -1,14 +1,10 @@
 //! What the pointer does to a table: grips that move rows and columns, buttons that add them, and
 //! edges that make columns wider.
 
-use crate::{
-    change::{Bias, ChangeSet},
-    selection::Selection,
-    view::Editor,
-    viewport::VisibleLine,
-};
+use crate::{view::Editor, viewport::VisibleLine};
 use gpui::{App, Bounds, Context, CursorStyle, Hsla, Pixels, Point, Window, fill, point, px, size};
 use std::{ops::Range, rc::Rc};
+use text::{Bias, ChangeSet, Selection};
 
 const TOOL_SIZE: Pixels = px(16.);
 const TOOL_GAP: Pixels = px(4.);
