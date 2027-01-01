@@ -75,11 +75,11 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 ## Indexing
 
 - Nothing here parses the notes of a vault. `getPlatform().noteIndex` answers what they have: tags,
-  links, tasks, and the use of properties, as the files are on the disk at the call.
-- `startNoteIndex` (`src/indexing/noteIndex.ts`) fills `tagsStore` and `tasksStore` after a vault opens
-  and after files change. What asks on its own, such as the links to a note, asks again when
+  links, and the use of properties, as the files are on the disk at the call.
+- `startNoteIndex` (`src/indexing/noteIndex.ts`) fills `tagsStore` after a vault opens and
+  after files change. What asks on its own, such as the links to a note, asks again when
   `useNoteIndexStore().version` changes.
-- An edit of a task or a tag saves the note first, then reads the index again.
+- An edit of a tag saves the note first, then reads the index again.
 
 ## Databases
 
@@ -125,8 +125,6 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 
 - Bookmarks: `.pitaya/bookmarks.json`, vault-relative Markdown paths, insertion order, updated
   through vault rename/move/delete flows.
-- Tasks: parsed with `@pitaya/tasks`; quick-add tasks go to `.pitaya/inbox.md`; reminders are
-  re-planned by `runtime/tasksRuntime.ts`.
 - Comments: one sidecar per note in `.pitaya/comments/`; writes re-read, re-apply, and write
   atomically through a per-file queue.
 - Templates (`@pitaya/core/templates`): pure, deterministic, no user JavaScript, safe relative body

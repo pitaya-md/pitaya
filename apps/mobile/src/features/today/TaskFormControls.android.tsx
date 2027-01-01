@@ -1,4 +1,3 @@
-import { formatRelativeDay } from "@pitaya/tasks"
 import { DateTimePicker, DropdownMenu, DropdownMenuItem, Text } from "@expo/ui/jetpack-compose"
 import { useState } from "react"
 import { StyleSheet, View } from "react-native"
@@ -86,7 +85,7 @@ export function ChoiceRow<T extends string>({
 	)
 }
 
-export function DateRow({ icon, onChange, title, today, value }: DateRowProps) {
+export function DateRow({ icon, onChange, title, today, value, valueLabel }: DateRowProps) {
 	const { colors } = useMobileColors()
 	const [picking, setPicking] = useState(false)
 	return (
@@ -95,11 +94,11 @@ export function DateRow({ icon, onChange, title, today, value }: DateRowProps) {
 				icon={icon}
 				onValueChange={(on) => {
 					setPicking(on)
-					onChange(on ? (value ?? today) : undefined)
+					onChange(on ? (value ?? today) : null)
 				}}
-				subtitle={value ? formatRelativeDay(value, today) : undefined}
+				subtitle={valueLabel ?? undefined}
 				title={title}
-				value={value !== undefined}
+				value={value !== null}
 			/>
 			{value && !picking ? (
 				<FormRow chevron onPress={() => setPicking(true)} title="Change date" />

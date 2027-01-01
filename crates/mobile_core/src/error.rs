@@ -90,3 +90,8 @@ impl From<ServerError> for CoreError {
         Self::new(problem, &error)
     }
 }
+
+/// For answers with too many parts for a record.
+pub(crate) fn json(value: &impl serde::Serialize) -> Result<String, CoreError> {
+    serde_json::to_string(value).map_err(|error| CoreError::new(Problem::Other, &error))
+}

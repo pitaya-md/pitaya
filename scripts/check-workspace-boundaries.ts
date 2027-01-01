@@ -30,7 +30,6 @@ const allowedDependencies: Record<string, readonly string[]> = {
 		"@pitaya/properties",
 		"@pitaya/settings",
 		"@pitaya/sync-api",
-		"@pitaya/tasks",
 	],
 	"@pitaya/editor": [
 		"@pitaya/collab",

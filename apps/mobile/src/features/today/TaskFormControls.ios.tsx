@@ -1,4 +1,3 @@
-import { parseIsoDate, toIsoDate } from "@pitaya/tasks"
 import { DatePicker, Picker, Text, TextField, useNativeState } from "@expo/ui/swift-ui"
 import {
 	datePickerStyle,
@@ -8,6 +7,7 @@ import {
 	submitLabel,
 	tag,
 } from "@expo/ui/swift-ui/modifiers"
+import { parseIsoDate, toIsoDate } from "@pitaya/tasks"
 
 import { FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import { useFormTheme } from "@/components/ui/formTheme"
@@ -71,9 +71,9 @@ export function DateRow({ icon, onChange, title, today, value }: DateRowProps) {
 		<>
 			<FormToggle
 				icon={icon}
-				onValueChange={(on) => onChange(on ? (value ?? today) : undefined)}
+				onValueChange={(on) => onChange(on ? (value ?? today) : null)}
 				title={title}
-				value={value !== undefined}
+				value={value !== null}
 			/>
 			{value ? (
 				<DatePicker

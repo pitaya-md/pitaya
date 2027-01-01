@@ -1,4 +1,4 @@
-use std::{mem::discriminant, ops::Range, rc::Rc};
+use std::{ops::Range, rc::Rc};
 
 use date_picker::{DateEditor, today};
 use gpui::{
@@ -10,8 +10,8 @@ use markdown::{ClockTime, Repeat, RepeatUnit};
 use notes_index::Schedule;
 use settings::TasksSettings;
 use tasks::{
-    QuickAddText, RemindMe, ScheduleChange, ScheduleField, TaskChange, TaskItem, describe_repeat,
-    relative_day,
+    QuickAddText, RemindMe, ScheduleField, TaskChange, TaskForm, TaskItem, describe_reminder,
+    describe_repeat, relative_day,
 };
 use ui::{
     Button, ButtonVariant, ControlSize, Icon, IconName, IconSize, Label, LabelSize, MenuItem,
@@ -50,8 +50,8 @@ pub struct TaskDialog {
     /// `None` for a new one.
     task: Option<TaskItem>,
     title: Entity<TextField>,
-    /// What the user chose, in that order. It wins over what the title says and what the task had.
-    picked: Vec<ScheduleField>,
+    /// What the user chose. It wins over what the title says and what the task had.
+    form: TaskForm,
     is_saving: bool,
     problem: Option<SharedString>,
     _title_events: Subscription,
@@ -136,7 +136,7 @@ impl TaskDialog {
             workspace,
             task,
             title,
-            picked: Vec::new(),
+            form: TaskForm::default(),
             is_saving: false,
             problem: None,
         }
@@ -158,68 +158,30 @@ impl TaskDialog {
         }
     }
 
-    fn change(&self, cx: &App) -> Option<ScheduleChange> {
-        Some(ScheduleChange {
-            fields: self.picked.clone(),
-            today: today()?,
-            morning: self.settings(cx).untimed_reminder,
-        })
-    }
-
     fn schedule(&self, cx: &App) -> Schedule {
-        let old = match &self.task {
-            Some(task) => task.schedule,
-            None => {
-                let read = self.read(cx);
-                Schedule {
-                    due: read.due,
-                    time: read.time,
-                    repeat: read.repeat,
-                    ..Schedule::default()
-                }
-            }
+        let old = self.task.as_ref().map(|task| task.schedule);
+        let Some(today) = today() else {
+            return old.unwrap_or_default();
         };
-        let mut schedule = self.change(cx).map_or(old, |change| change.apply(old));
-        let mut picked = self.picked.iter();
-        if self.task.is_none() && !picked.any(|field| matches!(field, ScheduleField::Remind(_))) {
-            let settings = self.settings(cx);
-            let choice = RemindMe::from(settings.default_reminder);
-            schedule.reminder = schedule
-                .due
-                .zip(schedule.time)
-                .map(|(due, time)| choice.reminder(due, Some(time), settings.untimed_reminder));
+        let settings = self.settings(cx);
+        match old {
+            Some(old) => self.form.change(today, &settings).apply(old),
+            None => self.form.new_schedule(&self.read(cx), today, &settings),
         }
-        schedule
     }
 
     fn pick(&mut self, field: ScheduleField, cx: &mut Context<Self>) {
-        let fields = match field {
-            // Nothing else can be said about a task without a day.
-            ScheduleField::Due(None) => vec![
-                field,
-                ScheduleField::Time(None),
-                ScheduleField::Repeat(None),
-                ScheduleField::Remind(None),
-            ],
-            _ => vec![field],
-        };
-        for field in fields {
-            self.picked
-                .retain(|picked| discriminant(picked) != discriminant(&field));
-            self.picked.push(field);
-        }
+        self.form.pick(field);
         self.problem = None;
         cx.notify();
     }
 
     fn submit(&mut self, cx: &mut Context<Self>) {
         let title = self.read(cx).title;
-        let Some(change) = self
-            .change(cx)
-            .filter(|_| !self.is_saving && !title.is_empty())
-        else {
+        let Some(today) = today().filter(|_| !self.is_saving && !title.is_empty()) else {
             return;
         };
+        let change = self.form.change(today, &self.settings(cx));
         self.is_saving = true;
         cx.notify();
         let (vault, workspace) = (self.vault.clone(), self.workspace.clone());
@@ -338,10 +300,7 @@ impl TaskDialog {
         });
         let label = schedule.reminder.map(|reminder| match current {
             Some(current) => current.label(),
-            None => match reminder.date.zip(today()) {
-                Some((date, today)) => format!("{} {}", relative_day(date, today), reminder.time),
-                None => reminder.time.to_string(),
-            },
+            None => today().map_or_else(String::new, |today| describe_reminder(&reminder, today)),
         });
         let button = choice("reminder", IconName::Bell, "Remind Me", label);
         menu(button, choices.collect(), cx)

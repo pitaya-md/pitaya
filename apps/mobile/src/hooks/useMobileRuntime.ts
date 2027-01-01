@@ -19,6 +19,8 @@ import { startInstallationCleanUp } from "@/features/marketplace/marketplaceStor
 import { loadRecentSearches } from "@/features/search/recentSearches"
 import { startSyncAlerts } from "@/features/sync/syncAlerts"
 import { startMobileThemeSync } from "@/features/themes/themeSync"
+import { startTaskReminders } from "@/features/today/taskReminders"
+import { startTasks } from "@/features/today/tasksStore"
 import { startExternalVaultRefresh } from "@/features/vault/externalVaultRefresh"
 import { cleanErrorMessage } from "@/features/vault/vaultErrors"
 import { getMobileVaultAccess } from "@/platform/vaultAccess"
@@ -46,6 +48,8 @@ export function useMobileRuntime(): MobileRuntimeState {
 				void loadRecentSearches(vault.path)
 			},
 		})
+		const stopTasks = startTasks()
+		const stopTaskReminders = startTaskReminders()
 		const stopSyncLifecycle = startSyncLifecycle()
 		const stopAccount = startAccount()
 		const stopAccountServerSync = startAccountServerSync()
@@ -83,6 +87,8 @@ export function useMobileRuntime(): MobileRuntimeState {
 			stopAccount()
 			stopSyncLifecycle()
 			stopExternalVaultRefresh()
+			stopTaskReminders()
+			stopTasks()
 			stopAppRuntime()
 		}
 	}, [])

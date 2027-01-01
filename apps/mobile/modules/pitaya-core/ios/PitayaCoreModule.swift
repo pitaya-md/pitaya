@@ -97,9 +97,53 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.backlinks(path: note).map(\.fields) }
 		}.runOnQueue(work)
 
-		AsyncFunction("vaultTasks") { (vault: String) in
-			try within(vault) { try $0.tasks().map(\.fields) }
+		AsyncFunction("taskLists") { (vault: String, today: String) in
+			try within(vault) { try $0.taskLists(today: today) }
 		}.runOnQueue(work)
+
+		AsyncFunction("planReminders") { (vault: String, now: String, settings: String) in
+			try within(vault) { try $0.planReminders(now: now, settings: settings) }
+		}.runOnQueue(work)
+
+		Function("reminderActions") {
+			try core { try reminderActions() }
+		}
+
+		Function("readTaskForm") {
+			(source: String?, text: String, answers: String, today: String, settings: String) in
+			try core {
+				try readTaskForm(
+					source: source, text: text, answers: answers, today: today, settings: settings)
+			}
+		}
+
+		Function("changeTask") {
+			(
+				text: String, line: UInt32, source: String, change: String, today: String,
+				settings: String
+			) in
+			try core {
+				try changeTask(
+					text: text, line: line, source: source, change: change, today: today,
+					settings: settings)
+			}
+		}
+
+		Function("addTask") {
+			(inbox: String, text: String, answers: String, today: String, settings: String) in
+			try core {
+				try addTask(
+					inbox: inbox, text: text, answers: answers, today: today, settings: settings)
+			}
+		}
+
+		Function("answerReminder") {
+			(text: String, reminder: String, action: String, now: String, settings: String) in
+			try core {
+				try answerReminder(
+					text: text, reminder: reminder, action: action, now: now, settings: settings)
+			}
+		}
 
 		AsyncFunction("propertyUses") { (vault: String, keys: [String]) in
 			try within(vault) { try $0.propertyUses(keys: keys).map(\.fields) }
@@ -611,35 +655,6 @@ extension TaggedNote {
 extension Backlink {
 	fileprivate var fields: [String: Any] {
 		["path": path, "title": title, "passage": passage]
-	}
-}
-
-extension NoteTask {
-	fileprivate var fields: [String: Any?] {
-		[
-			"path": path,
-			"line": line,
-			"source": source,
-			"title": title,
-			"isDone": isDone,
-			"due": due,
-			"time": time,
-			"reminder": reminder?.fields,
-			"repeat": `repeat`?.fields,
-			"done": done,
-		]
-	}
-}
-
-extension TaskReminder {
-	fileprivate var fields: [String: Any?] {
-		["date": date, "time": time]
-	}
-}
-
-extension TaskRepeat {
-	fileprivate var fields: [String: Any?] {
-		["unit": unit, "interval": interval, "dayOfMonth": dayOfMonth, "whenDone": whenDone]
 	}
 }
 

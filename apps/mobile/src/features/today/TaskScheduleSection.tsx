@@ -1,118 +1,64 @@
-import { describeRepeat, type TaskRepeat } from "@pitaya/tasks"
-
 import { FormSection } from "@/components/ui/Form"
 import { ChoiceRow, DateRow } from "@/features/today/TaskFormControls"
-import type { ChoiceOption } from "@/features/today/taskFormTypes"
 import {
-	type RemindChoice,
-	type RepeatChoice,
+	NONE,
 	remindChoices,
-	repeatChoiceOf,
 	repeatChoices,
-	repeatOfChoice,
 	timeChoices,
+	withCurrent,
 } from "@/features/today/taskOptions"
-
-const CUSTOM = "custom"
-
-export interface TaskSchedule {
-	due?: string
-	repeat?: TaskRepeat
-	time?: string
-}
+import { type TaskAnswer, type TaskForm, toLocalDate } from "@/platform/tasks"
 
 interface TaskScheduleSectionProps {
-	customRemindLabel: string
-	onChange: (schedule: TaskSchedule) => void
-	onRemindChange: (remind: RemindChoice | typeof CUSTOM) => void
-	remind: RemindChoice | typeof CUSTOM
-	schedule: TaskSchedule
-	today: string
+	form: TaskForm
+	onAnswer: (answer: TaskAnswer) => void
 }
 
-function withCustom<T extends string>(
-	options: ChoiceOption<T>[],
-	isCustom: boolean,
-	label: string,
-): ChoiceOption<T | typeof CUSTOM>[] {
-	return isCustom ? [...options, { label, value: CUSTOM }] : options
-}
+const orNull = (choice: string) => (choice === NONE ? null : choice)
 
-export function TaskScheduleSection({
-	customRemindLabel,
-	onChange,
-	onRemindChange,
-	remind,
-	schedule,
-	today,
-}: TaskScheduleSectionProps) {
-	const { due, repeat, time } = schedule
-	const repeatChoice = repeatChoiceOf(repeat)
-	const timeValue = time ?? "none"
-	const timeOptions: ChoiceOption<string>[] = timeChoices.some(
-		(choice) => choice.value === timeValue,
-	)
-		? timeChoices
-		: [...timeChoices, { label: timeValue, value: timeValue }]
-
-	const selectDate = (nextDue: string | undefined) => {
-		onChange(
-			nextDue
-				? { ...schedule, due: nextDue }
-				: { due: undefined, repeat: undefined, time: undefined },
-		)
-	}
-
-	const selectTime = (choice: string) => {
-		onChange({
-			...schedule,
-			due: choice === "none" ? due : (due ?? today),
-			time: choice === "none" ? undefined : choice,
-		})
-	}
-
-	const selectRepeat = (choice: RepeatChoice | typeof CUSTOM) => {
-		if (choice === CUSTOM) return
-		const nextRepeat = repeatOfChoice(choice)
-		onChange({ ...schedule, due: nextRepeat ? (due ?? today) : due, repeat: nextRepeat })
-	}
-
+export function TaskScheduleSection({ form, onAnswer }: TaskScheduleSectionProps) {
+	const time = form.time ?? NONE
+	const repeat = form.repeat ?? NONE
+	const { remind } = form
 	return (
 		<FormSection>
 			<DateRow
 				icon={{ name: "calendar", sf: "calendar" }}
-				onChange={selectDate}
+				onChange={(due) => onAnswer({ due })}
 				title="Due date"
-				today={today}
-				value={due}
+				today={toLocalDate(new Date())}
+				value={form.due}
+				valueLabel={form.day}
 			/>
-			{due ? (
+			{form.due ? (
 				<ChoiceRow
 					icon={{ name: "clock", sf: "clock" }}
-					onChange={selectTime}
-					options={timeOptions}
+					onChange={(choice) => {
+						if (choice !== time) onAnswer({ time: orNull(choice) })
+					}}
+					options={withCurrent(timeChoices, time, time)}
 					title="Time"
-					value={timeValue}
+					value={time}
 				/>
 			) : null}
 			<ChoiceRow
 				icon={{ name: "repeat", sf: "repeat" }}
-				onChange={selectRepeat}
-				options={withCustom(
-					repeatChoices,
-					repeatChoice === CUSTOM,
-					repeat ? describeRepeat(repeat) : "Custom",
-				)}
+				onChange={(choice) => {
+					if (choice !== repeat) onAnswer({ repeat: orNull(choice) })
+				}}
+				options={withCurrent(repeatChoices, repeat, form.repeatLabel ?? repeat)}
 				title="Repeat"
-				value={repeatChoice}
+				value={repeat}
 			/>
 			<ChoiceRow
-				disabled={!due}
+				disabled={!form.due}
 				icon={{ name: "bell", sf: "bell" }}
-				onChange={onRemindChange}
-				options={withCustom(remindChoices, remind === CUSTOM, customRemindLabel)}
+				onChange={(choice) => {
+					if (choice !== remind) onAnswer({ remind: choice })
+				}}
+				options={withCurrent(remindChoices, remind, form.remindLabel ?? remind)}
 				title="Remind me"
-				value={due ? remind : "none"}
+				value={remind}
 			/>
 		</FormSection>
 	)

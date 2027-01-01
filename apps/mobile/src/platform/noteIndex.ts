@@ -19,19 +19,13 @@ export const noteIndexApi: NoteIndex = {
 	tags: (vaultPath) => ask(vaultPath, (core, vault) => core.vaultTags(vault)),
 
 	taggedNotes: async (vaultPath, tag) =>
-		withWholePaths(
-			vaultPath,
-			await ask(vaultPath, (core, vault) => core.taggedNotes(vault, tag)),
-		),
+		withWholePaths(vaultPath, await ask(vaultPath, (core, vault) => core.taggedNotes(vault, tag))),
 
 	backlinks: async (vaultPath, notePath) => {
 		const note = await toCorePath(notePath)
 		const found = await askVault(note, (core, vault) => core.backlinks(vault, note.path))
 		return withWholePaths(vaultPath, found)
 	},
-
-	tasks: async (vaultPath) =>
-		withWholePaths(vaultPath, await ask(vaultPath, (core, vault) => core.vaultTasks(vault))),
 
 	propertyUses: (vaultPath, keys) =>
 		ask(vaultPath, (core, vault) => core.propertyUses(vault, keys)),

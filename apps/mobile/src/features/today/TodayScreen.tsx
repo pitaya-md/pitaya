@@ -1,6 +1,5 @@
-import type { Task } from "@pitaya/tasks"
 import { Stack } from "expo-router"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Platform, SectionList, StyleSheet, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -10,18 +9,25 @@ import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { openSettings, openTask } from "@/features/navigation/routes"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
-import { openQuickAdd } from "@/features/today/quickAddActions"
 import { TaskRow, taskRowPosition } from "@/features/today/TaskRow"
-import {
-	completeTask,
-	type TaskSection,
-	type TodayTabKey,
-	todayEmptyTitles,
-	useTodayTasks,
-} from "@/features/today/useTodayTasks"
+import { openQuickAdd, toggleTask } from "@/features/today/taskActions"
+import { useTasks } from "@/features/today/tasksStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { Task, TaskSection } from "@/platform/tasks"
 
 const IS_IOS = Platform.OS === "ios"
+
+type TodayTabKey = "today" | "upcoming" | "inbox"
+
+const emptyTitles: Record<TodayTabKey, string> = {
+	inbox: "Inbox is empty",
+	today: "Nothing left for today",
+	upcoming: "Nothing in the next 7 days",
+}
+
+function countTasks(sections: TaskSection[]): number {
+	return sections.reduce((count, section) => count + section.tasks.length, 0)
+}
 
 function openNotificationSettings(): void {
 	openSettings("notifications")
@@ -29,11 +35,11 @@ function openNotificationSettings(): void {
 
 function TaskSectionHeader({ section }: { section: TaskSection }) {
 	const { colors } = useMobileColors()
-	const color = section.overdue ? colors.destructiveText : colors.secondaryLabel
+	const color = section.tasks[0]?.isLate ? colors.destructiveText : colors.secondaryLabel
 	return (
 		<View style={styles.sectionHeader}>
 			<Text style={[styles.sectionTitle, { color }]}>{section.title}</Text>
-			<Text style={[styles.sectionTitle, { color }]}>{section.data.length}</Text>
+			<Text style={[styles.sectionTitle, { color }]}>{section.tasks.length}</Text>
 		</View>
 	)
 }
@@ -81,16 +87,21 @@ export function TodayScreen() {
 	const insets = useSafeAreaInsets()
 	const tabBarSpace = useTabBarSpace()
 	const [tab, setTab] = useState<TodayTabKey>("today")
-	const { counts, inboxPath, sections, today, untimedReminderTime } = useTodayTasks(tab)
+	const { dueCount, today, undated, upcoming } = useTasks()
+	const shown = { inbox: undated, today, upcoming }[tab]
+	const sections = useMemo(
+		() => shown.map((section) => ({ ...section, data: section.tasks, key: section.title })),
+		[shown],
+	)
 
 	const tabOptions: { label: string; value: TodayTabKey }[] = [
-		{ label: `Today ${counts.today}`, value: "today" },
-		{ label: `Upcoming ${counts.upcoming}`, value: "upcoming" },
-		{ label: `Inbox ${counts.inbox}`, value: "inbox" },
+		{ label: `Today ${dueCount}`, value: "today" },
+		{ label: `Upcoming ${countTasks(upcoming)}`, value: "upcoming" },
+		{ label: `Inbox ${countTasks(undated)}`, value: "inbox" },
 	]
 
 	const handleToggle = (task: Task) => {
-		void completeTask(task, inboxPath)
+		void toggleTask(task)
 	}
 
 	const handleOpen = (task: Task) => {
@@ -106,7 +117,7 @@ export function TodayScreen() {
 				ListEmptyComponent={
 					<EmptyState
 						icon={{ name: "circle-check", sf: "checkmark.circle" }}
-						title={todayEmptyTitles[tab]}
+						title={emptyTitles[tab]}
 					/>
 				}
 				ListHeaderComponent={
@@ -120,14 +131,10 @@ export function TodayScreen() {
 				}
 				renderItem={({ index, item, section }) => (
 					<TaskRow
-						inboxPath={inboxPath}
 						onPress={handleOpen}
 						onToggle={handleToggle}
 						position={taskRowPosition(index, section.data.length)}
-						showDate={section.showDate}
 						task={item}
-						today={today}
-						untimedReminderTime={untimedReminderTime}
 					/>
 				)}
 				renderSectionHeader={({ section }) => <TaskSectionHeader section={section} />}

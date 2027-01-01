@@ -5678,6 +5678,7 @@ dependencies = [
  "sync_client",
  "sync_engine",
  "sync_test_server",
+ "tasks",
  "tempfile",
  "text",
  "theme",

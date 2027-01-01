@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use settings::TasksSettings;
 use vault::VaultPath;
 
-use crate::{dated_tasks::DatedTasks, task_lists::TaskItem};
+use crate::{change::TaskChange, dated_tasks::DatedTasks, task_lists::TaskItem};
 
 /// A reminder that the app could not show is still shown this much later.
 const LATEST: SignedDuration = SignedDuration::from_hours(6);
@@ -54,6 +54,11 @@ pub struct Message {
 }
 
 impl Message {
+    /// On the clock of wherever the person is.
+    pub fn at(&self) -> civil::DateTime {
+        self.at
+    }
+
     pub fn time(&self, now: &Zoned) -> Option<Timestamp> {
         let at = self.at.to_zoned(now.time_zone().clone()).ok()?;
         Some(at.timestamp())
@@ -225,13 +230,13 @@ fn digest(tasks: &DatedTasks, today: Date) -> Option<String> {
 
 /// How long the user puts a task off, from its notification.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Snooze {
+enum Snooze {
     Minutes(i64),
     TomorrowMorning,
 }
 
 impl Snooze {
-    pub fn reminder(self, now: &Zoned, morning: ClockTime) -> Option<Reminder> {
+    fn reminder(self, now: &Zoned, morning: ClockTime) -> Option<Reminder> {
         let (at, time) = match self {
             Self::Minutes(minutes) => {
                 let at = now.checked_add(minutes.minutes()).ok()?;
@@ -246,4 +251,27 @@ impl Snooze {
             time,
         })
     }
+}
+
+const DONE: &str = "done";
+
+/// The buttons of a message about a task, and what they say.
+pub const REMINDER_ACTIONS: [(&str, &str); 4] = [
+    (DONE, "Mark Done"),
+    ("snooze-10m", "Snooze 10 Minutes"),
+    ("snooze-1h", "Snooze 1 Hour"),
+    ("snooze-tomorrow", "Tomorrow Morning"),
+];
+
+/// What a button of [`REMINDER_ACTIONS`] changes.
+pub fn reminder_answer(action: &str, now: &Zoned, settings: &TasksSettings) -> Option<TaskChange> {
+    let snooze = match action {
+        DONE => return date_of(now.date()).map(TaskChange::Toggle),
+        "snooze-10m" => Snooze::Minutes(10),
+        "snooze-1h" => Snooze::Minutes(60),
+        "snooze-tomorrow" => Snooze::TomorrowMorning,
+        _ => return None,
+    };
+    let reminder = snooze.reminder(now, settings.untimed_reminder);
+    reminder.map(TaskChange::Snooze)
 }

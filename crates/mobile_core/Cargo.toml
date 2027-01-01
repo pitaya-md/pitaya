@@ -45,6 +45,7 @@ settings.workspace = true
 sync.workspace = true
 sync_client.workspace = true
 sync_engine.workspace = true
+tasks.workspace = true
 text.workspace = true
 theme.workspace = true
 theme_settings.workspace = true
