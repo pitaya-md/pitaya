@@ -2,13 +2,13 @@ use crate::{
     cancel::{CancelToken, Cancelled},
     query::Clause,
     segment::{FIELDS, Posting, PostingList, Segment, decode_positions},
-    snapshot::FrequencySink,
+    snapshot::PostingSink,
 };
 
 pub(crate) fn scan_phrase(
     segment: &Segment,
     clause: &Clause,
-    sink: &mut FrequencySink<'_>,
+    sink: &mut impl PostingSink,
     cancel: &CancelToken,
 ) -> Result<(), Cancelled> {
     let mut leading = Vec::with_capacity(clause.leading.len());

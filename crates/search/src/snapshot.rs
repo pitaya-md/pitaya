@@ -244,10 +244,21 @@ fn rarity(notes: usize, matching: usize) -> f32 {
     (1.0 + (notes - matching + 0.5) / (matching + 0.5)).ln()
 }
 
-fn scan_term(
+/// Takes what a scan finds.
+pub(crate) trait PostingSink {
+    fn add(&mut self, field: usize, note: u32, count: u32, weight: f32);
+
+    fn add_list(&mut self, list: &PostingList<'_>, weight: f32) {
+        for posting in list.postings() {
+            self.add(list.field, posting.note, posting.count, weight);
+        }
+    }
+}
+
+pub(crate) fn scan_term(
     segment: &Segment,
     clause: &Clause,
-    sink: &mut FrequencySink<'_>,
+    sink: &mut impl PostingSink,
     cancel: &CancelToken,
 ) -> Result<(), Cancelled> {
     let mut pattern = clause.last_pattern();
@@ -276,21 +287,15 @@ impl LengthNorms {
     }
 }
 
-pub(crate) struct FrequencySink<'a> {
+struct FrequencySink<'a> {
     lengths: &'a [FieldLengths],
     norms: &'a LengthNorms,
     frequencies: &'a mut [f32],
 }
 
-impl FrequencySink<'_> {
-    fn add_list(&mut self, list: &PostingList<'_>, weight: f32) {
-        for posting in list.postings() {
-            self.add(list.field, posting.note, posting.count, weight);
-        }
-    }
-
+impl PostingSink for FrequencySink<'_> {
     #[inline]
-    pub fn add(&mut self, field: usize, note: u32, count: u32, weight: f32) {
+    fn add(&mut self, field: usize, note: u32, count: u32, weight: f32) {
         let note = note as usize;
         let (Some(lengths), Some(frequency)) =
             (self.lengths.get(note), self.frequencies.get_mut(note))

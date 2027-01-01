@@ -159,20 +159,8 @@ impl Query {
         required: bool,
         weight: Option<f32>,
     ) {
-        let mut terms: Vec<String> = tokenize(text).into_iter().map(|token| token.term).collect();
-        let Some(last) = terms.pop() else {
+        let Some(clause) = Clause::new(text, last_match, required, weight) else {
             return;
-        };
-        let clause = Clause {
-            last_match: if terms.is_empty() || last_match == TermMatch::Exact {
-                last_match
-            } else {
-                TermMatch::Prefix
-            },
-            leading: terms,
-            last,
-            required,
-            weight,
         };
         if self.clauses.len() < MAX_CLAUSES && !self.clauses.contains(&clause) {
             self.clauses.push(clause);
@@ -259,6 +247,28 @@ impl Filters {
 }
 
 impl Clause {
+    /// `None` when the text has no word.
+    pub fn new(
+        text: &str,
+        last_match: TermMatch,
+        required: bool,
+        weight: Option<f32>,
+    ) -> Option<Self> {
+        let mut terms: Vec<String> = tokenize(text).into_iter().map(|token| token.term).collect();
+        let last = terms.pop()?;
+        Some(Self {
+            last_match: if terms.is_empty() || last_match == TermMatch::Exact {
+                last_match
+            } else {
+                TermMatch::Prefix
+            },
+            leading: terms,
+            last,
+            required,
+            weight,
+        })
+    }
+
     pub fn last_pattern(&self) -> TermPattern<'_> {
         TermPattern::new(&self.last, self.last_match)
     }
