@@ -66,8 +66,7 @@ async fn open(archive: PathBuf, workspace: WeakEntity<Workspace>, mut cx: AsyncW
     let read = cx.background_spawn(async move { Source::read(&archive) });
     let stage = match read.await {
         Ok(source) => Ok(Origin::Archive(Box::new(source))),
-        Err(SourceError::Markdown) => Err("This export is in Markdown & CSV"),
-        Err(SourceError::NoPages) => Err("This file has no pages of Notion in HTML"),
+        Err(SourceError::NoPages) => Err("This file has no pages of Notion"),
         Err(error) => {
             workspace
                 .update(&mut cx, |workspace, cx| {
@@ -346,6 +345,12 @@ impl NotionDialog {
                  from Notion goes on with it."
             }
         };
+        let is_untyped = matches!(source, Origin::Archive(source) if !source.has_types());
+        let untyped = is_untyped.then_some(
+            "This export is in Markdown & CSV, which does not say the types of properties. Dates, \
+             numbers, checkboxes and links are found by their values. Selects, statuses, people and \
+             formulas come as text. To have the types, and boards by status, export as HTML.",
+        );
         let what = format!(
             "Pages become notes, with their files and the links between them. A database becomes \
              one here, with a note for each of its rows. {rest}"
@@ -374,6 +379,11 @@ impl NotionDialog {
             .child(source_title(name, notes, source.attachment_count(), change))
             .child(labeled_folder(&self.folder))
             .child(muted(what, cx))
+            .children(untyped.map(|untyped| {
+                div()
+                    .debug_selector(|| "notion.untyped".into())
+                    .child(untyped)
+            }))
             .children(synced.map(|synced| div().child(synced)))
             .children(problem.map(|problem| problem_line(problem, cx)))
             .child(
@@ -516,6 +526,9 @@ async fn run(
 fn describe(finding: Finding) -> &'static str {
     match finding {
         Finding::Database => "Databases that stayed plain tables, because the export lacks rows",
+        Finding::RowsWithoutPage => {
+            "Databases with rows that have no page, so their CSV file came too"
+        }
         Finding::Relation => "Relations came as links to the related notes",
         Finding::Computed => {
             "Formulas and rollups came as their last value, and are not calculated again"

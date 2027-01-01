@@ -437,8 +437,8 @@ impl AccountDialog {
             .child(card(
                 "notion.archive",
                 "An export file",
-                "A zip that Notion makes, with your pages in HTML. Needs no key, and is the quickest \
-                 way for a large workspace.",
+                "A zip that Notion makes, best as HTML. Needs no key, and is the quickest way for a \
+                 large workspace.",
                 Way::Archive,
             ))
             .child(card(

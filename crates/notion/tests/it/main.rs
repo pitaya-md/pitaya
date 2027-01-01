@@ -305,10 +305,7 @@ bad
 }
 
 #[test]
-fn another_export_says_what_it_is_and_a_stopped_import_leaves_nothing() {
-    let inner = archive(&[(&format!("Plan {PLAN}.md"), b"# Plan")]);
-    let markdown = read(&archive(&[("Export-1-Part-1.zip", &inner)]));
-    assert!(matches!(markdown, Err(SourceError::Markdown)));
+fn another_archive_is_refused_and_a_stopped_import_leaves_nothing() {
     let other = read(&archive(&[("site/index.html", b"<html></html>")]));
     assert!(matches!(other, Err(SourceError::NoPages)));
     assert!(matches!(read(b"text"), Err(SourceError::Damaged(_))));
@@ -542,4 +539,120 @@ About Buy: paint
     let mut undone = schema.clone();
     added.remove(&mut undone, &types).unwrap();
     assert_eq!(undone, before);
+}
+
+#[test]
+fn an_export_in_markdown_has_only_the_types_that_every_value_shows() {
+    const ROWS: [&str; 4] = [
+        "15900000000000000000000000000011",
+        "15900000000000000000000000000012",
+        "15900000000000000000000000000013",
+        "15900000000000000000000000000014",
+    ];
+    let tasks = format!("Home {HOME}/Tasks {OTHER}");
+    let tasks_link = format!("Home%20{HOME}/Tasks%20{OTHER}");
+    let home = format!(
+        "# Home\n\n<aside>\n💡 Mind **this**\n\n- [Plan: now?](Home%20{HOME}/Plan%20{PLAN}.md)\n\n</aside>\n\n\
+         [Tasks]({tasks_link}.csv)\n\n![a.png](Home%20{HOME}/a%20b.png)\n\n\
+         ```\n<aside>\n[x]({tasks_link}.csv)\n```\n\n\
+         [Gone](Home%20{HOME}/Gone%20{}.csv) and [web](https://x.y/z)\n",
+        ROWS[3]
+    );
+    let all = "\u{feff}Name,Paid,Price,Due,Status,Plan,Note\r\n\
+               Sell,No,,\"April 2, 2024\",Open,,\r\n\
+               Buy: paint,Yes,\"R$1,234.50\",\"March 1, 2024 3:00 PM\",Done,Plan: now? (x.md),\"one\r\n\r\nPaid: two\"\r\n\
+               Lost,No,,,Open,,\r\n";
+    let shown = "\u{feff}Name,Status,Due\r\nSell,Open,\r\n";
+    let buy = format!(
+        "# Buy: paint\n\nPaid: Yes\nPrice: R$1,234.50\nDue: March 1, 2024 3:00 PM\nStatus: Done\n\
+         Plan: Plan: now? (../Plan%20{PLAN}.md)\nNote: one\n\nPaid: two\n\nStatus: of the wall\n"
+    );
+    let sell = "# Sell\n\nPaid: No\nDue: April 2, 2024\nStatus: Open";
+    let inner = archive(&[
+        (&format!("Export-1/Home {HOME}.md"), home.as_bytes()),
+        (&format!("Export-1/Home {HOME}/a b.png"), b"png"),
+        (
+            &format!("Export-1/Home {HOME}/Plan {PLAN}.md"),
+            b"# Plan: now?\n\nDue: soon\n",
+        ),
+        (&format!("Export-1/{tasks}.csv"), shown.as_bytes()),
+        (&format!("Export-1/{tasks}_all.csv"), all.as_bytes()),
+        (
+            &format!("Export-1/{tasks}/Buy paint {}.md", ROWS[0]),
+            buy.as_bytes(),
+        ),
+        (
+            &format!("Export-1/{tasks}/Sell {}.md", ROWS[1]),
+            sell.as_bytes(),
+        ),
+    ]);
+    let source = read(&archive(&[("Export-1-Part-1.zip", &inner)])).unwrap();
+    assert!(!source.has_types());
+    let target = Target::new(&[]);
+    let import = target.import(&source, &Progress::default()).unwrap();
+    assert_eq!(
+        (import.notes, import.attachments, import.databases),
+        (4, 2, 1)
+    );
+    let findings = import
+        .findings
+        .iter()
+        .map(|(finding, count, _)| (finding, count));
+    let expected = [
+        (Finding::RowsWithoutPage, 1),
+        (Finding::Relation, 1),
+        (Finding::Unit, 1),
+        (Finding::WholeDate, 1),
+        (Finding::MissingFile, 1),
+    ];
+    assert_eq!(findings.collect::<Vec<_>>(), expected);
+
+    assert_eq!(
+        target.read("Notion/Home.md"),
+        format!(
+            "> [!tip] Mind **this**\n> - [[Plan - now|Plan: now?]]\n\n[[Tasks]]\n\n![[a b.png]]\n\n\
+             ```\n<aside>\n[x]({tasks_link}.csv)\n```\n\nGone and [web](https://x.y/z)\n"
+        )
+    );
+    assert_eq!(
+        target.read("Notion/Home/Plan - now.md"),
+        "---\naliases:\n  - \"Plan: now?\"\n---\nDue: soon\n"
+    );
+    assert_eq!(
+        target.read("Notion/Home/Tasks/Tasks.md"),
+        "---\ndatabase:\n  version: 1\n  views:\n    - id: table\n      type: table\n      name: Table\n\
+         \x20     columns:\n        - status\n        - due\n        - due-notion\n\
+         \x20     order:\n        - Sell\n        - Buy - paint\n---\n"
+    );
+    assert_eq!(
+        target.read("Notion/Home/Tasks/Buy - paint.md"),
+        "---
+aliases:
+  - \"Buy: paint\"
+status: Done
+due: 2024-03-01
+due-notion: March 1, 2024 3:00 PM
+paid: true
+price: 1234.5
+Plan:
+  - \"[[Plan - now|Plan: now?]]\"
+note: |-
+  one
+
+  Paid: two
+---
+Status: of the wall
+"
+    );
+    assert_eq!(
+        target.read("Notion/Home/Tasks/Sell.md"),
+        "---\nstatus: Open\ndue: 2024-04-02\npaid: false\n---\n"
+    );
+    // One row has no page, so the file with all of them came too.
+    assert_eq!(target.read("Notion/Home/Tasks.csv"), all);
+    let report = target.read("Notion/Notion import.md");
+    assert!(
+        report.contains("| Status | Not in the export | Status | Text |"),
+        "{report}"
+    );
 }

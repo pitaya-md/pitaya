@@ -544,11 +544,16 @@ impl Page<'_> {
     }
 
     pub(crate) fn miss(&mut self, address: &str) {
-        let name = percent_encoding::percent_decode_str(address).decode_utf8_lossy();
-        let name = crate::source::name_of(&name);
-        let example = format!("{name} in {}", self.file.path);
-        self.findings.add(Finding::MissingFile, example);
+        self.findings
+            .add(Finding::MissingFile, missed(address, self.file));
     }
+}
+
+/// Names a file that is not there, and the page that has a link to it.
+pub(crate) fn missed(address: &str, file: &SourceFile) -> String {
+    let name = percent_encoding::percent_decode_str(address).decode_utf8_lossy();
+    let name = crate::source::name_of(&name);
+    format!("{name} in {}", file.path)
 }
 
 fn code_block(node: Node<'_>) -> Block {
