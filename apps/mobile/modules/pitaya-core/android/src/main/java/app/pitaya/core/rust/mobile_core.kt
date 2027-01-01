@@ -708,6 +708,9 @@ internal open class UniffiForeignFutureResultVoid(
 internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
     fun callback(`callbackData`: Long,`result`: UniffiForeignFutureResultVoid.UniffiByValue,)
 }
+internal interface UniffiCallbackInterfaceLiveNoteListenerMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 internal interface UniffiCallbackInterfacePhoneKeychainMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
@@ -719,6 +722,25 @@ internal interface UniffiCallbackInterfacePhoneKeychainMethod2 : com.sun.jna.Cal
 }
 internal interface UniffiCallbackInterfaceSyncListenerMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`event`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "wake")
+internal open class UniffiVTableCallbackInterfaceLiveNoteListener(
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+    @JvmField internal var `wake`: UniffiCallbackInterfaceLiveNoteListenerMethod0? = null,
+) : Structure() {
+    class UniffiByValue(
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+        `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+        `wake`: UniffiCallbackInterfaceLiveNoteListenerMethod0? = null,
+    ): UniffiVTableCallbackInterfaceLiveNoteListener(`uniffiFree`,`uniffiClone`,`wake`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceLiveNoteListener) {
+        `uniffiFree` = other.`uniffiFree`
+        `uniffiClone` = other.`uniffiClone`
+        `wake` = other.`wake`
+    }
+
 }
 @Structure.FieldOrder("uniffiFree", "uniffiClone", "read", "write", "remove")
 internal open class UniffiVTableCallbackInterfacePhoneKeychain(
@@ -847,6 +869,18 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_template_page(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_livenote_close(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_livenote_has_file(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_livenote_is_being_saved(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_livenote_note_is_saved(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_livenote_turn(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_livenotelistener_wake(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_browse(
     ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_clean_up(
@@ -928,6 +962,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_opennote_undrawn_diagrams(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_writing_context(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_share_note(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_export_csv(
     ): Int
@@ -1238,12 +1274,35 @@ internal object UniffiLib {
     init {
         Native.register(UniffiLib::class.java, findLibraryName(componentName = "mobile_core"))
         uniffiEnsureInitialized()
+        uniffiCallbackInterfaceLiveNoteListener.register(this)
         uniffiCallbackInterfacePhoneKeychain.register(this)
         uniffiCallbackInterfaceSyncListener.register(this)
         
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_mobile_core_fn_clone_livenote(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_livenote(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_livenote_close(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_livenote_has_file(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_livenote_is_being_saved(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_livenote_note_is_saved(`ptr`: Long,`number`: Int,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_livenote_turn(`ptr`: Long,`isComposing`: Byte,`isLast`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_clone_livenotelistener(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_livenotelistener(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_init_callback_vtable_livenotelistener(`vtable`: UniffiVTableCallbackInterfaceLiveNoteListener,
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_livenotelistener_wake(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_mobile_core_fn_clone_marketplace(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_free_marketplace(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1349,6 +1408,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_free_openvault(`handle`: Long,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_constructor_openvault_new(`location`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_method_openvault_share_note(`ptr`: Long,`path`: RustBuffer.ByValue,`note`: Long,`id`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_method_openvault_export_csv(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1922,6 +1983,24 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_func_template_page() and 0xFFFF) != 24068) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_livenote_close() and 0xFFFF) != 38558) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_livenote_has_file() and 0xFFFF) != 21071) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_livenote_is_being_saved() and 0xFFFF) != 10472) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_livenote_note_is_saved() and 0xFFFF) != 46008) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_livenote_turn() and 0xFFFF) != 21929) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_livenotelistener_wake() and 0xFFFF) != 52314) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_marketplace_browse() and 0xFFFF) != 60694) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2043,6 +2122,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_writing_context() and 0xFFFF) != 1632) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_share_note() and 0xFFFF) != 50845) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_export_csv() and 0xFFFF) != 4191) {
@@ -2465,7 +2547,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 63533) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_constructor_opennote_new() and 0xFFFF) != 9610) {
+    if ((lib.uniffi_mobile_core_checksum_constructor_opennote_new() and 0xFFFF) != 38107) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_openvault_new() and 0xFFFF) != 33112) {
@@ -3152,6 +3234,692 @@ public object FfiConverterTypeImportProgress: FfiConverter<ImportProgress, Long>
     override fun allocationSize(value: ImportProgress) = 8UL
 
     override fun write(value: ImportProgress, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * An open note, while others may edit it too. Like those of [`OpenNote`], its calls belong on the
+ * thread of the view.
+ */
+public interface LiveNoteInterface {
+    
+    /**
+     * Ends the sharing. The file already has the text.
+     */
+    fun `close`()
+    
+    /**
+     * The note took the text of the file with [`OpenNote::reload`]. The next turn hands it on.
+     */
+    fun `hasFile`()
+    
+    /**
+     * The app calls this after a turn, before it writes the text of now into the file.
+     */
+    fun `isBeingSaved`(): SavedNote
+    
+    /**
+     * The app saved the note after the turn that gave `number`.
+     */
+    fun `noteIsSaved`(`number`: kotlin.UInt)
+    
+    /**
+     * Hands the others what changed in the note, and takes what they did. The view calls it after
+     * every change of the text or the cursor, when it is woken, and when a turn is due.
+     *
+     * `is_composing` says that the keyboard would lose its word. `is_last` says that the text is about
+     * to be compared with something or to leave the screen, so nothing of the others waits any more.
+     */
+    fun `turn`(`isComposing`: kotlin.Boolean, `isLast`: kotlin.Boolean): LiveTurn
+    
+    companion object
+}
+
+/**
+ * An open note, while others may edit it too. Like those of [`OpenNote`], its calls belong on the
+ * thread of the view.
+ */
+open class LiveNote: Disposable, AutoCloseable, LiveNoteInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_livenote(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_livenote(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    
+    /**
+     * Ends the sharing. The file already has the text.
+     */override fun `close`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_livenote_close(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The note took the text of the file with [`OpenNote::reload`]. The next turn hands it on.
+     */override fun `hasFile`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_livenote_has_file(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The app calls this after a turn, before it writes the text of now into the file.
+     */override fun `isBeingSaved`(): SavedNote {
+            return FfiConverterTypeSavedNote.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_livenote_is_being_saved(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The app saved the note after the turn that gave `number`.
+     */override fun `noteIsSaved`(`number`: kotlin.UInt)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_livenote_note_is_saved(
+        it,
+        
+        FfiConverterUInt.lower(`number`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Hands the others what changed in the note, and takes what they did. The view calls it after
+     * every change of the text or the cursor, when it is woken, and when a turn is due.
+     *
+     * `is_composing` says that the keyboard would lose its word. `is_last` says that the text is about
+     * to be compared with something or to leave the screen, so nothing of the others waits any more.
+     */override fun `turn`(`isComposing`: kotlin.Boolean, `isLast`: kotlin.Boolean): LiveTurn {
+            return FfiConverterTypeLiveTurn.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_livenote_turn(
+        it,
+        
+        FfiConverterBoolean.lower(`isComposing`),
+        FfiConverterBoolean.lower(`isLast`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLiveNote: FfiConverter<LiveNote, Long> {
+    override fun lower(value: LiveNote): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): LiveNote {
+        return LiveNote(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): LiveNote {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: LiveNote) = 8UL
+
+    override fun write(value: LiveNote, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Hears, from any thread, that [`LiveNote::turn`] has something to do.
+ */
+public interface LiveNoteListener {
+    
+    fun `wake`()
+    
+    companion object
+}
+
+/**
+ * Hears, from any thread, that [`LiveNote::turn`] has something to do.
+ */
+open class LiveNoteListenerImpl: Disposable, AutoCloseable, LiveNoteListener
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_livenotelistener(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_livenotelistener(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    override fun `wake`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_livenotelistener_wake(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceLiveNoteListener {
+    internal object `wake`: UniffiCallbackInterfaceLiveNoteListenerMethod0 {
+        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeLiveNoteListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`wake`(
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeLiveNoteListener.handleMap.remove(handle)
+        }
+    }
+
+    internal object uniffiClone: UniffiCallbackInterfaceClone {
+        override fun callback(handle: Long): Long {
+            return FfiConverterTypeLiveNoteListener.handleMap.clone(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceLiveNoteListener.UniffiByValue(
+        uniffiFree,
+        uniffiClone,
+        `wake`,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_mobile_core_fn_init_callback_vtable_livenotelistener(vtable)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLiveNoteListener: FfiConverter<LiveNoteListener, Long> {
+    internal val handleMap = UniffiHandleMap<LiveNoteListener>()
+
+    override fun lower(value: LiveNoteListener): Long {
+        if (value is LiveNoteListenerImpl) {
+             // Rust-implemented object.  Clone the handle and return it
+            return value.uniffiCloneHandle()
+         } else {
+            // Kotlin object, generate a new vtable handle and return that.
+            return handleMap.insert(value)
+         }
+    }
+
+    override fun lift(value: Long): LiveNoteListener {
+        if ((value and 1.toLong()) == 0.toLong()) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return LiveNoteListenerImpl(UniffiWithHandle, value)
+        } else {
+            // Kotlin-generated handle, get the object from the handle map
+            return handleMap.remove(value)
+        }
+    }
+
+    override fun read(buf: ByteBuffer): LiveNoteListener {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: LiveNoteListener) = 8UL
+
+    override fun write(value: LiveNoteListener, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
@@ -4330,6 +5098,10 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         this.handle = 0
         this.cleanable = null
     }
+    /**
+     * `text` is all that the file has. The view shows what comes after the properties, and all
+     * offsets are in that part.
+     */
     constructor(`text`: kotlin.String, `look`: NoteLook) :
         this(UniffiWithHandle, 
     uniffiRustCallWithError(CoreException) { _status ->
@@ -4984,6 +5756,12 @@ public object FfiConverterTypeOpenNote: FfiConverter<OpenNote, Long> {
 public interface OpenVaultInterface {
     
     /**
+     * Shares a note of this vault from now on, whenever there is a connection. `id` and `name` are
+     * those of the account.
+     */
+    fun `shareNote`(`path`: kotlin.String, `note`: OpenNote, `id`: kotlin.String, `name`: kotlin.String, `listener`: LiveNoteListener): LiveNote
+    
+    /**
      * The first table of a note, or its properties as one row when it has none.
      */
     fun `exportCsv`(`path`: kotlin.String, `text`: kotlin.String): kotlin.String
@@ -5529,6 +6307,29 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
             }
         }
     }
+
+    
+    /**
+     * Shares a note of this vault from now on, whenever there is a connection. `id` and `name` are
+     * those of the account.
+     */
+    @Throws(CoreException::class)override fun `shareNote`(`path`: kotlin.String, `note`: OpenNote, `id`: kotlin.String, `name`: kotlin.String, `listener`: LiveNoteListener): LiveNote {
+            return FfiConverterTypeLiveNote.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_share_note(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterTypeOpenNote.lower(`note`),
+        FfiConverterString.lower(`id`),
+        FfiConverterString.lower(`name`),
+        FfiConverterTypeLiveNoteListener.lower(`listener`),_status)
+}
+    }
+    )
+    }
+    
 
     
     /**
@@ -10190,6 +10991,141 @@ public object FfiConverterTypeLinkEnd: FfiConverterRustBuffer<LinkEnd> {
 
 
 
+/**
+ * Somebody else in the note, whose selection is in the text that the view shows.
+ */
+data class LivePerson (
+    var `name`: kotlin.String
+    , 
+    var `color`: kotlin.UInt
+    , 
+    /**
+     * Where the selection began, in UTF-16 units.
+     */
+    var `anchor`: kotlin.UInt
+    , 
+    /**
+     * Where the cursor is.
+     */
+    var `head`: kotlin.UInt
+    , 
+    /**
+     * Whether the cursor moved a moment ago, so that its name shows.
+     */
+    var `isNamed`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLivePerson: FfiConverterRustBuffer<LivePerson> {
+    override fun read(buf: ByteBuffer): LivePerson {
+        return LivePerson(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LivePerson) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterUInt.allocationSize(value.`color`) +
+            FfiConverterUInt.allocationSize(value.`anchor`) +
+            FfiConverterUInt.allocationSize(value.`head`) +
+            FfiConverterBoolean.allocationSize(value.`isNamed`)
+    )
+
+    override fun write(value: LivePerson, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterUInt.write(value.`color`, buf)
+            FfiConverterUInt.write(value.`anchor`, buf)
+            FfiConverterUInt.write(value.`head`, buf)
+            FfiConverterBoolean.write(value.`isNamed`, buf)
+    }
+}
+
+
+
+/**
+ * What the view has to do after a turn.
+ */
+data class LiveTurn (
+    /**
+     * What others did, one after the other.
+     */
+    var `updates`: List<NoteUpdate>
+    , 
+    var `people`: List<LivePerson>
+    , 
+    /**
+     * In how many milliseconds the next turn is due, if nothing happens before.
+     */
+    var `wait`: kotlin.UInt?
+    , 
+    /**
+     * Somebody else keeps the file from now on, or nobody does. The app saves the note, and then
+     * calls [`LiveNote::note_is_saved`] with this number.
+     */
+    var `savesFor`: kotlin.UInt?
+    , 
+    /**
+     * Whether text of the person here went to the history of the note, because the shared one took
+     * its place.
+     */
+    var `hasSetTextAside`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLiveTurn: FfiConverterRustBuffer<LiveTurn> {
+    override fun read(buf: ByteBuffer): LiveTurn {
+        return LiveTurn(
+            FfiConverterSequenceTypeNoteUpdate.read(buf),
+            FfiConverterSequenceTypeLivePerson.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LiveTurn) = (
+            FfiConverterSequenceTypeNoteUpdate.allocationSize(value.`updates`) +
+            FfiConverterSequenceTypeLivePerson.allocationSize(value.`people`) +
+            FfiConverterOptionalUInt.allocationSize(value.`wait`) +
+            FfiConverterOptionalUInt.allocationSize(value.`savesFor`) +
+            FfiConverterBoolean.allocationSize(value.`hasSetTextAside`)
+    )
+
+    override fun write(value: LiveTurn, buf: ByteBuffer) {
+            FfiConverterSequenceTypeNoteUpdate.write(value.`updates`, buf)
+            FfiConverterSequenceTypeLivePerson.write(value.`people`, buf)
+            FfiConverterOptionalUInt.write(value.`wait`, buf)
+            FfiConverterOptionalUInt.write(value.`savesFor`, buf)
+            FfiConverterBoolean.write(value.`hasSetTextAside`, buf)
+    }
+}
+
+
+
 data class MarketplaceItem (
     var `id`: kotlin.String
     , 
@@ -12000,9 +12936,19 @@ public object FfiConverterTypeNoteTableRow: FfiConverterRustBuffer<NoteTableRow>
 
 
 data class NoteText (
+    /**
+     * The properties, which come before the text and which the view does not show.
+     */
+    var `front`: kotlin.String
+    , 
     var `text`: kotlin.String
     , 
     var `version`: kotlin.UInt
+    , 
+    /**
+     * The version that the last change by the person here made. The later ones came from elsewhere.
+     */
+    var `typedVersion`: kotlin.UInt
     
 ){
     
@@ -12020,18 +12966,24 @@ public object FfiConverterTypeNoteText: FfiConverterRustBuffer<NoteText> {
     override fun read(buf: ByteBuffer): NoteText {
         return NoteText(
             FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
             FfiConverterUInt.read(buf),
         )
     }
 
     override fun allocationSize(value: NoteText) = (
+            FfiConverterString.allocationSize(value.`front`) +
             FfiConverterString.allocationSize(value.`text`) +
-            FfiConverterUInt.allocationSize(value.`version`)
+            FfiConverterUInt.allocationSize(value.`version`) +
+            FfiConverterUInt.allocationSize(value.`typedVersion`)
     )
 
     override fun write(value: NoteText, buf: ByteBuffer) {
+            FfiConverterString.write(value.`front`, buf)
             FfiConverterString.write(value.`text`, buf)
             FfiConverterUInt.write(value.`version`, buf)
+            FfiConverterUInt.write(value.`typedVersion`, buf)
     }
 }
 
@@ -12537,6 +13489,53 @@ public object FfiConverterTypePublicTemplate: FfiConverterRustBuffer<PublicTempl
             FfiConverterUInt.write(value.`version`, buf)
             FfiConverterUInt.write(value.`fileCount`, buf)
             FfiConverterString.write(value.`updatedAt`, buf)
+    }
+}
+
+
+
+/**
+ * How the app writes a live note into its file.
+ */
+data class SavedNote (
+    /**
+     * Without it only what the person here wrote goes to the file, which refuses it.
+     */
+    var `mayWrite`: kotlin.Boolean
+    , 
+    /**
+     * Whether another device says in the file who edited the note and when.
+     */
+    var `leavesStamps`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSavedNote: FfiConverterRustBuffer<SavedNote> {
+    override fun read(buf: ByteBuffer): SavedNote {
+        return SavedNote(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SavedNote) = (
+            FfiConverterBoolean.allocationSize(value.`mayWrite`) +
+            FfiConverterBoolean.allocationSize(value.`leavesStamps`)
+    )
+
+    override fun write(value: SavedNote, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`mayWrite`, buf)
+            FfiConverterBoolean.write(value.`leavesStamps`, buf)
     }
 }
 
@@ -14171,7 +15170,11 @@ enum class LiveRole {
     /**
      * Another device sends it.
      */
-    FOLLOWER;
+    FOLLOWER,
+    /**
+     * There is no connection to the others, so the file waits.
+     */
+    WAITING;
 
     
 
@@ -16325,6 +17328,34 @@ public object FfiConverterSequenceTypeKeptVersion: FfiConverterRustBuffer<List<K
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeLivePerson: FfiConverterRustBuffer<List<LivePerson>> {
+    override fun read(buf: ByteBuffer): List<LivePerson> {
+        val len = buf.getInt()
+        return List<LivePerson>(len) {
+            FfiConverterTypeLivePerson.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LivePerson>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLivePerson.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LivePerson>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLivePerson.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeMarketplaceItem: FfiConverterRustBuffer<List<MarketplaceItem>> {
     override fun read(buf: ByteBuffer): List<MarketplaceItem> {
         val len = buf.getInt()
@@ -16819,6 +17850,34 @@ public object FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer<List
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeNoteTextStyle.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteUpdate: FfiConverterRustBuffer<List<NoteUpdate>> {
+    override fun read(buf: ByteBuffer): List<NoteUpdate> {
+        val len = buf.getInt()
+        return List<NoteUpdate>(len) {
+            FfiConverterTypeNoteUpdate.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteUpdate>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteUpdate.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteUpdate>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteUpdate.write(it, buf)
         }
     }
 }

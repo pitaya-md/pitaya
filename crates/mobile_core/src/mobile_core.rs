@@ -8,6 +8,7 @@ mod android;
 mod drawn_sources;
 mod error;
 mod known_access;
+mod live_note;
 mod marketplace;
 mod members;
 mod note_commands;
@@ -48,6 +49,7 @@ mod vault_templates;
 
 pub use account::{AccountDevice, AccountPlan};
 pub use error::{CoreError, Problem};
+pub use live_note::{LiveNote, LiveNoteListener, LivePerson, LiveTurn, SavedNote};
 pub use marketplace::{
     BlockedItem, InstalledItem, ItemGroup, ItemGroupKind, ItemKind, ItemListing, ItemOrder,
     Marketplace, MarketplaceItem, TakenBack, permission_words,

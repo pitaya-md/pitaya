@@ -23,6 +23,7 @@ bindgen = ["uniffi/cli"]
 
 [dependencies]
 async-channel.workspace = true
+collab.workspace = true
 comments.workspace = true
 css.workspace = true
 drawing.workspace = true

@@ -1,5 +1,6 @@
-use std::{ops::Range, sync::Arc, time::Instant};
+use std::{fmt, ops::Range, sync::Arc, time::Instant};
 
+use collab::body_start;
 use markdown::{Document, Edit};
 use merge::text_edits;
 use note_text::{
@@ -13,7 +14,7 @@ use note_text::{
 use parking_lot::Mutex;
 use text::{
     Bias, Buffer, ChangeSet, Closers, EditError, EditKind, FindError, FindOptions, FindQuery,
-    PairTarget, Selection, Selections, Transaction, TypedPair, empty_pair_around,
+    PairTarget, Selection, Selections, Snapshot, Transaction, TypedPair, empty_pair_around,
 };
 
 use crate::{
@@ -35,6 +36,8 @@ pub struct OpenNote {
 }
 
 struct State {
+    /// The properties of the note, which the view does not show.
+    front: Arc<str>,
     buffer: Buffer,
     /// The text of the buffer in one piece, for the parser.
     source: String,
@@ -53,6 +56,37 @@ struct State {
     is_typing: bool,
     /// How often the text changed.
     version: u32,
+    /// The version that the last change by the person here made.
+    typed_version: u32,
+    /// How often the note started again. The changes of a buffer do not go back beyond that.
+    starts: u32,
+}
+
+/// The whole text of a note at one moment.
+#[derive(Clone)]
+pub(crate) struct Shown {
+    front: Arc<str>,
+    body: Snapshot,
+    starts: u32,
+    pub typed_version: u32,
+}
+
+impl Shown {
+    pub fn len(&self) -> usize {
+        self.front.len() + self.body.len()
+    }
+
+    /// Where a place in the whole text is in the view. A place in the properties is at the start.
+    pub fn units(&self, offset: usize) -> u32 {
+        let offset = offset.saturating_sub(self.front.len());
+        self.body.offset_to_utf16(offset.min(self.body.len())) as u32
+    }
+}
+
+impl fmt::Display for Shown {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}{}", self.front, self.body)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
@@ -84,8 +118,12 @@ pub struct NoteUpdate {
 
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct NoteText {
+    /// The properties, which come before the text and which the view does not show.
+    pub front: String,
     pub text: String,
     pub version: u32,
+    /// The version that the last change by the person here made. The later ones came from elsewhere.
+    pub typed_version: u32,
 }
 
 /// Some lines of a note, for a view that cannot take a long one at once.
@@ -131,10 +169,13 @@ pub enum WritingContext {
 
 #[uniffi::export]
 impl OpenNote {
+    /// `text` is all that the file has. The view shows what comes after the properties, and all
+    /// offsets are in that part.
     #[uniffi::constructor]
     pub fn new(text: &str, look: Arc<NoteLook>) -> Result<Self, CoreError> {
+        let (front, body) = text.split_at(body_start(text));
         Ok(Self {
-            state: Mutex::new(State::new(text, look, 0)?),
+            state: Mutex::new(State::new(front.into(), body, look, 0)?),
         })
     }
 
@@ -142,7 +183,12 @@ impl OpenNote {
     /// the screen is what the person wrote, so it wins. Undo does not go back beyond this.
     pub fn restart(&self, shown: &str, cursor: Option<NoteRange>) -> Result<NoteUpdate, CoreError> {
         let mut state = self.state.lock();
-        *state = State::new(shown, state.look.clone(), state.version + 1)?;
+        let version = state.version + 1;
+        *state = State {
+            typed_version: version,
+            starts: state.starts + 1,
+            ..State::new(state.front.clone(), shown, state.look.clone(), version)?
+        };
         let text = state.buffer.snapshot();
         state.cursor = cursor.map(|cursor| {
             let range = text.range_from_utf16(&cursor.units());
@@ -160,8 +206,10 @@ impl OpenNote {
     pub fn text(&self) -> NoteText {
         let state = self.state.lock();
         NoteText {
+            front: state.front.to_string(),
             text: state.source.clone(),
             version: state.version,
+            typed_version: state.typed_version,
         }
     }
 
@@ -496,11 +544,9 @@ impl OpenNote {
         if state.version != version {
             return Ok(None);
         }
-        let snapshot = state.buffer.snapshot();
-        let changes = ChangeSet::new(&snapshot, text_edits(&state.source, text))?;
-        let cursor = state.cursor.map(|cursor| cursor.map(&changes));
-        let received = state.buffer.receive(changes)?;
-        state.follow(received, cursor, None).map(Some)
+        let (front, body) = text.split_at(body_start(text));
+        let edits = text_edits(&state.source, body);
+        state.receive(front, edits).map(Some)
     }
 
     /// Where a text is in the note, whatever its case.
@@ -531,6 +577,62 @@ impl OpenNote {
     }
 }
 
+impl OpenNote {
+    pub(crate) fn shown(&self) -> Shown {
+        self.state.lock().shown()
+    }
+
+    /// Where the person writes, in the whole text.
+    pub(crate) fn cursor(&self) -> Option<Selection> {
+        let state = self.state.lock();
+        let front = state.front.len();
+        let cursor = state.cursor?;
+        Some(Selection::new(cursor.anchor + front, cursor.head + front))
+    }
+
+    /// What leads from an older text to the one of now. All of them are places in the older one.
+    pub(crate) fn changes_since(&self, older: &Shown) -> Vec<(Range<usize>, String)> {
+        let state = self.state.lock();
+        let mut changes = match state.front == older.front {
+            true => Vec::new(),
+            false => text_edits(&older.front, &state.front),
+        };
+        let front = older.front.len();
+        let moved = |range: &Range<usize>, text| (range.start + front..range.end + front, text);
+        if state.starts == older.starts {
+            let body = state.buffer.changes_since(&older.body);
+            let body = body.edits().iter();
+            changes.extend(body.map(|edit| moved(&edit.range, edit.text.to_string())));
+        } else {
+            let body = text_edits(&older.body.to_string(), &state.source).into_iter();
+            changes.extend(body.map(|(range, text)| moved(&range, text)));
+        }
+        changes
+    }
+
+    /// Takes what others did in the whole text, which is `text` after that.
+    pub(crate) fn receive(
+        &self,
+        edits: Vec<(Range<usize>, String)>,
+        text: &str,
+    ) -> Result<NoteUpdate, CoreError> {
+        let mut state = self.state.lock();
+        let before = state.front.len();
+        let (front, body) = text.split_at(body_start(text));
+        let is_in_body = edits.iter().all(|(range, _)| range.start >= before);
+        let edits = match is_in_body && *state.front == *front {
+            true => {
+                let edits = edits.into_iter();
+                let moved =
+                    edits.map(|(range, text)| (range.start - before..range.end - before, text));
+                moved.collect()
+            }
+            false => text_edits(&state.source, body),
+        };
+        state.receive(front, edits)
+    }
+}
+
 /// Only what differs between two texts at `start`. Keyboards replace the whole word for each letter.
 fn narrowed<'a>(start: usize, old: &str, new: &'a str) -> (Range<usize>, &'a str) {
     fn same(pairs: impl Iterator<Item = (char, char)>) -> usize {
@@ -556,8 +658,14 @@ fn is_list_item(line: &str) -> bool {
 }
 
 impl State {
-    fn new(text: &str, look: Arc<NoteLook>, version: u32) -> Result<Self, CoreError> {
+    fn new(
+        front: Arc<str>,
+        text: &str,
+        look: Arc<NoteLook>,
+        version: u32,
+    ) -> Result<Self, CoreError> {
         Ok(Self {
+            front,
             buffer: Buffer::new(text),
             source: text.to_owned(),
             document: Document::parse(text)?,
@@ -569,7 +677,41 @@ impl State {
             closers: Closers::default(),
             is_typing: false,
             version,
+            typed_version: 0,
+            starts: 0,
         })
+    }
+
+    fn shown(&self) -> Shown {
+        Shown {
+            front: self.front.clone(),
+            body: self.buffer.snapshot(),
+            starts: self.starts,
+            typed_version: self.typed_version,
+        }
+    }
+
+    /// Makes changes that came from elsewhere. What the person types stays something to finish as long
+    /// as it is the same.
+    fn receive(
+        &mut self,
+        front: &str,
+        edits: Vec<(Range<usize>, String)>,
+    ) -> Result<NoteUpdate, CoreError> {
+        let changes = ChangeSet::new(&self.buffer.snapshot(), edits)?;
+        let cursor = self.cursor.map(|cursor| cursor.map(&changes));
+        let typed = self.typed().map(|(_, typed)| typed);
+        let received = self.buffer.receive(changes)?;
+        let has_same_text = received.is_none();
+        let mut update = self.follow(received, cursor, None)?;
+        if *self.front != *front {
+            self.front = front.into();
+            self.version += u32::from(has_same_text);
+            update.version = self.version;
+        }
+        self.is_typing = true;
+        self.is_typing = typed.is_some() && self.typed().map(|(_, typed)| typed) == typed;
+        Ok(update)
     }
 
     fn bytes(&self, start: u32, length: u32) -> Result<Range<usize>, CoreError> {
@@ -682,6 +824,7 @@ impl State {
             .transact(changes, kind, before.into(), cursor.into(), now)?;
         let update = self.follow(edited, Some(cursor), typed)?;
         self.is_typing = true;
+        self.typed_version = self.version;
         Ok(update)
     }
 
@@ -694,7 +837,9 @@ impl State {
         let edited =
             (self.buffer).transact(changes, EditKind::Other, before.into(), after.into(), now)?;
         let cursor = self.cursor.map(|_| after);
-        self.follow(edited, cursor, None)
+        let update = self.follow(edited, cursor, None)?;
+        self.typed_version = self.version;
+        Ok(update)
     }
 
     fn fold(&mut self, callout: usize) -> NoteUpdate {
@@ -753,8 +898,9 @@ impl State {
         let Some((edited, cursor)) = step(&mut self.buffer, Instant::now()) else {
             return Ok(None);
         };
-        self.follow(Some(edited), Some(cursor.primary()), None)
-            .map(Some)
+        let update = self.follow(Some(edited), Some(cursor.primary()), None)?;
+        self.typed_version = self.version;
+        Ok(Some(update))
     }
 
     /// Parses again what a change of the buffer touched.
