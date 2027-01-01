@@ -61,7 +61,7 @@ fn sync_keeps_the_file_only_after_a_look_at_it() {
         sharing.session.receive_message(ControlMessage::Synced, now);
         let back = steps(&mut sharing, now);
         assert!(back.contains(&Step::LookAtFile("text\n".to_owned())));
-        let keeps = Step::Role(Some(FileRole::Leader));
+        let keeps = Step::Role(FileRole::Leader);
         assert!(!back.contains(&keeps));
 
         sharing.hear_whether_file_left(has_left);

@@ -763,6 +763,13 @@ impl VaultSync {
         }
     }
 
+    /// Tells sync which texts a shared note had here, before it learns that the sharing ended.
+    pub fn hear_held(&self, path: SyncPath, texts: Vec<ContentHash>) {
+        if let Run::On { sync, .. } = &self.run {
+            sync.run(move |engine| engine.hear_held(&path, texts));
+        }
+    }
+
     /// Whether someone changed a shared note on the server as a file, while this computer was away
     /// from the others. `shared` is the text that they had. Without an answer it counts as no.
     pub fn has_left_shared(&self, path: SyncPath, shared: String, cx: &App) -> Task<bool> {

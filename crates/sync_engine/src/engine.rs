@@ -120,6 +120,8 @@ pub struct Engine {
     /// The lines that shared files had while this computer was away from the others, and the most
     /// copies of each one.
     pub(crate) missed_lines: FxHashMap<SyncPath, FxHashMap<Vec<u8>, usize>>,
+    /// The texts that shared files had here, from their sessions, until the file is compared.
+    pub(crate) held_texts: FxHashMap<SyncPath, Vec<ContentHash>>,
     /// What shared files had here since this computer is with the others without a break.
     pub(crate) room_texts: FxHashMap<SyncPath, RoomText>,
     /// What went away in shared files since the version that they are based on.
@@ -245,6 +247,7 @@ impl Engine {
             live: FxHashMap::default(),
             live_words: FxHashMap::default(),
             missed_lines: FxHashMap::default(),
+            held_texts: FxHashMap::default(),
             room_texts: FxHashMap::default(),
             absences: FxHashMap::default(),
             guessed_starts: FxHashMap::default(),

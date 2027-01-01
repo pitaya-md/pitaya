@@ -71,13 +71,20 @@ struct Joined {
     /// The text that the session and the editor both have.
     text: Snapshot,
     /// Each with the name under which the others were met.
-    roles: Sender<(SyncPath, Option<LiveRole>)>,
+    roles: Sender<(SyncPath, Told)>,
     question: Option<Task<()>>,
     look: Option<Task<()>>,
     weighing: Option<Task<()>>,
     reached: Arc<Mutex<Reached<Revision>>>,
     hearing: Task<()>,
     timer: Task<()>,
+}
+
+/// What sync hears about the file of a live note.
+enum Told {
+    Role(LiveRole),
+    /// See [`Step::Leave`].
+    Left(Vec<ContentHash>),
 }
 
 impl LiveNote {
@@ -628,7 +635,11 @@ impl LiveNote {
                         .update(cx, |document, _| document.leave_stamps(leaves_stamps))
                         .ok();
                 }
-                Step::Send { .. } | Step::Compact { .. } | Step::Close | Step::Role(_) => {
+                Step::Send { .. }
+                | Step::Compact { .. }
+                | Step::Close
+                | Step::Role(_)
+                | Step::Leave(_) => {
                     joined.carry_out(step);
                 }
                 Step::KeepCopy(text) => {
@@ -730,9 +741,9 @@ impl Joined {
         }
     }
 
-    fn tell(&self, role: Option<LiveRole>) {
+    fn tell(&self, told: Told) {
         let path = self.path.borrow().clone();
-        if self.roles.try_send((path, role)).is_err() {
+        if self.roles.try_send((path, told)).is_err() {
             log::error!("nobody tells sync who keeps a live note");
         }
     }
@@ -751,13 +762,13 @@ impl Joined {
             }
             Step::Close => self.room = None,
             Step::Role(role) => {
-                let role = role.map(|role| match role {
+                self.tell(Told::Role(match role {
                     FileRole::Leader => LiveRole::Leader,
                     FileRole::Follower => LiveRole::Follower,
                     FileRole::Waiting => LiveRole::Waiting,
-                });
-                self.tell(role);
+                }));
             }
+            Step::Leave(held) => self.tell(Told::Left(held)),
             Step::Open
             | Step::KeepCopy(_)
             | Step::Adopt(_)
@@ -775,17 +786,23 @@ impl Joined {
 /// Tells sync about every new role, after the file has the text of that moment. It outlives the
 /// note, so that sync hears of the end too.
 async fn keep_roles(
-    roles: Receiver<(SyncPath, Option<LiveRole>)>,
+    roles: Receiver<(SyncPath, Told)>,
     document: &WeakEntity<Document>,
     sync: &Entity<VaultSync>,
     cx: &mut gpui::AsyncApp,
 ) {
-    while let Ok((path, role)) = roles.recv().await {
+    while let Ok((path, told)) = roles.recv().await {
         if let Ok(saved) = document.update(cx, Document::flush) {
             saved.await;
         }
-        sync.read_with(cx, |sync, cx| sync.set_live_role(path, role, cx))
-            .await;
+        let told = sync.read_with(cx, |sync, cx| match told {
+            Told::Role(role) => sync.set_live_role(path, Some(role), cx),
+            Told::Left(held) => {
+                sync.hear_held(path.clone(), held);
+                sync.set_live_role(path, None, cx)
+            }
+        });
+        told.await;
     }
 }
 

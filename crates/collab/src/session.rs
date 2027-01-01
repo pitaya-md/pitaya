@@ -6,7 +6,10 @@ use std::{
 };
 
 use merge::{Merge, merge_into_older};
-use sync::collab::{CloseReason, ControlMessage, FrameOp, Peer, ServerFrame};
+use sync::{
+    ContentHash,
+    collab::{CloseReason, ControlMessage, FrameOp, Peer, ServerFrame},
+};
 use yrs::{StateVector, merge_updates_v1, updates::decoder::Decode};
 
 use crate::{
@@ -19,6 +22,8 @@ use crate::{
 pub const MAX_NOTE_BYTES: usize = 1024 * 1024;
 
 const MAX_COMPACT_BYTES: usize = 1_468_006;
+/// Who keeps the file sends it after a pause in the typing, so the text it has is a recent one.
+const MAX_HELD_TEXTS: usize = 256;
 const FLUSH_AFTER: Duration = Duration::from_millis(40);
 const FLUSH_BYTES: usize = 64 * 1024;
 const PRESENCE_PAUSE: Duration = Duration::from_millis(100);
@@ -108,6 +113,7 @@ pub struct Session {
     is_careful: bool,
     /// What the server knew, while it has not heard of the rest.
     held_back: Option<StateVector>,
+    held_texts: VecDeque<ContentHash>,
 }
 
 /// The note as it is on this computer, before anyone shares it.
@@ -170,6 +176,7 @@ impl Session {
             met: None,
             is_careful: false,
             held_back: None,
+            held_texts: VecDeque::new(),
         };
         session.open();
         session.update_role();
@@ -409,6 +416,7 @@ impl Session {
                     }
                 } else if self.is_ready() {
                     edits = applied.edits;
+                    self.remember_text();
                 }
             }
             FrameOp::Awareness => match self.presence.receive(frame.sender, frame.payload, now) {
@@ -583,6 +591,7 @@ impl Session {
         if !self.is_careful || !self.is_alone() {
             self.share();
         }
+        self.remember_text();
         self.send(FrameOp::SyncStep1, self.note.encoded_state_vector());
         self.connection.handshake_until = Some(now + HANDSHAKE);
         self.renew_presence(now);
@@ -659,6 +668,7 @@ impl Session {
         }
         let edits = differences(before, server.text());
         let lost = mem::replace(&mut self.note, server);
+        self.held_texts.clear();
         self.marks = None;
         self.actions
             .push_back(Action::KeepCopy(lost.text().to_owned()));
@@ -701,6 +711,9 @@ impl Session {
     fn flush(&mut self) {
         self.connection.flush_at = None;
         let mut updates = mem::take(&mut self.connection.pending);
+        if !updates.is_empty() {
+            self.remember_text();
+        }
         if updates.len() > 1
             && let Ok(merged) = merge_updates_v1(&updates)
         {
@@ -709,6 +722,22 @@ impl Session {
         for update in updates {
             self.send(FrameOp::Update, update);
         }
+    }
+
+    /// The last texts that the shared note had here. What it has now continues each of them.
+    pub fn held_texts(&self) -> Vec<ContentHash> {
+        self.held_texts.iter().copied().collect()
+    }
+
+    fn remember_text(&mut self) {
+        let content = ContentHash::of(self.note.text().as_bytes());
+        if self.held_texts.back() == Some(&content) {
+            return;
+        }
+        if self.held_texts.len() == MAX_HELD_TEXTS {
+            self.held_texts.pop_front();
+        }
+        self.held_texts.push_back(content);
     }
 
     fn renew_presence(&mut self, now: Instant) {

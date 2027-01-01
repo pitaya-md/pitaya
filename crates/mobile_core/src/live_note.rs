@@ -211,7 +211,7 @@ struct State {
     held_since: Option<Instant>,
     last_key: Option<Instant>,
     /// What sync hears once the file has the text, each with its number.
-    roles: VecDeque<(u32, Option<FileRole>)>,
+    roles: VecDeque<(u32, Told)>,
     /// Whether the view knows the last one.
     has_told_roles: bool,
     files: VecDeque<Revision>,
@@ -481,6 +481,13 @@ fn revision(text: &Shown) -> Revision {
     Revision::of(text.to_string().as_bytes())
 }
 
+/// What sync hears about the file of a live note.
+enum Told {
+    Role(LiveRole),
+    /// See [`Step::Leave`].
+    Left(Vec<ContentHash>),
+}
+
 fn role_of(role: FileRole) -> LiveRole {
     match role {
         FileRole::Leader => LiveRole::Leader,
@@ -703,11 +710,8 @@ impl State {
                 }
                 Step::Close => joined.room = None,
                 Step::LeaveStamps(leaves_stamps) => joined.leaves_stamps = leaves_stamps,
-                Step::Role(role) => {
-                    let number = self.inbox.number();
-                    self.roles.push_back((number, role));
-                    self.has_told_roles = false;
-                }
+                Step::Role(role) => self.ask_for_file(Told::Role(role_of(role))),
+                Step::Leave(held) => self.ask_for_file(Told::Left(held)),
                 // The other case is an older state that the server still had.
                 Step::KeepCopy(text) => self.keep_copy(&text, text == own.to_string()),
                 Step::Adopt(shared) => {
@@ -964,10 +968,24 @@ impl State {
         }));
     }
 
+    /// Sync hears it once the file has the text of now.
+    fn ask_for_file(&mut self, told: Told) {
+        self.roles.push_back((self.inbox.number(), told));
+        self.has_told_roles = false;
+    }
+
     fn tell_roles(&mut self, number: u32) {
-        while let Some((_, role)) = self.roles.pop_front_if(|(asked, _)| *asked <= number) {
-            self.sync
-                .set_role(self.inbox.path.clone(), role.map(role_of));
+        while let Some((_, told)) = self.roles.pop_front_if(|(asked, _)| *asked <= number) {
+            let path = self.inbox.path.clone();
+            match told {
+                Told::Role(role) => self.sync.set_role(path, Some(role)),
+                Told::Left(held) => {
+                    let left = path.clone();
+                    self.sync
+                        .ask(move |engine, _| engine.hear_held(&left, held));
+                    self.sync.set_role(path, None);
+                }
+            }
         }
     }
 
