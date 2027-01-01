@@ -69,10 +69,11 @@ export function openNoteDocumentSession(
 			if (!current || replaced === null || base === undefined) return false
 			const merged = await options.mergeBodies(base, typed, current.body)
 			if (snapshot !== current || rawContent !== replaced) continue
+			if (merged !== current.body) {
+				void captureLocalVersion(filePath, replaced, "external")
+				noteCache.writeExternal(filePath, `${frontmatterPrefix}${merged}`)
+			}
 			replacedBodies.set(baseRevision, typed)
-			if (merged === current.body) return true
-			void captureLocalVersion(filePath, replaced, "external")
-			noteCache.writeExternal(filePath, `${frontmatterPrefix}${merged}`)
 			return true
 		}
 		return false

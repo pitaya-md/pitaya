@@ -6,21 +6,26 @@ export interface NoteCommit {
 
 /** Sends what a person types, and remembers the notes whose last text the app did not accept. */
 export function createNoteCommits(
-	send: (commit: NoteCommit) => Promise<unknown>,
+	send: (commit: NoteCommit) => Promise<number>,
 	onSettled: (error: unknown) => void,
 ) {
 	const lost = new Set<string>()
+	const accepted = new Map<string, number>()
 	let pending: NoteCommit | null = null
+	let onTheirWay = 0
 	let underWay: Promise<unknown> = Promise.resolve()
 
 	async function deliver(commit: NoteCommit): Promise<void> {
+		onTheirWay += 1
 		try {
-			await send(commit)
+			accepted.set(commit.filePath, await send(commit))
 			lost.delete(commit.filePath)
 			onSettled(null)
 		} catch (error) {
 			lost.add(commit.filePath)
 			onSettled(error)
+		} finally {
+			onTheirWay -= 1
 		}
 	}
 
@@ -33,6 +38,12 @@ export function createNoteCommits(
 
 	return {
 		flush,
+		/** The first revision that has all the accepted text of the note. */
+		acceptedRevision: (filePath: string) => accepted.get(filePath) ?? 0,
+		startOver(filePath: string): void {
+			accepted.delete(filePath)
+		},
+		hasText: () => pending !== null || onTheirWay > 0,
 		hold(commit: NoteCommit): void {
 			pending = commit
 		},

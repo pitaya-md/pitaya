@@ -32,6 +32,8 @@ import type {
 
 interface Props {
 	content: string
+	/** Another number puts `content` in the editor again, also when it is the same text. */
+	contentRevision?: number
 	filePath: string
 	documentKey?: string
 	editorConfig?: EditorConfig
@@ -142,8 +144,24 @@ function createBaseExtensionOptions({
 	}
 }
 
+/** Replaces only what differs, so that the cursor stays at its text. */
+function changedRange(current: string, next: string): { from: number; to: number; insert: string } {
+	const shortest = Math.min(current.length, next.length)
+	let from = 0
+	while (from < shortest && current[from] === next[from]) from++
+	let same = 0
+	while (
+		same < shortest - from &&
+		current[current.length - 1 - same] === next[next.length - 1 - same]
+	) {
+		same++
+	}
+	return { from, to: current.length - same, insert: next.slice(from, next.length - same) }
+}
+
 export function EditorView({
 	content,
+	contentRevision,
 	filePath,
 	documentKey,
 	editorConfig = DEFAULT_EDITOR_CONFIG,
@@ -313,14 +331,14 @@ export function EditorView({
 		if (!contentChanged && detachEffects.length === 0) return
 		filePathRef.current = filePath
 		view.dispatch({
-			changes: contentChanged ? { from: 0, to: view.state.doc.length, insert: content } : undefined,
+			changes: contentChanged ? changedRange(view.state.doc.toString(), content) : undefined,
 			effects: detachEffects,
 			annotations: [
 				runtime.state.Transaction.remote.of(true),
 				runtime.state.Transaction.addToHistory.of(false),
 			],
 		})
-	}, [filePath, content, documentKey, collab])
+	}, [filePath, content, contentRevision, documentKey, collab])
 
 	useEffect(() => {
 		const view = viewRef.current
