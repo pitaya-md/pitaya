@@ -15,5 +15,6 @@ path = "src/import.rs"
 [dependencies]
 log.workspace = true
 notes_index.workspace = true
+properties.workspace = true
 thiserror.workspace = true
 vault.workspace = true

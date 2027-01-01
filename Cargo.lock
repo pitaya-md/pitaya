@@ -2414,6 +2414,7 @@ dependencies = [
  "jiff",
  "link_rename",
  "live_index",
+ "log",
  "note_edit",
  "notes_index",
  "notion",
@@ -4254,6 +4255,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "notes_index",
+ "properties",
  "thiserror 2.0.24",
  "vault",
 ]
@@ -5976,13 +5978,16 @@ dependencies = [
  "flate2",
  "html5ever",
  "import",
+ "jiff",
  "markdown",
  "notes_index",
  "parking_lot 0.13.0",
  "percent-encoding",
  "pretty_assertions",
+ "properties",
  "tempfile",
  "thiserror 2.0.24",
+ "uuid",
  "vault",
  "zip",
 ]

@@ -1,6 +1,6 @@
 //! Turns a page into the Markdown of a note.
 
-use import::Findings;
+use import::{Findings, Fitted};
 use markdown::{PatchError, PropertyChange, Value, patch_frontmatter};
 use notes_index::IncomingLinks;
 use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
@@ -8,9 +8,12 @@ use vault::VaultPath;
 
 use crate::{
     Finding, Source,
+    column::{is_choice, shown_text, words},
+    database::{Collection, Database, is_collection, is_collection_title},
     dom::{Dom, Node},
     inline::{Line, Piece, Place, Style, code, encoded, formula, longest_run, web_link},
     names::portable,
+    report::settings,
     source::SourceFile,
 };
 
@@ -38,6 +41,7 @@ pub(crate) fn note(
     folder: &VaultPath,
     file: &SourceFile,
     html: &[u8],
+    fitted: &[Vec<Fitted>],
 ) -> Result<(String, Findings<Finding>), PatchError> {
     let dom = Dom::parse(html);
     let mut page = Page {
@@ -46,6 +50,7 @@ pub(crate) fn note(
         folder,
         file,
         findings: Findings::default(),
+        collection_title: None,
         depth: 0,
     };
     let blocks = page.page(dom.root());
@@ -53,7 +58,16 @@ pub(crate) fn note(
     if !text.is_empty() {
         text.push('\n');
     }
-    let changes = properties(&dom, file);
+    let mut changes = properties(&dom, file);
+    let of = |index: usize| Some((source.databases.get(index)?, fitted.get(index)?));
+    if let Some((database, fitted)) = file.database.and_then(of) {
+        changes.extend(page.properties(dom.root(), database, fitted));
+    }
+    let is_own = |database: &Database| database.note.as_ref() == Some(&file.path);
+    let own = source.databases.iter().position(is_own).and_then(of);
+    if let Some((database, fitted)) = own {
+        changes.push(settings(database, fitted).change());
+    }
     if !changes.is_empty() {
         text = patch_frontmatter(&text, &changes)?.apply(&text);
     }
@@ -192,13 +206,15 @@ fn callout_type(icon: &str) -> Option<&'static str> {
     })
 }
 
-struct Page<'a> {
-    source: &'a Source,
+pub(crate) struct Page<'a> {
+    pub source: &'a Source,
     links: &'a IncomingLinks,
     /// The new folder in the vault.
     folder: &'a VaultPath,
-    file: &'a SourceFile,
+    pub file: &'a SourceFile,
     findings: Findings<Finding>,
+    /// The title of a database, which stands before its table.
+    collection_title: Option<String>,
     depth: usize,
 }
 
@@ -213,11 +229,6 @@ impl Page<'_> {
         }
         if let Some(text) = root.find(|node| node.has_class("page-description")) {
             self.add_paragraph(text, &mut blocks);
-        }
-        if let Some(table) = root.find(|node| node.has_class("properties")) {
-            let rows = self.rows(table);
-            let header = ["Property", "Value"].map(str::to_owned).to_vec();
-            blocks.extend(table_of(std::iter::once(header).chain(rows).collect()));
         }
         let body = root.find(|node| node.has_class("page-body"));
         let body = body.or_else(|| root.find(|node| node.name() == "article"));
@@ -256,6 +267,10 @@ impl Page<'_> {
                 let content = self.blocks(node.children());
                 blocks.extend(content);
             }
+            _ if is_collection_title(node) => {
+                self.collection_title = Some(words(&shown_text(node)));
+            }
+            _ if is_collection(node) => self.add_collection(node, blocks),
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
                 let level = node.name()[1..].parse().unwrap_or(1);
                 self.add_heading(level, node, blocks);
@@ -273,10 +288,6 @@ impl Page<'_> {
             "details" => self.add_details(node, blocks),
             "hr" => blocks.push(Block::new(Kind::Other, "---".to_owned())),
             "table" => {
-                if node.has_class("collection-content") {
-                    let page = self.file.path.as_str();
-                    self.findings.add(Finding::Database, page);
-                }
                 let rows = self.rows(node);
                 blocks.extend(table_of(rows));
             }
@@ -309,6 +320,33 @@ impl Page<'_> {
             },
             _ => blocks.extend(self.blocks(node.children())),
         }
+    }
+
+    /// A link to the database, or its table when some of its rows are nowhere else.
+    fn add_collection(&mut self, table: Node<'_>, blocks: &mut Vec<Block>) {
+        let title = self.collection_title.take().unwrap_or_default();
+        let collection = Collection::read(table, None);
+        if let Some(database) = self.source.behind(self.file, &collection) {
+            if let Some(note) = database
+                .note
+                .as_ref()
+                .filter(|note| **note != self.file.path)
+            {
+                let link = self.link_at(note, &title);
+                blocks.push(Block::new(Kind::Paragraph, link));
+            }
+            return;
+        }
+        self.findings
+            .add(Finding::Database, self.file.path.as_str());
+        if !title.is_empty() {
+            let mut line = Line::default();
+            line.text(Style::default(), &title);
+            let text = format!("#### {}", line.markdown(Place::Line));
+            blocks.push(Block::new(Kind::Other, text));
+        }
+        let rows = self.rows(table);
+        blocks.extend(table_of(rows));
     }
 
     fn add_paragraph(&mut self, node: Node<'_>, blocks: &mut Vec<Block>) {
@@ -469,9 +507,7 @@ impl Page<'_> {
     /// Notion puts chosen values, people and links of a cell next to each other.
     fn cell(&mut self, cell: Node<'_>) -> String {
         let is_value = |node: Node<'_>| {
-            node.has_class("selected-value")
-                || node.has_class("user")
-                || (node.name() == "a" && !is_hidden(node))
+            is_choice(node) || node.has_class("user") || (node.name() == "a" && !is_hidden(node))
         };
         let mut line = Line::default();
         let mut follows_value = false;
@@ -611,16 +647,20 @@ impl Page<'_> {
         line.push(style, Piece::Ready(text));
     }
 
-    fn link_to(&self, target: &SourceFile, label: &str) -> String {
+    pub(crate) fn link_to(&self, target: &SourceFile, label: &str) -> String {
+        self.link_at(&target.path, label)
+    }
+
+    fn link_at(&self, target: &VaultPath, label: &str) -> String {
         let label = label.replace(['|', '[', ']', '\n'], " ");
         let label = label.split_whitespace().collect::<Vec<_>>().join(" ");
-        match self.links.link_text(&target.path) {
+        match self.links.link_text(target) {
             Some(text) if label.is_empty() || label == text => format!("[[{text}]]"),
             Some(text) => format!("[[{text}|{label}]]"),
             // The new folder has a name that ends a link.
             None => {
                 let label = if label.is_empty() {
-                    target.path.name()
+                    target.name()
                 } else {
                     &*label
                 };
@@ -629,8 +669,8 @@ impl Page<'_> {
         }
     }
 
-    fn address_of(&self, target: &SourceFile) -> String {
-        let path = format!("/{}/{}", self.folder, target.path);
+    fn address_of(&self, target: &VaultPath) -> String {
+        let path = format!("/{}/{target}", self.folder);
         utf8_percent_encode(&path, PATH).to_string()
     }
 
@@ -643,7 +683,7 @@ impl Page<'_> {
                 None => format!(
                     "![{}]({})",
                     size.trim_start_matches('|'),
-                    self.address_of(target)
+                    self.address_of(&target.path)
                 ),
             };
         }
@@ -660,7 +700,7 @@ impl Page<'_> {
         }
     }
 
-    fn miss(&mut self, address: &str) {
+    pub(crate) fn miss(&mut self, address: &str) {
         let name = percent_encoding::percent_decode_str(address).decode_utf8_lossy();
         let name = crate::source::name_of(&name);
         let example = format!("{name} in {}", self.file.path);

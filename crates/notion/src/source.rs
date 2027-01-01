@@ -13,12 +13,18 @@ use zip::result::ZipError;
 
 use crate::{
     archive::{Allowance, Archive, Entry, is_exceeded},
+    column::{Seen, cells},
+    database::{Collection, Database, Group, PageFacts, groups},
     dom::Dom,
     names::{Names, portable, split_id},
 };
 
 /// The head of a page, with its styles, its title and the start of its content.
 const HEAD: u64 = 64 * 1024;
+/// More than this is not a page that anyone wrote.
+pub(crate) const LARGEST_PAGE: u64 = 64 << 20;
+/// The note that says what became of the databases.
+const REPORT: &str = "Notion import";
 const LONGEST_ENDING: usize = 20;
 
 #[derive(Debug, thiserror::Error)]
@@ -50,6 +56,9 @@ pub struct Source {
     /// Every folder that the import makes.
     pub(crate) folders: Vec<VaultPath>,
     pub(crate) left_out: Vec<LeftOut>,
+    pub(crate) databases: Vec<Database>,
+    /// Where the note goes that says what became of the databases.
+    pub(crate) report: Option<VaultPath>,
     places: Places,
 }
 
@@ -60,6 +69,8 @@ pub(crate) struct SourceFile {
     pub path: VaultPath,
     /// Present for a page.
     pub title: Option<String>,
+    /// The database, or other pages, that it shares its properties with.
+    pub database: Option<usize>,
 }
 
 impl Incoming for SourceFile {
@@ -68,7 +79,7 @@ impl Incoming for SourceFile {
     }
 }
 
-/// Finds the file that a link leads to, by its index in the files of a [`Source`].
+/// Finds the file that a link leads to, by its index.
 #[derive(Default)]
 struct Places {
     paths: HashMap<String, usize>,
@@ -86,6 +97,8 @@ struct Page {
     title: String,
     /// Without dashes, in lower case.
     id: Option<String>,
+    seen: Vec<Seen>,
+    collections: Vec<Collection>,
 }
 
 impl Source {
@@ -140,7 +153,11 @@ impl Source {
                 return Ok(None);
             }
             let head = archives[*archive].read(entry, HEAD, &allowance)?;
-            Ok(Page::read(entry, &head))
+            if (head.len() as u64) < HEAD || Page::read(entry, &head).is_none() {
+                return Ok(Page::read(entry, &head));
+            }
+            let whole = archives[*archive].read(entry, LARGEST_PAGE, &allowance)?;
+            Ok(Page::read(entry, &whole))
         };
         let pages = in_parallel(&found, read);
         let mut files = Vec::with_capacity(found.len());
@@ -181,6 +198,8 @@ impl Source {
             files: Vec::new(),
             folders: Vec::new(),
             left_out,
+            databases: Vec::new(),
+            report: None,
             places: Places::default(),
         };
         source.place(files);
@@ -210,7 +229,25 @@ impl Source {
         found.dedup_by(|second, first| {
             second.entry.path == first.entry.path && second.entry.is_same(&first.entry)
         });
+        let mut places = Places::new(&found);
         let mut folders = Folders::new(&found);
+        let facts = found.iter().enumerate().filter_map(|(index, file)| {
+            let page = file.page.as_ref()?;
+            Some(PageFacts {
+                index,
+                folder: folder_of(&file.entry.path),
+                seen: &page.seen,
+                collections: &page.collections,
+            })
+        });
+        let facts: Vec<_> = facts.collect();
+        let follow = |from: usize, link: &str| places.find(&found[from].entry.path, link);
+        let groups = groups(&facts, |folder| folders.page_of(folder), follow);
+        if !groups.is_empty() {
+            let root = VaultPath::root();
+            self.report = folders.names.take(&root, REPORT, &[".md"]);
+        }
+        folders.expect(&groups);
         // Notes come first, because their names are also those of the folders below them.
         for index in 0..found.len() {
             if found[index].page.is_some() {
@@ -222,12 +259,18 @@ impl Source {
                 folders.attachment(file, index, &found);
             }
         }
+        self.databases = plan(&found, &groups, &places, &folders);
         let Folders {
             mut paths, made, ..
         } = folders;
         self.folders = made.into_values().filter(|path| !path.is_root()).collect();
         self.folders.sort();
         self.folders.dedup();
+        let mut group_of = HashMap::new();
+        for (index, group) in groups.iter().enumerate() {
+            group_of.extend(group.rows.iter().map(|row| (*row, index)));
+        }
+        let mut kept = HashMap::new();
         for (index, file) in found.into_iter().enumerate() {
             let Some(path) = paths.remove(&index) else {
                 self.left_out.push(LeftOut {
@@ -236,35 +279,109 @@ impl Source {
                 });
                 continue;
             };
-            let place = self.files.len();
-            let id = file.page.as_ref().and_then(|page| page.id.clone());
-            if let Some(id) = id {
-                self.places.pages.entry(id).or_insert(place);
-            }
-            let known = self.places.paths.entry(file.entry.path.clone());
-            known.or_insert(place);
+            kept.insert(index, self.files.len());
             self.files.push(SourceFile {
                 archive: file.archive,
                 entry: file.entry,
                 path,
                 title: file.page.map(|page| page.title),
+                database: group_of.get(&index).copied(),
             });
         }
+        places.renumber(&kept);
+        self.places = places;
+    }
+
+    /// The database whose rows are all that `collection` of the page `from` shows. Without one, the
+    /// rows are only in that table.
+    pub(crate) fn behind(&self, from: &SourceFile, collection: &Collection) -> Option<&Database> {
+        let mut links = collection.links.iter();
+        let database_of = |link: &Option<String>| self.follow(from, link.as_deref()?)?.database;
+        let first = database_of(links.next()?)?;
+        let database = &self.databases[first];
+        let is_whole = links.all(|link| database_of(link) == Some(first));
+        (is_whole && database.note.is_some()).then_some(database)
     }
 
     /// The file that `link` of the page `from` leads to, and `None` when the archive has no such file.
     pub(crate) fn follow(&self, from: &SourceFile, link: &str) -> Option<&SourceFile> {
+        let index = self.places.find(&from.entry.path, link)?;
+        self.files.get(index)
+    }
+}
+
+/// The databases as they come into the vault, in the order of `groups`.
+fn plan(found: &[Found], groups: &[Group], places: &Places, folders: &Folders) -> Vec<Database> {
+    let of_folder: HashMap<_, _> = groups
+        .iter()
+        .enumerate()
+        .filter(|(_, group)| group.database.is_some())
+        .map(|(index, group)| (&*group.folder, index))
+        .collect();
+    let target = |row: usize, link: &str| {
+        let target = places.find(&found[row].entry.path, link)?;
+        of_folder.get(folder_of(&found[target].entry.path)).copied()
+    };
+    let name_of = |row: usize| {
+        let name = folders.paths.get(&row)?.name();
+        Some(name.strip_suffix(".md")?.to_owned())
+    };
+    let plan = |group: &Group| {
+        let rows = group.rows.iter().filter_map(|row| {
+            let page = found[*row].page.as_ref()?;
+            Some((*row, &*page.seen))
+        });
+        let rows: Vec<_> = rows.collect();
+        let note = match group.database.as_ref() {
+            Some(database) => match database.page {
+                Some(page) => folders.paths.get(&page).cloned(),
+                None => folders.notes.get(&group.folder).cloned(),
+            },
+            None => None,
+        };
+        Database::plan(group, &rows, target, note, name_of)
+    };
+    groups.iter().map(plan).collect()
+}
+
+impl Places {
+    fn new(found: &[Found]) -> Self {
+        let mut places = Self::default();
+        for (index, file) in found.iter().enumerate() {
+            let id = file.page.as_ref().and_then(|page| page.id.clone());
+            if let Some(id) = id {
+                places.pages.entry(id).or_insert(index);
+            }
+            places.paths.entry(file.entry.path.clone()).or_insert(index);
+        }
+        places
+    }
+
+    fn renumber(&mut self, kept: &HashMap<usize, usize>) {
+        for places in [&mut self.paths, &mut self.pages] {
+            places.retain(|_, place| match kept.get(place) {
+                Some(kept) => {
+                    *place = *kept;
+                    true
+                }
+                None => false,
+            });
+        }
+    }
+
+    /// Where `link` leads in the page that is at `from` in the archive.
+    fn find(&self, from: &str, link: &str) -> Option<usize> {
         let link = link.split(['#', '?']).next().unwrap_or_default();
         let is_web = link.contains("://");
         let once = decoded(link);
         let index = match is_web {
             true => None,
             false => {
-                let path = resolve(&from.entry.path, &once);
-                let found = path.and_then(|path| self.places.paths.get(&path));
+                let path = resolve(from, &once);
+                let found = path.and_then(|path| self.paths.get(&path));
                 found.or_else(|| {
-                    let path = resolve(&from.entry.path, &decoded(&once))?;
-                    self.places.paths.get(&path)
+                    let path = resolve(from, &decoded(&once))?;
+                    self.paths.get(&path)
                 })
             }
         };
@@ -280,14 +397,14 @@ impl Source {
                     .next()
                     .filter(|id| split_id(id).1.is_some())?,
             };
-            let index = self.places.pages.get(&id.to_ascii_lowercase());
+            let index = self.pages.get(&id.to_ascii_lowercase());
             index.filter(|_| is_notion)
         });
-        index.map(|index| &self.files[*index])
+        index.copied()
     }
 }
 
-fn is_notion_address(link: &str) -> bool {
+pub(crate) fn is_notion_address(link: &str) -> bool {
     let host = link.split("://").nth(1).unwrap_or_default();
     let host = host.split('/').next().unwrap_or_default();
     ["notion.so", "notion.site", "notion.com"]
@@ -364,9 +481,15 @@ impl Page {
         let title = head.root().find(|node| node.name() == "title");
         let title = title.map(|title| title.text().trim().to_owned());
         let title = title.filter(|title| !title.is_empty());
+        let cells = cells(head.root());
         Some(Self {
             title: title.unwrap_or_else(|| name.to_owned()),
             id: id.map(|id| id.to_ascii_lowercase()),
+            seen: cells
+                .iter()
+                .map(|cell| Seen::of(cell, entry.year))
+                .collect(),
+            collections: Collection::all(head.root()),
         })
     }
 }
@@ -381,6 +504,11 @@ struct Folders {
     /// leave it out of the names of folders.
     pages: HashMap<String, usize>,
     short: HashMap<String, usize>,
+    /// The folders of databases by their own pages, and the names of those without one.
+    databases: HashMap<usize, String>,
+    unpaged: HashMap<String, String>,
+    /// The notes of the latter.
+    notes: HashMap<String, VaultPath>,
 }
 
 impl Folders {
@@ -391,6 +519,9 @@ impl Folders {
             paths: HashMap::new(),
             pages: HashMap::new(),
             short: HashMap::new(),
+            databases: HashMap::new(),
+            unpaged: HashMap::new(),
+            notes: HashMap::new(),
         };
         let pages = found.iter().enumerate();
         for (index, file) in pages.filter(|(_, file)| file.page.is_some()) {
@@ -402,12 +533,44 @@ impl Folders {
         folders
     }
 
+    /// The page whose folder this is in the archive.
+    fn page_of(&self, folder: &str) -> Option<usize> {
+        let page = self.pages.get(folder).or_else(|| self.short.get(folder));
+        page.copied()
+    }
+
+    fn expect(&mut self, groups: &[Group]) {
+        for group in groups {
+            let folder = group.folder.clone();
+            match &group.database {
+                None => {}
+                Some(database) => match database.page {
+                    Some(page) => _ = self.databases.insert(page, folder),
+                    None => _ = self.unpaged.insert(folder, database.name.clone()),
+                },
+            }
+        }
+    }
+
+    /// Makes the folder of a database, with a place for the note that has the same name.
+    fn database(&mut self, parent: &VaultPath, name: &str) -> Option<(VaultPath, VaultPath)> {
+        let folder = self.names.take(parent, &portable(name), &["", ".md"])?;
+        let note = self.names.take(&folder, folder.name(), &[".md"])?;
+        Some((folder, note))
+    }
+
     fn note(&mut self, found: &[Found], index: usize) -> Option<VaultPath> {
         if let Some(path) = self.paths.get(&index) {
             return Some(path.clone());
         }
         let page = found[index].page.as_ref()?;
         let folder = self.folder(found, folder_of(&found[index].entry.path))?;
+        if let Some(own) = self.databases.get(&index).cloned() {
+            let (folder, note) = self.database(&folder, &page.title)?;
+            self.made.insert(own, folder);
+            self.paths.insert(index, note.clone());
+            return Some(note);
+        }
         // The name is also that of the folder for what is below the page.
         let name = portable(&page.title);
         let path = self.names.take(&folder, &name, &[".md", ""])?;
@@ -433,14 +596,22 @@ impl Folders {
         if let Some(made) = self.made.get(path) {
             return Some(made.clone());
         }
-        let page = self.pages.get(path).or_else(|| self.short.get(path));
-        let folder = match page.copied() {
+        let folder = match self.page_of(path) {
             Some(page) => {
                 let note = self.note(found, page)?;
-                VaultPath::parse(note.as_str().strip_suffix(".md")?).ok()?
+                match self.databases.contains_key(&page) {
+                    true => note.parent()?,
+                    false => VaultPath::parse(note.as_str().strip_suffix(".md")?).ok()?,
+                }
             }
             None => {
                 let parent = self.folder(found, folder_of(path))?;
+                if let Some(name) = self.unpaged.get(path).cloned() {
+                    let (folder, note) = self.database(&parent, &name)?;
+                    self.notes.insert(path.to_owned(), note);
+                    self.made.insert(path.to_owned(), folder.clone());
+                    return Some(folder);
+                }
                 let (name, _) = split_id(name_of(path));
                 self.names.take(&parent, &portable(name), &[""])?
             }

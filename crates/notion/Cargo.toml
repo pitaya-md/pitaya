@@ -17,10 +17,12 @@ path = "src/notion.rs"
 flate2.workspace = true
 html5ever.workspace = true
 import.workspace = true
+jiff.workspace = true
 markdown.workspace = true
 notes_index.workspace = true
 parking_lot.workspace = true
 percent-encoding.workspace = true
+properties.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 vault.workspace = true
@@ -28,3 +30,4 @@ zip.workspace = true
 
 [dev-dependencies]
 pretty_assertions.workspace = true
+uuid.workspace = true

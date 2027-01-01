@@ -241,8 +241,10 @@ fn an_export_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
         location
     };
     let id = "1590080aa5a3802488c2e857dea7aa7d";
-    let page = "<article class=\"page\"><div class=\"page-body\"><p>Hi</p></div></article>";
-    let html = archive("html.zip", &format!("Plan {id}.html"), page);
+    let page = "<article class=\"page\"><table class=\"properties\"><tr class=\"property-row-checkbox\">\
+                <th>Done</th><td><div class=\"checkbox checkbox-on\"></div></td></tr></table>\
+                <div class=\"page-body\"><p>Hi</p></div></article>";
+    let html = archive("html.zip", &format!("Tasks/Plan {id}.html"), page);
     let markdown = archive("markdown.zip", &format!("Plan {id}.md"), "# Plan");
     let window = TestWindow::new(&[("Notion/a.md", "mine")], init, cx);
 
@@ -258,7 +260,10 @@ fn an_export_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
     window.click("notion.start", cx);
     cx.run_until_parked();
     assert!(window.shows("notion.done", cx));
-    assert_eq!(window.on_disk("Notion 2/Plan.md").unwrap(), "Hi\n");
+    let plan = window.on_disk("Notion 2/Tasks/Plan.md").unwrap();
+    assert_eq!(plan, "---\ndone: true\n---\nHi\n");
+    let schema = window.on_disk(".pitaya/schema/properties.json").unwrap();
+    assert!(schema.contains("\"key\": \"done\""), "{schema}");
     assert_eq!(window.on_disk("Notion/a.md").unwrap(), "mine");
 }
 
