@@ -13,7 +13,6 @@ import { getPlatform } from "@pitaya/platform"
 import { changeDatabaseSettings } from "@/features/database/databaseActions"
 import { forgetDatabases, getDatabases, refreshDatabases } from "@/features/database/databasesStore"
 import { showToast } from "@/features/feedback/toastStore"
-import { getPlugins, subscribePlugins } from "@/features/plugins/pluginsStore"
 import { isDatabaseText } from "@/platform/databases"
 
 /**
@@ -47,19 +46,12 @@ async function followRename(oldPath: string, newPath: string): Promise<void> {
 }
 
 export function startDatabases(): () => void {
-	let { propertyTypes } = getPlugins()
 	const unsubscribes = [
 		useVaultStore.subscribe((state, previous) => {
 			if (state.vault?.path !== previous.vault?.path) forgetDatabases()
 		}),
 		useNoteIndexStore.subscribe((state, previous) => {
 			if (state.version !== previous.version) void refreshDatabases()
-		}),
-		subscribePlugins(() => {
-			const next = getPlugins().propertyTypes
-			if (next === propertyTypes) return
-			propertyTypes = next
-			void refreshDatabases()
 		}),
 		subscribeRenames((oldPath, newPath) =>
 			followRename(oldPath, newPath).catch((error) =>

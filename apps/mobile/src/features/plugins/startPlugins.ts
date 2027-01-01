@@ -11,6 +11,7 @@ import { deviceType, DeviceType } from "expo-device"
 import { Dimensions, PixelRatio, Platform } from "react-native"
 
 import { refreshBookmarks } from "@/features/bookmarks/bookmarksStore"
+import { refreshDatabases } from "@/features/database/databasesStore"
 import { toast } from "@/features/feedback/useToast"
 import { getBlockedPlugins, subscribeBlockedPlugins } from "@/features/marketplace/blockedPlugins"
 import { openPluginViewRoute } from "@/features/navigation/routes"
@@ -158,6 +159,17 @@ function followCommands(): () => void {
 	}
 }
 
+/** Properties show as the types that plugins declare, so they are read again with other types. */
+function followPropertyTypes(): () => void {
+	let { propertyTypes } = getPlugins()
+	return subscribePlugins(() => {
+		const next = getPlugins().propertyTypes
+		if (next === propertyTypes) return
+		propertyTypes = next
+		void refreshDatabases()
+	})
+}
+
 function hear(event: PluginEvent): void {
 	switch (event.type) {
 		case "changed":
@@ -198,6 +210,7 @@ export function startPlugins(): () => void {
 	const stops = [
 		onPluginEvent(hear),
 		followCommands(),
+		followPropertyTypes(),
 		subscribePlugins(() => askForPermissions(getPlugins().plugins)),
 		useVaultStore.subscribe((state, previous) => {
 			if (state.vault !== previous.vault) follow()
