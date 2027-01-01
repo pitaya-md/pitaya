@@ -139,8 +139,8 @@ impl Graph {
         references
     }
 
-    /// The part with only these nodes and the links between them.
-    pub(crate) fn part(&self, keeps: &[bool]) -> Self {
+    /// The part with only these nodes and those links between them that `shows` accepts.
+    pub(crate) fn part(&self, keeps: &[bool], shows: impl Fn(&Link) -> bool) -> Self {
         let mut places = vec![u32::MAX; self.nodes.len()];
         let mut nodes = Vec::new();
         for ((node, keeps), place) in self.nodes.iter().zip(keeps).zip(&mut places) {
@@ -149,7 +149,8 @@ impl Graph {
                 nodes.push(node.clone());
             }
         }
-        let links = self.links.iter().filter_map(|link| {
+        let links = self.links.iter().filter(|link| shows(link));
+        let links = links.filter_map(|link| {
             let (from, to) = (places[link.from as usize], places[link.to as usize]);
             (from != u32::MAX && to != u32::MAX).then_some(Link { from, to })
         });

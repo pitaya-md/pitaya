@@ -35,8 +35,8 @@ the library root. The binary crate is `pitaya`.
 | `memory` | agent memory, off by default ([rules](agent-memory.md)) | `markdown`, `merge`, `search`, `vault` |
 | `search` | fuzzy matching, the full text index, highlights, and filters that say which files to keep | |
 | `notes_index` | links, tags, tasks, headings and bookmarks of a vault, completion, renaming without breaking links | `markdown`, `properties`, `search`, `vault` |
-| `graph` | the notes of a vault and their links as a graph: what it has, what filters leave, and the forces that place each note. It knows no screen | `notes_index`, `properties`, `search`, `vault` |
-| `graph_ui` | the tab with the notes graph: its filters, mouse, keyboard and drawing. A person who cannot open everything of a vault never sees the names of missing files there | `graph`, `live_index`, `sync_ui`, `tags_ui`, `workspace` |
+| `graph` | the notes of a vault and their links as a graph: what it has, what filters leave, what is near one note, and the forces that place each note. It knows no screen | `notes_index`, `properties`, `search`, `vault` |
+| `graph_ui` | the tabs with the graph of the whole vault and of one note: their options, mouse, keyboard and drawing. A person who cannot open everything of a vault never sees the names of missing files there | `graph`, `live_index`, `sync_ui`, `tags_ui`, `workspace` |
 | `templates` | note templates with values, daily notes | `markdown`, `properties`, `vault` |
 | `settings` | typed settings of the vault and of this device, their files, hotkeys, the list of fields | `markdown`, `vault` |
 | `theme_settings` | a theme with the options, accent, fonts and sizes that a person chose, for every app | `css`, `settings`, `theme` |

@@ -13,7 +13,7 @@ use std::{
 use css::Color;
 use gpui::{Entity, TestAppContext};
 use graph::NodeKind;
-use graph_ui::{GraphTab, Group, Options};
+use graph_ui::{GraphTab, Group, LocalLinks, Options};
 use pretty_assertions::assert_eq;
 use secrets::{MemorySecrets, Password};
 use sync::{Access, AccessLevel, AccessRule, wire::EncryptionMode};
@@ -21,7 +21,7 @@ use sync_client::{Client, ClientOptions, DeviceInfo, SystemClock};
 use sync_test_server::TestServer;
 use sync_ui::{RemoteChoice, SyncServices, VaultSync};
 use test_window::TestWindow;
-use workspace::{AppStore, Commands};
+use workspace::{AppStore, Commands, Item};
 
 const FILES: [(&str, &str); 4] = [
     ("Plan.md", "[[Ideas]] and [[Salaries]]\n"),
@@ -146,6 +146,65 @@ fn an_edit_adds_a_link_and_leaves_the_notes_near_their_places(cx: &mut TestAppCo
         let moved = (old.x - new.x).hypot(old.y - new.y);
         assert!(moved < 150., "{moved}");
     }
+}
+
+#[gpui::test]
+fn a_local_graph_stays_beside_the_note_and_follows_it(cx: &mut TestAppContext) {
+    let window = open(None, cx);
+    window.open_note("Ideas.md", cx);
+    let run = |id: &str, cx: &mut TestAppContext| {
+        window.update(cx, |_, window, cx| {
+            let command = Commands::get(id, cx).unwrap();
+            window.dispatch_action(command.action().boxed_clone(), cx);
+        });
+        cx.run_until_parked();
+    };
+    run("view.local-graph", cx);
+    let panes = |cx: &TestAppContext| {
+        let workspace = window.workspace(cx);
+        workspace.read_with(cx, |workspace, _| workspace.panes().count())
+    };
+    assert_eq!(panes(cx), 2);
+    let graph = window.workspace(cx).read_with(cx, |workspace, cx| {
+        let item = workspace.pane().read(cx).active_item().unwrap();
+        item.downcast::<GraphTab>().unwrap()
+    });
+    let shown = |cx: &mut TestAppContext| {
+        until("a graph that is still", cx, |cx| {
+            graph.read_with(cx, |graph, _| graph.is_still() && graph.graph().is_some())
+        });
+        names(&graph, cx)
+    };
+    assert_eq!(shown(cx), "Ideas.md Plan.md");
+    let links = LocalLinks {
+        depth: 2,
+        incoming: false,
+        ..LocalLinks::default()
+    };
+    graph.update(cx, |graph, cx| graph.set_local_links(links, cx));
+    assert_eq!(shown(cx), "Ideas.md");
+
+    window.update(cx, |workspace, window, cx| {
+        let note = workspace.panes().next().unwrap().clone();
+        workspace.enter_pane(&note, window, cx);
+    });
+    window.open_note("Plan.md", cx);
+    assert_eq!(shown(cx), "Ideas.md Plan.md Salaries");
+    let moved = window.update(cx, |workspace, window, cx| {
+        let [from, to] = ["Plan.md", "Goals.md"].map(test_window::vault_path);
+        workspace.move_file(from, to, window, cx)
+    });
+    cx.spawn(async move |_| assert!(moved.await)).detach();
+    until("the new name", cx, |cx| {
+        graph.read_with(cx, |graph, _| graph.note().unwrap().as_str() == "Goals.md")
+    });
+    assert_eq!(shown(cx), "Goals.md Ideas.md Salaries");
+    run("view.local-graph", cx);
+    assert_eq!(panes(cx), 2);
+
+    let state = graph.read_with(cx, |graph, cx| graph.state(cx));
+    assert_eq!(state["note"], "Goals.md");
+    assert_eq!(state["links"]["depth"], 2);
 }
 
 #[gpui::test]
