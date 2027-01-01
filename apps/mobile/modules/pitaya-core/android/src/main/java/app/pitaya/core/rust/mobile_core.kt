@@ -2150,7 +2150,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_export_csv() and 0xFFFF) != 4191) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_openvault_export_html() and 0xFFFF) != 44034) {
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_export_html() and 0xFFFF) != 33797) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_find_picture() and 0xFFFF) != 21629) {
@@ -5881,8 +5881,8 @@ public interface OpenVaultInterface {
     fun `exportCsv`(`path`: kotlin.String, `text`: kotlin.String): kotlin.String
     
     /**
-     * A web page that needs no other file. The pictures of the note are in it, and a Mermaid
-     * diagram is there as its source.
+     * A web page that needs no other file. The pictures and the diagrams of the note are in it.
+     * Drawing many diagrams can take half a minute.
      */
     fun `exportHtml`(`path`: kotlin.String, `text`: kotlin.String): kotlin.String
     
@@ -6455,8 +6455,8 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 
     
     /**
-     * A web page that needs no other file. The pictures of the note are in it, and a Mermaid
-     * diagram is there as its source.
+     * A web page that needs no other file. The pictures and the diagrams of the note are in it.
+     * Drawing many diagrams can take half a minute.
      */
     @Throws(CoreException::class)override fun `exportHtml`(`path`: kotlin.String, `text`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(

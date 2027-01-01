@@ -7062,6 +7062,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "phone_plugins"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "notes_index",
+ "parking_lot 0.13.0",
+ "plugin_host",
+ "plugin_vault",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "vault",
+]
+
+[[package]]
 name = "pic-scale"
 version = "0.7.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"

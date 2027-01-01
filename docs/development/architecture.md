@@ -60,6 +60,7 @@ the library root. The binary crate is `pitaya`.
 | `dom_view` | draws the DOM of a plugin: boxes, text, tables, controls and events, and the page that plugins expect | GPUI, `css`, `editor`, `plugin_host`, `theme`, `ui` |
 | `plugin_notes` | what plugins read of a note: its metadata and its blocks as HTML | `markdown`, `plugin_host` |
 | `plugin_vault` | an open vault as its plugins see it, for the desktop and the phone: files, notes and links, what is installed and turned on, storage, secrets and web requests | `notes_index`, `plugin_host`, `plugin_notes`, `secrets`, `vault` |
+| `phone_plugins` | runs the plugins of the vault that is open on a phone: the `Host` of the phone, turning them on and off, one thread for what they write. The app implements its trait `App` | `notes_index`, `plugin_host`, `plugin_vault`, `vault` |
 | `plugin_ui` | runs the plugins of each open vault: the real `Host`, turning them on and off, blocks, tabs, panels and commands | GPUI, `dom_view`, `export`, `live_index`, `native_ui`, `plugin_host`, `plugin_notes`, `plugin_vault`, `properties`, `property_ui`, `settings_ui`, `workspace` |
 | `marketplace` | the list of plugins and themes that other people made: what is in it, what is blocked, and downloading, checking, installing, updating and removing | `css`, `font_files`, `icon_files`, `picture_files`, `plugin_manifest`, `theme`, `vault` |
 | `marketplace_ui` | the Marketplace tab: finding, installing, updating and removing plugins and themes, and the templates that everyone can use | GPUI, `markdown_ui`, `marketplace`, `plugin_ui`, `settings_ui`, `sync_client`, `sync_ui`, `templates`, `templates_ui`, `workspace` |
@@ -785,7 +786,8 @@ In the desktop app, `plugin_ui` has one `Plugins` for each open vault:
   typing nor drawing waits for it. A field that is being typed in checks only the base type.
 - Views of `definePlugin` plugins return a description, which `packages/plugin-guest/src/pitaya`
   turns into elements of the same leaves and dialogs. `crates/dom_view/src/views.css` styles them. A
-  pane tells the plugin when it is on the screen, and only then does the view run.
+  pane tells the plugin when it is on the screen, and only then does the view run. On a phone
+  `plugin_host` gives that description itself as `PluginEvent::ViewChanged`, without elements.
 - `page.rs` draws what a plugin puts on the page itself, such as a list under a field. It lies over
   the window that the user is in, and takes the pointer only where it draws something.
 - `plugin_settings.rs` is the page of a plugin in the settings window: the tab that an Obsidian

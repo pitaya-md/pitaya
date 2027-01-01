@@ -11,6 +11,7 @@ import { Component, Events } from "./component"
 import * as controls from "./controls"
 import { Editor } from "./editor"
 import { FileManager } from "./files"
+import * as frontmatter from "./frontmatter"
 import { livePreviewField } from "./hidden-view"
 import { addIcon, getIcon, getIconIds, removeIcon, setIcon, setTooltip } from "./icons"
 import { Keymap, Scope, setCommandKey } from "./keymap"
@@ -63,7 +64,8 @@ export function createObsidianModule(client: HostClient, platform: PlatformInfo)
 	setCommandKey(platform.os === "macos" || platform.os === "ios")
 	const { setContent: _setContent, displayTooltip, ...componentClasses } = controls
 	const { setCurrentApp: _setApp, currentApp: _app, ...rendering } = markdown
-	const { frontmatterText: _text, MetadataCache, ...metadataHelpers } = metadata
+	const { frontmatterText: _text, ...frontmatterHelpers } = frontmatter
+	const { MetadataCache, ...metadataHelpers } = metadata
 	const classes: Record<string, unknown> = {
 		...componentClasses,
 		...vault,
@@ -95,6 +97,7 @@ export function createObsidianModule(client: HostClient, platform: PlatformInfo)
 	const known = new Set(obsidianExports)
 	const members: Record<string, unknown> = {
 		...classes,
+		...frontmatterHelpers,
 		...metadataHelpers,
 		...search,
 		...createNetwork(client),

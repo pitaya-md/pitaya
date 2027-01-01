@@ -14,10 +14,9 @@ import type {
 import type { HostClient } from "../client"
 import { HostError } from "../client"
 import type { EditorState, EventTopic, VaultEntry, WorkspaceState } from "../host"
-import { missingApi } from "../missing"
-import { getFrontMatterInfo, parseYaml } from "../obsidian/metadata"
+import { getFrontMatterInfo, parseYaml } from "../obsidian/frontmatter"
 import { fileName } from "../obsidian/paths"
-import type { PitayaViews } from "./views"
+import type { Surface, Views } from "./surface"
 
 export interface Subscriptions {
 	vault: Set<(event: VaultFileEvent) => void>
@@ -91,7 +90,8 @@ export function createContext(
 	subscriptions: Subscriptions,
 	cleanups: Set<() => void>,
 	execute: (commandId: string, payload: unknown) => boolean,
-	views: PitayaViews,
+	views: Views,
+	getVaultPath: Surface["getVaultPath"],
 	report: (error: unknown) => void,
 ): PluginContext {
 	const background = (work: Promise<unknown>) => void work.catch(report)
@@ -180,9 +180,7 @@ export function createContext(
 				subscribe("active-file", subscriptions.activeFile, callback),
 		},
 		vault: {
-			getVaultPath() {
-				throw missingApi("ctx.vault.getVaultPath")
-			},
+			getVaultPath: () => getVaultPath(manifest),
 			readFile: (path) => client.call<string>({ type: "vault.read", path }),
 			writeFile: (path, text) =>
 				client.call({
