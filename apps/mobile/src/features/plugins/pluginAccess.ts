@@ -49,7 +49,7 @@ async function describePermissions({ manifest, waitsFor }: VaultPlugin): Promise
 	return `${asked} these permissions:\n${words.map((word) => `• ${word}`).join("\n")}`
 }
 
-/** Shows what the plugin asks for, and turns it on when the person agrees. */
+/** Shows what the plugin asks for. One that is on goes off when the person refuses. */
 async function turnOnWithConsent(plugin: VaultPlugin): Promise<void> {
 	const { id, name, permissions, version } = plugin.manifest
 	answered.add(`${id}@${version}`)
@@ -59,6 +59,7 @@ async function turnOnWithConsent(plugin: VaultPlugin): Promise<void> {
 		confirmLabel: "Turn On",
 	})
 	if (isConfirmed) await turnPluginOn(id, permissions ?? [])
+	else if (plugin.isOn) await turnPluginOff(id)
 }
 
 export async function setPluginOn(id: string, isOn: boolean): Promise<void> {
