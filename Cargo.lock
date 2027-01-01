@@ -2414,6 +2414,7 @@ dependencies = [
  "jiff",
  "link_rename",
  "live_index",
+ "log",
  "note_edit",
  "notes_index",
  "notion",

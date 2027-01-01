@@ -268,8 +268,17 @@ impl NotionDialog {
                     becomes one here, with a note for each of its rows. Nothing is downloaded.";
         let synced = self.is_synced.then(|| {
             let notes = count(notes, "note");
+            let what = if source
+                .tables()
+                .iter()
+                .any(|table| !table.columns.is_empty())
+            {
+                format!("{notes} and the properties of the databases")
+            } else {
+                notes
+            };
             format!(
-                "This vault syncs, so {notes} will also go to your other devices and to the people \
+                "This vault syncs, so {what} will also go to your other devices and to the people \
                  who share it."
             )
         });
@@ -373,8 +382,10 @@ async fn run(
             async move { import(&source, &files, &index, &folder, &fitted, &progress) },
         );
     let imported = imported.await;
-    if imported.is_err() {
-        remove_properties(added, vault, cx).await?;
+    if imported.is_err()
+        && let Err(error) = remove_properties(added, vault, cx).await
+    {
+        log::error!("the properties of an import stayed in the vault: {error:#}");
     }
     Ok(imported?)
 }
