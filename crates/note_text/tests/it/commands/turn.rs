@@ -11,6 +11,8 @@ fn lines_become_items_and_text_again() {
         (Bulleted, "- [x] a‸", "- a‸"),
         (Bulleted, "# a‸", "- a‸"),
         (Bulleted, "a‸\n===", "- a‸"),
+        (Bulleted, "a\n==‸=", "- a‸"),
+        (Bulleted, "‹a\nb\n===‸", "- ‹a\nb‸"),
         (Bulleted, "‸", "- ‸"),
         (Bulleted, "1. a‸", "- a‸"),
         (Bulleted, "* a\nb‸", "* a\n* b‸"),
