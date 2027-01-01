@@ -88,7 +88,8 @@ export function FolderScreen() {
 		if (next === "scheme") pushAddVaultStep("scheme")
 		else if (next === "remote") pushAddVaultStep("remote")
 		else if (next === "sync") pushAddVaultStep("sync")
-		else pushAddVaultStep(flow.isFirst ? "scheme" : "done")
+		else if (flow.isFirst) pushAddVaultStep("scheme")
+		else pushAddVaultStep("done")
 	}
 
 	return (
