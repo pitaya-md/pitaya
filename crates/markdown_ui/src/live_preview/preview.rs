@@ -1,12 +1,15 @@
 use super::{
-    code::Uncolored,
-    conflict::Versions,
     decorate::{DecoratedLink, decorate},
-    widgets::{KeptSides, PreviewContext, WidgetKeys},
+    widgets::{PreviewContext, WidgetKeys},
 };
-use crate::open_link::{LinkTarget, link_at, target_at, target_of};
 use editor::{Bias, ClickableLink, DecorationError, DecorationSet, Snapshot, Transaction};
-use markdown::{Block, BlockKind, CodeBlock, Document, Edit, Piece};
+use markdown::{Document, Edit};
+use note_text::{
+    LinkTarget,
+    code::{Uncolored, code_at},
+    conflict::{KeptSides, decide},
+    link_at, target_at, target_of,
+};
 use std::ops::Range;
 
 /// From this many links on, the whole note is decorated at once and not link by link.
@@ -144,16 +147,7 @@ impl Preview {
 
     /// The code of the block that starts at `offset`, without the markers of quotes around it.
     pub fn code_at(&self, offset: usize) -> Option<String> {
-        self.document
-            .pieces_in(offset..offset)
-            .find_map(|piece| find_code(piece, piece.blocks(), offset).map(|code| (piece, code)))
-            .map(|(piece, code)| {
-                let lines = code.lines.iter().map(|line| {
-                    let text = &self.source[piece.resolve(line.span)];
-                    " ".repeat(line.padding.into()) + text
-                });
-                lines.collect::<Vec<_>>().join("\n")
-            })
+        code_at(&self.source, &self.document, offset)
     }
 
     /// The lines of the conflict that starts at `offset`, and what stays of them.
@@ -162,26 +156,7 @@ impl Preview {
         offset: usize,
         kept: KeptSides,
     ) -> Option<(Range<usize>, String)> {
-        let frontmatter = self.document.frontmatter().into_iter();
-        let in_properties = frontmatter.flat_map(|frontmatter| {
-            let conflicts = frontmatter.conflicts(&self.source).into_iter();
-            conflicts.map(|conflict| Versions::new(&conflict, |span| frontmatter.resolve(span)))
-        });
-        let pieces = self.document.pieces_in(offset..offset);
-        let in_text = pieces.flat_map(|piece| {
-            piece
-                .blocks()
-                .iter()
-                .filter_map(move |block| match &block.kind {
-                    BlockKind::Conflict(conflict) => {
-                        Some(Versions::new(conflict, |span| piece.resolve(span)))
-                    }
-                    _ => None,
-                })
-        });
-        let mut found = in_properties.chain(in_text);
-        let versions = found.find(|versions| versions.start() == offset)?;
-        Some(versions.keep(&self.source, kept))
+        decide(&self.source, &self.document, offset, kept)
     }
 
     pub(super) fn source(&self) -> &str {
@@ -260,22 +235,4 @@ impl Preview {
     pub(super) fn take_uncolored(&mut self) -> Uncolored {
         std::mem::take(&mut self.uncolored)
     }
-}
-
-fn find_code<'a>(
-    piece: Piece<'a>,
-    blocks: impl IntoIterator<Item = &'a Block>,
-    offset: usize,
-) -> Option<&'a CodeBlock> {
-    blocks.into_iter().find_map(|block| {
-        let range = piece.resolve(block.span);
-        match &block.kind {
-            BlockKind::Code(code) if range.start == offset => Some(code),
-            _ if range.start <= offset && offset < range.end => {
-                let children: Vec<_> = piece.children(block).collect();
-                find_code(piece, children, offset)
-            }
-            _ => None,
-        }
-    })
 }

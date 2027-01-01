@@ -1,7 +1,6 @@
 //! Markdown that looks finished while it is written.
 
 mod code;
-mod conflict;
 mod decorate;
 mod folds;
 mod keys;
@@ -9,14 +8,9 @@ mod preview;
 mod widgets;
 
 pub use preview::{Preview, PreviewError};
-pub use widgets::{KeptSides, PreviewContext};
+pub use widgets::PreviewContext;
 
-use crate::{
-    open_link::{LinkTarget, OpenLink},
-    pairs,
-    style::MarkdownStyle,
-    verbatim::is_verbatim,
-};
+use crate::{open_link::OpenLink, style::MarkdownStyle};
 use code::CodeColors;
 use editor::{
     BufferEvent, ChangeSet, DecorationSet, Editor, LayerId, Selection, Snapshot, Transaction,
@@ -26,6 +20,7 @@ use gpui::{
     Point, Resource, Subscription, Task, WeakEntity,
 };
 use markdown::Document;
+use note_text::{LinkTarget, conflict::KeptSides, is_verbatim, pairs};
 use std::{ops::Range, sync::Arc, time::Duration};
 use theme::CalloutTypes;
 

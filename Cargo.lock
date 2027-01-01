@@ -4906,10 +4906,10 @@ dependencies = [
  "markdown",
  "native_ui",
  "note_style",
+ "note_text",
  "percent-encoding",
  "picture_limits",
  "pretty_assertions",
- "proptest",
  "rustc-hash 2.1.5",
  "serde_json",
  "theme",
@@ -5834,6 +5834,21 @@ dependencies = [
  "uuid",
  "vault",
  "workspace",
+]
+
+[[package]]
+name = "note_text"
+version = "0.1.0"
+dependencies = [
+ "icons",
+ "markdown",
+ "note_style",
+ "pretty_assertions",
+ "proptest",
+ "rustc-hash 2.1.5",
+ "text",
+ "theme",
+ "thiserror 2.0.24",
 ]
 
 [[package]]

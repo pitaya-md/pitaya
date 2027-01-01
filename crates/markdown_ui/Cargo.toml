@@ -20,6 +20,7 @@ gpui.workspace = true
 log.workspace = true
 markdown.workspace = true
 note_style.workspace = true
+note_text.workspace = true
 percent-encoding.workspace = true
 picture_limits.workspace = true
 rustc-hash.workspace = true
@@ -34,7 +35,6 @@ gpui = { workspace = true, features = ["test-support"] }
 gpui_platform = { workspace = true, features = ["test-support"] }
 native_ui.workspace = true
 pretty_assertions.workspace = true
-proptest.workspace = true
 serde_json.workspace = true
 
 [[bench]]
