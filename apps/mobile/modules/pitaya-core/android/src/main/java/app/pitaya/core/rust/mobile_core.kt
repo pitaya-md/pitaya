@@ -853,7 +853,11 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_insert(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_length(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_paint(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_part(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_reload(
     ): Int
@@ -1140,7 +1144,11 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_insert(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_length(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Int
     external fun uniffi_mobile_core_fn_method_opennote_paint(`ptr`: Long,`part`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_part(`ptr`: Long,`wanted`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_reload(`ptr`: Long,`text`: RustBuffer.ByValue,`version`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1611,7 +1619,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 12811) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_length() and 0xFFFF) != 54530) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_paint() and 0xFFFF) != 20670) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_part() and 0xFFFF) != 36828) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_reload() and 0xFFFF) != 33488) {
@@ -3251,10 +3265,18 @@ public interface OpenNoteInterface {
      */
     fun `insert`(`text`: kotlin.String): NoteUpdate?
     
+    fun `length`(): kotlin.UInt
+    
     /**
      * How a part of the note looks, with the whole blocks that it touches.
      */
     fun `paint`(`part`: NoteRange): NotePatch
+    
+    /**
+     * The lines from the start of `wanted` to its end. It also takes the rest of the last block,
+     * unless that is much longer.
+     */
+    fun `part`(`wanted`: NoteRange): NotePart
     
     /**
      * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
@@ -3472,6 +3494,19 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
     }
     
 
+    override fun `length`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_length(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
     
     /**
      * How a part of the note looks, with the whole blocks that it touches.
@@ -3483,6 +3518,24 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         it,
         
         FfiConverterTypeNoteRange.lower(`part`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The lines from the start of `wanted` to its end. It also takes the rest of the last block,
+     * unless that is much longer.
+     */override fun `part`(`wanted`: NoteRange): NotePart {
+            return FfiConverterTypeNotePart.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_part(
+        it,
+        
+        FfiConverterTypeNoteRange.lower(`wanted`),_status)
 }
     }
     )
@@ -8142,6 +8195,58 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterTypeNoteCheckbox.write(value.`done`, buf)
             FfiConverterUInt.write(value.`rule`, buf)
             FfiConverterFloat.write(value.`ruleWidth`, buf)
+    }
+}
+
+
+
+/**
+ * Some lines of a note, for a view that cannot take a long one at once.
+ */
+data class NotePart (
+    var `text`: kotlin.String
+    , 
+    /**
+     * How the text looks. It can begin before the text and end after it, with whole blocks.
+     */
+    var `patch`: NotePatch
+    , 
+    /**
+     * How much of the note comes after the text.
+     */
+    var `missing`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNotePart: FfiConverterRustBuffer<NotePart> {
+    override fun read(buf: ByteBuffer): NotePart {
+        return NotePart(
+            FfiConverterString.read(buf),
+            FfiConverterTypeNotePatch.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NotePart) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterTypeNotePatch.allocationSize(value.`patch`) +
+            FfiConverterUInt.allocationSize(value.`missing`)
+    )
+
+    override fun write(value: NotePart, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterTypeNotePatch.write(value.`patch`, buf)
+            FfiConverterUInt.write(value.`missing`, buf)
     }
 }
 
