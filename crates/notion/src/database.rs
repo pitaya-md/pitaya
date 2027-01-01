@@ -5,10 +5,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use vault::VaultPath;
 
-use crate::{
-    column::{Column, Seen, shown_text, words},
-    dom::Node,
-};
+use crate::column::{Column, Seen, shown_text, words};
+use html_markdown::dom::Node;
 
 /// The table of a database, as a page shows it.
 pub(crate) struct Collection {

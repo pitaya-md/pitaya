@@ -1,12 +1,17 @@
 import type { SharedNoteBundle } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
-import { getBaseName, joinPath } from "@pitaya/platform/utils"
+import { getBaseName, joinPath, splitExtension } from "@pitaya/platform/utils"
 import { getVaultIndex, trackCreatedFiles } from "../stores/vaultStore"
 import { rewriteAttachmentLinks } from "./sharedNote"
 
-export interface SharedNoteNaming {
-	sanitizeFileStem: (value: string) => string
-	reserveUniquePath: (directoryPath: string, fileName: string, reservedPaths: Set<string>) => string
+function reserveUniquePath(folder: string, name: string, taken: Set<string>): string {
+	const { baseName, extension } = splitExtension(name)
+	let path = joinPath(folder, name)
+	for (let number = 2; taken.has(path); number += 1) {
+		path = joinPath(folder, `${baseName} ${number}${extension}`)
+	}
+	taken.add(path)
+	return path
 }
 
 export function fromBase64(data: string): Uint8Array {
@@ -16,7 +21,7 @@ export function fromBase64(data: string): Uint8Array {
 export async function saveSharedNoteCopy(
 	bundle: SharedNoteBundle,
 	vaultPath: string,
-	{ sanitizeFileStem, reserveUniquePath }: SharedNoteNaming,
+	toPortableName: (title: string) => string,
 ): Promise<string> {
 	const fs = getPlatform().fs
 	const existing = new Set(
@@ -24,7 +29,7 @@ export async function saveSharedNoteCopy(
 			.getFiles()
 			.map((file) => file.path),
 	)
-	const stem = sanitizeFileStem(bundle.title) || "Shared note"
+	const stem = bundle.title.trim() ? toPortableName(bundle.title) : "Shared note"
 	const notePath = reserveUniquePath(vaultPath, `${stem}.md`, existing)
 	const assetsFolder = `${getBaseName(notePath).replace(/\.md$/, "")} files`
 	if (bundle.attachments.length > 0) await fs.createDir(joinPath(vaultPath, assetsFolder))
@@ -33,10 +38,9 @@ export async function saveSharedNoteCopy(
 		bundle.attachments.map(async (attachment) => {
 			const assetPath = reserveUniquePath(
 				joinPath(vaultPath, assetsFolder),
-				sanitizeFileStem(getBaseName(attachment.path)) || "image",
+				toPortableName(getBaseName(attachment.path)),
 				names,
 			)
-			names.add(assetPath)
 			await fs.writeBinaryFile(assetPath, fromBase64(attachment.data))
 			return `${assetsFolder}/${getBaseName(assetPath)}`
 		}),

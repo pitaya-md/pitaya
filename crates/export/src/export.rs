@@ -14,7 +14,7 @@ mod roomy;
 
 pub use csv::{CsvRow, csv};
 pub use database::view_rows;
-pub use html::{fragment, html};
+pub use html::{fragment, html, html_with_mermaid_source};
 /// Ends an export that nobody waits for any more.
 pub use mermaid::Canceller;
 pub use page::{

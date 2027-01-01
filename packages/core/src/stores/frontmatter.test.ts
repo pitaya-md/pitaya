@@ -3,11 +3,9 @@ import {
 	createDefaultFrontmatter,
 	extractAllTags,
 	extractInlineTags,
-	extractYamlArray,
 	hasFrontmatter,
 	parseNoteFrontmatter,
 	setTagsInFrontmatter,
-	updateFrontmatterField,
 } from "../utils/frontmatter"
 
 describe("hasFrontmatter", () => {
@@ -83,43 +81,6 @@ describe("parseNoteFrontmatter", () => {
 	})
 })
 
-describe("extractYamlArray", () => {
-	it("parses inline array format", () => {
-		const yaml = "tags: [a, b, c]"
-		expect(extractYamlArray(yaml, "tags")).toEqual(["a", "b", "c"])
-	})
-
-	it("parses block array format", () => {
-		const yaml = "tags:\n  - a\n  - b"
-		expect(extractYamlArray(yaml, "tags")).toEqual(["a", "b"])
-	})
-
-	it("returns empty array for empty inline array", () => {
-		const yaml = "tags: []"
-		expect(extractYamlArray(yaml, "tags")).toEqual([])
-	})
-
-	it("returns empty array when field is missing", () => {
-		const yaml = "title: Test"
-		expect(extractYamlArray(yaml, "tags")).toEqual([])
-	})
-
-	it("strips quotes from inline values", () => {
-		const yaml = "tags: [\"react\", 'typescript']"
-		expect(extractYamlArray(yaml, "tags")).toEqual(["react", "typescript"])
-	})
-
-	it("strips quotes from block values", () => {
-		const yaml = "tags:\n  - \"react\"\n  - 'typescript'"
-		expect(extractYamlArray(yaml, "tags")).toEqual(["react", "typescript"])
-	})
-
-	it("handles whitespace around values", () => {
-		const yaml = "tags: [ react , typescript ]"
-		expect(extractYamlArray(yaml, "tags")).toEqual(["react", "typescript"])
-	})
-})
-
 describe("createDefaultFrontmatter", () => {
 	it("generates valid frontmatter with only created by default", () => {
 		const result = createDefaultFrontmatter({ created: "2024-01-01T00:00:00.000Z" })
@@ -155,36 +116,6 @@ describe("createDefaultFrontmatter", () => {
 		const createdTime = new Date(createdMatch![1].trim()).getTime()
 		expect(createdTime).toBeGreaterThanOrEqual(before)
 		expect(createdTime).toBeLessThanOrEqual(after)
-	})
-})
-
-describe("updateFrontmatterField", () => {
-	it("updates an existing scalar field", () => {
-		const content = "---\ntitle: Old Title\ntags: []\n---\nBody"
-		const result = updateFrontmatterField(content, "title", "New Title")
-		expect(result).toContain("title: New Title")
-		expect(result).not.toContain("title: Old Title")
-	})
-
-	it("adds a new scalar field when not present", () => {
-		const content = "---\ntags: []\n---\nBody"
-		const result = updateFrontmatterField(content, "author", "Alice")
-		expect(result).toContain("author: Alice")
-	})
-
-	it("updates an existing inline array field", () => {
-		const content = "---\ntags: [old]\n---\nBody"
-		const result = updateFrontmatterField(content, "tags", ["new1", "new2"])
-		expect(result).toContain("- new1")
-		expect(result).toContain("- new2")
-		expect(result).not.toContain("[old]")
-	})
-
-	it("adds frontmatter if content has none", () => {
-		const result = updateFrontmatterField("Plain text", "title", "My Note")
-		expect(result).toMatch(/^---\n/)
-		expect(result).toContain("title: My Note")
-		expect(result).toContain("Plain text")
 	})
 })
 

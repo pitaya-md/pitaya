@@ -50,11 +50,3 @@ export const codeLanguagePacks: CodeLanguagePack[] = [
 		load: () => import("@codemirror/lang-sql").then((module) => module.sql()),
 	},
 ]
-
-export function findCodeLanguagePack(lang: string): CodeLanguagePack | null {
-	const key = lang.toLowerCase()
-	return (
-		codeLanguagePacks.find((pack) => pack.name.toLowerCase() === key || pack.alias.includes(key)) ??
-		null
-	)
-}

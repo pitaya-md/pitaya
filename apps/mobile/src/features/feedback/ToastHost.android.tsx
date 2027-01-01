@@ -3,12 +3,13 @@ import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated"
 
 import { dismissToast, useToastState } from "@/features/feedback/toastStore"
 import { useToastBottomOffset } from "@/features/feedback/useToastBottomOffset"
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 export function ToastHost() {
 	const toast = useToastState()
 	const { colors } = useMobileColors()
-	const bottom = useToastBottomOffset()
+	const bottom = useToastBottomOffset() + useKeyboardHeight()
 	if (!toast) return null
 
 	return (

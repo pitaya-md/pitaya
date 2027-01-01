@@ -79,7 +79,7 @@ Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` fil
   There is no drawer: a new place needs a row on the start screen or an action in search.
 - Every screen has a native title; never show UUIDs, logical `/mobile-vaults/...` paths, or
   provider URIs. Let Expo Router own safe areas (no `SafeAreaView` for route chrome).
-- Colors come only from `useMobileColors()`. Do not import `@pitaya/ui`, Electron, Node, or DOM APIs
+- Colors come only from `useMobileColors()`. Do not import Electron, Node, or DOM APIs
   in native screens.
 - Sheets use the native header (`features/navigation/sheetPresentation.ts`); multi-step sheets are
   folder routes with their own `Stack`.

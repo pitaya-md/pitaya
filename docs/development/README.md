@@ -24,5 +24,5 @@ bun run check:boundaries
 bun run test
 ```
 
-Mobile and web are validated through explicit scripts (`check:mobile`, `check:web`,
-`typecheck:all`) when your change touches them.
+Mobile is validated through explicit scripts (`check:mobile`, `test:mobile`) when your change
+touches it.

@@ -36,6 +36,3 @@ jobs:
 
       - name: Mobile
         run: bun run check:mobile && bun run test:mobile
-
-      - name: Web
-        run: bun run check:web && bun run typecheck:web && bun run test:web

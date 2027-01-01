@@ -9,7 +9,7 @@ mod write;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use import::{LeftOut, LeftOutReason, Table as NewTable};
+use import::{LeftOut, LeftOutReason, Names, Table as NewTable, file_name, portable};
 use jiff::tz::TimeZone;
 use notes_index::in_parallel;
 use notion_client::{
@@ -29,7 +29,6 @@ use crate::{
     column::{Column, Kind, Seen, Sight, words},
     database::Database,
     import::tables,
-    names::{Names, file_name, portable},
     source::REPORT,
 };
 

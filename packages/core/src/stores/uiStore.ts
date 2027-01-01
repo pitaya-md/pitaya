@@ -45,7 +45,6 @@ export interface UIState {
 
 export const LEFT_SIDEBAR_WIDTH_BOUNDS = {
 	min: 160,
-	minWithRibbon: 200,
 	max: 448,
 }
 
@@ -54,15 +53,9 @@ const DEFAULT_LEFT_SIDEBAR_LAYOUT: LeftSidebarLayout = {
 	width: 292,
 }
 
-export function getLeftSidebarMinWidth(showRibbon: boolean): number {
-	return showRibbon ? LEFT_SIDEBAR_WIDTH_BOUNDS.minWithRibbon : LEFT_SIDEBAR_WIDTH_BOUNDS.min
-}
-
-export function clampLeftSidebarWidth(
-	width: number,
-	minWidth: number = LEFT_SIDEBAR_WIDTH_BOUNDS.min,
-): number {
-	return Math.min(LEFT_SIDEBAR_WIDTH_BOUNDS.max, Math.max(minWidth, width))
+export function clampLeftSidebarWidth(width: number): number {
+	const { min, max } = LEFT_SIDEBAR_WIDTH_BOUNDS
+	return Math.min(max, Math.max(min, width))
 }
 
 export const useUIStore = create<UIState>()(

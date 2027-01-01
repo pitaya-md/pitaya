@@ -8,7 +8,7 @@ import { normalizeSyncPreferences } from "@pitaya/platform/sync-rules"
 import { useRemoteVaultStore } from "../stores/remoteVaultStore"
 import { writeSyncPreferences } from "../stores/syncStore"
 import { useVaultStore } from "../stores/vaultStore"
-import { resolveSyncServerUrl, syncServerConfig } from "../sync/serverConfig"
+import { syncServerConfig } from "../sync/serverConfig"
 import { readSyncConfig, unlinkRemoteVault, updateSyncConfig } from "../sync/syncConfig"
 
 export const VAULT_COLORS = [

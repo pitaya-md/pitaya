@@ -646,6 +646,153 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 
 /**
+ * How far an import is. Another call can read it, and stop it.
+ */
+public protocol ImportProgressProtocol: AnyObject, Sendable {
+    
+    func cancel() 
+    
+    /**
+     * How many files are written.
+     */
+    func done()  -> UInt32
+    
+}
+/**
+ * How far an import is. Another call can read it, and stop it.
+ */
+open class ImportProgress: ImportProgressProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_importprogress(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_constructor_importprogress_new(uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_importprogress(handle, $0) }
+    }
+
+    
+
+    
+open func cancel()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_importprogress_cancel(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * How many files are written.
+     */
+open func done() -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_importprogress_done(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeImportProgress: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = ImportProgress
+
+    public static func lift(_ handle: UInt64) throws -> ImportProgress {
+        return ImportProgress(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: ImportProgress) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ImportProgress {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: ImportProgress, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeImportProgress_lift(_ handle: UInt64) throws -> ImportProgress {
+    return try FfiConverterTypeImportProgress.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeImportProgress_lower(_ value: ImportProgress) -> UInt64 {
+    return FfiConverterTypeImportProgress.lower(value)
+}
+
+
+
+
+
+
+/**
  * The plugins and themes that other people made. It keeps the last lists in a folder of the app.
  */
 public protocol MarketplaceProtocol: AnyObject, Sendable {
@@ -1625,6 +1772,17 @@ public func FfiConverterTypeOpenNote_lift(_ handle: UInt64) throws -> OpenNote {
 public protocol OpenVaultProtocol: AnyObject, Sendable {
     
     /**
+     * The first table of a note, or its properties as one row when it has none.
+     */
+    func exportCsv(path: String, text: String) throws  -> String
+    
+    /**
+     * A web page that needs no other file. The pictures of the note are in it, and a Mermaid
+     * diagram is there as its source.
+     */
+    func exportHtml(path: String, text: String) throws  -> String
+    
+    /**
      * The file of a picture that the note `from` shows, as a path of the system.
      */
     func findPicture(from: String, destination: String) throws  -> String?
@@ -1784,6 +1942,24 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func rowTemplate(note: String) throws  -> String
     
     /**
+     * Makes notes of files that are outside of the vault, in `folder`. Nothing that is there
+     * changes: a name that is taken gets a number. Returns what became of each file, as JSON.
+     */
+    func importFiles(folder: String, files: String) throws  -> String
+    
+    /**
+     * Copies an Obsidian vault into the new folder `folder`, which appears complete or not at all.
+     * `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
+     * as JSON, and nothing when `progress` was cancelled.
+     */
+    func importObsidian(location: String, folder: String, usesSettings: Bool, progress: ImportProgress) throws  -> String?
+    
+    /**
+     * Takes over the settings that Obsidian left in this vault itself.
+     */
+    func useObsidianSettings() throws  -> String
+    
+    /**
      * The other notes that link to a note.
      */
     func backlinks(path: String) throws  -> [Backlink]
@@ -1818,12 +1994,6 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      * The text of a note after a control changed a property.
      */
     func editProperty(text: String, key: String, edit: String) throws  -> String
-    
-    /**
-     * Defines properties that notes from another app have, as `[{key, type}]`. What the vault
-     * knows already stays. Returns how many are new.
-     */
-    func importProperties(properties: String) throws  -> UInt32
     
     /**
      * The properties of a note whose text is `text`.
@@ -2087,6 +2257,35 @@ public convenience init(location: String)throws  {
 
     
 
+    
+    /**
+     * The first table of a note, or its properties as one row when it has none.
+     */
+open func exportCsv(path: String, text: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_export_csv(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * A web page that needs no other file. The pictures of the note are in it, and a Mermaid
+     * diagram is there as its source.
+     */
+open func exportHtml(path: String, text: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_export_html(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
     
     /**
      * The file of a picture that the note `from` shows, as a path of the system.
@@ -2572,6 +2771,51 @@ open func rowTemplate(note: String)throws  -> String  {
 }
     
     /**
+     * Makes notes of files that are outside of the vault, in `folder`. Nothing that is there
+     * changes: a name that is taken gets a number. Returns what became of each file, as JSON.
+     */
+open func importFiles(folder: String, files: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_import_files(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(folder),
+        FfiConverterString.lower(files),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Copies an Obsidian vault into the new folder `folder`, which appears complete or not at all.
+     * `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
+     * as JSON, and nothing when `progress` was cancelled.
+     */
+open func importObsidian(location: String, folder: String, usesSettings: Bool, progress: ImportProgress)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_import_obsidian(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(location),
+        FfiConverterString.lower(folder),
+        FfiConverterBool.lower(usesSettings),
+        FfiConverterTypeImportProgress_lower(progress),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Takes over the settings that Obsidian left in this vault itself.
+     */
+open func useObsidianSettings()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_use_obsidian_settings(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * The other notes that link to a note.
      */
 open func backlinks(path: String)throws  -> [Backlink]  {
@@ -2663,20 +2907,6 @@ open func editProperty(text: String, key: String, edit: String)throws  -> String
         FfiConverterString.lower(text),
         FfiConverterString.lower(key),
         FfiConverterString.lower(edit),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Defines properties that notes from another app have, as `[{key, type}]`. What the vault
-     * knows already stays. Returns how many are new.
-     */
-open func importProperties(properties: String)throws  -> UInt32  {
-    return try  FfiConverterUInt32.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-        uniffiCallStatus in
-    uniffi_mobile_core_fn_method_openvault_import_properties(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(properties),uniffiCallStatus
     )
 })
 }
@@ -13636,6 +13866,47 @@ public func readDatabasePreset(text: String)throws  -> String?  {
     )
 })
 }
+public func inspectImportFile(location: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_inspect_import_file(
+        FfiConverterString.lower(location),uniffiCallStatus
+    )
+})
+}
+/**
+ * What a folder outside of the vault has to import, as JSON.
+ */
+public func inspectImportFolder(location: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_inspect_import_folder(
+        FfiConverterString.lower(location),uniffiCallStatus
+    )
+})
+}
+/**
+ * The title as a name that every system takes for a file.
+ */
+public func portableName(title: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_portable_name(
+        FfiConverterString.lower(title),uniffiCallStatus
+    )
+})
+}
+/**
+ * What a CSV or an HTML file would become, as JSON.
+ */
+public func previewImportFile(location: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_preview_import_file(
+        FfiConverterString.lower(location),uniffiCallStatus
+    )
+})
+}
 public func changeDeviceSettings(folder: String, changes: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -13843,6 +14114,18 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_func_read_database_preset() != 58939) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_func_inspect_import_file() != 64309) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_inspect_import_folder() != 29517) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_portable_name() != 44310) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_preview_import_file() != 45357) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_func_change_device_settings() != 24982) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -13978,6 +14261,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_writing_context() != 1632) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_openvault_export_csv() != 4191) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_export_html() != 44034) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_openvault_find_picture() != 21629) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14089,6 +14378,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_row_template() != 23399) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_openvault_import_files() != 1883) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_import_obsidian() != 33264) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_use_obsidian_settings() != 1480) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_openvault_backlinks() != 16900) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14108,9 +14406,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_edit_property() != 2004) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_mobile_core_checksum_method_openvault_import_properties() != 61754) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_note_properties() != 64418) {
@@ -14368,6 +14663,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_svgpicture_width() != 16101) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_importprogress_cancel() != 11792) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_importprogress_done() != 44969) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_synclistener_tell() != 59743) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14390,6 +14691,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_svgpicture_read() != 53461) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_constructor_importprogress_new() != 44247) {
         return InitializationResult.apiChecksumMismatch
     }
 

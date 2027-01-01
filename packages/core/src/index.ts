@@ -2,10 +2,8 @@ export {
 	compareFileEntryNames,
 	ensureMarkdownExtension,
 	type FileFingerprint,
-	type FileKind,
 	getBaseName,
 	getExtension,
-	getFileKind,
 	getNoteTitle,
 	getParentPath,
 	getRelativePath,
@@ -36,16 +34,8 @@ export {
 	type InviteDeepLink,
 	parseInviteDeepLink,
 } from "./deepLinks/inviteDeepLink"
-export {
-	parseSharedNoteDeepLink,
-	type SharedNoteDeepLink,
-	startSharedNoteDeepLinks,
-} from "./deepLinks/sharedNoteDeepLink"
-export {
-	parseTemplateDeepLink,
-	startTemplateDeepLinks,
-	TEMPLATE_LINK_ENTRY_PREFIX,
-} from "./deepLinks/templateDeepLink"
+export { parseSharedNoteDeepLink, type SharedNoteDeepLink } from "./deepLinks/sharedNoteDeepLink"
+export { parseTemplateDeepLink } from "./deepLinks/templateDeepLink"
 export { type NoteIndexState, useNoteIndexStore } from "./indexing/noteIndex"
 export {
 	type ExternalChangeEvent,
@@ -57,7 +47,7 @@ export {
 	type SnapshotTrigger,
 } from "./noteCache"
 export { mutateNote } from "./notes/mutateNote"
-export { extractHeadings, findActiveHeadingIndex, type NoteHeading } from "./notes/outline"
+export { extractHeadings, type NoteHeading } from "./notes/outline"
 export {
 	createCoreServices,
 	getWorkspaceOpenTabOptions,
@@ -108,12 +98,6 @@ export {
 	openNoteDocumentSession,
 } from "./runtime/noteDocumentSession"
 export {
-	formatVaultPath,
-	getVaultDisplayPath,
-	getVaultInitial,
-	getVaultStatusTitles,
-} from "./runtime/vaultDisplay"
-export {
 	deleteImpact,
 	forgetImpact,
 	type ImpactCell,
@@ -133,7 +117,6 @@ export {
 	type PickedFolder,
 	resolvePickedFolder,
 } from "./runtime/vaultSession"
-export { useCanReadVaultPath, useCanWriteVaultPath } from "./stores/accessHooks"
 export {
 	type AccessState,
 	assertVaultPathWritable,
@@ -145,25 +128,10 @@ export { type AppState, useAppStore } from "./stores/appStore"
 export { type AuthState, useAuthStore } from "./stores/authStore"
 export { type DevicesState, useDevicesStore } from "./stores/devicesStore"
 export {
-	type DragPosition,
-	type DragSource,
-	type DragSourceType,
-	type DragState,
-	type DropTarget,
-	type DropTargetType,
-	type DropZone,
-	type FileDragSource,
-	type FileTreeDropPosition,
-	type SidebarViewDragSource,
-	type TabDragSource,
-	useDragStore,
-} from "./stores/dragStore"
-export {
 	type CursorPosition,
 	type DocumentOverview,
 	type EditorMode,
 	type EditorState,
-	selectActiveDocument,
 	useEditorStore,
 } from "./stores/editorStore"
 export { type MembersState, useMembersStore } from "./stores/membersStore"
@@ -192,7 +160,6 @@ export {
 export { selectUsedTags, type TagsState, useTagsStore } from "./stores/tagsStore"
 export {
 	clampLeftSidebarWidth,
-	getLeftSidebarMinWidth,
 	LEFT_SIDEBAR_WIDTH_BOUNDS,
 	type LeftSidebarLayout,
 	type LeftSidebarView,
@@ -206,7 +173,6 @@ export {
 	type OpenVaultOptions,
 	setDatabaseViewNotes,
 	subscribeRenames,
-	subscribeVaultFileChanges,
 	subscribeVaultIndexChanges,
 	trackCreatedFiles,
 	useVaultStore,
@@ -225,8 +191,6 @@ export {
 	type SplitDirection,
 	type SplitNode,
 	type SplitTree,
-	selectActiveTab,
-	selectActiveTabFilePath,
 	type Tab,
 	type TabType,
 	useWorkspaceStore,
@@ -254,8 +218,6 @@ export { type CoreNotification, sendCoreNotification } from "./sync/nativeNotifi
 export {
 	ATTACHMENT_BUDGET_BYTES,
 	buildSharedNoteBundle,
-	candidatePaths as sharedNoteImageCandidatePaths,
-	imageType as sharedNoteImageType,
 	isExternalSource as isSharedNoteExternalSource,
 	readImage as readSharedNoteImage,
 	type SharedNoteBundleDeps,
@@ -272,15 +234,6 @@ export {
 	type SyncStatusTone,
 } from "./sync/presentation"
 export {
-	createSyncEnvironmentSecretKey,
-	SELF_HOSTED_ENVIRONMENT_FIELDS,
-	SELF_HOSTED_ENVIRONMENT_GROUPS,
-	type SelfHostedEnvironmentField,
-	type SelfHostedEnvironmentGroup,
-	type SelfHostedEnvironmentSubsection,
-	serializeSelfHostedEnvironment,
-} from "./sync/selfHostedEnvironment"
-export {
 	BILLING_URL,
 	CLOUD_SERVER_LABEL,
 	DEFAULT_CLOUD_SYNC_SERVER_URL,
@@ -292,10 +245,9 @@ export {
 	resolveSyncServerUrl,
 	syncServerConfig,
 } from "./sync/serverConfig"
-export { inlineAttachments, rewriteAttachmentLinks, SHARED_NOTE_VIEW_ID } from "./sync/sharedNote"
+export { inlineAttachments, rewriteAttachmentLinks } from "./sync/sharedNote"
 export {
 	fromBase64 as sharedNoteBase64ToBytes,
-	type SharedNoteNaming,
 	saveSharedNoteCopy,
 } from "./sync/sharedNoteCopy"
 export { startNativeNotifications } from "./sync/syncNotifications"
@@ -303,7 +255,6 @@ export {
 	type EntryNameKind,
 	getEditableEntryName,
 	getEntryNameKind,
-	getNoteFolderSegments,
 	getNotePathPresentation,
 	getNoteTitleError,
 	getPortableFileNameError,
@@ -316,17 +267,12 @@ export {
 export {
 	buildFileTree,
 	canMoveEntryTo,
-	createFileTreeViewModel,
-	createFileTreeViewModelFromTree,
 	type FileTreeCreateRow,
 	type FileTreeNode,
 	type FileTreeNodeRow,
 	type FileTreeOptions,
 	type FileTreeRow,
-	type FileTreeViewModel,
-	type FileTreeViewRow,
 	type FileTreeVisibleNodeRow,
-	flattenVisibleFileTree,
 	getFileTreeNodeTitle,
 	getMoveDestinations,
 	type MovableEntry,
@@ -339,13 +285,11 @@ export {
 	createDefaultFrontmatter,
 	extractAllTags,
 	extractInlineTags,
-	extractYamlArray,
 	type Frontmatter,
 	hasFrontmatter,
 	type ParsedNote,
 	parseNoteFrontmatter,
 	renameTagInContent,
-	updateFrontmatterField,
 } from "./utils/frontmatter"
 export {
 	canStepNavigationHistory,
@@ -359,12 +303,7 @@ export {
 } from "./utils/navigationHistory"
 export { oneAtATime } from "./utils/oneAtATime"
 export { type AppOperationError, getErrorMessage, reportAppError } from "./utils/reportAppError"
-export {
-	fileEntryMtimeToMs,
-	formatRelativeTime,
-	getFileModifiedTimes,
-	type RelativeTimeStyle,
-} from "./utils/time"
+export { fileEntryMtimeToMs, formatRelativeTime, type RelativeTimeStyle } from "./utils/time"
 export {
 	isEmptyVaultIndexDelta,
 	isStructuralVaultIndexDelta,
@@ -372,12 +311,4 @@ export {
 	type VaultIndexChange,
 	type VaultIndexDelta,
 } from "./vault/vaultIndex"
-export {
-	useFolderEntries,
-	useVaultEntry,
-	useVaultEntryLookup,
-	useVaultFileTree,
-	useVaultFolderPaths,
-	useVaultModifiedTime,
-	useVaultModifiedTimes,
-} from "./vault/vaultIndexHooks"
+export { useFolderEntries, useVaultModifiedTimes } from "./vault/vaultIndexHooks"

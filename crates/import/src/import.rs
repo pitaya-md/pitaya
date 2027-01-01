@@ -6,13 +6,17 @@
 //! [`LeftOut`] say what is different here and what did not come.
 
 mod columns;
+mod csv;
 mod findings;
 mod folder;
 mod left_out;
+mod names;
 mod progress;
 
 pub use columns::{Added, Column, Content, Fitted, Table, fit};
+pub use csv::csv_records;
 pub use findings::Findings;
 pub use folder::{Filled, ImportError, Incoming, fill_folder, keep_times};
 pub use left_out::{LeftOut, LeftOutReason};
+pub use names::{Names, file_name, portable};
 pub use progress::Progress;

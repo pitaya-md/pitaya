@@ -74,7 +74,3 @@ export const useEditorStore = create<EditorState>()(
 		{ name: "editorStore" },
 	),
 )
-
-export function selectActiveDocument(state: EditorState): DocumentOverview | null {
-	return state.document && state.document.filePath === state.activeFilePath ? state.document : null
-}

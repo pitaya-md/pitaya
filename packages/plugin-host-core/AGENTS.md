@@ -14,7 +14,7 @@
   `editor:read`/`editor:write` checks. `createCodeMirrorActiveEditor({ getFilePath })`
   (`activeEditor.ts`) is the single CodeMirror implementation over `getEditorViewRef()`, with
   positions taken from the live selection; desktop and the mobile WebView use it.
-- Do not import React, React DOM, `@pitaya/ui`, CodeMirror runtime values, browser DOM APIs, or
+- Do not import React, React DOM, CodeMirror runtime values, browser DOM APIs, or
   Node-only modules here. `check:boundaries` enforces this.
 - `usePluginStore` is the single contribution registry (views, sidebar items, status bar items,
   settings pages, context menu items, modals, plugin settings values). Core desktop contributions

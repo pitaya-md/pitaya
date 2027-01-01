@@ -94,10 +94,6 @@ export function normalizeVimCommandName(value: string): string {
 	return prefixed
 }
 
-export function isReservedVimCommandName(value: string): boolean {
-	return reservedVimCommands.has(value)
-}
-
 export function getPrimaryVimCommandName(command: CommandEntry): string {
 	const normalized = normalizeVimCommandName(command.id)
 	if (!reservedVimCommands.has(normalized)) return normalized

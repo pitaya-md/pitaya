@@ -58,10 +58,6 @@ export async function readAppOnboardingState(): Promise<AppOnboardingState> {
 	}
 }
 
-export async function readFirstRunOnboardingSeen(): Promise<boolean> {
-	return (await readAppOnboardingState()).firstRunOnboardingSeen
-}
-
 export async function writeFirstRunOnboardingSeen(now = new Date()): Promise<void> {
 	await writeMarker({}, now)
 }

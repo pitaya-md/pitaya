@@ -1,67 +1,14 @@
 import type { FileEntry } from "@pitaya/platform"
 import { getParentPath, joinPath, splitExtension } from "@pitaya/platform/utils"
-import type { ObsidianFindingKind } from "@pitaya/import-export"
 
 import type {
 	ConflictPolicy,
 	CsvMode,
 	ImportDestination,
-	ImportFileKind,
-	ImportSourceFile,
 	ObsidianMode,
-	PlannedImportFile,
+	PlannedFile,
 } from "@/features/importExport/importTypes"
-
-const KIND_BY_EXTENSION: Record<string, ImportFileKind> = {
-	csv: "csv",
-	htm: "html",
-	html: "html",
-	pdf: "pdf",
-}
-
-const UNSUPPORTED_LABELS: Record<string, string> = {
-	doc: "Word",
-	docx: "Word",
-	key: "Keynote",
-	md: "Markdown",
-	pages: "Pages",
-	ppt: "PowerPoint",
-	pptx: "PowerPoint",
-}
-
-export const FINDING_LABELS: Record<ObsidianFindingKind, string> = {
-	"attachment-link": "Links to non-note files",
-	"attachment-setting": "Attachment folder relative to each note",
-	"block-id": "Block IDs shown as text",
-	bookmark: "Bookmarks that are not notes",
-	canvas: "Canvas files",
-	comment: "Comments shown as text",
-	"community-plugin": "Community plugins",
-	dataview: "Dataview queries",
-	"date-format": "Date formats Pitaya cannot express",
-	excalidraw: "Excalidraw drawings",
-	"file-embed": "PDF, audio and video embeds",
-	highlight: "Highlights shown as text",
-	"image-embed": "Image embeds not rendered",
-	"missing-attachment": "Embeds pointing to missing files",
-	"note-embed": "Note embeds shown as links",
-	"property-type": "Property types without a Pitaya equivalent",
-	templater: "Templater commands",
-}
-
-export function fileKindFromName(name: string): ImportFileKind {
-	const extension = splitExtension(name).extension.replace(/^\./u, "").toLowerCase()
-	return KIND_BY_EXTENSION[extension] ?? "unsupported"
-}
-
-export function extensionLabel(name: string): string {
-	const extension = splitExtension(name).extension.replace(/^\./u, "").toLowerCase()
-	return UNSUPPORTED_LABELS[extension] ?? extension.toUpperCase()
-}
-
-export function fileStem(name: string): string {
-	return splitExtension(name).baseName
-}
+import { type ImportFile, portableName } from "@/platform/imports"
 
 export function formatCount(value: number): string {
 	return value.toLocaleString("en-US")
@@ -79,18 +26,31 @@ export function buildDestinations(
 		.filter(
 			(file) => file.isDir && getParentPath(file.path) === vaultPath && !file.name.startsWith("."),
 		)
-		.map((file) => ({ label: file.name, relativePath: file.name }))
+		.map((file) => ({ folder: file.name, label: file.name }))
 		.sort((left, right) => left.label.localeCompare(right.label))
 	const imported = `Imported/${todayFolderName()}`
 	return [
-		{ label: `Imported / ${todayFolderName()}`, relativePath: imported },
-		{ label: "Vault root", relativePath: "" },
-		...topLevelFolders.filter((folder) => folder.relativePath !== "Imported"),
+		{ label: `Imported / ${todayFolderName()}`, folder: imported },
+		{ label: "Vault root", folder: "" },
+		...topLevelFolders.filter((folder) => folder.folder !== "Imported"),
 	]
 }
 
-export function destinationPath(vaultPath: string, destination: ImportDestination): string {
-	return destination.relativePath ? joinPath(vaultPath, destination.relativePath) : vaultPath
+export function destinationPath(vaultPath: string, { folder }: ImportDestination): string {
+	return folder ? joinPath(vaultPath, folder) : vaultPath
+}
+
+/** The import makes a folder of its own, so a name that is taken gets a number. */
+export function newFolderName(
+	title: string,
+	vaultPath: string,
+	files: readonly FileEntry[],
+): string {
+	const name = portableName(title)
+	const taken = existingNames(vaultPath, { folder: "", label: "" }, files)
+	let free = name
+	for (let number = 2; taken.has(free.toLowerCase()); number += 1) free = `${name} ${number}`
+	return free
 }
 
 function existingNames(
@@ -106,70 +66,41 @@ function existingNames(
 	)
 }
 
-function uniqueName(name: string, taken: Set<string>): string {
-	if (!taken.has(name.toLowerCase())) return name
-	const { baseName, extension } = splitExtension(name)
-	let suffix = 1
-	let candidate = `${baseName} ${suffix}${extension}`
-	while (taken.has(candidate.toLowerCase())) {
-		suffix += 1
-		candidate = `${baseName} ${suffix}${extension}`
+function planFile(file: ImportFile, csvMode: CsvMode, isSkipping: boolean, taken: Set<string>) {
+	const name = portableName(splitExtension(file.name).baseName)
+	const isDatabase = file.kind === "csv" && csvMode === "database"
+	const plan = { file, isDatabase, isSkipped: false, name, notes: isDatabase ? file.rows : 1 }
+	const skipped = (label: string) => ({ ...plan, isSkipped: true, label, notes: 0 })
+	if (!file.kind) return skipped("Not supported · export it as PDF")
+	const shown = isDatabase ? name : `${name}.md`
+	if (taken.has(shown.toLowerCase())) {
+		return isSkipping
+			? skipped("Already in the vault")
+			: { ...plan, label: `${shown} · name taken, gets a number` }
 	}
-	return candidate
+	taken.add(shown.toLowerCase())
+	if (isDatabase) {
+		return { ...plan, label: `${shown}/ · database, ${formatCount(plan.notes)} notes` }
+	}
+	return { ...plan, label: file.kind === "csv" ? `${shown} · table` : shown }
 }
 
 export function planImport(input: {
-	files: readonly ImportSourceFile[]
+	files: readonly ImportFile[]
 	destination: ImportDestination
 	conflict: ConflictPolicy
 	csvMode: CsvMode
 	vaultPath: string
 	vaultFiles: readonly FileEntry[]
-}): PlannedImportFile[] {
+}): PlannedFile[] {
 	const taken = existingNames(input.vaultPath, input.destination, input.vaultFiles)
-	return input.files.map((file) => {
-		const stem = fileStem(file.name)
-		if (file.kind === "unsupported") {
-			return {
-				file,
-				notes: 0,
-				status: "skipped",
-				targetLabel: `${file.extensionLabel} isn’t supported · export as PDF`,
-				targetName: file.name,
-			}
-		}
-		const isDatabase = file.kind === "csv" && input.csvMode === "database"
-		const wanted = isDatabase ? stem : `${stem}.md`
-		const exists = taken.has(wanted.toLowerCase())
-		if (exists && input.conflict === "skip") {
-			return {
-				file,
-				notes: 0,
-				status: "skipped",
-				targetLabel: "Already in the vault",
-				targetName: wanted,
-			}
-		}
-		const targetName = uniqueName(wanted, taken)
-		taken.add(targetName.toLowerCase())
-		const notes = isDatabase ? Math.max(file.csvRowCount, 1) : 1
-		const detail = isDatabase
-			? `${targetName}/ · database, ${formatCount(notes)} notes`
-			: exists
-				? `${targetName} · name taken`
-				: file.kind === "csv"
-					? `${targetName} · table`
-					: targetName
-		return { file, notes, status: exists ? "warn" : "ok", targetLabel: detail, targetName }
-	})
+	return input.files.map((file) =>
+		planFile(file, input.csvMode, input.conflict === "skip", taken),
+	)
 }
 
-export function countPlannedNotes(plans: readonly PlannedImportFile[]): number {
+export function countPlannedNotes(plans: readonly PlannedFile[]): number {
 	return plans.reduce((total, plan) => total + plan.notes, 0)
-}
-
-export function importableCount(plans: readonly PlannedImportFile[]): number {
-	return plans.filter((plan) => plan.status !== "skipped").length
 }
 
 export function obsidianTitle(mode: ObsidianMode): string {
@@ -177,9 +108,9 @@ export function obsidianTitle(mode: ObsidianMode): string {
 }
 
 export function previewPathLabel(
-	plan: PlannedImportFile | undefined,
+	plan: PlannedFile | undefined,
 	destination: ImportDestination,
 ): string {
-	if (!plan || plan.status === "skipped") return "Not imported"
-	return `${destination.label} / ${plan.targetName}`
+	if (!plan || plan.isSkipped) return "Not imported"
+	return `${destination.label} / ${plan.name}${plan.isDatabase ? "" : ".md"}`
 }

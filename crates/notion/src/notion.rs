@@ -10,17 +10,15 @@
 
 mod account;
 mod archive;
-mod blocks;
+mod callout;
 mod column;
 mod convert;
 mod csv;
 mod database;
 mod date;
 mod deduce;
-mod dom;
 mod finding;
 mod import;
-mod inline;
 mod links;
 mod markdown_page;
 mod names;

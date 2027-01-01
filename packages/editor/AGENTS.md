@@ -33,6 +33,13 @@ CodeMirror value imports stay behind `loadEditorRuntime()` (`src/runtime.ts`).
 - Vim uses `@replit/codemirror-vim` in a reconfigurable compartment before all keymaps;
   `drawSelection()` only with Vim; the command-line panel stays at the bottom of the note surface.
 
+## Tasks
+
+- `src/tasks` checks off a task in the text of the note. It writes a line as `markdown::toggle_task`
+  does, so change both together. Everything else about tasks is in the crate `tasks`.
+- A repeating task moves its due date to the first occurrence after today (`when done` counts from
+  today) instead of being checked off. `applyTaskPatch` edits only the changed tokens in place.
+
 ## Rendering
 
 - Live Preview consumes portable inline/semantic Markdown registrations only. Do not run Unified
@@ -142,8 +149,8 @@ CodeMirror value imports stay behind `loadEditorRuntime()` (`src/runtime.ts`).
 
 ## Live Collaboration
 
-- `@pitaya/editor/collab` exports `attachCollabBinding(view, binding, isCurrent)`,
-  `readOnlyDocumentExtension(runtime)`, and `isExternalEditorTransaction`. `y-codemirror.next` is
+- `@pitaya/editor/collab` exports `attachCollabBinding(view, binding, isCurrent)`
+  and `isExternalEditorTransaction`. `y-codemirror.next` is
   imported dynamically on first attach; `yjs` and `y-protocols` are type-only imports here.
 - `history` and `collab` are document-scoped compartments: `copyEditorCompartments` skips them and
   `swapDocument` detaches a cached state's binding. Attaching swaps `history()` out, installs
@@ -153,8 +160,8 @@ CodeMirror value imports stay behind `loadEditorRuntime()` (`src/runtime.ts`).
 - `EditorView` accepts `collab`. While bound, the `content` prop never replaces the
   document and `onChange` fires only for local, non-sync transactions. Vim `u`/`<C-r>` route to the
   Yjs undo manager while a binding is attached.
-- Read-only editors use `readOnlyDocumentExtension`, which accepts `Transaction.remote` and
-  y-codemirror sync transactions (through an internal sync facet) so viewers still receive live edits.
+- Read-only editors use `EditorState.readOnly`, which stops typed changes only, so viewers still
+  receive live edits.
 
 ## Table Editing
 

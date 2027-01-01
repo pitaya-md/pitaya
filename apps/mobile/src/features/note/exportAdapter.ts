@@ -1,14 +1,11 @@
 import { noteCache } from "@pitaya/core"
-import {
-	renderMarkdownExportHtml,
-	sanitizeFileStem,
-	stringifyCsvRecords,
-} from "@pitaya/import-export"
 import { getNoteTitle } from "@pitaya/platform/utils"
-import { parseFrontmatter } from "@pitaya/properties"
 import { Directory, File, Paths } from "expo-file-system"
 import * as Print from "expo-print"
 import * as Sharing from "expo-sharing"
+
+import { portableName } from "@/platform/imports"
+import { exportNoteText } from "@/platform/noteExport"
 
 export type ExportFormat = "html" | "pdf" | "csv"
 
@@ -19,8 +16,8 @@ export const exportFormatLabels: Record<ExportFormat, string> = {
 }
 
 export const exportFormatDescriptions: Record<ExportFormat, string> = {
-	csv: "The note's properties as one row.",
-	html: "A web page with headings, links and images.",
+	csv: "Its first table, or its properties as one row.",
+	html: "A web page with its pictures in it.",
 	pdf: "A print-ready copy of the note.",
 }
 
@@ -30,43 +27,23 @@ const MIME_TYPES: Record<ExportFormat, { mimeType: string; UTI: string }> = {
 	pdf: { mimeType: "application/pdf", UTI: "com.adobe.pdf" },
 }
 
-function stringifyValue(value: unknown): string {
-	if (Array.isArray(value)) return value.map(stringifyValue).join(", ")
-	if (value === undefined || value === null) return ""
-	return typeof value === "object" ? JSON.stringify(value) : String(value)
-}
-
-function toCsv(title: string, meta: Record<string, unknown>): string {
-	const keys = Object.keys(meta)
-	return stringifyCsvRecords([
-		["title", ...keys],
-		[title, ...keys.map((key) => stringifyValue(meta[key]))],
-	])
-}
-
 function exportFile(title: string, format: ExportFormat): File {
 	const directory = new Directory(Paths.cache, "exports")
 	directory.create({ idempotent: true, intermediates: true })
-	const file = new File(directory, `${sanitizeFileStem(title) || "Note"}.${format}`)
+	const file = new File(directory, `${portableName(title)}.${format}`)
 	if (file.exists) file.delete()
 	return file
 }
 
 async function writeExport(filePath: string, format: ExportFormat): Promise<File> {
-	const raw = await noteCache.read(filePath)
-	const title = getNoteTitle(filePath)
-	const { body, meta } = parseFrontmatter(raw)
-	const target = exportFile(title, format)
-	if (format === "csv") {
-		await target.write(toCsv(title, meta))
+	const text = await noteCache.read(filePath)
+	const exported = await exportNoteText(filePath, text, format === "csv" ? "csv" : "html")
+	const target = exportFile(getNoteTitle(filePath), format)
+	if (format !== "pdf") {
+		await target.write(exported)
 		return target
 	}
-	const html = await renderMarkdownExportHtml(body, title)
-	if (format === "html") {
-		await target.write(html)
-		return target
-	}
-	const printed = await Print.printToFileAsync({ html })
+	const printed = await Print.printToFileAsync({ html: exported })
 	await new File(printed.uri).move(target)
 	return target
 }

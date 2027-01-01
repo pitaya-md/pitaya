@@ -998,16 +998,3 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 		{ name: "workspaceStore" },
 	),
 )
-
-export function selectActiveTab(
-	state: Pick<WorkspaceState, "panes" | "activePaneId">,
-): Tab | undefined {
-	const activePane = state.panes[state.activePaneId]
-	return activePane?.tabs.find((tab) => tab.id === activePane.activeTabId)
-}
-
-export function selectActiveTabFilePath(
-	state: Pick<WorkspaceState, "panes" | "activePaneId">,
-): string | undefined {
-	return selectActiveTab(state)?.filePath
-}

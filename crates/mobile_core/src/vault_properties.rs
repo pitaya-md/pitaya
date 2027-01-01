@@ -89,13 +89,6 @@ struct ShownProperty {
 
 /// What a control does with a value.
 #[derive(Deserialize)]
-struct ImportedProperty {
-    key: String,
-    #[serde(rename = "type")]
-    kind: String,
-}
-
-#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Edit {
     /// Nothing takes the property away.
@@ -450,42 +443,6 @@ impl OpenVault {
         Ok(self.edit_schema(define)?.key.to_string())
     }
 
-    /// Defines properties that notes from another app have, as `[{key, type}]`. What the vault
-    /// knows already stays. Returns how many are new.
-    pub fn import_properties(&self, properties: &str) -> Result<u32, CoreError> {
-        let properties: Vec<ImportedProperty> = read(properties)?;
-        let named = properties
-            .iter()
-            .filter_map(|ImportedProperty { key, kind }| {
-                Some((Label::parse(key).ok()?, PropertyType::parse(kind)))
-            });
-        let named: Vec<_> = named.collect();
-        if named.is_empty() {
-            return Ok(0);
-        }
-        self.edit_schema(|schema, types, factory| {
-            let mut added = 0;
-            for (key, kind) in &named {
-                let lower = key.as_str().to_lowercase();
-                let is_known = schema.properties().iter().any(|known| {
-                    known.key.as_str().to_lowercase() == lower
-                        || known.name.as_str().to_lowercase() == lower
-                });
-                if is_known {
-                    continue;
-                }
-                let new = NewProperty {
-                    name: key.clone(),
-                    kind: kind.clone(),
-                    key: Some(key.clone()),
-                };
-                schema.define(new, types, factory)?;
-                added += 1;
-            }
-            Ok(added)
-        })
-    }
-
     /// Changes a property in the whole vault. One that only notes have gets a definition, with the
     /// type `kind`. Returns the id of a new option.
     pub fn change_property(
@@ -682,11 +639,6 @@ mod tests {
         assert!(change(value!({"rename": " "})).is_err());
         assert_eq!(parsed(&fs::read_to_string(&stored).unwrap()), file);
         assert_eq!(vault.define_property("due", "text").unwrap(), "due-2");
-        let imported = r#"[{"key": "Due", "type": "text"}, {"key": "aliases-2", "type": "tags"}]"#;
-        assert_eq!(vault.import_properties(imported).unwrap(), 1);
-        let file = parsed(&fs::read_to_string(&stored).unwrap());
-        assert_eq!(file["properties"][2]["key"], "aliases-2");
-        assert_eq!(vault.import_properties(imported).unwrap(), 0);
     }
 
     #[test]

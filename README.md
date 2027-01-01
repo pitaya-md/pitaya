@@ -55,7 +55,7 @@ bun run check:boundaries # workspace dependency boundaries
 bun run test             # Vitest suites
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for mobile and web scripts, testing policy and the pull
+See [CONTRIBUTING.md](CONTRIBUTING.md) for mobile scripts, testing policy and the pull
 request workflow.
 
 ## Repository Map
@@ -64,20 +64,17 @@ request workflow.
 crates/             Rust and GPUI desktop app (docs/development/architecture.md)
 apps/
   mobile/           Expo app (iOS, Android)
-  web/              Website, docs, account and Marketplace pages
 packages/
   core/             App logic: stores, vault index, note cache, indexing, sync state
   platform/         Platform interfaces (filesystem, dialogs, windows) and vault file rules
   editor/           CodeMirror runtime, Live Preview and Reading View
   renderer/         Sanitized Markdown rendering pipeline
-  properties/       Frontmatter properties, schema and databases
-  search/           Full-text search index and worker backend
+  properties/       Frontmatter and inline tags, for the editor of the phone
   sync-api/         Sync server API client
   plugin-api/       Public plugin API, published as @pitaya.md/api (MIT)
   plugin-host-core/ Plugin host, permissions and contributions
-  marketplace/      Plugin and theme install, update and config sync
   ui/               Shared React primitives
-  ...               commands, settings, tasks, comments, collab, import-export
+  ...               commands, collab, plugin-guest
 tools/              Benchmarks and development tooling
 docs/               Contributor and community documentation
 ```

@@ -8,7 +8,7 @@ use gpui::{
     prelude::FluentBuilder,
 };
 use import::{ImportError, Progress};
-use obsidian::{Finding, Import, Source, import};
+use obsidian::{Import, Source, import};
 use settings_ui::{DialogHeader, Disclosure};
 use ui::{
     Button, ButtonVariant, Label, ModalKind, Spinner, Switch, TextField, TextFieldEvent, Toast,
@@ -459,10 +459,7 @@ impl Outcome {
     fn new(target: Option<VaultPath>, import: Import, applied: Applied, plugins: Added) -> Self {
         let findings = import.findings.iter();
         let findings = findings.map(|(finding, count, examples)| {
-            (
-                format!("{} ({count})", describe(finding)),
-                examples.join(", "),
-            )
+            (format!("{} ({count})", finding.text()), examples.join(", "))
         });
         let mut findings: Vec<_> = findings.collect();
         if !plugins.kept.is_empty() {
@@ -587,29 +584,6 @@ impl Outcome {
                     )
                     .children(turn_on),
             )
-    }
-}
-
-fn describe(finding: Finding) -> &'static str {
-    match finding {
-        Finding::CssSnippet => "CSS snippets do not come along",
-        Finding::Dataview => "Dataview queries need the Dataview plugin",
-        Finding::DataviewFolder => {
-            "Dataview queries that name a folder find nothing, because it is inside another one now"
-        }
-        Finding::Templater => "Templater commands stay as text",
-        Finding::Canvas => "Canvas files cannot be opened yet",
-        Finding::Excalidraw => "Excalidraw drawings come along unchanged",
-        Finding::Link => "Links that could not be kept right",
-        Finding::Bookmark => "Only notes can have a bookmark",
-        Finding::PropertyType => "Types of properties without a counterpart",
-        Finding::DateFormat => "Date formats without a counterpart",
-        Finding::Hotkey => "Keyboard shortcuts do not come along",
-        Finding::GraphOption => "Options of the graph without a counterpart",
-        Finding::ExcludedByExpression => {
-            "Files excluded with a regular expression are not excluded here"
-        }
-        Finding::AttachmentFolder => "Attachment folders next to each note are not supported",
     }
 }
 

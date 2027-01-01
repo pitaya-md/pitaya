@@ -9,12 +9,10 @@ import type {
 	Extension,
 	Range,
 	RangeSet,
-	RangeValue,
 	StateEffect,
 	StateEffectType,
 	StateField,
 	Transaction,
-	TransactionSpec,
 } from "@codemirror/state"
 import type {
 	BlockWrapper,
@@ -61,7 +59,6 @@ export interface EditorSelectionState {
 
 export type EditorRuntimeState = CodeMirrorEditorState
 export type EditorRuntimeView = CodeMirrorEditorView
-export type EditorTransactionSpec = TransactionSpec
 export type EditorRuntimeTransaction = Transaction
 export type EditorRuntimeViewUpdate = ViewUpdate
 export type EditorRuntimeCompartment = Compartment
@@ -72,7 +69,6 @@ export type EditorRuntimeStateEffectType<Value = unknown> = StateEffectType<Valu
 export type EditorRuntimeStateField<Value> = StateField<Value>
 export type EditorRuntimeDecoration = Decoration
 export type EditorRuntimeBlockWrapper = BlockWrapper
-export type EditorRuntimeRange<Value extends RangeValue = RangeValue> = Range<Value>
 export type EditorRuntimeDecorationRange = Range<Decoration>
 export type EditorRuntimeBlockWrapperRange = Range<BlockWrapper>
 export type EditorRuntimeDecorationSet = DecorationSet

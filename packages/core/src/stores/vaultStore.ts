@@ -46,13 +46,11 @@ export interface VaultFileChange {
 	entry?: FileEntry
 }
 
-type VaultFileChangeListener = (changes: VaultFileChange[]) => void
 type VaultIndexListener = (delta: VaultIndexDelta) => void
 type RenameListener = (oldPath: string, newPath: string) => Promise<void> | void
 
 const WATCHER_BATCH_DELAY_MS = 200
 
-const vaultFileChangeListeners = new Set<VaultFileChangeListener>()
 const vaultIndexListeners = new Set<VaultIndexListener>()
 const renameListeners = new Set<RenameListener>()
 let databaseViewNotes: readonly string[] = []
@@ -68,11 +66,6 @@ export interface OpenVaultOptions {
 	name?: string
 	color?: string
 	createOnboardingNote?: boolean
-}
-
-export function subscribeVaultFileChanges(listener: VaultFileChangeListener): () => void {
-	vaultFileChangeListeners.add(listener)
-	return () => vaultFileChangeListeners.delete(listener)
 }
 
 export function subscribeVaultIndexChanges(listener: VaultIndexListener): () => void {
@@ -217,11 +210,6 @@ function clearWatcherBatch(): void {
 	watcherGeneration += 1
 }
 
-function notifyVaultFileChanges(changes: VaultFileChange[]): void {
-	if (changes.length === 0) return
-	for (const listener of vaultFileChangeListeners) listener(changes)
-}
-
 async function writeCleanNoteAndTrack(
 	filePath: string,
 	content: string,
@@ -337,7 +325,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			commitVaultIndexDelta(index, delta)
 			for (const folder of collectNewFolderRoots(delta)) void get().scanFolder(folder)
 		}
-		if (get().vault === vault) notifyVaultFileChanges(changes)
 	}
 
 	const handleWatchEvent = (vaultPath: string, event: WatchEvent): void => {
@@ -647,8 +634,8 @@ export const useVaultStore = create<VaultState>((set, get) => {
 })
 
 useVaultStore.subscribe((state) => {
-	setVaultRuntimeState(state.vault?.path ?? null, state.refreshFiles)
+	setVaultRuntimeState(state.vault?.path ?? null)
 })
 
 const initialVaultState = useVaultStore.getState()
-setVaultRuntimeState(initialVaultState.vault?.path ?? null, initialVaultState.refreshFiles)
+setVaultRuntimeState(initialVaultState.vault?.path ?? null)

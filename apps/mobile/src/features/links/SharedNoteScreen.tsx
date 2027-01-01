@@ -1,5 +1,4 @@
 import { getErrorMessage, inlineAttachments, saveSharedNoteCopy, useVaultStore } from "@pitaya/core"
-import { reserveUniquePath, sanitizeFileStem } from "@pitaya/import-export"
 import type { SharedNoteBundle } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 import { router, Stack, useLocalSearchParams } from "expo-router"
@@ -15,6 +14,7 @@ import { readParam } from "@/features/history/useVersionHistory"
 import { openNote } from "@/features/navigation/routes"
 import { useThemeSheet } from "@/features/themes/themeSheet"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { portableName } from "@/platform/imports"
 
 const IS_IOS = Platform.OS === "ios"
 
@@ -56,7 +56,7 @@ export function SharedNoteScreen() {
 			toast("Open a vault to save a copy")
 			return
 		}
-		void saveSharedNoteCopy(bundle, vaultPath, { reserveUniquePath, sanitizeFileStem })
+		void saveSharedNoteCopy(bundle, vaultPath, portableName)
 			.then((notePath) => {
 				if (router.canGoBack()) router.back()
 				openNote(notePath)

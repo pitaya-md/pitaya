@@ -7,7 +7,6 @@ import { clipboardApi } from "./clipboard"
 import { collabApi } from "./collab"
 import { deviceApi } from "./device"
 import { dialogApi } from "./dialog"
-import { documentImportApi } from "./documentImport"
 import { fsApi } from "./fs"
 import { httpApi } from "./http"
 import { noteIndexApi } from "./noteIndex"
@@ -36,7 +35,6 @@ export const expoPlatform: Platform = {
 	device: deviceApi,
 	devices: devicesApi,
 	dialog: dialogApi,
-	documentImport: documentImportApi,
 	font: {
 		listSystemFonts: async () => [],
 	},

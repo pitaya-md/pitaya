@@ -93,7 +93,7 @@ A `cargo bench` names what it measures in the comment at its top.
 | `cargo bench -p properties` | a database view of 20,000 rows |
 | `cargo bench -p memory` | recall of the agent memory |
 
-`bun run bench` and `bun run bench:large-vault` measure the TypeScript packages of mobile and web, see
+`bun run bench` and `bun run bench:large-vault` measure the TypeScript packages of mobile, see
 [tools/benchmarks](../../tools/benchmarks/README.md).
 
 ## Budgets

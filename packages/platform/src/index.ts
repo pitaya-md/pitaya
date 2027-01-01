@@ -9,7 +9,6 @@ import type { Device } from "./interfaces/Device"
 import type { Devices } from "./interfaces/Devices"
 import type { Dialog } from "./interfaces/Dialog"
 import type { DocumentExport } from "./interfaces/DocumentExport"
-import type { DocumentImport } from "./interfaces/DocumentImport"
 import type { FileSystem } from "./interfaces/FileSystem"
 import type { Font } from "./interfaces/Font"
 import type { Http } from "./interfaces/Http"
@@ -74,7 +73,6 @@ export type {
 	ContextMenuCheckboxItem,
 	ContextMenuItem,
 	ContextMenuItemBase,
-	ContextMenuItemType,
 	ContextMenuNormalItem,
 	ContextMenuOptions,
 	ContextMenuPosition,
@@ -87,12 +85,6 @@ export type {
 	FolderDialogOptions,
 } from "./interfaces/Dialog"
 export type { DocumentExport, ExportHtmlToPdfOptions } from "./interfaces/DocumentExport"
-export type {
-	DocumentImport,
-	PdfTextExtraction,
-	PdfTextExtractionOptions,
-	PdfTextPage,
-} from "./interfaces/DocumentImport"
 export type {
 	FileEntry,
 	FileMetadata,
@@ -117,12 +109,7 @@ export type {
 	VaultPeople,
 	VaultPresence,
 } from "./interfaces/Members"
-export type {
-	NativeMenu,
-	NativeMenuCommand,
-	NativeMenuItemStates,
-	NativeMenuState,
-} from "./interfaces/NativeMenu"
+export type { NativeMenu, NativeMenuCommand, NativeMenuItemStates } from "./interfaces/NativeMenu"
 export type { NativeWindow } from "./interfaces/NativeWindow"
 export type {
 	Backlink,
@@ -149,10 +136,7 @@ export type {
 	Notifications,
 	ScheduledNotificationRequest,
 } from "./interfaces/Notifications"
-export type {
-	RemoteVaultInfo,
-	SyncConfig,
-} from "./interfaces/RemoteVault"
+export type { SyncConfig } from "./interfaces/RemoteVault"
 export type {
 	NoteShareInfo,
 	SharedNoteAttachment,
@@ -188,7 +172,6 @@ export interface Platform {
 	fs: FileSystem
 	dialog: Dialog
 	clipboard: Clipboard
-	documentImport?: DocumentImport
 	documentExport?: DocumentExport
 	storage: Storage
 	vault: Vault

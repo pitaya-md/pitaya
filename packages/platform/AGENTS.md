@@ -67,12 +67,12 @@
 - Mobile adapters may use Expo APIs for app storage, appearance, deep links, external URLs, device
   metadata, and native directory picking. If a mobile adapter maps logical vault paths to provider
   URIs, the mapping belongs in the app adapter, not in shared platform interfaces or core stores.
-  They must not import React UI code, `@pitaya/ui`, Electron IPC, Node filesystem modules, or
+  They must not import React UI code, Electron IPC, Node filesystem modules, or
   desktop-only assumptions into this package.
 - `@pitaya/platform/utils` is the single home for pure path helpers (separator-safe
   `toVaultRelativePath`/`isPathOrDescendant`, `getParentPath`, `getBaseName`, `getNoteTitle`,
-  `splitExtension`, `getRelativePath`, …), the single file-kind rule (`getFileKind`,
-  `isImagePath`, `isPdfPath`; the sync image filter reuses `isImagePath`) and the single name
+  `splitExtension`, `getRelativePath`, …), the single file-kind rule (`isImagePath`,
+  `isPdfPath`; the sync image filter reuses `isImagePath`) and the single name
   ordering rule (`getFileNameSortKey`, `compareFileEntryNames`: folders first, numeric, case- and
   accent-insensitive; used by the core vault index and `compareFileEntries`), `.pitaya` layout
   constants (`VAULT_CONFIG_DIR`,
@@ -85,7 +85,7 @@
     sync. Snapshot hashes come from `snapshotFromContent(content, metadata)`.
   - `@pitaya/platform/vault`: `toFileEntry`/`toFileMetadata`/`compareFileEntries`,
     `isHiddenVaultPath` (dot segments hidden except `.pitaya/schema/`; `.git`, `node_modules`, OS
-    junk files, `sync.db*`, `.pitaya/cache/`, and `.pitaya/history/` always ignored), `isCaseOnlyRename`,
+    junk files, `sync.db*`, `.pitaya/cache/`, and `.pitaya/history/` always ignored),
     `archiveEntrySegments`, vault identity (`readOrCreateVaultFile` reads `.pitaya/vault.json`
     `{version, id, name, createdAt}` and creates an id only when the file is not found; a corrupt
     file throws instead of minting a new id; there is no legacy layout support; `resolveVaultName` falls back to the folder name; `renameVaultFile`),

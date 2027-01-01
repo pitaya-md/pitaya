@@ -129,10 +129,6 @@ export function getMermaidThemeSnapshot(themeElement?: HTMLElement): MermaidThem
 	}
 }
 
-export function getMermaidThemeSignature(): string {
-	return getMermaidThemeSnapshot().signature
-}
-
 function resolveModuleDefault<T>(module: unknown): T {
 	if (module && typeof module === "object" && "default" in module) {
 		return (module as { default: T }).default
@@ -341,8 +337,4 @@ export async function renderMermaidDiagram(
 	}
 
 	return result
-}
-
-export function clearMermaidRenderCache(): void {
-	renderCache.clear()
 }

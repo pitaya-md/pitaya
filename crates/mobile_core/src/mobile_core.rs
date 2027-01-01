@@ -12,6 +12,7 @@ mod marketplace;
 mod members;
 mod note_commands;
 mod note_embed;
+mod note_export;
 mod note_icon;
 mod note_links;
 mod note_look;
@@ -35,6 +36,7 @@ mod typed_text;
 mod vault_bookmarks;
 mod vault_comments;
 mod vault_databases;
+mod vault_imports;
 mod vault_notes;
 mod vault_properties;
 mod vault_search;
@@ -76,6 +78,9 @@ pub use themes::{ThemeManifest, builtin_themes, community_themes, read_theme_man
 pub use typed_text::join_typed_text;
 pub use vault_databases::{
     change_database, database_presets, is_database_text, read_database_preset,
+};
+pub use vault_imports::{
+    ImportProgress, inspect_import_file, inspect_import_folder, portable_name, preview_import_file,
 };
 pub use vault_notes::{Backlink, PropertyUse, TaggedNote, VaultTag};
 pub use vault_properties::NoteWrite;

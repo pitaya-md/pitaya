@@ -320,27 +320,6 @@ export function validateMarkdownProcessorRegistration(
 	}
 }
 
-export function getMarkdownInlineRegistrations(): MarkdownInlineRegistration[] {
-	return sortEntries(inlineEntries).map((entry) => entry.value)
-}
-
-export function getMarkdownSemanticRegistrations(): MarkdownSemanticRegistration[] {
-	return sortEntries(semanticEntries).map((entry) => entry.value)
-}
-
-export function getMarkdownProcessors(
-	surface?: MarkdownSurface,
-	phase?: MarkdownProcessorPhase,
-): MarkdownProcessorRegistration[] {
-	return getMarkdownProcessorEntries(surface, phase).map((entry) => entry.registration)
-}
-
-export function getMarkdownPreprocessors(
-	surface?: MarkdownSurface,
-): MarkdownPreprocessorRegistration[] {
-	return getMarkdownPreprocessorEntries(surface).map((entry) => entry.registration)
-}
-
 export function getMarkdownPreprocessorEntries(
 	surface?: MarkdownSurface,
 ): RegisteredMarkdownPreprocessor[] {

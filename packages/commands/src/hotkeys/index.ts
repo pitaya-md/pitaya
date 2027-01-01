@@ -1,5 +1,5 @@
 export { useHotkeysStore } from "./hotkeysStore"
-export { formatHotkeyDisplay, matchesEvent, parseHotkey, parseHotkeyOverrides } from "./parser"
+export { matchesEvent, parseHotkey, parseHotkeyOverrides } from "./parser"
 export type {
 	HotkeyBinding,
 	HotkeyOverride,
@@ -7,4 +7,3 @@ export type {
 	HotkeyScope,
 	ParsedHotkey,
 } from "./types"
-export { useHotkeyListener } from "./useHotkeyListener"

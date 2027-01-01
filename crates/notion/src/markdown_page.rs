@@ -10,7 +10,7 @@ use vault::VaultPath;
 
 use crate::{
     Finding, Source,
-    blocks::{Block, Kind as BlockType, callout, prefixed},
+    callout::callout,
     column::{Reading, words},
     convert::{DEEPEST, about, missed, with_properties},
     csv::Table,
@@ -22,6 +22,7 @@ use crate::{
     report::settings,
     source::SourceFile,
 };
+use html_markdown::blocks::{Block, Kind as BlockType, prefixed};
 
 const LONGEST_ICON: usize = 32;
 

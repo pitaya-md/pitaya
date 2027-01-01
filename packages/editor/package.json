@@ -45,7 +45,6 @@
 		"@pitaya/platform": "workspace:*",
 		"@pitaya/properties": "workspace:*",
 		"@pitaya/renderer": "workspace:*",
-		"@pitaya/tasks": "workspace:*",
 		"@lezer/highlight": "^1.2.1",
 		"@lezer/markdown": "^1.4.2",
 		"@replit/codemirror-vim": "6.3.0",

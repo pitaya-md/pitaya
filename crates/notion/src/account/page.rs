@@ -8,13 +8,14 @@ use serde_json::Value;
 use super::{Account, id_of, text::plain};
 use crate::{
     Finding,
-    blocks::{
-        Block, Kind, add_line, callout, code_of, heading, item_of, join, math, quote, table_of,
-    },
+    callout::callout,
     column::words,
     convert::{about, with_properties},
-    inline::{Line, Place, Style, encoded},
     links::Links,
+};
+use html_markdown::{
+    blocks::{Block, Kind, add_line, code_of, heading, item_of, join, math, quote, table_of},
+    inline::{Line, Place, Style, encoded},
 };
 
 /// Writes one note.

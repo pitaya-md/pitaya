@@ -5,10 +5,6 @@ target
 .env
 .env.*
 !.env.example
-.vercel/
-.output/
-.content-collections/
-.tanstack/
 .impeccable/
 *.tsbuildinfo
 docs/internal/
