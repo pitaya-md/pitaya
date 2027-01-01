@@ -19,6 +19,7 @@ gpui.workspace = true
 log.workspace = true
 markdown_ui.workspace = true
 notes_index.workspace = true
+properties.workspace = true
 rustc-hash.workspace = true
 search.workspace = true
 thiserror.workspace = true

@@ -9,7 +9,8 @@ use gpui::{
 use markdown_ui::NoteMode;
 use properties::{
     NoteSource, PropertyMap, PropertyType, ResolvedProperty, Timestamp, Value, ValueEdit,
-    observe_lists, observe_properties, property_link, system_value, visible_properties,
+    is_note_icon, observe_lists, observe_properties, property_link, system_value,
+    visible_properties,
 };
 use property_ui::{
     DefinitionEditor, PropertyEditError, ValueCell, ValueContext, edit_property, property_icon,
@@ -20,7 +21,7 @@ use ui::{
     Button, ButtonVariant, CELL_PADDING, ContextMenu, ControlSize, Icon, IconName, IconSize, Label,
     LabelSize, Menu, MenuItem, Popover, ThemeContext, ThemeFont, Tone, rems_from_px,
 };
-use workspace::{Commands, NoteView, OpenVault, ShownNote, Workspace, is_note_icon};
+use workspace::{Commands, NoteView, OpenVault, ShownNote, Workspace};
 
 use crate::{ShownCards, add_property::choosable_types};
 

@@ -31,6 +31,7 @@ import {
 	NoteTopBar,
 	TOP_BAR_HEIGHT,
 } from "@/features/note/NoteHeader"
+import { NoteIcon } from "@/features/note/NoteIcon"
 import { NotePropertiesBlock } from "@/features/note/NotePropertiesBlock"
 import { NoteTitle } from "@/features/note/NoteTitle"
 import { useCanEditNote } from "@/features/note/noteAccess"
@@ -131,6 +132,7 @@ export function NoteScreen() {
 	const menuGroups = useNoteMenu({
 		filePath,
 		mode,
+		hasIcon: properties.icon !== null,
 		hasProperties: properties.shown.length > 0,
 		onChangeMode: changeMode,
 		onDialog: setDialog,
@@ -162,6 +164,16 @@ export function NoteScreen() {
 			<NoteEditorScreen
 				above={
 					<>
+						{properties.icon ? (
+							<NoteIcon
+								icon={properties.icon}
+								onPress={
+									mode !== "reading" && canEdit && filePath
+										? () => presentSheet("note-icon", { filePath })
+										: undefined
+								}
+							/>
+						) : null}
 						<NoteTitle
 							editable={mode !== "reading" && canEdit}
 							editing={titleEditing}

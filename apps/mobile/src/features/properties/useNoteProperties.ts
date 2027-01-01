@@ -31,7 +31,7 @@ import {
 	type SharedProperty,
 } from "@/platform/properties"
 
-const NOTHING: PropertiesOfNote = { automatic: [], others: [], shown: [] }
+const NOTHING: PropertiesOfNote = { automatic: [], icon: null, others: [], shown: [] }
 const NOT_SHARED: SharedProperty[] = []
 const UNUSED: PropertyUse = { notes: 0, values: {} }
 
@@ -114,7 +114,7 @@ export function useNoteProperties(
 	const round = useDatabasesRound()
 	const revealedKeys = useRevealedProperties(filePath)
 	const shared = useSharedProperties(filePath)
-	const { automatic, others, shown } =
+	const { automatic, icon, others, shown } =
 		read !== null && read.path === filePath ? read.properties : NOTHING
 	const origin = useOrigin(filePath, trackUsage && automatic.length > 0)
 	const all = [...shown, ...automatic, ...others]
@@ -220,6 +220,7 @@ export function useNoteProperties(
 		},
 		edit: ({ key }: NoteProperty, edit: PropertyEdit) => tell(write(key, edit)),
 		filePath,
+		icon,
 		find: (key: string | undefined) => all.find((property) => property.key === key) ?? null,
 		others,
 		async remove({ key }: NoteProperty): Promise<boolean> {

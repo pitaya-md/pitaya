@@ -13,6 +13,8 @@ export interface NoteMenuHandlers {
 	hasProperties: boolean
 	tabCount: number
 	onProperties: () => void
+	hasIcon: boolean
+	onIcon: () => void
 	onNewNote: () => void
 	onFindNote: () => void
 	onTabs: () => void
@@ -61,6 +63,12 @@ export function buildNoteMenuGroups(handlers: NoteMenuHandlers): MenuGroup[] {
 				label: handlers.hasProperties ? "Properties" : "Add property",
 				icon: { name: "clipboard-list", sf: "list.bullet.rectangle" },
 				onPress: handlers.onProperties,
+			},
+			{
+				key: "icon",
+				label: handlers.hasIcon ? "Change icon" : "Add icon",
+				icon: { name: "face-smile", sf: "face.smiling" },
+				onPress: handlers.onIcon,
 			},
 		],
 		[

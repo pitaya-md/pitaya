@@ -4,14 +4,17 @@ use gpui::{
     AnyElement, App, Context, Entity, Focusable, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, Subscription, Task, Window, div, relative,
 };
-use properties::database::{RowId, ViewKind};
+use properties::{
+    NOTE_ICON,
+    database::{RowId, ViewKind},
+};
 use properties_panel::PropertiesCard;
 use ui::{
     Button, ButtonVariant, ControlSize, IconName, Label, LabelSize, Spinner, ThemeContext, Tone,
     rems_from_px,
 };
 use vault::VaultPath;
-use workspace::{Flushed, Item, ItemEvent, NOTE_ICON, NoteView};
+use workspace::{Flushed, Item, ItemEvent, NoteView};
 
 use crate::{ClosePeek, open_database::Ready, page::DatabasePage};
 
