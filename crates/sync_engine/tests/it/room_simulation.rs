@@ -600,12 +600,12 @@ impl Simulation {
         match self.dice.below(10) {
             6..8 if !mine.is_empty() && !marked => {
                 let line = *self.dice.pick(&mine);
-                self.removed.extend(words(&plain(&lines[line])));
+                self.remove_words(&lines[line]);
                 lines.remove(line);
             }
             4..6 if !mine.is_empty() && !marked => {
                 let line = *self.dice.pick(&mine);
-                self.removed.extend(words(&plain(&lines[line])));
+                self.remove_words(&lines[line]);
                 lines[line] = format!("{own}{} instead", self.word());
             }
             2..4 if !mine.is_empty() && !marked => {
@@ -619,6 +619,12 @@ impl Simulation {
             _ => lines.push(format!("{own}{}", self.word())),
         }
         lines.iter().map(|line| format!("{line}\n")).collect()
+    }
+
+    fn remove_words(&mut self, line: &str) {
+        let line = plain(line);
+        let gone = self.written.iter().filter(|word| is_within(&line, word));
+        self.removed.extend(gone.cloned());
     }
 
     fn type_here(&mut self, device: usize) {
@@ -1013,4 +1019,11 @@ fn people_who_lose_each_other_keep_their_words() {
 #[test]
 fn a_line_that_looks_like_an_old_one_is_not_lost() {
     assert_eq!(simulate(428, 40, false).lost, [""; 0]);
+}
+
+/// A letter at the start of a line goes to another line, when both texts are joined. Then each text
+/// lacks a version of the line that the other one still has.
+#[test]
+fn a_line_that_each_side_has_in_another_version_is_not_lost() {
+    assert_eq!(simulate(2788, 40, false).lost, [""; 0]);
 }

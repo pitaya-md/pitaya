@@ -405,6 +405,28 @@ fn a_line_that_was_here_before_is_nothing_new_there() {
     assert_eq!(String::from_utf8(start).unwrap(), "# Plan\ndeleted\nours\n");
 }
 
+/// Each text lacks a line that the other one has in another version.
+#[test]
+fn a_line_is_not_gone_from_both_texts() {
+    let ours = "# Plan\nnew\n- call Ana\nlast\n";
+    let theirs = "# Plan\nx- call Ana\nlast\n";
+    let start = common_start(
+        ours.as_bytes(),
+        theirs.as_bytes(),
+        LastWord::Unfinished,
+        |_| false,
+        |line| line == b"- call Ana\n",
+        |line| (line == b"x- call Ana\n").then_some(true),
+    );
+    let merged = match merge_markdown(&start, ours.as_bytes(), theirs.as_bytes()) {
+        Merge::Clean(merged) => merged.into_owned(),
+        Merge::Conflict(merged) => merged,
+    };
+    let merged = String::from_utf8(merged).unwrap();
+    assert!(merged.contains("- call Ana\n"), "{merged}");
+    assert!(merged.contains("new\n"), "{merged}");
+}
+
 #[test]
 fn a_line_that_goes_on_there_is_not_also_gone_here() {
     let ours = "# Plan\n\nword3\nlast\n";

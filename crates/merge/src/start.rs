@@ -43,21 +43,43 @@ pub fn common_start(
     for (our_range, their_range) in changed_lines(ours, theirs) {
         push_lines(&mut start, our_text.get(position..our_range.start));
         position = our_range.end;
-        for pair in pairs(&our_text, our_range, &their_text, their_range, last) {
-            let (our_lines, their_lines) = (pair.ours, pair.theirs);
-            // A line that is somewhere else here was not deleted.
-            let is_here = our_lines.is_empty() && here.contains(their_lines.trim_ascii_end());
-            if is_known(our_lines) {
-                push_lines(&mut start, our_lines);
-            } else if !is_here
-                && was_ours(their_lines).unwrap_or_else(|| {
-                    (pair.is_clear && is_continued(their_lines, our_lines, last))
-                        || is_old(their_lines)
-                })
-            {
-                push_lines(&mut start, their_lines);
-            } else if pair.is_clear && is_continued(our_lines, their_lines, last) {
-                push_lines(&mut start, our_lines);
+        let pairs = pairs(&our_text, our_range, &their_text, their_range, last);
+        let sources: Vec<_> = pairs
+            .iter()
+            .map(|pair| {
+                let (our_lines, their_lines) = (pair.ours, pair.theirs);
+                // A line that is somewhere else here was not deleted.
+                let is_here = our_lines.is_empty() && here.contains(their_lines.trim_ascii_end());
+                if is_known(our_lines) {
+                    return Source::Ours;
+                }
+                let is_nothing_new = !is_here
+                    && was_ours(their_lines).unwrap_or_else(|| {
+                        (pair.is_clear && is_continued(their_lines, our_lines, last))
+                            || is_old(their_lines)
+                    });
+                if is_nothing_new {
+                    Source::Theirs
+                } else if pair.is_clear && is_continued(our_lines, their_lines, last) {
+                    Source::Ours
+                } else {
+                    Source::Unknown
+                }
+            })
+            .collect();
+        // Two lines that are gone can be two versions of one, which would go from both texts.
+        let decided = || pairs.iter().zip(&sources);
+        let may_be_one = decided()
+            .any(|(pair, source)| *source == Source::Ours && pair.is_only_ours())
+            && decided().any(|(pair, source)| *source == Source::Theirs && pair.is_only_theirs());
+        for (pair, source) in decided() {
+            if may_be_one && (pair.is_only_ours() || pair.is_only_theirs()) {
+                continue;
+            }
+            match source {
+                Source::Ours => push_lines(&mut start, pair.ours),
+                Source::Theirs => push_lines(&mut start, pair.theirs),
+                Source::Unknown => {}
             }
         }
     }
@@ -65,11 +87,29 @@ pub fn common_start(
     start
 }
 
+/// Which version of some lines is the one that both texts started from.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Source {
+    Ours,
+    Theirs,
+    Unknown,
+}
+
 struct Pair<'a> {
     ours: &'a [u8],
     theirs: &'a [u8],
     /// Whether no other changed line at this place could belong to one of them.
     is_clear: bool,
+}
+
+impl Pair<'_> {
+    fn is_only_ours(&self) -> bool {
+        self.theirs.is_empty() && words(self.ours).next().is_some()
+    }
+
+    fn is_only_theirs(&self) -> bool {
+        self.ours.is_empty() && words(self.theirs).next().is_some()
+    }
 }
 
 /// Puts changed lines next to the ones that they most likely come from. A line without one is
