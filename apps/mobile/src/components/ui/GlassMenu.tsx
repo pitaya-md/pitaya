@@ -1,17 +1,9 @@
-import { Fragment, useState } from "react"
-import {
-	Modal,
-	Pressable,
-	ScrollView,
-	StyleSheet,
-	Text,
-	useWindowDimensions,
-	View,
-} from "react-native"
+import { useState } from "react"
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
-import { SymbolIcon } from "@/components/ui/Symbol"
+import { MENU_WIDTH, MenuItems } from "@/components/ui/MenuItems"
+import type { MenuGroup } from "@/components/ui/menuTypes"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 export interface MenuAnchor {
@@ -21,44 +13,8 @@ export interface MenuAnchor {
 	height: number
 }
 
-const MENU_WIDTH = 268
 const EDGE = 12
 const GAP = 8
-
-function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
-	const { colors } = useMobileColors()
-	const color = item.destructive ? colors.destructiveText : colors.label
-	return (
-		<Pressable
-			accessibilityRole="menuitem"
-			accessibilityState={{ checked: item.checked, disabled: item.disabled }}
-			disabled={item.disabled}
-			onPress={() => {
-				onClose()
-				item.onPress()
-			}}
-			style={({ pressed }) => [
-				styles.row,
-				{ backgroundColor: pressed ? colors.hover : undefined, opacity: item.disabled ? 0.4 : 1 },
-			]}
-		>
-			{item.icon ? (
-				<SymbolIcon
-					color={item.destructive ? color : colors.secondaryLabel}
-					name={item.icon.name}
-					size={22}
-				/>
-			) : null}
-			<View style={styles.label}>
-				<Text style={[styles.title, { color }]}>{item.label}</Text>
-				{item.subtitle ? (
-					<Text style={[styles.subtitle, { color: colors.tertiaryLabel }]}>{item.subtitle}</Text>
-				) : null}
-			</View>
-			{item.checked ? <SymbolIcon color={colors.tint} name="check" size={20} /> : null}
-		</Pressable>
-	)
-}
 
 export function GlassMenu({
 	anchor,
@@ -71,7 +27,7 @@ export function GlassMenu({
 	header?: string
 	onClose: () => void
 }) {
-	const { colors, glass } = useMobileColors()
+	const { glass } = useMobileColors()
 	const insets = useSafeAreaInsets()
 	const window = useWindowDimensions()
 	const [height, setHeight] = useState(0)
@@ -112,66 +68,16 @@ export function GlassMenu({
 					{ left, maxHeight },
 				]}
 			>
-				<ScrollView bounces={false} contentContainerStyle={styles.items}>
-					{header ? (
-						<Text style={[styles.header, { color: colors.tertiaryLabel }]}>{header}</Text>
-					) : null}
-					{groups
-						.filter((group) => group.length > 0)
-						.map((group, index) => (
-							<Fragment key={group[0].key}>
-								{index > 0 ? (
-									<View style={[styles.divider, { backgroundColor: colors.separator }]} />
-								) : null}
-								{group.map((item) => (
-									<MenuRow item={item} key={item.key} onClose={onClose} />
-								))}
-							</Fragment>
-						))}
-				</ScrollView>
+				<MenuItems groups={groups} header={header} onClose={onClose} />
 			</View>
 		</Modal>
 	)
 }
 
 const styles = StyleSheet.create({
-	divider: {
-		height: 1,
-		marginHorizontal: 20,
-		marginVertical: 8,
-	},
-	header: {
-		fontSize: 14,
-		lineHeight: 20,
-		paddingHorizontal: 20,
-		paddingVertical: 6,
-	},
-	items: {
-		paddingVertical: 9,
-	},
-	label: {
-		flex: 1,
-	},
 	menu: {
 		borderRadius: 26,
 		position: "absolute",
 		width: MENU_WIDTH,
-	},
-	row: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: 14,
-		minHeight: 46,
-		paddingHorizontal: 20,
-		paddingVertical: 8,
-	},
-	subtitle: {
-		fontSize: 14,
-		lineHeight: 18,
-	},
-	title: {
-		fontSize: 17,
-		letterSpacing: -0.2,
-		lineHeight: 23,
 	},
 })

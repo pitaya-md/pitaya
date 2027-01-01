@@ -1,5 +1,5 @@
 import { requireNativeModule, requireNativeView, type SharedObject } from "expo"
-import type { ComponentType, Ref } from "react"
+import type { ComponentType, ReactNode, Ref } from "react"
 import type { NativeSyntheticEvent, ViewProps } from "react-native"
 
 /** `version` grows with each change, and `cursor` counts UTF-16 units from `start`. */
@@ -73,6 +73,8 @@ export interface NoteFieldHandle {
 	/** Opens the keyboard, or waits until the field is writable. */
 	startWriting(): Promise<void>
 	stopWriting(): Promise<void>
+	/** Scrolls up to what stands above the text. */
+	showTop(): Promise<void>
 	/** Scrolls to a line of the note, from zero. */
 	showLine(line: number): Promise<void>
 	/** Counts as `cursor` of `FieldText`, and answers once the field has that much of the note. */
@@ -115,6 +117,8 @@ export type NoteLink =
 	| { kind: "file"; link: string; isWiki: boolean }
 
 export interface NoteFieldProps extends ViewProps {
+	/** Stands above the text and scrolls with it. It begins at the top and takes the whole width. */
+	children?: ReactNode
 	ref?: Ref<NoteFieldHandle>
 	note: FieldNote
 	/**
@@ -136,6 +140,9 @@ export interface NoteFieldProps extends ViewProps {
 	shortcuts: NoteShortcut[]
 	/** How much of its end something else covers. */
 	coveredBelow: number
+	/** The height of `children`. */
+	spaceAbove: number
+	onScrolled: (event: NativeSyntheticEvent<{ offset: number }>) => void
 	/** `isTyped` tells what the person here did from what others did. */
 	onEdit: (event: NativeSyntheticEvent<{ isTyped: boolean }>) => void
 	onLink: (event: NativeSyntheticEvent<NoteLink>) => void

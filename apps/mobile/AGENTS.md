@@ -58,8 +58,9 @@ Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` fil
 - The shared components live in `src/components/ui`, one name for both systems: `X.ios.tsx` wraps the
   native control and `X.android.tsx` draws ours. Screens import `X` and never choose a system for
   looks. A component that two features need moves there.
-- Glass on Android is a nearly opaque fill with a light edge, a hairline, and one soft shadow. It
-  never blurs live content, so it stays cheap on mid-range phones and needs no other version there.
+- Glass on Android is a flat, opaque fill with one soft shadow, and a hairline around menus. It has no
+  gradient, shine or blur.
+- The buttons that float over a screen are ours on both systems: one flat shape and one color.
 - Icons are the coolicons of `crates/icons`, with the same names and drawings as on the desktop. Use
   an SF Symbol only inside a native iOS control that takes nothing else (toolbar, menu, tab bar).
 - Never hide an action: a control that only an icon names has an `accessibilityLabel`, and touch
@@ -109,6 +110,14 @@ which shows the Markdown itself.
   keyboard.
 - Commits are debounced (750 ms) and flushed before a plugin reads a file, document switches, and hide.
 - Live editing with others is in the core too. The app only tells it who the person is.
+
+- What stands above the text (title, people, properties) is a child of `NoteField` and scrolls with it.
+  React Native does not know of that scroll: a menu that opens from there reads `ScrolledBy`, and a
+  `Pressable` there takes `SCROLLED_PRESS`.
+- The buttons around a note leave while somebody writes or scrolls down, and come back on the way up
+  (`useQuietControls`). They never hide from a screen reader.
+- A menu above the keyboard is a part of the screen on Android. A `Modal` is another window, and the
+  keyboard closes for it.
 
 ## Plugin WebView
 

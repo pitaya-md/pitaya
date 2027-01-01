@@ -6,6 +6,8 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.ScrollView
@@ -16,6 +18,7 @@ import app.pitaya.core.rust.NoteLook
 import app.pitaya.core.rust.SuggestionChoice
 import app.pitaya.core.rust.TypedStart
 import app.pitaya.core.rust.WritingContext
+import com.facebook.react.uimanager.events.NativeGestureUtil
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
@@ -109,7 +112,14 @@ class NoteFieldModule : Module() {
     }
 
     View(NoteField::class) {
-      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onShortcut", "onFilling")
+      Events("onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted", "onPicturePasted", "onTyped", "onShortcut", "onFilling", "onScrolled")
+
+      GroupView<NoteField> {
+        AddChildView<View> { view, child, index -> view.content.addView(child, index + 1) }
+        GetChildCount { view -> view.content.childCount - 1 }
+        GetChildViewAt<View> { view, index -> view.content.getChildAt(index + 1) }
+        RemoveChildViewAt { view, index -> view.content.removeViewAt(index + 1) }
+      }
 
       Prop("note") { view: NoteField, note: FieldNote -> view.note = note }
 
@@ -122,6 +132,8 @@ class NoteFieldModule : Module() {
       Prop("shortcuts") { view: NoteField, shortcuts: List<NoteShortcut> -> view.text.shortcuts = shortcuts }
 
       Prop("coveredBelow") { view: NoteField, height: Float -> view.setCoveredBelow(height) }
+
+      Prop("spaceAbove") { view: NoteField, height: Float -> view.setSpaceAbove(height) }
 
       OnViewDidUpdateProps { view: NoteField -> view.note?.showIn(view) }
 
@@ -148,6 +160,8 @@ class NoteFieldModule : Module() {
       }
 
       AsyncFunction("wantMissingPictures") { view: NoteField -> view.text.pictures.wantMissing() }
+
+      AsyncFunction("showTop") { view: NoteField -> view.showTop() }
 
       AsyncFunction("showLine") { view: NoteField, number: Int -> view.showLine(number) }
 
@@ -192,6 +206,32 @@ class FieldNote(appContext: AppContext) : SharedObject(appContext) {
   }
 }
 
+/** The text of a note below what the app shows above it, as one thing that scrolls. */
+@SuppressLint("ViewConstructor")
+internal class NoteContent(context: Context, private val text: View) : ViewGroup(context) {
+  var spaceAbove = 0
+    set(space) {
+      field = space
+      requestLayout()
+    }
+
+  init {
+    addView(text)
+  }
+
+  override fun onMeasure(width: Int, height: Int) {
+    val mode = MeasureSpec.getMode(height)
+    val room = maxOf(MeasureSpec.getSize(height) - spaceAbove, 0)
+    text.measure(width, MeasureSpec.makeMeasureSpec(room, mode))
+    setMeasuredDimension(MeasureSpec.getSize(width), text.measuredHeight + spaceAbove)
+  }
+
+  /** React Native places its views itself. */
+  override fun onLayout(hasChanged: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+    text.layout(0, spaceAbove, right - left, bottom - top)
+  }
+}
+
 /** The text of a note, which scrolls in the room that the screen gives it. */
 @SuppressLint("ViewConstructor")
 class NoteField(context: Context, appContext: AppContext) :
@@ -205,7 +245,9 @@ class NoteField(context: Context, appContext: AppContext) :
   private val onTyped by EventDispatcher<Map<String, String>>()
   private val onFilling by EventDispatcher<Map<String, Boolean>>()
   private val onShortcut by EventDispatcher<Map<String, String>>()
+  private val onScrolled by EventDispatcher<Map<String, Float>>()
   internal val text = NoteTextView(context, this)
+  internal val content = NoteContent(context, text)
   private val scroll = NoteScroll(context)
 
   internal var note: FieldNote? = null
@@ -219,7 +261,7 @@ class NoteField(context: Context, appContext: AppContext) :
   override val shouldUseAndroidLayout = true
 
   init {
-    scroll.addView(text, MATCH_PARENT, WRAP_CONTENT)
+    scroll.addView(content, MATCH_PARENT, WRAP_CONTENT)
     addView(scroll, MATCH_PARENT, MATCH_PARENT)
     keepFreeFocus()
     setWritable(false)
@@ -271,6 +313,18 @@ class NoteField(context: Context, appContext: AppContext) :
     }
   }
 
+  /** The text stays where it is once what stands above it scrolled away. */
+  fun setSpaceAbove(height: Float) {
+    val space = (height * resources.displayMetrics.density).roundToInt()
+    val added = space - content.spaceAbove
+    if (added == 0) return
+    val isAway = scroll.scrollY > content.spaceAbove
+    content.spaceAbove = space
+    if (isAway) scroll.doOnNextLayout { scroll.scrollBy(0, added) }
+  }
+
+  fun showTop() = scroll.scrollTo(0, 0)
+
   fun open(name: String, source: String) {
     this.name = name
     text.open(source)
@@ -279,7 +333,7 @@ class NoteField(context: Context, appContext: AppContext) :
 
   fun showLine(number: Int) = text.whenLineIsShown(number, ::onPlace)
 
-  override fun onPlace(top: Int) = scroll.smoothScrollTo(0, top)
+  override fun onPlace(top: Int) = scroll.smoothScrollTo(0, text.top + top)
 
   override fun onEdit(isTyped: Boolean) = onEdit(mapOf("isTyped" to isTyped))
 
@@ -356,8 +410,16 @@ class NoteField(context: Context, appContext: AppContext) :
       return super.dispatchTouchEvent(event)
     }
 
+    /** The app would take the end of a scroll for a tap on what stands above the text. */
+    override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+      val isTaken = super.onInterceptTouchEvent(event)
+      if (isTaken) NativeGestureUtil.notifyNativeGestureStarted(this, event)
+      return isTaken
+    }
+
     override fun onScrollChanged(x: Int, y: Int, oldX: Int, oldY: Int) {
       super.onScrollChanged(x, y, oldX, oldY)
+      onScrolled(mapOf("offset" to y / resources.displayMetrics.density))
       text.onScreenMoved()
       val from = start ?: return
       if (!text.isFocused || text.hasSelection()) return

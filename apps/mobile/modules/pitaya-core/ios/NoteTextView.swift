@@ -57,6 +57,19 @@ final class NoteTextView: UITextView {
 	private var matches: [NSRange] = []
 	private var match = -1
 
+	var onScrolled: (CGFloat) -> Void = { _ in }
+	var onDragged: () -> Void = {}
+
+	/// What the app shows above the text, which scrolls away with it.
+	var spaceAbove: CGFloat = 0 {
+		didSet {
+			guard spaceAbove != oldValue else { return }
+			let isAway = contentOffset.y > oldValue
+			textContainerInset.top = marginAbove + spaceAbove
+			if isAway { contentOffset.y += spaceAbove - oldValue }
+		}
+	}
+
 	/// What covers the end of the view, such as the bar above the keyboard.
 	var coveredBelow: CGFloat = 0 {
 		didSet {
@@ -198,7 +211,7 @@ final class NoteTextView: UITextView {
 	/// What the screen shows stays where it is when others write above it.
 	private func keepingPlace(placeAfter: (Int) -> Int, _ change: () -> Void) {
 		let corner = CGPoint(x: bounds.minX + textContainerInset.left, y: bounds.minY)
-		guard bounds.minY > 0, let first = closestPosition(to: corner) else { return change() }
+		guard bounds.minY > spaceAbove, let first = closestPosition(to: corner) else { return change() }
 		let offset = offset(from: beginningOfDocument, to: first)
 		let before = caretRect(for: first).minY
 		change()
@@ -321,7 +334,7 @@ final class NoteTextView: UITextView {
 			let widest = CGFloat(sheet.page.maxTextWidth)
 			let sides = max(margin, (bounds.width - widest) / 2)
 			let insets = UIEdgeInsets(
-				top: marginAbove, left: sides, bottom: marginBelow, right: sides)
+				top: marginAbove + spaceAbove, left: sides, bottom: marginBelow, right: sides)
 			if textContainerInset != insets { textContainerInset = insets }
 			let width = bounds.width - 2 * sides
 			if sheet.textWidth != width {
@@ -719,6 +732,14 @@ extension NoteTextView: UITextViewDelegate {
 	func textViewDidChangeSelection(_ view: UITextView) {
 		guard !isFollowing, pending.isEmpty else { return }
 		followCursor()
+	}
+
+	func scrollViewDidScroll(_ scrollView: UIScrollView) {
+		onScrolled(contentOffset.y)
+	}
+
+	func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+		onDragged()
 	}
 }
 

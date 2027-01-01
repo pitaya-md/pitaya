@@ -1,6 +1,7 @@
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
 
 import { Avatar } from "@/components/ui/Avatar"
+import { SCROLLED_PRESS } from "@/components/ui/scrolledBy"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import {
 	type CollabNoteSession,
@@ -37,6 +38,7 @@ export function PresenceRow({ session }: { session: CollabNoteSession }) {
 								triggerSelectionHaptic()
 								toggleFollow(person.id)
 							}}
+							pressRetentionOffset={SCROLLED_PRESS}
 							style={[
 								styles.avatar,
 								{
@@ -66,6 +68,7 @@ export function PresenceRow({ session }: { session: CollabNoteSession }) {
 						accessibilityRole="button"
 						hitSlop={8}
 						onPress={stopFollowing}
+						pressRetentionOffset={SCROLLED_PRESS}
 						style={styles.stop}
 					>
 						<Text style={[styles.stopLabel, { color: colors.label }]}>Stop</Text>

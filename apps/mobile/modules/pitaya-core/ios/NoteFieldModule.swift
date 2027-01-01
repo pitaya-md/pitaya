@@ -91,7 +91,7 @@ public final class NoteFieldModule: Module {
 		View(NoteField.self) {
 			Events(
 				"onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted",
-				"onPicturePasted", "onTyped", "onShortcut", "onFilling")
+				"onPicturePasted", "onTyped", "onShortcut", "onFilling", "onScrolled")
 
 			OnViewDidUpdateProps { (view: NoteField) in
 				view.note?.show(in: view)
@@ -119,6 +119,10 @@ public final class NoteFieldModule: Module {
 
 			Prop("coveredBelow") { (view: NoteField, height: Double) in
 				view.text.coveredBelow = height
+			}
+
+			Prop("spaceAbove") { (view: NoteField, height: Double) in
+				view.setSpaceAbove(height)
 			}
 
 			AsyncFunction("run") { (view: NoteField, command: String) in
@@ -156,6 +160,10 @@ public final class NoteFieldModule: Module {
 
 			AsyncFunction("wantMissingPictures") { (view: NoteField) in
 				view.text.pictures.wantMissing()
+			}
+
+			AsyncFunction("showTop") { (view: NoteField) in
+				view.text.setContentOffset(.zero, animated: false)
 			}
 
 			AsyncFunction("showLine") { (view: NoteField, number: Int) in
@@ -226,7 +234,10 @@ final class NoteField: ExpoView {
 	/// Never, because this system takes a long note at once.
 	let onFilling = EventDispatcher()
 	let onShortcut = EventDispatcher()
+	let onScrolled = EventDispatcher()
 	let text = NoteTextView()
+	/// What the app shows above the text.
+	private let above = UIView()
 	/// The note holds this field, until the app took the last letters.
 	weak var note: FieldNote?
 	/// What the app calls the open note.
@@ -267,12 +278,53 @@ final class NoteField: ExpoView {
 		text.onLink = { [weak self] link in self?.onLink(link.fields) }
 		text.onCopyCode = { [weak self] code in self?.onCopyCode(["code": code]) }
 		text.pictures.onWanted = { [weak self] name in self?.onPictureWanted(["name": name]) }
+		text.onScrolled = { [weak self] offset in
+			self?.placeAbove()
+			self?.onScrolled(["offset": Double(offset)])
+		}
+		text.onDragged = { [weak self] in self?.cancelTouchesOfApp() }
 		addSubview(text)
+		addSubview(above)
+		// A finger on what stands above the text scrolls too.
+		addGestureRecognizer(text.panGestureRecognizer)
+	}
+
+	override func mountChildComponentView(_ childComponentView: UIView, index: Int) {
+		above.insertSubview(childComponentView, at: index)
+	}
+
+	override func unmountChildComponentView(_ childComponentView: UIView, index: Int) {
+		childComponentView.removeFromSuperview()
 	}
 
 	override func layoutSubviews() {
 		super.layoutSubviews()
 		text.frame = bounds
+		placeAbove()
+	}
+
+	func setSpaceAbove(_ height: CGFloat) {
+		text.spaceAbove = height
+		placeAbove()
+	}
+
+	private func placeAbove() {
+		above.frame = CGRect(
+			x: 0, y: -text.contentOffset.y, width: bounds.width, height: text.spaceAbove)
+	}
+
+	/// React Native does not hear of a gesture inside its views, and would take the end of a scroll for
+	/// a tap.
+	private func cancelTouchesOfApp() {
+		var view: UIView? = self
+		while let current = view {
+			for gesture in current.gestureRecognizers ?? []
+			where NSStringFromClass(type(of: gesture)) == "RCTSurfaceTouchHandler" {
+				gesture.isEnabled = false
+				gesture.isEnabled = true
+			}
+			view = current.superview
+		}
 	}
 
 	func setTheme(_ theme: NoteTheme) {

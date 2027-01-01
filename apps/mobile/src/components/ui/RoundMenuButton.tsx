@@ -5,7 +5,7 @@ import type { MenuGroup } from "@/components/ui/menuTypes"
 import { type IconName, SymbolIcon } from "@/components/ui/Symbol"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
-/** The round glass button that floats over a screen of Android and opens a menu. */
+/** The round button that floats over a screen of Android and opens a menu. */
 export function RoundMenuButton({
 	accessibilityLabel,
 	groups,
@@ -15,14 +15,14 @@ export function RoundMenuButton({
 	groups: MenuGroup[]
 	icon: IconName
 }) {
-	const { colors, glass } = useMobileColors()
+	const { colors } = useMobileColors()
 	return (
 		<MenuTrigger
 			accessibilityLabel={accessibilityLabel}
 			groups={groups}
-			style={[styles.button, glass.control]}
+			style={[styles.button, { backgroundColor: colors.inverseSurface }]}
 		>
-			<SymbolIcon color={colors.label} name={icon} size={24} />
+			<SymbolIcon color={colors.inverseOnSurface} name={icon} size={24} />
 		</MenuTrigger>
 	)
 }
@@ -30,9 +30,9 @@ export function RoundMenuButton({
 const styles = StyleSheet.create({
 	button: {
 		alignItems: "center",
-		borderRadius: 29,
-		height: 58,
+		borderRadius: 28,
+		height: 56,
 		justifyContent: "center",
-		width: 58,
+		width: 56,
 	},
 })
