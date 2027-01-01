@@ -8,6 +8,7 @@
 //! The rules for what Notion writes come from the importer of Obsidian, see `docs/THIRD_PARTY.md`.
 
 mod archive;
+mod blocks;
 mod column;
 mod convert;
 mod database;
@@ -16,6 +17,7 @@ mod dom;
 mod finding;
 mod import;
 mod inline;
+mod links;
 mod names;
 mod number;
 mod report;
