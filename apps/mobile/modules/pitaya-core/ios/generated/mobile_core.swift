@@ -1684,7 +1684,8 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func exportCsv(path: String, text: String) throws  -> String
     
     /**
-     * A web page that needs no other file. The pictures of the note are in it.
+     * A web page that needs no other file. The pictures of the note are in it, and a Mermaid
+     * diagram is there as its source.
      */
     func exportHtml(path: String, text: String) throws  -> String
     
@@ -2158,7 +2159,8 @@ open func exportCsv(path: String, text: String)throws  -> String  {
 }
     
     /**
-     * A web page that needs no other file. The pictures of the note are in it.
+     * A web page that needs no other file. The pictures of the note are in it, and a Mermaid
+     * diagram is there as its source.
      */
 open func exportHtml(path: String, text: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -12371,7 +12373,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_export_csv() != 4191) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_openvault_export_html() != 13182) {
+    if (uniffi_mobile_core_checksum_method_openvault_export_html() != 44034) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_create_folder() != 20877) {
