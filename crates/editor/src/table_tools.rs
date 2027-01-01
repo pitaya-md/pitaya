@@ -1,14 +1,10 @@
 //! What the pointer does to a table: grips that move rows and columns, buttons that add them, and
 //! edges that make columns wider.
 
-use crate::{
-    change::{Bias, ChangeSet},
-    selection::Selection,
-    view::Editor,
-    viewport::VisibleLine,
-};
+use crate::{view::Editor, viewport::VisibleLine};
 use gpui::{App, Bounds, Context, CursorStyle, Hsla, Pixels, Point, Window, fill, point, px, size};
 use std::{ops::Range, rc::Rc};
+use text::{Bias, ChangeSet, Selection, TableChange, TableEdit};
 
 const TOOL_SIZE: Pixels = px(16.);
 const TOOL_GAP: Pixels = px(4.);
@@ -26,23 +22,6 @@ const EMPTY_CELL_REACH: Pixels = px(4.);
 const EMPTY_CELL_INSET: Pixels = px(4.);
 /// How far the pointer moves before a press on a grip is a drag.
 const DRAG_DISTANCE: Pixels = px(4.);
-
-/// A change of a table that was made with the pointer. Rows count the lines of the table from its
-/// first one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TableEdit {
-    /// Where the table starts.
-    pub table: usize,
-    pub change: TableChange,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TableChange {
-    AddRow,
-    AddColumn,
-    MoveRow { from: usize, to: usize },
-    MoveColumn { from: usize, to: usize },
-}
 
 pub(crate) type EditTable = Rc<dyn Fn(TableEdit, &mut App)>;
 

@@ -116,6 +116,7 @@ export type WorkspaceOutboundMessage =
 	| { type: "commit"; id: number; filePath: string; body: string; revision: number }
 	| { type: "cursor"; cursor: WorkspaceCursor }
 	| { type: "writingContext"; context: WritingContext }
+	| { type: "readyToWrite" }
 	| { type: "platformCall"; id: number; domain: string; method: string; args: unknown[] }
 	| { type: "serviceCall"; id: number; call: WorkspaceServiceCall }
 	| { type: "command"; commandId: string; payload: JsonValue }

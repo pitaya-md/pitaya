@@ -1,11 +1,8 @@
 use crate::table_tools::ColumnSize;
 use crate::{
-    change::Bias,
     decoration::{DecorationKind, DecorationSet, LineStyle, Replacement},
     folding::FOLDS,
     line_layout::has_rtl,
-    selection::Selections,
-    snapshot::Snapshot,
     style::EditorStyle,
     widget::Widget,
 };
@@ -13,6 +10,7 @@ use gpui::{ElementId, Pixels, Refineable, Size, TextStyle};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::{borrow::Cow, ops::Range, sync::Arc};
+use text::{Bias, Selections, Snapshot};
 
 /// Names a set of decorations that is replaced as a whole.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

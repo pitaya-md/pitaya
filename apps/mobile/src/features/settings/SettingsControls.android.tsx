@@ -12,7 +12,7 @@ import {
 	TextField,
 	useNativeState,
 } from "@expo/ui/jetpack-compose"
-import { clickable, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers"
+import { background, clickable, fillMaxWidth, padding } from "@expo/ui/jetpack-compose/modifiers"
 import { useRef, useState } from "react"
 
 import {
@@ -46,7 +46,9 @@ export function SettingsPicker<T extends SettingsOptionValue>({
 
 	if (segmented) {
 		return (
-			<SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
+			<SingleChoiceSegmentedButtonRow
+				modifiers={[fillMaxWidth(), background(colors.cell), padding(16, 8, 16, 8)]}
+			>
 				{options.map((option) => {
 					const selected = option.value === value
 					return (
@@ -129,7 +131,10 @@ export function SettingsSlider({
 	const { colors } = useMobileColors()
 	const sliderColors = useComposeSliderColors()
 	return (
-		<Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 4 }}>
+		<Column
+			modifiers={[fillMaxWidth(), background(colors.cell), padding(16, 12, 16, 8)]}
+			verticalArrangement={{ spacedBy: 4 }}
+		>
 			<Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
 				<Text color={colors.label}>{title}</Text>
 				{valueLabel ? <Text color={colors.secondaryLabel}>{valueLabel}</Text> : null}

@@ -84,6 +84,7 @@ icon_files = { path = "crates/icon_files" }
 icons = { path = "crates/icons" }
 templates_ui = { path = "crates/templates_ui" }
 test_window = { path = "crates/test_window" }
+text = { path = "crates/text" }
 theme = { path = "crates/theme" }
 theme_settings = { path = "crates/theme_settings" }
 thumbnails = { path = "crates/thumbnails" }
@@ -98,6 +99,7 @@ note_edit = { path = "crates/note_edit" }
 note_sidebar = { path = "crates/note_sidebar" }
 note_suggestions = { path = "crates/note_suggestions" }
 note_style = { path = "crates/note_style" }
+note_text = { path = "crates/note_text" }
 notes_index = { path = "crates/notes_index" }
 word_count = { path = "crates/word_count" }
 workspace = { path = "crates/workspace" }

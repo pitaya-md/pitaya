@@ -1,8 +1,6 @@
 use crate::{
-    change::Bias,
     decoration::{Decoration, DecorationError, DecorationSet},
     display::{LayerId, LineSpan},
-    selection::{Selection, Selections},
     view::Editor,
     viewport::VisibleLine,
     widget::Widget,
@@ -12,6 +10,7 @@ use gpui::{
     ParentElement, Pixels, Point, StatefulInteractiveElement, Styled, Window, div, point,
 };
 use std::{ops::Range, rc::Rc};
+use text::{Bias, Selection, Selections};
 
 pub(crate) const FOLDS: LayerId = LayerId(0);
 

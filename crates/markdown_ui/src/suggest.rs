@@ -1,9 +1,9 @@
 //! What a list of suggestions at the caret is made of. The list itself is in the note's editor.
 
-use crate::verbatim::is_verbatim;
 use editor::Snapshot;
 use gpui::{Action, App, SharedString, Task, Window};
 use markdown::Document;
+use note_text::is_verbatim;
 use std::{fmt, ops::Range, rc::Rc};
 use ui::Icon;
 
