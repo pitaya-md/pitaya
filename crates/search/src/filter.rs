@@ -2,7 +2,7 @@ mod parser;
 mod text;
 mod tree;
 
-use std::{borrow::Cow, cmp::Ordering, sync::Arc, time::SystemTime};
+use std::{borrow::Cow, cmp::Ordering, ops::Range, sync::Arc, time::SystemTime};
 
 use rustc_hash::FxHashMap;
 
@@ -14,7 +14,7 @@ use crate::{
     segment::Field,
     snapshot::{PostingSink, Snapshot},
 };
-use parser::Parser;
+use parser::{Operators, Parser};
 use text::{Matcher, Notes, ReadText, TextTest};
 use tree::Tree;
 
@@ -35,6 +35,8 @@ pub struct Filter(Tree<FileTest>);
 pub enum FilterError {
     #[error("“{0}” is about files, so it cannot be inside “line:”, “task:” and the like")]
     AboutFiles(&'static str),
+    #[error("“[property]” does not work in this search")]
+    Property,
     #[error("“/{pattern}/” does not work: {problem}")]
     Pattern { pattern: String, problem: String },
 }
@@ -62,6 +64,21 @@ pub trait Subject {
     /// The values of a property, with any case of its name. `None` when the file does not have it,
     /// and nothing in the list when it has no value.
     fn property(&self, name: &str) -> Option<Vec<Cow<'_, str>>>;
+}
+
+/// A note of the index, which does not know its properties.
+impl Subject for Note {
+    fn path(&self) -> &str {
+        &self.path
+    }
+
+    fn tags(&self) -> impl Iterator<Item = &str> {
+        self.tags()
+    }
+
+    fn property(&self, _: &str) -> Option<Vec<Cow<'_, str>>> {
+        None
+    }
 }
 
 /// A filter with the notes that have its words, as of one snapshot of the index.
@@ -154,6 +171,32 @@ impl Filter {
         Parser::new(raw).read_all().map(Self)
     }
 
+    /// Takes only the operators that are about text out of a search, and says where they are.
+    pub(crate) fn parse_operators(
+        raw: &str,
+    ) -> Result<(Option<Self>, Vec<Range<usize>>), FilterError> {
+        let Operators { tests, ranges } = Parser::read_operators(raw)?;
+        let filter = Tree::all(tests).map(Self);
+        if let Some(Self(tests)) = &filter {
+            tests.try_map(&mut |test| match test {
+                FileTest::Property { .. } => Err(FilterError::Property),
+                FileTest::Text { .. } | FileTest::Name(_) => Ok(()),
+            })?;
+        }
+        Ok((filter, ranges))
+    }
+
+    /// Where the body of a note has what is asked of its text.
+    pub(crate) fn places(&self, text: &str) -> Vec<Range<usize>> {
+        let mut tests = Vec::new();
+        self.0.visit_wanted(&mut |test| {
+            if let FileTest::Text { test, .. } = test {
+                tests.push(test);
+            }
+        });
+        ReadText::new(text, &CancelToken::new()).places(tests)
+    }
+
     /// Whether it keeps every file.
     pub fn is_empty(&self) -> bool {
         matches!(&self.0, Tree::All(parts) if parts.is_empty())
@@ -218,7 +261,7 @@ impl Filter {
             }
             let passes = in_parallel(stale.len(), cancel, |index| {
                 let text = read(&stale[index].path)?;
-                let text = ReadText::new(&text);
+                let text = ReadText::new(&text, cancel);
                 let passes = unread.iter();
                 let passes = passes.map(|(test, only_body)| text.has(test, *only_body));
                 Some(passes.collect())

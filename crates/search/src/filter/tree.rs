@@ -53,7 +53,7 @@ impl<T> Tree<T> {
     }
 
     /// The tests that are not excluded.
-    pub fn visit_wanted(&self, visit: &mut impl FnMut(&T)) {
+    pub fn visit_wanted<'a>(&'a self, visit: &mut impl FnMut(&'a T)) {
         match self {
             Self::All(parts) | Self::Any(parts) => {
                 parts.iter().for_each(|part| part.visit_wanted(visit));
