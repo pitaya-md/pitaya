@@ -82,7 +82,7 @@ impl NoteSpot {
 
     /// An element with several notes in it, such as a text with links. `find` gives the note at a
     /// point in the window, and where it is.
-    pub(crate) fn several(
+    pub fn several(
         child: impl IntoElement,
         find: impl Fn(Point<Pixels>, &App) -> Option<(HoveredNote, Bounds<Pixels>)> + 'static,
     ) -> Self {

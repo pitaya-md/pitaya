@@ -26,6 +26,7 @@ deny = [{ crate = "gpui", wrappers = [
   "gpui_platform_windows",
   "gpui_renderer_d3d11",
   "gpui_renderer_wgpu",
+  "graph_ui",
   "history_ui",
   "image_viewer",
   "link_rename",

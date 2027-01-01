@@ -1,0 +1,190 @@
+//! What the tab shows, made away from the main thread.
+
+use std::sync::Arc;
+
+use graph::{Filters, Forces, Graph, Layout, Node, NodeKind, Place};
+use rustc_hash::FxHashMap;
+use search::{CancelToken, Cancelled, Filter};
+use settings::Exclusions;
+
+/// Nodes of two kinds can have the same name.
+pub(crate) type Key = (NodeKind, Arc<str>);
+
+pub(crate) fn key(node: &Node) -> Key {
+    (node.kind, node.name.clone())
+}
+
+/// What the graph is read from.
+#[derive(Clone)]
+pub(crate) struct Source {
+    pub files: vault::Snapshot,
+    pub exclusions: Exclusions,
+    pub notes: notes_index::Snapshot,
+    pub words: search::Snapshot,
+    /// Whether this person can open all of the vault. A link to a note that is closed to them looks
+    /// like one to a note that does not exist, so they see neither.
+    pub sees_everything: bool,
+}
+
+/// A graph with what the screen needs to know of each node.
+pub(crate) struct Shown {
+    pub graph: Graph,
+    /// How many links lead to each node.
+    pub references: Vec<u32>,
+}
+
+impl Shown {
+    fn is_same(&self, graph: &Graph) -> bool {
+        let (known, nodes) = (self.graph.nodes(), graph.nodes());
+        self.graph.links() == graph.links()
+            && known.len() == nodes.len()
+            && known
+                .iter()
+                .zip(nodes)
+                .all(|(known, node)| (known.kind, &known.name) == (node.kind, &node.name))
+    }
+}
+
+pub(crate) struct Question {
+    pub source: Source,
+    /// Everything in the vault, when it was read already from this source.
+    pub whole: Option<Arc<Graph>>,
+    pub search: Filter,
+    /// Without the search, which has to be prepared.
+    pub filters: Filters,
+    pub forces: Forces,
+    /// What shows now, and where its nodes are.
+    pub shown: Option<Arc<Shown>>,
+    pub places: Arc<[Place]>,
+    /// Where nodes were that do not show now.
+    pub known: Arc<FxHashMap<Key, Place>>,
+}
+
+pub(crate) struct Answer {
+    pub whole: Arc<Graph>,
+    /// Nothing when the same nodes and links show already.
+    pub change: Option<Change>,
+}
+
+pub(crate) struct Change {
+    pub shown: Arc<Shown>,
+    pub layout: Layout,
+    pub known: Arc<FxHashMap<Key, Place>>,
+}
+
+impl Source {
+    fn read(&self) -> Graph {
+        let files = self.exclusions.visible(&self.files);
+        let graph = Graph::read(files, &self.notes);
+        match self.sees_everything {
+            true => graph.with_missing(&self.notes),
+            false => graph,
+        }
+    }
+}
+
+impl Question {
+    pub fn answer(self, cancel: &CancelToken) -> Result<Answer, Cancelled> {
+        let whole = self.whole.unwrap_or_else(|| Arc::new(self.source.read()));
+        let search = match self.search.is_empty() {
+            true => None,
+            false => Some(self.search.prepare(&self.source.words, cancel)?),
+        };
+        let filters = Filters {
+            search,
+            ..self.filters
+        };
+        let graph = whole.filtered(&filters, &self.source.notes);
+        let shown = self.shown.as_deref();
+        if shown.is_some_and(|shown| shown.is_same(&graph)) {
+            return Ok(Answer {
+                whole,
+                change: None,
+            });
+        }
+        let mut known = self.known;
+        if let Some(shown) = shown {
+            let places = shown.graph.nodes().iter().zip(&*self.places);
+            Arc::make_mut(&mut known).extend(places.map(|(node, place)| (key(node), *place)));
+        }
+        let layout = Layout::new(&graph, self.forces, |node| known.get(&key(node)).copied());
+        let references = graph.references();
+        let shown = Arc::new(Shown { graph, references });
+        let change = Some(Change {
+            shown,
+            layout,
+            known,
+        });
+        Ok(Answer { whole, change })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use graph::NodeKind;
+    use notes_index::Index;
+    use pretty_assertions::assert_eq;
+    use vault::Vault;
+
+    use super::*;
+
+    /// The names that show with every option on.
+    fn names(sees_everything: bool, search: &str) -> Vec<String> {
+        let folder = tempfile::tempdir().unwrap();
+        for (path, text) in [
+            ("Plan.md", "[[Salaries]] [[Ideas]] [[Old]]"),
+            ("Ideas.md", "[pay](Salaries.md)"),
+            ("Old.md", "[[Left]]"),
+        ] {
+            fs::write(folder.path().join(path), text).unwrap();
+        }
+        let (vault, _) = Vault::open(folder.path()).unwrap();
+        let files = vault.snapshot();
+        let mut index = Index::open(vault, &files).unwrap();
+        while index.read_batch() {}
+        let question = Question {
+            source: Source {
+                files,
+                exclusions: Exclusions::new(&["Old.md"]).unwrap(),
+                notes: index.snapshot(),
+                words: search::Snapshot::default(),
+                sees_everything,
+            },
+            whole: None,
+            search: Filter::parse(search).unwrap(),
+            filters: Filters {
+                search: None,
+                tags: true,
+                attachments: true,
+                missing: true,
+                orphans: true,
+            },
+            forces: Forces::default(),
+            shown: None,
+            places: Arc::default(),
+            known: Arc::default(),
+        };
+        let answer = question.answer(&CancelToken::new()).unwrap();
+        let shown = answer.change.unwrap().shown;
+        let has_missing = |graph: &Graph| {
+            let mut nodes = graph.nodes().iter();
+            nodes.any(|node| node.kind == NodeKind::Missing)
+        };
+        assert_eq!(has_missing(&answer.whole), sees_everything);
+        let nodes = shown.graph.nodes().iter();
+        nodes.map(|node| node.name.to_string()).collect()
+    }
+
+    #[test]
+    fn who_cannot_open_everything_never_gets_the_name_of_a_missing_file() {
+        let files = ["Ideas.md", "Plan.md"];
+        assert_eq!(names(false, ""), files);
+        assert_eq!(names(false, "path:salaries"), [""; 0]);
+        let all = names(true, "");
+        assert_eq!(all[..2], files);
+        assert!(all[2..].iter().all(|name| name.contains("Salaries")));
+        assert!(all.len() > 2);
+    }
+}

@@ -8,10 +8,11 @@ use rustc_hash::FxHashSet;
 pub use settings::Scope as KeyScope;
 use settings_ui::Hotkeys;
 use ui::{IconName, IconTile};
-use vault::VaultPath;
+use vault::{Entry, VaultPath};
 
 use crate::{
     actions::{Duplicate, NewNote, OpenAsNote, OpenToSide},
+    item::ItemKinds,
     open_vault::OpenVault,
     registry::IdTaken,
     workspace_view::Workspace,
@@ -89,6 +90,20 @@ pub(crate) enum MenuAbout {
 }
 
 impl MenuAbout {
+    pub fn of(path: &VaultPath, vault: &Entity<OpenVault>, cx: &App) -> Self {
+        let open = vault.read(cx);
+        if open.folder_pages().get(path).is_some() {
+            return Self::FolderPage;
+        }
+        if open.files().entry(path).is_some_and(Entry::is_folder) {
+            return Self::Folder;
+        }
+        Self::File {
+            is_claimed: ItemKinds::claiming(path, vault, cx).is_some(),
+            is_note: path.is_markdown(),
+        }
+    }
+
     fn offers(self, command: &Command) -> bool {
         let is_target = match command.only_for {
             None => true,
@@ -541,7 +556,7 @@ impl Commands {
         in_groups(Self::all(cx), |command| command.more_menu)
     }
 
-    /// Fills the context menu of the file tree.
+    /// Fills the context menu of a file.
     pub(crate) fn add_to_file_menu(
         menu: ui::Menu,
         about: MenuAbout,
