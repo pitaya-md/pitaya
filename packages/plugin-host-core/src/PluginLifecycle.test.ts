@@ -3,8 +3,6 @@ import { getPlatform } from "@pitaya/platform"
 import { resetStateFiles } from "@pitaya/platform/state-file"
 import type { PluginDefinition } from "@pitaya.md/api"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { createCodeMirrorActiveEditor } from "./activeEditor"
-import { setEditorViewRef } from "./editorViews"
 import { type PluginHostServices, resetNotificationRateLimits } from "./pluginContext"
 import { createPluginHost } from "./pluginHost"
 import { resetPluginStore, usePluginStore } from "./pluginStore"
@@ -38,8 +36,12 @@ function createServices(overrides: Partial<PluginHostServices> = {}): PluginHost
 			getOpenFiles: () => [],
 			subscribeActiveFile: () => () => {},
 		},
-		activeEditor: createCodeMirrorActiveEditor({ getFilePath: () => null }),
-		editorRuntime: { reconfigure: vi.fn() },
+		activeEditor: {
+			getFilePath: () => null,
+			getContent: () => null,
+			insertAtCursor: vi.fn(),
+			replaceSelection: vi.fn(),
+		},
 		bookmarks: {
 			list: () => [],
 			add: vi.fn(),
@@ -89,7 +91,6 @@ beforeEach(() => {
 afterEach(() => {
 	resetPluginStore()
 	commandRegistry.clear()
-	setEditorViewRef(null)
 	vi.restoreAllMocks()
 })
 

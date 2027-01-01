@@ -1,6 +1,5 @@
-import type { HotkeyOverrides } from "@pitaya/commands/hotkeys"
 import type { Capabilities, Platform, WatchEvent, WatchOptions } from "@pitaya/platform"
-import type { JsonValue, PluginHostMessage, PluginUiMessage } from "@pitaya/plugin-host-core"
+import type { PluginHostMessage, PluginUiMessage } from "@pitaya/plugin-host-core"
 import type {
 	BookmarkEntry,
 	TagEntry,
@@ -9,7 +8,6 @@ import type {
 } from "@pitaya.md/api"
 import type { DOMImperativeFactory } from "expo/dom"
 
-import type { MobileEditorConfig } from "@/features/editor/editorContract"
 import type { ThemeSheet } from "@/features/themes/themeSheet"
 import type { BlockedItem } from "../../../modules/pitaya-core"
 
@@ -18,30 +16,16 @@ export interface WorkspaceState {
 	vaultPath: string | null
 	openFiles: string[]
 	activeFilePath: string | null
+	/** The body of that note, for the plugins that read it. `null` while no such plugin can run. */
+	activeNoteBody: string | null
 	bookmarks: BookmarkEntry[]
 	bookmarkedPaths: Record<string, true>
 	tags: TagEntry[]
-	editorConfig: MobileEditorConfig
 	themeSheet: ThemeSheet
-	hotkeyOverrides: HotkeyOverrides
 	capabilities: Capabilities[]
 	allowCommunityPlugins: boolean
 	/** `null` until they are read. No plugin starts before that. */
 	blockedPlugins: BlockedItem[] | null
-}
-
-export interface WorkspaceDocument {
-	filePath: string
-	body: string
-	revision: number
-	frontmatterMeta: Record<string, unknown>
-	frontmatterError: string | null
-}
-
-export interface WorkspaceCursor {
-	line: number
-	column: number
-	offset: number
 }
 
 export type WorkspaceServiceCall =
@@ -56,73 +40,25 @@ export type WorkspaceServiceCall =
 	| { kind: "bookmark"; action: "add" | "remove" | "toggle"; path: string; force?: boolean }
 	| { kind: "watch"; path: string; options?: WatchOptions }
 	| { kind: "unwatch"; watchId: number }
-	| { kind: "saveImage"; filePath: string; mimeType: string; base64: string }
-
-export interface WorkspaceFindResult {
-	current: number
-	total: number
-}
+	/** Writes before what is selected in the open note, or over it with `replaces`. */
+	| { kind: "insertText"; text: string; replaces: boolean }
 
 /** Answers the request with the same `id`; `value` is any JSON value. */
 export type WorkspaceReply = { type: "reply"; id: number; value?: unknown; error?: string }
 
 /** Native → workspace WebView, through the `receive` imperative handle. */
-export interface CollabCursorState {
-	anchor: unknown
-	head: unknown
-}
-
-export type CollabBridgeMessage =
-	| {
-			kind: "attach"
-			filePath: string
-			update: string
-			peers: string | null
-			canWrite: boolean
-			user: { name: string; color: string; colorLight: string }
-	  }
-	| { kind: "update"; filePath: string; update: string }
-	| { kind: "peers"; filePath: string; update: string }
-	| { kind: "cursor"; filePath: string; cursor: CollabCursorState | null }
-	| { kind: "detach"; filePath: string }
-
 export type WorkspaceInboundMessage =
 	| { type: "plugin"; message: PluginUiMessage }
-	| { type: "collab"; message: CollabBridgeMessage }
 	| { type: "state"; patch: Partial<WorkspaceState> }
-	| { type: "openDocument"; document: WorkspaceDocument }
-	| { type: "closeDocument"; id: number; filePath: string }
-	| { type: "showEditor"; visible: boolean }
-	| { type: "bottomInset"; value: number }
-	| { type: "flush"; id: number }
 	| { type: "watchEvent"; watchId: number; event: WatchEvent }
-	| { type: "command"; commandId: string; payload?: JsonValue }
-	| { type: "find"; id: number; query: string; direction?: "next" | "prev" }
 	| WorkspaceReply
 
 /** Workspace WebView → native, through the `send` async prop. Requests carry an `id`. */
-export interface EditorCommandSummary {
-	id: string
-	label: string
-	category: string
-	aliases?: string[]
-}
-
-/** What the cursor is in, which decides the actions above the keyboard. */
-export type WritingContext = "text" | "list" | "selection"
-
 export type WorkspaceOutboundMessage =
 	| { type: "ready" }
-	| { type: "editorCommands"; commands: EditorCommandSummary[] }
-	| { type: "collab"; message: CollabBridgeMessage }
 	| { type: "plugin"; message: PluginHostMessage }
-	| { type: "commit"; id: number; filePath: string; body: string; revision: number }
-	| { type: "cursor"; cursor: WorkspaceCursor }
-	| { type: "writingContext"; context: WritingContext }
-	| { type: "readyToWrite" }
 	| { type: "platformCall"; id: number; domain: string; method: string; args: unknown[] }
 	| { type: "serviceCall"; id: number; call: WorkspaceServiceCall }
-	| { type: "command"; commandId: string; payload: JsonValue }
 	| { type: "communityStyles"; css: string }
 	| WorkspaceReply
 

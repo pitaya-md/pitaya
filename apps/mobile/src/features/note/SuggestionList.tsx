@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
 import { type IconName, SymbolIcon } from "@/components/ui/Symbol"
-import { noteSuggestions } from "@/features/workspace/noteSuggestions"
-import { workspaceChannel } from "@/features/workspace/workspaceChannel"
+import { noteEditors } from "@/features/editor/noteEditors"
+import { noteSuggestions } from "@/features/editor/noteSuggestions"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { NoteSuggestion } from "../../../modules/pitaya-core"
 
@@ -60,7 +60,7 @@ export function SuggestionList() {
 				{suggestions.map((suggestion, index) => (
 					<SuggestionRow
 						key={index}
-						onPress={() => workspaceChannel.chooseSuggestion(suggestion)}
+						onPress={() => noteEditors.choose(suggestion)}
 						suggestion={suggestion}
 					/>
 				))}

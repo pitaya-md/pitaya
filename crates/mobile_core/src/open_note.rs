@@ -537,13 +537,17 @@ impl OpenNote {
         Some(state.show_folds(changed, None))
     }
 
-    /// Puts a text at the cursor, before the selected one.
-    pub fn insert(&self, text: &str) -> Result<Option<NoteUpdate>, CoreError> {
+    /// Puts a text at the cursor, before the selected one or in its place.
+    pub fn insert(&self, text: &str, replaces: bool) -> Result<Option<NoteUpdate>, CoreError> {
         let mut state = self.state.lock();
         let Some(cursor) = state.cursor else {
             return Ok(None);
         };
-        let answer = insert(&state.buffer.snapshot(), cursor, text, "");
+        let snapshot = state.buffer.snapshot();
+        let answer = match replaces {
+            true => replace(&snapshot, cursor.range(), text.to_owned()),
+            false => insert(&snapshot, cursor, text, ""),
+        };
         state.apply(answer)
     }
 

@@ -1,5 +1,4 @@
 export { ApiClient, type TokenProvider } from "./client"
-export { collabSocketUrl, createCollabTicket } from "./collab"
 export { getServerCapabilities } from "./endpoints"
 export { SyncError } from "./errors"
 export { absoluteUrl } from "./mappers"

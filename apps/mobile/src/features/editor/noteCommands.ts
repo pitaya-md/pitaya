@@ -103,6 +103,10 @@ export function noteShortcuts(
 	})
 }
 
+const IDS = new Set(Object.values(CATEGORIES).flatMap((rows) => rows.map(([id]) => id)))
+
+export const isNoteCommand = (commandId: string): boolean => IDS.has(commandId)
+
 export const foldsLines = (commandId: string): boolean => FOLDS.has(commandId)
 
 export const copiesText = (commandId: string): boolean =>

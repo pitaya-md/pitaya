@@ -3,11 +3,7 @@ package expo.modules.pitayanative
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.view.View
 import android.view.ViewGroup
-import android.view.ViewTreeObserver
-import android.view.inputmethod.InputMethodManager
-import android.webkit.WebView
 import androidx.core.view.WindowCompat
 import com.facebook.react.uimanager.util.ReactFindViewUtil
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -17,46 +13,6 @@ import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-
-private fun findWebView(view: View): WebView? = when (view) {
-  is WebView -> view
-  is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findWebView(view.getChildAt(it)) }
-  else -> null
-}
-
-private fun hideKeyboard(view: View) {
-  view.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
-}
-
-private const val KEYBOARD_TRIES = 20
-private const val KEYBOARD_TRY_DELAY_MS = 100L
-
-private fun writeIn(webView: WebView) {
-  webView.requestFocus()
-  showKeyboard(webView, KEYBOARD_TRIES)
-}
-
-/** Android refuses the keyboard until it has connected it to the view that just took the focus. */
-private fun showKeyboard(webView: WebView, tries: Int) {
-  val keyboard = webView.context.getSystemService(InputMethodManager::class.java) ?: return
-  if (keyboard.showSoftInput(webView, 0) || tries <= 1) return
-  webView.postDelayed({
-    if (webView.hasFocus() && webView.hasWindowFocus()) showKeyboard(webView, tries - 1)
-  }, KEYBOARD_TRY_DELAY_MS)
-}
-
-/** A menu or a dialog that is still closing holds the focus of the window, so this waits for it. */
-private fun writeWhenWindowHasFocus(webView: WebView) {
-  if (webView.hasWindowFocus()) return writeIn(webView)
-  val observer = webView.viewTreeObserver
-  observer.addOnWindowFocusChangeListener(object : ViewTreeObserver.OnWindowFocusChangeListener {
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-      if (!hasFocus) return
-      webView.viewTreeObserver.removeOnWindowFocusChangeListener(this)
-      webView.post { if (webView.isShown) writeIn(webView) }
-    }
-  })
-}
 
 class PitayaNativeModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -84,20 +40,11 @@ class PitayaNativeModule : Module() {
       WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
     }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("setWebViewFocus") { nativeId: String, focus: String ->
+    AsyncFunction("keepFocusOut") { nativeId: String ->
       val root = appContext.currentActivity?.window?.decorView ?: return@AsyncFunction
       val frame = ReactFindViewUtil.findView(root, nativeId) as? ViewGroup ?: return@AsyncFunction
-      if (focus == "blocked") {
-        val focused = frame.findFocus()
-        frame.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        focused?.let {
-          hideKeyboard(it)
-          it.clearFocus()
-        }
-        return@AsyncFunction
-      }
-      frame.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-      if (focus == "taken") findWebView(frame)?.let(::writeWhenWindowHasFocus)
+      frame.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+      frame.findFocus()?.clearFocus()
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("extractPdfText") { uri: String ->

@@ -10,9 +10,7 @@ export interface NoteDocumentSnapshot {
 	text: string
 	/** Grows with each change of `text` from elsewhere. */
 	textRevision: number
-	body: string
 	projection: RawNoteProjection
-	revision: number
 }
 
 export interface NoteDocumentSessionOptions {
@@ -21,10 +19,6 @@ export interface NoteDocumentSessionOptions {
 }
 
 const KEPT_BASES = 8
-
-export interface NoteBodyUpdateOptions {
-	baseRevision?: number
-}
 
 export interface NoteTextUpdate {
 	baseRevision: number
@@ -38,11 +32,8 @@ export interface NoteDocumentSession {
 	readonly filePath: string
 	getSnapshot: () => NoteDocumentSnapshot | null
 	getRawContent: () => string | null
-	updateBody: (body: string, options?: NoteBodyUpdateOptions) => boolean
-	/** For a body that `updateBody` refused, because something else had replaced its base. */
-	joinBody: (body: string, baseRevision: number) => Promise<boolean>
 	updateText: (text: string, update: NoteTextUpdate) => boolean
-	/** For a text that `updateText` refused. */
+	/** For a text that `updateText` refused, because something else had replaced its base. */
 	joinText: (text: string, baseRevision: number) => Promise<boolean>
 	dispose: () => void
 }
@@ -72,42 +63,24 @@ export function openNoteDocumentSession(
 	let snapshot: NoteDocumentSnapshot | null = null
 	let tabsMarkedDirty = false
 	let joins: Promise<unknown> = Promise.resolve()
-	const bases = { body: new Map<number, string>(), text: new Map<number, string>() }
+	const bases = new Map<number, string>()
 
-	const keepBase = (part: "body" | "text", revision: number, base: string) => {
-		bases[part].set(revision, base)
-		bases[part].delete(revision - KEPT_BASES)
-	}
-
-	const join = async (
-		part: "body" | "text",
-		typed: string,
-		baseRevision: number,
-	): Promise<boolean> => {
+	const join = async (typed: string, baseRevision: number): Promise<boolean> => {
 		const { fs } = getPlatform()
-		while (fs.joinTypedText && !noteCache.hasLiveDocument(filePath)) {
+		while (fs.joinTypedText) {
 			const current = snapshot
-			const base = bases[part].get(baseRevision)
+			const base = bases.get(baseRevision)
 			if (!current || base === undefined) return false
-			const merged = await fs.joinTypedText(base, typed, current[part])
+			const merged = await fs.joinTypedText(base, typed, current.text)
 			if (snapshot !== current) continue
-			if (merged !== current[part]) {
+			if (merged !== current.text) {
 				keepNoteVersion(filePath, current.text, "external")
-				noteCache.writeExternal(
-					filePath,
-					part === "text" ? merged : `${frontmatterPrefix}${merged}`,
-				)
+				noteCache.writeExternal(filePath, merged)
 			}
-			bases[part].set(baseRevision, typed)
+			bases.set(baseRevision, typed)
 			return true
 		}
 		return false
-	}
-
-	const joinInTurn = (part: "body" | "text", typed: string, baseRevision: number) => {
-		const joined = joins.then(() => join(part, typed, baseRevision))
-		joins = joined.catch(() => undefined)
-		return joined
 	}
 
 	/** Returns whether the frontmatter is another one. */
@@ -116,12 +89,10 @@ export function openNoteDocumentSession(
 		const isSamePrefix = prefix === frontmatterPrefix
 		frontmatterPrefix = prefix
 		snapshot = {
-			revision: 1,
 			textRevision: 1,
 			...snapshot,
 			filePath,
 			text,
-			body: text.slice(prefix.length),
 			projection: snapshot && isSamePrefix ? snapshot.projection : projectRawNote(text),
 		}
 		return !isSamePrefix
@@ -132,12 +103,9 @@ export function openNoteDocumentSession(
 		if (replaced?.text === text) return
 		take(text)
 		if (snapshot && replaced) {
-			keepBase("text", replaced.textRevision, replaced.text)
+			bases.set(replaced.textRevision, replaced.text)
+			bases.delete(replaced.textRevision - KEPT_BASES)
 			snapshot.textRevision += 1
-			if (snapshot.body !== replaced.body) {
-				keepBase("body", replaced.revision, replaced.body)
-				snapshot.revision += 1
-			}
 		}
 		if (!disposed && snapshot) options.onChange(snapshot)
 	}
@@ -170,18 +138,6 @@ export function openNoteDocumentSession(
 		filePath,
 		getSnapshot: () => snapshot,
 		getRawContent: () => snapshot?.text ?? null,
-		updateBody: (body, updateOptions) => {
-			if (disposed || !snapshot) return false
-			const baseRevision = updateOptions?.baseRevision
-			if (baseRevision !== undefined && baseRevision < snapshot.revision) return false
-			if (body === snapshot.body) return true
-			snapshot = { ...snapshot, body, text: `${frontmatterPrefix}${body}` }
-			if (noteCache.hasLiveDocument(filePath)) return true
-			noteCache.write(filePath, snapshot.text)
-			markDirty()
-			return true
-		},
-		joinBody: (body, baseRevision) => joinInTurn("body", body, baseRevision),
 		updateText: (text, { baseRevision, persist, prepare }) => {
 			if (disposed || !snapshot) return false
 			if (persist && baseRevision < snapshot.textRevision) return false
@@ -196,7 +152,11 @@ export function openNoteDocumentSession(
 			if (isOtherFrontmatter) options.onChange(snapshot)
 			return true
 		},
-		joinText: (text, baseRevision) => joinInTurn("text", text, baseRevision),
+		joinText: (text, baseRevision) => {
+			const joined = joins.then(() => join(text, baseRevision))
+			joins = joined.catch(() => undefined)
+			return joined
+		},
 		dispose: () => {
 			disposed = true
 			void joins.finally(unsubscribe)

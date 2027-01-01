@@ -1,26 +1,26 @@
-import { getErrorMessage, noteCache, useAuthStore, useEditorStore, useVaultStore } from "@pitaya/core"
+import { getErrorMessage, useAuthStore, useEditorStore, useVaultStore } from "@pitaya/core"
 import { useHotkeysStore } from "@pitaya/commands/hotkeys"
 import { getPlatform } from "@pitaya/platform"
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 
-import { copiesText, foldsLines, noteShortcuts } from "@/features/editor/noteCommands"
+import {
+	copiesText,
+	foldsLines,
+	isNoteCommand,
+	noteShortcuts,
+} from "@/features/editor/noteCommands"
+import { noteEditors, type NoteEditorHandle, type WritingContext } from "@/features/editor/noteEditors"
+import { followNoteLink } from "@/features/editor/noteLinks"
+import { noteSuggestions } from "@/features/editor/noteSuggestions"
+import { createOpenNote } from "@/features/editor/openNote"
 import { toast } from "@/features/feedback/useToast"
 import { findRequest } from "@/features/note/findRequest"
-import { canEditNote, useCanEditNote } from "@/features/note/noteAccess"
+import { useCanEditNote } from "@/features/note/noteAccess"
+import { discardUntouchedCapture, takeCursorRequest } from "@/features/note/noteCapture"
 import { insertImageFromLibrary, insertPastedImage } from "@/features/note/noteImages"
-import { keepText } from "@/features/sync/keepText"
 import { themeStore } from "@/features/themes/themeStore"
-import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
-import { followNoteLink } from "@/features/workspace/noteLinks"
-import { noteSuggestions } from "@/features/workspace/noteSuggestions"
-import {
-	isEditorCommand,
-	type NoteFieldEditor,
-	workspaceChannel,
-} from "@/features/workspace/workspaceChannel"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import { toCorePath } from "@/platform/coreVaults"
 import { findPicture } from "@/platform/noteIndex"
 import { getSettings } from "@/platform/settingsState"
 import type { NoteSuggestion } from "../../../modules/pitaya-core"
@@ -29,9 +29,6 @@ import {
 	type NoteFieldHandle,
 	type TypedStart,
 } from "../../../modules/pitaya-core/noteField"
-
-/** Only test builds have the native editor until it can do all that the one in the WebView does. */
-export const usesNoteField = process.env.EXPO_PUBLIC_NATIVE_EDITOR === "1"
 
 const COMMIT_DELAY_MS = 750
 const STEPS = { next: 1, prev: -1 }
@@ -61,9 +58,11 @@ async function runCommand(
 		case "mobile.blur":
 			return field.stopWriting()
 		case "mobile.slash":
-			return field.insert("/")
+			return field.insert("/", false)
 		case "mobile.insert-text":
-			return field.insert(String(payload))
+			return field.insert(String(payload), false)
+		case "mobile.replace-selection":
+			return field.insert(String(payload), true)
 		case "mobile.reveal-line":
 			return field.showLine(Number(payload))
 		default:
@@ -86,41 +85,60 @@ async function copyCode(code: string): Promise<void> {
 	toast("Code copied")
 }
 
-async function share(field: NoteFieldHandle, filePath: string): Promise<void> {
-	const user = useAuthStore.getState().user
-	if (!user) return
-	const { location, path } = await toCorePath(filePath)
-	await field.share(location, path, user.userId, user.displayName?.trim() || user.email)
+interface NoteEditorProps {
+	/** How much of its end the bar of the screen covers. */
+	coveredBelow: number
+	filePath: string
+	/** Whether its screen is in front. Behind a sheet the note stays as it is. */
+	isInFront: boolean
+	/** Whether the screen stopped moving, because the keyboard would close with it. */
+	isSettled: boolean
+	onUnreadable: (error: unknown) => void
+	onWritingContext: (context: WritingContext) => void
 }
 
-/** The native text view, in the frame that the screen of the note gives it. */
-export function NoteEditor({ isShown }: { isShown: boolean }) {
+/** The native text view with the note of a screen. */
+export function NoteEditor({
+	coveredBelow,
+	filePath,
+	isInFront,
+	isSettled,
+	onUnreadable,
+	onWritingContext,
+}: NoteEditorProps) {
 	const { colors } = useMobileColors()
 	const theme = useSyncExternalStore(themeStore.subscribe, themeStore.getState)
-	const bottomInset = useSyncExternalStore(
-		workspaceChannel.subscribeBottomInset,
-		workspaceChannel.getBottomInset,
-	)
 	const mode = useEditorStore((state) => state.mode)
 	const isSource = mode === "source"
-	const canEdit = useCanEditNote(useEditorStore((state) => state.activeFilePath))
+	const canEdit = useCanEditNote(filePath)
 	const userId = useAuthStore((state) => state.user?.userId)
 	const [commitProblem, setCommitProblem] = useState<string | null>(null)
 	const [frontmatterProblem, setFrontmatterProblem] = useState<string | null>(null)
 	const [isFilling, setIsFilling] = useState(false)
+	const [isOpen, setIsOpen] = useState(false)
 	const fieldRef = useRef<NoteFieldHandle>(null)
-	const textRef = useRef<NoteFieldText | null>(null)
-	const filePathRef = useRef<string | null>(null)
-	/** Where a link leads in a note that is about to open. */
-	const placeRef = useRef<{ filePath: string; line: number } | null>(null)
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const isInFrontRef = useRef(isInFront)
+	const unreadable = useEffectEvent(onUnreadable)
+	const [note] = useState(() =>
+		createOpenNote({
+			onChange: (snapshot) => setFrontmatterProblem(snapshot.projection.frontmatterError),
+			onCursor({ column, line, offset }) {
+				if (!isInFrontRef.current) return
+				useEditorStore.getState().updateCursor({ col: column, line, offset })
+			},
+			onError: (error) => unreadable(error),
+			onOpen: () => setIsOpen(true),
+			onSettled(error) {
+				setCommitProblem(error ? getErrorMessage(error) : null)
+				if (error) reportFailure(error)
+			},
+		}),
+	)
 	const { appearance, manifest, palette, sheets } = theme
 	const { scheme } = palette
 	const bindings = useHotkeysStore((state) => state.bindings)
-	const shortcuts = useMemo(
-		() => noteShortcuts(bindings, isEditorCommand),
-		[bindings],
-	)
+	const shortcuts = useMemo(() => noteShortcuts(bindings, isNoteCommand), [bindings])
 	const noteTheme = useMemo(
 		() => ({
 			appearance,
@@ -131,38 +149,10 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		}),
 		[appearance, isSource, manifest, scheme, sheets],
 	)
-
-	useEffect(() => {
-		async function showPlace(): Promise<void> {
-			const place = placeRef.current
-			if (!place || place.filePath !== filePathRef.current) return
-			placeRef.current = null
-			await fieldRef.current?.showLine(place.line)
-		}
-
-		const text = createNoteFieldText({
-			field: () => fieldRef.current,
-			share,
-			canEdit: canEditNote,
-			commit: workspaceChannel.commitText,
-			save: (filePath) => noteCache.flush(filePath),
-			onClosed: (filePath) => noteCache.restoreDiskContent(filePath),
-			onCursor: ({ column, line, offset }) =>
-				useEditorStore.getState().updateCursor({ col: column, line, offset }),
-			onSettled: (error) => {
-				setCommitProblem(error ? getErrorMessage(error) : null)
-				if (error) reportFailure(error)
-			},
-		})
-		textRef.current = text
-		const editor: NoteFieldEditor = {
-			show(note) {
-				setFrontmatterProblem(note.projection.frontmatterError)
-				filePathRef.current = note.filePath
-				text.show(note).then(showPlace).catch(reportFailure)
-			},
-			close: text.close,
-			flush: text.catchUp,
+	const editor = useMemo<NoteEditorHandle>(
+		() => ({
+			filePath,
+			flush: note.catchUp,
 			run(commandId, payload) {
 				const field = fieldRef.current
 				if (field) runCommand(field, commandId, payload).catch(reportFailure)
@@ -173,17 +163,48 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 			},
 			choose(suggestion) {
 				const field = fieldRef.current
-				const filePath = filePathRef.current
 				noteSuggestions.clear()
-				if (field && filePath) choose(field, filePath, suggestion).catch(reportFailure)
+				if (field) choose(field, filePath, suggestion).catch(reportFailure)
 			},
-		}
-		return workspaceChannel.attachNoteField(editor)
-	}, [])
+		}),
+		[filePath, note],
+	)
 
 	useEffect(() => {
-		textRef.current?.shareAgain().catch(reportFailure)
-	}, [userId])
+		const close = note.open(filePath)
+		return () => {
+			void close().then((isDone) => {
+				if (isDone) void discardUntouchedCapture(filePath)
+			})
+		}
+	}, [filePath, note])
+
+	useEffect(() => {
+		note.start().catch(reportFailure)
+		return note.release
+	}, [note])
+
+	useEffect(() => noteEditors.add(editor), [editor])
+
+	useEffect(() => {
+		isInFrontRef.current = isInFront
+		if (isInFront) noteEditors.enter(editor)
+		note.setInFront(isInFront).catch(reportFailure)
+	}, [editor, isInFront, note])
+
+	useEffect(() => {
+		const line = isOpen && isInFront ? noteEditors.takeLine(filePath) : null
+		if (line !== null) fieldRef.current?.showLine(line).catch(reportFailure)
+	}, [filePath, isInFront, isOpen])
+
+	useEffect(() => {
+		if (!isOpen || !isInFront || !isSettled || !takeCursorRequest(filePath)) return
+		fieldRef.current?.startWriting().catch(reportFailure)
+	}, [filePath, isInFront, isOpen, isSettled])
+
+	useEffect(() => {
+		note.shareAgain().catch(reportFailure)
+	}, [note, userId])
 
 	/** A picture can arrive after the note that shows it. */
 	useEffect(
@@ -197,44 +218,39 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 
 	/** Others can write without a pause, so only the person here puts the commit off. */
 	function handleEdit(isTyped: boolean): void {
-		const text = textRef.current
-		if (!text) return
-		text.markEdited(isTyped)
+		note.markEdited(isTyped)
 		if (timerRef.current) {
 			if (!isTyped) return
 			clearTimeout(timerRef.current)
 		}
 		timerRef.current = setTimeout(() => {
 			timerRef.current = null
-			text.flush().catch(reportFailure)
+			note.flush().catch(reportFailure)
 		}, COMMIT_DELAY_MS)
 	}
 
 	function handleTyped({ kind, query = "" }: Partial<TypedStart>): void {
-		const filePath = filePathRef.current
 		const isWanted = kind && (kind !== "command" || getSettings().editor.slashCommands)
-		if (filePath && isWanted) noteSuggestions.ask(filePath, { kind, query })
+		if (isWanted) noteSuggestions.ask(filePath, { kind, query })
 		else noteSuggestions.clear()
 	}
 
-	function showLineOf(filePath: string, line: number): void {
-		if (filePath === filePathRef.current) fieldRef.current?.showLine(line).catch(reportFailure)
-		else placeRef.current = { filePath, line }
+	function showLineOf(path: string, line: number): void {
+		if (path === filePath) fieldRef.current?.showLine(line).catch(reportFailure)
+		else noteEditors.requestLine(path, line)
 	}
 
 	async function showPicture(name: string): Promise<void> {
-		const note = filePathRef.current
-		if (!note) return
-		const location = await findPicture(note, name).catch((error) => {
+		const location = await findPicture(filePath, name).catch((error) => {
 			console.warn("[Picture not found]", error)
 			return null
 		})
-		if (note === filePathRef.current) await fieldRef.current?.showPicture(name, location)
+		await fieldRef.current?.showPicture(name, location)
 	}
 
 	const problem = commitProblem ?? frontmatterProblem
 	return (
-		<View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
+		<View style={[styles.root, { backgroundColor: colors.background }]}>
 			{problem ? (
 				<Text
 					style={[
@@ -246,39 +262,27 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				</Text>
 			) : null}
 			<NoteField
-				coveredBelow={bottomInset}
-				isWritable={isShown && mode !== "reading" && canEdit}
+				coveredBelow={coveredBelow}
+				isWritable={isInFront && mode !== "reading" && canEdit}
 				mayChange={canEdit}
+				note={note.fieldNote}
 				noteTheme={noteTheme}
 				onCopyCode={({ nativeEvent }) => void copyCode(nativeEvent.code).catch(reportFailure)}
 				onEdit={({ nativeEvent }) => handleEdit(nativeEvent.isTyped)}
 				onFilling={({ nativeEvent }) => setIsFilling(nativeEvent.isWaiting)}
-				onLink={({ nativeEvent }) => {
-					if (filePathRef.current) followNoteLink(filePathRef.current, nativeEvent, showLineOf)
-				}}
-				onPicturePasted={({ nativeEvent: { note, location, mimeType } }) =>
-					void insertPastedImage(note, location, mimeType).catch(reportFailure)
+				onLink={({ nativeEvent }) => followNoteLink(filePath, nativeEvent, showLineOf)}
+				onPicturePasted={({ nativeEvent: { note: target, location, mimeType } }) =>
+					void insertPastedImage(target, location, mimeType).catch(reportFailure)
 				}
 				onPictureWanted={({ nativeEvent }) =>
 					void showPicture(nativeEvent.name).catch(reportFailure)
-				}
-				onSaveWanted={({ nativeEvent }) =>
-					void textRef.current?.saveFor(nativeEvent.number).catch(reportFailure)
 				}
 				onShortcut={({ nativeEvent }) => {
 					const field = fieldRef.current
 					if (field) runCommand(field, nativeEvent.command).catch(reportFailure)
 				}}
-				onTextSetAside={() => {
-					if (filePathRef.current) noteCache.tellTextSetAside(filePathRef.current)
-				}}
-				onTextUnkept={({ nativeEvent }) => {
-					if (filePathRef.current) keepText(filePathRef.current, nativeEvent.text)
-				}}
 				onTyped={({ nativeEvent }) => handleTyped(nativeEvent)}
-				onWritingContext={({ nativeEvent }) =>
-					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })
-				}
+				onWritingContext={({ nativeEvent }) => onWritingContext(nativeEvent.context)}
 				ref={fieldRef}
 				shortcuts={shortcuts}
 				style={styles.field}
@@ -302,6 +306,9 @@ const styles = StyleSheet.create({
 		alignSelf: "center",
 		position: "absolute",
 		top: 16,
+	},
+	root: {
+		flex: 1,
 	},
 	problem: {
 		fontSize: 12,

@@ -1,13 +1,13 @@
 import type { NoteDocumentSnapshot, NoteTextUpdate } from "@pitaya/core"
-import type { WorkspaceCursor } from "@/features/workspace/workspaceProtocol"
-import type { FieldText, NoteFieldHandle } from "../../../modules/pitaya-core/noteField"
+import type { NoteCursor } from "@/features/editor/noteEditors"
+import type { FieldNote, FieldText } from "../../../modules/pitaya-core/noteField"
 
 type Field = Pick<
-	NoteFieldHandle,
+	FieldNote,
 	"open" | "close" | "read" | "reload" | "catchUp" | "noteIsSaved"
 >
 
-interface FieldNote {
+interface ShownNote {
 	filePath: string
 	/** The last text that the field and the note had in common. */
 	text: string
@@ -26,14 +26,14 @@ interface NoteFieldTextOptions<F extends Field> {
 	/** Writes what was committed into the file. */
 	save: (filePath: string) => Promise<void>
 	onClosed: (filePath: string) => void
-	onCursor: (cursor: WorkspaceCursor) => void
+	onCursor: (cursor: NoteCursor) => void
 	onSettled: (error: unknown) => void
 }
 
 /** How often to try again when others write in a note that closes. */
 const CLOSE_ATTEMPTS = 5
 
-function cursorAt(text: string, offset: number): WorkspaceCursor {
+function cursorAt(text: string, offset: number): NoteCursor {
 	const before = text.slice(0, offset)
 	const lineStart = before.lastIndexOf("\n") + 1
 	return { line: before.split("\n").length, column: offset - lineStart + 1, offset }
@@ -55,7 +55,7 @@ export function createNoteFieldText<F extends Field>({
 }: NoteFieldTextOptions<F>) {
 	/** Notes whose last text was refused. */
 	const lost = new Set<string>()
-	let note: FieldNote | null = null
+	let note: ShownNote | null = null
 	let waiting: NoteDocumentSnapshot | null = null
 	/** Whether the note may not have all that was written. */
 	let isEdited = false
@@ -78,7 +78,7 @@ export function createNoteFieldText<F extends Field>({
 	}
 
 	/** What the person wrote goes to the file also without the right to, which refuses and keeps it. */
-	function updateOf({ filePath, revision, version }: FieldNote, read: FieldText): NoteTextUpdate {
+	function updateOf({ filePath, revision, version }: ShownNote, read: FieldText): NoteTextUpdate {
 		const isTypedHere = read.typedVersion > version
 		return {
 			baseRevision: revision,
@@ -222,5 +222,3 @@ export function createNoteFieldText<F extends Field>({
 		},
 	}
 }
-
-export type NoteFieldText = ReturnType<typeof createNoteFieldText<NoteFieldHandle>>

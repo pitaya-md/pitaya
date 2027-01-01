@@ -1093,21 +1093,6 @@ impl OpenVault {
         Ok(())
     }
 
-    /// Save the note before. `None` syncs it like any other.
-    pub fn set_live_role(&self, note: &str, role: Option<LiveRole>) -> Result<(), CoreError> {
-        self.sync.notes.reached.lock().remove(&parse(note)?);
-        self.sync.set_role(synced_path(note)?, role);
-        Ok(())
-    }
-
-    /// The app heard something on the live connection of a note that this phone leads. The file of
-    /// such a note is only sent when the connection is known to live.
-    pub fn connection_heard(&self, note: &str) -> Result<(), CoreError> {
-        let mut reached = self.sync.notes.reached.lock();
-        reached.entry(parse(note)?).or_default().heard = Some(Instant::now());
-        Ok(())
-    }
-
     /// Takes the preferences as JSON, as `.pitaya/sync.json` has them, and writes them there.
     pub fn set_sync_preferences(&self, preferences: &str) -> Result<(), CoreError> {
         let preferences: SyncPreferences =
@@ -1338,22 +1323,25 @@ mod tests {
         let has = |text| move || ada.text("note.md").as_deref() == Some(text);
         wait_until("bob has the note", || bob.text("note.md").is_some());
 
-        bob.vault.connection_heard("note.md").unwrap();
-        bob.vault
-            .set_live_role("note.md", Some(LiveRole::Leader))
-            .unwrap();
+        let hear = || {
+            let mut reached = bob.vault.sync.notes.reached.lock();
+            reached.entry(parse("note.md").unwrap()).or_default().heard = Some(Instant::now());
+        };
+        let note = synced_path("note.md").unwrap();
+        hear();
+        bob.vault.sync.set_role(note.clone(), Some(LiveRole::Leader));
         bob.write("note.md", "two\n");
         thread::sleep(ON_THE_WAY + Duration::from_secs(2));
         assert!(has("one\n")(), "sent without a sign of the connection");
         wait_until("the file goes once the connection lives", || {
-            bob.vault.connection_heard("note.md").unwrap();
+            hear();
             has("two\n")()
         });
 
         bob.write("note.md", "three\n");
         thread::sleep(ON_THE_WAY + Duration::from_secs(2));
         assert!(has("two\n")(), "sent with the sign of an earlier text");
-        bob.vault.set_live_role("note.md", None).unwrap();
+        bob.vault.sync.set_role(note, None);
         wait_until("the file goes when the note is left", has("three\n"));
     }
 

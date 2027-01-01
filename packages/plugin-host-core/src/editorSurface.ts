@@ -3,16 +3,8 @@ import {
 	registerMarkdownInline,
 	registerMarkdownSemantic,
 } from "@pitaya/renderer"
-import type { Disposable, PluginDefinition, PluginFoldProviderRegistration } from "@pitaya.md/api"
-import { reportPluginOperationError } from "./communityPlugins"
-import { type EditorViewLike, getOpenEditorViews, onEditorViewAdded } from "./editorViews"
-import type {
-	EditorContributionSnapshot,
-	PluginHostServices,
-	RegisteredEditorFoldProvider,
-} from "./pluginContext"
+import type { Disposable, PluginDefinition } from "@pitaya.md/api"
 
-type EditorRuntime = NonNullable<PluginHostServices["editorRuntime"]>
 type MarkdownContributions = NonNullable<NonNullable<PluginDefinition["contributes"]>["markdown"]>
 
 export interface PluginSettingsAccess {
@@ -22,55 +14,6 @@ export interface PluginSettingsAccess {
 
 function toDisposable(dispose: () => void): Disposable {
 	return { dispose }
-}
-
-export function createEditorContributions(editorRuntime: EditorRuntime) {
-	const foldProviders = new Map<string, RegisteredEditorFoldProvider>()
-	const viewGenerations = new WeakMap<EditorViewLike, number>()
-
-	function getSnapshot(): EditorContributionSnapshot {
-		return {
-			foldProviders: Array.from(foldProviders.values()).sort(
-				(first, second) =>
-					(second.priority ?? 0) - (first.priority ?? 0) ||
-					first.registrationKey.localeCompare(second.registrationKey),
-			),
-		}
-	}
-
-	function apply(views: EditorViewLike[] = getOpenEditorViews()): void {
-		const snapshot = getSnapshot()
-		for (const view of views) {
-			const generation = (viewGenerations.get(view) ?? 0) + 1
-			viewGenerations.set(view, generation)
-			const isCurrent = () => viewGenerations.get(view) === generation
-			void Promise.resolve(editorRuntime.reconfigure(view, snapshot, isCurrent)).catch((error) =>
-				reportPluginOperationError("reconfigure-editor", "editor", error),
-			)
-		}
-	}
-
-	const stopViewListener = onEditorViewAdded((view) => {
-		if (foldProviders.size > 0) apply([view])
-	})
-
-	return {
-		apply,
-		addFoldProviders(
-			pluginId: string,
-			providers: readonly PluginFoldProviderRegistration[],
-		): Disposable[] {
-			return providers.map((provider) => {
-				const registrationKey = `${pluginId}:${provider.id}`
-				foldProviders.set(registrationKey, { ...provider, pluginId, registrationKey })
-				return toDisposable(() => foldProviders.delete(registrationKey))
-			})
-		},
-		removePlugin(pluginId: string): boolean {
-			return Array.from(foldProviders.values()).some((provider) => provider.pluginId === pluginId)
-		},
-		dispose: stopViewListener,
-	}
 }
 
 export function registerMarkdownContributions(

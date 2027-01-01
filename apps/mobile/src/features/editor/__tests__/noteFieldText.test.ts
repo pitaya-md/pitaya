@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { createNoteFieldText } from "@/features/workspace/noteFieldText"
+import { createNoteFieldText } from "@/features/editor/noteFieldText"
 
 const PATH = "/vault/Note.md"
 

@@ -264,8 +264,8 @@ final class NoteTextView: UITextView {
 		follow(update)
 	}
 
-	func insertInNote(_ text: String) {
-		write { try $0.insert(text: text) }
+	func insertInNote(_ text: String, replaces: Bool) {
+		write { try $0.insert(text: text, replaces: replaces) }
 	}
 
 	/// Puts a suggestion in the place of what the person typed.

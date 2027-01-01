@@ -21,11 +21,80 @@ public final class NoteFieldModule: Module {
 	public func definition() -> ModuleDefinition {
 		Name("PitayaNoteField")
 
+		Class("FieldNote", FieldNote.self) {
+			Constructor { () -> FieldNote in
+				FieldNote()
+			}
+
+			AsyncFunction("isShown") { (note: FieldNote, promise: Promise) in
+				note.whenShown { promise.resolve() }
+			}
+			.runOnQueue(.main)
+
+			AsyncFunction("open") { (note: FieldNote, name: String, source: String) in
+				let field = try note.shownField()
+				field.name = name
+				try field.text.open(source)
+			}
+			.runOnQueue(.main)
+
+			AsyncFunction("share") {
+				(note: FieldNote, location: String, path: String, id: String, name: String) in
+				guard let core = note.appContext?.moduleRegistry.get(moduleWithName: "PitayaCore")
+					as? PitayaCoreModule
+				else { throw Exceptions.AppContextLost() }
+				let vault = try core.openVaults.at(location)
+				try note.shownField().text.share { open, listener in
+					try vault.shareNote(path: path, note: open, id: id, name: name, listener: listener)
+				}
+			}
+			.runOnQueue(.main)
+
+			AsyncFunction("close") { (note: FieldNote, version: Int?) -> Bool in
+				try note.shownField().text.close(version: version.map(UInt32.init))
+			}
+			.runOnQueue(.main)
+
+			AsyncFunction("read") { (note: FieldNote) -> [String: Any]? in
+				try note.shownField().text.read().map { read, cursor, saved in
+					[
+						"text": read.front + read.text, "start": read.front.utf16.count,
+						"version": Int(read.version), "typedVersion": Int(read.typedVersion),
+						"cursor": cursor, "mayWrite": saved?.mayWrite ?? true,
+						"leavesStamps": saved?.leavesStamps ?? false,
+					]
+				}
+			}
+			.runOnQueue(.main)
+
+			AsyncFunction("catchUp") { (note: FieldNote) in
+				try note.shownField().text.takeTurn(isLast: true)
+			}
+			.runOnQueue(.main)
+
+			AsyncFunction("noteIsSaved") { (note: FieldNote, number: Int) in
+				try note.shownField().text.noteIsSaved(UInt32(number))
+			}
+			.runOnQueue(.main)
+
+			AsyncFunction("reload") { (note: FieldNote, source: String, version: Int) -> Int? in
+				try note.shownField().text.reload(source, version: UInt32(version)).map(Int.init)
+			}
+			.runOnQueue(.main)
+		}
+
 		View(NoteField.self) {
 			Events(
 				"onEdit", "onWritingContext", "onLink", "onCopyCode", "onPictureWanted",
-				"onPicturePasted", "onTyped", "onSaveWanted", "onTextSetAside",
-				"onTextUnkept", "onShortcut", "onFilling")
+				"onPicturePasted", "onTyped", "onShortcut", "onFilling")
+
+			OnViewDidUpdateProps { (view: NoteField) in
+				view.note?.show(in: view)
+			}
+
+			Prop("note") { (view: NoteField, note: FieldNote) in
+				view.note = note
+			}
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
 				view.setTheme(theme)
@@ -47,49 +116,6 @@ public final class NoteFieldModule: Module {
 				view.text.coveredBelow = height
 			}
 
-			AsyncFunction("open") { (view: NoteField, name: String, source: String) in
-				view.name = name
-				try view.text.open(source)
-			}
-
-			AsyncFunction("share") {
-				(view: NoteField, vault: String, path: String, id: String, name: String) in
-				guard let core = view.appContext?.moduleRegistry.get(moduleWithName: "PitayaCore")
-					as? PitayaCoreModule
-				else { throw Exceptions.AppContextLost() }
-				let open = try core.openVaults.at(vault)
-				try view.text.share { note, listener in
-					try open.shareNote(path: path, note: note, id: id, name: name, listener: listener)
-				}
-			}
-
-			AsyncFunction("close") { (view: NoteField, version: Int?) -> Bool in
-				view.text.close(version: version.map(UInt32.init))
-			}
-
-			AsyncFunction("read") { (view: NoteField) -> [String: Any]? in
-				view.text.read().map { note, cursor, saved in
-					[
-						"text": note.front + note.text, "start": note.front.utf16.count,
-						"version": Int(note.version), "typedVersion": Int(note.typedVersion),
-						"cursor": cursor, "mayWrite": saved?.mayWrite ?? true,
-						"leavesStamps": saved?.leavesStamps ?? false,
-					]
-				}
-			}
-
-			AsyncFunction("catchUp") { (view: NoteField) in
-				view.text.takeTurn(isLast: true)
-			}
-
-			AsyncFunction("noteIsSaved") { (view: NoteField, number: Int) in
-				view.text.noteIsSaved(UInt32(number))
-			}
-
-			AsyncFunction("reload") { (view: NoteField, source: String, version: Int) -> Int? in
-				try view.text.reload(source, version: UInt32(version)).map(Int.init)
-			}
-
 			AsyncFunction("run") { (view: NoteField, command: String) in
 				view.text.run(command)
 			}
@@ -102,8 +128,8 @@ public final class NoteFieldModule: Module {
 				try view.text.copied(command)
 			}
 
-			AsyncFunction("insert") { (view: NoteField, text: String) in
-				view.text.insertInNote(text)
+			AsyncFunction("insert") { (view: NoteField, text: String, replaces: Bool) in
+				view.text.insertInNote(text, replaces: replaces)
 			}
 
 			AsyncFunction("choose") { (view: NoteField, text: String?, command: String?) in
@@ -139,6 +165,38 @@ public final class NoteFieldModule: Module {
 	}
 }
 
+/// The note that a field shows. The field goes away with its screen, and the app still has to take the
+/// last letters from it.
+final class FieldNote: SharedObject {
+	private var field: NoteField?
+	private var onShown: () -> Void = {}
+
+	override func sharedObjectDidRelease() {
+		guard let field else { return }
+		DispatchQueue.main.async { _ = field.text.close() }
+	}
+
+	func shownField() throws -> NoteField {
+		guard let field else { throw FieldMissing() }
+		return field
+	}
+
+	func show(in field: NoteField) {
+		guard self.field !== field else { return }
+		self.field = field
+		onShown()
+		onShown = {}
+	}
+
+	func whenShown(_ answer: @escaping () -> Void) {
+		if field == nil { onShown = answer } else { answer() }
+	}
+}
+
+final class FieldMissing: Exception, @unchecked Sendable {
+	override var reason: String { "The note has no field" }
+}
+
 /// The text of a note, in the room that the screen gives it.
 final class NoteField: ExpoView {
 	let onEdit = EventDispatcher()
@@ -148,13 +206,12 @@ final class NoteField: ExpoView {
 	let onPictureWanted = EventDispatcher()
 	let onPicturePasted = EventDispatcher()
 	let onTyped = EventDispatcher()
-	let onSaveWanted = EventDispatcher()
-	let onTextSetAside = EventDispatcher()
-	let onTextUnkept = EventDispatcher()
 	/// Never, because this system takes a long note at once.
 	let onFilling = EventDispatcher()
 	let onShortcut = EventDispatcher()
 	let text = NoteTextView.make()
+	/// The note holds this field, until the app took the last letters.
+	weak var note: FieldNote?
 	/// What the app calls the open note.
 	var name = ""
 	/// Whether the person asked to write before the text could take the keyboard.
@@ -164,9 +221,13 @@ final class NoteField: ExpoView {
 		super.init(appContext: appContext)
 		text.isEditable = false
 		text.onEdit = { [weak self] isTyped in self?.onEdit(["isTyped": isTyped]) }
-		text.onSaveWanted = { [weak self] number in self?.onSaveWanted(["number": Int(number)]) }
-		text.onTextSetAside = { [weak self] in self?.onTextSetAside() }
-		text.onTextUnkept = { [weak self] text in self?.onTextUnkept(["text": text]) }
+		text.onSaveWanted = { [weak self] number in
+			self?.note?.emit(event: "saveWanted", payload: ["number": Int(number)])
+		}
+		text.onTextSetAside = { [weak self] in self?.note?.emit(event: "textSetAside") }
+		text.onTextUnkept = { [weak self] text in
+			self?.note?.emit(event: "textUnkept", payload: ["text": text])
+		}
 		text.onShortcut = { [weak self] command in self?.onShortcut(["command": command]) }
 		text.onWritingContext = { [weak self] context in
 			self?.onWritingContext(["context": "\(context)"])

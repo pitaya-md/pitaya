@@ -4,7 +4,6 @@ import { appApi } from "./app"
 import { appearanceApi } from "./appearance"
 import { appUpdatesApi } from "./appUpdates"
 import { clipboardApi } from "./clipboard"
-import { collabApi } from "./collab"
 import { deviceApi } from "./device"
 import { dialogApi } from "./dialog"
 import { fsApi } from "./fs"
@@ -31,7 +30,6 @@ export const expoPlatform: Platform = {
 		"notifications:schedule",
 	],
 	clipboard: clipboardApi,
-	collab: collabApi,
 	device: deviceApi,
 	devices: devicesApi,
 	dialog: dialogApi,

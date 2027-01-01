@@ -18,20 +18,11 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	"@pitaya/properties": [],
 	"@pitaya/renderer": ["@pitaya/properties"],
 	"@pitaya/sync-api": ["@pitaya/platform"],
-	"@pitaya/collab": ["@pitaya/platform"],
 	"@pitaya/core": [
-		"@pitaya/collab",
 		"@pitaya/commands",
 		"@pitaya/platform",
 		"@pitaya/properties",
 		"@pitaya/sync-api",
-	],
-	"@pitaya/editor": [
-		"@pitaya/collab",
-		"@pitaya/commands",
-		"@pitaya/platform",
-		"@pitaya/properties",
-		"@pitaya/renderer",
 	],
 	"@pitaya.md/api": [],
 	"@pitaya/plugin-host-core": [
@@ -42,10 +33,8 @@ const allowedDependencies: Record<string, readonly string[]> = {
 	],
 	"@pitaya/mobile": [
 		"@pitaya.md/api",
-		"@pitaya/collab",
 		"@pitaya/commands",
 		"@pitaya/core",
-		"@pitaya/editor",
 		"@pitaya/platform",
 		"@pitaya/plugin-host-core",
 		"@pitaya/properties",
@@ -69,8 +58,6 @@ const portableForbiddenImports = [
 	/^react($|\/)/,
 	/^react-dom($|\/)/,
 	/^@pitaya\/ui($|\/)/,
-	/^@pitaya\/editor($|\/)/,
-	/^@codemirror\//,
 	/^electron($|\/)/,
 	/^node:/,
 	/^(fs|path|os|child_process|worker_threads)$/,
@@ -111,10 +98,6 @@ const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
 			(identifier) => identifier !== "window",
 		),
 	},
-	"@pitaya/collab": {
-		forbiddenImports: portableForbiddenImports,
-		forbiddenIdentifiers: portableForbiddenIdentifiers,
-	},
 	"@pitaya/sync-api": {
 		forbiddenImports: portableForbiddenImports,
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
@@ -134,9 +117,8 @@ const commandSurfaceRules: readonly CommandSurfaceRule[] = [
 			"packages/commands/src/index.ts",
 			"packages/commands/src/CommandRegistry.ts",
 			"packages/plugin-host-core/src/pluginContributions.ts",
-			"apps/mobile/src/features/editor/editorCommands.ts",
 			"apps/mobile/src/bootstrap/appCommands.ts",
-			"apps/mobile/src/features/workspace/workspaceChannel.ts",
+			"apps/mobile/src/bootstrap/mobileHost.ts",
 		],
 	},
 	{
