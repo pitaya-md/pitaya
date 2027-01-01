@@ -100,7 +100,7 @@ class PitayaCoreModule : Module() {
     Servers(appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost())
   }
 
-  private val openVaults by lazy {
+  internal val openVaults by lazy {
     val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
     OpenVaults(File(context.filesDir, "Pitaya/state.json").path)
   }

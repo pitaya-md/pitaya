@@ -86,6 +86,10 @@ pub struct LiveTurn {
     pub has_set_text_aside: bool,
 }
 
+/// The number of the last question. An answer to an older one, or to one of another note, comes too
+/// late.
+static ASKED: AtomicU32 = AtomicU32::new(0);
+
 /// What a note hears from other threads.
 pub(crate) enum Heard {
     SyncChanged,
@@ -112,8 +116,6 @@ pub(crate) struct Inbox {
     heard: Mutex<Option<Vec<Heard>>>,
     /// Whether the view knows that something waits.
     is_awake: AtomicBool,
-    /// The number of the last question. An answer to an older one comes too late.
-    asked: AtomicU32,
     /// The number of the connection that the note wants.
     door: AtomicU32,
     listener: Arc<dyn LiveNoteListener>,
@@ -146,7 +148,7 @@ impl Inbox {
     }
 
     fn number(&self) -> u32 {
-        self.asked.fetch_add(1, Ordering::Relaxed) + 1
+        ASKED.fetch_add(1, Ordering::Relaxed) + 1
     }
 }
 
@@ -268,7 +270,6 @@ impl OpenVault {
             path: synced_path(path)?,
             heard: Mutex::new(Some(vec![Heard::SyncChanged])),
             is_awake: AtomicBool::new(true),
-            asked: AtomicU32::new(0),
             door: AtomicU32::new(0),
             listener,
         });
@@ -369,7 +370,7 @@ impl LiveNote {
     }
 
     /// Ends the sharing. The file already has the text.
-    pub fn close(&self) {
+    pub fn stop_sharing(&self) {
         let now = Instant::now();
         let mut state = self.state.lock();
         state.tell_others(now);
@@ -385,7 +386,7 @@ impl LiveNote {
 
 impl Drop for LiveNote {
     fn drop(&mut self) {
-        self.close();
+        self.stop_sharing();
     }
 }
 
@@ -1263,7 +1264,7 @@ mod tests {
             })
         });
 
-        ada.live.close();
+        ada.live.stop_sharing();
         let keeps_the_file = || {
             bob.turn(false);
             phones[1].vault.sync.live.lock().get(&path) == Some(&LiveRole::Leader)

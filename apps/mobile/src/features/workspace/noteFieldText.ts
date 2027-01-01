@@ -1,24 +1,37 @@
-import type { WorkspaceCursor, WorkspaceDocument } from "@/features/workspace/workspaceProtocol"
-import type { NoteFieldHandle } from "../../../modules/pitaya-core/noteField"
+import type { NoteDocumentSnapshot, NoteTextUpdate } from "@pitaya/core"
+import type { WorkspaceCursor } from "@/features/workspace/workspaceProtocol"
+import type { FieldText, NoteFieldHandle } from "../../../modules/pitaya-core/noteField"
 
-type Field = Pick<NoteFieldHandle, "open" | "close" | "read" | "reload">
+type Field = Pick<
+	NoteFieldHandle,
+	"open" | "close" | "read" | "reload" | "catchUp" | "noteIsSaved"
+>
 
 interface FieldNote {
 	filePath: string
 	/** The last text that the field and the note had in common. */
-	body: string
+	text: string
 	revision: number
 	/** The version of the field that the note has. */
 	version: number
 }
 
-interface NoteFieldTextOptions {
-	field: () => Field | null
+interface NoteFieldTextOptions<F extends Field> {
+	field: () => F | null
+	/** Lets others write in the note that the field just opened. */
+	share: (field: F, filePath: string) => Promise<void>
+	canEdit: (filePath: string) => boolean
 	/** Returns the first revision of the note that has the text. */
-	commit: (filePath: string, body: string, revision: number) => Promise<number>
+	commit: (filePath: string, text: string, update: NoteTextUpdate) => Promise<number>
+	/** Writes what was committed into the file. */
+	save: (filePath: string) => Promise<void>
+	onClosed: (filePath: string) => void
 	onCursor: (cursor: WorkspaceCursor) => void
 	onSettled: (error: unknown) => void
 }
+
+/** How often to try again when others write in a note that closes. */
+const CLOSE_ATTEMPTS = 5
 
 function cursorAt(text: string, offset: number): WorkspaceCursor {
 	const before = text.slice(0, offset)
@@ -27,15 +40,24 @@ function cursorAt(text: string, offset: number): WorkspaceCursor {
 }
 
 /**
- * Keeps the text of the native field and that of the open note the same. What the person typed goes
- * to the note first. Only then does the field take a newer text, which has both.
+ * Keeps the text of the native field and that of the open note the same. What was written in the
+ * field goes to the note first. Only then does the field take a newer text, which has both.
  */
-export function createNoteFieldText({ commit, field, onCursor, onSettled }: NoteFieldTextOptions) {
+export function createNoteFieldText<F extends Field>({
+	canEdit,
+	commit,
+	field,
+	onClosed,
+	onCursor,
+	onSettled,
+	save,
+	share,
+}: NoteFieldTextOptions<F>) {
 	/** Notes whose last text was refused. */
 	const lost = new Set<string>()
 	let note: FieldNote | null = null
-	let waiting: WorkspaceDocument | null = null
-	/** Whether the note may not have all that was typed. */
+	let waiting: NoteDocumentSnapshot | null = null
+	/** Whether the note may not have all that was written. */
 	let isEdited = false
 	/** The next key of a phone keyboard is lost when the text changes under it. */
 	let isTyping = false
@@ -50,33 +72,43 @@ export function createNoteFieldText({ commit, field, onCursor, onSettled }: Note
 
 	/** The note can have the text of the field already, with a newer revision. */
 	function skipSameText(): void {
-		if (!note || waiting?.filePath !== note.filePath || waiting.body !== note.body) return
-		note = { ...note, revision: waiting.revision }
+		if (!note || waiting?.filePath !== note.filePath || waiting.text !== note.text) return
+		note = { ...note, revision: waiting.textRevision }
 		waiting = null
 	}
 
+	/** What the person wrote goes to the file also without the right to, which refuses and keeps it. */
+	function updateOf({ filePath, revision, version }: FieldNote, read: FieldText): NoteTextUpdate {
+		const isTypedHere = read.typedVersion > version
+		return {
+			baseRevision: revision,
+			persist: isTypedHere || (read.mayWrite && canEdit(filePath)),
+			prepare: isTypedHere && !read.leavesStamps,
+		}
+	}
+
 	/**
-	 * Returns whether the note has all that was typed. It asks the field, because the event of the
+	 * Returns whether the note has all that was written. It asks the field, because the event of the
 	 * last key can arrive after the person left the note.
 	 */
-	async function deliver(target: Field): Promise<boolean> {
+	async function deliver(target: F): Promise<boolean> {
 		while (note) {
 			const wasEdited = isEdited
 			isEdited = false
-			const typed = await target.read()
-			if (!typed) {
+			const read = await target.read()
+			if (!read) {
 				if (wasEdited) lost.add(note.filePath)
 				note = null
 				return true
 			}
-			if (typed.version === note.version) {
+			if (read.version === note.version) {
 				if (isEdited) continue
 				return true
 			}
-			onCursor(cursorAt(typed.text, typed.cursor))
-			if (typed.text !== note.body) {
+			onCursor(cursorAt(read.text.slice(read.start), read.cursor))
+			if (read.text !== note.text) {
 				try {
-					accepted = await commit(note.filePath, typed.text, note.revision)
+					accepted = await commit(note.filePath, read.text, updateOf(note, read))
 				} catch (error) {
 					isEdited = true
 					onSettled(error)
@@ -84,18 +116,34 @@ export function createNoteFieldText({ commit, field, onCursor, onSettled }: Note
 				}
 				onSettled(null)
 			}
-			note = { ...note, body: typed.text, version: typed.version }
+			note = { ...note, text: read.text, version: read.version }
 			skipSameText()
 		}
 		return true
 	}
 
-	async function open(target: Field, { body, filePath, revision }: WorkspaceDocument) {
-		if (note && isEdited) lost.add(note.filePath)
+	/** The others hear that this device left only after the file has the text. */
+	async function leave(target: F): Promise<void> {
+		for (let attempt = 0; note && attempt < CLOSE_ATTEMPTS; attempt++) {
+			await target.catchUp()
+			if (!(await deliver(target)) || !note) break
+			await save(note.filePath).catch(onSettled)
+			if (await target.close(note.version)) break
+		}
+		await target.close(null)
+		if (!note) return
+		if (isEdited) lost.add(note.filePath)
+		onClosed(note.filePath)
+		note = null
 		isEdited = false
+	}
+
+	async function open(target: F, { filePath, text, textRevision }: NoteDocumentSnapshot) {
+		await leave(target)
 		accepted = 0
-		await target.open(filePath, body)
-		note = { filePath, body, revision, version: 0 }
+		await target.open(filePath, text)
+		note = { filePath, text, revision: textRevision, version: 0 }
+		await share(target, filePath).catch(onSettled)
 	}
 
 	async function settle(): Promise<void> {
@@ -109,47 +157,70 @@ export function createNoteFieldText({ commit, field, onCursor, onSettled }: Note
 			waiting = null
 			if (!note || isOther) {
 				await open(target, next)
-			} else if (next.revision >= accepted) {
-				const version = await target.reload(next.body, note.version)
+			} else if (next.textRevision >= accepted) {
+				const version = await target.reload(next.text, note.version)
 				if (version === null) {
 					waiting ??= next
 				} else {
-					note = { ...note, body: next.body, revision: next.revision, version }
+					note = { ...note, text: next.text, revision: next.textRevision, version }
 				}
 			}
 		}
 	}
 
 	return {
-		show(document: WorkspaceDocument): Promise<void> {
-			waiting = document
-			const waitsForPause = isTyping && note?.filePath === document.filePath
+		show(next: NoteDocumentSnapshot): Promise<void> {
+			waiting = next
+			const waitsForPause = isTyping && note?.filePath === next.filePath
 			return waitsForPause ? Promise.resolve() : inTurn(settle)
 		},
-		markEdited(): void {
+		markEdited(isTyped: boolean): void {
 			isEdited = true
-			isTyping = true
+			isTyping ||= isTyped
 		},
-		/** The person stopped typing, or the note has to have the text now. */
+		/** The person stopped typing. */
 		flush(): Promise<void> {
 			isTyping = false
 			return inTurn(settle)
+		},
+		/** The note has to have the text now, with what others wrote a moment ago. */
+		catchUp(): Promise<void> {
+			isTyping = false
+			return inTurn(async () => {
+				if (note) await field()?.catchUp()
+				await settle()
+			})
+		},
+		/** Another device looks after the file once it has the text of now. */
+		saveFor(number: number): Promise<void> {
+			return inTurn(async () => {
+				const target = field()
+				if (!target) return
+				try {
+					if ((await deliver(target)) && note) await save(note.filePath)
+				} finally {
+					await target.noteIsSaved(number)
+				}
+			})
+		},
+		/** For another account. */
+		shareAgain(): Promise<void> {
+			return inTurn(async () => {
+				const target = field()
+				if (target && note) await share(target, note.filePath)
+			})
 		},
 		/** Fails when the last text of the note was not accepted. */
 		close(filePath: string): Promise<void> {
 			isTyping = false
 			return inTurn(async () => {
 				await settle()
-				if (note?.filePath === filePath) {
-					if (isEdited) lost.add(filePath)
-					note = null
-					isEdited = false
-					await field()?.close()
-				}
+				const target = field()
+				if (target && note?.filePath === filePath) await leave(target)
 				if (lost.delete(filePath)) throw new Error("The last text of the note was not saved.")
 			})
 		},
 	}
 }
 
-export type NoteFieldText = ReturnType<typeof createNoteFieldText>
+export type NoteFieldText = ReturnType<typeof createNoteFieldText<NoteFieldHandle>>

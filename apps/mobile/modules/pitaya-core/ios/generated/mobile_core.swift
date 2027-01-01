@@ -799,11 +799,6 @@ public func FfiConverterTypeImportProgress_lift(_ handle: UInt64) throws -> Impo
 public protocol LiveNoteProtocol: AnyObject, Sendable {
     
     /**
-     * Ends the sharing. The file already has the text.
-     */
-    func close() 
-    
-    /**
      * The note took the text of the file with [`OpenNote::reload`]. The next turn hands it on.
      */
     func hasFile() 
@@ -817,6 +812,11 @@ public protocol LiveNoteProtocol: AnyObject, Sendable {
      * The app saved the note after the turn that gave `number`.
      */
     func noteIsSaved(number: UInt32) 
+    
+    /**
+     * Ends the sharing. The file already has the text.
+     */
+    func stopSharing() 
     
     /**
      * Hands the others what changed in the note, and takes what they did. The view calls it after
@@ -886,17 +886,6 @@ open class LiveNote: LiveNoteProtocol, @unchecked Sendable {
 
     
     /**
-     * Ends the sharing. The file already has the text.
-     */
-open func close()  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_mobile_core_fn_method_livenote_close(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-    /**
      * The note took the text of the file with [`OpenNote::reload`]. The next turn hands it on.
      */
 open func hasFile()  {try! rustCall() {
@@ -927,6 +916,17 @@ open func noteIsSaved(number: UInt32)  {try! rustCall() {
     uniffi_mobile_core_fn_method_livenote_note_is_saved(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(number),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Ends the sharing. The file already has the text.
+     */
+open func stopSharing()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_livenote_stop_sharing(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
 }
@@ -15439,9 +15439,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_func_template_page() != 24068) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_livenote_close() != 38558) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_mobile_core_checksum_method_livenote_has_file() != 21071) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -15449,6 +15446,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_livenote_note_is_saved() != 46008) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_livenote_stop_sharing() != 50802) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_livenote_turn() != 21929) {

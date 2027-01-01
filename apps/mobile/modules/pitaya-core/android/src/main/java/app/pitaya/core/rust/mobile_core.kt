@@ -869,13 +869,13 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_template_page(
     ): Int
-    external fun uniffi_mobile_core_checksum_method_livenote_close(
-    ): Int
     external fun uniffi_mobile_core_checksum_method_livenote_has_file(
     ): Int
     external fun uniffi_mobile_core_checksum_method_livenote_is_being_saved(
     ): Int
     external fun uniffi_mobile_core_checksum_method_livenote_note_is_saved(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_livenote_stop_sharing(
     ): Int
     external fun uniffi_mobile_core_checksum_method_livenote_turn(
     ): Int
@@ -1285,13 +1285,13 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_mobile_core_fn_free_livenote(`handle`: Long,uniffi_out_err: Pointer, 
     ): Unit
-    external fun uniffi_mobile_core_fn_method_livenote_close(`ptr`: Long,uniffi_out_err: Pointer, 
-    ): Unit
     external fun uniffi_mobile_core_fn_method_livenote_has_file(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_livenote_is_being_saved(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_livenote_note_is_saved(`ptr`: Long,`number`: Int,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_livenote_stop_sharing(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_livenote_turn(`ptr`: Long,`isComposing`: Byte,`isLast`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1983,9 +1983,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_func_template_page() and 0xFFFF) != 24068) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_livenote_close() and 0xFFFF) != 38558) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if ((lib.uniffi_mobile_core_checksum_method_livenote_has_file() and 0xFFFF) != 21071) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1993,6 +1990,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_livenote_note_is_saved() and 0xFFFF) != 46008) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_livenote_stop_sharing() and 0xFFFF) != 50802) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_livenote_turn() and 0xFFFF) != 21929) {
@@ -3341,11 +3341,6 @@ public object FfiConverterTypeImportProgress: FfiConverter<ImportProgress, Long>
 public interface LiveNoteInterface {
     
     /**
-     * Ends the sharing. The file already has the text.
-     */
-    fun `close`()
-    
-    /**
      * The note took the text of the file with [`OpenNote::reload`]. The next turn hands it on.
      */
     fun `hasFile`()
@@ -3359,6 +3354,11 @@ public interface LiveNoteInterface {
      * The app saved the note after the turn that gave `number`.
      */
     fun `noteIsSaved`(`number`: kotlin.UInt)
+    
+    /**
+     * Ends the sharing. The file already has the text.
+     */
+    fun `stopSharing`()
     
     /**
      * Hands the others what changed in the note, and takes what they did. The view calls it after
@@ -3484,21 +3484,6 @@ open class LiveNote: Disposable, AutoCloseable, LiveNoteInterface
 
     
     /**
-     * Ends the sharing. The file already has the text.
-     */override fun `close`()
-        = 
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_mobile_core_fn_method_livenote_close(
-        it,
-        _status)
-}
-    }
-    
-    
-
-    
-    /**
      * The note took the text of the file with [`OpenNote::reload`]. The next turn hands it on.
      */override fun `hasFile`()
         = 
@@ -3539,6 +3524,21 @@ open class LiveNote: Disposable, AutoCloseable, LiveNoteInterface
         it,
         
         FfiConverterUInt.lower(`number`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Ends the sharing. The file already has the text.
+     */override fun `stopSharing`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_livenote_stop_sharing(
+        it,
+        _status)
 }
     }
     

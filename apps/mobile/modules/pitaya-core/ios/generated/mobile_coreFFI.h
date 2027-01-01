@@ -317,11 +317,6 @@ uint64_t uniffi_mobile_core_fn_clone_livenote(uint64_t handle, RustCallStatus *_
 void uniffi_mobile_core_fn_free_livenote(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_CLOSE
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_CLOSE
-void uniffi_mobile_core_fn_method_livenote_close(uint64_t ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_HAS_FILE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_HAS_FILE
 void uniffi_mobile_core_fn_method_livenote_has_file(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -335,6 +330,11 @@ RustBuffer uniffi_mobile_core_fn_method_livenote_is_being_saved(uint64_t ptr, Ru
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_NOTE_IS_SAVED
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_NOTE_IS_SAVED
 void uniffi_mobile_core_fn_method_livenote_note_is_saved(uint64_t ptr, uint32_t number, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_STOP_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_STOP_SHARING
+void uniffi_mobile_core_fn_method_livenote_stop_sharing(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_LIVENOTE_TURN
@@ -1985,12 +1985,6 @@ uint16_t uniffi_mobile_core_checksum_func_template_page(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_CLOSE
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_CLOSE
-uint16_t uniffi_mobile_core_checksum_method_livenote_close(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_HAS_FILE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_HAS_FILE
 uint16_t uniffi_mobile_core_checksum_method_livenote_has_file(void
@@ -2006,6 +2000,12 @@ uint16_t uniffi_mobile_core_checksum_method_livenote_is_being_saved(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_NOTE_IS_SAVED
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_NOTE_IS_SAVED
 uint16_t uniffi_mobile_core_checksum_method_livenote_note_is_saved(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_STOP_SHARING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_LIVENOTE_STOP_SHARING
+uint16_t uniffi_mobile_core_checksum_method_livenote_stop_sharing(void
     
 );
 #endif

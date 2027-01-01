@@ -88,6 +88,7 @@ export {
 	type NoteDocumentSession,
 	type NoteDocumentSessionOptions,
 	type NoteDocumentSnapshot,
+	type NoteTextUpdate,
 	openNoteDocumentSession,
 } from "./runtime/noteDocumentSession"
 export {

@@ -2,6 +2,8 @@ import { type CommandEntry, executeCommand, registerCommands } from "@pitaya/com
 import {
 	createCoreServices,
 	type NoteDocumentSession,
+	type NoteDocumentSnapshot,
+	type NoteTextUpdate,
 	openPluginMarkdownTab,
 	useEditorStore,
 } from "@pitaya/core"
@@ -49,9 +51,10 @@ export interface WorkspaceLayout {
 
 /** A native editor in place of the one in the WebView. */
 export interface NoteFieldEditor {
-	show(document: WorkspaceDocument): void
+	show(note: NoteDocumentSnapshot): void
 	/** Fails when the last text of the note was not accepted. */
 	close(filePath: string): Promise<void>
+	/** Also takes what others wrote and waits for a pause. */
 	flush(): Promise<void>
 	run(commandId: string, payload?: JsonValue): void
 	find(query: string, direction?: "next" | "prev"): Promise<WorkspaceFindResult>
@@ -84,7 +87,7 @@ let publisher: WorkspaceStatePublisher | null = null
 let connected = false
 let noteField: NoteFieldEditor | null = null
 let queue: WorkspaceInboundMessage[] = []
-let shownDocument: WorkspaceDocument | null = null
+let shownDocument: NoteDocumentSnapshot | null = null
 let layout: WorkspaceLayout = { owner: null, rect: null, visible: false }
 let chrome: WorkspaceChrome = { owner: null, node: null }
 let bottomInset = 0
@@ -143,13 +146,23 @@ function handleReady(): void {
 	if (!handle || !publisher) return
 	handle.receive({ type: "state", patch: publisher.snapshot() })
 	if (!noteField) {
-		if (shownDocument) handle.receive({ type: "openDocument", document: shownDocument })
+		if (shownDocument) handle.receive({ type: "openDocument", document: toWorkspaceDocument(shownDocument) })
 		handle.receive({ type: "showEditor", visible: layout.visible })
 	}
 	handle.receive({ type: "bottomInset", value: bottomInset })
 	const queued = queue
 	queue = []
 	for (const message of queued) handle.receive(message)
+}
+
+function toWorkspaceDocument(snapshot: NoteDocumentSnapshot): WorkspaceDocument {
+	return {
+		filePath: snapshot.filePath,
+		body: snapshot.body,
+		revision: snapshot.revision,
+		frontmatterMeta: snapshot.projection.meta,
+		frontmatterError: snapshot.projection.frontmatterError,
+	}
 }
 
 function attachNoteField(editor: NoteFieldEditor): () => void {
@@ -168,6 +181,16 @@ async function commitDocument(filePath: string, body: string, revision: number):
 		if (!(await session.joinBody(body, revision))) throw new Error(STALE_COMMIT_ERROR)
 	}
 	return session.getSnapshot()?.revision ?? revision
+}
+
+/** The same for a whole note, which the native editor has. */
+async function commitText(filePath: string, text: string, update: NoteTextUpdate): Promise<number> {
+	const session = sessions.get(filePath)?.at(-1)
+	if (!session?.getSnapshot()) throw new Error("No note is open")
+	if (!session.updateText(text, update)) {
+		if (!(await session.joinText(text, update.baseRevision))) throw new Error(STALE_COMMIT_ERROR)
+	}
+	return session.getSnapshot()?.textRevision ?? update.baseRevision
 }
 
 function callPlatform(domain: string, method: string, args: unknown[]): unknown {
@@ -370,10 +393,10 @@ function registerDocument(session: NoteDocumentSession): () => Promise<boolean> 
 	}
 }
 
-function showDocument(document: WorkspaceDocument): void {
-	shownDocument = document
-	if (noteField) noteField.show(document)
-	else post({ type: "openDocument", document })
+function showDocument(note: NoteDocumentSnapshot): void {
+	shownDocument = note
+	if (noteField) noteField.show(note)
+	else post({ type: "openDocument", document: toWorkspaceDocument(note) })
 }
 
 function setLayout(next: WorkspaceLayout): void {
@@ -428,7 +451,7 @@ function flush(): Promise<void> {
 export const workspaceChannel = {
 	attach,
 	attachNoteField,
-	commitDocument,
+	commitText,
 	receive,
 	pluginHost: pluginUiMirror.facade,
 	registerDocument,

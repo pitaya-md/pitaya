@@ -148,7 +148,6 @@ export function NoteScreen() {
 	const keyboardVisible = useKeyboardVisible()
 	const find = useFindInNote()
 	const session = useCollabNoteSession(filePath)
-	// The native editor cannot follow a live note yet, so its text goes through the file.
 	useNoteCollabBridge(filePath, !usesNoteField, workspaceChannel.sendCollab)
 	const properties = useNoteProperties(filePath, { trackUsage: false })
 	const [dialog, setDialog] = useState<NoteDialog>("none")

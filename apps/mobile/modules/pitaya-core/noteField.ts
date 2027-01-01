@@ -2,18 +2,37 @@ import { requireNativeView } from "expo"
 import type { ComponentType, Ref } from "react"
 import type { NativeSyntheticEvent, ViewProps } from "react-native"
 
-/** What the person wrote. `version` grows with each change, and `cursor` counts UTF-16 units. */
+/** `version` grows with each change, and `cursor` counts UTF-16 units from `start`. */
 export interface FieldText {
+	/** The whole note, with its frontmatter. */
 	text: string
+	/** Where the part begins that the field shows. */
+	start: number
 	version: number
+	/** The last version that the person here made. The later ones come from others. */
+	typedVersion: number
 	cursor: number
+	/** Without it only what the person here wrote goes to the file, which refuses it. */
+	mayWrite: boolean
+	/** Whether another device notes in the file who edited it and when. */
+	leavesStamps: boolean
 }
 
 /** The commands are those that the core knows by name. */
 export interface NoteFieldHandle {
 	/** Shows another note, as version 0. Events give its `name` back. */
 	open(name: string, text: string): Promise<void>
-	close(): Promise<void>
+	/**
+	 * Lets the others in the vault write in the open note, whenever there is a connection. `id` and
+	 * `name` are those of the account.
+	 */
+	share(vault: string, path: string, id: string, name: string): Promise<void>
+	/** With a `version`, closes only a note that is still that one, and returns whether it did. */
+	close(version: number | null): Promise<boolean>
+	/** Takes what others wrote and waits for a pause of the person here. */
+	catchUp(): Promise<void>
+	/** Answers `onSaveWanted`. */
+	noteIsSaved(number: number): Promise<void>
 	read(): Promise<FieldText | null>
 	/**
 	 * Takes a text that came from elsewhere. Returns its version, or `null` when the person typed
@@ -68,7 +87,12 @@ export interface NoteFieldProps extends ViewProps {
 	isWritable: boolean
 	/** How much of its end something else covers. */
 	coveredBelow: number
-	onEdit: () => void
+	/** `isTyped` tells what the person here did from what others did. */
+	onEdit: (event: NativeSyntheticEvent<{ isTyped: boolean }>) => void
+	/** The file has to have the text of now, before another device looks after it. */
+	onSaveWanted: (event: NativeSyntheticEvent<{ number: number }>) => void
+	/** What the person wrote went to the history of the note, because they may not write it. */
+	onTextSetAside: () => void
 	onLink: (event: NativeSyntheticEvent<NoteLink>) => void
 	/** The note shows a picture that is not on the web. */
 	onPictureWanted: (event: NativeSyntheticEvent<{ name: string }>) => void
