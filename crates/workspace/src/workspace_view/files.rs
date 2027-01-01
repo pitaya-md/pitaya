@@ -39,11 +39,15 @@ impl Global for FileMover {}
 
 impl Workspace {
     /// The file that a command is about: what the panel with the focus says, and the one in the
-    /// active tab otherwise.
+    /// active tab, or that its item chose, otherwise.
     pub fn target(&self, window: &Window, cx: &App) -> Option<VaultPath> {
         let panel = self.focused_panel(window, cx);
         match panel.map_or(PanelTarget::ActiveItem, |panel| panel.target(cx)) {
-            PanelTarget::ActiveItem => self.pane().read(cx).active_path().cloned(),
+            PanelTarget::ActiveItem => {
+                let pane = self.pane().read(cx);
+                let chosen = pane.active_item().and_then(|item| item.chosen_file(cx));
+                chosen.or_else(|| pane.active_path().cloned())
+            }
             PanelTarget::Selection(path) => path,
         }
     }

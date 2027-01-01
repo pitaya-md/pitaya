@@ -2,6 +2,7 @@ import type { CollabEditorBinding } from "@pitaya/editor/collab"
 import { Awareness, applyAwarenessUpdate } from "y-protocols/awareness"
 import * as Y from "yjs"
 
+import { watchTypingPause } from "@/features/workspace/typingPause"
 import type { CollabBridgeMessage, CollabCursorState } from "@/features/workspace/workspaceProtocol"
 
 const NATIVE_ORIGIN = "native"
@@ -15,6 +16,7 @@ export interface CollabMirrorState {
 
 interface MirrorSession {
 	state: CollabMirrorState
+	receive(update: Uint8Array): void
 	dispose(): void
 }
 
@@ -34,7 +36,10 @@ function decodeBase64(value: string): Uint8Array {
 	return bytes
 }
 
-export function createCollabMirror(send: (message: CollabBridgeMessage) => void) {
+export function createCollabMirror(
+	send: (message: CollabBridgeMessage) => void,
+	typingIn: EventTarget = document,
+) {
 	const listeners = new Set<() => void>()
 	let session: MirrorSession | null = null
 
@@ -54,6 +59,8 @@ export function createCollabMirror(send: (message: CollabBridgeMessage) => void)
 		let pending: Uint8Array[] = []
 		let timer: ReturnType<typeof setTimeout> | null = null
 		let lastCursor = ""
+		let received: Uint8Array[] = []
+		const typing = watchTypingPause(typingIn)
 
 		const flush = () => {
 			timer = null
@@ -61,6 +68,13 @@ export function createCollabMirror(send: (message: CollabBridgeMessage) => void)
 			const update = pending.length === 1 ? pending[0] : Y.mergeUpdates(pending)
 			pending = []
 			if (update) send({ kind: "update", filePath, update: encodeBase64(update) })
+		}
+
+		const applyReceived = () => {
+			if (received.length === 0) return
+			const update = Y.mergeUpdates(received)
+			received = []
+			Y.applyUpdate(doc, update, NATIVE_ORIGIN)
 		}
 
 		const handleUpdate = (update: Uint8Array, origin: unknown) => {
@@ -87,7 +101,13 @@ export function createCollabMirror(send: (message: CollabBridgeMessage) => void)
 				canWrite: message.canWrite,
 				binding: { text, awareness, undoManager },
 			},
+			receive(update) {
+				received.push(update)
+				typing.whenPaused(applyReceived)
+			},
 			dispose() {
+				typing.dispose()
+				applyReceived()
 				if (timer) clearTimeout(timer)
 				flush()
 				doc.off("update", handleUpdate)
@@ -116,13 +136,12 @@ export function createCollabMirror(send: (message: CollabBridgeMessage) => void)
 			}
 			const current = session
 			if (!current || current.state.filePath !== message.filePath) return
-			const { awareness, text } = current.state.binding
-			const doc = text.doc
-			if (message.kind === "update" && doc) {
-				Y.applyUpdate(doc, decodeBase64(message.update), NATIVE_ORIGIN)
+			if (message.kind === "update") {
+				current.receive(decodeBase64(message.update))
 				return
 			}
 			if (message.kind === "peers") {
+				const { awareness } = current.state.binding
 				applyAwarenessUpdate(awareness, decodeBase64(message.update), NATIVE_ORIGIN)
 			}
 		},

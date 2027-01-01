@@ -248,7 +248,8 @@ impl Plugins {
             });
             let plugins = Self::of(workspace.vault(), cx);
             plugins.update(cx, |plugins, _| plugins.open_menu = Some(closed));
-            let build = |list| add_entries(list, menu.entries, &(Rc::new(close) as Rc<Close>));
+            let build =
+                |list, _: &mut App| add_entries(list, menu.entries, &(Rc::new(close) as Rc<Close>));
             let place = point(px(menu.x as f32), px(menu.y as f32));
             floating.update(cx, |floating, cx| floating.show(build, place, window, cx));
         });

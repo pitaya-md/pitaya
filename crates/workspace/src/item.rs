@@ -32,6 +32,12 @@ pub trait Item: Render + Focusable + EventEmitter<ItemEvent> {
         None
     }
 
+    /// The file that commands are about while the item has the focus, when that is not the one of the
+    /// tab.
+    fn chosen_file(&self, _: &App) -> Option<VaultPath> {
+        None
+    }
+
     /// Selects a range of the text and scrolls to it.
     fn show_range(&mut self, _: Range<usize>, _: &mut Context<Self>) {}
 
@@ -281,6 +287,7 @@ pub trait ItemHandle: 'static {
     fn title(&self, cx: &App) -> SharedString;
     fn state(&self, cx: &App) -> Value;
     fn note_beside(&self, cx: &App) -> Option<Entity<NoteView>>;
+    fn chosen_file(&self, cx: &App) -> Option<VaultPath>;
     fn show(&self, reveal: &Reveal, cx: &mut App);
     fn has_problem(&self, cx: &App) -> bool;
     fn is_unsaved(&self, cx: &App) -> bool;
@@ -314,6 +321,10 @@ impl<I: Item> ItemHandle for Entity<I> {
 
     fn note_beside(&self, cx: &App) -> Option<Entity<NoteView>> {
         self.read(cx).note_beside(cx)
+    }
+
+    fn chosen_file(&self, cx: &App) -> Option<VaultPath> {
+        self.read(cx).chosen_file(cx)
     }
 
     fn show(&self, reveal: &Reveal, cx: &mut App) {

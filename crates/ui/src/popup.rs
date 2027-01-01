@@ -561,12 +561,12 @@ impl FloatingMenu {
 
     pub fn show(
         &self,
-        build: impl FnOnce(Menu) -> Menu,
+        build: impl FnOnce(Menu, &mut App) -> Menu,
         position: Point<Pixels>,
         window: &mut Window,
         cx: &mut App,
     ) {
-        let menu = build(Menu::new(window, cx));
+        let menu = build(Menu::new(window, cx), cx);
         let place = Place::At(position);
         open_menu(&self.state, menu, place, None, window, cx);
     }

@@ -87,6 +87,11 @@ impl Camera {
     /// Changes the size and keeps the place at a position in the window where it is.
     pub fn zoomed(self, zoom: f64, fixed: Point<Pixels>, view: Bounds<Pixels>) -> Self {
         let zoom = zoom.clamp(ZOOMS.start().min(self.zoom), *ZOOMS.end());
+        self.zoomed_to(zoom, fixed, view)
+    }
+
+    /// The same for any size, for a canvas that is much larger than a window.
+    pub fn zoomed_to(self, zoom: f64, fixed: Point<Pixels>, view: Bounds<Pixels>) -> Self {
         let (x, y) = self.scene(fixed, view);
         let part = self.zoom / zoom;
         let corner = (

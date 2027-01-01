@@ -1,12 +1,14 @@
 use std::sync::Arc;
 
-use gpui::{App, Entity, Task};
+use gpui::{App, Context, Entity, Pixels, Point, Task, TaskExt, Window};
 use ui::{AddItems, LateItems};
 use vault::VaultPath;
 
 use crate::{
+    commands::{Commands, MenuAbout},
     open_vault::OpenVault,
     registry::{Registered, Registry},
+    workspace_view::Workspace,
 };
 
 type Ask = dyn Fn(&VaultPath, &Entity<OpenVault>, &mut App) -> Option<Task<Option<AddItems>>>;
@@ -55,4 +57,38 @@ pub(crate) fn ask(
         .filter_map(|extension| (extension.ask)(path, vault, cx))
         .collect();
     items.wait_for(asked, cx)
+}
+
+impl Workspace {
+    /// Opens the context menu of a file at a point in the window. Its commands are about what
+    /// [`target`](Self::target) says, so the item that shows it has to choose the file first.
+    pub fn show_file_menu(
+        &self,
+        path: &VaultPath,
+        position: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (items, path) = (LateItems::default(), path.clone());
+        let (vault, floating) = (self.vault().clone(), self.floating_menu().clone());
+        let asked = ask(&items, &path, &vault, cx);
+        let show = move |window: &mut Window, cx: &mut App| {
+            let about = MenuAbout::of(&path, &vault, cx);
+            floating.update(cx, |floating, cx| {
+                let file = Some((&path, &vault));
+                let menu = |menu, cx: &mut App| {
+                    items.add_to(Commands::add_to_file_menu(menu, about, file, cx))
+                };
+                floating.show(menu, position, window, cx);
+            });
+        };
+        let Some(asked) = asked else {
+            return window.defer(cx, show);
+        };
+        cx.spawn_in(window, async move |_, cx| {
+            asked.await;
+            cx.update(show)
+        })
+        .detach_and_log_err(cx);
+    }
 }

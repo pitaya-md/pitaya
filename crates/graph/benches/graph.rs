@@ -1,5 +1,6 @@
-//! `cargo bench -p graph -- [notes]` measures the graph of a generated vault, which has 50,000 notes
-//! unless another number is given.
+//! `cargo bench -p graph -- [notes] [links]` measures the graph of a generated vault, which has 50,000
+//! notes unless another number is given. Without a second number notes have few links, and with one
+//! each has between half of it and all of it.
 
 use std::{
     error::Error,
@@ -26,8 +27,9 @@ const FILTERS: [&str; 5] = [
 ];
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let count = std::env::args().skip(1).find_map(|text| text.parse().ok());
-    let count = count.unwrap_or(NOTES);
+    let mut numbers = std::env::args().filter_map(|text| text.parse().ok());
+    let count = numbers.next().unwrap_or(NOTES);
+    let most_links = numbers.next();
     let folder = tempfile::tempdir()?;
     let mut documents = Vec::new();
     for index in 0..count {
@@ -38,7 +40,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         {
             fs::create_dir_all(parent)?;
         }
-        let text = note(index, count)?;
+        let text = note(index, count, most_links)?;
         fs::write(&location, &text)?;
         documents.push(Document {
             id: path.clone(),
@@ -59,8 +61,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     words.insert(documents);
     let words = words.snapshot();
 
-    let all = Graph::read(files.entries(), &notes);
-    report("read the graph", || Graph::read(files.entries(), &notes));
+    let all = Graph::read(files.entries(), &notes).with_missing(&notes);
+    report("read the graph", || {
+        Graph::read(files.entries(), &notes).with_missing(&notes)
+    });
     for raw in FILTERS {
         let filter = Filter::parse(raw)?;
         let filtered = || -> Result<_, Box<dyn Error>> {
@@ -97,7 +101,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 
 /// Most notes link to one or two near ones, and one in ten to a few that everybody links to.
-fn note(index: usize, count: usize) -> Result<String, std::fmt::Error> {
+fn note(index: usize, count: usize, most_links: Option<usize>) -> Result<String, std::fmt::Error> {
     let mut text = format!(
         "---\nstatus: {}\ntags: [area/{}]\n---\n# Note {index}\n\nA sentence with words.\n",
         if index.is_multiple_of(3) {
@@ -107,7 +111,11 @@ fn note(index: usize, count: usize) -> Result<String, std::fmt::Error> {
         },
         index % 50
     );
-    for turn in 1..=index % 3 {
+    let links = match most_links {
+        Some(most) => most / 2 + index % (most - most / 2 + 1),
+        None => index % 3,
+    };
+    for turn in 1..=links {
         let near = (index + turn * turn * 7) % count;
         writeln!(
             text,

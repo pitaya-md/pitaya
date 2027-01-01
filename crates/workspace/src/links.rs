@@ -230,6 +230,18 @@ impl Workspace {
     pub fn open_link(
         &mut self,
         from: VaultPath,
+        link: OpenLink,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.enter_pane_of(&from, window, cx);
+        self.open_link_here(from, link, window, cx);
+    }
+
+    /// Follows a link in the note `from`, from the active pane.
+    pub fn open_link_here(
+        &mut self,
+        from: VaultPath,
         OpenLink { target, in_new_tab }: OpenLink,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -238,7 +250,6 @@ impl Workspace {
             true => OpenIn::NewTab,
             false => OpenIn::ActiveTab,
         };
-        self.enter_pane_of(&from, window, cx);
         match target {
             LinkTarget::Tag(tag) => {
                 self.show_panel(VaultSearch::ID, window, cx);

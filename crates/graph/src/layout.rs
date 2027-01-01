@@ -12,6 +12,8 @@ const COOLING: f32 = 0.0228;
 const COLD: f32 = 0.001;
 /// How warm it stays while something is held, so that the others make room.
 const HELD_WARMTH: f32 = 0.3;
+/// How warm a graph starts whose nodes all have a place already.
+const LEAST_WARMTH: f32 = 0.05;
 /// What is left of the speed after a step.
 const GLIDE: f32 = 0.6;
 /// What the strengths of people mean in the calculation.
@@ -79,6 +81,7 @@ struct Spring {
 
 impl Layout {
     /// Nodes that `known` has stay near their places, and new ones begin beside what they link to.
+    /// The more nodes are new, the more the others move.
     pub fn new(graph: &Graph, forces: Forces, known: impl Fn(&Node) -> Option<Place>) -> Self {
         let nodes = graph.nodes();
         let mut ends = vec![0u32; nodes.len()];
@@ -109,6 +112,9 @@ impl Layout {
                 _ => {}
             }
         }
+        let new = found.iter().filter(|place| place.is_none()).count();
+        let part = new as f32 / nodes.len().max(1) as f32;
+        let warmth = LEAST_WARMTH + (1. - LEAST_WARMTH) * part;
         let radius = forces.distance * (nodes.len() as f32).sqrt() / 2.;
         let places = nodes.iter().zip(found).zip(0..);
         let places = places.map(|((node, found), index)| {
@@ -125,7 +131,7 @@ impl Layout {
             speeds: vec![Place::default(); nodes.len()],
             pushes: vec![Place::default(); nodes.len()],
             springs,
-            warmth: 1.,
+            warmth,
             held: None,
             tree: QuadTree::default(),
         }
@@ -137,6 +143,11 @@ impl Layout {
 
     pub fn is_settled(&self) -> bool {
         self.held.is_none() && self.warmth < COLD
+    }
+
+    /// How much a step moves, where 1 is as much as at the start.
+    pub fn warmth(&self) -> f32 {
+        self.warmth
     }
 
     /// Changes the forces, and moves everything again.

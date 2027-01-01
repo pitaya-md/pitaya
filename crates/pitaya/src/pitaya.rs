@@ -50,6 +50,7 @@ const FEATURES: &[(&str, Init)] = &[
     ("bookmarks", bookmarks_ui::init),
     ("tasks", tasks_ui::init),
     ("tags", tags_ui::init),
+    ("the graph", graph_ui::init),
     ("templates and daily notes", templates_ui::init),
     ("deleted notes", history_ui::init),
     ("backlinks and outline", note_sidebar::init),
