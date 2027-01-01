@@ -501,6 +501,11 @@ void uniffi_mobile_core_fn_method_openvault_create_folder(uint64_t ptr, RustBuff
 void uniffi_mobile_core_fn_method_openvault_delete(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_TEXT
+int8_t uniffi_mobile_core_fn_method_openvault_edit_text(uint64_t ptr, RustBuffer path, RustBuffer base, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ENTRIES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ENTRIES
 RustBuffer uniffi_mobile_core_fn_method_openvault_entries(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -1635,6 +1640,12 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_create_folder(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETE
 uint16_t uniffi_mobile_core_checksum_method_openvault_delete(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_TEXT
+uint16_t uniffi_mobile_core_checksum_method_openvault_edit_text(void
     
 );
 #endif

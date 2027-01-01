@@ -879,6 +879,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_delete(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_edit_text(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_entries(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_identity(
@@ -1190,6 +1192,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_delete(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_edit_text(`ptr`: Long,`path`: RustBuffer.ByValue,`base`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
     external fun uniffi_mobile_core_fn_method_openvault_entries(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_identity(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1684,6 +1688,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_delete() and 0xFFFF) != 26671) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_edit_text() and 0xFFFF) != 257) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_entries() and 0xFFFF) != 23722) {
@@ -3886,6 +3893,12 @@ public interface OpenVaultInterface {
     fun `delete`(`path`: kotlin.String)
     
     /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+    fun `editText`(`path`: kotlin.String, `base`: kotlin.String, `text`: kotlin.String): kotlin.Boolean
+    
+    /**
      * Every file and folder that the app shows, each folder before what is in it.
      */
     fun `entries`(): List<VaultEntry>
@@ -4297,6 +4310,27 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 }
     }
     
+    
+
+    
+    /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+    @Throws(CoreException::class)override fun `editText`(`path`: kotlin.String, `base`: kotlin.String, `text`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_edit_text(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`base`),
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
     
 
     

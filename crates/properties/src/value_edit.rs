@@ -46,7 +46,7 @@ impl ValueEdit {
         };
         let change = match property {
             // It stays when its last value goes.
-            ResolvedProperty::List { key, .. } => PropertyChange::Set {
+            ResolvedProperty::List { key, .. } if value != Value::Null => PropertyChange::Set {
                 key: key.clone(),
                 value,
             },
