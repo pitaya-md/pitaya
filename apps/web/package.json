@@ -25,7 +25,7 @@
     "@pitaya/sync-api": "workspace:*",
     "@pitaya/ui": "workspace:*",
     "@fontsource-variable/geist": "^5.3.0",
-    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^6.0.1",
     "@mdx-js/react": "^3.1.1",
     "@tailwindcss/vite": "^4.3.1",
     "@tanstack/react-devtools": "^0.10.5",
