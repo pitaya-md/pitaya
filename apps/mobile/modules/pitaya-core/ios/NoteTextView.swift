@@ -20,6 +20,7 @@ final class NoteTextView: UITextView {
 	var onLink: (NoteLink) -> Void = { _ in }
 	var onCopyCode: (String) -> Void = { _ in }
 	let pictures = NotePictures()
+	private let diagrams = NoteDiagrams()
 
 	private var note: OpenNote?
 	private var sheet: NoteSheet?
@@ -66,6 +67,7 @@ final class NoteTextView: UITextView {
 		delegate = self
 		taps.attach(to: self)
 		pictures.onRead = { [weak self] name in self?.paintEmbeds { $0.forget(name) } }
+		diagrams.onDrawn = { [weak self] source, picture in self?.showDiagram(source, picture) }
 		history.run = { [weak self] command in self?.run(command) }
 	}
 
@@ -78,6 +80,7 @@ final class NoteTextView: UITextView {
 		setNeedsLayout()
 		guard let note else { return }
 		note.setLook(look: next.look)
+		diagrams.clear()
 		stale = nil
 		pending = []
 		let selected = selectedRange
@@ -103,6 +106,7 @@ final class NoteTextView: UITextView {
 		pending = []
 		stale = nil
 		pictures.clear()
+		diagrams.clear()
 		_ = search("", steps: nil)
 	}
 
@@ -180,6 +184,25 @@ final class NoteTextView: UITextView {
 			}
 		}
 		super.layoutSubviews()
+		wantDiagrams()
+	}
+
+	/// Asks for the diagrams that come near the screen.
+	private func wantDiagrams() {
+		guard let note, let sheet, let layout = textLayoutManager,
+			let shown = layout.textViewportLayoutController.viewportRange
+		else { return }
+		let start = layout.offset(from: layout.documentRange.location, to: shown.location)
+		let end = layout.offset(from: layout.documentRange.location, to: shown.endLocation)
+		let part = NoteRange(start: UInt32(start), length: UInt32(end - start))
+		diagrams.want(note.undrawnDiagrams(part: part), sheet.look)
+	}
+
+	private func showDiagram(_ source: String, _ picture: SvgPicture?) {
+		guard let patches = note?.showDiagram(source: source, picture: picture) else { return }
+		// The keyboard holds on to the text that it composes.
+		guard markedTextRange == nil else { return postpone(patches.map(\.range)) }
+		paint(patches)
 	}
 
 	override func becomeFirstResponder() -> Bool {
@@ -226,10 +249,10 @@ final class NoteTextView: UITextView {
 		case .character(let place):
 			let offset = UInt32(start + place)
 			return note.takesTap(offset: offset) ? .place(offset) : nil
-		case .cell(let place):
+		case .embed(let place):
 			let offset = UInt32(start + place)
 			if note.takesTap(offset: offset) { return .place(offset) }
-			return isEditable ? .cell(offset) : nil
+			return isEditable ? .source(note.placeInSource(offset: offset)) : nil
 		case nil:
 			return nil
 		}
@@ -250,7 +273,7 @@ final class NoteTextView: UITextView {
 		switch button {
 		case .copy(let code):
 			onCopyCode(code)
-		case .cell(let offset):
+		case .source(let offset):
 			selectedRange = NSRange(location: Int(offset), length: 0)
 			becomeFirstResponder()
 		case .place(let offset):
@@ -338,6 +361,8 @@ final class NoteTextView: UITextView {
 			for patch in patches { sheet.apply(patch, to: textStorage) }
 			textStorage.endEditing()
 		}
+		// A diagram that the cursor left can need a picture again.
+		setNeedsLayout()
 	}
 
 	/// Gives these embeds the size and the picture that they have now.
@@ -514,7 +539,7 @@ extension NoteTextView: NSTextStorageDelegate {
 private enum NoteButton {
 	case copy(String)
 	case place(UInt32)
-	case cell(UInt32)
+	case source(UInt32)
 }
 
 /// Takes the taps that do more than move the cursor, and the finger that moves a table, before the

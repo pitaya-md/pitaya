@@ -1,15 +1,10 @@
-use std::{
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 use css::{Color, ColorScheme};
 use drawing::Drawing;
-use html_escape::encode_double_quoted_attribute;
-use mermaid::{Canceller, Font, Look};
+use mermaid::{Canceller, Look};
 use system_fonts::system_fonts;
 use theme::Theme;
-use usvg::{Node, Options, Tree, fontdb};
 
 use crate::{
     page::{Block, Diagram, DiagramKind, Inline, Picture, PictureFormat, Target},
@@ -19,6 +14,12 @@ use crate::{
 
 /// All diagrams of one file together. What comes after that is not drawn.
 const PATIENCE: Duration = Duration::from_secs(30);
+const WHITE: Color = Color {
+    red: 1.,
+    green: 1.,
+    blue: 1.,
+    alpha: 1.,
+};
 const MOST_BYTES: usize = 128 * 1024 * 1024;
 
 /// Draws the diagrams of one file.
@@ -78,7 +79,7 @@ impl Artist {
         Self {
             canceller,
             mermaid: None,
-            look: look(Theme::builtin(ColorScheme::Light)),
+            look: Look::of(Theme::builtin(ColorScheme::Light), WHITE),
             time: PATIENCE,
             bytes: MOST_BYTES,
         }
@@ -116,13 +117,8 @@ impl Artist {
     }
 
     fn mermaid(&self, source: &str) -> Option<Drawn> {
-        let fonts = system_fonts();
         let canceller = self.canceller.child(self.time);
-        let look = &self.look;
-        let drawn = roomy(move || {
-            let measure = move |text: &str, font: Font| width(text, &font, &fonts);
-            mermaid::render(source, look, &canceller, measure)
-        })?;
+        let drawn = mermaid::render_with_fonts(source, &self.look, &canceller, system_fonts());
         let drawn = drawn.inspect_err(|error| {
             log::info!("a Mermaid diagram is exported as its source: {error}");
         });
@@ -183,87 +179,6 @@ fn name(drawing: &Drawing) -> String {
         "" => NAMELESS.to_owned(),
         title => title.to_owned(),
     }
-}
-
-/// How wide a line of text is in an SVG. The line under it tells, because the letters do not reach
-/// over the spaces.
-fn width(text: &str, font: &Font, fonts: &Arc<fontdb::Database>) -> Option<f64> {
-    let svg = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\"><text xml:space=\"preserve\" \
-         text-decoration=\"underline\" font-family=\"{}\" font-size=\"{}\" font-weight=\"{}\">{}</text></svg>",
-        encode_double_quoted_attribute(font.family),
-        font.size,
-        encode_double_quoted_attribute(font.weight),
-        html_escape::encode_text(text),
-    );
-    let options = Options {
-        fontdb: fonts.clone(),
-        ..Options::default()
-    };
-    let tree = Tree::from_str(&svg, &options).ok()?;
-    let text = tree.root().children().iter().find_map(|node| match node {
-        Node::Text(text) => Some(text),
-        _ => None,
-    })?;
-    let lines = text
-        .layouted()
-        .iter()
-        .filter_map(|span| span.underline.as_ref());
-    Some(
-        lines
-            .map(|line| f64::from(line.data().bounds().width()))
-            .sum(),
-    )
-}
-
-fn look(theme: &Theme) -> Look {
-    let semantic = &theme.tokens.semantic;
-    let accent = semantic.accent.default;
-    let [fills, strong] = Look::series(hue(accent), false);
-    Look {
-        is_dark: false,
-        background: "#ffffff".to_owned(),
-        surface: on_white(semantic.bg.secondary),
-        border: on_white(semantic.border.default),
-        text: on_white(semantic.text.primary),
-        muted: on_white(semantic.text.muted),
-        error: on_white(theme.tokens.status.error),
-        fills,
-        strong,
-        // Known by name to all that draw SVG, so that the words keep the width they are measured in.
-        font_family: "Helvetica, Arial, sans-serif".to_owned(),
-    }
-}
-
-fn on_white(color: Color) -> String {
-    let part = |part: f32| part * color.alpha + 1. - color.alpha;
-    let solid = Color {
-        red: part(color.red),
-        green: part(color.green),
-        blue: part(color.blue),
-        alpha: 1.,
-    };
-    solid.to_string()
-}
-
-/// In parts of the color wheel.
-fn hue(color: Color) -> f32 {
-    let Color {
-        red, green, blue, ..
-    } = color;
-    let most = red.max(green).max(blue);
-    let range = most - red.min(green).min(blue);
-    if range == 0. {
-        return 0.;
-    }
-    let turn = if most == red {
-        (green - blue) / range
-    } else if most == green {
-        (blue - red) / range + 2.
-    } else {
-        (red - green) / range + 4.
-    };
-    (turn / 6.).rem_euclid(1.)
 }
 
 #[cfg(test)]

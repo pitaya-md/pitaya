@@ -14,13 +14,23 @@ enum PictureKey: Hashable {
 	case named(String)
 	/// The text of its block.
 	case drawing(String)
+	case diagram(SvgPicture)
 
 	fileprivate var cached: NSString {
 		switch self {
 		case .named(let name): return "named \(name)" as NSString
 		case .drawing(let source): return "drawing \(source)" as NSString
+		case .diagram(let picture): return "diagram \(ObjectIdentifier(picture))" as NSString
 		}
 	}
+}
+
+extension SvgPicture: Hashable {
+	public static func == (one: SvgPicture, other: SvgPicture) -> Bool { one === other }
+
+	public func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+
+	var size: CGSize { CGSize(width: CGFloat(width()), height: CGFloat(height())) }
 }
 
 /// The pictures and drawings of the open note. They load when the screen shows them.
@@ -36,6 +46,7 @@ final class NotePictures {
 	private enum Source {
 		case address(URL)
 		case drawing(String)
+		case diagram(SvgPicture)
 		case missing
 	}
 
@@ -66,7 +77,10 @@ final class NotePictures {
 	}
 
 	/// In its own pixels. `nil` until the picture was read.
-	func size(_ key: PictureKey) -> CGSize? { pictures[key]?.size }
+	func size(_ key: PictureKey) -> CGSize? {
+		if case .diagram(let picture) = key { return picture.size }
+		return pictures[key]?.size
+	}
 
 	func isBroken(_ key: PictureKey) -> Bool { pictures[key].map { $0.size == nil } ?? false }
 
@@ -94,6 +108,7 @@ final class NotePictures {
 	private func source(of key: PictureKey) -> Source? {
 		switch key {
 		case .drawing(let source): return .drawing(source)
+		case .diagram(let picture): return .diagram(picture)
 		case .named(let name):
 			let isWeb = ["https://", "http://"].contains { name.hasPrefix($0) }
 			return isWeb ? URL(string: name).map { .address($0) } : nil
@@ -121,6 +136,8 @@ final class NotePictures {
 			done(nil)
 		case .drawing(let source):
 			work.async { done(draw(shownWidth) { try SvgPicture.drawing(source: source) }) }
+		case .diagram(let picture):
+			work.async { done(draw(shownWidth) { picture }) }
 		case .address(let address) where address.isFileURL:
 			work.async { done(readFile(address, shownWidth)) }
 		case .address(let address):
@@ -174,7 +191,7 @@ private func draw(
 		warn(error)
 		return nil
 	}
-	let size = CGSize(width: CGFloat(picture.width()), height: CGFloat(picture.height()))
+	let size = picture.size
 	let wanted = UInt32(min(max(shownWidth(size), 1), CGFloat(UInt16.max)).rounded(.up))
 	guard let pixels = picture.pixels(width: wanted),
 		let bytes = CGDataProvider(data: pixels.bytes as CFData)

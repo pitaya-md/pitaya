@@ -1,4 +1,6 @@
+use css::Color;
 use serde_json::{Map, Value, json};
+use theme::Theme;
 
 /// What comes after the accent of the theme, in parts of the color wheel.
 const TURNS: [f32; 8] = [0., 0.11, 0.86, 0.44, 0.78, 0.28, 0.94, 0.61];
@@ -21,6 +23,26 @@ pub struct Look {
 }
 
 impl Look {
+    /// Each color of the theme as it shows over `background`, which no other one goes through. The
+    /// fonts are known by name to all that draw SVG, so that words keep the width they are measured in.
+    pub fn of(theme: &Theme, background: Color) -> Self {
+        let semantic = &theme.tokens.semantic;
+        let over = |color| over(background, color).to_string();
+        let [fills, strong] = Self::series(hue(semantic.accent.default), theme.is_dark);
+        Self {
+            is_dark: theme.is_dark,
+            background: over(background),
+            surface: over(semantic.bg.secondary),
+            border: over(semantic.border.default),
+            text: over(semantic.text.primary),
+            muted: over(semantic.text.muted),
+            error: over(theme.tokens.status.error),
+            fills,
+            strong,
+            font_family: "Helvetica, Arial, sans-serif".to_owned(),
+        }
+    }
+
     /// The [`fills`](Self::fills) and the [`strong`](Self::strong) colors that go with an accent.
     /// Its hue is in parts of the color wheel.
     pub fn series(accent: f32, is_dark: bool) -> [Vec<String>; 2] {
@@ -221,4 +243,34 @@ fn hex(hue: f32, saturation: f32, lightness: f32) -> String {
         (part * 255.).round() as u8
     });
     format!("#{red:02x}{green:02x}{blue:02x}")
+}
+
+fn over(background: Color, color: Color) -> Color {
+    let part = |behind: f32, part: f32| part * color.alpha + behind * (1. - color.alpha);
+    Color {
+        red: part(background.red, color.red),
+        green: part(background.green, color.green),
+        blue: part(background.blue, color.blue),
+        alpha: 1.,
+    }
+}
+
+/// In parts of the color wheel.
+fn hue(color: Color) -> f32 {
+    let Color {
+        red, green, blue, ..
+    } = color;
+    let most = red.max(green).max(blue);
+    let range = most - red.min(green).min(blue);
+    if range == 0. {
+        return 0.;
+    }
+    let turn = if most == red {
+        (green - blue) / range
+    } else if most == green {
+        (blue - red) / range + 2.
+    } else {
+        (red - green) / range + 4.
+    };
+    (turn / 6.).rem_euclid(1.)
 }

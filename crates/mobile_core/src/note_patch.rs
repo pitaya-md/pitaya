@@ -507,8 +507,27 @@ impl Painter<'_> {
         parts
     }
 
+    /// The end of the first line between the fences of a formula, drawing or diagram at `offset`.
+    pub fn first_line_in(&self, offset: usize) -> Option<usize> {
+        let sources = drawn_sources(self.source, self.document, offset..offset).into_iter();
+        let mut ranges = sources.map(|source| source.range);
+        let range = ranges.find(|range| range.contains(&offset))?;
+        let mut breaks = self.source[range.clone()].match_indices('\n');
+        let (_, second) = (breaks.next()?, breaks.next()?);
+        Some(range.start + second.0)
+    }
+
+    /// The Mermaid diagrams in `range` and where they are.
+    pub fn diagrams(&self, range: Range<usize>) -> impl Iterator<Item = (Range<usize>, String)> {
+        let sources = drawn_sources(self.source, self.document, range).into_iter();
+        sources.filter_map(|source| match source.content {
+            DrawnContent::Mermaid(text) => Some((source.range, text)),
+            _ => None,
+        })
+    }
+
     /// Covers the formulas, drawings and tables that the cursor does not touch, so that an edit never
-    /// waits for one. What cannot be drawn keeps its source.
+    /// waits for one. What cannot be drawn keeps its source, and a diagram until it is there.
     fn draw_sources(&self, range: Range<usize>, parts: &mut Parts) {
         let is_touched = |range: &Range<usize>| {
             (self.cursor.as_ref()).is_some_and(|cursor| touches(range, cursor))
@@ -520,6 +539,7 @@ impl Painter<'_> {
             }
             let (number, is_block) = match content {
                 DrawnContent::Drawing(text) => (Some(self.look.drawing_number(text)), true),
+                DrawnContent::Mermaid(text) => (self.look.diagram_number(text), true),
                 DrawnContent::Formula { text, display } => {
                     let lines = parts.lines.get(&self.line_start(range.start));
                     let around = lines.into_iter().flatten().filter(|line| !line.is_code());

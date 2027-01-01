@@ -15,9 +15,15 @@ const MOST_PIXELS: f32 = 16_000_000.;
 const MOST_PIXELS_INSIDE: u64 = 120_000_000;
 
 /// A picture without pixels of its own, which can be drawn in any size.
-#[derive(uniffi::Object)]
+#[derive(Debug, uniffi::Object)]
 pub struct SvgPicture {
     tree: Tree,
+}
+
+impl PartialEq for SvgPicture {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
 }
 
 #[derive(uniffi::Record)]

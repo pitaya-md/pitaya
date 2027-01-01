@@ -439,6 +439,14 @@ impl NoteLook {
 }
 
 impl NoteLook {
+    pub(crate) fn theme(&self) -> &Theme {
+        &self.theme
+    }
+
+    pub(crate) fn background(&self) -> Color {
+        self.style.page.color
+    }
+
     pub(crate) fn text_number(&self, key: TextKey) -> u32 {
         let mut styles = self.text_styles.lock();
         styles.number(key, |key| text_style(&self.style, &self.theme, key))

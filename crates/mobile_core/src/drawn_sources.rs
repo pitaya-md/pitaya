@@ -3,7 +3,7 @@ use std::ops::Range;
 use formula::Display;
 use markdown::{Block, BlockKind, Document, Inline, InlineKind, Piece};
 
-/// A formula or a drawing in the source of a note.
+/// A formula, a drawing or a diagram in the source of a note.
 pub(crate) struct DrawnSource {
     /// A block ends before the break of its last line.
     pub range: Range<usize>,
@@ -13,6 +13,7 @@ pub(crate) struct DrawnSource {
 pub(crate) enum DrawnContent {
     Formula { text: String, display: Display },
     Drawing(String),
+    Mermaid(String),
 }
 
 /// Those in the pieces that `range` touches, from the first one on.
@@ -58,8 +59,12 @@ impl Reader<'_> {
                 let closing = piece.resolve(fence.closing?);
                 let language = text(fence.info).split_whitespace().next()?;
                 let range = piece.resolve(fence.opening).start..closing.end;
-                let content = || DrawnContent::Drawing(lines(&code.lines));
-                drawing::is_drawing(language).then(|| (range, content()))
+                let content = match language {
+                    _ if drawing::is_drawing(language) => DrawnContent::Drawing,
+                    _ if language.eq_ignore_ascii_case(mermaid::LANGUAGE) => DrawnContent::Mermaid,
+                    _ => return None,
+                };
+                Some((range, content(lines(&code.lines))))
             }),
             _ => None,
         };

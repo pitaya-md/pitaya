@@ -202,6 +202,6 @@ internal fun elementAt(layout: Layout, text: Spanned, row: Int, across: Float, r
   val elements = text.getSpans(layout.getLineStart(row), layout.getLineEnd(row), ElementSpan::class.java)
   return elements.find { element ->
     val left = layout.getPrimaryHorizontal(text.getSpanStart(element))
-    element.width > 0 && across in left - reach..left + element.width + reach
+    element.embed?.isBlock == true || element.width > 0 && across in left - reach..left + element.width + reach
   }
 }

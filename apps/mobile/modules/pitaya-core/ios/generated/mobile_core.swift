@@ -1122,6 +1122,11 @@ public func FfiConverterTypeMarketplace_lift(_ handle: UInt64) throws -> Marketp
 public protocol NoteLookProtocol: AnyObject, Sendable {
     
     /**
+     * Draws a Mermaid diagram, which can take seconds. `None` when it cannot be drawn.
+     */
+    func drawDiagram(source: String)  -> SvgPicture?
+    
+    /**
      * Like [`Self::text_styles`], for what shows in place of the source.
      */
     func embeds(first: UInt32)  -> [NoteEmbed]
@@ -1216,6 +1221,19 @@ public convenience init(appearance: String, community: CommunityTheme?, isDark: 
 
     
 
+    
+    /**
+     * Draws a Mermaid diagram, which can take seconds. `None` when it cannot be drawn.
+     */
+open func drawDiagram(source: String) -> SvgPicture?  {
+    return try!  FfiConverterOptionTypeSvgPicture.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_notelook_draw_diagram(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(source),uniffiCallStatus
+    )
+})
+}
     
     /**
      * Like [`Self::text_styles`], for what shows in place of the source.
@@ -1380,6 +1398,12 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func part(wanted: NoteRange)  -> NotePart
     
     /**
+     * Where the cursor goes after a tap on what stands for the source at `offset`. In a block that is
+     * the end of the first line between its fences, because a letter beside a fence would break it.
+     */
+    func placeInSource(offset: UInt32)  -> UInt32
+    
+    /**
      * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
      * sends it knows. `None` when the person wrote since then: their text has to go into the new one
      * first. Undo does not take back what others wrote.
@@ -1409,6 +1433,11 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func setLook(look: NoteLook) 
     
     /**
+     * Shows a diagram from now on, or its source for good when there is no `picture`.
+     */
+    func showDiagram(source: String, picture: SvgPicture?)  -> [NotePatch]
+    
+    /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
      * there, as it does into syntax that shows.
      */
@@ -1420,6 +1449,12 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func tap(offset: UInt32) throws  -> NoteTap?
     
     func text()  -> NoteText
+    
+    /**
+     * The Mermaid diagrams in a part of the note that show their source because nobody drew them yet,
+     * without the one that the person writes. They are for [`NoteLook::draw_diagram`].
+     */
+    func undrawnDiagrams(part: NoteRange)  -> [String]
     
     func writingContext()  -> WritingContext
     
@@ -1599,6 +1634,20 @@ open func part(wanted: NoteRange) -> NotePart  {
 }
     
     /**
+     * Where the cursor goes after a tap on what stands for the source at `offset`. In a block that is
+     * the end of the first line between its fences, because a letter beside a fence would break it.
+     */
+open func placeInSource(offset: UInt32) -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_place_in_source(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(offset),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
      * sends it knows. `None` when the person wrote since then: their text has to go into the new one
      * first. Undo does not take back what others wrote.
@@ -1669,6 +1718,20 @@ open func setLook(look: NoteLook)  {try! rustCall() {
 }
     
     /**
+     * Shows a diagram from now on, or its source for good when there is no `picture`.
+     */
+open func showDiagram(source: String, picture: SvgPicture?) -> [NotePatch]  {
+    return try!  FfiConverterSequenceTypeNotePatch.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_show_diagram(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(source),
+        FfiConverterOptionTypeSvgPicture.lower(picture),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Whether a tap on the character at `offset` is for [`Self::tap`]. Otherwise the cursor just goes
      * there, as it does into syntax that shows.
      */
@@ -1700,6 +1763,20 @@ open func text() -> NoteText  {
         uniffiCallStatus in
     uniffi_mobile_core_fn_method_opennote_text(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The Mermaid diagrams in a part of the note that show their source because nobody drew them yet,
+     * without the one that the person writes. They are for [`NoteLook::draw_diagram`].
+     */
+open func undrawnDiagrams(part: NoteRange) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_undrawn_diagrams(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeNoteRange_lower(part),uniffiCallStatus
     )
 })
 }
@@ -6955,7 +7032,7 @@ public func FfiConverterTypeNoteEdit_lift(_ buf: RustBuffer) throws -> NoteEdit 
 /**
  * What shows in place of a part of the source.
  */
-public struct NoteEmbed: Equatable, Hashable {
+public struct NoteEmbed {
     /**
      * For a card, when there is nothing to draw.
      */
@@ -10252,7 +10329,7 @@ public func FfiConverterTypeCoreError_lift(_ buf: RustBuffer) throws -> CoreErro
 
 
 
-public enum EmbedContent: Equatable, Hashable {
+public enum EmbedContent {
     
     /**
      * A note that is shown in another, as a card.
@@ -10276,6 +10353,11 @@ public enum EmbedContent: Equatable, Hashable {
          *
          * [`SvgPicture::drawing`]: crate::SvgPicture::drawing
          */source: String
+    )
+    /**
+     * A Mermaid diagram.
+     */
+    case diagram(picture: SvgPicture
     )
     case table(table: NoteTable
     )
@@ -10311,7 +10393,10 @@ public struct FfiConverterTypeEmbedContent: FfiConverterRustBuffer {
         case 4: return .drawing(source: try FfiConverterString.read(from: &buf)
         )
         
-        case 5: return .table(table: try FfiConverterTypeNoteTable.read(from: &buf)
+        case 5: return .diagram(picture: try FfiConverterTypeSvgPicture.read(from: &buf)
+        )
+        
+        case 6: return .table(table: try FfiConverterTypeNoteTable.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -10343,8 +10428,13 @@ public struct FfiConverterTypeEmbedContent: FfiConverterRustBuffer {
             FfiConverterString.write(source, into: &buf)
             
         
-        case let .table(table):
+        case let .diagram(picture):
             writeInt(&buf, Int32(5))
+            FfiConverterTypeSvgPicture.write(picture, into: &buf)
+            
+        
+        case let .table(table):
+            writeInt(&buf, Int32(6))
             FfiConverterTypeNoteTable.write(table, into: &buf)
             
         }
@@ -12099,6 +12189,30 @@ fileprivate struct FfiConverterOptionTypeOpenVault: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeOpenVault.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeSvgPicture: FfiConverterRustBuffer {
+    typealias SwiftType = SvgPicture?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSvgPicture.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSvgPicture.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -14195,6 +14309,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_marketplace_uninstall() != 45345) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_notelook_draw_diagram() != 966) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_notelook_embeds() != 44956) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14234,6 +14351,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_part() != 36828) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_place_in_source() != 15858) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_reload() != 33488) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14249,6 +14369,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_set_look() != 28104) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_show_diagram() != 28041) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_takes_tap() != 34124) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -14256,6 +14379,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_text() != 23045) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_undrawn_diagrams() != 12294) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_writing_context() != 1632) {

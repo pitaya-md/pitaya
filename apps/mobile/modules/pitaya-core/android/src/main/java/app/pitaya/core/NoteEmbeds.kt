@@ -21,6 +21,9 @@ internal class EmbedPlace(val left: Float, val baseline: Float, val bottom: Floa
 
 /** What shows in place of a part of the source. */
 internal sealed interface EmbedLook {
+  /** Whether it stands in the middle of the page. */
+  val isBlock get() = false
+
   /** Returns whether it shows this picture, whose size is another one now. */
   fun forget(picture: PictureKey) = false
 
@@ -41,11 +44,16 @@ internal fun embedLook(embed: NoteEmbed, sheet: NoteSheet): EmbedLook = when (va
     PictureLook(embed.label, sheet, key, content.width?.toInt(), content.height?.toInt())
   }
   is EmbedContent.Drawing -> PictureLook(embed.label, sheet, PictureKey.Drawing(content.source), isBlock = true)
+  is EmbedContent.Diagram -> {
+    val key = PictureKey.Diagram(content.picture)
+    PictureLook(embed.label, sheet, key, width = key.size.width, isBlock = true)
+  }
   is EmbedContent.Formula -> FormulaLook(content.formula, sheet)
   is EmbedContent.Table -> TableLook(content.table, sheet)
 }
 
 private class FormulaLook(private val formula: NoteFormula, private val sheet: NoteSheet) : EmbedLook {
+  override val isBlock = formula.isBlock
   private val gap = if (formula.isBlock) sheet.page.pictureGap * sheet.scale else 0f
   private val shapes = formula.shapes.map { shape ->
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).also { it.color = shape.color.toInt() }
@@ -83,8 +91,7 @@ private class PictureLook(
   private val picture: PictureKey? = null,
   width: Int? = null,
   height: Int? = null,
-  /** It stands in the middle of the page. */
-  private val isBlock: Boolean = false,
+  override val isBlock: Boolean = false,
 ) : EmbedLook {
   private val width = width?.let { it * sheet.density }
   private val height = height?.let { it * sheet.density }
