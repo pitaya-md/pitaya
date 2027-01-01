@@ -24,12 +24,10 @@ const REREAD_DELAY = 250
 async function readFromCore(vaultPath: string): Promise<RecentNote[] | null> {
 	try {
 		const notes = await readRecentNotes(vaultPath, RECENT_NOTES_READ)
-		return (
-			notes?.map(({ firstLine, modified, path }) => ({
-				entry: { isDir: false, mtime: modified / 1000, name: getBaseName(path), path },
-				firstLine,
-			})) ?? null
-		)
+		return notes.map(({ firstLine, modified, path }) => ({
+			entry: { isDir: false, mtime: modified / 1000, name: getBaseName(path), path },
+			firstLine,
+		}))
 	} catch (error) {
 		console.error("[Pitaya Mobile] the core could not read the recent notes", error)
 		return null

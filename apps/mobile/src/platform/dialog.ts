@@ -11,7 +11,7 @@ import { Alert } from "react-native"
 
 import { getAppDirectory, normalizeUri } from "./appStorage"
 import { unsupportedPhase1 } from "./unsupported"
-import { registerPickedDirectory } from "./vaultRoots"
+import { pickVaultFolder } from "./vaultRoots"
 
 const STAGING_DIRECTORY = ".picked"
 
@@ -53,23 +53,10 @@ async function pickDocuments(options: FileDialogOptions | undefined, multiple: b
 	)
 }
 
-function isPickerCancelled(error: unknown): boolean {
-	if (!(error instanceof Error)) return false
-	return /cancel|dismiss|abort/iu.test(error.message)
-}
-
 export const dialogApi = {
 	pickFile: async (options) => (await pickDocuments(options, false))[0] ?? null,
 	pickFiles: (options) => pickDocuments(options, true),
-	pickFolder: async () => {
-		try {
-			const directory = await Directory.pickDirectoryAsync()
-			return registerPickedDirectory(directory)
-		} catch (error) {
-			if (isPickerCancelled(error)) return null
-			throw error
-		}
-	},
+	pickFolder: () => pickVaultFolder(),
 	revealFolder: () => unsupportedPhase1("dialog.revealFolder"),
 	saveFile: () => unsupportedPhase1("dialog.saveFile"),
 	showAlert: async (titleOrOptions: string | AlertDialogOptions, message?: string) => {
