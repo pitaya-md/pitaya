@@ -228,7 +228,7 @@ mod tests {
         let people = phone.vault_people(vault()).unwrap();
         let roles: Vec<_> = people.members.iter().map(|member| &*member.role).collect();
         assert_eq!(roles, ["owner", "editor"]);
-        assert_eq!(people.groups, [group.clone()]);
+        assert_eq!(people.groups, std::slice::from_ref(&group));
         assert_eq!(people.invites, []);
 
         phone.delete_group(vault(), &group.id).unwrap();
