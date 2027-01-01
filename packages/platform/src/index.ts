@@ -131,7 +131,6 @@ export type { NativeWindow } from "./interfaces/NativeWindow"
 export type {
 	Backlink,
 	NoteIndex,
-	NoteTask,
 	PropertyUse,
 	TaggedNote,
 	VaultTag,

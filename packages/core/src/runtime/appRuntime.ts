@@ -16,7 +16,6 @@ import { requiresCloudEntitlement, resolveSyncServerUrl } from "../sync/serverCo
 import { completeFirstRunOnboarding } from "./appStartup"
 import { startCommentsRuntime } from "./commentsRuntime"
 import { startDatabaseRuntime } from "./databaseRuntime"
-import { startTasksRuntime } from "./tasksRuntime"
 
 export interface AppRuntimeOptions {
 	persistWorkspace?: boolean
@@ -236,7 +235,6 @@ export function startAppRuntime(options: AppRuntimeOptions = {}): () => void {
 		startDatabaseRuntime(),
 		startCommentsRuntime(),
 		startNoteIndex(),
-		startTasksRuntime(),
 	]
 	if (options.trackActiveFile !== false) disposers.push(startActiveFileTracking())
 	return () => {

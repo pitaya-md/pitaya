@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use markdown::{Reminder, Repeat, RepeatUnit, Value};
+use markdown::Value;
 use notes_index::{Index, IndexError, Snapshot, TagNode};
 use rustc_hash::FxHashMap;
 
@@ -33,40 +33,6 @@ pub struct Backlink {
     pub title: String,
     /// The line of the first link.
     pub passage: String,
-}
-
-/// Dates are `2026-10-05` and times are `09:30`.
-#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
-pub struct NoteTask {
-    pub path: String,
-    /// Counts from zero, from the start of the file.
-    pub line: u32,
-    /// The whole line.
-    pub source: String,
-    pub title: String,
-    pub is_done: bool,
-    pub due: Option<String>,
-    pub time: Option<String>,
-    pub reminder: Option<TaskReminder>,
-    pub repeat: Option<TaskRepeat>,
-    pub done: Option<String>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
-pub struct TaskReminder {
-    /// `None` when it is on the due date.
-    pub date: Option<String>,
-    pub time: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
-pub struct TaskRepeat {
-    /// `day`, `week`, `month` or `year`.
-    pub unit: String,
-    pub interval: u32,
-    pub day_of_month: Option<u8>,
-    /// Counts from the day the task was done instead of from its due date.
-    pub when_done: bool,
 }
 
 /// How the notes of a vault use a property, also when they spell it in another case.
@@ -116,28 +82,6 @@ impl OpenVault {
         Ok(found.collect())
     }
 
-    /// Every task with a title, those of the inbox of the vault first.
-    pub fn tasks(&self) -> Result<Vec<NoteTask>, CoreError> {
-        let notes = self.notes()?;
-        let tasks = notes.tasks().filter(|found| !found.task.title.is_empty());
-        let tasks = tasks.map(|found| {
-            let schedule = found.task.schedule;
-            NoteTask {
-                path: found.path.as_str().to_owned(),
-                line: found.task.line as u32,
-                source: found.task.source.to_owned(),
-                title: found.task.title.to_owned(),
-                is_done: found.task.is_done,
-                due: schedule.due.map(|date| date.to_string()),
-                time: schedule.time.map(|time| time.to_string()),
-                reminder: schedule.reminder.map(TaskReminder::from),
-                repeat: schedule.repeat.map(TaskRepeat::from),
-                done: schedule.done.map(|date| date.to_string()),
-            }
-        });
-        Ok(tasks.collect())
-    }
-
     /// The use of each of these properties.
     pub fn property_uses(&self, keys: Vec<String>) -> Result<Vec<PropertyUse>, CoreError> {
         let notes = self.notes()?;
@@ -166,7 +110,7 @@ impl OpenVault {
 
 impl OpenVault {
     /// The index with what the files have now.
-    fn notes(&self) -> Result<Snapshot, CoreError> {
+    pub(crate) fn notes(&self) -> Result<Snapshot, CoreError> {
         let mut notes = self.notes.lock();
         let files = self.vault.snapshot();
         let index = match &mut notes.0 {
@@ -195,32 +139,6 @@ fn add_tags(node: &TagNode, exact: &FxHashMap<&str, usize>, tags: &mut Vec<Vault
     }
 }
 
-impl From<Reminder> for TaskReminder {
-    fn from(reminder: Reminder) -> Self {
-        Self {
-            date: reminder.date.map(|date| date.to_string()),
-            time: reminder.time.to_string(),
-        }
-    }
-}
-
-impl From<Repeat> for TaskRepeat {
-    fn from(repeat: Repeat) -> Self {
-        Self {
-            unit: match repeat.unit {
-                RepeatUnit::Day => "day",
-                RepeatUnit::Week => "week",
-                RepeatUnit::Month => "month",
-                RepeatUnit::Year => "year",
-            }
-            .to_owned(),
-            interval: repeat.interval,
-            day_of_month: repeat.day_of_month,
-            when_done: repeat.when_done,
-        }
-    }
-}
-
 impl From<IndexError> for CoreError {
     fn from(error: IndexError) -> Self {
         Self::new(Problem::Other, &error)
@@ -245,11 +163,10 @@ mod tests {
         };
         write(
             "Plans/Trip.md",
-            "---\nStatus: open\ntags: [work/trip]\n---\n- [ ] Pack 📅 2026-10-05 09:30",
+            "---\nStatus: open\ntags: [work/trip]\n---\n",
         );
         write("Week.md", "See [[Trip|the trip]] today #work\nstatus");
         write("List.md", "---\nstatus: [open, 2]\n---\n");
-        write(".pitaya/inbox.md", "- [x] Call ✅ 2026-10-01\n");
         let vault = OpenVault::new(folder.path().to_str().unwrap()).unwrap();
         let tags = || -> Vec<_> {
             let tags = vault.tags().unwrap().into_iter();
@@ -257,12 +174,6 @@ mod tests {
                 .collect()
         };
         let backlinks = || vault.backlinks("Plans/Trip.md").unwrap();
-        let tasks = || -> Vec<_> {
-            let tasks = vault.tasks().unwrap().into_iter();
-            tasks
-                .map(|task| (task.path, task.title, task.line))
-                .collect()
-        };
 
         assert_eq!(tags(), [("work".into(), 1, 2), ("work/trip".into(), 1, 1)]);
         let tagged = vault.tagged_notes("work").unwrap();
@@ -275,18 +186,6 @@ mod tests {
             (&*backlinks()[0].path, &*backlinks()[0].title),
             ("Week.md", "Week")
         );
-        assert_eq!(
-            tasks(),
-            [
-                (".pitaya/inbox.md".into(), "Call".into(), 0),
-                ("Plans/Trip.md".into(), "Pack".into(), 4)
-            ]
-        );
-        let pack = vault.tasks().unwrap().remove(1);
-        assert_eq!(
-            (pack.due.unwrap(), pack.time.unwrap()),
-            ("2026-10-05".into(), "09:30".into())
-        );
         let used = vault
             .property_uses(vec!["status".into()])
             .unwrap()
@@ -298,18 +197,8 @@ mod tests {
 
         vault.rename("Plans/Trip.md", "Plans/Travel.md").unwrap();
         vault.write_text("Week.md", "no links", false).unwrap();
-        vault
-            .write_text(".pitaya/inbox.md", "- [ ] Buy milk", false)
-            .unwrap();
         assert_eq!(tags(), [("work".into(), 0, 1), ("work/trip".into(), 1, 1)]);
         assert_eq!(vault.backlinks("Plans/Travel.md").unwrap(), []);
-        assert_eq!(
-            tasks(),
-            [
-                (".pitaya/inbox.md".into(), "Buy milk".into(), 0),
-                ("Plans/Travel.md".into(), "Pack".into(), 4)
-            ]
-        );
         vault.delete("Plans").unwrap();
         assert_eq!(tags(), []);
     }

@@ -197,10 +197,14 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - `openNote(path, { reuseActive? })` mirrors desktop `openTab`; `retargetNoteRoutes` follows renames.
 - Search runs in the core (`platform/search.ts`), which keeps the index of a vault up to date by
   itself: a search reads the notes that changed since the last one. `toCoreQuery` writes its query.
-- Tags, links and tasks also come from the core (`platform/noteIndex.ts`). Screens read `useTagsStore`
-  and `useTasksStore`; `useNoteIndexStore` says for which vault they are ready.
+- Tags and links also come from the core (`platform/noteIndex.ts`). Screens read `useTagsStore`;
+  `useNoteIndexStore` says for which vault they are ready.
+- Everything about tasks is in the crate `tasks`, which the desktop uses too: lists, quick add, forms,
+  changes of a line, reminders. `platform/tasks.ts` asks it, and `features/today` keeps what it said
+  (`tasksStore.ts`), changes notes through `mutateNote` (`taskActions.ts`) and sets the notifications
+  (`taskReminders.ts`). Screens never read a date or a line of a task themselves.
 - Everything that needs the server is wrapped in `RequireAccount`; local features never require an
   account. `features/account/accountServer.ts` owns the server choice; linked vaults keep the server
   they were linked with.
-- Task grouping comes from `@pitaya/tasks`, database queries from `@pitaya/properties/database` —
+- Database queries come from `@pitaya/properties/database` —
   never re-group, filter, or sort in screens.

@@ -493,22 +493,6 @@ private let UNIFFI_CALLBACK_UNEXPECTED_ERROR: Int32 = 2
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterUInt8: FfiConverterPrimitive {
-    typealias FfiType = UInt8
-    typealias SwiftType = UInt8
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt8 {
-        return try lift(readInt(&buf))
-    }
-
-    public static func write(_ value: UInt8, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
     typealias FfiType = UInt32
     typealias SwiftType = UInt32
@@ -1550,11 +1534,6 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func tags() throws  -> [VaultTag]
     
     /**
-     * Every task with a title, those of the inbox of the vault first.
-     */
-    func tasks() throws  -> [NoteTask]
-    
-    /**
      * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
      * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
      */
@@ -1638,6 +1617,16 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      * The versions of a file that the server still has.
      */
     func syncedVersions(path: String) throws  -> [SyncedVersion]
+    
+    /**
+     * The messages that come next, and those of the last hours.
+     */
+    func planReminders(now: String, settings: String) throws  -> String
+    
+    /**
+     * The tasks with a title, as the phone groups them.
+     */
+    func taskLists(today: String) throws  -> String
     
 }
 /**
@@ -1966,18 +1955,6 @@ open func tags()throws  -> [VaultTag]  {
 }
     
     /**
-     * Every task with a title, those of the inbox of the vault first.
-     */
-open func tasks()throws  -> [NoteTask]  {
-    return try  FfiConverterSequenceTypeNoteTask.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-        uniffiCallStatus in
-    uniffi_mobile_core_fn_method_openvault_tasks(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
      * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
      * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
      */
@@ -2201,6 +2178,33 @@ open func syncedVersions(path: String)throws  -> [SyncedVersion]  {
     uniffi_mobile_core_fn_method_openvault_synced_versions(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The messages that come next, and those of the last hours.
+     */
+open func planReminders(now: String, settings: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_plan_reminders(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(now),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The tasks with a title, as the phone groups them.
+     */
+open func taskLists(today: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_task_lists(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(today),uniffiCallStatus
     )
 })
 }
@@ -5213,107 +5217,6 @@ public func FfiConverterTypeNoteSummary_lift(_ buf: RustBuffer) throws -> NoteSu
 }
 
 
-/**
- * Dates are `2026-10-05` and times are `09:30`.
- */
-public struct NoteTask: Equatable, Hashable {
-    public var path: String
-    /**
-     * Counts from zero, from the start of the file.
-     */
-    public var line: UInt32
-    /**
-     * The whole line.
-     */
-    public var source: String
-    public var title: String
-    public var isDone: Bool
-    public var due: String?
-    public var time: String?
-    public var reminder: TaskReminder?
-    public var `repeat`: TaskRepeat?
-    public var done: String?
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(path: String, 
-        /**
-         * Counts from zero, from the start of the file.
-         */line: UInt32, 
-        /**
-         * The whole line.
-         */source: String, title: String, isDone: Bool, due: String?, time: String?, reminder: TaskReminder?, `repeat`: TaskRepeat?, done: String?) {
-        self.path = path
-        self.line = line
-        self.source = source
-        self.title = title
-        self.isDone = isDone
-        self.due = due
-        self.time = time
-        self.reminder = reminder
-        self.`repeat` = `repeat`
-        self.done = done
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension NoteTask: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeNoteTask: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteTask {
-        return
-            try NoteTask(
-                path: FfiConverterString.read(from: &buf), 
-                line: FfiConverterUInt32.read(from: &buf), 
-                source: FfiConverterString.read(from: &buf), 
-                title: FfiConverterString.read(from: &buf), 
-                isDone: FfiConverterBool.read(from: &buf), 
-                due: FfiConverterOptionString.read(from: &buf), 
-                time: FfiConverterOptionString.read(from: &buf), 
-                reminder: FfiConverterOptionTypeTaskReminder.read(from: &buf), 
-                repeat: FfiConverterOptionTypeTaskRepeat.read(from: &buf), 
-                done: FfiConverterOptionString.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: NoteTask, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.path, into: &buf)
-        FfiConverterUInt32.write(value.line, into: &buf)
-        FfiConverterString.write(value.source, into: &buf)
-        FfiConverterString.write(value.title, into: &buf)
-        FfiConverterBool.write(value.isDone, into: &buf)
-        FfiConverterOptionString.write(value.due, into: &buf)
-        FfiConverterOptionString.write(value.time, into: &buf)
-        FfiConverterOptionTypeTaskReminder.write(value.reminder, into: &buf)
-        FfiConverterOptionTypeTaskRepeat.write(value.`repeat`, into: &buf)
-        FfiConverterOptionString.write(value.done, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeNoteTask_lift(_ buf: RustBuffer) throws -> NoteTask {
-    return try FfiConverterTypeNoteTask.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-@Sendable public func FfiConverterTypeNoteTask_lower(_ value: NoteTask) -> RustBuffer {
-    return FfiConverterTypeNoteTask.lower(value)
-}
-
-
 public struct NoteText: Equatable, Hashable {
     public var text: String
     public var version: UInt32
@@ -6099,140 +6002,6 @@ public func FfiConverterTypeTakenBack_lift(_ buf: RustBuffer) throws -> TakenBac
 #endif
 @Sendable public func FfiConverterTypeTakenBack_lower(_ value: TakenBack) -> RustBuffer {
     return FfiConverterTypeTakenBack.lower(value)
-}
-
-
-public struct TaskReminder: Equatable, Hashable {
-    /**
-     * `None` when it is on the due date.
-     */
-    public var date: String?
-    public var time: String
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(
-        /**
-         * `None` when it is on the due date.
-         */date: String?, time: String) {
-        self.date = date
-        self.time = time
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension TaskReminder: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeTaskReminder: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TaskReminder {
-        return
-            try TaskReminder(
-                date: FfiConverterOptionString.read(from: &buf), 
-                time: FfiConverterString.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: TaskReminder, into buf: inout [UInt8]) {
-        FfiConverterOptionString.write(value.date, into: &buf)
-        FfiConverterString.write(value.time, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeTaskReminder_lift(_ buf: RustBuffer) throws -> TaskReminder {
-    return try FfiConverterTypeTaskReminder.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-@Sendable public func FfiConverterTypeTaskReminder_lower(_ value: TaskReminder) -> RustBuffer {
-    return FfiConverterTypeTaskReminder.lower(value)
-}
-
-
-public struct TaskRepeat: Equatable, Hashable {
-    /**
-     * `day`, `week`, `month` or `year`.
-     */
-    public var unit: String
-    public var interval: UInt32
-    public var dayOfMonth: UInt8?
-    /**
-     * Counts from the day the task was done instead of from its due date.
-     */
-    public var whenDone: Bool
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(
-        /**
-         * `day`, `week`, `month` or `year`.
-         */unit: String, interval: UInt32, dayOfMonth: UInt8?, 
-        /**
-         * Counts from the day the task was done instead of from its due date.
-         */whenDone: Bool) {
-        self.unit = unit
-        self.interval = interval
-        self.dayOfMonth = dayOfMonth
-        self.whenDone = whenDone
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension TaskRepeat: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeTaskRepeat: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TaskRepeat {
-        return
-            try TaskRepeat(
-                unit: FfiConverterString.read(from: &buf), 
-                interval: FfiConverterUInt32.read(from: &buf), 
-                dayOfMonth: FfiConverterOptionUInt8.read(from: &buf), 
-                whenDone: FfiConverterBool.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: TaskRepeat, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.unit, into: &buf)
-        FfiConverterUInt32.write(value.interval, into: &buf)
-        FfiConverterOptionUInt8.write(value.dayOfMonth, into: &buf)
-        FfiConverterBool.write(value.whenDone, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeTaskRepeat_lift(_ buf: RustBuffer) throws -> TaskRepeat {
-    return try FfiConverterTypeTaskRepeat.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-@Sendable public func FfiConverterTypeTaskRepeat_lower(_ value: TaskRepeat) -> RustBuffer {
-    return FfiConverterTypeTaskRepeat.lower(value)
 }
 
 
@@ -7969,30 +7738,6 @@ public func FfiConverterTypeWritingContext_lift(_ buf: RustBuffer) throws -> Wri
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterOptionUInt8: FfiConverterRustBuffer {
-    typealias SwiftType = UInt8?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterUInt8.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterUInt8.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
     typealias SwiftType = UInt32?
 
@@ -8297,54 +8042,6 @@ fileprivate struct FfiConverterOptionTypeNoteUpdate: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeNoteUpdate.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-fileprivate struct FfiConverterOptionTypeTaskReminder: FfiConverterRustBuffer {
-    typealias SwiftType = TaskReminder?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterTypeTaskReminder.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterTypeTaskReminder.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-fileprivate struct FfiConverterOptionTypeTaskRepeat: FfiConverterRustBuffer {
-    typealias SwiftType = TaskRepeat?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterTypeTaskRepeat.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterTypeTaskRepeat.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -8899,31 +8596,6 @@ fileprivate struct FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeNoteTask: FfiConverterRustBuffer {
-    typealias SwiftType = [NoteTask]
-
-    public static func write(_ value: [NoteTask], into buf: inout [UInt8]) {
-        let len = Int32(value.count)
-        writeInt(&buf, len)
-        for item in value {
-            FfiConverterTypeNoteTask.write(item, into: &buf)
-        }
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteTask] {
-        let len: Int32 = try readInt(&buf)
-        var seq = [NoteTask]()
-        seq.reserveCapacity(Int(len))
-        for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeNoteTask.read(from: &buf))
-        }
-        return seq
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer {
     typealias SwiftType = [NoteTextStyle]
 
@@ -9345,6 +9017,80 @@ public func joinTypedText(base: String, typed: String, current: String) -> Strin
     )
 })
 }
+/**
+ * The inbox with one more task at its end. `None` when the text names no task.
+ */
+public func addTask(inbox: String, text: String, answers: String, today: String, settings: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_add_task(
+        FfiConverterString.lower(inbox),
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(answers),
+        FfiConverterString.lower(today),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+/**
+ * The text of the note after a button of a message. `None` when the task is not as the message
+ * said anymore.
+ */
+public func answerReminder(text: String, reminder: String, action: String, now: String, settings: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_answer_reminder(
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(reminder),
+        FfiConverterString.lower(action),
+        FfiConverterString.lower(now),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+/**
+ * The text of a note after a change of one of its tasks. `None` when the task is gone or is
+ * another one by now.
+ */
+public func changeTask(text: String, line: UInt32, source: String, change: String, today: String, settings: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_change_task(
+        FfiConverterString.lower(text),
+        FfiConverterUInt32.lower(line),
+        FfiConverterString.lower(source),
+        FfiConverterString.lower(change),
+        FfiConverterString.lower(today),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+/**
+ * What a form shows after these answers. `source` is the line of a task that is there, and `text`
+ * is what the person typed.
+ */
+public func readTaskForm(source: String?, text: String, answers: String, today: String, settings: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_read_task_form(
+        FfiConverterOptionString.lower(source),
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(answers),
+        FfiConverterString.lower(today),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+/**
+ * The buttons of a message about a task.
+ */
+public func reminderActions()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_reminder_actions(uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -9377,6 +9123,21 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_join_typed_text() != 28992) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_add_task() != 49532) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_answer_reminder() != 25338) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_change_task() != 45031) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_read_task_form() != 50665) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_reminder_actions() != 56342) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_marketplace_browse() != 60694) {
@@ -9514,9 +9275,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_tags() != 44358) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_openvault_tasks() != 39548) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_mobile_core_checksum_method_openvault_search() != 48050) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -9569,6 +9327,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_synced_versions() != 3638) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_plan_reminders() != 61119) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_task_lists() != 50671) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_phonekeychain_read() != 28063) {

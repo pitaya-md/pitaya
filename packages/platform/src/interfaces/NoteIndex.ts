@@ -19,28 +19,6 @@ export interface Backlink {
 	passage: string
 }
 
-/** Dates are `2026-10-05` and times are `09:30`. */
-export interface NoteTask {
-	path: string
-	/** Counts from zero, from the start of the file. */
-	line: number
-	/** The whole line. */
-	source: string
-	title: string
-	isDone: boolean
-	due: string | null
-	time: string | null
-	/** Without a date it is on the due date. */
-	reminder: { date: string | null; time: string } | null
-	repeat: {
-		unit: "day" | "week" | "month" | "year"
-		interval: number
-		dayOfMonth: number | null
-		whenDone: boolean
-	} | null
-	done: string | null
-}
-
 /** How many notes have a property, and how many have each of its texts. */
 export interface PropertyUse {
 	notes: number
@@ -54,8 +32,6 @@ export interface NoteIndex {
 	/** The notes with this tag or one below it. */
 	taggedNotes(vaultPath: string, tag: string): Promise<TaggedNote[]>
 	backlinks(vaultPath: string, notePath: string): Promise<Backlink[]>
-	/** Every task with a title, those of the inbox of the vault first. */
-	tasks(vaultPath: string): Promise<NoteTask[]>
 	/** One for each key, in the same order. */
 	propertyUses(vaultPath: string, keys: string[]): Promise<PropertyUse[]>
 }

@@ -61,14 +61,6 @@ export function formatRepeat(repeat: TaskRepeat): string {
 	return repeat.whenDone ? `${rule} when done` : rule
 }
 
-export function describeRepeat(repeat: TaskRepeat): string {
-	if (repeat.interval === 1 && !repeat.dayOfMonth && !repeat.whenDone) {
-		return { day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" }[repeat.unit]
-	}
-	const text = formatRepeat(repeat)
-	return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
 function advance(date: IsoDate, repeat: TaskRepeat, steps: number): IsoDate {
 	const amount = repeat.interval * steps
 	switch (repeat.unit) {
@@ -92,14 +84,4 @@ export function nextOccurrenceAfter(due: IsoDate, repeat: TaskRepeat, after: Iso
 	let next = advance(due, repeat, steps)
 	while (next <= after && steps < MAX_CATCH_UP_STEPS) next = advance(due, repeat, ++steps)
 	return next
-}
-
-export function isSameRepeat(left?: TaskRepeat, right?: TaskRepeat): boolean {
-	if (!left || !right) return left === right
-	return (
-		left.unit === right.unit &&
-		left.interval === right.interval &&
-		left.dayOfMonth === right.dayOfMonth &&
-		Boolean(left.whenDone) === Boolean(right.whenDone)
-	)
 }

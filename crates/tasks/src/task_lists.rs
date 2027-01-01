@@ -23,7 +23,7 @@ pub struct TaskKey {
     pub note: VaultPath,
     pub title: Arc<str>,
     /// How many tasks with this title are before it in the note.
-    pub(crate) copy: usize,
+    pub copy: usize,
 }
 
 impl TaskItem {
@@ -95,7 +95,7 @@ impl<'a> SameTitles<'a> {
 }
 
 /// The tasks in the text of a note.
-pub(crate) fn tasks_in(note: &VaultPath, text: &str) -> Vec<TaskItem> {
+pub fn tasks_in(note: &VaultPath, text: &str) -> Vec<TaskItem> {
     let Ok(document) = Document::parse(text) else {
         return Vec::new();
     };

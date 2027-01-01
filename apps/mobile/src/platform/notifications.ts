@@ -190,7 +190,11 @@ export const notificationsApi = {
 			if (key === lastHandled) return
 			lastHandled = key
 			const activation = toActivation(response)
-			if (activation) listener(activation)
+			if (!activation) return
+			if (activation.actionId) {
+				void Notifications.dismissNotificationAsync(response.notification.request.identifier)
+			}
+			listener(activation)
 		}
 		void Notifications.getLastNotificationResponseAsync().then(handle)
 		const subscription = Notifications.addNotificationResponseReceivedListener(handle)

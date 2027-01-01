@@ -576,11 +576,6 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_tagged_notes(uint64_t ptr, Rus
 RustBuffer uniffi_mobile_core_fn_method_openvault_tags(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TASKS
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TASKS
-RustBuffer uniffi_mobile_core_fn_method_openvault_tasks(uint64_t ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SEARCH
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SEARCH
 RustBuffer uniffi_mobile_core_fn_method_openvault_search(uint64_t ptr, RustBuffer query, uint32_t limit, RustCallStatus *_Nonnull out_status
@@ -669,6 +664,16 @@ void uniffi_mobile_core_fn_method_openvault_sync_now(uint64_t ptr, RustCallStatu
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SYNCED_VERSIONS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SYNCED_VERSIONS
 RustBuffer uniffi_mobile_core_fn_method_openvault_synced_versions(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLAN_REMINDERS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLAN_REMINDERS
+RustBuffer uniffi_mobile_core_fn_method_openvault_plan_reminders(uint64_t ptr, RustBuffer now, RustBuffer settings, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TASK_LISTS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TASK_LISTS
+RustBuffer uniffi_mobile_core_fn_method_openvault_task_lists(uint64_t ptr, RustBuffer today, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_PHONEKEYCHAIN
@@ -894,6 +899,32 @@ RustBuffer uniffi_mobile_core_fn_func_read_theme_manifest(RustBuffer source, Rus
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_JOIN_TYPED_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_JOIN_TYPED_TEXT
 RustBuffer uniffi_mobile_core_fn_func_join_typed_text(RustBuffer base, RustBuffer typed, RustBuffer current, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_ADD_TASK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_ADD_TASK
+RustBuffer uniffi_mobile_core_fn_func_add_task(RustBuffer inbox, RustBuffer text, RustBuffer answers, RustBuffer today, RustBuffer settings, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_ANSWER_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_ANSWER_REMINDER
+RustBuffer uniffi_mobile_core_fn_func_answer_reminder(RustBuffer text, RustBuffer reminder, RustBuffer action, RustBuffer now, RustBuffer settings, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_CHANGE_TASK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_CHANGE_TASK
+RustBuffer uniffi_mobile_core_fn_func_change_task(RustBuffer text, uint32_t line, RustBuffer source, RustBuffer change, RustBuffer today, RustBuffer settings, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_TASK_FORM
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_READ_TASK_FORM
+RustBuffer uniffi_mobile_core_fn_func_read_task_form(RustBuffer source, RustBuffer text, RustBuffer answers, RustBuffer today, RustBuffer settings, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_REMINDER_ACTIONS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_REMINDER_ACTIONS
+RustBuffer uniffi_mobile_core_fn_func_reminder_actions(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_MOBILE_CORE_RUSTBUFFER_ALLOC
@@ -1192,6 +1223,36 @@ uint16_t uniffi_mobile_core_checksum_func_join_typed_text(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_ADD_TASK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_ADD_TASK
+uint16_t uniffi_mobile_core_checksum_func_add_task(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_ANSWER_REMINDER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_ANSWER_REMINDER
+uint16_t uniffi_mobile_core_checksum_func_answer_reminder(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_CHANGE_TASK
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_CHANGE_TASK
+uint16_t uniffi_mobile_core_checksum_func_change_task(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_TASK_FORM
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_READ_TASK_FORM
+uint16_t uniffi_mobile_core_checksum_func_read_task_form(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_REMINDER_ACTIONS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_REMINDER_ACTIONS
+uint16_t uniffi_mobile_core_checksum_func_reminder_actions(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_BROWSE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_BROWSE
 uint16_t uniffi_mobile_core_checksum_method_marketplace_browse(void
@@ -1462,12 +1523,6 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_tags(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TASKS
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TASKS
-uint16_t uniffi_mobile_core_checksum_method_openvault_tasks(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SEARCH
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SEARCH
 uint16_t uniffi_mobile_core_checksum_method_openvault_search(void
@@ -1573,6 +1628,18 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_sync_now(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SYNCED_VERSIONS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SYNCED_VERSIONS
 uint16_t uniffi_mobile_core_checksum_method_openvault_synced_versions(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLAN_REMINDERS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLAN_REMINDERS
+uint16_t uniffi_mobile_core_checksum_method_openvault_plan_reminders(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TASK_LISTS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TASK_LISTS
+uint16_t uniffi_mobile_core_checksum_method_openvault_task_lists(void
     
 );
 #endif

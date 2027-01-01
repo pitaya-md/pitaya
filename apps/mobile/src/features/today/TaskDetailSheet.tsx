@@ -1,114 +1,20 @@
-import { findTaskById, getTaskSource, reportAppError, useTasksStore } from "@pitaya/core"
+import { useVaultStore } from "@pitaya/core"
+import { joinPath } from "@pitaya/platform/utils"
 import { useSettingsStore } from "@pitaya/settings"
-import {
-	isSameRepeat,
-	resolveReminderPreset,
-	type Task,
-	type TaskPatch,
-	type TaskRepeat,
-	type TaskStatus,
-	toIsoDate,
-} from "@pitaya/tasks"
 import { useLocalSearchParams } from "expo-router"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Alert, StyleSheet, View } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
 import { FormRow, FormSection, FormToggle } from "@/components/ui/Form"
-import { toast } from "@/features/feedback/useToast"
 import { dismissSheet, openNote } from "@/features/navigation/routes"
 import { SheetToolbar } from "@/features/today/SheetToolbar"
 import { TaskForm } from "@/features/today/TaskFormControls"
 import { TaskScheduleSection } from "@/features/today/TaskScheduleSection"
-import {
-	describeRemindChoice,
-	type RemindChoice,
-	remindChoiceOf,
-} from "@/features/today/taskOptions"
+import { deleteTask, saveTask } from "@/features/today/taskActions"
+import { findTask, useTasks } from "@/features/today/tasksStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
-
-const CUSTOM = "custom"
-
-interface TaskDraft {
-	due?: string
-	remind: RemindChoice | "custom"
-	repeat?: TaskRepeat
-	status: TaskStatus
-	time?: string
-	title: string
-}
-
-function draftFromTask(task: Task, untimedReminderTime: string): TaskDraft {
-	return {
-		due: task.due,
-		remind: remindChoiceOf(task, untimedReminderTime),
-		repeat: task.repeat,
-		status: task.status,
-		time: task.time,
-		title: task.title,
-	}
-}
-
-function buildPatch(
-	task: Task,
-	draft: TaskDraft,
-	untimedReminderTime: string,
-	today: string,
-): TaskPatch {
-	const patch: TaskPatch = {}
-	const title = draft.title.trim()
-	if (title && title !== task.title) patch.title = title
-	if (draft.status !== task.status) {
-		patch.status = draft.status
-		patch.doneDate = draft.status === "done" ? today : null
-	}
-	if ((draft.due ?? null) !== (task.due ?? null)) patch.due = draft.due ?? null
-	if ((draft.time ?? null) !== (task.time ?? null)) patch.time = draft.time ?? null
-	if (!isSameRepeat(draft.repeat, task.repeat)) patch.repeat = draft.repeat ?? null
-	if (draft.remind === "custom") return patch
-	if (draft.remind === "none" || !draft.due) {
-		if (task.reminder) patch.reminder = null
-		return patch
-	}
-	const reminder = resolveReminderPreset(draft.remind, draft.due, draft.time, untimedReminderTime)
-	if (
-		task.reminder?.time !== reminder.time ||
-		(task.reminder?.date ?? undefined) !== reminder.date ||
-		patch.due !== undefined ||
-		patch.time !== undefined
-	) {
-		patch.reminder = reminder
-	}
-	return patch
-}
-
-async function saveTask(task: Task, patch: TaskPatch): Promise<void> {
-	if (Object.keys(patch).length === 0) return
-	try {
-		await useTasksStore.getState().updateTask(task, patch)
-	} catch (cause) {
-		await reportAppError({
-			operation: "update-task",
-			source: "tasks",
-			cause,
-			userMessage: "Pitaya could not update this task. The note may have changed or be read-only.",
-		})
-	}
-}
-
-async function deleteTask(task: Task): Promise<void> {
-	try {
-		const edit = await useTasksStore.getState().transformTask(task, () => "")
-		if (edit) toast("Task deleted")
-	} catch (cause) {
-		await reportAppError({
-			operation: "delete-task",
-			source: "tasks",
-			cause,
-			userMessage: "Pitaya could not delete this task. The note may have changed or be read-only.",
-		})
-	}
-}
+import { readTaskForm, type Task, type TaskAnswer } from "@/platform/tasks"
 
 function confirmDelete(task: Task, source: string): void {
 	Alert.alert("Delete task?", `“${task.title}” will be removed from ${source}.`, [
@@ -125,22 +31,25 @@ function confirmDelete(task: Task, source: string): void {
 }
 
 function openTaskNote(task: Task): void {
+	const vaultPath = useVaultStore.getState().vault?.path
+	if (!vaultPath) return
 	dismissSheet()
-	openNote(task.path)
+	openNote(joinPath(vaultPath, task.path))
 }
 
 function TaskDetailForm({ task }: { task: Task }) {
-	const inboxPath = useTasksStore((state) => state.inboxPath)
-	const untimedReminderTime = useSettingsStore((state) => state.settings.tasks.untimedReminderTime)
-	const today = toIsoDate(new Date())
-	const [draft, setDraft] = useState<TaskDraft>(() => draftFromTask(task, untimedReminderTime))
-	const source = `${getTaskSource(task, inboxPath)}.md`
-
-	const update = (next: Partial<TaskDraft>) => setDraft((current) => ({ ...current, ...next }))
+	const settings = useSettingsStore((state) => state.settings.tasks)
+	const [title, setTitle] = useState(task.title)
+	const [isDone, setIsDone] = useState(task.isDone)
+	const [answers, setAnswers] = useState<TaskAnswer[]>([])
+	const form = useMemo(
+		() => readTaskForm(task.source, title, answers, settings),
+		[task.source, title, answers, settings],
+	)
+	const source = `${task.place}.md`
 
 	const handleSave = () => {
-		const patch = buildPatch(task, draft, untimedReminderTime, today)
-		void saveTask(task, patch).then(dismissSheet)
+		void saveTask(task, title, isDone, answers).then(dismissSheet)
 	}
 
 	return (
@@ -151,26 +60,18 @@ function TaskDetailForm({ task }: { task: Task }) {
 				onConfirm={handleSave}
 				title="Task"
 			/>
-			<TaskForm
-				initialTitle={task.title}
-				onTitleChange={(title) => update({ title })}
-				placeholder="Task"
-			>
+			<TaskForm initialTitle={task.title} onTitleChange={setTitle} placeholder="Task">
 				<FormSection>
 					<FormToggle
 						icon={{ name: "circle-check", sf: "checkmark.circle" }}
-						onValueChange={(done) => update({ status: done ? "done" : "open" })}
+						onValueChange={setIsDone}
 						title="Completed"
-						value={draft.status === "done"}
+						value={isDone}
 					/>
 				</FormSection>
 				<TaskScheduleSection
-					customRemindLabel={describeRemindChoice(CUSTOM, task, untimedReminderTime)}
-					onChange={(schedule) => update(schedule)}
-					onRemindChange={(remind) => update({ remind })}
-					remind={draft.remind}
-					schedule={{ due: draft.due, repeat: draft.repeat, time: draft.time }}
-					today={today}
+					form={form}
+					onAnswer={(answer) => setAnswers((current) => [...current, answer])}
 				/>
 				<FormSection>
 					<FormRow
@@ -195,7 +96,8 @@ function TaskDetailForm({ task }: { task: Task }) {
 export function TaskDetailSheet() {
 	const { colors } = useMobileColors()
 	const { taskId } = useLocalSearchParams<{ taskId?: string }>()
-	const task = useTasksStore((state) => (taskId ? findTaskById(state, taskId) : undefined))
+	const tasks = useTasks()
+	const task = taskId ? findTask(tasks, taskId) : undefined
 
 	if (!task) {
 		return (

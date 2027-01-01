@@ -801,6 +801,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_join_typed_text(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_add_task(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_answer_reminder(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_change_task(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_read_task_form(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_reminder_actions(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_browse(
     ): Int
     external fun uniffi_mobile_core_checksum_method_marketplace_clean_up(
@@ -891,8 +901,6 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_tags(
     ): Int
-    external fun uniffi_mobile_core_checksum_method_openvault_tasks(
-    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_search(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_search_names(
@@ -928,6 +936,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_sync_now(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_synced_versions(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_plan_reminders(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_task_lists(
     ): Int
     external fun uniffi_mobile_core_checksum_method_phonekeychain_read(
     ): Int
@@ -1136,8 +1148,6 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_tags(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_mobile_core_fn_method_openvault_tasks(`ptr`: Long,uniffi_out_err: Pointer, 
-    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_search(`ptr`: Long,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_search_names(`ptr`: Long,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
@@ -1173,6 +1183,10 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_sync_now(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_synced_versions(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_plan_reminders(`ptr`: Long,`now`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_task_lists(`ptr`: Long,`today`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_clone_phonekeychain(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
@@ -1263,6 +1277,16 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_func_read_theme_manifest(`source`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_join_typed_text(`base`: RustBuffer.ByValue,`typed`: RustBuffer.ByValue,`current`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_add_task(`inbox`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`answers`: RustBuffer.ByValue,`today`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_answer_reminder(`text`: RustBuffer.ByValue,`reminder`: RustBuffer.ByValue,`action`: RustBuffer.ByValue,`now`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_change_task(`text`: RustBuffer.ByValue,`line`: Int,`source`: RustBuffer.ByValue,`change`: RustBuffer.ByValue,`today`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_read_task_form(`source`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`answers`: RustBuffer.ByValue,`today`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_reminder_actions(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_mobile_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1401,6 +1425,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_func_join_typed_text() and 0xFFFF) != 28992) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_func_add_task() and 0xFFFF) != 49532) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_answer_reminder() and 0xFFFF) != 25338) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_change_task() and 0xFFFF) != 45031) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_read_task_form() and 0xFFFF) != 50665) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_reminder_actions() and 0xFFFF) != 56342) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_marketplace_browse() and 0xFFFF) != 60694) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1536,9 +1575,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_tags() and 0xFFFF) != 44358) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_openvault_tasks() and 0xFFFF) != 39548) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_search() and 0xFFFF) != 48050) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1591,6 +1627,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_synced_versions() and 0xFFFF) != 3638) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_plan_reminders() and 0xFFFF) != 61119) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_task_lists() and 0xFFFF) != 50671) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_phonekeychain_read() and 0xFFFF) != 28063) {
@@ -1884,33 +1926,6 @@ private class JavaLangRefCleanable(
     val cleanable: java.lang.ref.Cleaner.Cleanable
 ) : UniffiCleaner.Cleanable {
     override fun clean() = cleanable.clean()
-}
-
-/**
- * @suppress
- */
-public object FfiConverterUByte: FfiConverter<UByte, Byte> {
-    override fun lift(value: Byte): UByte {
-        return value.toUByte()
-    }
-
-    fun lift(value: Int): UByte {
-        return value.toUByte()
-    }
-
-    override fun read(buf: ByteBuffer): UByte {
-        return lift(buf.get())
-    }
-
-    override fun lower(value: UByte): Byte {
-        return value.toByte()
-    }
-
-    override fun allocationSize(value: UByte) = 1UL
-
-    override fun write(value: UByte, buf: ByteBuffer) {
-        buf.put(value.toByte())
-    }
 }
 
 /**
@@ -3609,11 +3624,6 @@ public interface OpenVaultInterface {
     fun `tags`(): List<VaultTag>
     
     /**
-     * Every task with a title, those of the inbox of the vault first.
-     */
-    fun `tasks`(): List<NoteTask>
-    
-    /**
      * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
      * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
      */
@@ -3697,6 +3707,16 @@ public interface OpenVaultInterface {
      * The versions of a file that the server still has.
      */
     fun `syncedVersions`(`path`: kotlin.String): List<SyncedVersion>
+    
+    /**
+     * The messages that come next, and those of the last hours.
+     */
+    fun `planReminders`(`now`: kotlin.String, `settings`: kotlin.String): kotlin.String
+    
+    /**
+     * The tasks with a title, as the phone groups them.
+     */
+    fun `taskLists`(`today`: kotlin.String): kotlin.String
     
     companion object
 }
@@ -4184,23 +4204,6 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 
     
     /**
-     * Every task with a title, those of the inbox of the vault first.
-     */
-    @Throws(CoreException::class)override fun `tasks`(): List<NoteTask> {
-            return FfiConverterSequenceTypeNoteTask.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.uniffi_mobile_core_fn_method_openvault_tasks(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
      * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
      */
@@ -4509,6 +4512,43 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         it,
         
         FfiConverterString.lower(`path`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The messages that come next, and those of the last hours.
+     */
+    @Throws(CoreException::class)override fun `planReminders`(`now`: kotlin.String, `settings`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_plan_reminders(
+        it,
+        
+        FfiConverterString.lower(`now`),
+        FfiConverterString.lower(`settings`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The tasks with a title, as the phone groups them.
+     */
+    @Throws(CoreException::class)override fun `taskLists`(`today`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_task_lists(
+        it,
+        
+        FfiConverterString.lower(`today`),_status)
 }
     }
     )
@@ -7573,93 +7613,6 @@ public object FfiConverterTypeNoteSummary: FfiConverterRustBuffer<NoteSummary> {
 
 
 
-/**
- * Dates are `2026-10-05` and times are `09:30`.
- */
-data class NoteTask (
-    var `path`: kotlin.String
-    , 
-    /**
-     * Counts from zero, from the start of the file.
-     */
-    var `line`: kotlin.UInt
-    , 
-    /**
-     * The whole line.
-     */
-    var `source`: kotlin.String
-    , 
-    var `title`: kotlin.String
-    , 
-    var `isDone`: kotlin.Boolean
-    , 
-    var `due`: kotlin.String?
-    , 
-    var `time`: kotlin.String?
-    , 
-    var `reminder`: TaskReminder?
-    , 
-    var `repeat`: TaskRepeat?
-    , 
-    var `done`: kotlin.String?
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeNoteTask: FfiConverterRustBuffer<NoteTask> {
-    override fun read(buf: ByteBuffer): NoteTask {
-        return NoteTask(
-            FfiConverterString.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterBoolean.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterOptionalTypeTaskReminder.read(buf),
-            FfiConverterOptionalTypeTaskRepeat.read(buf),
-            FfiConverterOptionalString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: NoteTask) = (
-            FfiConverterString.allocationSize(value.`path`) +
-            FfiConverterUInt.allocationSize(value.`line`) +
-            FfiConverterString.allocationSize(value.`source`) +
-            FfiConverterString.allocationSize(value.`title`) +
-            FfiConverterBoolean.allocationSize(value.`isDone`) +
-            FfiConverterOptionalString.allocationSize(value.`due`) +
-            FfiConverterOptionalString.allocationSize(value.`time`) +
-            FfiConverterOptionalTypeTaskReminder.allocationSize(value.`reminder`) +
-            FfiConverterOptionalTypeTaskRepeat.allocationSize(value.`repeat`) +
-            FfiConverterOptionalString.allocationSize(value.`done`)
-    )
-
-    override fun write(value: NoteTask, buf: ByteBuffer) {
-            FfiConverterString.write(value.`path`, buf)
-            FfiConverterUInt.write(value.`line`, buf)
-            FfiConverterString.write(value.`source`, buf)
-            FfiConverterString.write(value.`title`, buf)
-            FfiConverterBoolean.write(value.`isDone`, buf)
-            FfiConverterOptionalString.write(value.`due`, buf)
-            FfiConverterOptionalString.write(value.`time`, buf)
-            FfiConverterOptionalTypeTaskReminder.write(value.`reminder`, buf)
-            FfiConverterOptionalTypeTaskRepeat.write(value.`repeat`, buf)
-            FfiConverterOptionalString.write(value.`done`, buf)
-    }
-}
-
-
-
 data class NoteText (
     var `text`: kotlin.String
     , 
@@ -8254,101 +8207,6 @@ public object FfiConverterTypeTakenBack: FfiConverterRustBuffer<TakenBack> {
     override fun write(value: TakenBack, buf: ByteBuffer) {
             FfiConverterSequenceString.write(value.`versions`, buf)
             FfiConverterString.write(value.`reason`, buf)
-    }
-}
-
-
-
-data class TaskReminder (
-    /**
-     * `None` when it is on the due date.
-     */
-    var `date`: kotlin.String?
-    , 
-    var `time`: kotlin.String
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeTaskReminder: FfiConverterRustBuffer<TaskReminder> {
-    override fun read(buf: ByteBuffer): TaskReminder {
-        return TaskReminder(
-            FfiConverterOptionalString.read(buf),
-            FfiConverterString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: TaskReminder) = (
-            FfiConverterOptionalString.allocationSize(value.`date`) +
-            FfiConverterString.allocationSize(value.`time`)
-    )
-
-    override fun write(value: TaskReminder, buf: ByteBuffer) {
-            FfiConverterOptionalString.write(value.`date`, buf)
-            FfiConverterString.write(value.`time`, buf)
-    }
-}
-
-
-
-data class TaskRepeat (
-    /**
-     * `day`, `week`, `month` or `year`.
-     */
-    var `unit`: kotlin.String
-    , 
-    var `interval`: kotlin.UInt
-    , 
-    var `dayOfMonth`: kotlin.UByte?
-    , 
-    /**
-     * Counts from the day the task was done instead of from its due date.
-     */
-    var `whenDone`: kotlin.Boolean
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeTaskRepeat: FfiConverterRustBuffer<TaskRepeat> {
-    override fun read(buf: ByteBuffer): TaskRepeat {
-        return TaskRepeat(
-            FfiConverterString.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterOptionalUByte.read(buf),
-            FfiConverterBoolean.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: TaskRepeat) = (
-            FfiConverterString.allocationSize(value.`unit`) +
-            FfiConverterUInt.allocationSize(value.`interval`) +
-            FfiConverterOptionalUByte.allocationSize(value.`dayOfMonth`) +
-            FfiConverterBoolean.allocationSize(value.`whenDone`)
-    )
-
-    override fun write(value: TaskRepeat, buf: ByteBuffer) {
-            FfiConverterString.write(value.`unit`, buf)
-            FfiConverterUInt.write(value.`interval`, buf)
-            FfiConverterOptionalUByte.write(value.`dayOfMonth`, buf)
-            FfiConverterBoolean.write(value.`whenDone`, buf)
     }
 }
 
@@ -9517,38 +9375,6 @@ public object FfiConverterTypeWritingContext: FfiConverterRustBuffer<WritingCont
 /**
  * @suppress
  */
-public object FfiConverterOptionalUByte: FfiConverterRustBuffer<kotlin.UByte?> {
-    override fun read(buf: ByteBuffer): kotlin.UByte? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterUByte.read(buf)
-    }
-
-    override fun allocationSize(value: kotlin.UByte?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterUByte.allocationSize(value)
-        }
-    }
-
-    override fun write(value: kotlin.UByte?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterUByte.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
     override fun read(buf: ByteBuffer): kotlin.UInt? {
         if (buf.get().toInt() == 0) {
@@ -9955,70 +9781,6 @@ public object FfiConverterOptionalTypeNoteUpdate: FfiConverterRustBuffer<NoteUpd
         } else {
             buf.put(1)
             FfiConverterTypeNoteUpdate.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeTaskReminder: FfiConverterRustBuffer<TaskReminder?> {
-    override fun read(buf: ByteBuffer): TaskReminder? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeTaskReminder.read(buf)
-    }
-
-    override fun allocationSize(value: TaskReminder?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeTaskReminder.allocationSize(value)
-        }
-    }
-
-    override fun write(value: TaskReminder?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeTaskReminder.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeTaskRepeat: FfiConverterRustBuffer<TaskRepeat?> {
-    override fun read(buf: ByteBuffer): TaskRepeat? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeTaskRepeat.read(buf)
-    }
-
-    override fun allocationSize(value: TaskRepeat?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeTaskRepeat.allocationSize(value)
-        }
-    }
-
-    override fun write(value: TaskRepeat?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeTaskRepeat.write(value, buf)
         }
     }
 }
@@ -10661,34 +10423,6 @@ public object FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer<List<N
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeNoteTask: FfiConverterRustBuffer<List<NoteTask>> {
-    override fun read(buf: ByteBuffer): List<NoteTask> {
-        val len = buf.getInt()
-        return List<NoteTask>(len) {
-            FfiConverterTypeNoteTask.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<NoteTask>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeNoteTask.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<NoteTask>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeNoteTask.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer<List<NoteTextStyle>> {
     override fun read(buf: ByteBuffer): List<NoteTextStyle> {
         val len = buf.getInt()
@@ -11176,6 +10910,100 @@ public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.Strin
         FfiConverterString.lower(`base`),
         FfiConverterString.lower(`typed`),
         FfiConverterString.lower(`current`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The inbox with one more task at its end. `None` when the text names no task.
+         */
+    @Throws(CoreException::class) fun `addTask`(`inbox`: kotlin.String, `text`: kotlin.String, `answers`: kotlin.String, `today`: kotlin.String, `settings`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_add_task(
+    
+        
+        FfiConverterString.lower(`inbox`),
+        FfiConverterString.lower(`text`),
+        FfiConverterString.lower(`answers`),
+        FfiConverterString.lower(`today`),
+        FfiConverterString.lower(`settings`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The text of the note after a button of a message. `None` when the task is not as the message
+         * said anymore.
+         */
+    @Throws(CoreException::class) fun `answerReminder`(`text`: kotlin.String, `reminder`: kotlin.String, `action`: kotlin.String, `now`: kotlin.String, `settings`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_answer_reminder(
+    
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterString.lower(`reminder`),
+        FfiConverterString.lower(`action`),
+        FfiConverterString.lower(`now`),
+        FfiConverterString.lower(`settings`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The text of a note after a change of one of its tasks. `None` when the task is gone or is
+         * another one by now.
+         */
+    @Throws(CoreException::class) fun `changeTask`(`text`: kotlin.String, `line`: kotlin.UInt, `source`: kotlin.String, `change`: kotlin.String, `today`: kotlin.String, `settings`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_change_task(
+    
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterUInt.lower(`line`),
+        FfiConverterString.lower(`source`),
+        FfiConverterString.lower(`change`),
+        FfiConverterString.lower(`today`),
+        FfiConverterString.lower(`settings`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * What a form shows after these answers. `source` is the line of a task that is there, and `text`
+         * is what the person typed.
+         */
+    @Throws(CoreException::class) fun `readTaskForm`(`source`: kotlin.String?, `text`: kotlin.String, `answers`: kotlin.String, `today`: kotlin.String, `settings`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_read_task_form(
+    
+        
+        FfiConverterOptionalString.lower(`source`),
+        FfiConverterString.lower(`text`),
+        FfiConverterString.lower(`answers`),
+        FfiConverterString.lower(`today`),
+        FfiConverterString.lower(`settings`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The buttons of a message about a task.
+         */
+    @Throws(CoreException::class) fun `reminderActions`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_reminder_actions(
+    
+        _status)
 }
     )
     }

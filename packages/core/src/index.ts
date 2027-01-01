@@ -180,18 +180,6 @@ export {
 	type PropertiesRuntimeOptions,
 } from "./runtime/propertiesRuntime"
 export {
-	addTaskFromQuickAdd,
-	describeTaskReminder,
-	getTaskSource,
-	revertTaskEditSafely,
-	toggleTaskWithUndo,
-} from "./runtime/taskActions"
-export {
-	applyTaskNotificationToContent,
-	resolveTaskNotificationTarget,
-	type TaskNotificationTarget,
-} from "./runtime/taskNotificationActions"
-export {
 	addPublicNoteTemplate,
 	databaseTemplateShareKey,
 	getLinkedRemoteVaultId,
@@ -249,6 +237,7 @@ export {
 export { useCanReadVaultPath, useCanWriteVaultPath } from "./stores/accessHooks"
 export {
 	type AccessState,
+	assertVaultPathWritable,
 	canReadVaultPath,
 	canWriteVaultPath,
 	useAccessStore,
@@ -341,12 +330,6 @@ export {
 	useSyncStore,
 } from "./stores/syncStore"
 export { selectUsedTags, type TagsState, useTagsStore } from "./stores/tagsStore"
-export {
-	findTaskById,
-	type TaskLineEdit,
-	type TasksState,
-	useTasksStore,
-} from "./stores/tasksStore"
 export {
 	type CreateNoteFromTemplateInput,
 	type RemoteTemplateEntry,
@@ -528,6 +511,7 @@ export {
 	pushNavigationLocation,
 	stepNavigationHistory,
 } from "./utils/navigationHistory"
+export { oneAtATime } from "./utils/oneAtATime"
 export { type AppOperationError, getErrorMessage, reportAppError } from "./utils/reportAppError"
 export {
 	buildDiffRows,

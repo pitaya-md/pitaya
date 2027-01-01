@@ -24,7 +24,6 @@ import app.pitaya.core.rust.MarketplaceItem
 import app.pitaya.core.rust.MemberGroup
 import app.pitaya.core.rust.NotePresence
 import app.pitaya.core.rust.NoteSummary
-import app.pitaya.core.rust.NoteTask
 import app.pitaya.core.rust.OpenVault
 import app.pitaya.core.rust.PendingInvite
 import app.pitaya.core.rust.PropertyUse
@@ -41,12 +40,17 @@ import app.pitaya.core.rust.VaultIdentity
 import app.pitaya.core.rust.VaultMember
 import app.pitaya.core.rust.VaultPeople
 import app.pitaya.core.rust.VaultTag
+import app.pitaya.core.rust.addTask
+import app.pitaya.core.rust.answerReminder
 import app.pitaya.core.rust.builtinThemes
+import app.pitaya.core.rust.changeTask
 import app.pitaya.core.rust.communityThemes
 import app.pitaya.core.rust.joinTypedText
 import app.pitaya.core.rust.permissionWords
+import app.pitaya.core.rust.readTaskForm
 import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
+import app.pitaya.core.rust.reminderActions
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
@@ -159,8 +163,34 @@ class PitayaCoreModule : Module() {
       within(vault) { open -> open.backlinks(note).map { it.fields() } }
     }
 
-    AsyncFunction("vaultTasks") Coroutine { vault: String ->
-      within(vault) { open -> open.tasks().map { it.fields() } }
+    AsyncFunction("taskLists") Coroutine { vault: String, today: String ->
+      within(vault) { it.taskLists(today) }
+    }
+
+    AsyncFunction("planReminders") Coroutine { vault: String, now: String, settings: String ->
+      within(vault) { it.planReminders(now, settings) }
+    }
+
+    Function("reminderActions") { answer { reminderActions() } }
+
+    Function("readTaskForm") {
+      source: String?, text: String, answers: String, today: String, settings: String ->
+      answer { readTaskForm(source, text, answers, today, settings) }
+    }
+
+    Function("changeTask") {
+      text: String, line: Int, source: String, change: String, today: String, settings: String ->
+      answer { changeTask(text, line.toUInt(), source, change, today, settings) }
+    }
+
+    Function("addTask") {
+      inbox: String, text: String, answers: String, today: String, settings: String ->
+      answer { addTask(inbox, text, answers, today, settings) }
+    }
+
+    Function("answerReminder") {
+      text: String, reminder: String, action: String, now: String, settings: String ->
+      answer { answerReminder(text, reminder, action, now, settings) }
     }
 
     AsyncFunction("propertyUses") Coroutine { vault: String, keys: List<String> ->
@@ -447,14 +477,15 @@ class PitayaCoreModule : Module() {
     core { ask(openVaults.at(location)) }
 }
 
+private suspend fun <T> core(call: () -> T): T = withContext(Dispatchers.IO) { answer(call) }
+
 /** JavaScript gets the problem as the code of the error. */
-private suspend fun <T> core(call: () -> T): T = withContext(Dispatchers.IO) {
+private fun <T> answer(call: () -> T): T =
   try {
     call()
   } catch (error: CoreException.Failed) {
     throw CodedException(error.problem.inScript(), error.reason, error)
   }
-}
 
 /** `KEYS_LOCKED` as `keysLocked`. */
 private fun Enum<*>.inScript(): String =
@@ -571,26 +602,6 @@ private fun VaultTag.fields() =
 private fun TaggedNote.fields() = mapOf("path" to path, "tags" to tags)
 
 private fun Backlink.fields() = mapOf("path" to path, "title" to title, "passage" to passage)
-
-private fun NoteTask.fields() = mapOf(
-  "path" to path,
-  "line" to line.toInt(),
-  "source" to source,
-  "title" to title,
-  "isDone" to isDone,
-  "due" to due,
-  "time" to time,
-  "reminder" to reminder?.let { mapOf("date" to it.date, "time" to it.time) },
-  "repeat" to repeat?.let {
-    mapOf(
-      "unit" to it.unit,
-      "interval" to it.interval.toInt(),
-      "dayOfMonth" to it.dayOfMonth?.toInt(),
-      "whenDone" to it.whenDone,
-    )
-  },
-  "done" to done,
-)
 
 private fun PropertyUse.fields() =
   mapOf("notes" to notes.toInt(), "values" to values.mapValues { it.value.toInt() })
