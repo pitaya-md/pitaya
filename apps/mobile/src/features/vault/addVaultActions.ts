@@ -69,14 +69,13 @@ async function ensureEntry(
 export async function finishLocalVault(
 	state: AddVaultState,
 	patch: AddVaultPatch,
-): Promise<boolean> {
+): Promise<VaultRegistryEntry | null> {
 	patch({ busy: true, mode: "keep" })
 	try {
-		await ensureEntry(state, patch)
-		return true
+		return await ensureEntry(state, patch)
 	} catch (error) {
 		showVaultError("Couldn't add the vault", error)
-		return false
+		return null
 	} finally {
 		patch({ busy: false })
 	}
@@ -84,22 +83,27 @@ export async function finishLocalVault(
 
 export type SyncedVaultResult = "done" | "keys" | "failed"
 
+export interface SyncedVaultDone {
+	entry: VaultRegistryEntry | null
+	result: SyncedVaultResult
+}
+
 /** Gives `keys` when this device has to unlock the private vaults first. Call it again after that. */
 export async function finishSyncedVault(
 	state: AddVaultState,
 	patch: AddVaultPatch,
-): Promise<SyncedVaultResult> {
+): Promise<SyncedVaultDone> {
 	patch({ busy: true })
 	try {
 		const remote = await openRemote(state)
-		if (!remote) return "keys"
+		if (!remote) return { entry: null, result: "keys" }
 		patch({ remote, remoteId: remote.id })
 		const entry = await ensureEntry({ ...state, remote }, patch)
 		await linkVaultFolder(entry.path, remote.id, getAccountServer())
-		return "done"
+		return { entry, result: "done" }
 	} catch (error) {
 		Alert.alert("Couldn't set up sync", describeProblem(error))
-		return "failed"
+		return { entry: null, result: "failed" }
 	} finally {
 		patch({ busy: false })
 	}

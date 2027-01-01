@@ -15,7 +15,8 @@ import { DEVICE_LABEL, useVaultListItems } from "@/features/vault/useVaultListIt
 import { canLinkVault, describeServerVault } from "@/features/vault/vaultStatus"
 
 export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
-	const { patch, state } = useAddVault()
+	const flow = useAddVault()
+	const { patch, state } = flow
 	const { items } = useVaultListItems()
 	const server = useAccountServer()
 	const { isLoading, problem, vaults } = useServerVaults()
@@ -30,8 +31,15 @@ export function AddVaultRemoteScreen({ first = false }: { first?: boolean }) {
 	}
 
 	async function startSync() {
-		const result = await finishSyncedVault({ ...state, remote: picked }, patch)
-		if (result !== "failed") pushAddVaultStep(result)
+		const finished = await finishSyncedVault({ ...state, remote: picked }, patch)
+		if (finished.result === "failed") return
+		if (finished.result === "keys") {
+			pushAddVaultStep("keys")
+			return
+		}
+		if (finished.entry) patch({ entry: finished.entry, remote: state.remote })
+		if (flow.isFirst) pushAddVaultStep("scheme")
+		else pushAddVaultStep("done")
 	}
 
 	function describe(vault: ServerVault): string {

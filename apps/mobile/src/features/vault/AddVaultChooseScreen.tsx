@@ -34,7 +34,7 @@ export function AddVaultChooseScreen() {
 		patch({ entry: null, mode: null, remoteId: null })
 		const result = await pickVaultFolder(patch)
 		if (result.kind === "picked") {
-			pushAddVaultStep("name")
+			pushAddVaultStep("folder")
 			return
 		}
 		if (result.kind !== "existing") return

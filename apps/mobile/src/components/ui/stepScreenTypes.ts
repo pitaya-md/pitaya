@@ -2,6 +2,8 @@ import type { ReactNode } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
 
+export type StepScheme = "light" | "dark" | "system"
+
 export interface StepAction {
 	label: string
 	busy?: boolean
@@ -15,7 +17,9 @@ export interface StepScreenProps {
 	links?: StepAction[]
 	message?: string
 	primary?: StepAction
-	symbol: SymbolName
+	/** The picture of Pitaya, on the welcome screen. */
+	logo?: boolean
+	symbol?: SymbolName
 	title: string
 }
 
@@ -36,4 +40,21 @@ export interface StepToggleProps {
 	label: string
 	onValueChange: (value: boolean) => void
 	value: boolean
+}
+
+export interface StepChoiceProps {
+	detail?: string
+	disabled?: boolean
+	onPress: () => void
+	selected?: boolean
+	symbol?: SymbolName
+	title: string
+}
+
+export interface StepNoteProps {
+	children: string
+}
+
+export interface StepSpinnerProps {
+	label: string
 }

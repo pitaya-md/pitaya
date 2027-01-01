@@ -23,6 +23,7 @@ export interface AddVaultState {
 	protection: Protection
 	entry: VaultRegistryEntry | null
 	busy: boolean
+	usesObsidian: boolean
 }
 
 export function createAddVaultState(
@@ -41,6 +42,7 @@ export function createAddVaultState(
 		protection: "standard",
 		remote: null,
 		remoteId,
+		usesObsidian: true,
 	}
 }
 

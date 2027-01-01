@@ -4,6 +4,7 @@ import {
 	HStack,
 	Image,
 	ProgressView,
+	RNHostView,
 	ScrollView,
 	SecureField,
 	Text,
@@ -34,13 +35,16 @@ import {
 	textSelection,
 	tint,
 } from "@expo/ui/swift-ui/modifiers"
-import { Platform } from "react-native"
+import { Image as Logo, Platform } from "react-native"
 
 import type {
 	StepAction,
+	StepChoiceProps,
 	StepCodeProps,
 	StepFieldProps,
+	StepNoteProps,
 	StepScreenProps,
+	StepSpinnerProps,
 	StepToggleProps,
 } from "@/components/ui/stepScreenTypes"
 import { useMobileColors } from "@/hooks/useMobileColors"
@@ -80,6 +84,7 @@ export function StepScreen({
 	children,
 	links = [],
 	message,
+	logo = false,
 	primary,
 	symbol,
 	title,
@@ -96,12 +101,22 @@ export function StepScreen({
 						]}
 						spacing={16}
 					>
-						<Image
-							color={colors.tint}
-							modifiers={[accessibilityHidden()]}
-							size={48}
-							systemName={symbol.sf}
-						/>
+						{logo ? (
+							<RNHostView matchContents>
+								<Logo
+									accessibilityIgnoresInvertColors
+									source={require("../../../assets/images/logo-glow.png")}
+									style={{ height: 72, width: 72 }}
+								/>
+							</RNHostView>
+						) : symbol ? (
+							<Image
+								color={colors.tint}
+								modifiers={[accessibilityHidden()]}
+								size={48}
+								systemName={symbol.sf}
+							/>
+						) : null}
 						<Text
 							modifiers={[
 								font({ textStyle: "largeTitle", weight: "bold" }),
@@ -224,5 +239,78 @@ export function StepToggle({ label, onValueChange, value }: StepToggleProps) {
 			]}
 			onIsOnChange={onValueChange}
 		/>
+	)
+}
+
+export function StepChoice({
+	detail,
+	disabled = false,
+	onPress,
+	selected = false,
+	symbol,
+	title,
+}: StepChoiceProps) {
+	const { colors } = useMobileColors()
+	return (
+		<Button
+			modifiers={[
+				buttonStyle("plain"),
+				disabledModifier(disabled),
+				frame({ maxWidth: FULL_WIDTH }),
+			]}
+			onPress={onPress}
+		>
+			<HStack
+				modifiers={[
+					padding({ horizontal: 16, vertical: 12 }),
+					frame({ maxWidth: FULL_WIDTH }),
+					background(colors.cell, shapes.roundedRectangle({ cornerRadius: 12 })),
+				]}
+				spacing={12}
+			>
+				{symbol ? <Image color={colors.tint} size={22} systemName={symbol.sf} /> : null}
+				<VStack alignment="leading" spacing={2}>
+					<Text modifiers={[foregroundStyle(colors.label), WRAPS]}>{title}</Text>
+					{detail ? (
+						<Text
+							modifiers={[
+								font({ textStyle: "footnote" }),
+								foregroundStyle(colors.secondaryLabel),
+								WRAPS,
+							]}
+						>
+							{detail}
+						</Text>
+					) : null}
+				</VStack>
+				{selected ? <Image color={colors.tint} size={18} systemName="checkmark" /> : null}
+			</HStack>
+		</Button>
+	)
+}
+
+export function StepNote({ children }: StepNoteProps) {
+	const { colors } = useMobileColors()
+	return (
+		<Text
+			modifiers={[
+				font({ textStyle: "footnote" }),
+				foregroundStyle(colors.secondaryLabel),
+				multilineTextAlignment("center"),
+				WRAPS,
+			]}
+		>
+			{children}
+		</Text>
+	)
+}
+
+export function StepSpinner({ label }: StepSpinnerProps) {
+	const { colors } = useMobileColors()
+	return (
+		<HStack spacing={8}>
+			<ProgressView />
+			<Text modifiers={[foregroundStyle(colors.secondaryLabel)]}>{label}</Text>
+		</HStack>
 	)
 }

@@ -3,7 +3,10 @@ import type { VaultRegistryEntry } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 import { useState } from "react"
 
-import { goToStart, openOnboarding } from "@/features/navigation/routes"
+import { router } from "expo-router"
+
+import { goToStart } from "@/features/navigation/routes"
+import { rememberPickedFolder } from "@/features/vault/VaultFlowProvider"
 import { openRegisteredVault } from "@/features/vault/vaultAccess"
 import { showVaultError } from "@/features/vault/vaultErrors"
 import { getMobileVaultFolderName } from "@/platform/vaultAccess"
@@ -42,7 +45,8 @@ async function browseVaultFolder(setState: (state: SwitcherState) => void): Prom
 		const picked = await resolvePickedFolder(folderPath)
 		if (picked.kind === "new") {
 			const name = (await getMobileVaultFolderName(picked.path)) ?? ""
-			openOnboarding({ name, path: picked.path })
+			rememberPickedFolder({ name, path: picked.path })
+			router.push("/add-vault/folder")
 			return true
 		}
 		return await openVaultEntry(picked.entry, setState)

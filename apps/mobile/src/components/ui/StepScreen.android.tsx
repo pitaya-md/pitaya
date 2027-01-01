@@ -1,5 +1,6 @@
 import {
 	ActivityIndicator,
+	Image,
 	Pressable,
 	ScrollView,
 	StyleSheet,
@@ -11,9 +12,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import type {
 	StepAction,
+	StepChoiceProps,
 	StepCodeProps,
 	StepFieldProps,
+	StepNoteProps,
 	StepScreenProps,
+	StepSpinnerProps,
 	StepToggleProps,
 } from "@/components/ui/stepScreenTypes"
 import { SymbolIcon } from "@/components/ui/Symbol"
@@ -43,6 +47,7 @@ export function StepScreen({
 	children,
 	links = [],
 	message,
+	logo = false,
 	primary,
 	symbol,
 	title,
@@ -52,7 +57,15 @@ export function StepScreen({
 	return (
 		<View style={[styles.root, { backgroundColor: colors.groupedBackground }]}>
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-				<SymbolIcon color={colors.tint} name={symbol.name} size={48} style={styles.symbol} />
+				{logo ? (
+					<Image
+						accessibilityIgnoresInvertColors
+						source={require("../../../assets/images/logo-glow.png")}
+						style={styles.logo}
+					/>
+				) : symbol ? (
+					<SymbolIcon color={colors.tint} name={symbol.name} size={48} style={styles.symbol} />
+				) : null}
 				<Text accessibilityRole="header" style={[styles.title, { color: colors.label }]}>
 					{title}
 				</Text>
@@ -125,6 +138,53 @@ export function StepCode({ value }: StepCodeProps) {
 	)
 }
 
+export function StepChoice({
+	detail,
+	disabled = false,
+	onPress,
+	selected = false,
+	symbol,
+	title,
+}: StepChoiceProps) {
+	const { colors } = useMobileColors()
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityState={{ disabled, selected }}
+			disabled={disabled}
+			onPress={onPress}
+			style={({ pressed }) => [
+				styles.choice,
+				{ backgroundColor: colors.cell, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
+			]}
+		>
+			{symbol ? <SymbolIcon color={colors.tint} name={symbol.name} size={22} /> : null}
+			<View style={styles.choiceText}>
+				<Text style={[styles.choiceTitle, { color: colors.label }]}>{title}</Text>
+				{detail ? (
+					<Text style={[styles.choiceDetail, { color: colors.secondaryLabel }]}>{detail}</Text>
+				) : null}
+			</View>
+			{selected ? <SymbolIcon color={colors.tint} name="check" size={18} /> : null}
+		</Pressable>
+	)
+}
+
+export function StepNote({ children }: StepNoteProps) {
+	const { colors } = useMobileColors()
+	return <Text style={[styles.note, { color: colors.secondaryLabel }]}>{children}</Text>
+}
+
+export function StepSpinner({ label }: StepSpinnerProps) {
+	const { colors } = useMobileColors()
+	return (
+		<View style={styles.spinner}>
+			<ActivityIndicator color={colors.tint} />
+			<Text style={[styles.choiceDetail, { color: colors.secondaryLabel }]}>{label}</Text>
+		</View>
+	)
+}
+
 export function StepToggle({ label, onValueChange, value }: StepToggleProps) {
 	const { colors } = useMobileColors()
 	return (
@@ -164,6 +224,26 @@ const styles = StyleSheet.create({
 		padding: 16,
 		textAlign: "center",
 	},
+	choice: {
+		alignItems: "center",
+		borderRadius: 12,
+		flexDirection: "row",
+		gap: 12,
+		minHeight: 52,
+		paddingHorizontal: 16,
+		paddingVertical: 10,
+	},
+	choiceDetail: {
+		fontSize: 13,
+		lineHeight: 18,
+	},
+	choiceText: {
+		flex: 1,
+		gap: 2,
+	},
+	choiceTitle: {
+		fontSize: 17,
+	},
 	content: {
 		alignItems: "center",
 		gap: 16,
@@ -193,6 +273,15 @@ const styles = StyleSheet.create({
 	linkLabel: {
 		fontSize: 17,
 	},
+	logo: {
+		height: 72,
+		width: 72,
+	},
+	note: {
+		fontSize: 13,
+		lineHeight: 18,
+		textAlign: "center",
+	},
 	message: {
 		fontSize: 17,
 		lineHeight: 22,
@@ -213,6 +302,12 @@ const styles = StyleSheet.create({
 	},
 	root: {
 		flex: 1,
+	},
+	spinner: {
+		alignItems: "center",
+		flexDirection: "row",
+		gap: 8,
+		justifyContent: "center",
 	},
 	symbol: {
 		marginBottom: 4,

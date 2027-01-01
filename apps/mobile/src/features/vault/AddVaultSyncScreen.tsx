@@ -1,61 +1,68 @@
-import { Stack } from "expo-router"
-
-import { FormSection, NativeForm } from "@/components/ui/Form"
-import { useSignedIn } from "@/features/account/RequireAccount"
-import { presentSheet } from "@/features/navigation/routes"
-import { FormButton, FormCheckRow } from "@/features/onboarding/FormControls"
+import { useAccount } from "@/features/account/account"
+import { StepChoice, StepNote, StepScreen } from "@/components/ui/StepScreen"
+import { stepWhenReady } from "@/features/onboarding/flowRules"
+import { openPreparedVault } from "@/features/onboarding/openPreparedVault"
 import { finishLocalVault } from "@/features/vault/addVaultActions"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
-import { localVaultName } from "@/features/vault/addVaultState"
 import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
+import { showVaultError } from "@/features/vault/vaultErrors"
 
 export function AddVaultSyncScreen() {
-	const { patch, state } = useAddVault()
-	const signedIn = useSignedIn()
-	const name = localVaultName(state)
+	const flow = useAddVault()
+	const signedIn = useAccount().account !== null
+	const { patch, state } = flow
 
-	async function finish() {
-		if (await finishLocalVault(state, patch)) pushAddVaultStep("done")
+	async function keepHere() {
+		patch({ mode: "keep" })
+		const next = stepWhenReady({
+			isFirst: flow.isFirst,
+			signedIn,
+			usesObsidianSettings: flow.contents?.isObsidian === true && flow.usesObsidian,
+			wantsSync: false,
+		})
+		if (next === "scheme") {
+			pushAddVaultStep("scheme")
+			return
+		}
+		const entry = await finishLocalVault({ ...state, mode: "keep" }, patch)
+		if (!entry) return
+		if (flow.isFirst) {
+			try {
+				await openPreparedVault(entry, {
+					scheme: flow.scheme,
+					usesObsidianSettings: flow.contents?.isObsidian === true && flow.usesObsidian,
+				})
+			} catch (error) {
+				showVaultError("Couldn't open the vault", error)
+			}
+			return
+		}
+		pushAddVaultStep("done")
 	}
 
 	return (
-		<>
-			<Stack.Screen options={{ title: `Sync ${name}` }} />
-			<NativeForm>
-				<FormSection footer="You can turn sync on or off later.">
-					<FormCheckRow
-						checked={state.mode === "keep"}
-						onPress={() => patch({ mode: "keep" })}
-						subtitle="Plain Markdown files"
-						title={`Keep it on this ${DEVICE_LABEL}`}
-					/>
-					<FormCheckRow
-						checked={state.mode === "sync"}
-						onPress={() => patch({ mode: "sync" })}
-						subtitle={
-							signedIn
-								? "Link it to a vault in your account"
-								: "Sign in to link it to your account"
-						}
-						title="Sync it"
-					/>
-				</FormSection>
-				<FormSection>
-					{state.mode === "sync" ? (
-						<FormButton
-							label={signedIn ? "Next" : "Sign in"}
-							onPress={() => (signedIn ? pushAddVaultStep("remote") : presentSheet("sign-in"))}
-						/>
-					) : (
-						<FormButton
-							disabled={state.mode === null || state.busy}
-							label={state.path === "open" ? "Open as vault" : "Create vault"}
-							onPress={() => void finish()}
-						/>
-					)}
-				</FormSection>
-			</NativeForm>
-		</>
+		<StepScreen
+			message="Otherwise the notes are only on this phone. You can turn on sync at any time."
+			symbol={{ name: "cloud", sf: "icloud" }}
+			title="Sync this vault?"
+		>
+			<StepChoice
+				detail="Plain Markdown files"
+				onPress={() => void keepHere()}
+				selected={state.mode === "keep"}
+				title={`Keep it on this ${DEVICE_LABEL}`}
+			/>
+			<StepChoice
+				detail={signedIn ? "Link it to a vault in your account" : "Sign in to link it to your account"}
+				onPress={() => {
+					patch({ mode: "sync" })
+					pushAddVaultStep("remote")
+				}}
+				selected={state.mode === "sync"}
+				title="Sync it"
+			/>
+			<StepNote>You can turn sync on or off later.</StepNote>
+		</StepScreen>
 	)
 }

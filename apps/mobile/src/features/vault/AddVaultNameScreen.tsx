@@ -1,35 +1,34 @@
-import { Stack } from "expo-router"
-
-import { FormSection, NativeForm } from "@/components/ui/Form"
-import { FormButton, FormTextField } from "@/features/onboarding/FormControls"
+import { useAccount } from "@/features/account/account"
+import { StepField, StepScreen } from "@/components/ui/StepScreen"
+import { stepAfterName } from "@/features/onboarding/flowRules"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
 
 export function AddVaultNameScreen() {
-	const { patch, state } = useAddVault()
+	const { isFirst, patch, state } = useAddVault()
+	const signedIn = useAccount().account !== null
 	const canContinue = state.name.trim().length > 0
-	const next = () => pushAddVaultStep("sync")
+
+	function next() {
+		if (!canContinue) return
+		const step = stepAfterName(isFirst, signedIn)
+		if (step === "scheme") patch({ mode: "keep" })
+		pushAddVaultStep(step === "sync" ? "sync" : step === "scheme" ? "scheme" : "done")
+	}
 
 	return (
-		<>
-			<Stack.Screen options={{ title: state.path === "open" ? "Open folder" : "New vault" }} />
-			<NativeForm>
-				<FormSection title="Name">
-					<FormTextField
-						autoCapitalize="words"
-						autoFocus={state.path !== "open"}
-						defaultValue={state.name}
-						key={state.folder?.path ?? "new"}
-						label="Vault name"
-						onChangeText={(name) => patch({ name })}
-						onSubmit={canContinue ? next : undefined}
-						placeholder="Vault name"
-					/>
-				</FormSection>
-				<FormSection>
-					<FormButton disabled={!canContinue} label="Next" onPress={next} />
-				</FormSection>
-			</NativeForm>
-		</>
+		<StepScreen
+			message="It is a normal folder. You can change its name later."
+			primary={{ disabled: !canContinue, label: "Continue", onPress: next }}
+			symbol={{ name: "folder-plus", sf: "folder.badge.plus" }}
+			title="Create your vault"
+		>
+			<StepField
+				autoFocus={state.path !== "open"}
+				onChangeText={(name) => patch({ name })}
+				onSubmit={next}
+				placeholder="Vault name"
+			/>
+		</StepScreen>
 	)
 }
