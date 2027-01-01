@@ -22,7 +22,6 @@ import { discardUntouchedCapture, requestCursor, takeCursorRequest } from "@/fea
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import type { WorkspaceDocument } from "@/features/workspace/workspaceProtocol"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import { joinTypedText } from "@/platform/typedText"
 
 type StackNavigation = NativeStackNavigationProp<Record<string, object | undefined>>
 
@@ -117,7 +116,6 @@ export function NoteEditorScreen({
 		if (!filePath) return
 
 		const session = openNoteDocumentSession(filePath, {
-			mergeBodies: joinTypedText,
 			onChange: (snapshot) => {
 				setScreenState({
 					error: null,

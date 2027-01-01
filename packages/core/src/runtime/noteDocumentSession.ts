@@ -1,3 +1,4 @@
+import { getPlatform } from "@pitaya/platform"
 import { locateFrontmatter, projectRawNote, type RawNoteProjection } from "@pitaya/properties"
 import { captureLocalVersion } from "../history/localHistory"
 import { noteCache } from "../noteCache"
@@ -13,8 +14,6 @@ export interface NoteDocumentSnapshot {
 export interface NoteDocumentSessionOptions {
 	onChange: (snapshot: NoteDocumentSnapshot) => void
 	onError?: (error: unknown) => void
-	/** Makes one body of what a person typed over `base` and what something else made of it. */
-	mergeBodies?: (base: string, typed: string, current: string) => Promise<string>
 }
 
 const REPLACED_BODIES = 8
@@ -62,12 +61,13 @@ export function openNoteDocumentSession(
 	const replacedBodies = new Map<number, string>()
 
 	const join = async (typed: string, baseRevision: number): Promise<boolean> => {
-		while (options.mergeBodies && !noteCache.hasLiveDocument(filePath)) {
+		const { fs } = getPlatform()
+		while (fs.joinTypedText && !noteCache.hasLiveDocument(filePath)) {
 			const current = snapshot
 			const replaced = rawContent
 			const base = replacedBodies.get(baseRevision)
 			if (!current || replaced === null || base === undefined) return false
-			const merged = await options.mergeBodies(base, typed, current.body)
+			const merged = await fs.joinTypedText(base, typed, current.body)
 			if (snapshot !== current || rawContent !== replaced) continue
 			if (merged !== current.body) {
 				void captureLocalVersion(filePath, replaced, "external")

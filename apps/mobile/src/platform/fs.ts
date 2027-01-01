@@ -19,6 +19,7 @@ import {
 	normalizeUri,
 	writeAppStorageFile,
 } from "./appStorage"
+import { askCore } from "./core"
 import {
 	askVault,
 	type CorePath,
@@ -382,6 +383,8 @@ export const fsApi = {
 	writeBinaryFile: async (path, data) => {
 		await writeContent(path, data, "fs.writeBinaryFile")
 	},
+	joinTypedText: (base, typed, current) =>
+		askCore((core) => core.joinTypedText(base, typed, current)),
 	writeFile: writeTextFile,
 	writeFileSnapshot: async (path, content) => {
 		const snapshot = await routeStoragePath<FileSnapshot>(path, "fs.writeFile", {
