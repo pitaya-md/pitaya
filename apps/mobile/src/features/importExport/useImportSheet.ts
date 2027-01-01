@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from "react"
 import { toast } from "@/features/feedback/useToast"
 import {
 	pickImportFiles,
-	pickImportFolder,
 	previewFile,
 	runFileImport,
 	runObsidianImport,
@@ -30,6 +29,7 @@ import {
 	type ImportFile,
 	type ImportFolder,
 	type ObsidianImport,
+	pickImportFolder,
 } from "@/platform/imports"
 
 interface ImportSheetState {
@@ -245,7 +245,8 @@ export function useImportSheet() {
 				folder,
 				obsidianMode,
 				{ folder: destinationFolder.trim(), usesSettings },
-				(copied) => patch({ copied }),
+				(copied) =>
+					setState((current) => (current.copied === copied ? current : { ...current, copied })),
 			),
 		)
 		if (!result.ok || !result.value) {

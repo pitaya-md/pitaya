@@ -314,14 +314,10 @@ async function saveRoot(
 	return logicalPath
 }
 
-/** `null` when the person does not give the access that the folder needs. */
-async function registerPickedDirectory(picked: Directory): Promise<string | null> {
-	const diskUri = toDiskUri(picked.uri)
-	if (diskUri === null) throw new FolderNotOnDeviceError(decodeSegment(picked.name))
-	const directory = new Directory(diskUri)
-	const directoryUri = normalizeUri(directory.uri)
+/** Makes the folder at a URI that `pickDeviceFolder` gave a vault. Returns its path in the app. */
+export async function registerDeviceFolder(directoryUri: string): Promise<string> {
+	const directory = new Directory(directoryUri)
 	const documentPath = toDocumentPath(directoryUri)
-	if (documentPath === null && !(await askFolderAccess())) return null
 	const roots = await readMobileVaultRoots()
 	const existingRoot = roots.find((root) => normalizeUri(root.directoryUri) === directoryUri)
 
@@ -400,15 +396,27 @@ export async function getMobileVaultAccess(path: string): Promise<MobileVaultAcc
 	}
 }
 
-export async function pickVaultFolder(initialUri?: string): Promise<string | null> {
-	let directory: Directory
+/**
+ * The URI of a folder that the app can read, which it does not change. `null` when the person does
+ * not choose one or does not give the access that it needs.
+ */
+export async function pickDeviceFolder(initialUri?: string): Promise<string | null> {
+	let picked: Directory
 	try {
-		directory = await Directory.pickDirectoryAsync(initialUri)
+		picked = await Directory.pickDirectoryAsync(initialUri)
 	} catch (error) {
 		if (error instanceof Error && /cancel|dismiss|abort/iu.test(error.message)) return null
 		throw error
 	}
-	return registerPickedDirectory(directory)
+	const diskUri = toDiskUri(picked.uri)
+	if (diskUri === null) throw new FolderNotOnDeviceError(decodeSegment(picked.name))
+	const directoryUri = normalizeUri(new Directory(diskUri).uri)
+	return toDocumentPath(directoryUri) !== null || (await askFolderAccess()) ? directoryUri : null
+}
+
+export async function pickVaultFolder(initialUri?: string): Promise<string | null> {
+	const directoryUri = await pickDeviceFolder(initialUri)
+	return directoryUri === null ? null : registerDeviceFolder(directoryUri)
 }
 
 export async function reauthorizeMobileVault(path: string): Promise<boolean> {

@@ -22,12 +22,12 @@ import {
 	importFiles,
 	importObsidian,
 	inspectImportFile,
-	inspectImportFolder,
 	type ObsidianImport,
 	previewImportFile,
 	takeObsidianSettings,
 } from "@/platform/imports"
 import { refreshSettings } from "@/platform/settingsState"
+import { registerDeviceFolder } from "@/platform/vaultRoots"
 
 const FILTERS = [{ extensions: ["csv", "html", "htm", "pdf"], name: "CSV, HTML and PDF" }]
 
@@ -40,11 +40,6 @@ function openVaultPath(): string {
 export async function pickImportFiles(): Promise<ImportFile[]> {
 	const paths = await getPlatform().dialog.pickFiles({ filters: FILTERS, title: "Import files" })
 	return Promise.all(paths.map(inspectImportFile))
-}
-
-export async function pickImportFolder(): Promise<ImportFolder | null> {
-	const path = await getPlatform().dialog.pickFolder({ title: "Choose a folder" })
-	return path ? { ...(await inspectImportFolder(path)), path } : null
 }
 
 export async function previewFile(file: ImportFile): Promise<FilePreview> {
@@ -95,8 +90,9 @@ export async function runObsidianImport(
 	onProgress: (done: number) => void,
 ): Promise<ObsidianImport | null> {
 	if (mode === "open") {
-		await registerVaultFolder(from.path, { name: from.name })
-		await openVaultSession(from.path)
+		const path = await registerDeviceFolder(from.uri)
+		await registerVaultFolder(path, { name: from.name })
+		await openVaultSession(path)
 	}
 	const vaultPath = openVaultPath()
 	const came =

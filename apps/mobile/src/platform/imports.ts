@@ -1,7 +1,7 @@
 import { PitayaNative } from "../../modules/pitaya-native"
 import { askCore, askCoreNow } from "./core"
 import { askVault, toCorePath } from "./coreVaults"
-import { getDiskLocation } from "./vaultRoots"
+import { getDiskLocation, pickDeviceFolder } from "./vaultRoots"
 
 /** A file outside of the vault. */
 export interface ImportFile {
@@ -14,7 +14,9 @@ export interface ImportFile {
 }
 
 export interface ImportFolder {
+	/** On the disk. The folder is only read and is no vault of the app. */
 	path: string
+	uri: string
 	name: string
 	/** Whether Obsidian ever opened it. */
 	isObsidian: boolean
@@ -79,10 +81,11 @@ export async function inspectImportFile(uri: string): Promise<ImportFile> {
 	return JSON.parse(await askCore((core) => core.inspectImportFile(location)))
 }
 
-/** `folder` is one that a person picked, as the path that the app has for it. */
-export async function inspectImportFolder(folder: string): Promise<ImportFolder> {
-	const { location } = await toCorePath(folder)
-	return JSON.parse(await askCore((core) => core.inspectImportFolder(location)))
+export async function pickImportFolder(): Promise<ImportFolder | null> {
+	const uri = await pickDeviceFolder()
+	const location = uri === null ? null : getDiskLocation(uri)
+	if (location === null) return null
+	return { ...JSON.parse(await askCore((core) => core.inspectImportFolder(location))), uri }
 }
 
 export async function previewImportFile({ kind, path }: ImportFile): Promise<ImportPreview> {
@@ -117,17 +120,14 @@ export async function importObsidian(
 	options: { from: string; folder: string; usesSettings: boolean },
 	onProgress: (done: number) => void,
 ): Promise<ObsidianImport | null> {
-	const [vault, { location: from }] = await Promise.all([
-		toCorePath(vaultPath),
-		toCorePath(options.from),
-	])
+	const vault = await toCorePath(vaultPath)
 	const timer = setInterval(
 		() => onProgress(askCoreNow((core) => core.importedFiles())),
 		PROGRESS_INTERVAL,
 	)
 	try {
 		const answer = await askVault(vault, (core, location) =>
-			core.importObsidian(location, from, options.folder, options.usesSettings),
+			core.importObsidian(location, options.from, options.folder, options.usesSettings),
 		)
 		return answer === null ? null : JSON.parse(answer)
 	} finally {
