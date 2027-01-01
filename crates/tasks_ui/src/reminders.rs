@@ -27,6 +27,7 @@ use crate::{
 
 /// How long the windows of the last time may take to come back after a click that started the app.
 const STARTUP: Duration = Duration::from_secs(2);
+
 /// Tells the user about tasks, also in vaults that have no window.
 pub struct Reminders {
     notifications: Notifications,
