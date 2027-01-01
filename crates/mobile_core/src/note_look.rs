@@ -83,7 +83,6 @@ pub struct NotePage {
     pub selection: u32,
     pub search_match: u32,
     pub selected_search_match: u32,
-    pub gutter: f32,
     pub max_text_width: f32,
     pub bullet: u32,
     pub bullet_size: f32,
@@ -151,8 +150,6 @@ pub(crate) struct TextKey {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LineKey {
     pub layers: Vec<LineLayer>,
-    /// Whether an element stands in the room before the text.
-    pub has_marker: bool,
     pub is_hidden: bool,
 }
 
@@ -221,7 +218,6 @@ impl NoteLook {
             selection: argb(page.selection),
             search_match: argb(page.search_match),
             selected_search_match: argb(page.selected_search_match),
-            gutter: page.gutter,
             max_text_width: page.max_text_width,
             bullet: argb(parts.bullet),
             bullet_size: parts.bullet_size,
@@ -465,9 +461,6 @@ fn line_style(style: &NoteStyle, key: &LineKey) -> NoteLineStyle {
         hanging += own.hanging_indent;
     }
     line.indent = line.first_indent + hanging;
-    if key.has_marker {
-        line.first_indent = line.indent;
-    }
     line
 }
 

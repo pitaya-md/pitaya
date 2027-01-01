@@ -40,6 +40,7 @@ import { useNoteProperties } from "@/features/properties/useNoteProperties"
 import { visiblePropertyDefinitions } from "@/features/properties/visibleProperties"
 import { presentInsertTemplate } from "@/features/templates/insertTemplate"
 import { useNoteCollabBridge } from "@/features/workspace/collabBridge"
+import { usesNoteField } from "@/features/workspace/NoteEditor"
 import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible"
 import { useMobileColors } from "@/hooks/useMobileColors"
@@ -81,6 +82,7 @@ function NoteBottomBar({
 	const tabCount = useWorkspaceStore((state) => state.panes[state.activePaneId]?.tabs.length ?? 0)
 	const editorContextMenuItems = usePluginStore((state) => state.contextMenuItems)
 	const insets = useSafeAreaInsets()
+	const [isMenuOpen, setMenuOpen] = useState(false)
 	const writingContext = useSyncExternalStore(
 		workspaceChannel.subscribeWritingContext,
 		workspaceChannel.getWritingContext,
@@ -93,7 +95,7 @@ function NoteBottomBar({
 			</View>
 		)
 	}
-	if (editing) {
+	if (editing || isMenuOpen) {
 		const toolbar = buildKeyboardToolbar(
 			writingContext,
 			(commandId) => {
@@ -108,7 +110,13 @@ function NoteBottomBar({
 				location: "editor",
 			}).map((item) => ({ key: item.key, label: item.label, onPress: () => void item.run() })),
 		)
-		return <KeyboardToolbar {...toolbar} onHideKeyboard={hideKeyboard} />
+		return (
+			<KeyboardToolbar
+				{...toolbar}
+				onHideKeyboard={hideKeyboard}
+				onMenuOpenChange={setMenuOpen}
+			/>
+		)
 	}
 	return (
 		<NoteBottomMenu
@@ -134,7 +142,8 @@ export function NoteScreen() {
 	const keyboardVisible = useKeyboardVisible()
 	const find = useFindInNote()
 	const session = useCollabNoteSession(filePath)
-	useNoteCollabBridge(filePath, true, workspaceChannel.sendCollab)
+	// The native editor cannot follow a live note yet, so its text goes through the file.
+	useNoteCollabBridge(filePath, !usesNoteField, workspaceChannel.sendCollab)
 	const properties = useNoteProperties(filePath, { trackUsage: false })
 	const propertyDefinitions = visiblePropertyDefinitions(properties)
 	const [dialog, setDialog] = useState<NoteDialog>("none")

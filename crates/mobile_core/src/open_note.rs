@@ -120,12 +120,13 @@ impl OpenNote {
     /// the next marker of a list. It changes nothing more while an input method `is_composing`.
     pub fn edit(&self, edit: NoteEdit, is_composing: bool) -> Result<NoteUpdate, CoreError> {
         let mut state = self.state.lock();
-        let range = state.bytes(edit.start, edit.length)?;
         let text = state.buffer.snapshot();
-        let typed = ChangeSet::new(&text, [(range.clone(), &*edit.text)])?;
-        let end = range.start + edit.text.len();
+        let range = state.bytes(edit.start, edit.length)?;
+        let (range, inserted) = narrowed(range.start, &text.slice(range), &edit.text);
+        let typed = ChangeSet::new(&text, [(range.clone(), inserted)])?;
+        let end = range.start + inserted.len();
         let before = state.cursor.unwrap_or(Selection::caret(range.end));
-        let is_break = edit.text == "\n" && !is_composing && before.range() == range;
+        let is_break = inserted == "\n" && !is_composing && before.range() == range;
         if is_break
             && let Some(edited) = insert_newline(state.note()?, &before.into())?
             && !edited.changes.is_empty()
@@ -136,7 +137,7 @@ impl OpenNote {
             update.edits = difference(&shown, &state.source);
             return Ok(update);
         }
-        let kind = match edit.text.is_empty() {
+        let kind = match inserted.is_empty() {
             true => EditKind::Deleting,
             false => EditKind::Typing,
         };
@@ -190,7 +191,7 @@ impl OpenNote {
         state.apply(answer)
     }
 
-    /// Puts a text in place of the selected one.
+    /// Puts a text at the cursor, before the selected one.
     pub fn insert(&self, text: &str) -> Result<Option<NoteUpdate>, CoreError> {
         let mut state = self.state.lock();
         let Some(cursor) = state.cursor else {
@@ -241,6 +242,19 @@ impl OpenNote {
             false => WritingContext::Text,
         }
     }
+}
+
+/// Only what differs between two texts at `start`. Keyboards replace the whole word for each letter.
+fn narrowed<'a>(start: usize, old: &str, new: &'a str) -> (Range<usize>, &'a str) {
+    fn same(pairs: impl Iterator<Item = (char, char)>) -> usize {
+        let same = pairs.take_while(|(old, new)| old == new);
+        same.map(|(character, _)| character.len_utf8()).sum()
+    }
+    let before = same(old.chars().zip(new.chars()));
+    let (old, new) = (&old[before..], &new[before..]);
+    let after = same(old.chars().rev().zip(new.chars().rev()));
+    let start = start + before;
+    (start..start + old.len() - after, &new[..new.len() - after])
 }
 
 fn is_list_item(line: &str) -> bool {
@@ -619,6 +633,21 @@ mod tests {
             }
             view.check();
         }
+    }
+
+    #[test]
+    fn a_keyboard_that_replaces_the_word_for_each_letter_types_one_letter() {
+        let mut view = View::new("one h");
+        view.select(Some(5..5));
+        for word in ["he", "hel", "hell"] {
+            view.type_at(4..view.units.len(), word);
+        }
+        view.type_at(4..8, "help");
+        view.check();
+        assert_eq!(view.text(), "one help");
+        view.run("mobile.undo");
+        view.check();
+        assert_eq!(view.text(), "one h");
     }
 
     #[test]

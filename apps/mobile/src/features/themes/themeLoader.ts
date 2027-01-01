@@ -59,19 +59,20 @@ async function readInstalledThemes(directory: string): Promise<InstalledTheme[]>
 }
 
 /** The defaults here differ from those of the core, where a default leaves the choice to the theme. */
-function chosenAppearance(appearance: AppearanceSettings): Record<string, unknown> {
+function chosenAppearance(appearance: AppearanceSettings): string {
 	const defaults: Record<string, unknown> = DEFAULT_APPEARANCE_SETTINGS
-	return Object.fromEntries(
-		Object.entries(appearance).filter(([key, value]) => value !== defaults[key]),
-	)
+	const chosen = Object.entries(appearance).filter(([key, value]) => value !== defaults[key])
+	return JSON.stringify(Object.fromEntries(chosen))
 }
 
 async function resolveBuiltin(
 	appearance: AppearanceSettings,
 	problem: string | null,
 ): Promise<ResolvedTheme> {
+	const chosen = chosenAppearance(appearance)
 	try {
-		return { json: await resolveTheme(chosenAppearance(appearance), null), sheets: null, problem }
+		const json = await resolveTheme(chosen, null)
+		return { json, appearance: chosen, manifest: null, sheets: null, problem }
 	} catch (error) {
 		console.warn("[Settings of the theme not applied]", error)
 		return { ...BUILTIN_THEME, problem }
@@ -87,8 +88,9 @@ async function resolveInstalled(
 		fs.readFile(sheetPaths.light),
 		fs.readFile(sheetPaths.dark),
 	])
-	const json = await resolveTheme(chosenAppearance(appearance), { manifest, light, dark })
-	return { json, sheets: { light, dark }, problem: null }
+	const chosen = chosenAppearance(appearance)
+	const json = await resolveTheme(chosen, { manifest, light, dark })
+	return { json, appearance: chosen, manifest, sheets: { light, dark }, problem: null }
 }
 
 async function resolveChosen(

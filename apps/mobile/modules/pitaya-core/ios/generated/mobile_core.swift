@@ -1152,7 +1152,7 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func find(text: String) throws  -> [NoteRange]
     
     /**
-     * Puts a text in place of the selected one.
+     * Puts a text at the cursor, before the selected one.
      */
     func insert(text: String) throws  -> NoteUpdate?
     
@@ -1289,7 +1289,7 @@ open func find(text: String)throws  -> [NoteRange]  {
 }
     
     /**
-     * Puts a text in place of the selected one.
+     * Puts a text at the cursor, before the selected one.
      */
 open func insert(text: String)throws  -> NoteUpdate?  {
     return try  FfiConverterOptionTypeNoteUpdate.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -4321,7 +4321,6 @@ public struct NotePage: Equatable, Hashable {
     public var selection: UInt32
     public var searchMatch: UInt32
     public var selectedSearchMatch: UInt32
-    public var gutter: Float
     public var maxTextWidth: Float
     public var bullet: UInt32
     public var bulletSize: Float
@@ -4333,13 +4332,12 @@ public struct NotePage: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(background: UInt32, caret: UInt32, selection: UInt32, searchMatch: UInt32, selectedSearchMatch: UInt32, gutter: Float, maxTextWidth: Float, bullet: UInt32, bulletSize: Float, checkboxSize: Float, toDo: NoteCheckbox, done: NoteCheckbox, rule: UInt32, ruleWidth: Float) {
+    public init(background: UInt32, caret: UInt32, selection: UInt32, searchMatch: UInt32, selectedSearchMatch: UInt32, maxTextWidth: Float, bullet: UInt32, bulletSize: Float, checkboxSize: Float, toDo: NoteCheckbox, done: NoteCheckbox, rule: UInt32, ruleWidth: Float) {
         self.background = background
         self.caret = caret
         self.selection = selection
         self.searchMatch = searchMatch
         self.selectedSearchMatch = selectedSearchMatch
-        self.gutter = gutter
         self.maxTextWidth = maxTextWidth
         self.bullet = bullet
         self.bulletSize = bulletSize
@@ -4371,7 +4369,6 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
                 selection: FfiConverterUInt32.read(from: &buf), 
                 searchMatch: FfiConverterUInt32.read(from: &buf), 
                 selectedSearchMatch: FfiConverterUInt32.read(from: &buf), 
-                gutter: FfiConverterFloat.read(from: &buf), 
                 maxTextWidth: FfiConverterFloat.read(from: &buf), 
                 bullet: FfiConverterUInt32.read(from: &buf), 
                 bulletSize: FfiConverterFloat.read(from: &buf), 
@@ -4389,7 +4386,6 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
         FfiConverterUInt32.write(value.selection, into: &buf)
         FfiConverterUInt32.write(value.searchMatch, into: &buf)
         FfiConverterUInt32.write(value.selectedSearchMatch, into: &buf)
-        FfiConverterFloat.write(value.gutter, into: &buf)
         FfiConverterFloat.write(value.maxTextWidth, into: &buf)
         FfiConverterUInt32.write(value.bullet, into: &buf)
         FfiConverterFloat.write(value.bulletSize, into: &buf)
@@ -6611,11 +6607,11 @@ public enum SpanContent: Equatable, Hashable {
      */
     case hidden
     /**
-     * Drawn in the room before the text of its line.
+     * Takes the room from the first indent of its line to the other one.
      */
     case bullet
     /**
-     * Drawn in the room before the text of its line.
+     * Takes the same room as a bullet.
      */
     case checkbox(isChecked: Bool
     )
@@ -8009,7 +8005,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_find() != 31218) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_opennote_insert() != 51041) {
+    if (uniffi_mobile_core_checksum_method_opennote_insert() != 12811) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_paint() != 20670) {

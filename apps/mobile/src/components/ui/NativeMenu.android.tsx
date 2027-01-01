@@ -12,6 +12,7 @@ export function NativeMenu({
 	groups,
 	header,
 	icon,
+	onOpenChange,
 	title,
 }: NativeMenuProps) {
 	const { colors } = useMobileColors()
@@ -21,6 +22,7 @@ export function NativeMenu({
 			accessibilityLabel={accessibilityLabel}
 			groups={groups}
 			header={header}
+			onOpenChange={onOpenChange}
 			style={[styles.button, anchorStyle === "glass" ? glass : null]}
 		>
 			{icon ? (

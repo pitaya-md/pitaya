@@ -1401,7 +1401,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_find() and 0xFFFF) != 31218) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 51041) {
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 12811) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_paint() and 0xFFFF) != 20670) {
@@ -2932,7 +2932,7 @@ public interface OpenNoteInterface {
     fun `find`(`text`: kotlin.String): List<NoteRange>
     
     /**
-     * Puts a text in place of the selected one.
+     * Puts a text at the cursor, before the selected one.
      */
     fun `insert`(`text`: kotlin.String): NoteUpdate?
     
@@ -3135,7 +3135,7 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
-     * Puts a text in place of the selected one.
+     * Puts a text at the cursor, before the selected one.
      */
     @Throws(CoreException::class)override fun `insert`(`text`: kotlin.String): NoteUpdate? {
             return FfiConverterOptionalTypeNoteUpdate.lift(
@@ -6689,8 +6689,6 @@ data class NotePage (
     , 
     var `selectedSearchMatch`: kotlin.UInt
     , 
-    var `gutter`: kotlin.Float
-    , 
     var `maxTextWidth`: kotlin.Float
     , 
     var `bullet`: kotlin.UInt
@@ -6728,7 +6726,6 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterFloat.read(buf),
-            FfiConverterFloat.read(buf),
             FfiConverterUInt.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
@@ -6745,7 +6742,6 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.allocationSize(value.`selection`) +
             FfiConverterUInt.allocationSize(value.`searchMatch`) +
             FfiConverterUInt.allocationSize(value.`selectedSearchMatch`) +
-            FfiConverterFloat.allocationSize(value.`gutter`) +
             FfiConverterFloat.allocationSize(value.`maxTextWidth`) +
             FfiConverterUInt.allocationSize(value.`bullet`) +
             FfiConverterFloat.allocationSize(value.`bulletSize`) +
@@ -6762,7 +6758,6 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.write(value.`selection`, buf)
             FfiConverterUInt.write(value.`searchMatch`, buf)
             FfiConverterUInt.write(value.`selectedSearchMatch`, buf)
-            FfiConverterFloat.write(value.`gutter`, buf)
             FfiConverterFloat.write(value.`maxTextWidth`, buf)
             FfiConverterUInt.write(value.`bullet`, buf)
             FfiConverterFloat.write(value.`bulletSize`, buf)
@@ -8283,13 +8278,13 @@ sealed class SpanContent {
     
     
     /**
-     * Drawn in the room before the text of its line.
+     * Takes the room from the first indent of its line to the other one.
      */
     object Bullet : SpanContent()
     
     
     /**
-     * Drawn in the room before the text of its line.
+     * Takes the same room as a bullet.
      */
     data class Checkbox(
         val `isChecked`: kotlin.Boolean) : SpanContent()

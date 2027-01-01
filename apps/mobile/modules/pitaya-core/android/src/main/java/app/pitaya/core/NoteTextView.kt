@@ -1,0 +1,479 @@
+package app.pitaya.core
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.text.Editable
+import android.text.InputType
+import android.text.Spannable
+import android.text.Spanned
+import android.text.TextUtils
+import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.inputmethod.BaseInputConnection
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import app.pitaya.core.rust.NoteEdit
+import app.pitaya.core.rust.NotePatch
+import app.pitaya.core.rust.NoteRange
+import app.pitaya.core.rust.NoteText
+import app.pitaya.core.rust.NoteUpdate
+import app.pitaya.core.rust.OpenNote
+import app.pitaya.core.rust.SpanContent
+import app.pitaya.core.rust.WritingContext
+import kotlin.math.roundToInt
+
+private const val MARGIN = 16
+private const val MARGIN_ABOVE = 8
+private const val MARGIN_BELOW = 24
+private const val CARET_WIDTH = 2
+
+/** Syntax that a selection reaches waits this long, so that the text stays still under the finger. */
+private const val REVEAL_DELAY = 250L
+
+internal interface NoteTextViewListener {
+  fun onEdit()
+
+  fun onWritingContext(context: WritingContext)
+}
+
+/** Shows the source of a note with the look that the core gives it, and tells the core each change. */
+@SuppressLint("ViewConstructor")
+internal class NoteTextView(context: Context, private val listener: NoteTextViewListener) :
+  EditText(context, null, 0, R.style.PitayaNoteText) {
+  private var note: OpenNote? = null
+  private var sheet: NoteSheet? = null
+
+  /** Whether the text or the cursor changes because the core said so. */
+  private var isFollowing = false
+  private var pending: NoteUpdate? = null
+  private var revealed: IntRange? = null
+  private val reveal = Runnable { paintRevealed() }
+  private var writingContext: WritingContext? = null
+  private var wantsKeyboard = false
+
+  private var query = ""
+  private var matches = emptyList<NoteRange>()
+  private var match = -1
+
+  /** What covers the end of the view that scrolls this one, such as the bar above the keyboard. */
+  var coveredBelow = 0
+
+  init {
+    background = null
+    gravity = Gravity.TOP or Gravity.START
+    includeFontPadding = false
+    isSaveEnabled = false
+    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+      InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+    imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
+    }
+    setEditableFactory(object : Editable.Factory() {
+      override fun newEditable(source: CharSequence) =
+        source as? Editable ?: super.newEditable(source)
+    })
+    addTextChangedListener(Follower())
+  }
+
+  /** The spelling of the whole note would be checked each time it takes the focus. */
+  override fun isSuggestionsEnabled() = false
+
+  fun setSheet(next: NoteSheet) {
+    sheet = next
+    val plain = next.text(0u)
+    setTextSize(TypedValue.COMPLEX_UNIT_PX, plain.size)
+    setTextColor(plain.color)
+    typeface = plain.typeface
+    highlightColor = next.page.selection.toInt()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      textCursorDrawable = GradientDrawable().apply {
+        setSize((CARET_WIDTH * next.density).roundToInt(), 0)
+        setColor(next.page.caret.toInt())
+      }
+    }
+    setMargins()
+    val note = note ?: return
+    note.setLook(next.look)
+    val (start, end) = selectionStart to selectionEnd
+    show(note, next)
+    following { setSelection(start, end) }
+  }
+
+  fun open(source: String) {
+    val sheet = sheet ?: return
+    close()
+    val note = OpenNote(source, sheet.look)
+    this.note = note
+    show(note, sheet)
+    followCursor()
+  }
+
+  fun close() {
+    removeCallbacks(reveal)
+    note?.destroy()
+    note = null
+    pending = null
+    revealed = null
+    search("", null)
+  }
+
+  /** The text as the core has it, and the cursor. */
+  fun read(): Pair<NoteText, Int>? = note?.let { it.text() to maxOf(selectionStart, 0) }
+
+  /** Returns the new version, or `null` when somebody typed after `version`. */
+  fun reload(source: String, version: UInt): UInt? {
+    val update = note?.reload(source, version) ?: return null
+    takeOver(update)
+    return update.version
+  }
+
+  fun run(command: String) {
+    write { it.run(command) }
+  }
+
+  fun insert(text: String) {
+    write { it.insert(text) }
+  }
+
+  fun startWriting() {
+    wantsKeyboard = true
+    requestFocus()
+    if (keyboard()?.isActive(this) == true) showKeyboard()
+  }
+
+  /** The system refuses the keyboard of a view that it did not connect yet, as after a menu closes. */
+  override fun onCreateInputConnection(info: EditorInfo): InputConnection? {
+    if (wantsKeyboard) post(::showKeyboard)
+    return super.onCreateInputConnection(info)
+  }
+
+  private fun showKeyboard() {
+    wantsKeyboard = false
+    keyboard()?.showSoftInput(this, 0)
+  }
+
+  fun stopWriting() {
+    wantsKeyboard = false
+    keyboard()?.hideSoftInputFromWindow(windowToken, 0)
+    clearFocus()
+  }
+
+  /** Goes to the first match after the cursor, or `steps` matches further. */
+  fun search(wanted: String, steps: Int?): Pair<Int, Int> {
+    if (wanted != query || steps == null) {
+      query = wanted
+      findAgain()
+      val next = matches.indexOfFirst { it.start.toInt() >= selectionStart }
+      match = if (matches.isEmpty()) -1 else maxOf(next, 0)
+    } else if (matches.isNotEmpty()) {
+      match = (match + steps).mod(matches.size)
+    }
+    matches.getOrNull(match)?.let { showRow(it.start.toInt()) }
+    invalidate()
+    return match + 1 to matches.size
+  }
+
+  /** Scrolls also when the focus is elsewhere, unlike `bringPointIntoView`. */
+  private fun showRow(at: Int) {
+    val layout = layout ?: return
+    val row = layout.getLineForOffset(at)
+    val (top, bottom) = layout.getLineTop(row) to layout.getLineBottom(row)
+    val area = Rect(0, top, width, bottom).apply { offset(0, totalPaddingTop) }
+    requestRectangleOnScreen(area, false)
+  }
+
+  /** Where a line of the note begins, in pixels from the top of this view. */
+  fun topOfLine(number: Int): Int {
+    var start = 0
+    repeat(number) {
+      val next = TextUtils.indexOf(text, '\n', start)
+      if (next >= 0) start = next + 1
+    }
+    val layout = layout ?: return 0
+    return layout.getLineTop(layout.getLineForOffset(start))
+  }
+
+  private fun setMargins() {
+    val sheet = sheet ?: return
+    val side = (MARGIN * sheet.density).roundToInt()
+    val widest = (sheet.page.maxTextWidth * sheet.density).roundToInt()
+    val sides = maxOf(side, (width - widest) / 2)
+    val below = (MARGIN_BELOW * sheet.density).roundToInt()
+    setPadding(sides, (MARGIN_ABOVE * sheet.density).roundToInt(), sides, below)
+    sheet.textWidth = width - 2 * sides
+  }
+
+  override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+    super.onSizeChanged(width, height, oldWidth, oldHeight)
+    if (width != oldWidth) setMargins()
+  }
+
+  /** The view that scrolls this one does not know what covers its end. */
+  override fun requestRectangleOnScreen(rectangle: Rect, immediate: Boolean): Boolean {
+    val below = coveredBelow + (MARGIN_ABOVE * resources.displayMetrics.density).roundToInt()
+    val whole = Rect(rectangle).apply { bottom += below }
+    return super.requestRectangleOnScreen(whole, immediate)
+  }
+
+  private fun show(note: OpenNote, sheet: NoteSheet) {
+    val painted = PaintedText(note.text().text)
+    val whole = NoteRange(0u, painted.length.toUInt())
+    eachLook(note.paint(whole), painted, sheet) { look, start, end ->
+      if (start < end) painted.add(look, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    following { setText(NoteEditable(painted), BufferType.EDITABLE) }
+  }
+
+  private inline fun following(change: () -> Unit) {
+    val before = isFollowing
+    isFollowing = true
+    try {
+      change()
+    } finally {
+      isFollowing = before
+    }
+  }
+
+  private fun write(change: (OpenNote) -> NoteUpdate?) {
+    val note = note ?: return
+    if (!isFocused) requestFocus()
+    takeOver(change(note) ?: return)
+    listener.onEdit()
+  }
+
+  /** Shows a change that no keyboard made, so the one that is open has to read the text again. */
+  private fun takeOver(update: NoteUpdate) {
+    BaseInputConnection.removeComposingSpans(text)
+    follow(update)
+    if (isFocused) keyboard()?.restartInput(this)
+  }
+
+  private fun follow(update: NoteUpdate) {
+    val text = text
+    following {
+      beginBatchEdit()
+      for (edit in update.edits.asReversed()) {
+        val start = edit.start.toInt()
+        text.replace(start, start + edit.length.toInt(), edit.text)
+      }
+      for (patch in update.patches) paint(patch, text)
+      val cursor = update.cursor
+      if (update.edits.isNotEmpty() && cursor != null) {
+        setSelection(cursor.start.toInt(), (cursor.start + cursor.length).toInt())
+      }
+      endBatchEdit()
+    }
+    if (query.isNotEmpty()) findAgain()
+    reportContext()
+  }
+
+  private inline fun eachLook(
+    patch: NotePatch, text: CharSequence, sheet: NoteSheet,
+    take: (look: NoteSpan, start: Int, end: Int) -> Unit,
+  ) {
+    val plain = sheet.text(0u)
+    val lines = patch.lines.iterator()
+    var line = if (lines.hasNext()) lines.next() else null
+    var at = patch.start.toInt()
+    for (span in patch.spans) {
+      val from = at
+      at += span.length.toInt()
+      while (line != null && (line.start + line.length).toInt() <= from) {
+        line = if (lines.hasNext()) lines.next() else null
+      }
+      val look = if (span.content is SpanContent.Text) {
+        sheet.text(span.style).takeIf { it != plain }?.let(::TextSpan)
+      } else {
+        val isInside = line != null && line.start.toInt() <= from
+        ElementSpan(span.content, sheet.line(if (isInside) line!!.style else 0u), sheet)
+      }
+      if (look != null) take(look, from, at)
+    }
+    eachLine(patch, text) { style, from, to -> take(LineSpan(sheet.line(style)), from, to) }
+  }
+
+  /** Each line has a span of its own, because the layout measures all that one of them covers again. */
+  private inline fun eachLine(
+    patch: NotePatch, text: CharSequence, take: (style: UInt, start: Int, end: Int) -> Unit,
+  ) {
+    val end = (patch.start + patch.length).toInt()
+    var start = patch.start.toInt()
+    var index = 0
+    while (start < end) {
+      val line = TextUtils.indexOf(text, '\n', start, end)
+      val next = if (line < 0) end else line + 1
+      while (patch.lines.getOrNull(index)?.let { (it.start + it.length).toInt() <= start } == true) {
+        index++
+      }
+      val style = patch.lines.getOrNull(index)?.takeIf { it.start.toInt() <= start }?.style ?: 0u
+      take(style, start, next)
+      start = next
+    }
+  }
+
+  /** Changes only what looks different, because the layout follows every change by itself. */
+  private fun paint(patch: NotePatch, text: Spannable) {
+    val sheet = sheet ?: return
+    val start = patch.start.toInt()
+    val end = start + patch.length.toInt()
+    val wanted = HashMap<Pair<Int, Int>, MutableList<NoteSpan>>()
+    eachLook(patch, text, sheet) { look, from, to ->
+      wanted.getOrPut(from to to, ::mutableListOf).add(look)
+    }
+    for (old in text.getSpans(start, end, NoteSpan::class.java)) {
+      val (from, to) = text.getSpanStart(old) to text.getSpanEnd(old)
+      if (wanted[from to to]?.remove(old) == true) continue
+      text.removeSpan(old)
+      if (from < start) set(text, copyOf(old), from, start)
+      if (to > end) set(text, copyOf(old), end, to)
+    }
+    for ((range, looks) in wanted) for (look in looks) set(text, look, range.first, range.second)
+  }
+
+  /** A text can hold each object only once. */
+  private fun copyOf(span: NoteSpan): NoteSpan = when (span) {
+    is TextSpan -> span.copy()
+    is ElementSpan -> span.copy()
+    is LineSpan -> span.copy()
+  }
+
+  private fun set(text: Spannable, span: NoteSpan, start: Int, end: Int) {
+    if (start < end) text.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+  }
+
+  override fun onSelectionChanged(start: Int, end: Int) {
+    super.onSelectionChanged(start, end)
+    if (!isFollowing && pending == null) followCursor()
+  }
+
+  override fun onFocusChanged(isFocused: Boolean, direction: Int, previous: Rect?) {
+    super.onFocusChanged(isFocused, direction, previous)
+    followCursor()
+  }
+
+  private fun followCursor() {
+    val note = note ?: return
+    val (start, end) = minOf(selectionStart, selectionEnd) to maxOf(selectionStart, selectionEnd)
+    val isWriting = isFocused && start >= 0
+    val cursor = if (isWriting) NoteRange(start.toUInt(), (end - start).toUInt()) else null
+    val patches = note.select(cursor)
+    reportContext()
+    removeCallbacks(reveal)
+    if (isWriting && start < end) {
+      for (patch in patches) reveal(patch.start.toInt()..(patch.start + patch.length).toInt())
+      postDelayed(reveal, REVEAL_DELAY)
+      return
+    }
+    following { for (patch in patches) paint(patch, text) }
+    paintRevealed()
+  }
+
+  private fun reveal(part: IntRange) {
+    val before = revealed
+    revealed = if (before == null) part else {
+      minOf(before.first, part.first)..maxOf(before.last, part.last)
+    }
+  }
+
+  private fun paintRevealed() {
+    val part = revealed ?: return
+    val note = note ?: return
+    revealed = null
+    val start = minOf(part.first, text.length)
+    val length = minOf(part.last, text.length) - start
+    following { paint(note.paint(NoteRange(start.toUInt(), length.toUInt())), text) }
+  }
+
+  private fun reportContext() {
+    val context = note?.writingContext() ?: return
+    if (context == writingContext) return
+    writingContext = context
+    listener.onWritingContext(context)
+  }
+
+  private fun findAgain() {
+    matches = if (query.isEmpty()) emptyList() else note?.find(query).orEmpty()
+    match = minOf(match, matches.size - 1)
+  }
+
+  override fun onDraw(canvas: Canvas) {
+    drawMatches(canvas)
+    super.onDraw(canvas)
+  }
+
+  private fun drawMatches(canvas: Canvas) {
+    val page = sheet?.page ?: return
+    val layout = layout ?: return
+    if (matches.isEmpty()) return
+    val shown = canvas.clipBounds
+    val first = layout.getLineStart(layout.getLineForVertical(shown.top - totalPaddingTop))
+    val last = layout.getLineEnd(layout.getLineForVertical(shown.bottom - totalPaddingTop))
+    canvas.save()
+    canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
+    val (area, paint) = Path() to Paint()
+    matches.forEachIndexed { index, found ->
+      val start = found.start.toInt()
+      val end = start + found.length.toInt()
+      if (end < first || start > last) return@forEachIndexed
+      paint.color = (if (index == match) page.selectedSearchMatch else page.searchMatch).toInt()
+      layout.getSelectionPath(start, end, area)
+      canvas.drawPath(area, paint)
+    }
+    canvas.restore()
+  }
+
+  override fun onTextContextMenuItem(id: Int) =
+    // The looks of copied text belong to the note that it comes from.
+    super.onTextContextMenuItem(if (id == android.R.id.paste) android.R.id.pasteAsPlainText else id)
+
+  override fun onKeyShortcut(key: Int, event: KeyEvent): Boolean {
+    val command = when {
+      key == KeyEvent.KEYCODE_Y -> "mobile.redo"
+      key != KeyEvent.KEYCODE_Z -> return super.onKeyShortcut(key, event)
+      event.isShiftPressed -> "mobile.redo"
+      else -> "mobile.undo"
+    }
+    run(command)
+    return true
+  }
+
+  private fun keyboard() = context.getSystemService(InputMethodManager::class.java)
+
+  private inner class Follower : TextWatcher {
+    override fun beforeTextChanged(text: CharSequence, start: Int, count: Int, after: Int) = Unit
+
+    override fun onTextChanged(text: CharSequence, start: Int, before: Int, count: Int) {
+      if (isFollowing) return
+      val note = note ?: return
+      val typed = NoteEdit(
+        start.toUInt(),
+        before.toUInt(),
+        TextUtils.substring(text, start, start + count),
+      )
+      revealed?.let { reveal(start..start + count); reveal(it.first..it.last + count) }
+      // A key of a real keyboard breaks the line without telling the input method, which has a word open.
+      if (typed.text == "\n") BaseInputConnection.removeComposingSpans(text as Spannable)
+      val isComposing = BaseInputConnection.getComposingSpanStart(text as Spannable) >= 0
+      pending = note.edit(typed, isComposing)
+    }
+
+    override fun afterTextChanged(text: Editable) {
+      val update = pending ?: return
+      pending = null
+      follow(update)
+      paintRevealed()
+      listener.onEdit()
+    }
+  }
+}
