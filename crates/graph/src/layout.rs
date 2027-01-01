@@ -101,7 +101,7 @@ impl Layout {
         });
         let springs: Vec<_> = springs.collect();
         let mut beside: FxHashMap<u32, Place> = FxHashMap::default();
-        let found: Vec<_> = nodes.iter().map(|node| known(node)).collect();
+        let found: Vec<_> = nodes.iter().map(known).collect();
         for Spring { from, to, .. } in &springs {
             match (found[*from as usize], found[*to as usize]) {
                 (Some(place), None) => _ = beside.entry(*to).or_insert(place),
