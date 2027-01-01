@@ -11,7 +11,7 @@ use gpui::{Context, Pixels, Refineable, Size, TextStyle, WindowTextSystem, px};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::{ops::Range, rc::Rc, sync::Arc};
-use text::{Bias, ChangeSet, EditError, Selection, Selections};
+use text::{Bias, CellEdit, ChangeSet, EditError, Selection, Selections};
 
 /// Rows beyond this many have no say in how wide the columns are.
 const MAX_MEASURED_ROWS: usize = 1000;
@@ -22,18 +22,6 @@ const WIDEST_ROWS: usize = 2;
 
 pub(crate) type FitCell = Rc<dyn Fn(&CellEdit) -> Option<(Range<usize>, String)>>;
 pub(crate) type Edits = Vec<(Range<usize>, Arc<str>)>;
-
-/// An edit inside of one cell.
-#[derive(Clone, Debug)]
-pub struct CellEdit<'a> {
-    /// The line with the cell, before the edit.
-    pub line: &'a str,
-    /// Where the cell is in `line`: everything between its separators.
-    pub cell: Range<usize>,
-    /// What is replaced, in `line`.
-    pub range: Range<usize>,
-    pub text: &'a str,
-}
 
 /// A line that is drawn as a row of cells.
 #[derive(Clone, Debug)]

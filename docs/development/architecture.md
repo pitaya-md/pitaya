@@ -62,7 +62,8 @@ the library root. The binary crate is `pitaya`.
 | `editor` | the text editor of the desktop: a `text` buffer that tells its views about changes, input, text layout, decorations | GPUI, `text` |
 | `mobile_core` | what the mobile app calls of the other crates, exported to Swift and Kotlin with UniFFI. It has no rules of its own | `markdown`, `search`, `secrets`, `settings`, `sync`, `sync_client`, `theme`, `theme_settings`, `vault` |
 | `note_style` | how the parts of a note look under a theme, in plain colors and pixels: headings, callouts, code, lists, tables and inline marks | `css`, `markdown`, `theme` |
-| `markdown_ui` | Markdown as interface: Live Preview for the editor, editing commands, find and replace, the list of suggestions at the caret, code colors, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `theme`, `ui` |
+| `note_text` | what Markdown means while a note is edited, without a toolkit: editing commands, link targets, folds, conflicts, code colors, and the parts of a preview, for any app that edits notes | `markdown`, `note_style`, `text`, `theme` |
+| `markdown_ui` | Markdown as interface: Live Preview for the editor, find and replace, the list of suggestions at the caret, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `note_text`, `theme`, `ui` |
 | `vim` | Vim mode for one editor: motions, operators, registers, search and the line for typed commands | GPUI, `editor`, `ui` |
 | `emoji_picker` | a popover in which the user picks an emoji, and the list of all emoji, which `generate.ts` writes from the data of Unicode | GPUI, `ui` |
 | `native_ui` | what the system draws: window materials, menus, alerts, popovers, notifications, the color panel | GPUI, `icons` |
@@ -346,7 +347,7 @@ like one that does not exist.
 - The text between two cells is not drawn, and a caret cannot stand in it. An edit that reaches into
   it is cut to the cells it touches, so a key never joins cells or rows. Only whole rows and whole
   tables go with their pipes.
-- `editor` asks the hook of `Editor::set_cell_edits` how to write text into a cell. `markdown_ui`
+- `editor` asks the hook of `Editor::set_cell_edits` how to write text into a cell. `note_text`
   escapes pipes there. A line break becomes a blank.
 - Table commands work on the lines as text and write only what changed in them.
 - A selection over several cells is a block: its first and last cell are two corners. Copying gives
@@ -894,7 +895,9 @@ Themes are ordinary CSS files. Both apps resolve them in `css` and `theme`, and 
 the person changed. Mobile gets the result through `mobile_core`: the colors of its native screens, and
 the variables that its WebViews put over the CSS of the theme. What the tokens and hooks mean for each
 part of a note is decided in `note_style`, without a toolkit, and `markdown_ui` only turns that into GPUI
-styles.
+styles. In the same way `note_text` decides what each range of a note is (`visit_parts`), such as syntax
+that hides until the caret is there or the place of a check box, and `markdown_ui` makes the decorations
+and widgets of the editor from it.
 
 ### Options of a theme
 
