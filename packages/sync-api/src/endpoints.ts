@@ -1,36 +1,22 @@
 import type {
-	AcceptInviteResult,
-	AccessRule,
 	DeviceEntry,
 	DeviceInfo,
-	GroupUpdate,
-	InvitePreview,
 	RemoteVaultInfo,
 	ServerCapabilities,
 	SubscriptionStatus,
-	VaultGroup,
-	VaultInvite,
-	VaultMember,
-	VaultOverview,
 } from "@pitaya/platform"
 import { type ApiClient, segment } from "./client"
 import { expectOk } from "./errors"
 import {
+	type AcceptInviteResult,
+	type InvitePreview,
 	mapAcceptedInvite,
-	mapAccessRule,
-	mapAccessRules,
 	mapCapabilities,
 	mapDevices,
-	mapGroup,
-	mapGroups,
-	mapInvite,
 	mapInvitePreview,
-	mapMember,
 	mapRemoteVaults,
 	mapSubscriptionStatus,
-	mapVaultOverview,
 	optionalString,
-	toItems,
 	toRecord,
 } from "./mappers"
 
@@ -207,134 +193,6 @@ export async function getServerCapabilities(api: ApiClient): Promise<ServerCapab
 
 export async function listRemoteVaults(api: ApiClient): Promise<RemoteVaultInfo[]> {
 	return mapRemoteVaults(await api.json<unknown>("GET", "/vaults/v1/", "List vaults"))
-}
-
-export async function getVaultOverview(api: ApiClient, vaultId: string): Promise<VaultOverview> {
-	return mapVaultOverview(
-		await api.json<unknown>("GET", `/vaults/v1/${segment(vaultId)}/overview`, "Vault overview"),
-		api.serverUrl,
-	)
-}
-
-function vaultPath(vaultId: string, rest = ""): string {
-	return `/vaults/v1/${segment(vaultId)}${rest}`
-}
-
-export async function listGroups(api: ApiClient, vaultId: string): Promise<VaultGroup[]> {
-	return mapGroups(await api.json<unknown>("GET", vaultPath(vaultId, "/groups"), "List groups"))
-}
-
-export async function createGroup(
-	api: ApiClient,
-	vaultId: string,
-	name: string,
-	memberIds: string[],
-): Promise<VaultGroup> {
-	return mapGroup(
-		await api.json<unknown>("POST", vaultPath(vaultId, "/groups"), "Create group", {
-			json: { name, member_ids: memberIds },
-		}),
-	)
-}
-
-export async function updateGroup(
-	api: ApiClient,
-	vaultId: string,
-	groupId: string,
-	update: GroupUpdate,
-): Promise<VaultGroup> {
-	return mapGroup(
-		await api.json<unknown>(
-			"PATCH",
-			vaultPath(vaultId, `/groups/${segment(groupId)}`),
-			"Update group",
-			{ json: { name: update.name, member_ids: update.memberIds } },
-		),
-	)
-}
-
-export async function deleteGroup(api: ApiClient, vaultId: string, groupId: string): Promise<void> {
-	await api.send("DELETE", vaultPath(vaultId, `/groups/${segment(groupId)}`), "Delete group")
-}
-
-export async function listAccessRules(api: ApiClient, vaultId: string): Promise<AccessRule[]> {
-	return mapAccessRules(
-		await api.json<unknown>("GET", vaultPath(vaultId, "/access"), "List access rules"),
-	)
-}
-
-export async function setAccessRule(
-	api: ApiClient,
-	vaultId: string,
-	rule: AccessRule,
-): Promise<AccessRule | null> {
-	const response = await api.send("PUT", vaultPath(vaultId, "/access"), "Update access", {
-		json: {
-			path: rule.path,
-			restricted: rule.restricted,
-			entries: rule.entries.map((entry) => ({
-				principal_type: entry.principalType,
-				principal_id: entry.principalId,
-				level: entry.level,
-			})),
-		},
-	})
-	const text = response.status === 204 ? "" : await response.text()
-	if (!text.trim()) return null
-	const raw = toRecord(JSON.parse(text))
-	return typeof raw.path === "string" ? mapAccessRule(raw) : null
-}
-
-export async function listMembers(api: ApiClient, vaultId: string): Promise<VaultMember[]> {
-	const raw = await api.json<unknown>(
-		"GET",
-		`/vaults/v1/${segment(vaultId)}/members/`,
-		"List members",
-	)
-	return toItems(raw, "members").map((member) => mapMember(member, api.serverUrl))
-}
-
-export async function updateMemberRole(
-	api: ApiClient,
-	vaultId: string,
-	userId: string,
-	role: string,
-): Promise<void> {
-	await api.send(
-		"PATCH",
-		`/vaults/v1/${segment(vaultId)}/members/${segment(userId)}`,
-		"Update member role",
-		{ json: { role } },
-	)
-}
-
-export async function removeMember(api: ApiClient, vaultId: string, userId: string): Promise<void> {
-	await api.send(
-		"DELETE",
-		`/vaults/v1/${segment(vaultId)}/members/${segment(userId)}`,
-		"Remove member",
-	)
-}
-
-export async function listInvites(api: ApiClient, vaultId: string): Promise<VaultInvite[]> {
-	const raw = await api.json<unknown>(
-		"GET",
-		`/vaults/v1/${segment(vaultId)}/invites/`,
-		"List invites",
-	)
-	return toItems(raw, "invites").map(mapInvite)
-}
-
-export async function deleteInvite(
-	api: ApiClient,
-	vaultId: string,
-	inviteId: string,
-): Promise<void> {
-	await api.send(
-		"DELETE",
-		`/vaults/v1/${segment(vaultId)}/invites/${segment(inviteId)}`,
-		"Delete invite",
-	)
 }
 
 export interface AcceptedInviteLink {

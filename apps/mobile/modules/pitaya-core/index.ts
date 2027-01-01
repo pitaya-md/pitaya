@@ -1,10 +1,13 @@
 import type {
 	ConflictTexts,
 	DeletedFileInfo,
+	InvitePreview,
 	NoteSyncMetadata,
 	SyncActivity,
 	SyncPreferences,
 	SyncStatus,
+	VaultGroup,
+	VaultPeople,
 	VersionInfo,
 } from "@pitaya/platform"
 import { type EventSubscription, requireOptionalNativeModule } from "expo"
@@ -406,6 +409,16 @@ export interface PitayaCoreModule {
 	): Promise<string | null>
 	/** `key` is what the link has after `k=`. */
 	acceptInvite(server: string, token: string, key: string | null): Promise<ServerVault>
+	/** What the link shows to anyone who has it. */
+	previewInvite(server: string, token: string): Promise<InvitePreview>
+	cancelInvite(server: string, vault: string, id: string): Promise<void>
+
+	vaultPeople(server: string, vault: string): Promise<VaultPeople>
+	setMemberRole(server: string, vault: string, member: string, role: InviteRole): Promise<void>
+	/** Everyone can take themselves out of a vault, except its owner. */
+	removeMember(server: string, vault: string, member: string): Promise<void>
+	createGroup(server: string, vault: string, name: string): Promise<VaultGroup>
+	deleteGroup(server: string, vault: string, id: string): Promise<void>
 
 	/** For what TypeScript still asks the server itself. */
 	deviceId(server: string): Promise<string>

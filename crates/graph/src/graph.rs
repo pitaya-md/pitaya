@@ -5,9 +5,11 @@ mod around;
 mod filters;
 mod layout;
 mod quad_tree;
+mod timeline;
 mod vault_graph;
 
 pub use around::Around;
 pub use filters::{Filters, GraphFile};
 pub use layout::{Forces, Layout, Place};
+pub use timeline::Timeline;
 pub use vault_graph::{Graph, Link, Node, NodeKind};

@@ -92,22 +92,19 @@ function refreshOverview(): void {
 	const now = Date.now()
 	if (lastOverview?.vaultId === vaultId && now - lastOverview.at < OVERVIEW_REFRESH_MS) return
 	lastOverview = { vaultId, at: now }
-	void useMembersStore
-		.getState()
-		.fetchOverview(vaultId)
-		.catch(() => undefined)
+	void useMembersStore.getState().fetchPeople(vaultId)
 }
 
 function presenceFor(
 	filePath: string | null,
-	presence: readonly { userId: string; filePath: string; canWrite: boolean }[],
+	presence: readonly { userId: string; path: string; canWrite: boolean }[],
 ) {
 	const vaultPath = useVaultStore.getState().vault?.path
 	const relativePath = filePath && vaultPath ? toVaultRelativePath(filePath, vaultPath) : null
 	if (!relativePath) return EMPTY_PRESENCE
 	const me = currentUserId()
 	const members = useMembersStore.getState().members
-	const peers = presence.filter((peer) => peer.filePath === relativePath && peer.userId !== me)
+	const peers = presence.filter((peer) => peer.path === relativePath && peer.userId !== me)
 	if (peers.length === 0) return EMPTY_PRESENCE
 	return peers.map((peer) => {
 		const member = members.find((candidate) => candidate.userId === peer.userId)
@@ -197,8 +194,8 @@ function toServerRole(role: CollabRole): InviteRole {
 	return role === "Viewer" ? "viewer" : "editor"
 }
 
-function inviteExpiry(expiresAt: string): string {
-	const remaining = new Date(expiresAt).getTime() - Date.now()
+function inviteExpiry(expiresAt: string | null): string {
+	const remaining = new Date(expiresAt ?? Number.NaN).getTime() - Date.now()
 	if (Number.isNaN(remaining) || remaining <= 0) return "Expired"
 	const days = Math.max(1, Math.ceil(remaining / 86_400_000))
 	return `Expires in ${days} ${days === 1 ? "day" : "days"}`
@@ -211,25 +208,19 @@ export function usePendingInvites(): CollabPendingInvite[] {
 	const invites = useMembersStore((store) => store.invites)
 
 	useEffect(() => {
-		if (!vaultId) return
-		void useMembersStore
-			.getState()
-			.fetchInvites(vaultId)
-			.catch(() => undefined)
+		if (vaultId) void useMembersStore.getState().fetchPeople(vaultId)
 	}, [vaultId])
 
 	if (invites.length === 0) return EMPTY_INVITES
-	return invites
-		.filter((invite) => !invite.accepted)
-		.map((invite) => {
-			const role = toCollabRole(invite.role)
-			return {
-				id: invite.id,
-				email: invite.inviteeEmail,
-				role,
-				expiresLabel: `${role} · ${inviteExpiry(invite.expiresAt)}`,
-			}
-		})
+	return invites.map((invite) => {
+		const role = toCollabRole(invite.role)
+		return {
+			id: invite.id,
+			email: invite.email,
+			role,
+			expiresLabel: `${role} · ${inviteExpiry(invite.expiresAt)}`,
+		}
+	})
 }
 
 async function withLinkedVault(task: (vaultId: string) => Promise<void>): Promise<boolean> {
@@ -256,13 +247,13 @@ export function inviteToVault(
 		const notePath = role === "Guest" && filePath ? notePathFor(filePath) : null
 		if (role === "Guest" && !notePath) throw new Error("Open a note to invite a guest to it.")
 		const link = await sendInvite(activeServerUrl(), vaultId, email, toServerRole(role), notePath)
-		void useMembersStore.getState().fetchInvites(vaultId)
+		void useMembersStore.getState().fetchPeople(vaultId)
 		if (link) await Share.share({ message: link }).catch(() => undefined)
 	})
 }
 
 export function cancelInvite(inviteId: string): void {
-	void withLinkedVault((vaultId) => useMembersStore.getState().deleteInvite(vaultId, inviteId))
+	void withLinkedVault((vaultId) => useMembersStore.getState().cancelInvite(vaultId, inviteId))
 }
 
 function notePathFor(filePath: string): string | null {

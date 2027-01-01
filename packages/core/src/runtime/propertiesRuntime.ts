@@ -91,9 +91,7 @@ export function createPropertiesRuntime(options: PropertiesRuntimeOptions): Prop
 			const auth = useAuthStore.getState()
 			if (config.remoteVaultId && auth.authenticated) {
 				await Promise.all([
-					useMembersStore
-						.getState()
-						.ensureMembers(config.remoteVaultId, config.serverUrl ?? undefined),
+					useMembersStore.getState().ensurePeople(config.remoteVaultId),
 					ensureDevices(),
 				])
 			}

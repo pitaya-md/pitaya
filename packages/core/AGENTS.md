@@ -110,8 +110,9 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   settings), never in watcher, queue, save, or per-file paths. Self-hosted never needs a plan.
   `pitaya://sync/checkout-complete` only triggers a refresh; it is not proof of payment.
 - Self-host settings models (`src/sync`) stay framework-free; secrets stay keychain-backed.
-- Members, access, invites, and shares load through one overview request per screen; access checks
-  use `createAccessEvaluator` (deepest rule wins) and the `canWrite*/canRead*` helpers.
+- Members, groups, invites and presence load through one request (`membersStore.fetchPeople`), which
+  the server takes only about once a second; access checks use `createAccessEvaluator` (deepest rule
+  wins) and the `canWrite*/canRead*` helpers.
 
 ## Local History
 

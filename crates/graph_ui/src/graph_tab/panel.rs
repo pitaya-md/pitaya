@@ -481,6 +481,12 @@ impl GraphTab {
     }
 
     fn display(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let animate = Button::new("graph-animate", "Animate")
+            .icon(IconName::Play)
+            .variant(ButtonVariant::Secondary)
+            .size(ControlSize::Small)
+            .tooltip(Tooltip::new("Show how the graph grew"))
+            .on_click(cx.listener(|this, _, _, cx| this.animate(cx)));
         let options = &self.options;
         vec![
             self.switch(
@@ -511,6 +517,7 @@ impl GraphTab {
                 |options, value| options.link_thickness = value,
                 cx,
             ),
+            div().flex().child(animate).into_any_element(),
         ]
     }
 
