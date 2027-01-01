@@ -90,7 +90,9 @@ final class NoteTextView: UITextView {
 		delegate = self
 		taps.attach(to: self)
 		layer.addSublayer(others.layer)
-		pictures.onRead = { [weak self] name in self?.paintEmbeds { $0.forget(name) } }
+		pictures.onRead = { [weak self] keys in
+			self?.paintEmbeds { embed in keys.contains(where: embed.forget) }
+		}
 		diagrams.onDrawn = { [weak self] source, picture in self?.showDiagram(source, picture) }
 		history.run = { [weak self] command in self?.run(command) }
 	}

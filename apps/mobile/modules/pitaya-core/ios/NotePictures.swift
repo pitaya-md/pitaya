@@ -2,8 +2,11 @@ import ImageIO
 import OSLog
 import UIKit
 
-/// How many bytes of pictures stay in memory, which is a few screens.
-private let mostKept = 64 * 1024 * 1024
+/// How many bytes of pictures stay in memory. The system lays out more than the screen shows, and a
+/// picture that is gone by then loads again and again.
+private let mostKept = 192 * 1024 * 1024
+/// Each time that pictures show, the system lays out and draws what is around them again.
+private let arrivalTime = DispatchTimeInterval.milliseconds(80)
 /// Larger pictures take long to read, also when they show small.
 private let mostPixels: CGFloat = 120_000_000
 private let mostBytes = 32 * 1024 * 1024
@@ -37,8 +40,8 @@ extension SvgPicture: Hashable {
 final class NotePictures {
 	/// The one who hears this answers with `locate`.
 	var onWanted: (String) -> Void = { _ in }
-	/// A picture is there now, or cannot show.
-	var onRead: (PictureKey) -> Void = { _ in }
+	/// These pictures are there now, or cannot show.
+	var onRead: (Set<PictureKey>) -> Void = { _ in }
 
 	typealias ShownWidth = (CGSize) -> CGFloat
 	fileprivate typealias Read = (size: CGSize, image: CGImage)
@@ -60,6 +63,8 @@ final class NotePictures {
 
 	private var pictures: [PictureKey: Picture] = [:]
 	private var loading: [PictureKey: ShownWidth] = [:]
+	/// What was read and waits for the pictures that come right after it.
+	private var arrived: [(key: PictureKey, source: Source, read: Read?)] = []
 	private let images = NSCache<NSString, CGImage>()
 	/// What was asked for another note has another number.
 	private var generation = 0
@@ -73,6 +78,7 @@ final class NotePictures {
 		generation += 1
 		pictures = [:]
 		loading = [:]
+		arrived = []
 		images.removeAllObjects()
 	}
 
@@ -170,6 +176,19 @@ final class NotePictures {
 	}
 
 	private func finish(_ key: PictureKey, _ source: Source, _ read: Read?) {
+		arrived.append((key, source, read))
+		guard arrived.count == 1 else { return }
+		let asked = generation
+		DispatchQueue.main.asyncAfter(deadline: .now() + arrivalTime) { [weak self] in
+			guard let self, asked == generation else { return }
+			let arrived = arrived
+			self.arrived = []
+			for (key, source, read) in arrived { keep(key, source, read) }
+			onRead(Set(arrived.map(\.key)))
+		}
+	}
+
+	private func keep(_ key: PictureKey, _ source: Source, _ read: Read?) {
 		let shownWidth = loading.removeValue(forKey: key)
 		var picture = Picture(source: source, size: read?.size)
 		if let (size, image) = read {
@@ -178,7 +197,6 @@ final class NotePictures {
 			images.setObject(image, forKey: key.cached, cost: image.bytesPerRow * image.height)
 		}
 		pictures[key] = picture
-		onRead(key)
 	}
 }
 
@@ -253,7 +271,7 @@ private func draw(
 		bytesPerRow: Int(pixels.width) * 4, space: CGColorSpaceCreateDeviceRGB(),
 		bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
 		provider: bytes, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-	return image.map { (size, $0) }
+	return image.flatMap(drawable).map { (size, $0) }
 }
 
 private func read(
@@ -275,5 +293,20 @@ private func read(
 		kCGImageSourceThumbnailMaxPixelSize: (max(size.width, size.height) * scale).rounded(.up),
 	]
 	let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-	return image.map { (size, $0) }
+	return image.flatMap(drawable).map { (size, $0) }
+}
+
+/// The same picture with its pixels as the screen wants them. ImageIO can give a photo that it only decodes
+/// when something draws it, each time again, and the text is drawn on the main thread.
+private func drawable(_ image: CGImage) -> CGImage? {
+	guard let colors = CGColorSpace(name: CGColorSpace.sRGB) else { return image }
+	let isOpaque = [.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
+	let alpha: CGImageAlphaInfo = isOpaque ? .noneSkipFirst : .premultipliedFirst
+	let context = CGContext(
+		data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+		space: colors, bitmapInfo: alpha.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+	guard let context else { return image }
+	context.interpolationQuality = .none
+	context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+	return context.makeImage()
 }
