@@ -8,12 +8,12 @@ use gpui::{
 };
 use markdown_ui::NoteMode;
 use properties::{
-    NoteSource, PropertyMap, PropertyType, ResolvedProperty, Timestamp, Value, observe_lists,
-    observe_properties, property_link, system_value, visible_properties,
+    NoteSource, PropertyMap, PropertyType, ResolvedProperty, Timestamp, Value, ValueEdit,
+    observe_lists, observe_properties, property_link, system_value, visible_properties,
 };
 use property_ui::{
-    DefinitionEditor, PropertyEditError, ValueCell, ValueContext, ValueEdit, edit_property,
-    property_icon, property_name, type_icon,
+    DefinitionEditor, PropertyEditError, ValueCell, ValueContext, edit_property, property_icon,
+    property_name, type_icon,
 };
 use theme::Hook;
 use ui::{

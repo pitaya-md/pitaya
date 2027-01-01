@@ -879,6 +879,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_delete(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_edit_text(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_entries(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_identity(
@@ -925,8 +927,6 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_row_template(
     ): Int
-    external fun uniffi_mobile_core_checksum_method_openvault_shared_properties(
-    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_backlinks(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_property_uses(
@@ -934,6 +934,20 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_tagged_notes(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_tags(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_change_property(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_define_property(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_edit_property(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_import_properties(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_note_properties(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_shared_properties(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_stamp_note(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_search(
     ): Int
@@ -1178,6 +1192,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_delete(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_edit_text(`ptr`: Long,`path`: RustBuffer.ByValue,`base`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
     external fun uniffi_mobile_core_fn_method_openvault_entries(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_identity(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -1224,8 +1240,6 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_row_template(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_mobile_core_fn_method_openvault_shared_properties(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
-    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_backlinks(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_property_uses(`ptr`: Long,`keys`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1233,6 +1247,20 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_tagged_notes(`ptr`: Long,`tag`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_tags(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_change_property(`ptr`: Long,`key`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`change`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_define_property(`ptr`: Long,`name`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_edit_property(`ptr`: Long,`text`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`edit`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_import_properties(`ptr`: Long,`properties`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Int
+    external fun uniffi_mobile_core_fn_method_openvault_note_properties(`ptr`: Long,`note`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`context`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_shared_properties(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_stamp_note(`ptr`: Long,`text`: RustBuffer.ByValue,`write`: RustBuffer.ByValue,`author`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_search(`ptr`: Long,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1662,6 +1690,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_delete() and 0xFFFF) != 26671) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_edit_text() and 0xFFFF) != 257) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_entries() and 0xFFFF) != 23722) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1731,9 +1762,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_row_template() and 0xFFFF) != 23399) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_openvault_shared_properties() and 0xFFFF) != 210) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_backlinks() and 0xFFFF) != 16900) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1744,6 +1772,27 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_tags() and 0xFFFF) != 44358) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_change_property() and 0xFFFF) != 55718) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_define_property() and 0xFFFF) != 24575) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_edit_property() and 0xFFFF) != 2004) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_import_properties() and 0xFFFF) != 61754) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_note_properties() and 0xFFFF) != 64418) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_shared_properties() and 0xFFFF) != 27240) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_stamp_note() and 0xFFFF) != 22734) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_search() and 0xFFFF) != 48050) {
@@ -3844,6 +3893,12 @@ public interface OpenVaultInterface {
     fun `delete`(`path`: kotlin.String)
     
     /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+    fun `editText`(`path`: kotlin.String, `base`: kotlin.String, `text`: kotlin.String): kotlin.Boolean
+    
+    /**
      * Every file and folder that the app shows, each folder before what is in it.
      */
     fun `entries`(): List<VaultEntry>
@@ -3944,11 +3999,6 @@ public interface OpenVaultInterface {
     fun `rowTemplate`(`note`: kotlin.String): kotlin.String
     
     /**
-     * The definitions of the properties that the rows around a note have in common.
-     */
-    fun `sharedProperties`(`note`: kotlin.String): kotlin.String
-    
-    /**
      * The other notes that link to a note.
      */
     fun `backlinks`(`path`: kotlin.String): List<Backlink>
@@ -3967,6 +4017,43 @@ public interface OpenVaultInterface {
      * Each tag before those below it, the most used first.
      */
     fun `tags`(): List<VaultTag>
+    
+    /**
+     * Changes a property in the whole vault. One that only notes have gets a definition, with the
+     * type `kind`. Returns the id of a new option.
+     */
+    fun `changeProperty`(`key`: kotlin.String, `kind`: kotlin.String, `change`: kotlin.String): kotlin.String?
+    
+    /**
+     * Defines a property for the whole vault. Returns its key.
+     */
+    fun `defineProperty`(`name`: kotlin.String, `kind`: kotlin.String): kotlin.String
+    
+    /**
+     * The text of a note after a control changed a property.
+     */
+    fun `editProperty`(`text`: kotlin.String, `key`: kotlin.String, `edit`: kotlin.String): kotlin.String
+    
+    /**
+     * Defines properties that notes from another app have, as `[{key, type}]`. What the vault
+     * knows already stays. Returns how many are new.
+     */
+    fun `importProperties`(`properties`: kotlin.String): kotlin.UInt
+    
+    /**
+     * The properties of a note whose text is `text`.
+     */
+    fun `noteProperties`(`note`: kotlin.String, `text`: kotlin.String, `context`: kotlin.String): kotlin.String
+    
+    /**
+     * The properties that the rows around a note have in common. None outside of a database.
+     */
+    fun `sharedProperties`(`note`: kotlin.String): kotlin.String
+    
+    /**
+     * The text of a note with what the app itself writes in it. `author` edits on this phone.
+     */
+    fun `stampNote`(`text`: kotlin.String, `write`: NoteWrite, `author`: kotlin.String?): kotlin.String
     
     /**
      * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
@@ -4223,6 +4310,27 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 }
     }
     
+    
+
+    
+    /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+    @Throws(CoreException::class)override fun `editText`(`path`: kotlin.String, `base`: kotlin.String, `text`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_edit_text(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`base`),
+        FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -4637,24 +4745,6 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 
     
     /**
-     * The definitions of the properties that the rows around a note have in common.
-     */
-    @Throws(CoreException::class)override fun `sharedProperties`(`note`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
-    callWithHandle {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.uniffi_mobile_core_fn_method_openvault_shared_properties(
-        it,
-        
-        FfiConverterString.lower(`note`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * The other notes that link to a note.
      */
     @Throws(CoreException::class)override fun `backlinks`(`path`: kotlin.String): List<Backlink> {
@@ -4718,6 +4808,143 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
     UniffiLib.uniffi_mobile_core_fn_method_openvault_tags(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Changes a property in the whole vault. One that only notes have gets a definition, with the
+     * type `kind`. Returns the id of a new option.
+     */
+    @Throws(CoreException::class)override fun `changeProperty`(`key`: kotlin.String, `kind`: kotlin.String, `change`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_change_property(
+        it,
+        
+        FfiConverterString.lower(`key`),
+        FfiConverterString.lower(`kind`),
+        FfiConverterString.lower(`change`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Defines a property for the whole vault. Returns its key.
+     */
+    @Throws(CoreException::class)override fun `defineProperty`(`name`: kotlin.String, `kind`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_define_property(
+        it,
+        
+        FfiConverterString.lower(`name`),
+        FfiConverterString.lower(`kind`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The text of a note after a control changed a property.
+     */
+    @Throws(CoreException::class)override fun `editProperty`(`text`: kotlin.String, `key`: kotlin.String, `edit`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_edit_property(
+        it,
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterString.lower(`key`),
+        FfiConverterString.lower(`edit`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Defines properties that notes from another app have, as `[{key, type}]`. What the vault
+     * knows already stays. Returns how many are new.
+     */
+    @Throws(CoreException::class)override fun `importProperties`(`properties`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_import_properties(
+        it,
+        
+        FfiConverterString.lower(`properties`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The properties of a note whose text is `text`.
+     */
+    @Throws(CoreException::class)override fun `noteProperties`(`note`: kotlin.String, `text`: kotlin.String, `context`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_note_properties(
+        it,
+        
+        FfiConverterString.lower(`note`),
+        FfiConverterString.lower(`text`),
+        FfiConverterString.lower(`context`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The properties that the rows around a note have in common. None outside of a database.
+     */
+    @Throws(CoreException::class)override fun `sharedProperties`(`note`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_shared_properties(
+        it,
+        
+        FfiConverterString.lower(`note`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The text of a note with what the app itself writes in it. `author` edits on this phone.
+     */
+    @Throws(CoreException::class)override fun `stampNote`(`text`: kotlin.String, `write`: NoteWrite, `author`: kotlin.String?): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_stamp_note(
+        it,
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterTypeNoteWrite.lower(`write`),
+        FfiConverterOptionalString.lower(`author`),_status)
 }
     }
     )
@@ -10794,6 +11021,44 @@ public object FfiConverterTypeLiveRole: FfiConverterRustBuffer<LiveRole> {
     override fun allocationSize(value: LiveRole) = 4UL
 
     override fun write(value: LiveRole, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * Why the app writes a note.
+ */
+
+enum class NoteWrite {
+    
+    CREATED,
+    DUPLICATED,
+    SAVED;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteWrite: FfiConverterRustBuffer<NoteWrite> {
+    override fun read(buf: ByteBuffer) = try {
+        NoteWrite.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: NoteWrite) = 4UL
+
+    override fun write(value: NoteWrite, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }

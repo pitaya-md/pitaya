@@ -7575,8 +7575,6 @@ dependencies = [
  "markdown_ui",
  "note_edit",
  "properties",
- "serde",
- "serde_json",
  "tags_ui",
  "theme",
  "thiserror 2.0.24",

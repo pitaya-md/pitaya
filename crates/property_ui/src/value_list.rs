@@ -4,12 +4,11 @@ use gpui::{
     prelude::FluentBuilder,
 };
 use markdown_ui::{OpenLink, WholeLink};
-use properties::{Value, value_list};
+use properties::{Value, ValueEdit, value_list};
 use ui::{Button, CELL_PADDING, ControlSize, IconName, Popover, ThemeContext, hsla, rems_from_px};
 use workspace::{HoveredNote, NoteSpot};
 
 use crate::{
-    ValueEdit,
     choice_list::{Choice, ChoiceList},
     look::CHIP_HEIGHT,
     value_cell::{Current, LinkOpener, OnEdit},

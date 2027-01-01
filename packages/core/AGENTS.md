@@ -49,11 +49,14 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   (`openNoteDocumentSession`). Frontmatter never enters CodeMirror.
 - `openTab` starts a preload, `read` shares it, and first reads use `fs.readFileSnapshot`. Dirty
   entries stay authoritative until flushed. `write` only marks dirty; flushes are single-flight per
-  path, call `prepareNoteForSave` from `@pitaya/properties`, and use `writeFileSnapshot`.
+  path, call `stampNote`, and use `writeFileSnapshot`.
 - External changes are serialized per path: one active read, keep only the newest observed hash,
   publish only when bytes changed. `onDiskContentChange` lets indexes reuse cached content.
 - `mutateNote(path, transform)` is the only read-modify-write path for note text outside the editor
-  (tasks, tags, properties, database config). It serializes per path and records local history.
+  (tasks, tags, properties, database config). It serializes per path and records local history. The
+  transform may ask the Rust core: it runs again when the text changed meanwhile.
+- `stampNote` writes the creation time and who edited last, as the vault asks, through
+  `getPlatform().noteStamps`. A failure never holds a save: the text goes to the disk as it is.
 - Live documents (`writeLive`, `attachLiveDocument`) route collaboration content through the cache;
   only local editor edits set `prepare`, which prevents `last_edited` ping-pong between peers.
 
@@ -120,7 +123,7 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 - Onboarding content and markers live in `src/onboarding`; the first-run marker is written once any
   vault is open or registered, and the same app marker records when the workspace mode was chosen
   (`appStore.workspaceModeChosen`, `markWorkspaceModeChosen`).
-- Frontmatter: new property behavior belongs in `@pitaya/properties`; core keeps a compatibility
+- Frontmatter: what a property means belongs in the crate `properties`; core keeps a compatibility
   facade (`parseFrontmatter`, tag helpers). `@pitaya/core/frontmatter` and
   `@pitaya/core/bookmark-paths` stay store-free for the mobile WebView realm.
 

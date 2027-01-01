@@ -179,6 +179,9 @@ export interface TextFile {
 /** Why a note got another text. */
 export type ChangeReason = "edit" | "external" | "restore"
 
+/** Why the app writes a note. */
+export type NoteWrite = "created" | "duplicated" | "saved"
+
 /** A text that a note had until `saved`. `hash` is the start of its revision. */
 export interface KeptVersion {
 	id: string
@@ -325,6 +328,11 @@ export interface PitayaCoreModule {
 	 * text that it had, or only some of these texts when a person `isTyping`.
 	 */
 	writeText(vault: string, path: string, text: string, isTyping: boolean): Promise<TextFile>
+	/**
+	 * Writes a text made from `base`. Returns whether the file still had that text, and writes
+	 * nothing when it did not. Creates a file that is missing when `base` is empty.
+	 */
+	editText(vault: string, path: string, base: string, text: string): Promise<boolean>
 	writeBytes(vault: string, path: string, bytes: Uint8Array): Promise<void>
 	createFolder(vault: string, path: string): Promise<void>
 	/** Never replaces what is at `to`. */
@@ -384,7 +392,19 @@ export interface PitayaCoreModule {
 		hasTemplates: boolean,
 		hasExamples: boolean,
 	): Promise<string>
+	/** What has many parts about properties goes as JSON, in the shapes of `src/platform/properties.ts`. */
 	sharedProperties(vault: string, note: string): Promise<string>
+	noteProperties(vault: string, note: string, text: string, context: string): Promise<string>
+	/** Returns the text of the note after the edit. */
+	editProperty(vault: string, text: string, key: string, edit: string): Promise<string>
+	/** Returns the text with what only the app writes, such as when the note was made. */
+	stampNote(vault: string, text: string, write: NoteWrite, author: string | null): Promise<string>
+	/** Returns the key. */
+	defineProperty(vault: string, name: string, kind: string): Promise<string>
+	/** Returns how many are new. */
+	importProperties(vault: string, properties: string): Promise<number>
+	/** Returns the id of a new option. */
+	changeProperty(vault: string, key: string, kind: string, change: string): Promise<string | null>
 	changeDatabase(text: string, change: string): string
 	isDatabaseText(text: string): boolean
 	databasePresets(): string

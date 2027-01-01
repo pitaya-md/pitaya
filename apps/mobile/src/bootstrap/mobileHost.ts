@@ -1,4 +1,3 @@
-import { initializeCoreProperties } from "@pitaya/core"
 import { initPlatform } from "@pitaya/platform"
 
 import { registerMobileAppCommands } from "@/bootstrap/appCommands"
@@ -14,6 +13,5 @@ export function initializeMobileHost(): void {
 	installMobileCrypto()
 	initPlatform(expoPlatform)
 	restoreMobileTheme()
-	initializeCoreProperties({ createId: () => crypto.randomUUID(), deviceType: "mobile" })
 	registerMobileAppCommands()
 }

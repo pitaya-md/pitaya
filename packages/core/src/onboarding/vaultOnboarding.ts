@@ -1,6 +1,6 @@
 import { getPlatform } from "@pitaya/platform"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
-import { createNoteWithPropertyDefaults } from "@pitaya/properties"
+import { stampNote } from "../notes/stampNote"
 import { getLocalVaultState } from "../vault/vaultStateFiles"
 import { DEFAULT_VAULT_ONBOARDING_NOTE } from "./defaultVaultOnboardingNote"
 
@@ -60,7 +60,7 @@ export async function ensureVaultOnboardingNote(
 	const platform = getPlatform()
 	const [notePath, content] = await Promise.all([
 		resolveOnboardingNotePath(vaultPath),
-		createNoteWithPropertyDefaults(vaultPath, DEFAULT_VAULT_ONBOARDING_NOTE),
+		stampNote(vaultPath, DEFAULT_VAULT_ONBOARDING_NOTE, "created"),
 	])
 	const marker: VaultOnboardingMarker = {
 		version: 1,

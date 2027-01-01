@@ -1,8 +1,3 @@
-import {
-	createPropertyDefinition,
-	type PropertyDefinition,
-	TAGS_PROPERTY_DEFINITION,
-} from "@pitaya/properties"
 import { useState } from "react"
 
 import { FormRow, FormSection } from "@/components/ui/Form"
@@ -10,63 +5,44 @@ import { useProperties } from "@/features/properties/PropertiesContext"
 import { PropertyTextField } from "@/features/properties/PropertyControls"
 import {
 	AUTOMATIC_CREATABLE,
-	AUTOMATIC_TYPES,
+	type AutomaticType,
 	CREATABLE_TYPES,
 	type CreatableType,
-	getTypeIcon,
-	getTypeLabel,
-	routeForDefinition,
+	propertyIcon,
+	routeForBase,
 } from "@/features/properties/propertyPresentation"
 import { popPropertyRoute, replacePropertyRoute } from "@/features/properties/propertyRoutes"
 import { PropertyScreen } from "@/features/properties/PropertyScreen"
+import type { PropertyBase } from "@/platform/properties"
+
+function openValue(key: string, base: PropertyBase | null) {
+	const route = base && routeForBase(base)
+	if (!route) popPropertyRoute()
+	else replacePropertyRoute(route, { key })
+}
 
 export function PropertyAddScreen() {
 	const properties = useProperties()
 	const [query, setQuery] = useState("")
 	const normalized = query.trim().toLocaleLowerCase()
-	const onNote = new Set([...Object.keys(properties.persistedMeta), ...properties.revealedKeys])
-	const candidates = properties.schema.properties.some(
-		(definition) => definition.key === TAGS_PROPERTY_DEFINITION.key,
-	)
-		? properties.schema.properties
-		: [TAGS_PROPERTY_DEFINITION, ...properties.schema.properties]
-	const suggestions = candidates.filter(
-		(definition) =>
-			!onNote.has(definition.key) &&
-			!AUTOMATIC_TYPES.has(definition.type) &&
-			definition.key !== "database" &&
-			(!normalized || definition.name.toLocaleLowerCase().includes(normalized)),
+	const suggestions = properties.others.filter(
+		({ isOnNote, name }) => !isOnNote && name.toLocaleLowerCase().includes(normalized),
 	)
 	const createName = query.trim() || "Property"
 
-	function openDefinition(definition: PropertyDefinition) {
-		const route = routeForDefinition(definition)
-		if (!route) popPropertyRoute()
-		else replacePropertyRoute(route, { key: definition.key })
+	async function createProperty(type: string, base: PropertyBase | null) {
+		const key = await properties.define(createName, type)
+		if (key) openValue(key, base)
 	}
 
-	function addExisting(definition: PropertyDefinition) {
-		properties.reveal(definition.key)
-		openDefinition(definition)
-	}
-
-	async function createProperty(item: CreatableType) {
-		const definition = createPropertyDefinition({
-			name: createName,
-			type: item.type,
-			properties: properties.schema.properties,
-		})
-		if (!(await properties.saveDefinition(definition))) return
-		properties.reveal(definition.key)
-		openDefinition(definition)
-	}
-
-	function typeRows(items: CreatableType[]) {
+	function typeRows(items: (AutomaticType | CreatableType)[], isAutomatic = false) {
 		return items.map((item) => (
 			<FormRow
 				icon={item.icon}
 				key={item.type}
-				onPress={() => void createProperty(item)}
+				onPress={() =>
+					void createProperty(item.type, isAutomatic ? null : (item.type as PropertyBase))
+				}
 				title={item.label}
 			/>
 		))
@@ -79,19 +55,22 @@ export function PropertyAddScreen() {
 			</FormSection>
 			{suggestions.length > 0 ? (
 				<FormSection title="In this vault">
-					{suggestions.map((definition) => {
-						const usage = properties.usageFor(definition.key).notes
+					{suggestions.map((property) => {
+						const usage = properties.usageFor(property.key).notes
 						return (
 							<FormRow
-								icon={getTypeIcon(definition.type)}
-								key={definition.key}
-								onPress={() => addExisting(definition)}
+								icon={propertyIcon(property)}
+								key={property.key}
+								onPress={() => {
+									properties.reveal(property.key)
+									openValue(property.key, property.base)
+								}}
 								subtitle={
 									usage > 0
-										? `${getTypeLabel(definition.type)} · ${usage} ${usage === 1 ? "note" : "notes"}`
-										: getTypeLabel(definition.type)
+										? `${property.kindName} · ${usage} ${usage === 1 ? "note" : "notes"}`
+										: property.kindName
 								}
-								title={definition.name}
+								title={property.name}
 							/>
 						)
 					})}
@@ -100,7 +79,7 @@ export function PropertyAddScreen() {
 			<FormSection title={normalized ? `Create "${createName}" as` : "Type"}>
 				{typeRows(CREATABLE_TYPES)}
 			</FormSection>
-			<FormSection title="Automatic">{typeRows(AUTOMATIC_CREATABLE)}</FormSection>
+			<FormSection title="Automatic">{typeRows(AUTOMATIC_CREATABLE, true)}</FormSection>
 		</PropertyScreen>
 	)
 }

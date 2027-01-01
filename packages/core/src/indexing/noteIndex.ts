@@ -8,6 +8,10 @@ import { changesFileHere } from "../sync/activity"
 
 const FIRST_READ_DELAY_MS = 1000
 const CHANGE_DELAY_MS = 300
+const WATCHED_FILES: readonly (string | undefined)[] = [
+	VAULT_FILES.propertySchema,
+	VAULT_FILES.taskInbox,
+]
 
 export interface NoteIndexState {
 	/** The vault whose tags are in their store. */
@@ -47,7 +51,7 @@ export function startNoteIndex(): () => void {
 		subscribeVaultIndexChanges(() => refreshSoon()),
 		noteCache.onDiskContentChange(() => refreshSoon()),
 		getPlatform().sync?.onActivity?.((activity) => {
-			if (activity.path === VAULT_FILES.taskInbox && changesFileHere(activity)) refreshSoon()
+			if (WATCHED_FILES.includes(activity.path) && changesFileHere(activity)) refreshSoon()
 		}),
 	]
 	return () => {

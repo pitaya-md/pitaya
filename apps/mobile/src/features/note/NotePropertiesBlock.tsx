@@ -1,11 +1,4 @@
 import { getPlatform } from "@pitaya/platform"
-import {
-	getPropertyValueHref,
-	getPropertyValueList,
-	isEmptyPropertyValue,
-	type PropertyDefinition,
-	resolvePropertyOption,
-} from "@pitaya/properties"
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react"
 import {
 	Platform,
@@ -22,17 +15,11 @@ import { ValueMenu } from "@/components/ui/ValueMenu"
 import { OptionPill } from "@/features/database/DatabaseCells"
 import { toast } from "@/features/feedback/useToast"
 import { buildValueMenu, propertyEditor } from "@/features/properties/propertyMenus"
-import {
-	formatPropertyValue,
-	getBaseType,
-	getPropertyTags,
-	getTypeIcon,
-	routeForDefinition,
-} from "@/features/properties/propertyPresentation"
+import { propertyIcon, routeForBase } from "@/features/properties/propertyPresentation"
 import { presentPropertyRoute } from "@/features/properties/propertyRoutes"
-import { commitPropertyText, propertyDraft } from "@/features/properties/propertyText"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { NoteProperty, PropertyBase } from "@/platform/properties"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"
@@ -41,9 +28,9 @@ const NUMBER_KEYBOARD = IS_IOS ? "numbers-and-punctuation" : "decimal-pad"
 const PREVIEW_ROWS = 4
 const MAX_PILLS = 3
 
-function textInputProps(baseType: string): TextInputProps {
+function textInputProps(base: PropertyBase): TextInputProps {
 	const exact: TextInputProps = { autoCapitalize: "none", autoCorrect: false }
-	switch (baseType) {
+	switch (base) {
 		case "number":
 			return { ...exact, keyboardType: NUMBER_KEYBOARD }
 		case "email":
@@ -76,85 +63,81 @@ function toggleCollapsed(): void {
 	for (const listener of collapseListeners) listener()
 }
 
-function Pills({ definition, value }: { definition: PropertyDefinition; value: unknown }) {
+function Pills({ base, values }: NoteProperty) {
 	const { colors } = useMobileColors()
-	const tags = getBaseType(definition) === "tags"
-	const items = tags ? getPropertyTags(value) : getPropertyValueList(value).map(String)
-	const shown = items.slice(0, MAX_PILLS)
+	const shown = values.slice(0, MAX_PILLS)
 	return (
 		<View style={styles.pills}>
 			{shown.map((item) =>
-				tags ? (
-					<View key={item} style={[styles.tag, { backgroundColor: colors.tagBackground }]}>
+				base === "tags" ? (
+					<View key={item.id} style={[styles.tag, { backgroundColor: colors.tagBackground }]}>
 						<Text numberOfLines={1} style={[styles.tagText, { color: colors.tagText }]}>
-							#{item}
+							#{item.label}
 						</Text>
 					</View>
 				) : (
-					<OptionPill key={item} option={resolvePropertyOption(definition, item)} />
+					<OptionPill key={item.id} option={item} />
 				),
 			)}
-			{items.length > shown.length ? (
+			{values.length > shown.length ? (
 				<Text style={[styles.more, { color: colors.secondaryLabel }]}>
-					+{items.length - shown.length}
+					+{values.length - shown.length}
 				</Text>
 			) : null}
 		</View>
 	)
 }
 
-function PropertyValue({ definition, value }: { definition: PropertyDefinition; value: unknown }) {
+function PropertyValue({ property }: { property: NoteProperty }) {
 	const { colors } = useMobileColors()
-	const baseType = getBaseType(definition)
-	if (baseType === "checkbox") {
+	const { base, isChecked, text, values } = property
+	if (base === "checkbox") {
 		return (
 			<SymbolIcon
-				color={value === true ? colors.tint : colors.tertiaryLabel}
-				name={value === true ? "circle-check" : "circle"}
+				color={isChecked ? colors.tint : colors.tertiaryLabel}
+				name={isChecked ? "circle-check" : "circle"}
 				size={20}
 			/>
 		)
 	}
-	const empty = isEmptyPropertyValue(value)
-	if (!empty && (baseType === "tags" || baseType === "select")) {
-		return <Pills definition={definition} value={value} />
-	}
+	if (values.length > 0 && (base === "tags" || base === "select")) return <Pills {...property} />
 	return (
 		<Text
 			numberOfLines={1}
-			style={[styles.value, { color: empty ? colors.tertiaryLabel : colors.label }]}
+			style={[styles.value, { color: text ? colors.label : colors.tertiaryLabel }]}
 		>
-			{formatPropertyValue(definition, value)}
+			{text || "Empty"}
 		</Text>
 	)
 }
 
 interface PropertyRowProps {
-	definition: PropertyDefinition
 	onEditingChange: (editing: boolean) => void
 	properties: NoteProperties
+	property: NoteProperty
 }
 
 function TextValueField({
-	definition,
 	onDone,
 	properties,
-}: Pick<PropertyRowProps, "definition" | "properties"> & { onDone: () => void }) {
+	property,
+}: Pick<PropertyRowProps, "properties" | "property"> & { onDone: () => void }) {
 	const { colors } = useMobileColors()
-	const [initial] = useState(() => propertyDraft(properties.persistedMeta[definition.key]))
+	const [initial] = useState(property.draft)
 	const draftRef = useRef(initial)
 	const finish = useEffectEvent(() => {
 		if (draftRef.current !== initial) {
-			const problem = commitPropertyText(properties, definition, draftRef.current)
-			if (problem) toast(problem)
+			void properties.type(property, draftRef.current).then((problem) => {
+				if (problem) toast(problem)
+			})
 		}
 		onDone()
 	})
 	useEffect(() => () => finish(), [])
 	return (
 		<TextInput
-			{...textInputProps(getBaseType(definition))}
-			accessibilityLabel={definition.name}
+			{...textInputProps(property.base)}
+			accessibilityLabel={property.name}
 			autoFocus
 			defaultValue={initial}
 			onBlur={onDone}
@@ -170,40 +153,35 @@ function TextValueField({
 	)
 }
 
-function TextValue({ definition, onEditingChange, properties }: PropertyRowProps) {
+function TextValue({ onEditingChange, properties, property }: PropertyRowProps) {
 	const { colors } = useMobileColors()
 	const [editing, setEditing] = useState(false)
-	const value = properties.persistedMeta[definition.key]
-	const href = getPropertyValueHref(definition.type, value)
+	const { link } = property
 	const change = (next: boolean) => {
 		setEditing(next)
 		onEditingChange(next)
 	}
 	if (editing) {
 		return (
-			<TextValueField
-				definition={definition}
-				onDone={() => change(false)}
-				properties={properties}
-			/>
+			<TextValueField onDone={() => change(false)} properties={properties} property={property} />
 		)
 	}
 	return (
 		<>
 			<Pressable
 				accessibilityHint="Edits the value"
-				accessibilityLabel={`${definition.name}, ${formatPropertyValue(definition, value)}`}
+				accessibilityLabel={`${property.name}, ${property.text || "Empty"}`}
 				accessibilityRole="button"
 				onPress={() => change(true)}
 				style={styles.valueButton}
 			>
-				<PropertyValue definition={definition} value={value} />
+				<PropertyValue property={property} />
 			</Pressable>
-			{href ? (
+			{link ? (
 				<Pressable
-					accessibilityLabel={`Open ${definition.name}`}
+					accessibilityLabel={`Open ${property.name}`}
 					accessibilityRole="link"
-					onPress={() => void getPlatform().app.openExternalUrl(href)}
+					onPress={() => void getPlatform().app.openExternalUrl(link)}
 					style={styles.openButton}
 				>
 					<SymbolIcon color={colors.secondaryLabel} name="external-link" size={18} />
@@ -214,21 +192,21 @@ function TextValue({ definition, onEditingChange, properties }: PropertyRowProps
 }
 
 function PropertyEditorCell(props: PropertyRowProps) {
-	const { definition, properties } = props
-	const value = properties.resolvedMeta[definition.key]
-	const label = `${definition.name}, ${formatPropertyValue(definition, value)}`
-	const editor = propertyEditor(definition)
+	const { properties, property } = props
+	const title = property.text || "Empty"
+	const label = `${property.name}, ${title}`
+	const editor = propertyEditor(property)
 	if (editor === "text") return <TextValue {...props} />
 	if (editor === "menu") {
 		return (
 			<View style={styles.valueMenu}>
 				<ValueMenu
 					accessibilityLabel={label}
-					empty={isEmptyPropertyValue(value)}
-					groups={buildValueMenu(properties, definition)}
-					title={formatPropertyValue(definition, value)}
+					empty={!property.text}
+					groups={buildValueMenu(properties, property)}
+					title={title}
 				>
-					<PropertyValue definition={definition} value={value} />
+					<PropertyValue property={property} />
 				</ValueMenu>
 			</View>
 		)
@@ -239,21 +217,21 @@ function PropertyEditorCell(props: PropertyRowProps) {
 			accessibilityHint={checkbox ? undefined : "Edits the value"}
 			accessibilityLabel={label}
 			accessibilityRole={checkbox ? "checkbox" : "button"}
-			accessibilityState={checkbox ? { checked: value === true } : undefined}
+			accessibilityState={checkbox ? { checked: property.isChecked } : undefined}
 			onPress={() => {
 				if (checkbox) {
 					triggerSelectionHaptic()
-					void properties.setValue(definition, value !== true)
+					void properties.edit(property, { set: !property.isChecked })
 					return
 				}
-				const route = routeForDefinition(definition)
+				const route = routeForBase(property.base)
 				if (route && properties.filePath) {
-					presentPropertyRoute(properties.filePath, route, { key: definition.key })
+					presentPropertyRoute(properties.filePath, route, { key: property.key })
 				}
 			}}
 			style={({ pressed }) => [styles.valueButton, pressed ? styles.pressed : null]}
 		>
-			<PropertyValue definition={definition} value={value} />
+			<PropertyValue property={property} />
 		</Pressable>
 	)
 }
@@ -261,26 +239,26 @@ function PropertyEditorCell(props: PropertyRowProps) {
 /** The name opens the property itself, and the value is edited where it stands. */
 function PropertyRow(props: PropertyRowProps) {
 	const { colors } = useMobileColors()
-	const { definition, properties } = props
+	const { properties, property } = props
 	const { filePath } = properties
 	return (
 		<View style={styles.row}>
 			<Pressable
 				accessibilityHint="Renames, changes, or removes the property"
-				accessibilityLabel={`${definition.name} settings`}
+				accessibilityLabel={`${property.name} settings`}
 				accessibilityRole="button"
 				onPress={() => {
-					if (filePath) presentPropertyRoute(filePath, "edit", { key: definition.key })
+					if (filePath) presentPropertyRoute(filePath, "edit", { key: property.key })
 				}}
 				style={({ pressed }) => [styles.name, pressed ? styles.pressed : null]}
 			>
 				<SymbolIcon
 					color={colors.secondaryLabel}
-					name={getTypeIcon(definition.type).name}
+					name={propertyIcon(property).name}
 					size={16}
 				/>
 				<Text numberOfLines={1} style={[styles.nameText, { color: colors.secondaryLabel }]}>
-					{definition.name}
+					{property.name}
 				</Text>
 			</Pressable>
 			<PropertyEditorCell {...props} />
@@ -289,33 +267,30 @@ function PropertyRow(props: PropertyRowProps) {
 }
 
 export function NotePropertiesBlock({
-	definitions,
 	onEditingChange,
 	properties,
 }: {
-	definitions: PropertyDefinition[]
 	onEditingChange: (editing: boolean) => void
 	properties: NoteProperties
 }) {
 	const { colors } = useMobileColors()
 	const isCollapsed = useSyncExternalStore(subscribeCollapsed, getCollapsed, getCollapsed)
 	const [expandedPath, setExpandedPath] = useState<string | null>(null)
-	const filePath = properties.filePath
-	if (!filePath || definitions.length === 0) return null
+	const { filePath, shown } = properties
+	if (!filePath || shown.length === 0) return null
 	const expanded = expandedPath === filePath
-	const truncated = !expanded && definitions.length > PREVIEW_ROWS + 1
+	const truncated = !expanded && shown.length > PREVIEW_ROWS + 1
 	const rows = truncated
-		? definitions.filter(
-				(definition, index) =>
-					index < PREVIEW_ROWS || properties.revealedKeys.has(definition.key),
+		? shown.filter(
+				({ key }, index) => index < PREVIEW_ROWS || properties.revealedKeys.has(key),
 			)
-		: definitions
+		: shown
 
 	return (
 		<View style={styles.block}>
 			<View style={styles.header}>
 				<Pressable
-					accessibilityLabel={`Properties, ${definitions.length}`}
+					accessibilityLabel={`Properties, ${shown.length}`}
 					accessibilityRole="button"
 					accessibilityState={{ expanded: !isCollapsed }}
 					onPress={() => {
@@ -325,7 +300,7 @@ export function NotePropertiesBlock({
 					style={styles.collapse}
 				>
 					<Text style={[styles.headerText, { color: colors.secondaryLabel }]}>
-						{isCollapsed ? `Properties · ${definitions.length}` : "Properties"}
+						{isCollapsed ? `Properties · ${shown.length}` : "Properties"}
 					</Text>
 					<SymbolIcon
 						color={colors.tertiaryLabel}
@@ -347,12 +322,12 @@ export function NotePropertiesBlock({
 			{isCollapsed ? null : (
 				<>
 					<View style={[styles.box, { borderColor: colors.border }]}>
-						{rows.map((definition) => (
+						{rows.map((property) => (
 							<PropertyRow
-								definition={definition}
-								key={`${filePath}:${definition.key}`}
+								key={`${filePath}:${property.key}`}
 								onEditingChange={onEditingChange}
 								properties={properties}
+								property={property}
 							/>
 						))}
 					</View>
@@ -368,7 +343,7 @@ export function NotePropertiesBlock({
 								Add property
 							</Text>
 						</Pressable>
-						{definitions.length > PREVIEW_ROWS + 1 ? (
+						{shown.length > PREVIEW_ROWS + 1 ? (
 							<Pressable
 								accessibilityRole="button"
 								hitSlop={6}
@@ -376,7 +351,7 @@ export function NotePropertiesBlock({
 								style={styles.footerButton}
 							>
 								<Text style={[styles.footerText, { color: colors.secondaryLabel }]}>
-									{expanded ? "Show less" : `Show all (${definitions.length})`}
+									{expanded ? "Show less" : `Show all (${shown.length})`}
 								</Text>
 							</Pressable>
 						) : null}

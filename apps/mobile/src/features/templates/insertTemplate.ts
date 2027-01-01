@@ -1,5 +1,7 @@
 import {
+	assertVaultPathWritable,
 	getErrorMessage,
+	mutateNote,
 	noteCache,
 	type TemplateDefinition,
 	type TemplateVault,
@@ -8,8 +10,9 @@ import {
 } from "@pitaya/core"
 import {
 	locateFrontmatter,
-	mergeMissingNoteProperties,
-	removeNoteProperties,
+	parseFrontmatter,
+	removeFrontmatterValue,
+	setFrontmatterValue,
 } from "@pitaya/properties"
 import { type Href, router } from "expo-router"
 
@@ -35,6 +38,20 @@ async function rewriteNote(filePath: string, transform: (raw: string) => string)
 	if (next !== entry.content) noteCache.writeExternal(filePath, next)
 }
 
+/** Returns the keys that the note did not have. */
+async function addMissingProperties(
+	filePath: string,
+	properties: Record<string, unknown>,
+): Promise<string[]> {
+	let added: string[] = []
+	await mutateNote(filePath, (raw) => {
+		const { meta } = parseFrontmatter(raw)
+		added = Object.keys(properties).filter((key) => !Object.hasOwn(meta, key))
+		return added.reduce((next, key) => setFrontmatterValue(next, key, properties[key] ?? ""), raw)
+	})
+	return added
+}
+
 function buildInsertion(raw: string, bodyOffset: number, body: string): string {
 	const at = getBodyStart(raw) + bodyOffset
 	const before = at > getBodyStart(raw) ? raw.slice(at - 1, at) : "\n"
@@ -55,7 +72,7 @@ async function removeInsertion(
 		const index = raw.lastIndexOf(inserted)
 		return index < 0 ? raw : raw.slice(0, index) + raw.slice(index + inserted.length)
 	})
-	await removeNoteProperties(filePath, added)
+	await mutateNote(filePath, (raw) => added.reduce(removeFrontmatterValue, raw))
 }
 
 export async function insertTemplateIntoNote(
@@ -64,6 +81,7 @@ export async function insertTemplateIntoNote(
 	filePath: string,
 ): Promise<boolean> {
 	try {
+		assertVaultPathWritable(filePath)
 		const result = await useTemplateStore
 			.getState()
 			.renderTemplateForInsert(vault, template.id, getNoteTitle(filePath))
@@ -77,7 +95,7 @@ export async function insertTemplateIntoNote(
 			const at = getBodyStart(raw) + bodyOffset
 			return raw.slice(0, at) + inserted + raw.slice(at)
 		})
-		const added = await mergeMissingNoteProperties(filePath, result.properties)
+		const added = await addMissingProperties(filePath, result.properties)
 		const team = getTeamTemplateMeta(template)
 		toastWithUndo(`Inserted “${template.name}”${team ? ` from ${team.groupName}` : ""}`, () => {
 			void removeInsertion(filePath, bodyOffset, inserted, added).catch((error: unknown) =>

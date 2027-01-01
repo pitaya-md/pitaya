@@ -1,9 +1,8 @@
-import { getPropertiesRuntime, type PropertyColor, type PropertyDefinition } from "@pitaya/properties"
 import { joinPath, toVaultRelativePath } from "@pitaya/platform/utils"
 
 import { askCoreNow } from "./core"
 import { askVault, toCorePath } from "./coreVaults"
-import { toLocalDate } from "./tasks"
+import { describeReader } from "./reader"
 
 export interface DatabaseFolder {
 	folderPath: string
@@ -49,7 +48,8 @@ export interface DatabaseFilter {
 export interface DatabaseOption {
 	id: string
 	label: string
-	color: PropertyColor
+	/** One of the palette, such as `blue`, or `#rrggbb`. */
+	color: string
 }
 
 export interface DatabaseColumn extends DatabaseProperty {
@@ -139,20 +139,6 @@ export interface DatabasePreset {
 	text: string
 }
 
-async function describeReader(vaultPath: string): Promise<string> {
-	const author = await getPropertiesRuntime().identity.getAuthorContext(vaultPath)
-	const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions()
-	return JSON.stringify({
-		device: author.currentDeviceId,
-		devices: author.devices,
-		locale,
-		members: author.members,
-		timeZone,
-		today: toLocalDate(new Date()),
-		user: author.currentUserId,
-	})
-}
-
 /** A path inside the vault, as the core wants it. */
 async function inVault(vaultPath: string, path: string) {
 	const relative = toVaultRelativePath(path, vaultPath)
@@ -193,10 +179,10 @@ export async function readDatabasePage(
 ): Promise<DatabasePage | null> {
 	const [{ relative, vault }, reader] = await Promise.all([
 		inVault(vaultPath, folderPath),
-		describeReader(vaultPath),
+		describeReader(),
 	])
 	const text = await askVault(vault, (core, location) =>
-		core.databasePage(location, relative, view, search, reader),
+		core.databasePage(location, relative, view, search, JSON.stringify(reader)),
 	)
 	if (text === null) return null
 	const page: DatabasePage = JSON.parse(text)
@@ -214,10 +200,10 @@ export async function addDatabaseRow(
 ): Promise<string> {
 	const [{ relative, vault }, reader] = await Promise.all([
 		inVault(vaultPath, folderPath),
-		describeReader(vaultPath),
+		describeReader(),
 	])
 	const path = await askVault(vault, (core, location) =>
-		core.addDatabaseRow(location, relative, place.view, place.group, place.template, reader),
+		core.addDatabaseRow(location, relative, place.view, place.group, place.template, JSON.stringify(reader)),
 	)
 	return joinPath(vaultPath, path)
 }
@@ -233,7 +219,7 @@ export interface NewDatabase {
 export async function createDatabaseFolder(
 	vaultPath: string,
 	{ parentPath, name, preset, hasSamples }: NewDatabase,
-): Promise<{ folderPath: string; files: string[]; hasNewProperties: boolean }> {
+): Promise<{ folderPath: string; files: string[] }> {
 	const { relative, vault } = await inVault(vaultPath, parentPath)
 	const made: { folder: string; files: string[]; schema: boolean } = JSON.parse(
 		await askVault(vault, (core, location) =>
@@ -243,7 +229,6 @@ export async function createDatabaseFolder(
 	return {
 		files: made.files.map((file) => joinPath(vaultPath, file)),
 		folderPath: joinPath(vaultPath, made.folder),
-		hasNewProperties: made.schema,
 	}
 }
 
@@ -274,17 +259,6 @@ export async function readSharedDatabase(
 		await askVault(vault, (core, location) =>
 			core.databasePreset(location, relative, what.hint, what.hasTemplates, what.hasExamples),
 		),
-	)
-}
-
-/** The properties that the notes around this one have in common, when they are a database. */
-export async function readSharedProperties(
-	vaultPath: string,
-	notePath: string,
-): Promise<PropertyDefinition[]> {
-	const { relative, vault } = await inVault(vaultPath, notePath)
-	return JSON.parse(
-		await askVault(vault, (core, location) => core.sharedProperties(location, relative)),
 	)
 }
 

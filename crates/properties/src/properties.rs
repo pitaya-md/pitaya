@@ -16,6 +16,7 @@ mod schema;
 mod suggestions;
 mod system;
 mod text;
+mod value_edit;
 mod visibility;
 
 pub use actor::{Actor, Authors, Device, Person};
@@ -35,7 +36,8 @@ pub use kind::{
 pub use markdown::Value;
 pub use property_map::{PropertyMap, from_json, is_empty, to_json, value_list};
 pub use resolved::{ResolvedProperty, observe_lists, observe_properties, title_case};
-pub use schema::{SchemaError, VaultSchema};
+pub use schema::{SchemaError, StoredSchema, VaultSchema};
 pub use suggestions::{PropertyUsage, SuggestionIndex};
 pub use system::{NoteEvent, NoteSource, NoteStamps, system_changes, system_value};
+pub use value_edit::{ValueEdit, ValueEditError, tag_list};
 pub use visibility::{hidden_properties, visible_properties};

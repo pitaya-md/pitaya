@@ -11,7 +11,7 @@ use markdown::{FrontmatterError, PatchError, Value};
 use note_edit::{EditError, edit_note};
 use notes_index::{Note, NoteFile, Snapshot};
 use properties::{
-    NoteSource, PropertyMap, ResolvedProperty,
+    NoteSource, PropertyMap, ResolvedProperty, ValueEdit,
     database::{
         ConfigError, Database, DatabaseConfig, DatabaseNote, Environment, Evaluation, GroupKey,
         Row, RowId, SettingsError, View, change_settings, database_note_path, is_row_path,
@@ -19,7 +19,7 @@ use properties::{
     },
     system_value,
 };
-use property_ui::{PropertyEditError, ValueContext, ValueEdit, edit_property};
+use property_ui::{PropertyEditError, ValueContext, edit_property};
 use vault::{FileName, NameError, VaultPath};
 use workspace::{OpenVault, OpenVaultEvent};
 

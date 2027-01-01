@@ -54,6 +54,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.writeText(path: path, text: text, isTyping: isTyping).fields }
 		}.runOnQueue(work)
 
+		AsyncFunction("editText") { (vault: String, path: String, base: String, text: String) in
+			try within(vault) { try $0.editText(path: path, base: base, text: text) }
+		}.runOnQueue(work)
+
 		AsyncFunction("writeBytes") { (vault: String, path: String, bytes: Data) in
 			try within(vault) { try $0.writeBytes(path: path, bytes: bytes) }
 		}.runOnQueue(work)
@@ -156,6 +160,33 @@ public final class PitayaCoreModule: Module {
 
 		AsyncFunction("sharedProperties") { (vault: String, note: String) in
 			try within(vault) { try $0.sharedProperties(note: note) }
+		}.runOnQueue(work)
+
+		AsyncFunction("noteProperties") {
+			(vault: String, note: String, text: String, context: String) in
+			try within(vault) { try $0.noteProperties(note: note, text: text, context: context) }
+		}.runOnQueue(work)
+
+		AsyncFunction("editProperty") { (vault: String, text: String, key: String, edit: String) in
+			try within(vault) { try $0.editProperty(text: text, key: key, edit: edit) }
+		}.runOnQueue(work)
+
+		AsyncFunction("stampNote") {
+			(vault: String, text: String, write: Write, author: String?) in
+			try within(vault) { try $0.stampNote(text: text, write: write.inCore, author: author) }
+		}.runOnQueue(work)
+
+		AsyncFunction("defineProperty") { (vault: String, name: String, kind: String) in
+			try within(vault) { try $0.defineProperty(name: name, kind: kind) }
+		}.runOnQueue(work)
+
+		AsyncFunction("importProperties") { (vault: String, properties: String) in
+			try within(vault) { Int(try $0.importProperties(properties: properties)) }
+		}.runOnQueue(work)
+
+		AsyncFunction("changeProperty") {
+			(vault: String, key: String, kind: String, change: String) in
+			try within(vault) { try $0.changeProperty(key: key, kind: kind, change: change) }
 		}.runOnQueue(work)
 
 		Function("changeDatabase") { (text: String, change: String) in
@@ -637,6 +668,18 @@ private enum KeptReason: String, Enumerable {
 		case .edit: .edit
 		case .external: .external
 		case .restore: .restore
+		}
+	}
+}
+
+private enum Write: String, Enumerable {
+	case created, duplicated, saved
+
+	var inCore: NoteWrite {
+		switch self {
+		case .created: .created
+		case .duplicated: .duplicated
+		case .saved: .saved
 		}
 	}
 }

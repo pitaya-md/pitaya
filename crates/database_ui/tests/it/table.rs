@@ -1,7 +1,6 @@
 use gpui::TestAppContext;
 use pretty_assertions::assert_eq;
-use properties::ResolvedProperty;
-use property_ui::ValueEdit;
+use properties::{ResolvedProperty, ValueEdit};
 use vault::VaultPath;
 
 use crate::common::{books, draw, keys, page, ready};

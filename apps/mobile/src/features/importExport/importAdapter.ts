@@ -40,6 +40,7 @@ import type {
 	ObsidianRunOptions,
 	PlannedImportFile,
 } from "@/features/importExport/importTypes"
+import { importProperties } from "@/platform/properties"
 
 const MAX_WALK_ENTRIES = 20000
 const PREVIEW_ROWS = 8
@@ -339,7 +340,7 @@ export async function undoFileImport(result: ImportRunResult): Promise<void> {
 	await useVaultStore.getState().refreshFiles()
 }
 
-function settingsSummary(settings: VaultSettingsImport, applied: VaultSettingsImportResult | null) {
+function settingsSummary(settings: VaultSettingsImport, applied: AppliedSettings | null) {
 	const attachments = settings.attachments
 	const attachmentLocation = !attachments
 		? "Unchanged"
@@ -359,9 +360,23 @@ function settingsSummary(settings: VaultSettingsImport, applied: VaultSettingsIm
 	}
 }
 
+type AppliedSettings = VaultSettingsImportResult & { propertyTypes: number }
+
+async function applySettings(
+	vault: Parameters<typeof applyVaultSettingsImport>[0],
+	settings: ObsidianImportResult["settings"],
+	options: Parameters<typeof applyVaultSettingsImport>[2],
+): Promise<AppliedSettings> {
+	const [applied, propertyTypes] = await Promise.all([
+		applyVaultSettingsImport(vault, settings, options),
+		importProperties(vault.path, settings.propertyTypes),
+	])
+	return { ...applied, propertyTypes }
+}
+
 function toOutcome(
 	result: ObsidianImportResult,
-	applied: VaultSettingsImportResult | null,
+	applied: AppliedSettings | null,
 	options: ObsidianRunOptions,
 	destinationLabel: string,
 ): ObsidianOutcome {
@@ -429,7 +444,7 @@ export async function runObsidianImport(options: ObsidianRunOptions): Promise<Ob
 		})
 		const applied = result.cancelled
 			? null
-			: await applyVaultSettingsImport(opened, result.settings, { applyVaultSettings: true })
+			: await applySettings(opened, result.settings, { applyVaultSettings: true })
 		return toOutcome(result, applied, options, destinationLabel)
 	}
 	const vault = requireVault()
@@ -444,7 +459,7 @@ export async function runObsidianImport(options: ObsidianRunOptions): Promise<Ob
 	await useVaultStore.getState().refreshFiles()
 	const applied = result.cancelled
 		? null
-		: await applyVaultSettingsImport(vault, result.settings, {
+		: await applySettings(vault, result.settings, {
 				applyVaultSettings: options.applySettings,
 			})
 	const outcome = toOutcome(result, applied, options, destinationLabel)

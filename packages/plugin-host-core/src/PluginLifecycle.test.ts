@@ -1,7 +1,6 @@
 import { commandRegistry } from "@pitaya/commands"
 import { getPlatform } from "@pitaya/platform"
 import { resetStateFiles } from "@pitaya/platform/state-file"
-import { resetCustomPropertyTypes } from "@pitaya/properties"
 import type { PluginDefinition } from "@pitaya.md/api"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createCodeMirrorActiveEditor } from "./activeEditor"
@@ -90,7 +89,6 @@ beforeEach(() => {
 afterEach(() => {
 	resetPluginStore()
 	commandRegistry.clear()
-	resetCustomPropertyTypes()
 	setEditorViewRef(null)
 	vi.restoreAllMocks()
 })
