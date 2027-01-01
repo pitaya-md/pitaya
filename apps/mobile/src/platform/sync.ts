@@ -1,5 +1,6 @@
 import type {
 	CollabFileSyncRole,
+	EffectiveAccess,
 	Platform,
 	SyncActivity,
 	SyncPreferences,
@@ -161,16 +162,17 @@ function sendUnsavedNotes(): Promise<void> {
 	})
 }
 
-async function stop(isUnlinked: boolean): Promise<void> {
+async function stop(unlinked: string | null): Promise<void> {
 	const last = active
 	active = null
 	isSignedOut = false
 	const notes = [...liveRoles.keys()]
 	liveRoles.clear()
-	if (!last) return
-	await askVault(last.vault, async (core, vault) => {
-		await core.stopSync(vault, isUnlinked)
-		for (const note of notes) await core.setLiveRole(vault, note, null)
+	const vault = unlinked === null ? last?.vault : await toCorePath(unlinked)
+	if (!vault) return
+	await askVault(vault, async (core, location) => {
+		await core.stopSync(location, unlinked !== null)
+		for (const note of notes) await core.setLiveRole(location, note, null)
 	})
 }
 
@@ -196,7 +198,12 @@ export const syncApi = {
 				if (AppState.currentState === "background") await core.pauseSync(location, true)
 			})
 		}),
-	stop: ({ isUnlinked } = { isUnlinked: false }) => inTurn(() => stop(isUnlinked)),
+	stop: (options) => inTurn(() => stop(options?.unlinked ?? null)),
+	getKnownAccess: async (vaultPath) => {
+		const vault = await toCorePath(vaultPath)
+		const access = await askVault(vault, (core, location) => core.knownAccess(location))
+		return access === null ? null : (JSON.parse(access) as EffectiveAccess)
+	},
 	syncNow: () => tell((core, vault) => core.syncNow(vault)),
 	setPreferences: (preferences) =>
 		tell((core, vault) => core.setSyncPreferences(vault, JSON.stringify(preferences))),

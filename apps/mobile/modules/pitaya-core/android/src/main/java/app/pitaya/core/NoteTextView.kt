@@ -67,6 +67,9 @@ internal interface NoteTextViewListener {
 
   fun onCopyCode(code: String)
 
+  /** The one who hears this answers with [NotePictures.locate]. */
+  fun onPictureWanted(name: String)
+
   /** A link leads to a place of this note, in pixels from the top of the view. */
   fun onPlace(top: Int)
 }
@@ -81,6 +84,14 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   /** Where the backdrop was drawn, in pixels from the top of this view. */
   private var painted = IntRange.EMPTY
+
+  val pictures = NotePictures(object : NotePictures.Listener {
+    override fun onPictureWanted(name: String) = listener.onPictureWanted(name)
+
+    override fun onPictureRead(name: String) = measureAgain(name)
+
+    override fun onPictureReady() = invalidate()
+  })
 
   /** Whether the text or the cursor changes because the core said so. */
   private var isFollowing = false
@@ -169,6 +180,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     pending = null
     revealed = null
     missing = 0
+    pictures.clear()
     stopWaiting()
     Looper.myQueue().removeIdleHandler(filling)
     search("", null)
@@ -567,6 +579,20 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val shown = visibleArea()
     if (shown.top < painted.first || shown.bottom > painted.last) invalidate()
   }
+
+  /** What the screen shows stays where it is when a picture above it turns out higher or lower. */
+  private fun measureAgain(picture: String) {
+    val first = layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
+    val before = first?.let(::topOf)
+    for (span in text.getSpans(0, text.length, ElementSpan::class.java)) {
+      if (span.embed?.picture != picture) continue
+      set(text, span, text.getSpanStart(span), text.getSpanEnd(span))
+    }
+    if (first != null && before != null) (parent as? View)?.scrollBy(0, topOf(first) - before)
+    invalidate()
+  }
+
+  private fun topOf(offset: Int) = layout?.run { getLineTop(getLineForOffset(offset)) } ?: 0
 
   private fun drawBackdrop(canvas: Canvas) {
     val page = sheet?.page ?: return

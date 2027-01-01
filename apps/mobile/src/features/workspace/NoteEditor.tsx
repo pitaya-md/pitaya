@@ -4,11 +4,13 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { StyleSheet, Text, View } from "react-native"
 
 import { toast } from "@/features/feedback/useToast"
+import { useCanEditNote } from "@/features/note/noteAccess"
 import { themeStore } from "@/features/themes/themeStore"
 import { createNoteFieldText, type NoteFieldText } from "@/features/workspace/noteFieldText"
 import { followNoteLink } from "@/features/workspace/noteLinks"
 import { type NoteFieldEditor, workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { findPicture } from "@/platform/noteIndex"
 import { NoteField, type NoteFieldHandle } from "../../../modules/pitaya-core/noteField"
 
 /** Only test builds have the native editor until it can do all that the one in the WebView does. */
@@ -52,6 +54,7 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		workspaceChannel.getBottomInset,
 	)
 	const isReading = useEditorStore((state) => state.mode === "reading")
+	const canEdit = useCanEditNote(useEditorStore((state) => state.activeFilePath))
 	const [commitProblem, setCommitProblem] = useState<string | null>(null)
 	const [frontmatterProblem, setFrontmatterProblem] = useState<string | null>(null)
 	const fieldRef = useRef<NoteFieldHandle>(null)
@@ -124,6 +127,16 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 		else placeRef.current = { filePath, line }
 	}
 
+	async function showPicture(name: string): Promise<void> {
+		const note = filePathRef.current
+		if (!note) return
+		const location = await findPicture(note, name).catch((error) => {
+			console.warn("[Picture not found]", error)
+			return null
+		})
+		if (note === filePathRef.current) await fieldRef.current?.showPicture(name, location)
+	}
+
 	const problem = commitProblem ?? frontmatterProblem
 	return (
 		<View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
@@ -139,13 +152,16 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 			) : null}
 			<NoteField
 				coveredBelow={bottomInset}
-				isWritable={isShown && !isReading}
+				isWritable={isShown && !isReading && canEdit}
 				noteTheme={noteTheme}
 				onCopyCode={({ nativeEvent }) => void copyCode(nativeEvent.code).catch(reportFailure)}
 				onEdit={handleEdit}
 				onLink={({ nativeEvent }) => {
 					if (filePathRef.current) followNoteLink(filePathRef.current, nativeEvent, showLineOf)
 				}}
+				onPictureWanted={({ nativeEvent }) =>
+					void showPicture(nativeEvent.name).catch(reportFailure)
+				}
 				onWritingContext={({ nativeEvent }) =>
 					void workspaceChannel.receive({ type: "writingContext", context: nativeEvent.context })
 				}

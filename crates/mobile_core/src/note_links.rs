@@ -1,6 +1,6 @@
 use markdown::Document;
 use note_text::{FileLink, LinkTarget, LinkedPlace, Subpath, address_scheme, find_place};
-use notes_index::{LinkSyntax, new_note_path};
+use notes_index::{LinkSyntax, find_picture, new_note_path};
 
 use crate::{CoreError, OpenVault, open_vault::parse};
 
@@ -103,6 +103,13 @@ fn line_of(text: &str, subpath: &Subpath) -> Option<u32> {
 
 #[uniffi::export]
 impl OpenVault {
+    /// The file of a picture that the note `from` shows, as a path of the system.
+    pub fn find_picture(&self, from: &str, destination: &str) -> Result<Option<String>, CoreError> {
+        let found = find_picture(self.vault(), &parse(from)?, destination);
+        let found = found.map(|path| self.vault().location().join(path.as_str()));
+        Ok(found.map(|path| path.to_string_lossy().into_owned()))
+    }
+
     /// The file that a link in the note `from` leads to.
     pub fn follow_link(
         &self,

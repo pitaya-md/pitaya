@@ -372,6 +372,8 @@ export interface PitayaCoreModule {
 	backlinks(vault: string, note: string): Promise<Backlink[]>
 	/** `target` is written as `[[target]]` when `isWiki`, and as an address otherwise. */
 	followLink(vault: string, note: string, target: string, isWiki: boolean): Promise<LinkEnd>
+	/** The file of a picture that a note shows, as a path of the system. */
+	findPicture(vault: string, note: string, destination: string): Promise<string | null>
 	/** What has many parts about databases goes as JSON, in the shapes of `src/platform/databases.ts`. */
 	databases(vault: string): Promise<string>
 	plainFolders(vault: string, most: number): Promise<string>
@@ -554,6 +556,8 @@ export interface PitayaCoreModule {
 	 * sync state before the core did.
 	 */
 	startSync(vault: string, server: string, id: string, oldState: string | null): Promise<void>
+	/** What the person may change as JSON, also before sync connects. `null` if nobody said it yet. */
+	knownAccess(vault: string): Promise<string | null>
 	/** `isUnlinked` says that the vault leaves the server. */
 	stopSync(vault: string, isUnlinked: boolean): Promise<void>
 	/** For the time that the app is in the background. */

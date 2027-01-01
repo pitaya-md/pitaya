@@ -106,6 +106,10 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.followLink(from: note, target: target, isWiki: isWiki).fields }
 		}.runOnQueue(work)
 
+		AsyncFunction("findPicture") { (vault: String, note: String, destination: String) in
+			try within(vault) { try $0.findPicture(from: note, destination: destination) }
+		}.runOnQueue(work)
+
 		AsyncFunction("taskLists") { (vault: String, today: String) in
 			try within(vault) { try $0.taskLists(today: today) }
 		}.runOnQueue(work)
@@ -448,6 +452,10 @@ public final class PitayaCoreModule: Module {
 				try openVaults.at(vault).startSync(
 					server: server, id: id, oldState: oldState, listener: listener)
 			}
+		}.runOnQueue(work)
+
+		AsyncFunction("knownAccess") { (vault: String) in
+			try within(vault) { try $0.knownAccess() }
 		}.runOnQueue(work)
 
 		AsyncFunction("stopSync") { (vault: String, isUnlinked: Bool) in

@@ -62,8 +62,8 @@ private class Rounded(box: BoxLook, width: Int, height: Int) {
 }
 
 /**
- * Draws what is behind the text between two offsets, and the buttons of code beside it. The spans of the system for this are looked up
- * in the whole note for each frame.
+ * Draws what is behind the text between two offsets, the buttons of code beside it, and the pictures
+ * in it. The spans of the system for this are looked up in the whole note for each frame.
  */
 internal class NoteBackdrop(private val sheet: NoteSheet) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -82,6 +82,7 @@ internal class NoteBackdrop(private val sheet: NoteSheet) {
       }
     }
     drawMarks(canvas, layout, text, first, last)
+    drawEmbeds(canvas, layout, text, first, last)
   }
 
   private fun draw(canvas: Canvas, box: BoxLook, top: Int, bottom: Int) {
@@ -116,6 +117,20 @@ internal class NoteBackdrop(private val sheet: NoteSheet) {
   }
 
   private fun filled(color: Int) = paint.also { it.color = color }
+
+  /** Not in the spans themselves, because the system draws those of the whole note. */
+  private fun drawEmbeds(canvas: Canvas, layout: Layout, text: Spanned, first: Int, last: Int) {
+    for (span in text.getSpans(first, last, ElementSpan::class.java)) {
+      val embed = span.embed ?: continue
+      val start = text.getSpanStart(span)
+      val row = layout.getLineForOffset(start)
+      val end = layout.getLineEnd(row)
+      val isLast = end == text.length || text[end - 1] == '\n'
+      val bottom = layout.getLineBottom(row) - if (isLast) span.line.below else 0
+      val left = layout.getPrimaryHorizontal(start)
+      embed.draw(canvas, left, bottom.toFloat(), span.line.rowHeight, span.room)
+    }
+  }
 
   private fun drawMarks(canvas: Canvas, layout: Layout, text: Spanned, first: Int, last: Int) {
     val spans = text.getSpans(first, last, TextSpan::class.java).filter { it.look.mark != null }

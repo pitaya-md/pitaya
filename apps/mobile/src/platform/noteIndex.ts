@@ -31,6 +31,12 @@ export const noteIndexApi: NoteIndex = {
 		ask(vaultPath, (core, vault) => core.propertyUses(vault, keys)),
 }
 
+/** Where the system finds a picture that a note shows. */
+export async function findPicture(notePath: string, destination: string): Promise<string | null> {
+	const note = await toCorePath(notePath)
+	return askVault(note, (core, vault) => core.findPicture(vault, note.path, destination))
+}
+
 /** The file that a link in a note leads to. */
 export async function findLinkEnd(
 	notePath: string,

@@ -19,6 +19,7 @@ final class NoteTextView: UITextView {
 	var onWritingContext: (WritingContext) -> Void = { _ in }
 	var onLink: (NoteLink) -> Void = { _ in }
 	var onCopyCode: (String) -> Void = { _ in }
+	let pictures = NotePictures()
 
 	private var note: OpenNote?
 	private var sheet: NoteSheet?
@@ -64,6 +65,7 @@ final class NoteTextView: UITextView {
 		textLayoutManager?.delegate = self
 		delegate = self
 		taps.attach(to: self)
+		pictures.onRead = { [weak self] name in self?.paintEmbeds { $0.picture == name } }
 		history.run = { [weak self] command in self?.run(command) }
 	}
 
@@ -100,6 +102,7 @@ final class NoteTextView: UITextView {
 		note = nil
 		pending = []
 		stale = nil
+		pictures.clear()
 		_ = search("", steps: nil)
 	}
 
@@ -170,6 +173,11 @@ final class NoteTextView: UITextView {
 			let insets = UIEdgeInsets(
 				top: marginAbove, left: sides, bottom: marginBelow, right: sides)
 			if textContainerInset != insets { textContainerInset = insets }
+			let width = bounds.width - 2 * sides
+			if sheet.textWidth != width {
+				sheet.textWidth = width
+				paintEmbeds { _ in true }
+			}
 		}
 		super.layoutSubviews()
 	}
@@ -307,6 +315,20 @@ final class NoteTextView: UITextView {
 			for patch in patches { apply(patch, to: textStorage, sheet) }
 			textStorage.endEditing()
 		}
+	}
+
+	/// Gives these embeds the size and the picture that they have now.
+	private func paintEmbeds(where isWanted: (NoteEmbedLook) -> Bool) {
+		guard let note, let sheet else { return }
+		sheet.forgetEmbeds(where: isWanted)
+		let whole = NSRange(location: 0, length: textStorage.length)
+		var ranges: [NSRange] = []
+		textStorage.enumerateAttribute(.noteElement, in: whole) { value, range, _ in
+			if let embed = (value as? NoteElement)?.embed, isWanted(embed) { ranges.append(range) }
+		}
+		// The keyboard holds on to the text that it composes.
+		guard markedTextRange == nil else { return postpone(ranges) }
+		paint(ranges.map { note.paint(part: NoteRange($0)) })
 	}
 
 	private func apply(

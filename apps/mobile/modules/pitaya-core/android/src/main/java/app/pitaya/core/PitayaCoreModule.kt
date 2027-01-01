@@ -96,7 +96,10 @@ class PitayaCoreModule : Module() {
     Servers(appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost())
   }
 
-  private val openVaults = OpenVaults()
+  private val openVaults by lazy {
+    val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+    OpenVaults(File(context.filesDir, "Pitaya/state.json").path)
+  }
 
   @Volatile private var importing: ImportProgress? = null
 
@@ -216,6 +219,10 @@ class PitayaCoreModule : Module() {
 
     AsyncFunction("followLink") Coroutine { vault: String, note: String, target: String, isWiki: Boolean ->
       within(vault) { it.followLink(note, target, isWiki).fields() }
+    }
+
+    AsyncFunction("findPicture") Coroutine { vault: String, note: String, destination: String ->
+      within(vault) { it.findPicture(note, destination) }
     }
 
     AsyncFunction("taskLists") Coroutine { vault: String, today: String ->
@@ -505,6 +512,10 @@ class PitayaCoreModule : Module() {
         on(server) { openVaults.at(vault).startSync(it, id, oldState, listenerOf(vault)) }
       }
 
+    AsyncFunction("knownAccess") Coroutine { vault: String ->
+      within(vault) { it.knownAccess() }
+    }
+
     AsyncFunction("stopSync") Coroutine { vault: String, isUnlinked: Boolean ->
       within(vault) { it.stopSync(isUnlinked) }
     }
@@ -793,7 +804,7 @@ class PitayaCoreModule : Module() {
         core {
           marketplace
             .browse(
-              vault?.let(openVaults::at),
+              vault?.let { openVaults.at(it) },
               kindOf(kind),
               query,
               ItemOrder.valueOf(order.uppercase()),
@@ -803,7 +814,7 @@ class PitayaCoreModule : Module() {
       }
 
     AsyncFunction("marketplaceItem") Coroutine { vault: String?, kind: String, id: String ->
-      core { marketplace.item(vault?.let(openVaults::at), kindOf(kind), id)?.fields() }
+      core { marketplace.item(vault?.let { openVaults.at(it) }, kindOf(kind), id)?.fields() }
     }
 
     AsyncFunction("marketplaceReadme") Coroutine { kind: String, id: String ->

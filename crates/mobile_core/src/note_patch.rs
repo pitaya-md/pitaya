@@ -51,6 +51,11 @@ pub enum SpanContent {
         /// For [`NoteLook::callout_titles`].
         number: u32,
     },
+    /// A picture, or a card with the name of an embedded note.
+    Embed {
+        /// For [`NoteLook::embeds`].
+        number: u32,
+    },
 }
 
 /// Whole lines that follow each other and have one look.
@@ -230,14 +235,17 @@ impl Parts {
                     reveal: Some(Reveal::By(revealed_by)),
                 });
             }
-            // The source stays until the views can draw what stands for it.
             Part::Inserted {
                 offset,
-                element: Element::Inline { .. },
+                element: Element::Inline { element, .. },
                 ..
             } => {
-                self.covers
-                    .pop_if(|cover| cover.range.end == offset && cover.reveal.is_some());
+                let source = self.covers.last_mut();
+                if let Some(source) = source.filter(|cover| cover.range.end == offset) {
+                    source.content = SpanContent::Embed {
+                        number: look.embed_number(element),
+                    };
+                }
             }
             Part::Inserted {
                 element:
@@ -362,6 +370,11 @@ impl Painter<'_> {
         visit_parts(self.source, self.document, range, &context, &mut |part| {
             parts.add(part, self.look)
         });
+        // Both systems draw what stands for a text once in each line of the text.
+        parts.covers.retain(|cover| {
+            !matches!(cover.content, SpanContent::Embed { .. })
+                || !self.source[cover.range.clone()].contains('\n')
+        });
         if let Some(cursor) = &self.cursor {
             parts.reveal(cursor);
         }
@@ -377,6 +390,15 @@ impl Painter<'_> {
             }
         }
         parts.covers.sort_by_key(|cover| cover.range.start);
+        for cover in &parts.covers {
+            if let SpanContent::Embed { .. } = cover.content {
+                let layers = parts.lines.entry(self.line_start(cover.range.start));
+                let layers = layers.or_default();
+                if layers.last() != Some(&LineLayer::Embed) {
+                    layers.push(LineLayer::Embed);
+                }
+            }
+        }
         parts
     }
 
@@ -625,14 +647,22 @@ impl Painter<'_> {
                 true => SpanContent::Hidden,
                 false => contents.next().unwrap_or(SpanContent::Text),
             };
-            let style = self.look.text_number(TextKey {
-                lines: line.1.to_vec(),
-                marks: active_marks.iter().map(|(_, (_, layer))| *layer).collect(),
-            });
+            let is_embed = matches!(content, SpanContent::Embed { .. });
+            let style = match is_embed {
+                true => 0,
+                false => self.look.text_number(TextKey {
+                    lines: line.1.to_vec(),
+                    marks: active_marks.iter().map(|(_, (_, layer))| *layer).collect(),
+                }),
+            };
+            // Two pictures that are the same can stand next to each other.
+            let starts_embed = is_embed
+                && (active_covers.iter())
+                    .any(|cover| cover.content == content && cover.range.start == start);
             let units = self.source[start..end].chars().map(char::len_utf16);
             let length = units.sum::<usize>() as u32;
             match spans.last_mut() {
-                Some(last) if last.style == style && last.content == content => {
+                Some(last) if last.style == style && last.content == content && !starts_embed => {
                     last.length += length;
                 }
                 _ => spans.push(NoteSpan {

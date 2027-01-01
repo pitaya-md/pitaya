@@ -381,6 +381,11 @@ uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, R
 RustBuffer uniffi_mobile_core_fn_method_notelook_callout_titles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_EMBEDS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_EMBEDS
+RustBuffer uniffi_mobile_core_fn_method_notelook_embeds(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
 RustBuffer uniffi_mobile_core_fn_method_notelook_line_styles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
@@ -519,6 +524,11 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_export_csv(uint64_t ptr, RustB
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EXPORT_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EXPORT_HTML
 RustBuffer uniffi_mobile_core_fn_method_openvault_export_html(uint64_t ptr, RustBuffer path, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FIND_PICTURE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FIND_PICTURE
+RustBuffer uniffi_mobile_core_fn_method_openvault_find_picture(uint64_t ptr, RustBuffer from, RustBuffer destination, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_LINK
@@ -809,6 +819,16 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_deleted_files(uint64_t ptr, Ru
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FILE_ORIGIN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FILE_ORIGIN
 RustBuffer uniffi_mobile_core_fn_method_openvault_file_origin(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_KNOWN_ACCESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_KNOWN_ACCESS
+void uniffi_mobile_core_fn_method_openvault_follow_known_access(uint64_t ptr, RustBuffer state, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_KNOWN_ACCESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_KNOWN_ACCESS
+RustBuffer uniffi_mobile_core_fn_method_openvault_known_access(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PAUSE_SYNC
@@ -1870,6 +1890,12 @@ uint16_t uniffi_mobile_core_checksum_method_notelook_callout_titles(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_EMBEDS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_EMBEDS
+uint16_t uniffi_mobile_core_checksum_method_notelook_embeds(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_LINE_STYLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_LINE_STYLES
 uint16_t uniffi_mobile_core_checksum_method_notelook_line_styles(void
@@ -1999,6 +2025,12 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_export_csv(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EXPORT_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EXPORT_HTML
 uint16_t uniffi_mobile_core_checksum_method_openvault_export_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FIND_PICTURE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FIND_PICTURE
+uint16_t uniffi_mobile_core_checksum_method_openvault_find_picture(void
     
 );
 #endif
@@ -2347,6 +2379,18 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_deleted_files(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FILE_ORIGIN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FILE_ORIGIN
 uint16_t uniffi_mobile_core_checksum_method_openvault_file_origin(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FOLLOW_KNOWN_ACCESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FOLLOW_KNOWN_ACCESS
+uint16_t uniffi_mobile_core_checksum_method_openvault_follow_known_access(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_KNOWN_ACCESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_KNOWN_ACCESS
+uint16_t uniffi_mobile_core_checksum_method_openvault_known_access(void
     
 );
 #endif
