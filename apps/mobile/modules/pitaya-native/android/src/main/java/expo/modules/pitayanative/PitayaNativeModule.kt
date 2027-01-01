@@ -100,14 +100,6 @@ class PitayaNativeModule : Module() {
       if (focus == "taken") findWebView(frame)?.let(::writeWhenWindowHasFocus)
     }.runOnQueue(Queues.MAIN)
 
-    Function("aes256GcmSeal") { key: ByteArray, nonce: ByteArray, plaintext: ByteArray ->
-      PitayaCrypto.aesGcmSeal(key, nonce, plaintext)
-    }
-
-    Function("aes256GcmOpen") { key: ByteArray, nonce: ByteArray, ciphertext: ByteArray, tag: ByteArray ->
-      PitayaCrypto.aesGcmOpen(key, nonce, ciphertext, tag)
-    }
-
     AsyncFunction("extractPdfText") { uri: String ->
       val context = appContext.reactContext
         ?: throw CodedException("ERR_NO_CONTEXT", "The app is not ready to read PDFs.", null)

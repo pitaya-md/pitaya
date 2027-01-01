@@ -6,7 +6,7 @@ use gpui::{
 };
 use markdown::Frontmatter;
 use rustc_hash::FxHashSet;
-use search::{CancelToken, FilterKey, Query, Snippet, TokenKind};
+use search::{CancelToken, FilterKey, Snippet, TextSearch};
 use serde::{Deserialize, Serialize};
 use ui::{
     Button, ControlSize, FindChips, IconName, Label, LabelSize, ListRow, ListRowKind, Menu,
@@ -284,12 +284,18 @@ pub(crate) fn find(
     order: SearchOrder,
     cancel: &CancelToken,
 ) -> Vec<FoundNote> {
-    let query = Query::parse(query);
-    if query.is_empty() {
-        return Vec::new();
-    }
+    let search = match TextSearch::parse(query) {
+        Ok(search) if !search.is_empty() => search,
+        // The list says what is wrong.
+        Ok(_) | Err(_) => return Vec::new(),
+    };
     let compare = |left: &search::Note, right: &search::Note| order.compare(left, right);
-    let Ok(results) = index.search_sorted(&query, most, cancel, compare) else {
+    let text = |path: &str| {
+        let note = vault.read(&VaultPath::parse(path).ok()?);
+        let note = note.inspect_err(|error| log::debug!("left out of the results: {error}"));
+        Some(note.ok()?.text)
+    };
+    let Ok(results) = search.run(index, most, text, cancel, compare) else {
         return Vec::new();
     };
     let paths = results.hits.iter();
@@ -300,16 +306,16 @@ pub(crate) fn find(
         let path: &VaultPath = &paths[place];
         let note = vault.read(path);
         let note = note.inspect_err(|error| log::debug!("left out of the results: {error}"));
-        Some(find_in_note(&query, path.clone(), &note.ok()?.text))
+        Some(find_in_note(&search, path.clone(), &note.ok()?.text))
     };
     let found = search::in_parallel(paths.len(), cancel, read);
     found.unwrap_or_default().into_iter().flatten().collect()
 }
 
-fn find_in_note(query: &Query, path: VaultPath, text: &str) -> FoundNote {
+fn find_in_note(search: &TextSearch, path: VaultPath, text: &str) -> FoundNote {
     let body_start = Frontmatter::read(text).map_or(0, |frontmatter| frontmatter.range().end);
     let body = &text[body_start..];
-    let matches = query.matches(body, MOST_SNIPPETS);
+    let matches = search.matches(text, body_start, MOST_SNIPPETS);
     let mut line_starts = std::iter::once(0).chain(body.match_indices('\n').map(|(at, _)| at + 1));
     let mut next_line = 0;
     let mut places = Vec::with_capacity(matches.snippets.len());
@@ -336,7 +342,7 @@ fn find_in_note(query: &Query, path: VaultPath, text: &str) -> FoundNote {
         });
     }
     FoundNote {
-        marked_title: query.highlights(title(&path)),
+        marked_title: search.highlights(title(&path)),
         path,
         count: matches.ranges.len(),
         places,
@@ -516,7 +522,10 @@ impl PickerDelegate for TextDelegate {
             (_, Some(FilterKey::Path)) => "There are no folders",
             (_, Some(FilterKey::File)) => "Type a part of the name",
             (_, Some(FilterKey::Tag)) => "No note has a tag",
-            (_, None) => "No note has this text",
+            (_, None) => match TextSearch::parse(query) {
+                Ok(_) => "No note has this text",
+                Err(error) => return error.to_string().into(),
+            },
         }
         .into()
     }
@@ -726,10 +735,8 @@ impl PickerDelegate for TextDelegate {
 
     fn chips(&self) -> Option<FindChips> {
         Some(|query| {
-            let query = Query::parse(query);
-            let filters = query.tokens().iter();
-            let filters = filters.filter(|token| matches!(token.kind, TokenKind::Filter(_)));
-            filters.map(|token| token.range.clone()).collect()
+            let search = TextSearch::parse(query);
+            search.map_or_else(|_| Vec::new(), |search| search.chips().to_vec())
         })
     }
 

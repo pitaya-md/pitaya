@@ -77,9 +77,11 @@ export function startTaskReminders(): () => void {
 		}),
 	]
 	const interval = setInterval(planSoon, PLAN_AGAIN_MS)
-	// The day may have changed while the app was away.
+	// The day, or what Android allows, may have changed while the app was away.
 	const appState = AppState.addEventListener("change", (state) => {
-		if (state === "active") void refreshTasks()
+		if (state !== "active") return
+		void refreshTasks()
+		planSoon()
 	})
 	return () => {
 		if (timer) clearTimeout(timer)

@@ -181,19 +181,14 @@ export {
 } from "./runtime/propertiesRuntime"
 export {
 	addPublicNoteTemplate,
-	databaseTemplateShareKey,
 	getLinkedRemoteVaultId,
 	listMarketTemplates,
-	noteTemplateShareKey,
 	type OpenedPublicTemplate,
 	openPublicTemplate,
 	refreshTeamTemplates,
-	republishNoteTemplate,
 	type SharedDatabasePreset,
 	type ShareTemplateOptions,
 	shareDatabaseTemplate,
-	shareNoteTemplate,
-	stopSharingTemplate,
 	type TemplateSharingState,
 	useTemplateSharingStore,
 } from "./runtime/templateSharing"
@@ -307,13 +302,6 @@ export {
 	type RemoteVaultState,
 	useRemoteVaultStore,
 } from "./stores/remoteVaultStore"
-export {
-	createSubscriptionRequiredStatus,
-	type SubscriptionBlock,
-	type SubscriptionCacheEntry,
-	type SubscriptionState,
-	useSubscriptionStore,
-} from "./stores/subscriptionStore"
 export {
 	type SyncLogEntry,
 	type SyncLogLevel,
@@ -442,7 +430,6 @@ export {
 	describeServerUrl,
 	getSyncServerLabel,
 	normalizeServerUrl,
-	requiresCloudEntitlement,
 	resolveSyncServerUrl,
 	syncServerConfig,
 } from "./sync/serverConfig"

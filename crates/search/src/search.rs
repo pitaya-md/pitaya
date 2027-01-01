@@ -16,6 +16,7 @@ mod query;
 mod segment;
 mod snapshot;
 mod store;
+mod text_search;
 mod tokens;
 
 pub use cancel::{CancelToken, Cancelled};
@@ -28,6 +29,7 @@ pub use parallel::in_parallel;
 pub use query::{FilterKey, Query, QueryToken, TokenKind, remove_token};
 pub use snapshot::{Hit, SearchResults, Snapshot};
 pub use store::{LoadError, SaveError};
+pub use text_search::TextSearch;
 pub use tokens::for_each_token as for_each_word;
 
 /// The text that a reader of the note sees, without most marks of Markdown.

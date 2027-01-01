@@ -1,10 +1,14 @@
 //! What a person chose for the graph, and how this computer keeps it.
 
+use std::path::Path;
+
 use css::Color;
+use gpui::App;
 use graph::Forces;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de, de::DeserializeOwned};
 use serde_json::Value;
 use theme::parse_option_color;
+use workspace::AppStore;
 
 pub(crate) const DEPTH: std::ops::RangeInclusive<u8> = 1..=5;
 pub(crate) const TEXT_FADE: std::ops::RangeInclusive<f64> = -3.0..=3.;
@@ -138,6 +142,16 @@ impl Options {
         }
     }
 
+    /// What a person chose for the graph of the vault in `root`.
+    pub fn of_vault(root: &Path, cx: &App) -> Self {
+        Self::read(AppStore::graph(root, cx).unwrap_or_default())
+    }
+
+    /// A graph of this vault that is open changes too.
+    pub fn save(self, root: &Path, cx: &mut App) {
+        AppStore::set_graph(root, self.within_limits().write(), cx);
+    }
+
     pub(crate) fn write(&self) -> Option<Value> {
         if *self == Self::default() {
             return None;
@@ -156,7 +170,8 @@ impl Options {
         }
     }
 
-    fn within_limits(self) -> Self {
+    /// With every number where the graph can use it.
+    pub fn within_limits(self) -> Self {
         let keep = |value: f64, range: std::ops::RangeInclusive<f64>| {
             value.clamp(*range.start(), *range.end())
         };

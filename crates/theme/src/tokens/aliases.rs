@@ -57,6 +57,13 @@ aliases! {
     chart_3 "--chart-3" follows "--syntax-function" semantic.syntax.function;
     chart_4 "--chart-4" follows "--status-warning" status.warning;
     chart_5 "--chart-5" follows "--status-error" status.error;
+    graph_text "--graph-text" follows "--text-secondary" semantic.text.secondary;
+    graph_line "--graph-line" follows "--border-strong" semantic.border.strong;
+    graph_node "--graph-node" follows "--text-muted" semantic.text.muted;
+    graph_node_unresolved "--graph-node-unresolved" follows "--text-disabled" semantic.text.disabled;
+    graph_node_focused "--graph-node-focused" follows "--accent" semantic.accent.default;
+    graph_node_tag "--graph-node-tag" follows "--status-success" status.success;
+    graph_node_attachment "--graph-node-attachment" follows "--status-warning" status.warning;
     sidebar "--sidebar" follows "--sidebar-bg" component.sidebar_bg;
     sidebar_foreground "--sidebar-foreground" follows "--text-primary" semantic.text.primary;
     sidebar_primary "--sidebar-primary" follows "--accent" semantic.accent.default;

@@ -207,12 +207,21 @@ describe("syncStore preferences", () => {
 		const problem = { kind: "waitingForKey", reason: "Nobody gave the key yet." }
 		listeners.status?.({ ...status, phase: "interrupted", problem })
 		expect(useSyncStore.getState()).toMatchObject({ vekRequired: true, error: null })
+		listeners.status?.({ ...status, phase: "upToDate", isFull: true })
+		expect(useSyncStore.getState()).toMatchObject({ engineState: "live", limit: "space" })
+		const refused = { kind: "planRequired", reason: "A plan is needed." }
+		listeners.status?.({ ...status, phase: "interrupted", problem: refused })
+		expect(useSyncStore.getState()).toMatchObject({ engineState: "denied", limit: "plan" })
 		listeners.status?.({
 			...status,
 			phase: "interrupted",
 			problem: { kind: "noAccess", reason: "No access." },
 		})
-		expect(useSyncStore.getState()).toMatchObject({ engineState: "denied", error: "No access." })
+		expect(useSyncStore.getState()).toMatchObject({
+			engineState: "denied",
+			error: "No access.",
+			limit: null,
+		})
 
 		listeners.activity?.({
 			at: 1,

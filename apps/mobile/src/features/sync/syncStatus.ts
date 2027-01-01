@@ -33,6 +33,7 @@ export function useSyncStatusPresentation(): SyncStatusPresentation {
 	const account = useAccount()
 	const engineState = useSyncStore((state) => state.engineState)
 	const error = useSyncStore((state) => state.error)
+	const limit = useSyncStore((state) => state.limit)
 	const lastSyncedAt = useSyncStore((state) => state.lastSyncedAt)
 	const pendingFiles = useSyncStore((state) => state.pendingFiles)
 	const initialSyncProgress = useSyncStore((state) => state.initialSyncProgress)
@@ -40,7 +41,7 @@ export function useSyncStatusPresentation(): SyncStatusPresentation {
 	const indicator = resolveSyncIndicatorStatus({
 		engineState,
 		error,
-		planBlocked: false,
+		limit,
 		initialSyncProgress,
 		initialSyncComplete,
 		activeSyncCount: pendingFiles,

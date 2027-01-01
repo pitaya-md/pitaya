@@ -2619,6 +2619,13 @@ public func FfiConverterTypePhoneKeychain_lift(_ handle: UInt64) throws -> Phone
  */
 public protocol ServerProtocol: AnyObject, Sendable {
     
+    func devices() throws  -> [AccountDevice]
+    
+    /**
+     * Nothing on a server without plans.
+     */
+    func plan() throws  -> AccountPlan?
+    
     func cancelInvite(vault: String, id: String) throws 
     
     func createGroup(vault: String, name: String) throws  -> MemberGroup
@@ -2638,6 +2645,27 @@ public protocol ServerProtocol: AnyObject, Sendable {
     func setMemberRole(vault: String, member: String, role: InviteRole) throws 
     
     func vaultPeople(vault: String) throws  -> VaultPeople
+    
+    func publicNotes(vault: String) throws  -> [PublicNote]
+    
+    /**
+     * Puts a note on the web. `page` is the JSON that the page of the server reads, and the server
+     * gets it encrypted.
+     */
+    func publishNote(vault: String, path: String, page: String) throws  -> PublicNote
+    
+    /**
+     * Replaces the page of a note. It fails when somebody stopped publishing it meanwhile.
+     */
+    func publishNoteAgain(vault: String, note: PublicNote, page: String) throws  -> PublicNote
+    
+    /**
+     * The page behind the link of someone else, who wrote all of it. `key` never reaches the
+     * server.
+     */
+    func sharedPage(id: String, key: String) throws  -> String
+    
+    func stopPublishing(vault: String, id: String) throws 
     
     /**
      * Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
@@ -2739,6 +2767,27 @@ public protocol ServerProtocol: AnyObject, Sendable {
     
     func vaults() throws  -> [ServerVault]
     
+    /**
+     * Changes everything about a shared template but its kind. It keeps its link.
+     */
+    func changeSharedTemplate(vault: String, id: String, template: NewTemplate) throws  -> SharedTemplate
+    
+    func openPublicTemplate(slug: String) throws  -> OpenedTemplate
+    
+    /**
+     * The newest templates that everyone can use.
+     */
+    func publicTemplates() throws  -> [PublicTemplate]
+    
+    func shareTemplate(vault: String, template: NewTemplate) throws  -> SharedTemplate
+    
+    func teamTemplateContent(vault: String, id: String) throws  -> String
+    
+    /**
+     * The templates for the team that the server gives to this account, its own ones included.
+     */
+    func teamTemplates(vault: String) throws  -> [SharedTemplate]
+    
 }
 /**
  * One server and the account that is signed in there. The app keeps one for each address, because
@@ -2812,6 +2861,27 @@ public convenience init(address: String, deviceName: String, system: String, key
 
     
 
+    
+open func devices()throws  -> [AccountDevice]  {
+    return try  FfiConverterSequenceTypeAccountDevice.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_devices(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Nothing on a server without plans.
+     */
+open func plan()throws  -> AccountPlan?  {
+    return try  FfiConverterOptionTypeAccountPlan.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_plan(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
     
 open func cancelInvite(vault: String, id: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -2889,6 +2959,72 @@ open func vaultPeople(vault: String)throws  -> VaultPeople  {
         FfiConverterString.lower(vault),uniffiCallStatus
     )
 })
+}
+    
+open func publicNotes(vault: String)throws  -> [PublicNote]  {
+    return try  FfiConverterSequenceTypePublicNote.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_public_notes(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Puts a note on the web. `page` is the JSON that the page of the server reads, and the server
+     * gets it encrypted.
+     */
+open func publishNote(vault: String, path: String, page: String)throws  -> PublicNote  {
+    return try  FfiConverterTypePublicNote_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_publish_note(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(page),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Replaces the page of a note. It fails when somebody stopped publishing it meanwhile.
+     */
+open func publishNoteAgain(vault: String, note: PublicNote, page: String)throws  -> PublicNote  {
+    return try  FfiConverterTypePublicNote_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_publish_note_again(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterTypePublicNote_lower(note),
+        FfiConverterString.lower(page),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The page behind the link of someone else, who wrote all of it. `key` never reaches the
+     * server.
+     */
+open func sharedPage(id: String, key: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_shared_page(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(key),uniffiCallStatus
+    )
+})
+}
+    
+open func stopPublishing(vault: String, id: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_stop_publishing(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -3135,6 +3271,78 @@ open func vaults()throws  -> [ServerVault]  {
         uniffiCallStatus in
     uniffi_mobile_core_fn_method_server_vaults(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Changes everything about a shared template but its kind. It keeps its link.
+     */
+open func changeSharedTemplate(vault: String, id: String, template: NewTemplate)throws  -> SharedTemplate  {
+    return try  FfiConverterTypeSharedTemplate_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_change_shared_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterString.lower(id),
+        FfiConverterTypeNewTemplate_lower(template),uniffiCallStatus
+    )
+})
+}
+    
+open func openPublicTemplate(slug: String)throws  -> OpenedTemplate  {
+    return try  FfiConverterTypeOpenedTemplate_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_open_public_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(slug),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The newest templates that everyone can use.
+     */
+open func publicTemplates()throws  -> [PublicTemplate]  {
+    return try  FfiConverterSequenceTypePublicTemplate.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_public_templates(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func shareTemplate(vault: String, template: NewTemplate)throws  -> SharedTemplate  {
+    return try  FfiConverterTypeSharedTemplate_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_share_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterTypeNewTemplate_lower(template),uniffiCallStatus
+    )
+})
+}
+    
+open func teamTemplateContent(vault: String, id: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_team_template_content(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The templates for the team that the server gives to this account, its own ones included.
+     */
+open func teamTemplates(vault: String)throws  -> [SharedTemplate]  {
+    return try  FfiConverterSequenceTypeSharedTemplate.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_team_templates(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),uniffiCallStatus
     )
 })
 }
@@ -3461,6 +3669,75 @@ public func FfiConverterTypeAccount_lift(_ buf: RustBuffer) throws -> Account {
 #endif
 @Sendable public func FfiConverterTypeAccount_lower(_ value: Account) -> RustBuffer {
     return FfiConverterTypeAccount.lower(value)
+}
+
+
+/**
+ * A device that is signed in to the account.
+ */
+public struct AccountDevice: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var lastSeenAt: String?
+    public var isRevoked: Bool
+    public var isThisOne: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, lastSeenAt: String?, isRevoked: Bool, isThisOne: Bool) {
+        self.id = id
+        self.name = name
+        self.lastSeenAt = lastSeenAt
+        self.isRevoked = isRevoked
+        self.isThisOne = isThisOne
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AccountDevice: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAccountDevice: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AccountDevice {
+        return
+            try AccountDevice(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                lastSeenAt: FfiConverterOptionString.read(from: &buf), 
+                isRevoked: FfiConverterBool.read(from: &buf), 
+                isThisOne: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AccountDevice, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterOptionString.write(value.lastSeenAt, into: &buf)
+        FfiConverterBool.write(value.isRevoked, into: &buf)
+        FfiConverterBool.write(value.isThisOne, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAccountDevice_lift(_ buf: RustBuffer) throws -> AccountDevice {
+    return try FfiConverterTypeAccountDevice.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAccountDevice_lower(_ value: AccountDevice) -> RustBuffer {
+    return FfiConverterTypeAccountDevice.lower(value)
 }
 
 
@@ -4471,6 +4748,89 @@ public func FfiConverterTypeMemberGroup_lift(_ buf: RustBuffer) throws -> Member
 #endif
 @Sendable public func FfiConverterTypeMemberGroup_lower(_ value: MemberGroup) -> RustBuffer {
     return FfiConverterTypeMemberGroup.lower(value)
+}
+
+
+/**
+ * A template on its way to the server. Only the team gets the content encrypted.
+ */
+public struct NewTemplate: Equatable, Hashable {
+    public var kind: TemplateKind
+    public var audience: TemplateAudience
+    /**
+     * Only for the team.
+     */
+    public var groupId: String?
+    public var name: String
+    public var description: String
+    public var includesSamples: Bool
+    public var content: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(kind: TemplateKind, audience: TemplateAudience, 
+        /**
+         * Only for the team.
+         */groupId: String?, name: String, description: String, includesSamples: Bool, content: String) {
+        self.kind = kind
+        self.audience = audience
+        self.groupId = groupId
+        self.name = name
+        self.description = description
+        self.includesSamples = includesSamples
+        self.content = content
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NewTemplate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNewTemplate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NewTemplate {
+        return
+            try NewTemplate(
+                kind: FfiConverterTypeTemplateKind.read(from: &buf), 
+                audience: FfiConverterTypeTemplateAudience.read(from: &buf), 
+                groupId: FfiConverterOptionString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                includesSamples: FfiConverterBool.read(from: &buf), 
+                content: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NewTemplate, into buf: inout [UInt8]) {
+        FfiConverterTypeTemplateKind.write(value.kind, into: &buf)
+        FfiConverterTypeTemplateAudience.write(value.audience, into: &buf)
+        FfiConverterOptionString.write(value.groupId, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterBool.write(value.includesSamples, into: &buf)
+        FfiConverterString.write(value.content, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNewTemplate_lift(_ buf: RustBuffer) throws -> NewTemplate {
+    return try FfiConverterTypeNewTemplate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNewTemplate_lower(_ value: NewTemplate) -> RustBuffer {
+    return FfiConverterTypeNewTemplate.lower(value)
 }
 
 
@@ -5607,6 +5967,60 @@ public func FfiConverterTypeNoteUpdate_lift(_ buf: RustBuffer) throws -> NoteUpd
 }
 
 
+public struct OpenedTemplate: Equatable, Hashable {
+    public var template: PublicTemplate
+    public var content: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(template: PublicTemplate, content: String) {
+        self.template = template
+        self.content = content
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension OpenedTemplate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOpenedTemplate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OpenedTemplate {
+        return
+            try OpenedTemplate(
+                template: FfiConverterTypePublicTemplate.read(from: &buf), 
+                content: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: OpenedTemplate, into buf: inout [UInt8]) {
+        FfiConverterTypePublicTemplate.write(value.template, into: &buf)
+        FfiConverterString.write(value.content, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOpenedTemplate_lift(_ buf: RustBuffer) throws -> OpenedTemplate {
+    return try FfiConverterTypeOpenedTemplate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeOpenedTemplate_lower(_ value: OpenedTemplate) -> RustBuffer {
+    return FfiConverterTypeOpenedTemplate.lower(value)
+}
+
+
 /**
  * A part of the text of a note around what was searched, without most marks of Markdown.
  */
@@ -5853,6 +6267,154 @@ public func FfiConverterTypePropertyUse_lift(_ buf: RustBuffer) throws -> Proper
 
 
 /**
+ * A note of a vault that everyone with its link can read.
+ */
+public struct PublicNote: Equatable, Hashable {
+    public var id: String
+    public var path: String
+    /**
+     * It opens the note, so it goes into no log. Missing when this version cannot make it.
+     */
+    public var link: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, path: String, 
+        /**
+         * It opens the note, so it goes into no log. Missing when this version cannot make it.
+         */link: String?) {
+        self.id = id
+        self.path = path
+        self.link = link
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PublicNote: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePublicNote: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PublicNote {
+        return
+            try PublicNote(
+                id: FfiConverterString.read(from: &buf), 
+                path: FfiConverterString.read(from: &buf), 
+                link: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PublicNote, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterOptionString.write(value.link, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePublicNote_lift(_ buf: RustBuffer) throws -> PublicNote {
+    return try FfiConverterTypePublicNote.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePublicNote_lower(_ value: PublicNote) -> RustBuffer {
+    return FfiConverterTypePublicNote.lower(value)
+}
+
+
+/**
+ * A template that everyone can use. A stranger wrote all of it.
+ */
+public struct PublicTemplate: Equatable, Hashable {
+    public var slug: String
+    public var kind: TemplateKind
+    public var name: String
+    public var description: String
+    public var ownerName: String
+    public var version: UInt32
+    public var fileCount: UInt32
+    public var updatedAt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(slug: String, kind: TemplateKind, name: String, description: String, ownerName: String, version: UInt32, fileCount: UInt32, updatedAt: String) {
+        self.slug = slug
+        self.kind = kind
+        self.name = name
+        self.description = description
+        self.ownerName = ownerName
+        self.version = version
+        self.fileCount = fileCount
+        self.updatedAt = updatedAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PublicTemplate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePublicTemplate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PublicTemplate {
+        return
+            try PublicTemplate(
+                slug: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterTypeTemplateKind.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                ownerName: FfiConverterString.read(from: &buf), 
+                version: FfiConverterUInt32.read(from: &buf), 
+                fileCount: FfiConverterUInt32.read(from: &buf), 
+                updatedAt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PublicTemplate, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.slug, into: &buf)
+        FfiConverterTypeTemplateKind.write(value.kind, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterString.write(value.ownerName, into: &buf)
+        FfiConverterUInt32.write(value.version, into: &buf)
+        FfiConverterUInt32.write(value.fileCount, into: &buf)
+        FfiConverterString.write(value.updatedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePublicTemplate_lift(_ buf: RustBuffer) throws -> PublicTemplate {
+    return try FfiConverterTypePublicTemplate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePublicTemplate_lower(_ value: PublicTemplate) -> RustBuffer {
+    return FfiConverterTypePublicTemplate.lower(value)
+}
+
+
+/**
  * A vault on the server that the account is a member of.
  */
 public struct ServerVault: Equatable, Hashable {
@@ -5936,6 +6498,111 @@ public func FfiConverterTypeServerVault_lift(_ buf: RustBuffer) throws -> Server
 #endif
 @Sendable public func FfiConverterTypeServerVault_lower(_ value: ServerVault) -> RustBuffer {
     return FfiConverterTypeServerVault.lower(value)
+}
+
+
+/**
+ * A template that members of a vault share.
+ */
+public struct SharedTemplate: Equatable, Hashable {
+    public var id: String
+    public var kind: TemplateKind
+    public var audience: TemplateAudience
+    public var groupId: String?
+    public var groupName: String?
+    public var ownerName: String
+    public var name: String
+    public var description: String
+    /**
+     * Goes up with every new content.
+     */
+    public var version: UInt32
+    /**
+     * Only a template for people outside of the vault has one.
+     */
+    public var link: String?
+    public var updatedAt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, kind: TemplateKind, audience: TemplateAudience, groupId: String?, groupName: String?, ownerName: String, name: String, description: String, 
+        /**
+         * Goes up with every new content.
+         */version: UInt32, 
+        /**
+         * Only a template for people outside of the vault has one.
+         */link: String?, updatedAt: String) {
+        self.id = id
+        self.kind = kind
+        self.audience = audience
+        self.groupId = groupId
+        self.groupName = groupName
+        self.ownerName = ownerName
+        self.name = name
+        self.description = description
+        self.version = version
+        self.link = link
+        self.updatedAt = updatedAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SharedTemplate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSharedTemplate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SharedTemplate {
+        return
+            try SharedTemplate(
+                id: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterTypeTemplateKind.read(from: &buf), 
+                audience: FfiConverterTypeTemplateAudience.read(from: &buf), 
+                groupId: FfiConverterOptionString.read(from: &buf), 
+                groupName: FfiConverterOptionString.read(from: &buf), 
+                ownerName: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                version: FfiConverterUInt32.read(from: &buf), 
+                link: FfiConverterOptionString.read(from: &buf), 
+                updatedAt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SharedTemplate, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterTypeTemplateKind.write(value.kind, into: &buf)
+        FfiConverterTypeTemplateAudience.write(value.audience, into: &buf)
+        FfiConverterOptionString.write(value.groupId, into: &buf)
+        FfiConverterOptionString.write(value.groupName, into: &buf)
+        FfiConverterString.write(value.ownerName, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterUInt32.write(value.version, into: &buf)
+        FfiConverterOptionString.write(value.link, into: &buf)
+        FfiConverterString.write(value.updatedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSharedTemplate_lift(_ buf: RustBuffer) throws -> SharedTemplate {
+    return try FfiConverterTypeSharedTemplate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSharedTemplate_lower(_ value: SharedTemplate) -> RustBuffer {
+    return FfiConverterTypeSharedTemplate.lower(value)
 }
 
 
@@ -6643,6 +7310,82 @@ public func FfiConverterTypeVaultTag_lift(_ buf: RustBuffer) throws -> VaultTag 
 @Sendable public func FfiConverterTypeVaultTag_lower(_ value: VaultTag) -> RustBuffer {
     return FfiConverterTypeVaultTag.lower(value)
 }
+
+
+/**
+ * What an account pays for.
+ */
+
+public enum AccountPlan: Equatable, Hashable {
+    
+    case free
+    case dragon
+    case unknown
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AccountPlan: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAccountPlan: FfiConverterRustBuffer {
+    typealias SwiftType = AccountPlan
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AccountPlan {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .free
+        
+        case 2: return .dragon
+        
+        case 3: return .unknown
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AccountPlan, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .free:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .dragon:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .unknown:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAccountPlan_lift(_ buf: RustBuffer) throws -> AccountPlan {
+    return try FfiConverterTypeAccountPlan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAccountPlan_lower(_ value: AccountPlan) -> RustBuffer {
+    return FfiConverterTypeAccountPlan.lower(value)
+}
+
 
 
 /**
@@ -7690,6 +8433,154 @@ public func FfiConverterTypeSpanContent_lift(_ buf: RustBuffer) throws -> SpanCo
 
 
 /**
+ * Who can use a template.
+ */
+
+public enum TemplateAudience: Equatable, Hashable {
+    
+    /**
+     * The members of the vault, or only a group of them.
+     */
+    case team
+    /**
+     * Everyone with the link.
+     */
+    case link
+    case market
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TemplateAudience: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTemplateAudience: FfiConverterRustBuffer {
+    typealias SwiftType = TemplateAudience
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TemplateAudience {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .team
+        
+        case 2: return .link
+        
+        case 3: return .market
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TemplateAudience, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .team:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .link:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .market:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTemplateAudience_lift(_ buf: RustBuffer) throws -> TemplateAudience {
+    return try FfiConverterTypeTemplateAudience.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTemplateAudience_lower(_ value: TemplateAudience) -> RustBuffer {
+    return FfiConverterTypeTemplateAudience.lower(value)
+}
+
+
+
+
+public enum TemplateKind: Equatable, Hashable {
+    
+    case note
+    case database
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TemplateKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTemplateKind: FfiConverterRustBuffer {
+    typealias SwiftType = TemplateKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TemplateKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .note
+        
+        case 2: return .database
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TemplateKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .note:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .database:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTemplateKind_lift(_ buf: RustBuffer) throws -> TemplateKind {
+    return try FfiConverterTypeTemplateKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTemplateKind_lower(_ value: TemplateKind) -> RustBuffer {
+    return FfiConverterTypeTemplateKind.lower(value)
+}
+
+
+
+/**
  * What the account can do with the content of a vault.
  */
 
@@ -8195,6 +9086,30 @@ fileprivate struct FfiConverterOptionTypeTextFile: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeAccountPlan: FfiConverterRustBuffer {
+    typealias SwiftType = AccountPlan?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeAccountPlan.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeAccountPlan.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeLiveRole: FfiConverterRustBuffer {
     typealias SwiftType = LiveRole?
 
@@ -8284,6 +9199,31 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAccountDevice: FfiConverterRustBuffer {
+    typealias SwiftType = [AccountDevice]
+
+    public static func write(_ value: [AccountDevice], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAccountDevice.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AccountDevice] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AccountDevice]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAccountDevice.read(from: &buf))
         }
         return seq
     }
@@ -8842,6 +9782,56 @@ fileprivate struct FfiConverterSequenceTypePropertyUse: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypePublicNote: FfiConverterRustBuffer {
+    typealias SwiftType = [PublicNote]
+
+    public static func write(_ value: [PublicNote], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePublicNote.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PublicNote] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PublicNote]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePublicNote.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePublicTemplate: FfiConverterRustBuffer {
+    typealias SwiftType = [PublicTemplate]
+
+    public static func write(_ value: [PublicTemplate], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePublicTemplate.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PublicTemplate] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PublicTemplate]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePublicTemplate.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer {
     typealias SwiftType = [ServerVault]
 
@@ -8859,6 +9849,31 @@ fileprivate struct FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeServerVault.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSharedTemplate: FfiConverterRustBuffer {
+    typealias SwiftType = [SharedTemplate]
+
+    public static func write(_ value: [SharedTemplate], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSharedTemplate.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SharedTemplate] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SharedTemplate]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSharedTemplate.read(from: &buf))
         }
         return seq
     }
@@ -9474,6 +10489,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_phonekeychain_remove() != 59246) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_server_devices() != 7005) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_plan() != 35314) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_server_cancel_invite() != 38550) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -9493,6 +10514,21 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_vault_people() != 31001) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_public_notes() != 57086) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_publish_note() != 38185) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_publish_note_again() != 58743) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_shared_page() != 352) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_stop_publishing() != 25352) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_accept_invite() != 24840) {
@@ -9550,6 +10586,24 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_vaults() != 40960) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_change_shared_template() != 7321) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_open_public_template() != 20608) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_public_templates() != 29761) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_share_template() != 1545) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_team_template_content() != 9482) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_team_templates() != 6706) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_synclistener_tell() != 59743) {

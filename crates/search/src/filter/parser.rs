@@ -1,4 +1,4 @@
-use std::{borrow::Cow, cmp::Ordering};
+use std::{borrow::Cow, cmp::Ordering, ops::Range};
 
 use super::{
     FileTest, FilterError, NameTest, ValueTest,
@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{
     fold::fold,
-    query::{Clause, TermMatch},
+    query::{Clause, TermMatch, read_filter},
 };
 
 /// Deeper groups are read as if their parentheses were not there, so that no text that someone
@@ -72,6 +72,13 @@ struct InText(Spelling);
 #[derive(Clone, Copy)]
 struct InProperty(Spelling);
 
+#[derive(Default)]
+pub(super) struct Operators {
+    pub tests: Vec<Tree<FileTest>>,
+    /// In what was typed.
+    pub ranges: Vec<Range<usize>>,
+}
+
 pub(super) struct Parser<'a> {
     rest: &'a str,
     depth: usize,
@@ -121,6 +128,45 @@ impl<'a> Parser<'a> {
             self.skip(')');
         }
         Ok(Tree::all(parts).unwrap_or_else(Tree::everything))
+    }
+
+    /// What the operators about text ask for, and where they are. The rest is for a
+    /// [`Query`](crate::Query), and so is an operator with nothing after it.
+    pub fn read_operators(raw: &'a str) -> Result<Operators, FilterError> {
+        let whole = InFile {
+            scope: Scope::Everything,
+            spelling: Spelling::Any,
+        };
+        let mut found = Operators::default();
+        let mut at = 0;
+        while let Some(start) = raw[at..].find(|character: char| !character.is_whitespace()) {
+            at += start;
+            let mut parser = Self::new(&raw[at..]);
+            if parser.is_about_text() {
+                let part = parser.part(whole)?;
+                let end = raw.len() - parser.rest.len();
+                if let Some(part) = part {
+                    found.tests.push(part);
+                    found.ranges.push(at..end);
+                }
+                at = end;
+            } else if let Some(filter) = read_filter(raw, at) {
+                at = filter.range.end;
+            } else if let Some(typed) = raw[at..].strip_prefix('"') {
+                at = typed.find('"').map_or(raw.len(), |end| at + 1 + end + 1);
+            } else {
+                let length = raw[at..].find(char::is_whitespace);
+                at = length.map_or(raw.len(), |length| at + length);
+            }
+        }
+        Ok(found)
+    }
+
+    fn is_about_text(&self) -> bool {
+        let mut ahead = Self::new(self.rest);
+        let operator = ahead.operator().and_then(|(_, operator)| operator);
+        matches!(operator, Some(Operator::Part(_) | Operator::Spelling(_)))
+            || regular_expression(self.rest).is_some()
     }
 
     fn skip(&mut self, character: char) -> bool {

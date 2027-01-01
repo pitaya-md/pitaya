@@ -1,14 +1,9 @@
-import type {
-	DeviceEntry,
-	DeviceInfo,
-	RemoteVaultInfo,
-	ServerCapabilities,
-	SubscriptionStatus,
-} from "@pitaya/platform"
+import type { DeviceInfo, RemoteVaultInfo, ServerCapabilities } from "@pitaya/platform"
 import { type ApiClient, segment } from "./client"
 import { expectOk } from "./errors"
 import {
 	type AcceptInviteResult,
+	type DeviceEntry,
 	type InvitePreview,
 	mapAcceptedInvite,
 	mapCapabilities,
@@ -17,6 +12,7 @@ import {
 	mapRemoteVaults,
 	mapSubscriptionStatus,
 	optionalString,
+	type SubscriptionStatus,
 	toRecord,
 } from "./mappers"
 

@@ -1,8 +1,8 @@
 # AGENTS.md
 
 `@pitaya/sync-api` is the fetch-only client for the parts of the Pitaya server that are not in Rust yet:
-members, links, templates and live editing. Sign-in, account keys, vaults and sync belong
-to `crates/mobile_core`; the caller brings the access token through a `TokenProvider`.
+live editing, and what `apps/web` asks. Sign-in, account keys, vaults, members, public notes, shared
+templates and sync belong to `crates/mobile_core`; the caller brings the access token through a `TokenProvider`.
 
 ## Ownership
 
@@ -13,15 +13,13 @@ to `crates/mobile_core`; the caller brings the access token through a `TokenProv
 - `mappers.ts`: defensive snake_case → camelCase mappers over `unknown` payloads (accept bare arrays
   or `{ devices | vaults: [] }` wrappers; typed subscription `status`)
 - `endpoints.ts`: sign-in requests that only `apps/web` uses, capabilities, vaults,
-  invitation links, devices, and subscription status. Members, groups and invites of a vault are in
-  `crates/mobile_core`
+  invitation links, and, only for `apps/web`, devices and subscription status. Members, groups and
+  invites of a vault are in `crates/mobile_core`
 - `collab.ts`: `createCollabTicket(api, vaultId, filePath)` (`POST
   /sync/v1/vaults/{id}/collab/tickets` with `{ file_path }`, returns `{ ticket, expiresAt }`; tickets
   live one minute, so request one per connection attempt) and `collabSocketUrl(serverUrl, vaultId,
   path, ticket)` (ws/wss URL of `/sync/v1/vaults/{id}/collab` with `frames=binary`). Frame codecs
   and crypto live in `@pitaya/collab/wire`
-- `shares.ts`: public note link endpoints (list/create/publish ciphertext/expiry/revoke) and the
-  public `fetchSharedContent`; it never sees link keys or plaintext
 
 ## Boundaries
 
@@ -36,9 +34,3 @@ bun run test -- --project sync-api
 npx tsc -b packages/sync-api
 bun run check:boundaries
 ```
-
-## Templates
-
-- `templates.ts` wraps `/sync/v1/vaults/{id}/templates` and the public `/template/v1/*` routes. JSON is
-  snake_case, lists are bare arrays and payloads travel as base64. Encryption is decided by the
-  caller (team payloads are sealed with the vault key before they reach this client).

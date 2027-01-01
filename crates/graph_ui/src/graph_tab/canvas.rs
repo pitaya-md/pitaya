@@ -72,13 +72,13 @@ impl Colors {
         let colors = &cx.theme().colors;
         Self {
             background: colors.background,
-            line: colors.border_strong,
-            note: colors.text_muted,
-            missing: colors.text_muted.opacity(0.4),
-            tag: colors.success,
-            attachment: colors.warning,
-            focused: colors.accent,
-            text: colors.text_secondary,
+            line: colors.graph_line,
+            note: colors.graph_node,
+            missing: colors.graph_node_unresolved,
+            tag: colors.graph_node_tag,
+            attachment: colors.graph_node_attachment,
+            focused: colors.graph_node_focused,
+            text: colors.graph_text,
         }
     }
 }

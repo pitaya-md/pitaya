@@ -40,3 +40,12 @@ pub fn connect(server: &TestServer, keychain: &Arc<Keychain>) -> Server {
     )
     .unwrap()
 }
+
+/// The first phone of an account makes the account.
+pub fn signed_in(server: &TestServer, email: &str, is_first: bool) -> Server {
+    let phone = connect(server, &Arc::default());
+    let page = phone.begin_sign_in(is_first).unwrap();
+    let link = server.browse(&page, email, "a long password").unwrap();
+    phone.finish_sign_in(&link).unwrap();
+    phone
+}

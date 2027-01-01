@@ -1,11 +1,11 @@
-import type { DeviceEntry } from "@pitaya/platform"
+import type { AccountDevice } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
 
 export interface DevicesState {
-	deviceEntries: DeviceEntry[]
+	deviceEntries: AccountDevice[]
 	loading: boolean
 	error: string | null
 

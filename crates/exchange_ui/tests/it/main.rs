@@ -174,6 +174,12 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
         ),
         (".obsidian/types.json", r#"{"types": {"pages": "number"}}"#),
         (
+            ".obsidian/graph.json",
+            r#"{"search": "line:(tag:#a)", "showTags": true, "showArrow": true,
+                "linkDistance": 120, "repelStrength": 90,
+                "colorGroups": [{"query": "path:Models", "color": {"a": 1, "rgb": 255}}]}"#,
+        ),
+        (
             ".obsidian/appearance.json",
             r#"{"cssTheme": "Dusk", "theme": "obsidian", "baseFontSize": 18}"#,
         ),
@@ -189,6 +195,12 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
         fs::write(location, text).unwrap();
     }
     let window = TestWindow::new(&[("Plan.md", "mine"), ("Notes/a.md", "mine")], init, cx);
+    let root = window.folder.path().canonicalize().unwrap();
+    let mine = graph_ui::Options {
+        link_distance: 60.,
+        ..graph_ui::Options::default()
+    };
+    cx.update(|cx| mine.clone().save(&root, cx));
 
     run("import.obsidian", &window, cx);
     cx.simulate_path_prompt_response(|_| Some(vec![folder.clone()]));
@@ -225,6 +237,18 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
         assert_eq!(settings.appearance.editor_font_size.get(), 18.);
         let themes = vault.config().read(cx).themes();
         assert_eq!(&*themes[0].manifest.display_name, "Dusk (Obsidian)");
+        let group = graph_ui::Group {
+            search: "path:Models".into(),
+            color: theme::parse_option_color("#0000ff").unwrap(),
+        };
+        let graph = graph_ui::Options {
+            tags: true,
+            arrows: true,
+            repel_force: 20.,
+            groups: vec![group],
+            ..mine
+        };
+        assert_eq!(graph_ui::Options::of_vault(&root, cx), graph);
     });
 }
 

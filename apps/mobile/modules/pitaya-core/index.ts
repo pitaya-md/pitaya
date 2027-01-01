@@ -1,4 +1,5 @@
 import type {
+	AccountDevice,
 	ConflictTexts,
 	DeletedFileInfo,
 	InvitePreview,
@@ -23,12 +24,66 @@ export interface NoteSummary {
 	firstLine: string
 }
 
+export type AccountPlan = "free" | "dragon" | "unknown"
+
 export interface Account {
 	userId: string
 	email: string
 	displayName: string | null
 	/** Without them a private vault stays closed until the person enters the password. */
 	hasKeys: boolean
+}
+
+/** A note of a vault that everyone with its link can read. */
+export interface PublicNote {
+	id: string
+	path: string
+	/** It opens the note, so it goes into no log. `null` when this version cannot make it. */
+	link: string | null
+}
+
+export type TemplateKind = "note" | "database"
+
+/** The members of the vault or one group of them, everyone with the link, or the Marketplace. */
+export type TemplateAudience = "team" | "link" | "market"
+
+export interface SharedTemplate {
+	id: string
+	kind: TemplateKind
+	audience: TemplateAudience
+	groupId: string | null
+	groupName: string | null
+	ownerName: string
+	name: string
+	description: string
+	/** Goes up with every new content. */
+	version: number
+	/** Only a template for people outside of the vault has one. */
+	link: string | null
+	updatedAt: string
+}
+
+export interface NewTemplate {
+	kind: TemplateKind
+	audience: TemplateAudience
+	/** Only for the team. */
+	groupId: string | null
+	name: string
+	description: string
+	includesSamples: boolean
+	content: string
+}
+
+/** A template that everyone can use. A stranger wrote all of it. */
+export interface PublicTemplate {
+	slug: string
+	kind: TemplateKind
+	name: string
+	description: string
+	ownerName: string
+	version: number
+	fileCount: number
+	updatedAt: string
 }
 
 /** Who can read the content of a vault: the server too, or only its members. */
@@ -422,12 +477,50 @@ export interface PitayaCoreModule {
 	previewInvite(server: string, token: string): Promise<InvitePreview>
 	cancelInvite(server: string, vault: string, id: string): Promise<void>
 
+	/** Nothing on a server without plans. */
+	plan(server: string): Promise<AccountPlan | null>
+	devices(server: string): Promise<AccountDevice[]>
+
 	vaultPeople(server: string, vault: string): Promise<VaultPeople>
 	setMemberRole(server: string, vault: string, member: string, role: InviteRole): Promise<void>
 	/** Everyone can take themselves out of a vault, except its owner. */
 	removeMember(server: string, vault: string, member: string): Promise<void>
 	createGroup(server: string, vault: string, name: string): Promise<VaultGroup>
 	deleteGroup(server: string, vault: string, id: string): Promise<void>
+
+	publicNotes(server: string, vault: string): Promise<PublicNote[]>
+	/** `page` is the JSON that the page of the server reads. It gets there encrypted. */
+	publishNote(server: string, vault: string, path: string, page: string): Promise<PublicNote>
+	/** Rejects when somebody stopped publishing the note meanwhile. */
+	publishNoteAgain(
+		server: string,
+		vault: string,
+		id: string,
+		path: string,
+		link: string | null,
+		page: string,
+	): Promise<PublicNote>
+	stopPublishing(server: string, vault: string, id: string): Promise<void>
+	/** The page behind the link of someone else. `key` is what the link has after `k=`. */
+	sharedPage(server: string, id: string, key: string): Promise<string>
+
+	/** The templates for the team that the server gives to this account, its own ones included. */
+	teamTemplates(server: string, vault: string): Promise<SharedTemplate[]>
+	teamTemplateContent(server: string, vault: string, id: string): Promise<string>
+	shareTemplate(server: string, vault: string, template: NewTemplate): Promise<SharedTemplate>
+	/** Changes everything but the kind, and keeps the link. */
+	changeSharedTemplate(
+		server: string,
+		vault: string,
+		id: string,
+		template: NewTemplate,
+	): Promise<SharedTemplate>
+	/** The newest templates that everyone can use. */
+	publicTemplates(server: string): Promise<PublicTemplate[]>
+	openPublicTemplate(
+		server: string,
+		slug: string,
+	): Promise<{ template: PublicTemplate; content: string }>
 
 	/** For what TypeScript still asks the server itself. */
 	deviceId(server: string): Promise<string>
