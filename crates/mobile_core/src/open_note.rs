@@ -1012,6 +1012,59 @@ mod tests {
     }
 
     #[test]
+    fn a_callout_that_ends_with_a_table_has_its_end() {
+        let box_of = |source: &str, text: &str| {
+            let view = View::new(source);
+            let (_, _, line) = view.looks[source.find(text).unwrap()].unwrap();
+            view.note.state.lock().look.line_styles(line)[0]
+                .boxes
+                .clone()
+        };
+        let table = box_of("> [!tip] a\n> | b |\n> |---|\n> | c |\n\nend", "| b");
+        assert_eq!(table, box_of("> [!tip] a\n> b", "b"));
+        assert_ne!(table, box_of("> [!tip] a\n> b\n> c", "b"));
+    }
+
+    #[test]
+    fn a_table_shows_its_cells_until_the_cursor_is_in_it() {
+        let source = "é\n\n| a | **b** |\n|:-:|--:|\n| x \\| y | $z$ | too many |\n| ![[p.png\\|60]] |\n\nend";
+        let mut view = View::new(source);
+        let at = source
+            .encode_utf16()
+            .take_while(|unit| *unit != 0x7c)
+            .count();
+        let Some((_, SpanContent::Embed { number }, _)) = view.looks[at] else {
+            panic!("the table is not drawn");
+        };
+        let embed = &view.note.state.lock().look.embeds(number)[0];
+        let crate::EmbedContent::Table { table } = &embed.content else {
+            panic!("{embed:?} is no table");
+        };
+        let row = |row: usize| {
+            let cells = table.rows[row].cells.iter();
+            cells
+                .map(|cell| (cell.start, cell.text.as_str()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(row(0), [(2, "a"), (6, "**b**")]);
+        assert_eq!(row(1), [(26, "x \\| y"), (35, "$z$")]);
+        assert_eq!(row(2).len(), 2);
+        assert_eq!(table.rows[2].cells[0].spans.len(), 1);
+        let bold = &table.rows[0].cells[1].spans;
+        assert_eq!(
+            bold.iter().map(|span| span.length).collect::<Vec<_>>(),
+            [2, 1, 2]
+        );
+        assert_eq!(bold[0].content, SpanContent::Hidden);
+        let drawn = table.rows[1].cells[1].spans[0].content;
+        assert!(matches!(drawn, SpanContent::Embed { .. }));
+
+        view.select(Some(at..at));
+        view.check();
+        assert_eq!(view.looks[at].unwrap().1, SpanContent::Text);
+    }
+
+    #[test]
     fn a_tap_checks_a_task_folds_a_callout_and_follows_a_link() {
         let mut view = View::new(
             "é\n- [ ] one 🔁 every day 📅 2027-01-31\n- [x] two\n\n> [!tip]- Title\n> body\n\n\

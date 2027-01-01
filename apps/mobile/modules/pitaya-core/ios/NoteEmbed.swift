@@ -1,8 +1,10 @@
 import UIKit
 
 /// What shows in place of a part of the source.
-protocol NoteEmbedLook {
-	var picture: PictureKey? { get }
+protocol NoteEmbedLook: AnyObject {
+	/// Returns whether it shows this picture, whose size is another one now.
+	func forget(_ picture: PictureKey) -> Bool
+
 	/// Whether it stands in the middle of the page.
 	var isBlock: Bool { get }
 
@@ -31,11 +33,12 @@ func embedLook(_ embed: NoteEmbed, _ sheet: NoteSheet) -> NoteEmbedLook {
 		return PictureLook(embed.label, sheet, .drawing(source), isBlock: true)
 	case .formula(let formula):
 		return FormulaLook(formula, sheet)
+	case .table(let table):
+		return TableLook(table, sheet)
 	}
 }
 
 private final class FormulaLook: NoteEmbedLook {
-	let picture: PictureKey? = nil
 	private let formula: NoteFormula
 	private let scale: CGFloat
 	private let gap: CGFloat
@@ -52,6 +55,8 @@ private final class FormulaLook: NoteEmbedLook {
 	}
 
 	var isBlock: Bool { formula.isBlock }
+
+	func forget(_ picture: PictureKey) -> Bool { false }
 
 	/// What does not fit into the room becomes smaller.
 	private func shrink(_ room: CGFloat) -> CGFloat {
@@ -90,7 +95,7 @@ private final class FormulaLook: NoteEmbedLook {
 
 /// A picture, or a card with a name for an embedded note and for a picture that cannot show.
 private final class PictureLook: NoteEmbedLook {
-	let picture: PictureKey?
+	private let picture: PictureKey?
 	let isBlock: Bool
 	private let width: CGFloat?
 	private let height: CGFloat?
@@ -119,6 +124,8 @@ private final class PictureLook: NoteEmbedLook {
 				.paragraphStyle: style,
 			])
 	}
+
+	func forget(_ picture: PictureKey) -> Bool { picture == self.picture }
 
 	private var isCard: Bool { picture.map(pictures.isBroken) ?? true }
 	private var padding: CGFloat { CGFloat(page.card.padding) * scale }

@@ -3,6 +3,7 @@ package app.pitaya.core
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
@@ -39,6 +40,7 @@ import app.pitaya.core.rust.NoteUpdate
 import app.pitaya.core.rust.OpenNote
 import app.pitaya.core.rust.SpanContent
 import app.pitaya.core.rust.WritingContext
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val MARGIN = 16
@@ -47,7 +49,7 @@ private const val MARGIN_BELOW = 24
 private const val CARET_WIDTH = 2
 
 /** How far beyond a button a tap still counts for it. */
-private const val REACH = 8
+internal const val REACH = 8
 
 /** Syntax that a selection reaches waits this long, so that the text stays still under the finger. */
 private const val REVEAL_DELAY = 250L
@@ -111,7 +113,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   private val taps = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
     override fun onSingleTapUp(event: MotionEvent) = tap(event.x, event.y)
+
+    override fun onScroll(from: MotionEvent?, to: MotionEvent, across: Float, down: Float) =
+      moveTable(from ?: to, across, down)
   }).apply { setOnDoubleTapListener(null) }
+
+  /** The table that the finger moves, and its room. */
+  private var sideways: Pair<TableLook, Int>? = null
 
   private var query = ""
   private var matches = emptyList<NoteRange>()
@@ -419,7 +427,6 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     patch: NotePatch, text: CharSequence, origin: Int, sheet: NoteSheet,
     take: (look: NoteSpan, start: Int, end: Int) -> Unit,
   ) {
-    val plain = sheet.text(0u)
     val lines = patch.lines.iterator()
     var line = if (lines.hasNext()) lines.next() else null
     var at = patch.start.toInt()
@@ -432,12 +439,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       while (line != null && (line.start + line.length).toInt() <= from) {
         line = if (lines.hasNext()) lines.next() else null
       }
-      val look = if (span.content is SpanContent.Text) {
-        sheet.text(span.style).takeIf { it != plain }?.let(::TextSpan)
-      } else {
-        val isInside = line != null && line.start.toInt() <= from
-        ElementSpan(span.content, sheet.line(if (isInside) line!!.style else 0u), sheet)
-      }
+      val isInside = line != null && line.start.toInt() <= from
+      val look = sheet.span(span, if (isInside) line!!.style else 0u)
       if (look != null) take(look, from, to)
     }
     eachLine(patch, text, origin) { style, from, to -> take(LineSpan(sheet.line(style)), from, to) }
@@ -464,11 +467,15 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   }
 
   /**
-   * Changes only what looks different, because the layout follows every change by itself. To move a
-   * span is faster than to remove it and add another, which counts all of the next ones again.
+   * Changes only what looks different. The text counts all of the next spans again for each one that it
+   * takes or loses, so they move where they can, go from the last one and come from the first one.
    */
   private fun paint(patch: NotePatch, text: Spannable) {
     val sheet = sheet ?: return
+    changingHeights { (text as NoteEditable).painting { paint(patch, text, sheet) } }
+  }
+
+  private fun paint(patch: NotePatch, text: Spannable, sheet: NoteSheet) {
     val start = patch.start.toInt()
     val end = minOf(start + patch.length.toInt(), text.length)
     val wanted = HashMap<Pair<Int, Int>, MutableList<NoteSpan>>()
@@ -483,10 +490,21 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       if (from < start) set(text, copyOf(old), from, start)
       if (to > end) set(text, copyOf(old), end, to)
     }
-    for ((range, looks) in wanted) for (look in looks) {
-      set(text, spare[look]?.removeLastOrNull() ?: look, range.first, range.second)
+    val placed = wanted.flatMap { (range, looks) ->
+      looks.map { (spare[it]?.removeLastOrNull() ?: it) to range }
     }
-    spare.values.forEach { it.forEach(text::removeSpan) }
+    spare.values.flatten().sortedByDescending(text::getSpanStart).forEach(text::removeSpan)
+    for ((look, range) in placed.sortedBy { it.second.first }) set(text, look, range.first, range.second)
+  }
+
+  /**
+   * The system keeps drawn blocks of the text, and moves the ones after a change only when the number of
+   * rows is another one. To set the shadow makes it draw them again.
+   */
+  private inline fun changingHeights(change: () -> Unit) {
+    val before = layout?.height
+    change()
+    if (layout?.height != before) setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
   }
 
   /** A text can hold each object only once. */
@@ -584,9 +602,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private fun measureAgain(picture: PictureKey) {
     val first = layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
     val before = first?.let(::topOf)
-    for (span in text.getSpans(0, text.length, ElementSpan::class.java)) {
-      if (span.embed?.picture != picture) continue
-      set(text, span, text.getSpanStart(span), text.getSpanEnd(span))
+    changingHeights {
+      for (span in text.getSpans(0, text.length, ElementSpan::class.java)) {
+        if (span.embed?.forget(picture) != true) continue
+        set(text, span, text.getSpanStart(span), text.getSpanEnd(span))
+      }
     }
     if (first != null && before != null) (parent as? View)?.scrollBy(0, topOf(first) - before)
     invalidate()
@@ -602,6 +622,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val first = layout.getLineStart(layout.getLineForVertical(shown.top - totalPaddingTop))
     val last = layout.getLineEnd(layout.getLineForVertical(shown.bottom - totalPaddingTop))
     canvas.save()
+    canvas.clipRect(shown)
     canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
     backdrop?.draw(canvas, layout, text, first, last)
     val (area, paint) = Path() to Paint()
@@ -638,11 +659,31 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   @SuppressLint("ClickableViewAccessibility")
   override fun onTouchEvent(event: MotionEvent): Boolean {
+    if (event.actionMasked == MotionEvent.ACTION_DOWN) sideways = null
+    if (sideways != null) {
+      taps.onTouchEvent(event)
+      return true
+    }
     if (!taps.onTouchEvent(event)) return super.onTouchEvent(event)
     // The system saw the finger go down, and would put the cursor there.
     val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
     super.onTouchEvent(cancel)
     cancel.recycle()
+    return true
+  }
+
+  private fun moveTable(from: MotionEvent, across: Float, down: Float): Boolean {
+    if (sideways == null) {
+      val layout = layout?.takeIf { abs(across) > abs(down) } ?: return false
+      val (x, y) = from.x - totalPaddingLeft to (from.y - totalPaddingTop).toInt()
+      val (table, place) = tableAt(layout, x, y) ?: return false
+      if (!table.isWider(place.room)) return false
+      sideways = table to place.room
+      parent?.requestDisallowInterceptTouchEvent(true)
+    }
+    val (table, room) = sideways ?: return false
+    table.moveBy(across, room)
+    invalidate()
     return true
   }
 
@@ -657,8 +698,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       listener.onCopyCode(code)
       return true
     }
+    val table = tableAt(layout, across, down)
+    val character = table?.let { (table, place, start) -> start + table.characterAt(place, across, down.toFloat()) }
+      ?: characterAt(layout, text, row, across, REACH * resources.displayMetrics.density)
     val answer = try {
-      note.tap(characterAt(layout, row, across).toUInt())
+      note.tap(character.toUInt())
     } catch (error: Exception) {
       NoteTap.Update(restart(note, selection(), error))
     }
@@ -669,7 +713,12 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       }
       is NoteTap.Place -> whenTopIsKnown(answer.start.toInt(), listener::onPlace)
       is NoteTap.Link -> listener.onLink(answer.link)
-      null -> return false
+      null -> {
+        if (table == null || !isFocusable) return false
+        // The system knows no place in a table but its ends.
+        setSelection(character)
+        startWriting()
+      }
     }
     return true
   }
@@ -681,20 +730,12 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     return across >= sheet.textWidth - button.width - REACH * sheet.density
   }
 
-  /** The character of a row under a finger, or the end of the row beside its text. */
-  private fun characterAt(layout: Layout, row: Int, across: Float): Int {
-    val (start, end) = layout.getLineStart(row) to layout.getLineEnd(row)
+  /** A table under a finger, and where it stands. */
+  private fun tableAt(layout: Layout, across: Float, down: Int): Triple<TableLook, EmbedPlace, Int>? {
     val reach = REACH * resources.displayMetrics.density
-    for (element in text.getSpans(start, end, ElementSpan::class.java)) {
-      val width = element.width.takeIf { it > 0 } ?: continue
-      val from = text.getSpanStart(element)
-      val left = layout.getPrimaryHorizontal(from)
-      if (across in left - reach..left + width + reach) return from
-    }
-    if (across > layout.getLineRight(row)) return if (end > start && text[end - 1] == '\n') end - 1 else end
-    val at = layout.getOffsetForHorizontal(row, across)
-    val isPast = at > start && layout.getPrimaryHorizontal(at) > across
-    return if (isPast) Character.offsetByCodePoints(text, at, -1) else at
+    val element = elementAt(layout, text, layout.getLineForVertical(down), across, reach) ?: return null
+    val table = element.embed as? TableLook ?: return null
+    return Triple(table, placeOf(element, layout, text), text.getSpanStart(element))
   }
 
   private fun keyboard() = context.getSystemService(InputMethodManager::class.java)

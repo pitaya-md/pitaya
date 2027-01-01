@@ -29,6 +29,8 @@ final class NoteSheet {
 		let line: UInt32
 		/// An element takes its room after its last character.
 		let isEnd: Bool
+		/// The width of the cell of a table. `nil` for that of the page.
+		let room: CGFloat?
 	}
 
 	init(look: NoteLook, pictures: NotePictures) {
@@ -37,7 +39,42 @@ final class NoteSheet {
 		page = look.page()
 	}
 
-	func attributes(_ look: Look) -> [NSAttributedString.Key: Any] {
+	/// Gives a part of a text its looks. `room` is the width of the cell of a table.
+	func apply(_ patch: NotePatch, to text: NSMutableAttributedString, room: CGFloat? = nil) {
+		var lines = patch.lines[...]
+		var start = Int(patch.start)
+		for span in patch.spans {
+			let end = start + Int(span.length)
+			while start < end {
+				while let first = lines.first, first.range.upperBound <= start { lines.removeFirst() }
+				let next = lines.first.flatMap { $0.range.location < end ? $0 : nil }
+				let isInside = next.map { $0.range.location <= start } ?? false
+				let edge = isInside ? next?.range.upperBound : next?.range.location
+				var until = min(end, edge ?? end)
+				let isElement = span.content != .text && span.content != .hidden
+				if isElement, until == end, end - start > 1 { until -= 1 }
+				let look = Look(
+					style: span.content == .text ? span.style : 0, content: span.content,
+					line: isInside ? next?.style ?? 0 : 0, isEnd: isElement && until == end, room: room)
+				paint(NSRange(location: start, length: until - start), of: text, as: look)
+				start = until
+			}
+		}
+	}
+
+	/// The text view lays out again whatever is painted, so what already looks right stays as it is.
+	private func paint(
+		_ range: NSRange, of text: NSMutableAttributedString, as look: Look
+	) {
+		let attributes = attributes(look)
+		var same = NSRange()
+		let shown = text.attribute(
+			.noteLook, at: range.location, longestEffectiveRange: &same, in: range) as? Int
+		if shown == attributes[.noteLook] as? Int, same == range { return }
+		text.setAttributes(attributes, range: range)
+	}
+
+	private func attributes(_ look: Look) -> [NSAttributedString.Key: Any] {
 		if let attributes = known[look] { return attributes }
 		let line = lineStyle(look.line)
 		nextLook += 1
@@ -58,7 +95,7 @@ final class NoteSheet {
 			attributes[.font] = UIFont.systemFont(ofSize: 0.1)
 			attributes[.foregroundColor] = UIColor.clear
 			if case .embed(let number) = look.content {
-				let size = embed(number).size(room: textWidth - CGFloat(line.indent) * scale)
+				let size = embed(number).size(room: (look.room ?? textWidth) - CGFloat(line.indent) * scale)
 				if look.isEnd { attributes[.kern] = size.width }
 				attributes[.baselineOffset] = look.isEnd ? size.above : -size.below
 			}
@@ -145,12 +182,14 @@ final class NoteSheet {
 		return texts[Int(number)]
 	}
 
+	func rowHeight(_ line: UInt32) -> CGFloat { CGFloat(lineStyle(line).rowHeight) * scale }
+
 	private func lineStyle(_ number: UInt32) -> NoteLineStyle {
 		if number >= lines.count { lines += look.lineStyles(first: UInt32(lines.count)) }
 		return lines[Int(number)]
 	}
 
-	private func paragraph(_ number: UInt32) -> NSParagraphStyle {
+	func paragraph(_ number: UInt32) -> NSParagraphStyle {
 		if let paragraph = paragraphs[number] { return paragraph }
 		let line = lineStyle(number)
 		let paragraph = NSMutableParagraphStyle()
@@ -165,6 +204,10 @@ final class NoteSheet {
 		paragraphs[number] = paragraph
 		return paragraph
 	}
+}
+
+private extension NoteLines {
+	var range: NSRange { NSRange(location: Int(start), length: Int(length)) }
 }
 
 extension NSAttributedString.Key {

@@ -62,10 +62,10 @@ final class NoteTextView: UITextView {
 		spellCheckingType = .no
 		textContainer.lineFragmentPadding = 0
 		textStorage.delegate = self
-		textLayoutManager?.delegate = self
+		textLayoutManager?.delegate = NoteParagraphs.shared
 		delegate = self
 		taps.attach(to: self)
-		pictures.onRead = { [weak self] name in self?.paintEmbeds { $0.picture == name } }
+		pictures.onRead = { [weak self] name in self?.paintEmbeds { $0.forget(name) } }
 		history.run = { [weak self] command in self?.run(command) }
 	}
 
@@ -204,25 +204,45 @@ final class NoteTextView: UITextView {
 		replace(selected, withText: "")
 	}
 
-	/// What a tap does there, other than to move the cursor.
-	fileprivate func button(at point: CGPoint) -> NoteButton? {
+	/// The paragraph at a point, the point in it, and where it starts.
+	private func paragraph(at point: CGPoint) -> (NoteParagraph, CGPoint, Int)? {
 		let inside = CGPoint(x: point.x - textContainerInset.left, y: point.y - textContainerInset.top)
-		guard let note, let layout = textLayoutManager,
+		guard let layout = textLayoutManager,
 			let paragraph = layout.textLayoutFragment(for: inside) as? NoteParagraph
 		else { return nil }
 		let frame = paragraph.layoutFragmentFrame
 		guard frame.minY..<frame.maxY ~= inside.y else { return nil }
 		let start = layout.offset(
 			from: layout.documentRange.location, to: paragraph.rangeInElement.location)
-		switch paragraph.hit(CGPoint(x: inside.x - frame.minX, y: inside.y - frame.minY)) {
+		return (paragraph, CGPoint(x: inside.x - frame.minX, y: inside.y - frame.minY), start)
+	}
+
+	/// What a tap does there, other than to move the cursor.
+	fileprivate func button(at point: CGPoint) -> NoteButton? {
+		guard let note, let (paragraph, inside, start) = paragraph(at: point) else { return nil }
+		switch paragraph.hit(inside) {
 		case .copyButton:
 			return note.code(offset: UInt32(start)).map(NoteButton.copy)
 		case .character(let place):
 			let offset = UInt32(start + place)
 			return note.takesTap(offset: offset) ? .place(offset) : nil
+		case .cell(let place):
+			let offset = UInt32(start + place)
+			if note.takesTap(offset: offset) { return .place(offset) }
+			return isEditable ? .cell(offset) : nil
 		case nil:
 			return nil
 		}
+	}
+
+	fileprivate func wideTable(at point: CGPoint) -> (table: TableLook, room: CGFloat)? {
+		guard let (paragraph, inside, _) = paragraph(at: point) else { return nil }
+		return paragraph.wideTable(at: inside)
+	}
+
+	fileprivate func move(_ table: TableLook, by distance: CGFloat, room: CGFloat) {
+		table.move(by: distance, room: room)
+		paintEmbeds { $0 === table }
 	}
 
 	fileprivate func press(_ button: NoteButton) {
@@ -230,6 +250,9 @@ final class NoteTextView: UITextView {
 		switch button {
 		case .copy(let code):
 			onCopyCode(code)
+		case .cell(let offset):
+			selectedRange = NSRange(location: Int(offset), length: 0)
+			becomeFirstResponder()
 		case .place(let offset):
 			unmarkText()
 			do {
@@ -250,7 +273,7 @@ final class NoteTextView: UITextView {
 	private func show(_ note: OpenNote, _ sheet: NoteSheet) {
 		let text = NSMutableAttributedString(string: note.text().text)
 		let whole = NoteRange(start: 0, length: UInt32(text.length))
-		apply(note.paint(part: whole), to: text, sheet)
+		sheet.apply(note.paint(part: whole), to: text)
 		following { textStorage.setAttributedString(text) }
 	}
 
@@ -312,7 +335,7 @@ final class NoteTextView: UITextView {
 		guard let sheet, !patches.isEmpty else { return }
 		following {
 			textStorage.beginEditing()
-			for patch in patches { apply(patch, to: textStorage, sheet) }
+			for patch in patches { sheet.apply(patch, to: textStorage) }
 			textStorage.endEditing()
 		}
 	}
@@ -329,43 +352,6 @@ final class NoteTextView: UITextView {
 		// The keyboard holds on to the text that it composes.
 		guard markedTextRange == nil else { return postpone(ranges) }
 		paint(ranges.map { note.paint(part: NoteRange($0)) })
-	}
-
-	private func apply(
-		_ patch: NotePatch, to text: NSMutableAttributedString, _ sheet: NoteSheet
-	) {
-		var lines = patch.lines[...]
-		var start = Int(patch.start)
-		for span in patch.spans {
-			let end = start + Int(span.length)
-			while start < end {
-				while let first = lines.first, first.range.upperBound <= start { lines.removeFirst() }
-				let next = lines.first.flatMap { $0.range.location < end ? $0 : nil }
-				let isInside = next.map { $0.range.location <= start } ?? false
-				let edge = isInside ? next?.range.upperBound : next?.range.location
-				var until = min(end, edge ?? end)
-				let isElement = span.content != .text && span.content != .hidden
-				if isElement, until == end, end - start > 1 { until -= 1 }
-				let look = NoteSheet.Look(
-					style: span.content == .text ? span.style : 0, content: span.content,
-					line: isInside ? next?.style ?? 0 : 0, isEnd: isElement && until == end)
-				paint(NSRange(location: start, length: until - start), of: text, as: look, sheet)
-				start = until
-			}
-		}
-	}
-
-	/// The text view lays out again whatever is painted, so what already looks right stays as it is.
-	private func paint(
-		_ range: NSRange, of text: NSMutableAttributedString, as look: NoteSheet.Look,
-		_ sheet: NoteSheet
-	) {
-		let attributes = sheet.attributes(look)
-		var same = NSRange()
-		let shown = text.attribute(
-			.noteLook, at: range.location, longestEffectiveRange: &same, in: range) as? Int
-		if shown == attributes[.noteLook] as? Int, same == range { return }
-		text.setAttributes(attributes, range: range)
 	}
 
 	/// Follows a change of the text that is done, whatever made it: a key, a paste, or dictation.
@@ -525,29 +511,34 @@ extension NoteTextView: NSTextStorageDelegate {
 	}
 }
 
-extension NoteTextView: NSTextLayoutManagerDelegate {
-	nonisolated func textLayoutManager(
-		_ manager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation,
-		in element: NSTextElement
-	) -> NSTextLayoutFragment {
-		NoteParagraph(textElement: element, range: element.elementRange)
-	}
-}
-
 private enum NoteButton {
 	case copy(String)
 	case place(UInt32)
+	case cell(UInt32)
 }
 
-/// Takes the taps that do more than move the cursor before the gestures of the system see them.
+/// Takes the taps that do more than move the cursor, and the finger that moves a table, before the
+/// gestures of the system see them.
 private final class NoteTaps: NSObject, UIGestureRecognizerDelegate {
 	private weak var view: NoteTextView?
+	private let sideways = UIPanGestureRecognizer()
+	private var moved: (table: TableLook, room: CGFloat)?
 
 	func attach(to view: NoteTextView) {
 		self.view = view
 		let recognizer = UITapGestureRecognizer(target: self, action: #selector(tap))
 		recognizer.delegate = self
 		view.addGestureRecognizer(recognizer)
+		sideways.addTarget(self, action: #selector(move))
+		sideways.maximumNumberOfTouches = 1
+		sideways.delegate = self
+		view.addGestureRecognizer(sideways)
+	}
+
+	@objc private func move(_ recognizer: UIPanGestureRecognizer) {
+		guard let view, let (table, room) = moved else { return }
+		view.move(table, by: recognizer.translation(in: view).x, room: room)
+		recognizer.setTranslation(.zero, in: view)
 	}
 
 	@objc private func tap(_ recognizer: UITapGestureRecognizer) {
@@ -556,13 +547,18 @@ private final class NoteTaps: NSObject, UIGestureRecognizerDelegate {
 	}
 
 	func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-		view?.button(at: recognizer.location(in: view)) != nil
+		guard recognizer === sideways else {
+			return view?.button(at: recognizer.location(in: view)) != nil
+		}
+		let speed = sideways.velocity(in: view)
+		moved = abs(speed.x) > abs(speed.y) ? view?.wideTable(at: sideways.location(in: view)) : nil
+		return moved != nil
 	}
 
 	func gestureRecognizer(
 		_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
 	) -> Bool {
-		other is UITapGestureRecognizer
+		recognizer === sideways ? other === view?.panGestureRecognizer : other is UITapGestureRecognizer
 	}
 }
 
@@ -593,10 +589,6 @@ private extension NoteRange {
 }
 
 private extension NoteEdit {
-	var range: NSRange { NSRange(location: Int(start), length: Int(length)) }
-}
-
-private extension NoteLines {
 	var range: NSRange { NSRange(location: Int(start), length: Int(length)) }
 }
 

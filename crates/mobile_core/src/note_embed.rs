@@ -4,6 +4,7 @@ use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 
 use crate::{
+    NoteTable,
     note_icon::{IconStep, curve},
     note_look::{LineLayer, NoteLook, Styles, TextKey, argb},
 };
@@ -41,6 +42,9 @@ pub enum EmbedContent {
         /// [`SvgPicture::drawing`]: crate::SvgPicture::drawing
         source: String,
     },
+    Table {
+        table: NoteTable,
+    },
 }
 
 /// A formula in the size and the colors of the text around it. Its shapes begin at the left end of
@@ -77,6 +81,7 @@ enum EmbedKey {
     },
     Formula(FormulaKey),
     Drawing(String),
+    Table(NoteTable),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -136,7 +141,9 @@ impl NoteLook {
                 label: label.clone(),
                 content: EmbedContent::Note,
             },
-            EmbedKey::Formula(_) | EmbedKey::Drawing(_) => unreachable!("made from an element"),
+            EmbedKey::Formula(_) | EmbedKey::Drawing(_) | EmbedKey::Table(_) => {
+                unreachable!("made from an element")
+            }
         })
     }
 
@@ -148,6 +155,14 @@ impl NoteLook {
         self.embeds.styles.lock().number(key, |_| NoteEmbed {
             label: DRAWING.to_owned(),
             content,
+        })
+    }
+
+    pub(crate) fn table_number(&self, table: NoteTable) -> u32 {
+        let key = EmbedKey::Table(table.clone());
+        self.embeds.styles.lock().number(key, |_| NoteEmbed {
+            label: String::new(),
+            content: EmbedContent::Table { table },
         })
     }
 

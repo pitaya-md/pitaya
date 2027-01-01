@@ -6676,6 +6676,87 @@ public func FfiConverterTypeNoteCard_lift(_ buf: RustBuffer) throws -> NoteCard 
 }
 
 
+/**
+ * The source of a cell, without the blanks around it. It looks as text of the note does.
+ */
+public struct NoteCell: Equatable, Hashable {
+    /**
+     * Counted from where the table starts, in UTF-16 units.
+     */
+    public var start: UInt32
+    public var text: String
+    public var spans: [NoteSpan]
+    /**
+     * The style of its line, for [`NoteLook::line_styles`].
+     *
+     * [`NoteLook::line_styles`]: crate::NoteLook::line_styles
+     */
+    public var line: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Counted from where the table starts, in UTF-16 units.
+         */start: UInt32, text: String, spans: [NoteSpan], 
+        /**
+         * The style of its line, for [`NoteLook::line_styles`].
+         *
+         * [`NoteLook::line_styles`]: crate::NoteLook::line_styles
+         */line: UInt32) {
+        self.start = start
+        self.text = text
+        self.spans = spans
+        self.line = line
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteCell: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteCell: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteCell {
+        return
+            try NoteCell(
+                start: FfiConverterUInt32.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                spans: FfiConverterSequenceTypeNoteSpan.read(from: &buf), 
+                line: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteCell, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.start, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterSequenceTypeNoteSpan.write(value.spans, into: &buf)
+        FfiConverterUInt32.write(value.line, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteCell_lift(_ buf: RustBuffer) throws -> NoteCell {
+    return try FfiConverterTypeNoteCell.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteCell_lower(_ value: NoteCell) -> RustBuffer {
+    return FfiConverterTypeNoteCell.lower(value)
+}
+
+
 public struct NoteCheckbox: Equatable, Hashable {
     public var fill: UInt32
     public var border: UInt32
@@ -7306,6 +7387,7 @@ public struct NotePage: Equatable, Hashable {
      * Above and below a picture.
      */
     public var pictureGap: Float
+    public var table: NoteTableLook
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -7318,7 +7400,7 @@ public struct NotePage: Equatable, Hashable {
          */maxPictureHeight: Float, 
         /**
          * Above and below a picture.
-         */pictureGap: Float) {
+         */pictureGap: Float, table: NoteTableLook) {
         self.background = background
         self.caret = caret
         self.selection = selection
@@ -7339,6 +7421,7 @@ public struct NotePage: Equatable, Hashable {
         self.card = card
         self.maxPictureHeight = maxPictureHeight
         self.pictureGap = pictureGap
+        self.table = table
     }
 
     
@@ -7376,7 +7459,8 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
                 copyColor: FfiConverterUInt32.read(from: &buf), 
                 card: FfiConverterTypeNoteCard.read(from: &buf), 
                 maxPictureHeight: FfiConverterFloat.read(from: &buf), 
-                pictureGap: FfiConverterFloat.read(from: &buf)
+                pictureGap: FfiConverterFloat.read(from: &buf), 
+                table: FfiConverterTypeNoteTableLook.read(from: &buf)
         )
     }
 
@@ -7401,6 +7485,7 @@ public struct FfiConverterTypeNotePage: FfiConverterRustBuffer {
         FfiConverterTypeNoteCard.write(value.card, into: &buf)
         FfiConverterFloat.write(value.maxPictureHeight, into: &buf)
         FfiConverterFloat.write(value.pictureGap, into: &buf)
+        FfiConverterTypeNoteTableLook.write(value.table, into: &buf)
     }
 }
 
@@ -7959,6 +8044,230 @@ public func FfiConverterTypeNoteSummary_lift(_ buf: RustBuffer) throws -> NoteSu
 #endif
 @Sendable public func FfiConverterTypeNoteSummary_lower(_ value: NoteSummary) -> RustBuffer {
     return FfiConverterTypeNoteSummary.lower(value)
+}
+
+
+/**
+ * A table as it shows while the cursor is not in it.
+ */
+public struct NoteTable: Equatable, Hashable {
+    /**
+     * How long the first line of its source is, in UTF-16 units. The table stands in place of it.
+     */
+    public var firstLine: UInt32
+    public var columns: [CellAlignment]
+    /**
+     * The first one is the header. A row has at most one cell for each column.
+     */
+    public var rows: [NoteTableRow]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * How long the first line of its source is, in UTF-16 units. The table stands in place of it.
+         */firstLine: UInt32, columns: [CellAlignment], 
+        /**
+         * The first one is the header. A row has at most one cell for each column.
+         */rows: [NoteTableRow]) {
+        self.firstLine = firstLine
+        self.columns = columns
+        self.rows = rows
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteTable: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteTable: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteTable {
+        return
+            try NoteTable(
+                firstLine: FfiConverterUInt32.read(from: &buf), 
+                columns: FfiConverterSequenceTypeCellAlignment.read(from: &buf), 
+                rows: FfiConverterSequenceTypeNoteTableRow.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteTable, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.firstLine, into: &buf)
+        FfiConverterSequenceTypeCellAlignment.write(value.columns, into: &buf)
+        FfiConverterSequenceTypeNoteTableRow.write(value.rows, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteTable_lift(_ buf: RustBuffer) throws -> NoteTable {
+    return try FfiConverterTypeNoteTable.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteTable_lower(_ value: NoteTable) -> RustBuffer {
+    return FfiConverterTypeNoteTable.lower(value)
+}
+
+
+/**
+ * The room around the text of each cell, and what is behind it.
+ */
+public struct NoteTableLook: Equatable, Hashable {
+    public var paddingTop: Float
+    public var paddingRight: Float
+    public var paddingBottom: Float
+    public var paddingLeft: Float
+    public var minColumn: Float
+    /**
+     * How far a column with more text shrinks before the table gets wider than the page.
+     */
+    public var shrunkColumn: Float
+    /**
+     * Under each row but the last.
+     */
+    public var separator: UInt32
+    public var separatorWidth: Float
+    public var header: UInt32?
+    public var row: UInt32?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(paddingTop: Float, paddingRight: Float, paddingBottom: Float, paddingLeft: Float, minColumn: Float, 
+        /**
+         * How far a column with more text shrinks before the table gets wider than the page.
+         */shrunkColumn: Float, 
+        /**
+         * Under each row but the last.
+         */separator: UInt32, separatorWidth: Float, header: UInt32?, row: UInt32?) {
+        self.paddingTop = paddingTop
+        self.paddingRight = paddingRight
+        self.paddingBottom = paddingBottom
+        self.paddingLeft = paddingLeft
+        self.minColumn = minColumn
+        self.shrunkColumn = shrunkColumn
+        self.separator = separator
+        self.separatorWidth = separatorWidth
+        self.header = header
+        self.row = row
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteTableLook: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteTableLook: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteTableLook {
+        return
+            try NoteTableLook(
+                paddingTop: FfiConverterFloat.read(from: &buf), 
+                paddingRight: FfiConverterFloat.read(from: &buf), 
+                paddingBottom: FfiConverterFloat.read(from: &buf), 
+                paddingLeft: FfiConverterFloat.read(from: &buf), 
+                minColumn: FfiConverterFloat.read(from: &buf), 
+                shrunkColumn: FfiConverterFloat.read(from: &buf), 
+                separator: FfiConverterUInt32.read(from: &buf), 
+                separatorWidth: FfiConverterFloat.read(from: &buf), 
+                header: FfiConverterOptionUInt32.read(from: &buf), 
+                row: FfiConverterOptionUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteTableLook, into buf: inout [UInt8]) {
+        FfiConverterFloat.write(value.paddingTop, into: &buf)
+        FfiConverterFloat.write(value.paddingRight, into: &buf)
+        FfiConverterFloat.write(value.paddingBottom, into: &buf)
+        FfiConverterFloat.write(value.paddingLeft, into: &buf)
+        FfiConverterFloat.write(value.minColumn, into: &buf)
+        FfiConverterFloat.write(value.shrunkColumn, into: &buf)
+        FfiConverterUInt32.write(value.separator, into: &buf)
+        FfiConverterFloat.write(value.separatorWidth, into: &buf)
+        FfiConverterOptionUInt32.write(value.header, into: &buf)
+        FfiConverterOptionUInt32.write(value.row, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteTableLook_lift(_ buf: RustBuffer) throws -> NoteTableLook {
+    return try FfiConverterTypeNoteTableLook.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteTableLook_lower(_ value: NoteTableLook) -> RustBuffer {
+    return FfiConverterTypeNoteTableLook.lower(value)
+}
+
+
+public struct NoteTableRow: Equatable, Hashable {
+    public var cells: [NoteCell]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(cells: [NoteCell]) {
+        self.cells = cells
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteTableRow: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteTableRow: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteTableRow {
+        return
+            try NoteTableRow(
+                cells: FfiConverterSequenceTypeNoteCell.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteTableRow, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeNoteCell.write(value.cells, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteTableRow_lift(_ buf: RustBuffer) throws -> NoteTableRow {
+    return try FfiConverterTypeNoteTableRow.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteTableRow_lower(_ value: NoteTableRow) -> RustBuffer {
+    return FfiConverterTypeNoteTableRow.lower(value)
 }
 
 
@@ -9716,6 +10025,79 @@ public func FfiConverterTypeAccountPlan_lift(_ buf: RustBuffer) throws -> Accoun
 
 
 
+
+public enum CellAlignment: Equatable, Hashable {
+    
+    case start
+    case center
+    case end
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension CellAlignment: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCellAlignment: FfiConverterRustBuffer {
+    typealias SwiftType = CellAlignment
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CellAlignment {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .start
+        
+        case 2: return .center
+        
+        case 3: return .end
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CellAlignment, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .start:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .center:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .end:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCellAlignment_lift(_ buf: RustBuffer) throws -> CellAlignment {
+    return try FfiConverterTypeCellAlignment.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCellAlignment_lower(_ value: CellAlignment) -> RustBuffer {
+    return FfiConverterTypeCellAlignment.lower(value)
+}
+
+
+
 /**
  * Why a note got another text.
  */
@@ -9895,6 +10277,8 @@ public enum EmbedContent: Equatable, Hashable {
          * [`SvgPicture::drawing`]: crate::SvgPicture::drawing
          */source: String
     )
+    case table(table: NoteTable
+    )
 
 
 
@@ -9927,6 +10311,9 @@ public struct FfiConverterTypeEmbedContent: FfiConverterRustBuffer {
         case 4: return .drawing(source: try FfiConverterString.read(from: &buf)
         )
         
+        case 5: return .table(table: try FfiConverterTypeNoteTable.read(from: &buf)
+        )
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -9954,6 +10341,11 @@ public struct FfiConverterTypeEmbedContent: FfiConverterRustBuffer {
         case let .drawing(source):
             writeInt(&buf, Int32(4))
             FfiConverterString.write(source, into: &buf)
+            
+        
+        case let .table(table):
+            writeInt(&buf, Int32(5))
+            FfiConverterTypeNoteTable.write(table, into: &buf)
             
         }
     }
@@ -11173,7 +11565,7 @@ public enum SpanContent: Equatable, Hashable {
          */number: UInt32
     )
     /**
-     * A picture, a formula, or a card with the name of an embedded note.
+     * A picture, a formula, a table, or a card with the name of an embedded note.
      */
     case embed(
         /**
@@ -12195,6 +12587,31 @@ fileprivate struct FfiConverterOptionSequenceTypeBlockedItem: FfiConverterRustBu
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceFloat: FfiConverterRustBuffer {
+    typealias SwiftType = [Float]
+
+    public static func write(_ value: [Float], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterFloat.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Float] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Float]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterFloat.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -12520,6 +12937,31 @@ fileprivate struct FfiConverterSequenceTypeNoteCalloutTitle: FfiConverterRustBuf
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeNoteCell: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteCell]
+
+    public static func write(_ value: [NoteCell], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteCell.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteCell] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteCell]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteCell.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeNoteEdit: FfiConverterRustBuffer {
     typealias SwiftType = [NoteEdit]
 
@@ -12762,6 +13204,31 @@ fileprivate struct FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeNoteSummary.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteTableRow: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteTableRow]
+
+    public static func write(_ value: [NoteTableRow], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteTableRow.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteTableRow] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteTableRow]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteTableRow.read(from: &buf))
         }
         return seq
     }
@@ -13145,6 +13612,31 @@ fileprivate struct FfiConverterSequenceTypeVaultTag: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeCellAlignment: FfiConverterRustBuffer {
+    typealias SwiftType = [CellAlignment]
+
+    public static func write(_ value: [CellAlignment], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCellAlignment.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CellAlignment] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CellAlignment]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCellAlignment.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeIconStep: FfiConverterRustBuffer {
     typealias SwiftType = [IconStep]
 
@@ -13226,6 +13718,21 @@ public func permissionWords(names: [String]) -> [String]  {
         uniffiCallStatus in
     uniffi_mobile_core_fn_func_permission_words(
         FfiConverterSequenceString.lower(names),uniffiCallStatus
+    )
+})
+}
+/**
+ * How wide each column of a table is, where `wanted` is what its longest text takes in one row.
+ * Wide columns give room to the others, but none goes below `least`, so a table can still be wider
+ * than `room`.
+ */
+public func tableColumns(wanted: [Float], least: Float, room: Float) -> [Float]  {
+    return try!  FfiConverterSequenceFloat.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_table_columns(
+        FfiConverterSequenceFloat.lower(wanted),
+        FfiConverterFloat.lower(least),
+        FfiConverterFloat.lower(room),uniffiCallStatus
     )
 })
 }
@@ -13569,6 +14076,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.contractVersionMismatch
     }
     if (uniffi_mobile_core_checksum_func_permission_words() != 5670) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_table_columns() != 25028) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_recent_notes() != 644) {

@@ -4,6 +4,7 @@ import android.text.Selection
 import android.text.SpanWatcher
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.UpdateLayout
 
 /**
  * The text in the view. The system tells the layout about every span that a letter pushes forward,
@@ -12,6 +13,7 @@ import android.text.Spanned
  */
 internal class NoteEditable(source: Spanned) : SpannableStringBuilder(source) {
   private var isMovingSpans = false
+  private var painted: IntRange? = null
 
   override fun replace(
     start: Int, end: Int, source: CharSequence, sourceStart: Int, sourceEnd: Int,
@@ -29,10 +31,39 @@ internal class NoteEditable(source: Spanned) : SpannableStringBuilder(source) {
     return this
   }
 
-  override fun setSpan(what: Any, start: Int, end: Int, flags: Int) =
-    telling(true) { super.setSpan(what, start, end, flags) }
+  /** Tells about many looks at once, because the layout measures their lines again for each one. */
+  fun painting(change: () -> Unit) {
+    painted = IntRange.EMPTY
+    val changed = try {
+      change()
+      painted
+    } finally {
+      painted = null
+    }
+    if (changed == null || changed.isEmpty()) return
+    for (watcher in getSpans(changed.first, changed.last, SpanWatcher::class.java)) {
+      watcher.onSpanAdded(this, Looks, changed.first, changed.last)
+    }
+  }
 
-  override fun removeSpan(what: Any) = telling(true) { super.removeSpan(what) }
+  override fun setSpan(what: Any, start: Int, end: Int, flags: Int) {
+    notePlace(what)
+    telling(painted == null) { super.setSpan(what, start, end, flags) }
+    notePlace(what)
+  }
+
+  override fun removeSpan(what: Any) {
+    notePlace(what)
+    telling(painted == null) { super.removeSpan(what) }
+  }
+
+  private fun notePlace(what: Any) {
+    val known = painted ?: return
+    val start = getSpanStart(what)
+    if (start < 0) return
+    val end = getSpanEnd(what)
+    painted = if (known.isEmpty()) start..end else minOf(known.first, start)..maxOf(known.last, end)
+  }
 
   @Suppress("UNCHECKED_CAST")
   override fun <T> getSpans(start: Int, end: Int, type: Class<T>?): Array<T> =
@@ -51,6 +82,8 @@ internal class NoteEditable(source: Spanned) : SpannableStringBuilder(source) {
       isMovingSpans = before
     }
   }
+
+  private object Looks : UpdateLayout
 
   private companion object {
     val NOBODY = emptyArray<SpanWatcher>()

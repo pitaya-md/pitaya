@@ -121,15 +121,7 @@ internal class NoteBackdrop(private val sheet: NoteSheet) {
   /** Not in the spans themselves, because the system draws those of the whole note. */
   private fun drawEmbeds(canvas: Canvas, layout: Layout, text: Spanned, first: Int, last: Int) {
     for (span in text.getSpans(first, last, ElementSpan::class.java)) {
-      val embed = span.embed ?: continue
-      val start = text.getSpanStart(span)
-      val row = layout.getLineForOffset(start)
-      val end = layout.getLineEnd(row)
-      val isLast = end == text.length || text[end - 1] == '\n'
-      val bottom = layout.getLineBottom(row) - if (isLast) span.line.below else 0
-      val left = layout.getPrimaryHorizontal(start)
-      val baseline = layout.getLineBaseline(row).toFloat()
-      embed.draw(canvas, EmbedPlace(left, baseline, bottom.toFloat(), span.line.rowHeight, span.room))
+      span.embed?.draw(canvas, placeOf(span, layout, text))
     }
   }
 
@@ -179,5 +171,37 @@ internal class NoteBackdrop(private val sheet: NoteSheet) {
         paint.style = Paint.Style.FILL
       }
     }
+  }
+}
+
+internal fun placeOf(embed: ElementSpan, layout: Layout, text: Spanned): EmbedPlace {
+  val start = text.getSpanStart(embed)
+  val row = layout.getLineForOffset(start)
+  val end = layout.getLineEnd(row)
+  val isLast = end == text.length || text[end - 1] == '\n'
+  return EmbedPlace(
+    left = layout.getPrimaryHorizontal(start),
+    baseline = layout.getLineBaseline(row).toFloat(),
+    bottom = (layout.getLineBottom(row) - if (isLast) embed.line.below else 0).toFloat(),
+    row = embed.line.rowHeight,
+    room = embed.room,
+  )
+}
+
+/** The character of a row under a finger, or the end of the row beside its text. */
+internal fun characterAt(layout: Layout, text: Spanned, row: Int, across: Float, reach: Float): Int {
+  val (start, end) = layout.getLineStart(row) to layout.getLineEnd(row)
+  elementAt(layout, text, row, across, reach)?.let { return text.getSpanStart(it) }
+  if (across > layout.getLineRight(row)) return if (end > start && text[end - 1] == '\n') end - 1 else end
+  val at = layout.getOffsetForHorizontal(row, across)
+  val isPast = at > start && layout.getPrimaryHorizontal(at) > across
+  return if (isPast) Character.offsetByCodePoints(text, at, -1) else at
+}
+
+internal fun elementAt(layout: Layout, text: Spanned, row: Int, across: Float, reach: Float): ElementSpan? {
+  val elements = text.getSpans(layout.getLineStart(row), layout.getLineEnd(row), ElementSpan::class.java)
+  return elements.find { element ->
+    val left = layout.getPrimaryHorizontal(text.getSpanStart(element))
+    element.width > 0 && across in left - reach..left + element.width + reach
   }
 }
