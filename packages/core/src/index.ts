@@ -241,7 +241,6 @@ export {
 	normalizeAccessPath,
 } from "./sync/access"
 export { changesFileHere } from "./sync/activity"
-export { type BuildSharedNoteBundle, startLiveNoteShares } from "./sync/liveNoteShares"
 export {
 	buildSyncLogItems,
 	describeSyncLogEntry,

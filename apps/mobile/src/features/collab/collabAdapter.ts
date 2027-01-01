@@ -9,7 +9,7 @@ import type { VaultMember } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { useEffect, useSyncExternalStore } from "react"
-import { Share } from "react-native"
+import { Alert, Share } from "react-native"
 
 import type { AvatarTint } from "@/components/ui/Avatar"
 import { describeProblem } from "@/features/account/problems"
@@ -231,14 +231,14 @@ export function usePendingInvites(): CollabPendingInvite[] {
 async function withLinkedVault(task: (vaultId: string) => Promise<void>): Promise<boolean> {
 	const vaultId = useRemoteVaultStore.getState().linkedVaultId
 	if (!vaultId) {
-		toast("Link this vault to share it")
+		Alert.alert("Link this vault to share it")
 		return false
 	}
 	try {
 		await task(vaultId)
 		return true
 	} catch (error) {
-		toast(describeProblem(error))
+		Alert.alert("Couldn't change sharing", describeProblem(error))
 		return false
 	}
 }
@@ -295,6 +295,27 @@ export function setLinkSharing(filePath: string, enabled: boolean): Promise<bool
 		}
 		const share = store.sharesByPath[notePath]
 		if (share) await store.revoke(vaultId, share.id)
+	})
+}
+
+/** The page keeps its author, because whoever updates it did not choose to put their name on it. */
+export function updateNotePage(filePath: string): Promise<boolean> {
+	const notePath = notePathFor(filePath)
+	return withLinkedVault(async (vaultId) => {
+		const store = useNoteSharesStore.getState()
+		const share = notePath ? store.sharesByPath[notePath] : undefined
+		const key = share?.link?.split("#k=")[1]
+		if (!share || !key) throw new Error("This phone cannot open the link of this note.")
+		try {
+			const [bundle, page] = await Promise.all([
+				buildSharedNoteBundle(filePath),
+				getPlatform().shares.open(share.id, key),
+			])
+			await store.publishAgain(share, { ...bundle, author: page.author })
+		} catch (error) {
+			await store.fetchShares(vaultId).catch(() => undefined)
+			throw error
+		}
 	})
 }
 
