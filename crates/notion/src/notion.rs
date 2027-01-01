@@ -8,13 +8,19 @@
 //! The rules for what Notion writes come from the importer of Obsidian, see `docs/THIRD_PARTY.md`.
 
 mod archive;
+mod column;
 mod convert;
+mod database;
+mod date;
 mod dom;
 mod finding;
 mod import;
 mod inline;
 mod names;
+mod number;
+mod report;
 mod source;
+mod values;
 
 pub use self::import::{Import, import};
 pub use finding::Finding;

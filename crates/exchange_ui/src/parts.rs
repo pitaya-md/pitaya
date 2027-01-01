@@ -8,9 +8,10 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Styled, Task, WeakEntity,
     Window, div, px,
 };
-use import::{LeftOut, Progress};
+use import::{Added, Fitted, LeftOut, Progress, Table, fit};
 use live_index::LiveIndex;
 use notes_index::Snapshot;
+use property_ui::VaultProperties;
 use settings_ui::DialogHeader;
 use ui::{Button, ButtonVariant, Label, ProgressBar, TextField, ThemeContext, Tone, rems_from_px};
 use vault::{Vault, VaultPath};
@@ -60,6 +61,43 @@ pub(crate) async fn vault_and_index(
         .await
         .context("The notes of this vault are not read")?;
     Ok((files, index))
+}
+
+/// Finds or defines the properties of the vault that the databases in `tables` need.
+pub(crate) async fn add_properties(
+    tables: Vec<Table>,
+    vault: &Entity<OpenVault>,
+    cx: &mut AsyncWindowContext,
+) -> Result<(Vec<Vec<Fitted>>, Added)> {
+    if tables.iter().all(|table| table.columns.is_empty()) {
+        return Ok((vec![Vec::new(); tables.len()], Added::default()));
+    }
+    let added = cx.update(|_, cx| {
+        VaultProperties::of(vault, cx).update(cx, |properties, cx| {
+            properties.change(
+                move |schema, types, factory| fit(&tables, schema, types, factory),
+                cx,
+            )
+        })
+    })?;
+    Ok(added.await?)
+}
+
+/// Takes the properties out again, after an import that did not finish.
+pub(crate) async fn remove_properties(
+    added: Added,
+    vault: &Entity<OpenVault>,
+    cx: &mut AsyncWindowContext,
+) -> Result<()> {
+    if added.is_empty() {
+        return Ok(());
+    }
+    let removed = cx.update(|_, cx| {
+        VaultProperties::of(vault, cx).update(cx, |properties, cx| {
+            properties.change(move |schema, types, _| added.remove(schema, types), cx)
+        })
+    })?;
+    Ok(removed.await?)
 }
 
 /// Draws the view again and again, for as long as the task lives.
@@ -222,11 +260,15 @@ pub(crate) fn left_out_lines(left_out: &[LeftOut]) -> Vec<String> {
 }
 
 pub(crate) fn imported_title(folder: &VaultPath, notes: usize, others: usize) -> String {
-    format!(
-        "{} and {} are in “{folder}”",
-        count(notes, "note"),
-        count(others, "other file")
-    )
+    let verb = if notes == 1 { "is" } else { "are" };
+    match others {
+        0 => format!("{} {verb} in “{folder}”", count(notes, "note")),
+        others => format!(
+            "{} and {} are in “{folder}”",
+            count(notes, "note"),
+            count(others, "other file")
+        ),
+    }
 }
 
 /// The dialog around its title and its content.

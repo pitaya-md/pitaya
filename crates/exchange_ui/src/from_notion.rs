@@ -19,9 +19,9 @@ use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
 
 use crate::parts::{
-    self, buttons, count, folder_field, frame, heading, imported_title, labeled_folder,
-    left_out_lines, muted, problem_line, source_title, story_part, tick, typed_folder,
-    vault_and_index,
+    self, add_properties, buttons, count, folder_field, frame, heading, imported_title,
+    labeled_folder, left_out_lines, muted, problem_line, remove_properties, source_title,
+    story_part, tick, typed_folder, vault_and_index,
 };
 
 const TITLE: &str = "Import from Notion";
@@ -265,7 +265,7 @@ impl NotionDialog {
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, window, cx| this.choose_another(window, cx)));
         let what = "Pages become notes, with their files and the links between them. A database \
-                    comes as a table, with a note for each of its rows. Nothing is downloaded.";
+                    becomes one here, with a note for each of its rows. Nothing is downloaded.";
         let synced = self.is_synced.then(|| {
             let notes = count(notes, "note");
             format!(
@@ -311,13 +311,33 @@ impl NotionDialog {
             (line, Some(examples.join(", ")))
         });
         let title = imported_title(folder, import.notes, import.attachments);
+        let databases = (import.databases > 0).then(|| {
+            let databases = count(import.databases, "database");
+            let detail = "The table of each came along. Other views, filters and sorting are not in \
+                          the export. The report lists what became of every property.";
+            (databases, Some(detail.to_owned()))
+        });
         let story = div()
             .flex()
             .flex_col()
             .gap(rems_from_px(16.))
             .child(heading(title))
+            .children(story_part("Databases", databases, cx))
             .children(story_part("Did not come along", left_out, cx))
             .children(story_part("Different here", findings, cx));
+        let report = import.report.clone().map(|report| {
+            Button::new("report", "Open Report")
+                .variant(ButtonVariant::Secondary)
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    cx.emit(DismissEvent);
+                    let report = report.clone();
+                    this.workspace
+                        .update(cx, |workspace, cx| {
+                            workspace.open_path(report, None, window, cx)
+                        })
+                        .ok();
+                }))
+        });
         div()
             .min_h_0()
             .flex()
@@ -325,15 +345,11 @@ impl NotionDialog {
             .gap(rems_from_px(14.))
             .debug_selector(|| "notion.done".into())
             .child(div().id("story").min_h_0().overflow_y_scroll().child(story))
-            .child(
-                buttons()
-                    .flex_none()
-                    .child(
-                        Button::new("done", "Done").on_click(cx.listener(|_, _, _, cx| {
-                            cx.emit(DismissEvent);
-                        })),
-                    ),
-            )
+            .child(buttons().flex_none().children(report).child(
+                Button::new("done", "Done").on_click(cx.listener(|_, _, _, cx| {
+                    cx.emit(DismissEvent);
+                })),
+            ))
     }
 }
 
@@ -351,14 +367,29 @@ async fn run(
     cx: &mut AsyncWindowContext,
 ) -> anyhow::Result<Import> {
     let (files, index) = vault_and_index(vault, cx).await?;
+    let (fitted, added) = add_properties(source.tables(), vault, cx).await?;
     let imported =
-        cx.background_spawn(async move { import(&source, &files, &index, &folder, &progress) });
-    Ok(imported.await?)
+        cx.background_spawn(
+            async move { import(&source, &files, &index, &folder, &fitted, &progress) },
+        );
+    let imported = imported.await;
+    if imported.is_err() {
+        remove_properties(added, vault, cx).await?;
+    }
+    Ok(imported?)
 }
 
 fn describe(finding: Finding) -> &'static str {
     match finding {
-        Finding::Database => "Databases came as tables, with a note for each row",
+        Finding::Database => "Databases that stayed plain tables, because the export lacks rows",
+        Finding::Relation => "Relations came as links to the related notes",
+        Finding::Computed => {
+            "Formulas and rollups came as their last value, and are not calculated again"
+        }
+        Finding::Unit => "Numbers came without their currency or percent sign",
+        Finding::WholeDate => "Dates with an hour or an end have them in a second property",
+        Finding::UnreadColumn => "Properties that came as text, because some value was not clear",
+        Finding::UnknownProperty => "Properties of an unknown type came as text",
         Finding::TextColor => "Colors of text do not come along",
         Finding::MissingFile => "Links to files that are not in the export",
     }
