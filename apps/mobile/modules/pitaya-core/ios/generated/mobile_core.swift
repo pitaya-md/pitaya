@@ -1156,10 +1156,18 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      */
     func insert(text: String) throws  -> NoteUpdate?
     
+    func length()  -> UInt32
+    
     /**
      * How a part of the note looks, with the whole blocks that it touches.
      */
     func paint(part: NoteRange)  -> NotePatch
+    
+    /**
+     * The lines from the start of `wanted` to its end. It also takes the rest of the last block,
+     * unless that is much longer.
+     */
+    func part(wanted: NoteRange)  -> NotePart
     
     /**
      * Takes a text that came from elsewhere, such as the sync. `version` is the last one that whoever
@@ -1307,6 +1315,15 @@ open func insert(text: String)throws  -> NoteUpdate?  {
 })
 }
     
+open func length() -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_length(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
     /**
      * How a part of the note looks, with the whole blocks that it touches.
      */
@@ -1316,6 +1333,20 @@ open func paint(part: NoteRange) -> NotePatch  {
     uniffi_mobile_core_fn_method_opennote_paint(
             self.uniffiCloneHandle(),
         FfiConverterTypeNoteRange_lower(part),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The lines from the start of `wanted` to its end. It also takes the rest of the last block,
+     * unless that is much longer.
+     */
+open func part(wanted: NoteRange) -> NotePart  {
+    return try!  FfiConverterTypeNotePart_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_part(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeNoteRange_lower(wanted),uniffiCallStatus
     )
 })
 }
@@ -5487,6 +5518,79 @@ public func FfiConverterTypeNotePage_lift(_ buf: RustBuffer) throws -> NotePage 
 #endif
 @Sendable public func FfiConverterTypeNotePage_lower(_ value: NotePage) -> RustBuffer {
     return FfiConverterTypeNotePage.lower(value)
+}
+
+
+/**
+ * Some lines of a note, for a view that cannot take a long one at once.
+ */
+public struct NotePart: Equatable, Hashable {
+    public var text: String
+    /**
+     * How the text looks. It can begin before the text and end after it, with whole blocks.
+     */
+    public var patch: NotePatch
+    /**
+     * How much of the note comes after the text.
+     */
+    public var missing: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, 
+        /**
+         * How the text looks. It can begin before the text and end after it, with whole blocks.
+         */patch: NotePatch, 
+        /**
+         * How much of the note comes after the text.
+         */missing: UInt32) {
+        self.text = text
+        self.patch = patch
+        self.missing = missing
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NotePart: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNotePart: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NotePart {
+        return
+            try NotePart(
+                text: FfiConverterString.read(from: &buf), 
+                patch: FfiConverterTypeNotePatch.read(from: &buf), 
+                missing: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NotePart, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterTypeNotePatch.write(value.patch, into: &buf)
+        FfiConverterUInt32.write(value.missing, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNotePart_lift(_ buf: RustBuffer) throws -> NotePart {
+    return try FfiConverterTypeNotePart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNotePart_lower(_ value: NotePart) -> RustBuffer {
+    return FfiConverterTypeNotePart.lower(value)
 }
 
 
@@ -10656,7 +10760,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_insert() != 12811) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_length() != 54530) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_paint() != 20670) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_opennote_part() != 36828) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_reload() != 33488) {
