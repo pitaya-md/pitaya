@@ -271,6 +271,13 @@ typedef void (*UniffiCallbackInterfacePhoneKeychainMethod2)(uint64_t, RustBuffer
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_PLUGIN_LISTENER_METHOD0
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_PLUGIN_LISTENER_METHOD0
+typedef void (*UniffiCallbackInterfacePluginListenerMethod0)(uint64_t, RustBuffer, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_SYNC_LISTENER_METHOD0
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_SYNC_LISTENER_METHOD0
 typedef void (*UniffiCallbackInterfaceSyncListenerMethod0)(uint64_t, RustBuffer, void* _Nonnull, 
@@ -296,6 +303,15 @@ typedef struct UniffiVTableCallbackInterfacePhoneKeychain {
     UniffiCallbackInterfacePhoneKeychainMethod1 _Nonnull write;
     UniffiCallbackInterfacePhoneKeychainMethod2 _Nonnull remove;
 } UniffiVTableCallbackInterfacePhoneKeychain;
+
+#endif
+#ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_PLUGIN_LISTENER
+#define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_PLUGIN_LISTENER
+typedef struct UniffiVTableCallbackInterfacePluginListener {
+    UniffiCallbackInterfaceFree _Nonnull uniffiFree;
+    UniffiCallbackInterfaceClone _Nonnull uniffiClone;
+    UniffiCallbackInterfacePluginListenerMethod0 _Nonnull tell;
+} UniffiVTableCallbackInterfacePluginListener;
 
 #endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_SYNC_LISTENER
@@ -892,6 +908,96 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_tagged_notes(uint64_t ptr, Rus
 RustBuffer uniffi_mobile_core_fn_method_openvault_tags(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ACT_IN_PLUGIN_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ACT_IN_PLUGIN_VIEW
+void uniffi_mobile_core_fn_method_openvault_act_in_plugin_view(uint64_t ptr, RustBuffer plugin, RustBuffer shown, RustBuffer action, RustBuffer payload, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ANSWER_PLUGIN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ANSWER_PLUGIN
+void uniffi_mobile_core_fn_method_openvault_answer_plugin(uint64_t ptr, uint32_t id, RustBuffer answer, RustBuffer error, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CLOSE_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CLOSE_PLUGINS
+void uniffi_mobile_core_fn_method_openvault_close_plugins(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FORGET_PLUGIN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FORGET_PLUGIN
+void uniffi_mobile_core_fn_method_openvault_forget_plugin(uint64_t ptr, RustBuffer plugin, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_HIDE_PLUGIN_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_HIDE_PLUGIN_VIEW
+void uniffi_mobile_core_fn_method_openvault_hide_plugin_view(uint64_t ptr, RustBuffer plugin, RustBuffer shown, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_LOOK_FOR_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_LOOK_FOR_PLUGINS
+void uniffi_mobile_core_fn_method_openvault_look_for_plugins(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_OPEN_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_OPEN_PLUGINS
+void uniffi_mobile_core_fn_method_openvault_open_plugins(uint64_t ptr, RustBuffer phone, RustBuffer rules, RustBuffer screen, uint64_t listener, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PAUSE_PLUGIN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PAUSE_PLUGIN
+void uniffi_mobile_core_fn_method_openvault_pause_plugin(uint64_t ptr, RustBuffer plugin, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLUGIN_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLUGIN_SETTINGS
+RustBuffer uniffi_mobile_core_fn_method_openvault_plugin_settings(uint64_t ptr, RustBuffer plugin, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLUGIN_STATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLUGIN_STATE
+RustBuffer uniffi_mobile_core_fn_method_openvault_plugin_state(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_RUN_PLUGIN_COMMAND
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_RUN_PLUGIN_COMMAND
+void uniffi_mobile_core_fn_method_openvault_run_plugin_command(uint64_t ptr, RustBuffer plugin, RustBuffer command, RustBuffer payload, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SAVE_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SAVE_PLUGINS
+int8_t uniffi_mobile_core_fn_method_openvault_save_plugins(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_PLUGIN_RULES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_PLUGIN_RULES
+void uniffi_mobile_core_fn_method_openvault_set_plugin_rules(uint64_t ptr, RustBuffer rules, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_PLUGIN_SCREEN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_PLUGIN_SCREEN
+void uniffi_mobile_core_fn_method_openvault_set_plugin_screen(uint64_t ptr, RustBuffer screen, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_PLUGIN_SETTING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_PLUGIN_SETTING
+void uniffi_mobile_core_fn_method_openvault_set_plugin_setting(uint64_t ptr, RustBuffer plugin, RustBuffer key, RustBuffer value, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHOW_PLUGIN_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHOW_PLUGIN_VIEW
+void uniffi_mobile_core_fn_method_openvault_show_plugin_view(uint64_t ptr, RustBuffer plugin, RustBuffer shown, RustBuffer view, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TURN_PLUGIN_OFF
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TURN_PLUGIN_OFF
+void uniffi_mobile_core_fn_method_openvault_turn_plugin_off(uint64_t ptr, RustBuffer plugin, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TURN_PLUGIN_ON
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TURN_PLUGIN_ON
+void uniffi_mobile_core_fn_method_openvault_turn_plugin_on(uint64_t ptr, RustBuffer plugin, RustBuffer accepted, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CHANGE_PROPERTY
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CHANGE_PROPERTY
 RustBuffer uniffi_mobile_core_fn_method_openvault_change_property(uint64_t ptr, RustBuffer key, RustBuffer kind, RustBuffer change, RustCallStatus *_Nonnull out_status
@@ -1396,6 +1502,26 @@ void uniffi_mobile_core_fn_method_importprogress_cancel(uint64_t ptr, RustCallSt
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_IMPORTPROGRESS_DONE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_IMPORTPROGRESS_DONE
 uint32_t uniffi_mobile_core_fn_method_importprogress_done(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_PLUGINLISTENER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_PLUGINLISTENER
+uint64_t uniffi_mobile_core_fn_clone_pluginlistener(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_PLUGINLISTENER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_PLUGINLISTENER
+void uniffi_mobile_core_fn_free_pluginlistener(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_INIT_CALLBACK_VTABLE_PLUGINLISTENER
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_INIT_CALLBACK_VTABLE_PLUGINLISTENER
+void uniffi_mobile_core_fn_init_callback_vtable_pluginlistener(const UniffiVTableCallbackInterfacePluginListener* _Nonnull vtable
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_PLUGINLISTENER_TELL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_PLUGINLISTENER_TELL
+void uniffi_mobile_core_fn_method_pluginlistener_tell(uint64_t ptr, RustBuffer event, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_SYNCLISTENER
@@ -2600,6 +2726,114 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_tags(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ACT_IN_PLUGIN_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ACT_IN_PLUGIN_VIEW
+uint16_t uniffi_mobile_core_checksum_method_openvault_act_in_plugin_view(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ANSWER_PLUGIN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ANSWER_PLUGIN
+uint16_t uniffi_mobile_core_checksum_method_openvault_answer_plugin(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CLOSE_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CLOSE_PLUGINS
+uint16_t uniffi_mobile_core_checksum_method_openvault_close_plugins(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FORGET_PLUGIN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FORGET_PLUGIN
+uint16_t uniffi_mobile_core_checksum_method_openvault_forget_plugin(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_HIDE_PLUGIN_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_HIDE_PLUGIN_VIEW
+uint16_t uniffi_mobile_core_checksum_method_openvault_hide_plugin_view(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_LOOK_FOR_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_LOOK_FOR_PLUGINS
+uint16_t uniffi_mobile_core_checksum_method_openvault_look_for_plugins(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_OPEN_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_OPEN_PLUGINS
+uint16_t uniffi_mobile_core_checksum_method_openvault_open_plugins(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PAUSE_PLUGIN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PAUSE_PLUGIN
+uint16_t uniffi_mobile_core_checksum_method_openvault_pause_plugin(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLUGIN_SETTINGS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLUGIN_SETTINGS
+uint16_t uniffi_mobile_core_checksum_method_openvault_plugin_settings(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLUGIN_STATE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLUGIN_STATE
+uint16_t uniffi_mobile_core_checksum_method_openvault_plugin_state(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_RUN_PLUGIN_COMMAND
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_RUN_PLUGIN_COMMAND
+uint16_t uniffi_mobile_core_checksum_method_openvault_run_plugin_command(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SAVE_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SAVE_PLUGINS
+uint16_t uniffi_mobile_core_checksum_method_openvault_save_plugins(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_PLUGIN_RULES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_PLUGIN_RULES
+uint16_t uniffi_mobile_core_checksum_method_openvault_set_plugin_rules(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_PLUGIN_SCREEN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_PLUGIN_SCREEN
+uint16_t uniffi_mobile_core_checksum_method_openvault_set_plugin_screen(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_PLUGIN_SETTING
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_PLUGIN_SETTING
+uint16_t uniffi_mobile_core_checksum_method_openvault_set_plugin_setting(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHOW_PLUGIN_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHOW_PLUGIN_VIEW
+uint16_t uniffi_mobile_core_checksum_method_openvault_show_plugin_view(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TURN_PLUGIN_OFF
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TURN_PLUGIN_OFF
+uint16_t uniffi_mobile_core_checksum_method_openvault_turn_plugin_off(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TURN_PLUGIN_ON
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TURN_PLUGIN_ON
+uint16_t uniffi_mobile_core_checksum_method_openvault_turn_plugin_on(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CHANGE_PROPERTY
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CHANGE_PROPERTY
 uint16_t uniffi_mobile_core_checksum_method_openvault_change_property(void
@@ -3125,6 +3359,12 @@ uint16_t uniffi_mobile_core_checksum_method_importprogress_cancel(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_IMPORTPROGRESS_DONE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_IMPORTPROGRESS_DONE
 uint16_t uniffi_mobile_core_checksum_method_importprogress_done(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_PLUGINLISTENER_TELL
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_PLUGINLISTENER_TELL
+uint16_t uniffi_mobile_core_checksum_method_pluginlistener_tell(void
     
 );
 #endif

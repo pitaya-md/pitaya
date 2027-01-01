@@ -1,6 +1,5 @@
 import type { VaultRegistryEntry } from "@pitaya/platform"
 
-import { DEFAULT_VAULT_COLOR } from "@/features/onboarding/vaultAppearance"
 import type { Protection, ServerVault } from "@/features/vault/serverVaults"
 
 export type AddVaultPath = "create" | "open" | "download"
@@ -15,7 +14,6 @@ export interface PickedVaultFolder {
 export interface AddVaultState {
 	path: AddVaultPath | null
 	name: string
-	color: string
 	folder: PickedVaultFolder | null
 	mode: "keep" | "sync" | null
 	/** The id of a vault of the server, or `NEW_REMOTE`. */
@@ -25,6 +23,7 @@ export interface AddVaultState {
 	protection: Protection
 	entry: VaultRegistryEntry | null
 	busy: boolean
+	usesObsidian: boolean
 }
 
 export function createAddVaultState(
@@ -34,7 +33,6 @@ export function createAddVaultState(
 	const path = start === "choose" ? null : start
 	return {
 		busy: false,
-		color: DEFAULT_VAULT_COLOR,
 		entry: null,
 		folder: null,
 		mode: path === "download" ? "sync" : null,
@@ -44,7 +42,20 @@ export function createAddVaultState(
 		protection: "standard",
 		remote: null,
 		remoteId,
+		usesObsidian: true,
 	}
+}
+
+let pendingFolder: PickedVaultFolder | null = null
+
+export function rememberPickedFolder(folder: PickedVaultFolder): void {
+	pendingFolder = folder
+}
+
+export function takePickedFolder(): PickedVaultFolder | null {
+	const folder = pendingFolder
+	pendingFolder = null
+	return folder
 }
 
 export function isNewRemote(state: AddVaultState): boolean {

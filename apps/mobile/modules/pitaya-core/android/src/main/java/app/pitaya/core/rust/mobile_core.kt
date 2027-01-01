@@ -720,6 +720,9 @@ internal interface UniffiCallbackInterfacePhoneKeychainMethod1 : com.sun.jna.Cal
 internal interface UniffiCallbackInterfacePhoneKeychainMethod2 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfacePluginListenerMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`event`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 internal interface UniffiCallbackInterfaceSyncListenerMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`event`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
@@ -764,6 +767,25 @@ internal open class UniffiVTableCallbackInterfacePhoneKeychain(
         `read` = other.`read`
         `write` = other.`write`
         `remove` = other.`remove`
+    }
+
+}
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "tell")
+internal open class UniffiVTableCallbackInterfacePluginListener(
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+    @JvmField internal var `tell`: UniffiCallbackInterfacePluginListenerMethod0? = null,
+) : Structure() {
+    class UniffiByValue(
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+        `uniffiClone`: UniffiCallbackInterfaceClone? = null,
+        `tell`: UniffiCallbackInterfacePluginListenerMethod0? = null,
+    ): UniffiVTableCallbackInterfacePluginListener(`uniffiFree`,`uniffiClone`,`tell`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfacePluginListener) {
+        `uniffiFree` = other.`uniffiFree`
+        `uniffiClone` = other.`uniffiClone`
+        `tell` = other.`tell`
     }
 
 }
@@ -1069,6 +1091,42 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_tags(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_act_in_plugin_view(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_answer_plugin(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_close_plugins(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_forget_plugin(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_hide_plugin_view(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_look_for_plugins(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_open_plugins(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_pause_plugin(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_plugin_settings(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_plugin_state(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_run_plugin_command(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_save_plugins(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_set_plugin_rules(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_set_plugin_screen(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_set_plugin_setting(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_show_plugin_view(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_turn_plugin_off(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_turn_plugin_on(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_change_property(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_define_property(
@@ -1245,6 +1303,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_importprogress_done(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_pluginlistener_tell(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_synclistener_tell(
     ): Int
     external fun uniffi_mobile_core_checksum_constructor_marketplace_new(
@@ -1282,6 +1342,7 @@ internal object UniffiLib {
         uniffiEnsureInitialized()
         uniffiCallbackInterfaceLiveNoteListener.register(this)
         uniffiCallbackInterfacePhoneKeychain.register(this)
+        uniffiCallbackInterfacePluginListener.register(this)
         uniffiCallbackInterfaceSyncListener.register(this)
         
     }
@@ -1521,6 +1582,42 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_tags(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_act_in_plugin_view(`ptr`: Long,`plugin`: RustBuffer.ByValue,`shown`: RustBuffer.ByValue,`action`: RustBuffer.ByValue,`payload`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_answer_plugin(`ptr`: Long,`id`: Int,`answer`: RustBuffer.ByValue,`error`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_close_plugins(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_forget_plugin(`ptr`: Long,`plugin`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_hide_plugin_view(`ptr`: Long,`plugin`: RustBuffer.ByValue,`shown`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_look_for_plugins(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_open_plugins(`ptr`: Long,`phone`: RustBuffer.ByValue,`rules`: RustBuffer.ByValue,`screen`: RustBuffer.ByValue,`listener`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_pause_plugin(`ptr`: Long,`plugin`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_plugin_settings(`ptr`: Long,`plugin`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_plugin_state(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_run_plugin_command(`ptr`: Long,`plugin`: RustBuffer.ByValue,`command`: RustBuffer.ByValue,`payload`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_save_plugins(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_mobile_core_fn_method_openvault_set_plugin_rules(`ptr`: Long,`rules`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_set_plugin_screen(`ptr`: Long,`screen`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_set_plugin_setting(`ptr`: Long,`plugin`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_show_plugin_view(`ptr`: Long,`plugin`: RustBuffer.ByValue,`shown`: RustBuffer.ByValue,`view`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_turn_plugin_off(`ptr`: Long,`plugin`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_openvault_turn_plugin_on(`ptr`: Long,`plugin`: RustBuffer.ByValue,`accepted`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_change_property(`ptr`: Long,`key`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`change`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_define_property(`ptr`: Long,`name`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1723,6 +1820,14 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_importprogress_done(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Int
+    external fun uniffi_mobile_core_fn_clone_pluginlistener(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_pluginlistener(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_init_callback_vtable_pluginlistener(`vtable`: UniffiVTableCallbackInterfacePluginListener,
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_pluginlistener_tell(`ptr`: Long,`event`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Unit
     external fun uniffi_mobile_core_fn_clone_synclistener(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_free_synclistener(`handle`: Long,uniffi_out_err: Pointer, 
@@ -2295,6 +2400,60 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_tags() and 0xFFFF) != 44358) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_act_in_plugin_view() and 0xFFFF) != 35615) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_answer_plugin() and 0xFFFF) != 3214) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_close_plugins() and 0xFFFF) != 18222) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_forget_plugin() and 0xFFFF) != 9009) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_hide_plugin_view() and 0xFFFF) != 40379) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_look_for_plugins() and 0xFFFF) != 32334) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_open_plugins() and 0xFFFF) != 56869) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_pause_plugin() and 0xFFFF) != 48897) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_plugin_settings() and 0xFFFF) != 2874) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_plugin_state() and 0xFFFF) != 56640) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_run_plugin_command() and 0xFFFF) != 5475) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_save_plugins() and 0xFFFF) != 42132) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_set_plugin_rules() and 0xFFFF) != 16329) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_set_plugin_screen() and 0xFFFF) != 7631) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_set_plugin_setting() and 0xFFFF) != 37975) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_show_plugin_view() and 0xFFFF) != 21398) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_turn_plugin_off() and 0xFFFF) != 33815) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_turn_plugin_on() and 0xFFFF) != 52743) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_change_property() and 0xFFFF) != 55718) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2557,6 +2716,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_importprogress_done() and 0xFFFF) != 44969) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_pluginlistener_tell() and 0xFFFF) != 39056) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_synclistener_tell() and 0xFFFF) != 59743) {
@@ -6117,6 +6279,95 @@ public interface OpenVaultInterface {
     fun `tags`(): List<VaultTag>
     
     /**
+     * `payload` is JSON.
+     */
+    fun `actInPluginView`(`plugin`: kotlin.String, `shown`: kotlin.String, `action`: kotlin.String, `payload`: kotlin.String)
+    
+    /**
+     * Settles what the event `asked` with this id asked for. `answer` is JSON.
+     */
+    fun `answerPlugin`(`id`: kotlin.UInt, `answer`: kotlin.String, `error`: kotlin.String?)
+    
+    /**
+     * Ends every plugin. They stay turned on.
+     */
+    fun `closePlugins`()
+    
+    /**
+     * Deletes what a plugin kept on this phone, and turns it off. For one that leaves the vault.
+     */
+    fun `forgetPlugin`(`plugin`: kotlin.String)
+    
+    /**
+     * The view or the dialog is no longer on the screen.
+     */
+    fun `hidePluginView`(`plugin`: kotlin.String, `shown`: kotlin.String)
+    
+    /**
+     * Reads the folders of the plugins again, and starts those that are on.
+     */
+    fun `lookForPlugins`()
+    
+    /**
+     * Lets the plugins of the vault run until `close_plugins`, and starts those that are on. The
+     * app then asks for [`OpenVault::plugin_state`] each time that it hears `changed`.
+     */
+    fun `openPlugins`(`phone`: kotlin.String, `rules`: kotlin.String, `screen`: kotlin.String, `listener`: PluginListener)
+    
+    /**
+     * Ends a plugin while its files change, until `look_for_plugins`.
+     */
+    fun `pausePlugin`(`plugin`: kotlin.String)
+    
+    /**
+     * The fields of its settings with their values, as JSON. `null` when it has none or is off.
+     */
+    fun `pluginSettings`(`plugin`: kotlin.String): kotlin.String
+    
+    /**
+     * Every plugin of the vault and what it adds to the screens, as JSON.
+     */
+    fun `pluginState`(): kotlin.String
+    
+    /**
+     * `payload` is JSON, such as the file whose menu the command was in.
+     */
+    fun `runPluginCommand`(`plugin`: kotlin.String, `command`: kotlin.String, `payload`: kotlin.String)
+    
+    /**
+     * Puts on the disk what plugins kept and change now, before the app goes to the background.
+     * Returns whether everything is there.
+     */
+    fun `savePlugins`(): kotlin.Boolean
+    
+    /**
+     * Takes what decides whether plugins may run, and starts or ends them.
+     */
+    fun `setPluginRules`(`rules`: kotlin.String)
+    
+    /**
+     * Takes what is on the screen now, as JSON.
+     */
+    fun `setPluginScreen`(`screen`: kotlin.String)
+    
+    /**
+     * `value` is JSON.
+     */
+    fun `setPluginSetting`(`plugin`: kotlin.String, `key`: kotlin.String, `value`: kotlin.String)
+    
+    /**
+     * Opens a view under an id that the app chooses. What it shows comes as `viewChanged`.
+     */
+    fun `showPluginView`(`plugin`: kotlin.String, `shown`: kotlin.String, `view`: kotlin.String)
+    
+    fun `turnPluginOff`(`plugin`: kotlin.String)
+    
+    /**
+     * The person agreed to these permissions.
+     */
+    fun `turnPluginOn`(`plugin`: kotlin.String, `accepted`: List<kotlin.String>)
+    
+    /**
      * Changes a property in the whole vault. One that only notes have gets a definition, with the
      * type `kind`. Returns the id of a new option.
      */
@@ -7319,6 +7570,324 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 
     
     /**
+     * `payload` is JSON.
+     */
+    @Throws(CoreException::class)override fun `actInPluginView`(`plugin`: kotlin.String, `shown`: kotlin.String, `action`: kotlin.String, `payload`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_act_in_plugin_view(
+        it,
+        
+        FfiConverterString.lower(`plugin`),
+        FfiConverterString.lower(`shown`),
+        FfiConverterString.lower(`action`),
+        FfiConverterString.lower(`payload`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Settles what the event `asked` with this id asked for. `answer` is JSON.
+     */
+    @Throws(CoreException::class)override fun `answerPlugin`(`id`: kotlin.UInt, `answer`: kotlin.String, `error`: kotlin.String?)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_answer_plugin(
+        it,
+        
+        FfiConverterUInt.lower(`id`),
+        FfiConverterString.lower(`answer`),
+        FfiConverterOptionalString.lower(`error`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Ends every plugin. They stay turned on.
+     */override fun `closePlugins`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_close_plugins(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Deletes what a plugin kept on this phone, and turns it off. For one that leaves the vault.
+     */
+    @Throws(CoreException::class)override fun `forgetPlugin`(`plugin`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_forget_plugin(
+        it,
+        
+        FfiConverterString.lower(`plugin`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The view or the dialog is no longer on the screen.
+     */
+    @Throws(CoreException::class)override fun `hidePluginView`(`plugin`: kotlin.String, `shown`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_hide_plugin_view(
+        it,
+        
+        FfiConverterString.lower(`plugin`),
+        FfiConverterString.lower(`shown`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Reads the folders of the plugins again, and starts those that are on.
+     */
+    @Throws(CoreException::class)override fun `lookForPlugins`()
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_look_for_plugins(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Lets the plugins of the vault run until `close_plugins`, and starts those that are on. The
+     * app then asks for [`OpenVault::plugin_state`] each time that it hears `changed`.
+     */
+    @Throws(CoreException::class)override fun `openPlugins`(`phone`: kotlin.String, `rules`: kotlin.String, `screen`: kotlin.String, `listener`: PluginListener)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_open_plugins(
+        it,
+        
+        FfiConverterString.lower(`phone`),
+        FfiConverterString.lower(`rules`),
+        FfiConverterString.lower(`screen`),
+        FfiConverterTypePluginListener.lower(`listener`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Ends a plugin while its files change, until `look_for_plugins`.
+     */
+    @Throws(CoreException::class)override fun `pausePlugin`(`plugin`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_pause_plugin(
+        it,
+        
+        FfiConverterString.lower(`plugin`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The fields of its settings with their values, as JSON. `null` when it has none or is off.
+     */
+    @Throws(CoreException::class)override fun `pluginSettings`(`plugin`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_plugin_settings(
+        it,
+        
+        FfiConverterString.lower(`plugin`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Every plugin of the vault and what it adds to the screens, as JSON.
+     */
+    @Throws(CoreException::class)override fun `pluginState`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_plugin_state(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * `payload` is JSON, such as the file whose menu the command was in.
+     */
+    @Throws(CoreException::class)override fun `runPluginCommand`(`plugin`: kotlin.String, `command`: kotlin.String, `payload`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_run_plugin_command(
+        it,
+        
+        FfiConverterString.lower(`plugin`),
+        FfiConverterString.lower(`command`),
+        FfiConverterString.lower(`payload`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Puts on the disk what plugins kept and change now, before the app goes to the background.
+     * Returns whether everything is there.
+     */override fun `savePlugins`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_save_plugins(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Takes what decides whether plugins may run, and starts or ends them.
+     */
+    @Throws(CoreException::class)override fun `setPluginRules`(`rules`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_set_plugin_rules(
+        it,
+        
+        FfiConverterString.lower(`rules`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Takes what is on the screen now, as JSON.
+     */
+    @Throws(CoreException::class)override fun `setPluginScreen`(`screen`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_set_plugin_screen(
+        it,
+        
+        FfiConverterString.lower(`screen`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * `value` is JSON.
+     */
+    @Throws(CoreException::class)override fun `setPluginSetting`(`plugin`: kotlin.String, `key`: kotlin.String, `value`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_set_plugin_setting(
+        it,
+        
+        FfiConverterString.lower(`plugin`),
+        FfiConverterString.lower(`key`),
+        FfiConverterString.lower(`value`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Opens a view under an id that the app chooses. What it shows comes as `viewChanged`.
+     */
+    @Throws(CoreException::class)override fun `showPluginView`(`plugin`: kotlin.String, `shown`: kotlin.String, `view`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_show_plugin_view(
+        it,
+        
+        FfiConverterString.lower(`plugin`),
+        FfiConverterString.lower(`shown`),
+        FfiConverterString.lower(`view`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `turnPluginOff`(`plugin`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_turn_plugin_off(
+        it,
+        
+        FfiConverterString.lower(`plugin`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The person agreed to these permissions.
+     */
+    @Throws(CoreException::class)override fun `turnPluginOn`(`plugin`: kotlin.String, `accepted`: List<kotlin.String>)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_turn_plugin_on(
+        it,
+        
+        FfiConverterString.lower(`plugin`),
+        FfiConverterSequenceString.lower(`accepted`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * Changes a property in the whole vault. One that only notes have gets a definition, with the
      * type `kind`. Returns the id of a new option.
      */
@@ -8514,6 +9083,328 @@ public object FfiConverterTypePhoneKeychain: FfiConverter<PhoneKeychain, Long> {
     override fun allocationSize(value: PhoneKeychain) = 8UL
 
     override fun write(value: PhoneKeychain, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Hears what the plugins of a vault did and what they ask for, as JSON, from any thread.
+ */
+public interface PluginListener {
+    
+    fun `tell`(`event`: kotlin.String)
+    
+    companion object
+}
+
+/**
+ * Hears what the plugins of a vault did and what they ask for, as JSON, from any thread.
+ */
+open class PluginListenerImpl: Disposable, AutoCloseable, PluginListener
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_pluginlistener(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_pluginlistener(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    override fun `tell`(`event`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_pluginlistener_tell(
+        it,
+        
+        FfiConverterString.lower(`event`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfacePluginListener {
+    internal object `tell`: UniffiCallbackInterfacePluginListenerMethod0 {
+        override fun callback(`uniffiHandle`: Long,`event`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypePluginListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`tell`(
+                    FfiConverterString.lift(`event`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypePluginListener.handleMap.remove(handle)
+        }
+    }
+
+    internal object uniffiClone: UniffiCallbackInterfaceClone {
+        override fun callback(handle: Long): Long {
+            return FfiConverterTypePluginListener.handleMap.clone(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfacePluginListener.UniffiByValue(
+        uniffiFree,
+        uniffiClone,
+        `tell`,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_mobile_core_fn_init_callback_vtable_pluginlistener(vtable)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePluginListener: FfiConverter<PluginListener, Long> {
+    internal val handleMap = UniffiHandleMap<PluginListener>()
+
+    override fun lower(value: PluginListener): Long {
+        if (value is PluginListenerImpl) {
+             // Rust-implemented object.  Clone the handle and return it
+            return value.uniffiCloneHandle()
+         } else {
+            // Kotlin object, generate a new vtable handle and return that.
+            return handleMap.insert(value)
+         }
+    }
+
+    override fun lift(value: Long): PluginListener {
+        if ((value and 1.toLong()) == 0.toLong()) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return PluginListenerImpl(UniffiWithHandle, value)
+        } else {
+            // Kotlin-generated handle, get the object from the handle map
+            return handleMap.remove(value)
+        }
+    }
+
+    override fun read(buf: ByteBuffer): PluginListener {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: PluginListener) = 8UL
+
+    override fun write(value: PluginListener, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
