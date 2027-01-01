@@ -11,6 +11,7 @@ import {
 	listNotePeople,
 	setLinkSharing,
 	toggleFollow,
+	updateNotePage,
 	useCollabNoteSession,
 	useLinkSharing,
 	usePendingInvites,
@@ -33,6 +34,9 @@ function confirmCancelInvite(id: string, email: string) {
 	])
 }
 
+const PAGE_FOOTER =
+	"Edits from this phone reach the page when you update it, or with the next edit from a computer."
+
 export function PeopleSheet() {
 	const filePath = useSheetFilePath()
 	const session = useCollabNoteSession(filePath)
@@ -40,6 +44,7 @@ export function PeopleSheet() {
 	const linkSharing = useLinkSharing(filePath)
 	const [email, setEmail] = useState("")
 	const [fieldKey, setFieldKey] = useState(0)
+	const [updating, setUpdating] = useState(false)
 	const [role, setRole] = useState<CollabRole>("Editor")
 	const emailValid = EMAIL_PATTERN.test(email.trim())
 	const editing = session.presence.filter((entry) => !entry.person.isYou)
@@ -60,6 +65,15 @@ export function PeopleSheet() {
 		if (!filePath) return
 		void copyNoteLink(filePath).then((copied) => {
 			if (copied) toast("Link copied")
+		})
+	}
+
+	const updatePage = () => {
+		if (!filePath) return
+		setUpdating(true)
+		void updateNotePage(filePath).then((updated) => {
+			setUpdating(false)
+			if (updated) toast("Page updated")
 		})
 	}
 
@@ -158,18 +172,27 @@ export function PeopleSheet() {
 						title="Manage members"
 					/>
 				</FormSection>
-				<FormSection title="Link">
+				<FormSection footer={linkSharing ? PAGE_FOOTER : undefined} title="Link">
 					<FormToggle
 						disabled={!filePath}
 						onValueChange={(value) => {
 							if (filePath) void setLinkSharing(filePath, value)
 						}}
-						subtitle="Vault members with the link can open this note"
+						subtitle="Anyone with the link can read this note"
 						title="Share with link"
 						value={linkSharing}
 					/>
 					{linkSharing ? (
 						<FormRow icon={{ name: "link", sf: "link" }} onPress={copyLink} tint title="Copy link" />
+					) : null}
+					{linkSharing ? (
+						<FormRow
+							disabled={updating}
+							icon={{ name: "reload", sf: "arrow.clockwise" }}
+							onPress={updatePage}
+							tint
+							title={updating ? "Updating page…" : "Update page"}
+						/>
 					) : null}
 				</FormSection>
 			</NativeForm>

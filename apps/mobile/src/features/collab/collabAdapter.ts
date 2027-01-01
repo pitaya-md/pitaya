@@ -293,6 +293,27 @@ export function setLinkSharing(filePath: string, enabled: boolean): Promise<bool
 	})
 }
 
+/** The page keeps its author, because whoever updates it did not choose to put their name on it. */
+export function updateNotePage(filePath: string): Promise<boolean> {
+	const notePath = notePathFor(filePath)
+	return withLinkedVault(async (vaultId) => {
+		const store = useNoteSharesStore.getState()
+		const share = notePath ? store.sharesByPath[notePath] : undefined
+		const key = share?.link?.split("#k=")[1]
+		if (!share || !key) throw new Error("This phone cannot open the link of this note.")
+		try {
+			const [bundle, page] = await Promise.all([
+				buildSharedNoteBundle(filePath),
+				getPlatform().shares.open(share.id, key),
+			])
+			await store.publishAgain(share, { ...bundle, author: page.author })
+		} catch (error) {
+			await store.fetchShares(vaultId).catch(() => undefined)
+			throw error
+		}
+	})
+}
+
 export async function copyNoteLink(filePath: string): Promise<boolean> {
 	const notePath = notePathFor(filePath)
 	const link = notePath ? useNoteSharesStore.getState().sharesByPath[notePath]?.link : null
