@@ -7,11 +7,13 @@ import { Alert, StyleSheet, View } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
 import { FormRow, FormSection, FormToggle } from "@/components/ui/Form"
+import { askForReminders } from "@/features/notifications/notificationPermissionPrompt"
 import { dismissSheet, openNote } from "@/features/navigation/routes"
 import { SheetToolbar } from "@/features/today/SheetToolbar"
 import { TaskForm } from "@/features/today/TaskFormControls"
 import { TaskScheduleSection } from "@/features/today/TaskScheduleSection"
 import { deleteTask, saveTask } from "@/features/today/taskActions"
+import { NONE } from "@/features/today/taskOptions"
 import { findTask, useTasks } from "@/features/today/tasksStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { readTaskForm, type Task, type TaskAnswer } from "@/platform/tasks"
@@ -49,7 +51,10 @@ function TaskDetailForm({ task }: { task: Task }) {
 	const source = `${task.place}.md`
 
 	const handleSave = () => {
-		void saveTask(task, title, isDone, answers).then(dismissSheet)
+		void saveTask(task, title, isDone, answers).then(() => {
+			dismissSheet()
+			if (answers.length > 0 && form.remind !== NONE) askForReminders()
+		})
 	}
 
 	return (
