@@ -303,6 +303,7 @@ export function EditorView({
 		commandExecutor,
 	])
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: A new revision can bring back the text of an older one.
 	useEffect(() => {
 		const view = viewRef.current
 		const runtime = runtimeRef.current
