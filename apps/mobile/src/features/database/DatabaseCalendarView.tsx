@@ -1,4 +1,3 @@
-import { bucketRowsByDate, type DatabaseRow } from "@pitaya/properties/database"
 import { addMonths } from "@pitaya/tasks"
 import { useMemo, useState } from "react"
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
@@ -6,57 +5,53 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { GroupedList, GroupedRow, GroupedSectionHeader } from "@/components/ui/GroupedList"
 import { formatMonthTitle, MiniCalendar } from "@/components/ui/MiniCalendar"
-import { OptionPill, rowOwnerName, rowStatusOption } from "@/features/database/DatabaseCells"
+import { OptionPill } from "@/features/database/DatabaseCells"
 import { DatabaseRowMenu } from "@/features/database/DatabaseRowMenu"
 import { firstName, formatDayHeading } from "@/features/database/databaseFormat"
-import type { DatabaseViewModel } from "@/features/database/useDatabaseView"
+import type { OpenDatabase } from "@/features/database/useDatabase"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { DatabaseRow } from "@/platform/databases"
+import { toLocalDate } from "@/platform/tasks"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"
 
 function CalendarRow({
-	model,
+	database,
 	row,
 	showOwner,
 }: {
-	model: DatabaseViewModel
+	database: OpenDatabase
 	row: DatabaseRow
 	showOwner: boolean
 }) {
-	const option = rowStatusOption(row, model)
-	const owner = showOwner ? rowOwnerName(row, model) : null
+	const owner = showOwner ? row.owner : null
 	return (
-		<DatabaseRowMenu model={model} row={row}>
+		<DatabaseRowMenu database={database} row={row}>
 			{(handlers) => (
 				<GroupedRow
 					onLongPress={handlers.onLongPress}
 					onPress={handlers.onPress}
 					subtitle={owner ? firstName(owner) : undefined}
 					title={row.title}
-					trailing={option ? <OptionPill option={option} /> : undefined}
+					trailing={row.status ? <OptionPill option={row.status} /> : undefined}
 				/>
 			)}
 		</DatabaseRowMenu>
 	)
 }
 
-export function DatabaseCalendarView({ model }: { model: DatabaseViewModel }) {
+export function DatabaseCalendarView({ database }: { database: OpenDatabase }) {
 	const { colors } = useMobileColors()
-	const today = model.queryContext.today
+	const { days, rows, undated } = database.page
+	const [today] = useState(() => toLocalDate(new Date()))
 	const [month, setMonth] = useState(today)
 	const [selected, setSelected] = useState(today)
-	const dateKey = model.activeView?.date ?? model.roles.dateKey
-	const rows = model.result?.rows
-	const buckets = useMemo(() => bucketRowsByDate(rows ?? [], dateKey), [dateKey, rows])
 	const marks = useMemo(
-		() =>
-			Object.fromEntries(
-				[...buckets.byDate.entries()].map(([date, items]) => [date, items.length]),
-			),
-		[buckets],
+		() => Object.fromEntries(days.map(({ day, rows }) => [day, rows.length])),
+		[days],
 	)
-	const dayRows = buckets.byDate.get(selected) ?? []
+	const dayRows = days.find(({ day }) => day === selected)?.rows ?? []
 	const title = formatMonthTitle(month)
 
 	function changeMonth(delta: number) {
@@ -125,19 +120,19 @@ export function DatabaseCalendarView({ model }: { model: DatabaseViewModel }) {
 			<GroupedSectionHeader>{formatDayHeading(selected)}</GroupedSectionHeader>
 			<GroupedList>
 				{dayRows.length > 0 ? (
-					dayRows.map((row) => (
-						<CalendarRow key={row.path} model={model} row={row} showOwner />
+					dayRows.map((place) => rows[place]).map((row) => (
+						<CalendarRow key={row.path} database={database} row={row} showOwner />
 					))
 				) : (
 					<GroupedRow title="Nothing due this day" />
 				)}
 			</GroupedList>
-			{buckets.undated.length > 0 ? (
+			{undated.length > 0 ? (
 				<>
-					<GroupedSectionHeader>{`No due date · ${buckets.undated.length}`}</GroupedSectionHeader>
+					<GroupedSectionHeader>{`No due date · ${undated.length}`}</GroupedSectionHeader>
 					<GroupedList>
-						{buckets.undated.map((row) => (
-							<CalendarRow key={row.path} model={model} row={row} showOwner={false} />
+						{undated.map((place) => rows[place]).map((row) => (
+							<CalendarRow key={row.path} database={database} row={row} showOwner={false} />
 						))}
 					</GroupedList>
 				</>

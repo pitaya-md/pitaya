@@ -1,35 +1,32 @@
 import {
-	convertFolderToDatabase,
-	createDatabase,
 	getBaseName,
 	getErrorMessage,
-	type SharedDatabasePreset,
 	toVaultRelativePath,
-	useTemplateSharingStore,
 	useVaultStore,
 } from "@pitaya/core"
-import { DATABASE_PRESETS, type DatabasePreset } from "@pitaya/properties/database"
 import { router, Stack, useLocalSearchParams } from "expo-router"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useState } from "react"
 
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import type { SymbolName } from "@/components/ui/Symbol"
-import { listTeamDatabasePresets } from "@/features/database/databaseAdapter"
+import { convertFolder, createDatabase } from "@/features/database/databaseActions"
 import { firstName, noteCountLabel } from "@/features/database/databaseFormat"
 import { readParam } from "@/features/database/databaseNavigation"
-import {
-	type FolderCandidate,
-	type FolderScan,
-	useFolderCandidates,
-	useFolderScans,
-} from "@/features/database/useFolderCandidates"
+import { type TeamDatabase, useTeamDatabases } from "@/features/database/useTeamDatabases"
 import { toast } from "@/features/feedback/useToast"
 import { FormChoiceRow, FormPicker, FormTextField } from "@/features/importExport/FormFields"
 import { HeaderActions } from "@/features/importExport/HeaderActions"
 import { openDatabase } from "@/features/navigation/routes"
 import { useStackScreenOptions } from "@/features/navigation/useStackScreenOptions"
+import {
+	type DatabasePreset,
+	type PlainFolder,
+	readDatabasePresets,
+	readPlainFolders,
+} from "@/platform/databases"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
+const MAX_FOLDERS = 8
 const UNTITLED = "Untitled database"
 const PRESET_ICONS: Record<string, SymbolName> = {
 	contacts: { name: "briefcase", sf: "briefcase" },
@@ -42,19 +39,22 @@ const TABLE_ICON: SymbolName = { name: "table", sf: "tablecells" }
 const TEAM_ICON: SymbolName = { name: "kanban", sf: "rectangle.split.3x1" }
 
 type Choice =
-	| { kind: "preset"; preset: DatabasePreset; team?: SharedDatabasePreset }
-	| { kind: "folder"; folder: FolderCandidate }
+	| { kind: "preset"; preset: DatabasePreset; team?: TeamDatabase }
+	| { kind: "folder"; folder: PlainFolder }
 
 function choiceKey(choice: Choice | null): string {
 	if (!choice) return "none"
-	if (choice.kind === "folder") return `folder:${choice.folder.path}`
-	return `preset:${choice.team?.shareId ?? choice.preset.id}`
+	return choice.kind === "folder" ? `folder:${choice.folder.folderPath}` : `preset:${choice.preset.id}`
 }
 
-function describeChoice(choice: Choice, title: string, scan: FolderScan | undefined): string {
+function propertyCountLabel(count: number): string {
+	return `${count} ${count === 1 ? "property" : "properties"}`
+}
+
+function describeChoice(choice: Choice, title: string): string {
 	if (choice.kind === "folder") {
-		const properties = scan?.keys.length ?? 0
-		return `${noteCountLabel(choice.folder.noteCount)} and ${properties} ${properties === 1 ? "property" : "properties"} stay where they are. A view note, ${choice.folder.name}.md, holds the views.`
+		const { folderPath, notes, properties } = choice.folder
+		return `${noteCountLabel(notes)} and ${propertyCountLabel(properties)} stay where they are. A view note, ${getBaseName(folderPath)}.md, holds the views.`
 	}
 	const { team } = choice
 	if (team) {
@@ -71,26 +71,31 @@ async function submitChoice(
 ): Promise<string | null> {
 	try {
 		if (choice.kind === "folder") {
-			await convertFolderToDatabase(choice.folder.path)
-			return choice.folder.path
+			await convertFolder(choice.folder.folderPath)
+			return choice.folder.folderPath
 		}
-		const created = await createDatabase({
+		return await createDatabase({
+			hasSamples: samples,
 			name,
 			parentPath,
-			preset: choice.preset,
-			samples: samples && choice.preset.samples.length > 0,
+			preset: choice.preset.text,
 		})
-		return created.folderPath
 	} catch (error) {
 		toast(getErrorMessage(error))
 		return null
 	}
 }
 
-function folderSubtitle(folder: FolderCandidate, scan: FolderScan | undefined): string {
-	if (!scan) return noteCountLabel(folder.noteCount)
-	const properties = scan.keys.length
-	return `${noteCountLabel(folder.noteCount)} · ${properties} ${properties === 1 ? "property" : "properties"}`
+function usePlainFolders(): PlainFolder[] {
+	const vaultPath = useVaultStore((state) => state.vault?.path)
+	const [folders, setFolders] = useState<PlainFolder[]>([])
+	useEffect(() => {
+		if (!vaultPath) return
+		readPlainFolders(vaultPath, MAX_FOLDERS).then(setFolders, (error: unknown) =>
+			console.warn("[databases] the folders were not read:", error),
+		)
+	}, [vaultPath])
+	return folders
 }
 
 export function NewDatabaseScreen() {
@@ -101,9 +106,9 @@ export function NewDatabaseScreen() {
 	const stackOptions = useStackScreenOptions()
 	const vault = useVaultStore((state) => state.vault)
 	const files = useVaultStore((state) => state.files)
-	const sharedPresets = useTemplateSharingStore((state) => state.teamDatabasePresets)
-	const teamPresets = useMemo(() => listTeamDatabasePresets(sharedPresets), [sharedPresets])
-	const candidates = useFolderCandidates()
+	const teamDatabases = useTeamDatabases()
+	const plainFolders = usePlainFolders()
+	const [presets] = useState(readDatabasePresets)
 	const [name, setName] = useState("")
 	const [parentPath, setParentPath] = useState(
 		() => readParam(params.parentPath) ?? vault?.path ?? "",
@@ -112,11 +117,9 @@ export function NewDatabaseScreen() {
 	const [samples, setSamples] = useState(true)
 	const [busy, setBusy] = useState(false)
 	const foldersFirst = readParam(params.start) === "folder"
-	const scans = useFolderScans(candidates, foldersFirst || choice?.kind === "folder")
 	const presetName =
 		choice?.kind === "preset" && choice.preset.id !== "empty" ? choice.preset.name : UNTITLED
 	const title = name.trim() || presetName
-	const scan = choice?.kind === "folder" ? scans.get(choice.folder.path) : undefined
 
 	const locationOptions = useMemo(() => {
 		if (!vault) return []
@@ -138,16 +141,16 @@ export function NewDatabaseScreen() {
 		return options
 	}, [files, parentPath, vault])
 
-	function choosePreset(preset: DatabasePreset, team?: SharedDatabasePreset) {
+	function choosePreset(preset: DatabasePreset, team?: TeamDatabase) {
 		triggerSelectionHaptic()
 		setChoice({ kind: "preset", preset, team })
 		if (!name.trim() && preset.id !== "empty") setName(preset.name)
 	}
 
-	function chooseFolder(folder: FolderCandidate) {
+	function chooseFolder(folder: PlainFolder) {
 		triggerSelectionHaptic()
 		setChoice({ folder, kind: "folder" })
-		setName(folder.name)
+		setName(getBaseName(folder.folderPath))
 	}
 
 	async function finish() {
@@ -164,14 +167,12 @@ export function NewDatabaseScreen() {
 		if (router.canGoBack()) router.back()
 	}
 
-	const isSelectedPreset = (preset: DatabasePreset, team?: SharedDatabasePreset) =>
-		choice?.kind === "preset" &&
-		choice.preset.id === preset.id &&
-		choice.team?.shareId === team?.shareId
+	const isSelectedPreset = (preset: DatabasePreset) =>
+		choice?.kind === "preset" && choice.preset.id === preset.id
 
 	const presetsSection = (
 		<FormSection key="presets" title="Start with">
-			{DATABASE_PRESETS.map((preset) => (
+			{presets.map((preset) => (
 				<FormChoiceRow
 					icon={PRESET_ICONS[preset.id] ?? TABLE_ICON}
 					key={preset.id}
@@ -185,31 +186,31 @@ export function NewDatabaseScreen() {
 	)
 
 	const teamSection =
-		teamPresets.length > 0 ? (
-			<FormSection key="team" title={`From ${teamPresets[0].groupName ?? "your team"}`}>
-				{teamPresets.map((shared) => (
+		teamDatabases.length > 0 ? (
+			<FormSection key="team" title={`From ${teamDatabases[0].groupName ?? "your team"}`}>
+				{teamDatabases.map((shared) => (
 					<FormChoiceRow
 						icon={TEAM_ICON}
 						key={shared.shareId}
-						onPress={() => choosePreset(shared.preset, shared)}
-						selected={isSelectedPreset(shared.preset, shared)}
+						onPress={() => choosePreset(shared, shared)}
+						selected={isSelectedPreset(shared)}
 						subtitle={`Shared by ${firstName(shared.ownerName)}`}
-						title={shared.preset.name}
+						title={shared.name}
 					/>
 				))}
 			</FormSection>
 		) : null
 
 	const foldersSection =
-		candidates.length > 0 ? (
+		plainFolders.length > 0 ? (
 			<FormSection key="folders" title="Use notes you already have">
-				{candidates.map((folder) => (
+				{plainFolders.map((folder) => (
 					<FormChoiceRow
 						icon={{ name: "folder", sf: "folder" }}
-						key={folder.path}
+						key={folder.folderPath}
 						onPress={() => chooseFolder(folder)}
-						selected={choice?.kind === "folder" && choice.folder.path === folder.path}
-						subtitle={folderSubtitle(folder, scans.get(folder.path))}
+						selected={choice?.kind === "folder" && choice.folder.folderPath === folder.folderPath}
+						subtitle={`${noteCountLabel(folder.notes)} · ${propertyCountLabel(folder.properties)}`}
 						title={folder.label}
 					/>
 				))}
@@ -240,12 +241,12 @@ export function NewDatabaseScreen() {
 				}}
 			/>
 			<NativeForm>
-				<FormSection footer={choice ? describeChoice(choice, title, scan) : undefined}>
+				<FormSection footer={choice ? describeChoice(choice, title) : undefined}>
 					{choice?.kind === "folder" ? (
 						<FormRow
 							icon={TABLE_ICON}
 							title={choice.folder.label}
-							value={noteCountLabel(choice.folder.noteCount)}
+							value={noteCountLabel(choice.folder.notes)}
 						/>
 					) : (
 						<FormTextField
@@ -264,7 +265,7 @@ export function NewDatabaseScreen() {
 							value={parentPath}
 						/>
 					)}
-					{choice?.kind === "preset" && choice.preset.samples.length > 0 ? (
+					{choice?.kind === "preset" && choice.preset.sampleCount > 0 ? (
 						<FormToggle onValueChange={setSamples} title="Sample notes" value={samples} />
 					) : null}
 				</FormSection>

@@ -51,7 +51,7 @@ export function useNoteProperties(
 	const [usage, setUsage] = useState<Record<string, PropertyUse>>({})
 	const revealedKeys = useRevealedProperties(filePath)
 	const snapshot = scoped && scoped.filePath === filePath ? scoped.snapshot : EMPTY_SNAPSHOT
-	const sharedDefinitions = useSharedProperties(filePath, snapshot.schema)
+	const sharedDefinitions = useSharedProperties(filePath)
 
 	useEffect(() => {
 		if (!filePath || !vaultPath) return

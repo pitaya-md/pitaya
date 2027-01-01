@@ -25,6 +25,7 @@ bindgen = ["uniffi/cli"]
 async-channel.workspace = true
 css.workspace = true
 indexmap.workspace = true
+# Android keeps its time zones in one file.
 jiff = { workspace = true, features = ["tzdb-concatenated"] }
 log.workspace = true
 markdown.workspace = true
@@ -34,6 +35,7 @@ note_style.workspace = true
 note_text.workspace = true
 notes_index.workspace = true
 parking_lot.workspace = true
+properties.workspace = true
 rusqlite.workspace = true
 rustc-hash.workspace = true
 search.workspace = true
@@ -52,6 +54,7 @@ theme_settings.workspace = true
 thiserror.workspace = true
 uniffi.workspace = true
 url.workspace = true
+uuid.workspace = true
 vault.workspace = true
 zeroize.workspace = true
 

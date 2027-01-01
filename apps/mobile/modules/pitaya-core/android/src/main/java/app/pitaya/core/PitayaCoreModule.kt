@@ -51,10 +51,14 @@ import app.pitaya.core.rust.VaultTag
 import app.pitaya.core.rust.addTask
 import app.pitaya.core.rust.answerReminder
 import app.pitaya.core.rust.builtinThemes
+import app.pitaya.core.rust.changeDatabase
 import app.pitaya.core.rust.changeTask
 import app.pitaya.core.rust.communityThemes
+import app.pitaya.core.rust.databasePresets
+import app.pitaya.core.rust.isDatabaseText
 import app.pitaya.core.rust.joinTypedText
 import app.pitaya.core.rust.permissionWords
+import app.pitaya.core.rust.readDatabasePreset
 import app.pitaya.core.rust.readTaskForm
 import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
@@ -180,6 +184,54 @@ class PitayaCoreModule : Module() {
     AsyncFunction("planReminders") Coroutine { vault: String, now: String, settings: String ->
       within(vault) { it.planReminders(now, settings) }
     }
+
+    AsyncFunction("databases") Coroutine { vault: String ->
+      within(vault) { it.databases() }
+    }
+
+    AsyncFunction("plainFolders") Coroutine { vault: String, most: Int ->
+      within(vault) { it.plainFolders(most.toUInt()) }
+    }
+
+    AsyncFunction("databasePage") Coroutine {
+      vault: String, folder: String, view: String?, search: String, reader: String ->
+      within(vault) { it.databasePage(folder, view, search, reader) }
+    }
+
+    AsyncFunction("addDatabaseRow") Coroutine {
+      vault: String, folder: String, view: String, group: String?, template: String?, reader: String ->
+      within(vault) { it.addDatabaseRow(folder, view, group, template, reader) }
+    }
+
+    AsyncFunction("createDatabase") Coroutine {
+      vault: String, parent: String, name: String, preset: String, hasSamples: Boolean ->
+      within(vault) { it.createDatabase(parent, name, preset, hasSamples) }
+    }
+
+    AsyncFunction("detachedDatabase") Coroutine { vault: String, folder: String ->
+      within(vault) { it.detachedDatabase(folder) }
+    }
+
+    AsyncFunction("rowTemplate") Coroutine { vault: String, note: String ->
+      within(vault) { it.rowTemplate(note) }
+    }
+
+    AsyncFunction("databasePreset") Coroutine {
+      vault: String, folder: String, hint: String?, hasTemplates: Boolean, hasExamples: Boolean ->
+      within(vault) { it.databasePreset(folder, hint, hasTemplates, hasExamples) }
+    }
+
+    AsyncFunction("sharedProperties") Coroutine { vault: String, note: String ->
+      within(vault) { it.sharedProperties(note) }
+    }
+
+    Function("changeDatabase") { text: String, change: String -> answer { changeDatabase(text, change) } }
+
+    Function("isDatabaseText") { text: String -> answer { isDatabaseText(text) } }
+
+    Function("databasePresets") { answer { databasePresets() } }
+
+    Function("readDatabasePreset") { text: String -> answer { readDatabasePreset(text) } }
 
     Function("reminderActions") { answer { reminderActions() } }
 

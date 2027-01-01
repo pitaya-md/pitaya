@@ -8,7 +8,6 @@
 		".": "./src/index.ts",
 		"./bookmark-paths": "./src/utils/bookmarkPaths.ts",
 		"./frontmatter": "./src/utils/frontmatter.ts",
-		"./database-view-ids": "./src/runtime/databaseViewIds.ts",
 		"./collab-transport": "./src/collab/collabTransport.ts",
 		"./task-notification-actions": "./src/runtime/taskNotificationActions.ts",
 		"./templates": "./src/templates/index.ts"

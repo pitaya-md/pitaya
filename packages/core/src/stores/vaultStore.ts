@@ -11,7 +11,6 @@ import {
 	getBaseName,
 	getContentFingerprint,
 	getParentPath,
-	isMarkdownPath,
 	isPathOrDescendant,
 	joinPath,
 	normalizePath,
@@ -48,7 +47,6 @@ import { closeVaultStateFiles } from "../vault/vaultStateFiles"
 import { assertVaultPathWritable, assertVaultTreeWritable, useAccessStore } from "./accessStore"
 import { useBookmarksStore } from "./bookmarksStore"
 import { useCommentsStore } from "./commentsStore"
-import { useDatabaseStore } from "./databaseStore"
 import { useSyncStore } from "./syncStore"
 import { useTemplateStore } from "./templateStore"
 import { setVaultRuntimeState } from "./vaultRuntime"
@@ -64,11 +62,14 @@ export interface VaultFileChange {
 
 type VaultFileChangeListener = (changes: VaultFileChange[]) => void
 type VaultIndexListener = (delta: VaultIndexDelta) => void
+type RenameListener = (oldPath: string, newPath: string) => Promise<void> | void
 
 const WATCHER_BATCH_DELAY_MS = 200
 
 const vaultFileChangeListeners = new Set<VaultFileChangeListener>()
 const vaultIndexListeners = new Set<VaultIndexListener>()
+const renameListeners = new Set<RenameListener>()
+let databaseViewNotes: readonly string[] = []
 let vaultIndex = new VaultIndex("")
 let indexedFiles: readonly FileEntry[] = vaultIndex.getFiles()
 const pendingWatchEvents = new Map<string, WatchEvent>()
@@ -93,9 +94,22 @@ export function subscribeVaultIndexChanges(listener: VaultIndexListener): () => 
 	return () => vaultIndexListeners.delete(listener)
 }
 
+/** The listener runs after the file has its new name. */
+export function subscribeRenames(listener: RenameListener): () => void {
+	renameListeners.add(listener)
+	return () => renameListeners.delete(listener)
+}
+
+/** The files leave these notes out and mark their folders. */
+export function setDatabaseViewNotes(paths: readonly string[]): void {
+	databaseViewNotes = paths
+	const index = getVaultIndex()
+	commitVaultIndexDelta(index, index.setDatabaseViewNotes(paths))
+}
+
 function createVaultIndex(rootPath: string, files: readonly FileEntry[]): VaultIndex {
 	const index = new VaultIndex(rootPath, files)
-	index.setDatabaseViewNotes(useDatabaseStore.getState().viewNotePaths)
+	index.setDatabaseViewNotes(databaseViewNotes)
 	return index
 }
 
@@ -302,25 +316,6 @@ async function migrateVaultPathReferences(
 	await moveLocalHistory(vaultPath, oldPath, newPath)
 	if (getOptionalPropertiesRuntime()) {
 		await renameNotePropertiesUiState(vaultPath, oldPath, newPath)
-	}
-}
-
-async function renameDatabaseViewNote(
-	vaultPath: string,
-	oldFolderPath: string,
-	newFolderPath: string,
-): Promise<VaultIndexChange | null> {
-	if (!useDatabaseStore.getState().databases[normalizePath(oldFolderPath)]) return null
-	const movedNotePath = joinPath(newFolderPath, `${getBaseName(oldFolderPath)}.md`)
-	const renamedNotePath = joinPath(newFolderPath, `${getBaseName(newFolderPath)}.md`)
-	if (movedNotePath === renamedNotePath || (await pathExists(renamedNotePath))) return null
-	try {
-		await getPlatform().fs.renameFile(movedNotePath, renamedNotePath)
-		await migrateVaultPathReferences(vaultPath, movedNotePath, renamedNotePath)
-		return { kind: "rename", from: movedNotePath, to: renamedNotePath }
-	} catch (error) {
-		console.error("[Database view note rename failed]", { path: movedNotePath, error })
-		return null
 	}
 }
 
@@ -675,20 +670,13 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 			const known = getVaultIndex().get(oldPath)
 			assertVaultTreeWritable(oldPath, known?.isDir ?? false)
-			const databaseActions = await import("../runtime/databaseActions")
-			await databaseActions.flushDatabaseConfigWrites()
 			await flushAffectedNotes(oldPath)
 			await platform.fs.renameFile(oldPath, newPath)
 			const vaultPath = get().vault?.path
-			const changes: VaultIndexChange[] = [{ kind: "rename", from: oldPath, to: newPath }]
 			if (vaultPath) await migrateVaultPathReferences(vaultPath, oldPath, newPath)
-			const viewNoteRename = vaultPath
-				? await renameDatabaseViewNote(vaultPath, oldPath, newPath)
-				: null
-			if (viewNoteRename) changes.push(viewNoteRename)
-			if (isMarkdownPath(oldPath)) databaseActions.renameDatabaseRowOrder(oldPath, newPath)
-			if (known) get().applyFileChanges(changes)
+			if (known) get().applyFileChanges([{ kind: "rename", from: oldPath, to: newPath }])
 			else await get().refreshFiles()
+			for (const listener of renameListeners) await listener(oldPath, newPath)
 			return newPath
 		},
 
@@ -720,8 +708,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				throw new Error("Destination already exists")
 			}
 
-			const { flushDatabaseConfigWrites } = await import("../runtime/databaseActions")
-			await flushDatabaseConfigWrites()
 			await renameAfterFlushingAffectedNotes(oldPath, newPath)
 			get().applyFileChanges([{ kind: "rename", from: oldPath, to: newPath }])
 			await migrateVaultPathReferences(vault.path, oldPath, newPath)
@@ -774,12 +760,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 useVaultStore.subscribe((state) => {
 	setVaultRuntimeState(state.vault?.path ?? null, state.refreshFiles)
-})
-
-useDatabaseStore.subscribe((state, previous) => {
-	if (state.viewNotePaths === previous.viewNotePaths) return
-	const index = getVaultIndex()
-	commitVaultIndexDelta(index, index.setDatabaseViewNotes(state.viewNotePaths))
 })
 
 const initialVaultState = useVaultStore.getState()

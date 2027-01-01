@@ -291,6 +291,29 @@ impl Preset {
     }
 }
 
+/// The values of properties that the vault defines, without what the app writes by itself.
+pub fn shared_values(properties: &PropertyMap, schema: &VaultSchema) -> PropertyMap {
+    let is_known = |key: &str| {
+        let kind = schema.get(key).map(|definition| &definition.kind);
+        kind.is_some_and(|kind| {
+            !matches!(
+                kind,
+                PropertyType::BuiltIn(
+                    BuiltInType::CreatedTime
+                        | BuiltInType::CreatedBy
+                        | BuiltInType::LastEditedTime
+                        | BuiltInType::LastEditedBy
+                        | BuiltInType::Id
+                )
+            )
+        })
+    };
+    let values = properties.iter().filter(|(key, _)| is_known(key));
+    values
+        .map(|(key, value)| (key.to_owned(), value.clone()))
+        .collect()
+}
+
 /// Replaces the labels of select options by their ids. A label without an option goes away.
 fn with_option_ids(properties: PropertyMap, schema: &VaultSchema) -> PropertyMap {
     let replace = |(key, value): (String, Value)| {

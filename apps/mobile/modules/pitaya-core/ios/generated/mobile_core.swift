@@ -1566,6 +1566,54 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func writeText(path: String, text: String, isTyping: Bool) throws  -> TextFile
     
     /**
+     * Makes a row that shows in a group of a view, and returns its path.
+     */
+    func addDatabaseRow(folder: String, view: String, group: String?, template: String?, reader: String) throws  -> String
+    
+    /**
+     * Makes a folder with the views, the properties and maybe the example notes of a preset.
+     */
+    func createDatabase(parent: String, name: String, preset: String, hasSamples: Bool) throws  -> String
+    
+    /**
+     * One view of a database. Without `view`, or when it is gone, the one that the database opens
+     * with. `None` when the folder has no views.
+     */
+    func databasePage(folder: String, view: String?, search: String, reader: String) throws  -> String?
+    
+    /**
+     * The database as people can share it, with up to three of its last notes as examples. Its
+     * hint is the text of the folder note, if nobody wrote another.
+     */
+    func databasePreset(folder: String, hint: String?, hasTemplates: Bool, hasExamples: Bool) throws  -> String
+    
+    /**
+     * The folders with views.
+     */
+    func databases() throws  -> String
+    
+    /**
+     * A note of the folder that has views but not the name of the folder, as after another program
+     * renamed the folder.
+     */
+    func detachedDatabase(folder: String) throws  -> String?
+    
+    /**
+     * The folders that can become databases, those with more notes first.
+     */
+    func plainFolders(most: UInt32) throws  -> String
+    
+    /**
+     * A note as a template for rows: without the values that the app writes itself.
+     */
+    func rowTemplate(note: String) throws  -> String
+    
+    /**
+     * The definitions of the properties that the rows around a note have in common.
+     */
+    func sharedProperties(note: String) throws  -> String
+    
+    /**
      * The other notes that link to a note.
      */
     func backlinks(path: String) throws  -> [Backlink]
@@ -1951,6 +1999,138 @@ open func writeText(path: String, text: String, isTyping: Bool)throws  -> TextFi
         FfiConverterString.lower(path),
         FfiConverterString.lower(text),
         FfiConverterBool.lower(isTyping),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Makes a row that shows in a group of a view, and returns its path.
+     */
+open func addDatabaseRow(folder: String, view: String, group: String?, template: String?, reader: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_add_database_row(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(folder),
+        FfiConverterString.lower(view),
+        FfiConverterOptionString.lower(group),
+        FfiConverterOptionString.lower(template),
+        FfiConverterString.lower(reader),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Makes a folder with the views, the properties and maybe the example notes of a preset.
+     */
+open func createDatabase(parent: String, name: String, preset: String, hasSamples: Bool)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_create_database(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(parent),
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(preset),
+        FfiConverterBool.lower(hasSamples),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * One view of a database. Without `view`, or when it is gone, the one that the database opens
+     * with. `None` when the folder has no views.
+     */
+open func databasePage(folder: String, view: String?, search: String, reader: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_database_page(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(folder),
+        FfiConverterOptionString.lower(view),
+        FfiConverterString.lower(search),
+        FfiConverterString.lower(reader),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The database as people can share it, with up to three of its last notes as examples. Its
+     * hint is the text of the folder note, if nobody wrote another.
+     */
+open func databasePreset(folder: String, hint: String?, hasTemplates: Bool, hasExamples: Bool)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_database_preset(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(folder),
+        FfiConverterOptionString.lower(hint),
+        FfiConverterBool.lower(hasTemplates),
+        FfiConverterBool.lower(hasExamples),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The folders with views.
+     */
+open func databases()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_databases(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * A note of the folder that has views but not the name of the folder, as after another program
+     * renamed the folder.
+     */
+open func detachedDatabase(folder: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_detached_database(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(folder),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The folders that can become databases, those with more notes first.
+     */
+open func plainFolders(most: UInt32)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_plain_folders(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(most),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * A note as a template for rows: without the values that the app writes itself.
+     */
+open func rowTemplate(note: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_row_template(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The definitions of the properties that the rows around a note have in common.
+     */
+open func sharedProperties(note: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_shared_properties(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),uniffiCallStatus
     )
 })
 }
@@ -10154,6 +10334,50 @@ public func joinTypedText(base: String, typed: String, current: String) -> Strin
 })
 }
 /**
+ * The text of a folder note after a change of its settings.
+ */
+public func changeDatabase(text: String, change: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_change_database(
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(change),uniffiCallStatus
+    )
+})
+}
+/**
+ * The presets that the app offers, the empty one first.
+ */
+public func databasePresets()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_database_presets(uniffiCallStatus
+    )
+})
+}
+/**
+ * Whether a text has the views of a database.
+ */
+public func isDatabaseText(text: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_is_database_text(
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+/**
+ * A preset that someone shared. `None` when it cannot be read.
+ */
+public func readDatabasePreset(text: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_read_database_preset(
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+/**
  * The inbox with one more task at its end. `None` when the text names no task.
  */
 public func addTask(inbox: String, text: String, answers: String, today: String, settings: String)throws  -> String?  {
@@ -10259,6 +10483,18 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_join_typed_text() != 28992) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_change_database() != 59672) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_database_presets() != 7062) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_is_database_text() != 9878) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_read_database_preset() != 58939) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_add_task() != 49532) {
@@ -10406,6 +10642,33 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_write_text() != 32723) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_add_database_row() != 2676) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_create_database() != 41895) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_database_page() != 52532) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_database_preset() != 9412) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_databases() != 31636) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_detached_database() != 37398) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_plain_folders() != 12987) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_row_template() != 23399) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_shared_properties() != 210) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_backlinks() != 16900) {

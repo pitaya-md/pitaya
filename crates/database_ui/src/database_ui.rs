@@ -31,7 +31,7 @@ use workspace::{IdTaken, ItemKinds, NoteHeaderItem, NoteHeaderItems, StatusItemK
 
 use header_button::HeaderButton;
 
-pub use open_database::{NewRow, NewRowError, OpenDatabase, Ready, SettingsError};
+pub use open_database::{NewRow, NewRowError, OpenDatabase, Ready};
 pub use page::{DatabasePage, is_database_note};
 pub use shareable::ShareableDatabase;
 

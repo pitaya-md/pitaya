@@ -7,16 +7,17 @@ use date_picker::today;
 use gpui::{App, AppContext, Context, Entity, Subscription, Task};
 use jiff::{Zoned, tz::TimeZone};
 use live_index::LiveIndex;
-use markdown::{FrontmatterError, Patch, PatchError, PropertyChange, Value, patch_frontmatter};
+use markdown::{FrontmatterError, PatchError, Value};
 use note_edit::{EditError, edit_note};
 use notes_index::{Note, NoteFile, Snapshot};
 use properties::{
-    NoteEvent, NoteSource, PropertyMap, ResolvedProperty, VaultSchema,
+    NoteSource, PropertyMap, ResolvedProperty,
     database::{
         ConfigError, Database, DatabaseConfig, DatabaseNote, Environment, Evaluation, GroupKey,
-        Row, RowId, View, database_note_path, is_row_path, reorder_titles, row_title,
+        Row, RowId, SettingsError, View, change_settings, database_note_path, is_row_path,
+        new_row_text, reorder_titles, row_title,
     },
-    system_changes, system_value,
+    system_value,
 };
 use property_ui::{PropertyEditError, ValueContext, ValueEdit, edit_property};
 use vault::{FileName, NameError, VaultPath};
@@ -26,16 +27,6 @@ pub(crate) const DATABASE_KEY: &str = "database";
 const NEW_ROW: &str = "Untitled.md";
 /// After more changes than this at once, the view is evaluated again.
 const MOST_STEPS: usize = 64;
-
-#[derive(Debug, thiserror::Error)]
-pub enum SettingsError {
-    #[error("the note is not a database any more")]
-    NotADatabase,
-    #[error(transparent)]
-    Config(#[from] ConfigError),
-    #[error(transparent)]
-    Patch(#[from] PatchError),
-}
 
 #[derive(Debug, thiserror::Error)]
 pub enum NewRowError {
@@ -282,18 +273,7 @@ fn edit_settings(
     edit: impl Fn(&mut DatabaseConfig) + Send + Sync + 'static,
     cx: &App,
 ) -> Task<Result<(), EditError<SettingsError>>> {
-    let plan = move |source: &str| -> Result<(Patch, ()), SettingsError> {
-        let mut note = DatabaseNote::read(source).ok_or(SettingsError::NotADatabase)?;
-        let before = note.config.clone();
-        edit(&mut note.config);
-        let has_changed = note.config != before;
-        let changes: Vec<_> = has_changed
-            .then(|| note.change())
-            .transpose()?
-            .into_iter()
-            .collect();
-        Ok((patch_frontmatter(source, &changes)?, ()))
-    };
+    let plan = move |source: &str| change_settings(source, &edit).map(|patch| (patch, ()));
     let (vault, note) = (vault.clone(), note.clone());
     cx.spawn(async move |cx| edit_note(&vault, &note, plan, cx).await)
 }
@@ -301,30 +281,6 @@ fn edit_settings(
 /// Whether the index knows this note as a database.
 pub(crate) fn is_database(note: &Note) -> bool {
     note.properties().contains_key(DATABASE_KEY)
-}
-
-/// The text of a new row.
-pub(crate) fn new_note(
-    properties: &PropertyMap,
-    body: &str,
-    schema: &VaultSchema,
-) -> Result<String, NewRowError> {
-    let set = |(key, value): (&str, &Value)| PropertyChange::Set {
-        key: key.to_owned(),
-        value: value.clone(),
-    };
-    let now = Zoned::now().timestamp().into();
-    let mut changes = system_changes(NoteEvent::Created, schema, properties, &now, None);
-    changes.extend(properties.iter().map(set));
-    let mut text = patch_frontmatter("", &changes)?.apply("");
-    if !body.is_empty() {
-        if !text.is_empty() {
-            text.push('\n');
-        }
-        text.push_str(body);
-        text.push('\n');
-    }
-    Ok(text)
 }
 
 impl OpenDatabase {
@@ -627,7 +583,8 @@ impl OpenDatabase {
             properties.set(key, value.clone());
         }
         let body = template.map_or("", |template| &template.body);
-        let text = new_note(&properties, body, &database.environment().schema)?;
+        let now = Zoned::now().timestamp().into();
+        let text = new_row_text(&properties, body, &database.environment().schema, &now)?;
         Ok((text, self.folder.join(&FileName::parse(NEW_ROW)?)))
     }
 

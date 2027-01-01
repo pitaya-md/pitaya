@@ -1,5 +1,5 @@
+use anyhow::Context as _;
 use gpui::{AppContext, Context, Task, WeakEntity, Window};
-use markdown::Frontmatter;
 use properties::PropertyMap;
 use templates_ui::{NameDialog, Names};
 use ui::{Button, ButtonVariant, IconName, Menu, MenuItem, ModalKind, Popover};
@@ -109,15 +109,9 @@ impl DatabasePage {
         source: &str,
         cx: &Context<Self>,
     ) -> anyhow::Result<(PropertyMap, String)> {
-        let body = Frontmatter::read(source).map_or(0, |frontmatter| frontmatter.range().end);
-        let ready = self.ready(cx);
-        let is_own = |key: &str| ready.is_none_or(|ready| !ready.database.is_read_only(key));
-        let properties = PropertyMap::read(source)?;
-        let properties = properties.iter().filter(|(key, _)| is_own(key));
-        let properties = properties
-            .map(|(key, value)| (key.to_owned(), value.clone()))
-            .collect();
-        Ok((properties, source[body..].to_owned()))
+        let ready = self.ready(cx).context("the database is still being read")?;
+        let (properties, body) = ready.database.template_of(source)?;
+        Ok((properties, body.to_owned()))
     }
 }
 

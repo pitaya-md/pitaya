@@ -22,7 +22,7 @@ pub struct CalendarDay {
 
 impl IsoDay {
     /// Reads a day, or the local day of a time such as `2026-10-11T12:00:00Z`.
-    pub(super) fn read(value: &Value, time_zone: &TimeZone) -> Option<Self> {
+    pub fn read(value: &Value, time_zone: &TimeZone) -> Option<Self> {
         let Value::String(text) = value else {
             return None;
         };

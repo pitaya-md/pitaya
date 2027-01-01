@@ -46,6 +46,7 @@ export function ShareTemplateScreen() {
 	const share = useShareTemplate()
 	const close = useCloseSheetStack()
 	const { subject } = share
+	const templateNames = subject?.rowTemplateNames ?? []
 
 	function publish() {
 		void share.share().then((shared) => {
@@ -59,7 +60,7 @@ export function ShareTemplateScreen() {
 			<HeaderActions
 				left={{ icon: CLOSE_ICON, label: "Close", onPress: close }}
 				right={{
-					disabled: share.busy || !share.name.trim(),
+					disabled: share.busy || !subject || !share.name.trim(),
 					label: CTA_LABELS[share.audience],
 					onPress: publish,
 					primary: true,
@@ -94,6 +95,7 @@ export function ShareTemplateScreen() {
 					<FormTextField initialValue={share.name} label="Name" onChangeText={share.setName} />
 					<FormTextField
 						initialValue={share.description}
+						key={subject ? "description" : "loading"}
 						label="Description"
 						multiline
 						onChangeText={share.setDescription}
@@ -105,21 +107,23 @@ export function ShareTemplateScreen() {
 				>
 					<FormRow
 						icon={{ name: "lock", sf: "lock" }}
-						subtitle={`${subject.viewNames.join(", ")} · ${subject.propertyCount} properties`}
+						subtitle={subject
+								? `${subject.viewNames.join(", ")} · ${subject.propertyCount} properties`
+								: undefined}
 						title="Views and properties"
 					/>
 					<FormToggle
-						disabled={subject.rowTemplateNames.length === 0}
+						disabled={templateNames.length === 0}
 						onValueChange={share.setIncludeRowTemplates}
-						subtitle={subject.rowTemplateNames.join(", ") || "None yet"}
+						subtitle={templateNames.join(", ") || "None yet"}
 						title="Row templates"
-						value={share.includeRowTemplates && subject.rowTemplateNames.length > 0}
+						value={share.includeRowTemplates && templateNames.length > 0}
 					/>
 					<FormToggle
 						onValueChange={share.setIncludeSamples}
 						subtitle={
 							share.includeSamples
-								? `${subject.sampleCount} notes, without owners and dates`
+								? `${subject?.sampleCount ?? 0} notes, without owners and dates`
 								: "Nothing from your notes is shared"
 						}
 						title="Sample notes"

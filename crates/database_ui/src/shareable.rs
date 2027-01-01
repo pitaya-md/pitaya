@@ -3,8 +3,8 @@ use std::sync::Arc;
 use gpui::{App, Task};
 use markdown::Frontmatter;
 use properties::{
-    BuiltInType, PropertyMap, PropertyType, VaultSchema,
-    database::{DatabaseConfig, Preset, PresetNote, row_title},
+    VaultSchema,
+    database::{DatabaseConfig, Preset, PresetNote, row_title, shared_values},
 };
 use vault::VaultPath;
 
@@ -43,16 +43,10 @@ impl OpenDatabase {
         let examples: Vec<_> = rows
             .filter_map(|id| {
                 let properties = &ready.database.row(*id)?.properties;
-                Some((ready.path(*id)?, known_values(properties, &schema)))
+                Some((ready.path(*id)?, shared_values(properties, &schema)))
             })
             .collect();
-        let (folder, mut config) = (self.folder().clone(), ready.database.config().clone());
-        // A view without columns shows what its notes have, and they stay here.
-        for view in config.views.iter_mut() {
-            let columns = ready.database.columns(view).into_iter();
-            let columns = columns.map(|column| column.key().to_owned()).collect();
-            view.columns = columns;
-        }
+        let (folder, config) = (self.folder().clone(), ready.database.shared_config());
         let read = move |vault: &vault::Vault| {
             let examples = examples.into_iter().map(|(path, properties)| {
                 let text = vault.read(&path)?.text;
@@ -72,27 +66,4 @@ impl OpenDatabase {
         };
         Some(self.vault().read(cx).run(read, cx))
     }
-}
-
-/// The values of properties that the vault defines, without what the app writes by itself.
-fn known_values(properties: &PropertyMap, schema: &VaultSchema) -> PropertyMap {
-    let is_known = |key: &str| {
-        let kind = schema.get(key).map(|definition| &definition.kind);
-        kind.is_some_and(|kind| {
-            !matches!(
-                kind,
-                PropertyType::BuiltIn(
-                    BuiltInType::CreatedTime
-                        | BuiltInType::CreatedBy
-                        | BuiltInType::LastEditedTime
-                        | BuiltInType::LastEditedBy
-                        | BuiltInType::Id
-                )
-            )
-        })
-    };
-    let values = properties.iter().filter(|(key, _)| is_known(key));
-    values
-        .map(|(key, value)| (key.to_owned(), value.clone()))
-        .collect()
 }

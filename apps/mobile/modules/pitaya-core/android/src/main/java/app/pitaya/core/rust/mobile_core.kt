@@ -801,6 +801,14 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_join_typed_text(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_change_database(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_database_presets(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_is_database_text(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_read_database_preset(
+    ): Int
     external fun uniffi_mobile_core_checksum_func_add_task(
     ): Int
     external fun uniffi_mobile_core_checksum_func_answer_reminder(
@@ -898,6 +906,24 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_write_bytes(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_write_text(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_add_database_row(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_create_database(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_database_page(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_database_preset(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_databases(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_detached_database(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_plain_folders(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_row_template(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_shared_properties(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_backlinks(
     ): Int
@@ -1178,6 +1204,24 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_write_text(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`isTyping`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_add_database_row(`ptr`: Long,`folder`: RustBuffer.ByValue,`view`: RustBuffer.ByValue,`group`: RustBuffer.ByValue,`template`: RustBuffer.ByValue,`reader`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_create_database(`ptr`: Long,`parent`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`preset`: RustBuffer.ByValue,`hasSamples`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_database_page(`ptr`: Long,`folder`: RustBuffer.ByValue,`view`: RustBuffer.ByValue,`search`: RustBuffer.ByValue,`reader`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_database_preset(`ptr`: Long,`folder`: RustBuffer.ByValue,`hint`: RustBuffer.ByValue,`hasTemplates`: Byte,`hasExamples`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_databases(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_detached_database(`ptr`: Long,`folder`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_plain_folders(`ptr`: Long,`most`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_row_template(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_shared_properties(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_backlinks(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_property_uses(`ptr`: Long,`keys`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1342,6 +1386,14 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_join_typed_text(`base`: RustBuffer.ByValue,`typed`: RustBuffer.ByValue,`current`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_change_database(`text`: RustBuffer.ByValue,`change`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_database_presets(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_is_database_text(`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_mobile_core_fn_func_read_database_preset(`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_add_task(`inbox`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`answers`: RustBuffer.ByValue,`today`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_answer_reminder(`text`: RustBuffer.ByValue,`reminder`: RustBuffer.ByValue,`action`: RustBuffer.ByValue,`now`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1489,6 +1541,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_func_join_typed_text() and 0xFFFF) != 28992) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_func_change_database() and 0xFFFF) != 59672) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_database_presets() and 0xFFFF) != 7062) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_is_database_text() and 0xFFFF) != 9878) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_read_database_preset() and 0xFFFF) != 58939) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_func_add_task() and 0xFFFF) != 49532) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1634,6 +1698,33 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_write_text() and 0xFFFF) != 32723) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_add_database_row() and 0xFFFF) != 2676) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_create_database() and 0xFFFF) != 41895) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_database_page() and 0xFFFF) != 52532) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_database_preset() and 0xFFFF) != 9412) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_databases() and 0xFFFF) != 31636) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_detached_database() and 0xFFFF) != 37398) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_plain_folders() and 0xFFFF) != 12987) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_row_template() and 0xFFFF) != 23399) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_shared_properties() and 0xFFFF) != 210) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_backlinks() and 0xFFFF) != 16900) {
@@ -3781,6 +3872,54 @@ public interface OpenVaultInterface {
     fun `writeText`(`path`: kotlin.String, `text`: kotlin.String, `isTyping`: kotlin.Boolean): TextFile
     
     /**
+     * Makes a row that shows in a group of a view, and returns its path.
+     */
+    fun `addDatabaseRow`(`folder`: kotlin.String, `view`: kotlin.String, `group`: kotlin.String?, `template`: kotlin.String?, `reader`: kotlin.String): kotlin.String
+    
+    /**
+     * Makes a folder with the views, the properties and maybe the example notes of a preset.
+     */
+    fun `createDatabase`(`parent`: kotlin.String, `name`: kotlin.String, `preset`: kotlin.String, `hasSamples`: kotlin.Boolean): kotlin.String
+    
+    /**
+     * One view of a database. Without `view`, or when it is gone, the one that the database opens
+     * with. `None` when the folder has no views.
+     */
+    fun `databasePage`(`folder`: kotlin.String, `view`: kotlin.String?, `search`: kotlin.String, `reader`: kotlin.String): kotlin.String?
+    
+    /**
+     * The database as people can share it, with up to three of its last notes as examples. Its
+     * hint is the text of the folder note, if nobody wrote another.
+     */
+    fun `databasePreset`(`folder`: kotlin.String, `hint`: kotlin.String?, `hasTemplates`: kotlin.Boolean, `hasExamples`: kotlin.Boolean): kotlin.String
+    
+    /**
+     * The folders with views.
+     */
+    fun `databases`(): kotlin.String
+    
+    /**
+     * A note of the folder that has views but not the name of the folder, as after another program
+     * renamed the folder.
+     */
+    fun `detachedDatabase`(`folder`: kotlin.String): kotlin.String?
+    
+    /**
+     * The folders that can become databases, those with more notes first.
+     */
+    fun `plainFolders`(`most`: kotlin.UInt): kotlin.String
+    
+    /**
+     * A note as a template for rows: without the values that the app writes itself.
+     */
+    fun `rowTemplate`(`note`: kotlin.String): kotlin.String
+    
+    /**
+     * The definitions of the properties that the rows around a note have in common.
+     */
+    fun `sharedProperties`(`note`: kotlin.String): kotlin.String
+    
+    /**
      * The other notes that link to a note.
      */
     fun `backlinks`(`path`: kotlin.String): List<Backlink>
@@ -4302,6 +4441,183 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         FfiConverterString.lower(`path`),
         FfiConverterString.lower(`text`),
         FfiConverterBoolean.lower(`isTyping`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Makes a row that shows in a group of a view, and returns its path.
+     */
+    @Throws(CoreException::class)override fun `addDatabaseRow`(`folder`: kotlin.String, `view`: kotlin.String, `group`: kotlin.String?, `template`: kotlin.String?, `reader`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_add_database_row(
+        it,
+        
+        FfiConverterString.lower(`folder`),
+        FfiConverterString.lower(`view`),
+        FfiConverterOptionalString.lower(`group`),
+        FfiConverterOptionalString.lower(`template`),
+        FfiConverterString.lower(`reader`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Makes a folder with the views, the properties and maybe the example notes of a preset.
+     */
+    @Throws(CoreException::class)override fun `createDatabase`(`parent`: kotlin.String, `name`: kotlin.String, `preset`: kotlin.String, `hasSamples`: kotlin.Boolean): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_create_database(
+        it,
+        
+        FfiConverterString.lower(`parent`),
+        FfiConverterString.lower(`name`),
+        FfiConverterString.lower(`preset`),
+        FfiConverterBoolean.lower(`hasSamples`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * One view of a database. Without `view`, or when it is gone, the one that the database opens
+     * with. `None` when the folder has no views.
+     */
+    @Throws(CoreException::class)override fun `databasePage`(`folder`: kotlin.String, `view`: kotlin.String?, `search`: kotlin.String, `reader`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_database_page(
+        it,
+        
+        FfiConverterString.lower(`folder`),
+        FfiConverterOptionalString.lower(`view`),
+        FfiConverterString.lower(`search`),
+        FfiConverterString.lower(`reader`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The database as people can share it, with up to three of its last notes as examples. Its
+     * hint is the text of the folder note, if nobody wrote another.
+     */
+    @Throws(CoreException::class)override fun `databasePreset`(`folder`: kotlin.String, `hint`: kotlin.String?, `hasTemplates`: kotlin.Boolean, `hasExamples`: kotlin.Boolean): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_database_preset(
+        it,
+        
+        FfiConverterString.lower(`folder`),
+        FfiConverterOptionalString.lower(`hint`),
+        FfiConverterBoolean.lower(`hasTemplates`),
+        FfiConverterBoolean.lower(`hasExamples`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The folders with views.
+     */
+    @Throws(CoreException::class)override fun `databases`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_databases(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A note of the folder that has views but not the name of the folder, as after another program
+     * renamed the folder.
+     */
+    @Throws(CoreException::class)override fun `detachedDatabase`(`folder`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_detached_database(
+        it,
+        
+        FfiConverterString.lower(`folder`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The folders that can become databases, those with more notes first.
+     */
+    @Throws(CoreException::class)override fun `plainFolders`(`most`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_plain_folders(
+        it,
+        
+        FfiConverterUInt.lower(`most`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * A note as a template for rows: without the values that the app writes itself.
+     */
+    @Throws(CoreException::class)override fun `rowTemplate`(`note`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_row_template(
+        it,
+        
+        FfiConverterString.lower(`note`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The definitions of the properties that the rows around a note have in common.
+     */
+    @Throws(CoreException::class)override fun `sharedProperties`(`note`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_shared_properties(
+        it,
+        
+        FfiConverterString.lower(`note`),_status)
 }
     }
     )
@@ -12042,6 +12358,65 @@ public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.Strin
         FfiConverterString.lower(`base`),
         FfiConverterString.lower(`typed`),
         FfiConverterString.lower(`current`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The text of a folder note after a change of its settings.
+         */
+    @Throws(CoreException::class) fun `changeDatabase`(`text`: kotlin.String, `change`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_change_database(
+    
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterString.lower(`change`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The presets that the app offers, the empty one first.
+         */
+    @Throws(CoreException::class) fun `databasePresets`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_database_presets(
+    
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Whether a text has the views of a database.
+         */ fun `isDatabaseText`(`text`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_is_database_text(
+    
+        
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * A preset that someone shared. `None` when it cannot be read.
+         */
+    @Throws(CoreException::class) fun `readDatabasePreset`(`text`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_read_database_preset(
+    
+        
+        FfiConverterString.lower(`text`),_status)
 }
     )
     }
