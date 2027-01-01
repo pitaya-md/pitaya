@@ -30,6 +30,7 @@ import type { PlatformInfo } from "../host"
 import { nameApi, reportMissing } from "../missing"
 import { createFetch } from "./fetch"
 import { FontFace, FontFaceSet } from "./fonts"
+import { MediaQueryList, type MediaState } from "./media"
 import {
 	defineGlobals,
 	defineScopeHandlers,
@@ -37,128 +38,12 @@ import {
 	installScope,
 	reportingObject,
 } from "./scope"
+import { createSessionStorage, createStorage } from "./storage"
 import type { createTimers } from "./timers"
 import { URL } from "./url"
 import { createWorkers, type Workers } from "./worker"
 
 const knownWindowMembers = new Set(windowMembers)
-
-interface MediaState {
-	darkMode: boolean
-	viewport: PlatformInfo["viewport"]
-	touch: boolean
-}
-
-function evaluateMedia(query: string, state: MediaState): boolean {
-	return query.split(",").some((alternative) =>
-		alternative.split(/\band\b/).every((part) => {
-			const condition = part.trim().replace(/^\(|\)$/g, "")
-			if (condition === "all" || condition === "screen" || condition === "only screen") return true
-			const [feature = "", value = ""] = condition.split(":").map((piece) => piece.trim())
-			switch (feature) {
-				case "prefers-color-scheme":
-					return value === (state.darkMode ? "dark" : "light")
-				case "prefers-reduced-motion":
-					return value === "no-preference"
-				case "hover":
-				case "any-hover":
-					return value === (state.touch ? "none" : "hover")
-				case "pointer":
-				case "any-pointer":
-					return value === (state.touch ? "coarse" : "fine")
-				case "min-width":
-					return state.viewport.width >= Number.parseFloat(value)
-				case "max-width":
-					return state.viewport.width <= Number.parseFloat(value)
-				case "min-height":
-					return state.viewport.height >= Number.parseFloat(value)
-				case "max-height":
-					return state.viewport.height <= Number.parseFloat(value)
-				case "orientation":
-					return (
-						value === (state.viewport.width >= state.viewport.height ? "landscape" : "portrait")
-					)
-				default:
-					reportMissing(`matchMedia("(${condition})")`)
-					return false
-			}
-		}),
-	)
-}
-
-class MediaQueryList extends EventTarget {
-	constructor(
-		readonly media: string,
-		readonly $state: MediaState,
-	) {
-		super()
-	}
-
-	get matches(): boolean {
-		return evaluateMedia(this.media, this.$state)
-	}
-
-	addListener(callback: () => void): void {
-		this.addEventListener("change", callback)
-	}
-
-	removeListener(callback: () => void): void {
-		this.removeEventListener("change", callback)
-	}
-}
-defineEventHandlers(MediaQueryList.prototype, ["change"])
-
-function createStorage(client: HostClient, prefix: string) {
-	const read = (key: string) =>
-		client.query<string | null>({ type: "storage.get", key: prefix + key })
-	const write = (key: string, value: string | null) =>
-		client.query({ type: "storage.set", key: prefix + key, value })
-	const keys = () =>
-		client
-			.query<string[]>({ type: "storage.keys" })
-			.filter((key) => key.startsWith(prefix))
-			.map((key) => key.slice(prefix.length))
-	const methods = {
-		getItem: (key: string) => read(`${key}`),
-		setItem: (key: string, value: unknown) => void write(`${key}`, `${value}`),
-		removeItem: (key: string) => void write(`${key}`, null),
-		clear: () => {
-			for (const key of keys()) write(key, null)
-		},
-		key: (index: number) => keys()[index] ?? null,
-		get length() {
-			return keys().length
-		},
-	}
-	return new Proxy(methods, {
-		get(target, key) {
-			if (typeof key !== "string" || key in target) return Reflect.get(target, key)
-			return read(key) ?? undefined
-		},
-		set(_, key, value) {
-			if (typeof key === "string") write(key, `${value}`)
-			return true
-		},
-		deleteProperty(_, key) {
-			if (typeof key === "string") write(key, null)
-			return true
-		},
-	})
-}
-
-function createSessionStorage() {
-	const values = new Map<string, string>()
-	return {
-		getItem: (key: string) => values.get(`${key}`) ?? null,
-		setItem: (key: string, value: unknown) => void values.set(`${key}`, `${value}`),
-		removeItem: (key: string) => void values.delete(`${key}`),
-		clear: () => values.clear(),
-		key: (index: number) => [...values.keys()][index] ?? null,
-		get length() {
-			return values.size
-		},
-	}
-}
 
 /** `CSS.escape`, as the CSS Object Model specifies it. */
 function escapeIdentifier(value: unknown): string {

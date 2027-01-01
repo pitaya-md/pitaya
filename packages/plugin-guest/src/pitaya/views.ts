@@ -1,34 +1,21 @@
-import type {
-	ModalOpenOptions,
-	PluginContext,
-	PluginContributions,
-	PluginDefinition,
-	PluginImplementation,
-	PluginViewHandlers,
-	PluginViewState,
-	ViewDescriptor,
-} from "@pitaya.md/api"
+import type { ModalOpenOptions, PluginViewState, ViewDescriptor } from "@pitaya.md/api"
 import type { HostClient } from "../client"
 import type { Element, HTMLElement } from "../dom/element"
 import { createHtml } from "../dom/extensions"
 import type { Node } from "../dom/node"
-import type { LeafSide, OpenTarget } from "../host"
+import type { HostMessage, LeafSide, OpenTarget } from "../host"
 import { setTooltip } from "../obsidian/icons"
 import { sanitizeHTMLToDom } from "../obsidian/markdown"
+import {
+	ShownView,
+	type ViewContribution,
+	type ViewFrame,
+	type ViewHost,
+	viewsOf,
+} from "./shown-view"
+import type { Views } from "./surface"
 import { patch } from "./view-elements"
-import { toElements } from "./view-nodes"
-
-type ViewContribution = NonNullable<PluginContributions<never, string, string>["views"]>[number]
-type Handlers = Partial<PluginViewHandlers<PluginContext>>
-
-export interface ViewHost {
-	client: HostClient
-	definition: PluginDefinition
-	body: HTMLElement
-	context(): PluginContext
-	activate(): Promise<PluginImplementation>
-	report(error: unknown): void
-}
+import { type Dispatch, toElements } from "./view-nodes"
 
 const sides: Record<string, LeafSide> = {
 	tab: "main",
@@ -40,90 +27,49 @@ function div(cls: string, parent: Node | null = null): HTMLElement {
 	return createHtml("div", cls, undefined, parent) as HTMLElement
 }
 
-/** A view on the screen, with the state that `reduce` gives it. */
-class ShownView {
-	readonly #host: ViewHost
-	readonly #view: ViewContribution
+/** Draws what a view returns below `content`. */
+class DocumentFrame implements ViewFrame {
+	readonly #client: HostClient
 	readonly #content: HTMLElement
-	#handlers: Handlers | null
-	#state: PluginViewState
-	#started = false
+	readonly #report: (error: unknown) => void
+	readonly #dispatch: Dispatch
 
 	constructor(
-		host: ViewHost,
-		view: ViewContribution,
+		client: HostClient,
 		content: HTMLElement,
-		state?: PluginViewState,
+		report: (error: unknown) => void,
+		dispatch: Dispatch,
 	) {
-		this.#host = host
-		this.#view = view
+		this.#client = client
 		this.#content = content
-		this.#content.classList.add("view-root")
-		this.#handlers = view.render ? (view as Handlers) : null
-		this.#state = state ?? view.initialState ?? {}
+		this.#report = report
+		this.#dispatch = dispatch
+		content.classList.add("view-root")
 	}
 
-	start(): void {
-		if (this.#started) return
-		this.#started = true
-		this.#render()
-		this.#activate().catch((error) => this.#fail(error))
+	showLoading(): void {
+		this.show({ type: "text", tone: "muted", value: "Loading…" })
 	}
 
-	async #activate(): Promise<void> {
-		const implementation = await this.#host.activate()
-		if (this.#handlers) return
-		const handlers = implementation.views?.[this.#view.id]
-		if (!handlers) throw new Error(`The plugin has no code for the view "${this.#view.id}"`)
-		this.#handlers = handlers as Handlers
-		this.#render()
-	}
-
-	#render(): void {
-		try {
-			const descriptor: ViewDescriptor = this.#handlers
-				? (this.#handlers.render?.(this.#state, this.#host.context()) ?? [])
-				: { type: "text", tone: "muted", value: "Loading…" }
-			this.#show(descriptor)
-		} catch (error) {
-			this.#fail(error)
-		}
-	}
-
-	#show(descriptor: ViewDescriptor): void {
-		const elements = toElements(descriptor, (action, payload) => this.#dispatch(action, payload))
+	show(descriptor: ViewDescriptor): void {
+		const elements = toElements(descriptor, this.#dispatch)
 		patch(this.#content, elements, (markdown, into) => this.#renderMarkdown(markdown, into))
 	}
 
-	#fail(error: unknown): void {
-		this.#host.report(error)
-		const message = error instanceof Error ? error.message : `${error}`
-		this.#show({ type: "alert", tone: "danger", title: "This view crashed", message })
-	}
-
-	#dispatch(action: string, payload: unknown): void {
-		const { reduce, onAction } = this.#handlers ?? {}
-		try {
-			this.#state = reduce?.(this.#state, action, payload) ?? this.#state
-			this.#render()
-			Promise.resolve(onAction?.(this.#host.context(), action, payload, this.#state)).catch(
-				this.#host.report,
-			)
-		} catch (error) {
-			this.#host.report(error)
-		}
+	showFailure(message: string): void {
+		this.show({ type: "alert", tone: "danger", title: "This view crashed", message })
 	}
 
 	#renderMarkdown(markdown: string, into: Element): void {
 		into.setAttribute("data-source", markdown)
-		this.#host.client
+		this.#client
 			.call<string>({ type: "markdown.render", markdown, sourcePath: "" })
 			.then((html) => {
 				if (into.getAttribute("data-source") === markdown) {
 					into.replaceChildren(sanitizeHTMLToDom(html))
 				}
 			})
-			.catch(this.#host.report)
+			.catch(this.#report)
 	}
 }
 
@@ -135,26 +81,30 @@ interface Leaf {
 }
 
 /** The views of a plugin in tabs, sidebars and dialogs. */
-export class PitayaViews {
+export class DocumentViews implements Views {
+	readonly #client: HostClient
+	readonly #body: HTMLElement
 	readonly #host: ViewHost
 	readonly #container: HTMLElement
 	readonly #leaves = new Map<string, Leaf>()
 	readonly #modals = new Map<string, HTMLElement>()
 	#nextId = 1
 
-	constructor(host: ViewHost) {
+	constructor(client: HostClient, body: HTMLElement, host: ViewHost) {
+		this.#client = client
+		this.#body = body
 		this.#host = host
-		this.#container = div("app-container", host.body)
+		this.#container = div("app-container", body)
 	}
 
 	get #views(): readonly ViewContribution[] {
-		return (this.#host.definition.contributes?.views ?? []) as readonly ViewContribution[]
+		return viewsOf(this.#host.definition)
 	}
 
 	/** Tells the host about the views. No code of the plugin runs before one is on the screen. */
 	add(): void {
 		for (const view of this.#views) {
-			if (view.location === "tab") this.#host.client.emit({ type: "view-added", viewType: view.id })
+			if (view.location === "tab") this.#client.emit({ type: "view-added", viewType: view.id })
 			else if (view.location !== "modal") this.#openLeaf(view)
 		}
 	}
@@ -167,7 +117,7 @@ export class PitayaViews {
 		const known = [...this.#leaves.values()].find((leaf) => leaf.view === view)
 		if (!known && view.location === "tab") return this.#openLeaf(view, target)
 		const leaf = known?.id ?? this.#openLeaf(view)
-		this.#host.client.emit({ type: "leaf-revealed", id: leaf })
+		this.#client.emit({ type: "leaf-revealed", id: leaf })
 		return leaf
 	}
 
@@ -183,9 +133,9 @@ export class PitayaViews {
 		setTooltip(button, "Close")
 		button.addEventListener("click", close)
 		div("modal-title", modal).textContent = options.title ?? view.label
-		const shown = new ShownView(this.#host, view, div("modal-content", modal), options.initialState)
+		const shown = this.#show(view, div("modal-content", modal), options.initialState)
 		this.#modals.set(instance, container)
-		this.#host.body.appendChild(container)
+		this.#body.appendChild(container)
 		shown.start()
 		return instance
 	}
@@ -195,12 +145,13 @@ export class PitayaViews {
 		this.#modals.delete(instance)
 	}
 
-	leafShown(id: string): void {
-		this.#leaves.get(id)?.shown.start()
+	receive(message: HostMessage): void {
+		if (message.type === "leaf-shown") this.#leaves.get(message.id)?.shown.start()
+		else if (message.type === "leaf-closed") this.#leafClosed(message.id)
 	}
 
 	/** The user closed a pane. A sidebar keeps its views, so a new pane waits there. */
-	leafClosed(id: string): void {
+	#leafClosed(id: string): void {
 		const leaf = this.#leaves.get(id)
 		if (!leaf) return
 		this.#leaves.delete(id)
@@ -214,12 +165,20 @@ export class PitayaViews {
 		this.#container.remove()
 	}
 
+	#show(view: ViewContribution, content: HTMLElement, state?: PluginViewState): ShownView {
+		const frame = new DocumentFrame(this.#client, content, this.#host.report, (action, payload) =>
+			shown.dispatch(action, payload),
+		)
+		const shown = new ShownView(this.#host, view, frame, state)
+		return shown
+	}
+
 	#openLeaf(view: ViewContribution, target?: OpenTarget): string {
 		const id = `view-${this.#nextId++}`
 		const element = div("workspace-leaf-content", this.#container)
-		const shown = new ShownView(this.#host, view, div("view-content", element))
+		const shown = this.#show(view, div("view-content", element))
 		this.#leaves.set(id, { id, view, element, shown })
-		this.#host.client.emit({
+		this.#client.emit({
 			type: "leaf-opened",
 			leaf: {
 				id,

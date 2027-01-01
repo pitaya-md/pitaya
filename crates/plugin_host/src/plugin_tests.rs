@@ -16,6 +16,7 @@ mod crypto;
 mod database;
 mod direct_eval;
 mod embedded_editor;
+mod phone;
 mod processor;
 mod style;
 mod web;

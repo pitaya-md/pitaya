@@ -1,7 +1,7 @@
 import { isMap, isSeq, parseDocument } from "yaml"
 import { partialRecord, reportMissing } from "../missing"
 import type { Editor } from "./editor"
-import { frontmatterText, getFrontMatterInfo, parseYaml } from "./metadata"
+import { frontmatterText, getFrontMatterInfo, parseYaml } from "./frontmatter"
 
 function asList(value: unknown): unknown[] {
 	return Array.isArray(value) ? value : value === null || value === "" ? [] : [value]

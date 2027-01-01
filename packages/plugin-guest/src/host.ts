@@ -455,6 +455,22 @@ export interface GuestFailure {
 	missingApi: string | null
 }
 
+export type ViewContent =
+	| { status: "loading" }
+	/** A `ViewDescriptor` of the API for plugins. */
+	| { status: "ready"; descriptor: unknown }
+	| { status: "failed"; message: string }
+
+export interface StatusItemInfo {
+	id: string
+	side: "left" | "right"
+	text?: string
+	icon?: string
+	tooltip?: string
+	/** What `runCommand` runs when a person presses the item. */
+	command?: string
+}
+
 export type GuestMessage =
 	| { type: "result"; id: number; ok: unknown }
 	| { type: "result"; id: number; error: GuestFailure }
@@ -477,6 +493,12 @@ export type GuestMessage =
 	| { type: "leaf-opened"; leaf: LeafInfo }
 	| { type: "leaf-revealed"; id: string }
 	| { type: "leaf-closed"; id: string }
+	/** A phone draws the views of a plugin itself, and gets these instead of leaves and nodes. */
+	| { type: "view-requested"; view: string; target?: OpenTarget }
+	| { type: "modal-opened"; id: string; view: string; title: string }
+	| { type: "view-changed"; id: string; content: ViewContent }
+	| { type: "view-closed"; id: string }
+	| { type: "status-items-changed"; items: StatusItemInfo[] }
 	| { type: "contributions"; contributions: unknown }
 	/** What `replaceTexts` answers is different from now on. It is not asked while no rule is on. */
 	| { type: "text-rules-changed"; areOn: boolean }

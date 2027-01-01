@@ -18,7 +18,7 @@ const nodePackages: Record<string, string> = {
 }
 
 /**
- * `guest.js` is what every platform loads. `intl.js` is for engines without `Intl`.
+ * `guest.js` is for computers and `phone.js` for phones. `intl.js` is for engines without `Intl`.
  * Bun writes CommonJS, and each bundle has to evaluate to its default export without modules.
  */
 async function bundle(name: string, entry: string): Promise<void> {
@@ -58,4 +58,8 @@ ${await output.text()}
 	console.log(`${file} ${(text.length / 1024).toFixed(0)} KB`)
 }
 
-await Promise.all([bundle("guest.js", "src/index.ts"), bundle("intl.js", "src/intl/index.ts")])
+await Promise.all([
+	bundle("guest.js", "src/index.ts"),
+	bundle("phone.js", "src/phone.ts"),
+	bundle("intl.js", "src/intl/index.ts"),
+])
