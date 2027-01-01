@@ -949,7 +949,8 @@ impl State {
         }
         let folds = self.folds.around(&[offset]);
         let mut changed = self.folds.open(|fold| folds.contains(fold));
-        while let Some(callout) = self.painter().folded_callout_around(offset) {
+        // A callout is never inside of another one.
+        if let Some(callout) = self.painter().folded_callout_around(offset) {
             self.toggle(callout);
             changed.push(callout..callout);
         }
@@ -1600,6 +1601,19 @@ mod tests {
         ));
         assert_eq!(view.looks[at("A -->\n")].unwrap().1, SpanContent::Text);
         assert_eq!(view.note.undrawn_diagrams(whole), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_match_opens_only_a_callout_that_is_folded() {
+        for (text, opened) in [
+            ("> [!tip]- A %%b\n> two%%", vec![2]),
+            ("> [!tip]+ A %%b\n> two%%", vec![]),
+        ] {
+            let view = View::new(text);
+            let mut state = view.note.state.lock();
+            state.open_around(text.find("two").unwrap() + 1);
+            assert_eq!(state.toggled, opened);
+        }
     }
 
     #[test]
