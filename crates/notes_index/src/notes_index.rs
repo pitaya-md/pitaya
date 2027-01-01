@@ -18,6 +18,7 @@ mod moves;
 mod note;
 mod relink;
 mod rename;
+mod search_document;
 mod snapshot;
 mod spelling;
 mod tags;
@@ -42,6 +43,7 @@ pub use rename::{
     FailedEdit, FailedEditReason, NoteEdit, RenameError, RenamePlan, RenameReport, in_parallel,
     interrupted_moves, resume_rename,
 };
+pub use search_document::search_document;
 pub use snapshot::{NoteFile, Snapshot};
 pub use tags::{TagNode, TagTree};
 pub use tasks::{INBOX, NoteTask, TaskGroups};

@@ -25,6 +25,7 @@ uuid.workspace = true
 jiff.workspace = true
 log.workspace = true
 markdown.workspace = true
+notes_index.workspace = true
 markdown_ui.workspace = true
 picture_limits.workspace = true
 merge.workspace = true

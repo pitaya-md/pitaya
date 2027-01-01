@@ -4,7 +4,7 @@ use gpui::{
 };
 use markdown::Value;
 use properties::{
-    BaseType, ResolvedProperty,
+    BaseType, BuiltInType, ResolvedProperty,
     database::{Filter, FilterOperator, TITLE_KEY},
     read_draft,
 };
@@ -62,6 +62,18 @@ fn edited(
             Some(Value::String(item)).filter(|value| before != Some(value))
         }
         ValueEdit::Draft(text) => read(&text),
+    }
+}
+
+/// People look for a part of what a list holds, such as the name of a linked note.
+pub(crate) fn filtered_as(property: ResolvedProperty) -> ResolvedProperty {
+    match property {
+        ResolvedProperty::List { key, name } => ResolvedProperty::Observed {
+            key,
+            name,
+            kind: BuiltInType::Text,
+        },
+        property => property,
     }
 }
 
@@ -132,6 +144,7 @@ impl DatabasePage {
     ) -> Option<impl IntoElement + use<>> {
         let title = (filter.key == TITLE_KEY).then(title_property);
         let property = title.or_else(|| ready.database.property(&filter.key).cloned())?;
+        let property = filtered_as(property);
         let base = property.base(&ready.database.environment().types);
         let name = property_name(&property).to_owned();
         let needs_value = !matches!(

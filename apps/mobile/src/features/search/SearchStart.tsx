@@ -1,5 +1,4 @@
 import type { TagEntry } from "@pitaya/core"
-import { useSearchStore } from "@pitaya/search"
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
 import { Badge } from "@/components/ui/Badge"
@@ -8,6 +7,7 @@ import { SymbolIcon } from "@/components/ui/Symbol"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { openNote } from "@/features/navigation/routes"
 import { NoteMatchRow } from "@/features/search/NoteMatchRow"
+import { useRecentSearches } from "@/features/search/recentSearches"
 import { ACTIONS_PREFIX } from "@/features/search/searchActions"
 import {
 	formatFilter,
@@ -55,7 +55,7 @@ export function SearchStart({
 }) {
 	const { colors } = useMobileColors()
 	const tabBarSpace = useTabBarSpace()
-	const recentQueries = useSearchStore((state) => state.recentQueries)
+	const recentSearches = useRecentSearches()
 	const { notes } = useNoteTitleMatches("", RECENT_NOTES)
 	return (
 		<ScrollView
@@ -65,11 +65,11 @@ export function SearchStart({
 			keyboardShouldPersistTaps="handled"
 			style={{ backgroundColor: colors.groupedBackground }}
 		>
-			{recentQueries.length > 0 ? (
+			{recentSearches.length > 0 ? (
 				<>
 					<GroupedSectionHeader>Recent searches</GroupedSectionHeader>
 					<GroupedList>
-						{recentQueries.slice(0, RECENT_SEARCHES).map((raw) => (
+						{recentSearches.slice(0, RECENT_SEARCHES).map((raw) => (
 							<RecentSearchRow
 								key={raw}
 								onPress={() => onApplyQuery(parseQueryState(raw))}

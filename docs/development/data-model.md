@@ -58,18 +58,14 @@ clone and to read on the UI thread.
 
 ## Search
 
-`@pitaya/search` wraps MiniSearch. On desktop it runs in a Web Worker
-(`apps/desktop/src/features/search/searchWorkerBackend.ts`).
+The crate `search` has the index, the query language and the passages around a match.
+`notes_index::search_document` decides what a note gives to it, for the desktop and for the phone.
 
-- **Persistence:** `.pitaya/cache/search-index.json` stores per-document fingerprints and is
-  written with a 5 s debounce.
-- **Snippets:** the worker builds the Quick Finder's text matches, so the renderer never parses
-  Markdown for them.
-
-On vault open, `appRuntime` runs search indexing first and the metadata index second, in an idle
-callback. They run in sequence on purpose: the metadata load parses on the renderer thread, and
-running both together made the first Quick Finder open much slower at 50k notes. After that,
-indexing is incremental and driven by `VaultIndex` deltas and NoteCache writes.
+- **Persistence:** `.pitaya/cache/search.index`, made again when it cannot be read.
+- **Staying right:** `Index::reconcile` compares the times of the files and names the notes to read
+  again.
+- **On the phone:** `OpenVault::search` of `mobile_core` does this before each search, so the app has
+  no indexing of its own to start or to wait for. The first search of a vault reads every note.
 
 ## Notes in memory: NoteCache
 

@@ -16,6 +16,7 @@ import { startAccountServerSync } from "@/features/account/accountServer"
 import { startMobileExtensionSync } from "@/features/extensions/extensionSync"
 import { startBlockedPlugins } from "@/features/marketplace/blockedPlugins"
 import { startInstallationCleanUp } from "@/features/marketplace/marketplaceStore"
+import { loadRecentSearches } from "@/features/search/recentSearches"
 import { startSyncAlerts } from "@/features/sync/syncAlerts"
 import { startMobileThemeSync } from "@/features/themes/themeSync"
 import { startReminderIndexing } from "@/features/today/reminderIndexing"
@@ -41,9 +42,10 @@ export function useMobileRuntime(): MobileRuntimeState {
 		let canceled = false
 		const stopAppRuntime = startAppRuntime({
 			persistWorkspace: false,
-			indexing: "lazy",
-			tasks: true,
-			onVaultOpened: (vault) => void useHotkeysStore.getState().loadOverrides(vault.path),
+			onVaultOpened: (vault) => {
+				void useHotkeysStore.getState().loadOverrides(vault.path)
+				void loadRecentSearches(vault.path)
+			},
 		})
 		const stopSyncLifecycle = startSyncLifecycle()
 		const stopAccount = startAccount()

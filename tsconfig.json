@@ -38,9 +38,6 @@
 			"path": "packages/ui"
 		},
 		{
-			"path": "packages/search"
-		},
-		{
 			"path": "packages/plugin-api"
 		},
 		{
