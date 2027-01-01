@@ -19,11 +19,11 @@ final class NoteTextView: UITextView {
 	var onEdit: (_ isTyped: Bool) -> Void = { _ in }
 	/// The app saves the note, and then calls `noteIsSaved` with the number.
 	var onSaveWanted: (UInt32) -> Void = { _ in }
-	/// Text of the person here went to the history of the note.
 	/// Without it a tap on a task does nothing, also while nobody writes.
 	var mayChange = false
 	var shortcuts: [NoteShortcut] = []
 	var onShortcut: (String) -> Void = { _ in }
+	/// Text of the person here went to the history of the note.
 	var onTextSetAside: () -> Void = {}
 	var onTextUnkept: (String) -> Void = { _ in }
 	var onWritingContext: (WritingContext) -> Void = { _ in }
