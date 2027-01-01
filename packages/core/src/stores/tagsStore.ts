@@ -1,12 +1,11 @@
 import { getPlatform, type VaultTag } from "@pitaya/platform"
-import { mapWithConcurrency } from "@pitaya/platform/utils"
+import { joinPath, mapWithConcurrency, VAULT_FILES } from "@pitaya/platform/utils"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { noteCache } from "../noteCache"
 import { mutateNote } from "../notes/mutateNote"
 import { renameTagInContent, setTagsInFrontmatter } from "../utils/frontmatter"
 import { oneAtATime } from "../utils/oneAtATime"
-import { getLocalVaultState } from "../vault/vaultStateFiles"
 import { assertVaultPathWritable, canWriteVaultPath } from "./accessStore"
 import { useVaultStore } from "./vaultStore"
 
@@ -15,10 +14,9 @@ export interface TagsState {
 	tags: readonly VaultTag[]
 	tagColors: Record<string, string>
 
-	/** Reads the tags that the notes have on the disk now. */
+	/** Reads the tags that the notes have on the disk now, and their colors. */
 	refresh: () => Promise<void>
 	setTagColor: (vaultPath: string, tag: string, color: string | null) => Promise<void>
-	loadTagColors: (vaultPath: string) => Promise<void>
 	setTagsForFile: (filePath: string, tags: string[]) => Promise<void>
 	renameTag: (vaultPath: string, oldTag: string, newTag: string) => Promise<number>
 }
@@ -38,14 +36,13 @@ export function selectUsedTags({ tags }: Pick<TagsState, "tags">): readonly Vaul
 	return usedTagsCache.used
 }
 
-function isTagOrDescendant(candidate: string, tag: string): boolean {
-	return candidate === tag || candidate.startsWith(`${tag}/`)
+/** Whether this person may choose colors, which count for everyone in the vault. */
+export function canChangeTagColors(vaultPath: string): boolean {
+	return canWriteVaultPath(joinPath(vaultPath, VAULT_FILES.propertySchema))
 }
 
-function saveTagColorsToDisk(vaultPath: string, colors: Record<string, string>): void {
-	void getLocalVaultState(vaultPath)
-		.update((state) => ({ ...state, tagColors: colors }))
-		.catch(() => undefined)
+function isTagOrDescendant(candidate: string, tag: string): boolean {
+	return candidate === tag || candidate.startsWith(`${tag}/`)
 }
 
 export const useTagsStore = create<TagsState>()(
@@ -57,24 +54,21 @@ export const useTagsStore = create<TagsState>()(
 			refresh: oneAtATime(async () => {
 				const vaultPath = useVaultStore.getState().vault?.path
 				if (!vaultPath) return
-				const tags = await getPlatform().noteIndex.tags(vaultPath)
-				if (useVaultStore.getState().vault?.path === vaultPath) set({ tags })
+				const { noteIndex } = getPlatform()
+				const [tags, tagColors] = await Promise.all([
+					noteIndex.tags(vaultPath),
+					noteIndex.tagColors(vaultPath).catch((error: unknown) => {
+						console.warn("[tags] the colors were not read:", error)
+						return get().tagColors
+					}),
+				])
+				if (useVaultStore.getState().vault?.path === vaultPath) set({ tags, tagColors })
 			}),
 
 			setTagColor: async (vaultPath, tag, color) => {
-				const { tagColors } = get()
-				const newColors = { ...tagColors }
-				if (color) {
-					newColors[tag] = color
-				} else {
-					delete newColors[tag]
-				}
-				set({ tagColors: newColors })
-				saveTagColorsToDisk(vaultPath, newColors)
-			},
-
-			loadTagColors: async (vaultPath) => {
-				set({ tagColors: (await getLocalVaultState(vaultPath).read()).tagColors })
+				const chosen = color ? { [tag]: color } : {}
+				const tagColors = await getPlatform().noteIndex.changeTagColors(vaultPath, [tag], chosen)
+				if (useVaultStore.getState().vault?.path === vaultPath) set({ tagColors })
 			},
 
 			setTagsForFile: async (filePath, tags) => {
@@ -98,10 +92,18 @@ export const useTagsStore = create<TagsState>()(
 					await noteCache.flush(path)
 					renamed++
 				})
-				for (const [tag, color] of Object.entries(get().tagColors)) {
-					if (!isTagOrDescendant(tag, from)) continue
-					await get().setTagColor(vaultPath, `${to.toLowerCase()}${tag.slice(from.length)}`, color)
-					await get().setTagColor(vaultPath, tag, null)
+				const { tagColors } = get()
+				const moved = Object.entries(tagColors).filter(([tag]) => isTagOrDescendant(tag, from))
+				if (moved.length > 0 && canChangeTagColors(vaultPath)) {
+					const renamed = moved.map(([tag, color]) => {
+						const name = `${to.toLowerCase()}${tag.slice(from.length)}`
+						return [name, tagColors[name] ?? color]
+					})
+					await getPlatform().noteIndex.changeTagColors(
+						vaultPath,
+						moved.map(([tag]) => tag),
+						Object.fromEntries(renamed),
+					)
 				}
 				await get()
 					.refresh()
