@@ -55,7 +55,7 @@ the library root. The binary crate is `pitaya`.
 | `image_base` | where the running program begins in memory, so that an address in the error log fits the symbols of its release | |
 | `file_lock` | locks on a file between processes and threads, also on the storage that Android apps share | |
 | `thread_clock` | the processor time that another thread has used | |
-| `plugin_host` | Hermes, plugin DOM, Pitaya and Obsidian APIs, permissions | `css`, `plugin_manifest`, `thread_clock` |
+| `plugin_host` | Hermes, plugin DOM, Pitaya and Obsidian APIs, permissions. Phones get their Hermes from `scripts/plugin-engine` | `css`, `plugin_manifest`, `thread_clock` |
 | `plugin_manifest` | what a plugin says about itself: its manifest, its id, and its permissions with their words | none |
 | `dom_view` | draws the DOM of a plugin: boxes, text, tables, controls and events, and the page that plugins expect | GPUI, `css`, `editor`, `plugin_host`, `theme`, `ui` |
 | `plugin_notes` | what plugins read of a note: its metadata and its blocks as HTML | `markdown`, `plugin_host` |
