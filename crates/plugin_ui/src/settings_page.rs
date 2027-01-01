@@ -5,6 +5,7 @@ use gpui::{
     Subscription, WeakEntity, Window, div, prelude::FluentBuilder,
 };
 use plugin_host::PluginId;
+use plugin_vault::{InstalledPlugin, Unaccepted, list};
 use settings::{Entry, Field, Page};
 use settings_ui::{
     DeviceConfig, PageGroup, SettingsPage, SettingsPages, SettingsRow, SettingsSection,
@@ -16,7 +17,7 @@ use ui::{
 };
 
 use crate::{
-    installed::{InstalledPlugin, Unaccepted, are_allowed, blocked_reason, list},
+    installed::{are_allowed, blocked_reason},
     plugins::{PluginState, Plugins},
 };
 
