@@ -24,7 +24,10 @@ export const recorders: { [Name in keyof Inputs]: (input: Inputs[Name][number]) 
 	tasks: ({ notes, today }) => {
 		const tasks = Object.entries(notes).flatMap(([path, content]) => readTasks(path, content))
 		return Object.fromEntries(
-			Object.entries(groupTasks(tasks, today)).map(([name, group]) => [name, group.map((task) => task.id)]),
+			Object.entries(groupTasks(tasks, today)).map(([name, group]) => [
+				name,
+				group.map((task) => task.id),
+			]),
 		)
 	},
 	locate: ({ content, line, raw }) =>

@@ -62,7 +62,11 @@ function TagsForm({
 	const normalized = normalizeTag(query)
 
 	const choices: TagChoice[] = [
-		...tags.map((tag) => ({ count: usedTags.find((used) => used.tag === tag.toLowerCase())?.notes ?? 0, selected: true, tag })),
+		...tags.map((tag) => ({
+			count: usedTags.find((used) => used.tag === tag.toLowerCase())?.notes ?? 0,
+			selected: true,
+			tag,
+		})),
 		...usedTags
 			.filter((entry) => !selectedKeys.has(entry.tag.toLocaleLowerCase()))
 			.map((entry) => ({ count: entry.notes, selected: false, tag: entry.tag })),
