@@ -726,6 +726,16 @@ void uniffi_mobile_core_fn_free_server(uint64_t handle, RustCallStatus *_Nonnull
 uint64_t uniffi_mobile_core_fn_constructor_server_new(RustBuffer address, RustBuffer device_name, RustBuffer system, uint64_t keychain, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DEVICES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DEVICES
+RustBuffer uniffi_mobile_core_fn_method_server_devices(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_PLAN
+RustBuffer uniffi_mobile_core_fn_method_server_plan(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_CANCEL_INVITE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_CANCEL_INVITE
 void uniffi_mobile_core_fn_method_server_cancel_invite(uint64_t ptr, RustBuffer vault, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -1669,6 +1679,18 @@ uint16_t uniffi_mobile_core_checksum_method_phonekeychain_write(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_PHONEKEYCHAIN_REMOVE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_PHONEKEYCHAIN_REMOVE
 uint16_t uniffi_mobile_core_checksum_method_phonekeychain_remove(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DEVICES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DEVICES
+uint16_t uniffi_mobile_core_checksum_method_server_devices(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_PLAN
+uint16_t uniffi_mobile_core_checksum_method_server_plan(void
     
 );
 #endif

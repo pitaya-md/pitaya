@@ -2,6 +2,9 @@ import type { SyncEngineState } from "@pitaya/platform"
 
 export type SyncStatusTone = "muted" | "success" | "warning" | "error"
 
+/** `space` is the vault, `plan` is what the account pays for. */
+export type SyncLimit = "space" | "plan"
+
 export interface SyncStatusPresentation {
 	label: string
 	tone: SyncStatusTone
@@ -57,7 +60,7 @@ export interface SyncIndicatorStatus {
 export interface SyncIndicatorInput {
 	engineState: SyncEngineState
 	error: string | null
-	planBlocked: boolean
+	limit: SyncLimit | null
 	initialSyncProgress: { total: number; completed: number } | null
 	initialSyncComplete: boolean
 	activeSyncCount: number
@@ -75,10 +78,13 @@ export function resolveSyncIndicatorStatus(input: SyncIndicatorInput): SyncIndic
 	if (input.engineState === "denied") {
 		return {
 			kind: "denied",
-			label: input.planBlocked ? "Plan Required" : "Access Denied",
+			label: input.limit === "plan" ? "Plan Limit" : "Access Denied",
 			tone: "error",
 			busy: false,
 		}
+	}
+	if (input.limit === "space") {
+		return { kind: "error", label: "Vault Full", tone: "error", busy: false }
 	}
 	if (input.error && input.engineState !== "live" && input.engineState !== "idle") {
 		return { kind: "error", label: "Sync Error", tone: "error", busy: false }

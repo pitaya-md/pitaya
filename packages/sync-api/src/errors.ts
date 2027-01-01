@@ -1,4 +1,4 @@
-import type { SubscriptionBlockCode } from "@pitaya/platform"
+export type SubscriptionBlockCode = "subscription_required" | "subscription_expired"
 
 export type SyncErrorKind = "transient" | "permanent" | "auth" | "forbidden" | "subscription"
 

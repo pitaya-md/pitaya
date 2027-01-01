@@ -307,6 +307,14 @@ public final class PitayaCoreModule: Module {
 			try self.on(server) { try $0.cancelInvite(vault: vault, id: id) }
 		}.runOnQueue(work)
 
+		AsyncFunction("plan") { (server: String) in
+			try self.on(server) { try $0.plan().map { "\($0)" } }
+		}.runOnQueue(work)
+
+		AsyncFunction("devices") { (server: String) in
+			try self.on(server) { try $0.devices().map(\.fields) }
+		}.runOnQueue(work)
+
 		AsyncFunction("vaultPeople") { (server: String, vault: String) in
 			try self.on(server) { try $0.vaultPeople(vault: vault).fields }
 		}.runOnQueue(work)
@@ -737,6 +745,18 @@ extension ServerVault {
 			"teamId": teamId,
 			"memberCount": memberCount,
 			"noteCount": noteCount,
+		]
+	}
+}
+
+extension AccountDevice {
+	fileprivate var fields: [String: Any?] {
+		[
+			"id": id,
+			"name": name,
+			"lastSeenAt": lastSeenAt,
+			"isRevoked": isRevoked,
+			"isThisOne": isThisOne,
 		]
 	}
 }

@@ -1,6 +1,5 @@
 import { getBaseName } from "@pitaya/platform/utils"
 import { noteCache } from "../noteCache"
-import { useSubscriptionStore } from "../stores/subscriptionStore"
 import { type SyncState, useSyncStore } from "../stores/syncStore"
 import { sendCoreNotification } from "./nativeNotifications"
 
@@ -42,11 +41,11 @@ export function startNativeNotifications(): () => void {
 		const reason = state.error ?? "Vault access was denied."
 		if (deniedReason === reason) return
 		deniedReason = reason
-		const planRequired = useSubscriptionStore.getState().block !== null
+		const isPlan = state.limit === "plan"
 		void sendCoreNotification({
-			id: planRequired ? "sync-plan-required" : "sync-access-denied",
-			tag: planRequired ? "sync-plan-required" : "sync-access-denied",
-			title: planRequired ? "Pitaya Cloud plan required" : "Vault access denied",
+			id: isPlan ? "sync-plan-limit" : "sync-access-denied",
+			tag: isPlan ? "sync-plan-limit" : "sync-access-denied",
+			title: isPlan ? "Your plan does not sync this vault" : "Vault access denied",
 			body: reason,
 			kind: "error",
 			urgency: "high",
@@ -126,9 +125,6 @@ export function startNativeNotifications(): () => void {
 
 	handleSyncState(useSyncStore.getState())
 	const unsubscribeSync = useSyncStore.subscribe(handleSyncState)
-	const unsubscribeSubscription = useSubscriptionStore.subscribe((state, previousState) => {
-		if (state.block !== previousState.block) notifyAccessDenied(useSyncStore.getState())
-	})
 	const unsubscribeExternalChanges = noteCache.onExternalChange((event) => {
 		if (event.kind !== "conflict") return
 		void sendCoreNotification({
@@ -143,7 +139,6 @@ export function startNativeNotifications(): () => void {
 
 	return () => {
 		unsubscribeSync()
-		unsubscribeSubscription()
 		unsubscribeExternalChanges()
 	}
 }

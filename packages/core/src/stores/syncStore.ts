@@ -19,9 +19,9 @@ import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
 import { noteCache } from "../noteCache"
 import { changesFileHere } from "../sync/activity"
+import type { SyncLimit } from "../sync/presentation"
 import { getVaultSyncState } from "../vault/vaultStateFiles"
 import { useAccessStore } from "./accessStore"
-import { useSubscriptionStore } from "./subscriptionStore"
 import { useSyncLogStore } from "./syncLogStore"
 import { getCurrentVaultPath } from "./vaultRuntime"
 
@@ -39,6 +39,8 @@ export interface SyncState {
 	pendingFiles: number
 	lastSyncedAt: number | null
 	error: string | null
+	/** What the account or the vault has no more of on the server. */
+	limit: SyncLimit | null
 	/** The notes that wait for a decision, relative to the vault. */
 	conflicts: string[]
 	initialSyncProgress: { total: number; completed: number } | null
@@ -124,10 +126,9 @@ function errorOf({ isFull, problem }: SyncStatus): string | null {
 	}
 }
 
-function blockPlan(problem: SyncStatus["problem"]): void {
-	if (problem?.kind !== "planRequired" && problem?.kind !== "planExpired") return
-	const code = problem.kind === "planRequired" ? "subscription_required" : "subscription_expired"
-	useSubscriptionStore.setState({ block: { code, message: problem.reason } })
+function limitOf({ isFull, problem }: SyncStatus): SyncLimit | null {
+	if (problem?.kind === "planRequired" || problem?.kind === "planExpired") return "plan"
+	return isFull && !problem ? "space" : null
 }
 
 let knownAccess = ""
@@ -162,6 +163,7 @@ const STOPPED = {
 	engineState: "idle",
 	pendingFiles: 0,
 	error: null,
+	limit: null,
 	conflicts: [],
 	initialSyncProgress: null,
 	initialSyncComplete: false,
@@ -180,6 +182,7 @@ export const useSyncStore = create<SyncState>()(
 					state.engineState = engineState
 					state.pendingFiles = status.pending
 					state.error = errorOf(status)
+					state.limit = limitOf(status)
 					state.lastSyncedAt = status.lastSynced ?? state.lastSyncedAt
 					state.initialSyncComplete = isComplete
 					state.initialSyncProgress =
@@ -189,7 +192,6 @@ export const useSyncStore = create<SyncState>()(
 					state.vekRequired = kind === "keysLocked" || kind === "waitingForKey"
 				})
 				applyAccess(status.access)
-				blockPlan(status.problem)
 				if (engineState !== before) {
 					const error = errorOf(status)
 					useSyncLogStore

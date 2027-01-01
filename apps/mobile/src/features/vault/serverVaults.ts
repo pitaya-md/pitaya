@@ -1,8 +1,8 @@
-import { resolveSyncServerUrl, useRemoteVaultStore, useSubscriptionStore } from "@pitaya/core"
+import { resolveSyncServerUrl, useRemoteVaultStore } from "@pitaya/core"
 import type { InvitePreview } from "@pitaya/platform"
 import { useEffect, useSyncExternalStore } from "react"
 import { getAccountState, useAccount } from "@/features/account/account"
-import { getAccountServer, isCloudServer } from "@/features/account/accountServer"
+import { getAccountServer } from "@/features/account/accountServer"
 import { askCore, CoreProblem } from "@/platform/core"
 import type { InviteRole, Protection, ServerVault, VaultAccess } from "../../../modules/pitaya-core"
 
@@ -75,9 +75,6 @@ async function createServerVault(vault: {
 	protection: Protection
 }): Promise<ServerVault> {
 	const server = getAccountServer()
-	if (isCloudServer(server)) {
-		await useSubscriptionStore.getState().ensureCloudEntitlement(server)
-	}
 	const request = JSON.stringify([server, vault.name, vault.protection])
 	if (pendingVault?.request !== request) pendingVault = { id: crypto.randomUUID(), request }
 	const { id } = pendingVault

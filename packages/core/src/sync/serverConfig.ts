@@ -32,10 +32,6 @@ export function syncServerConfig(serverUrl: string): Pick<SyncConfig, "selfHoste
 	return { selfHosted: url !== DEFAULT_CLOUD_SYNC_SERVER_URL, serverUrl: url }
 }
 
-export function requiresCloudEntitlement(config: Pick<SyncConfig, "selfHosted">): boolean {
-	return !config.selfHosted
-}
-
 export const CLOUD_SERVER_LABEL = "Pitaya Cloud"
 
 export function describeServerUrl(serverUrl: string): string {

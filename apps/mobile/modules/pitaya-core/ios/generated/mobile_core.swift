@@ -2588,6 +2588,13 @@ public func FfiConverterTypePhoneKeychain_lift(_ handle: UInt64) throws -> Phone
  */
 public protocol ServerProtocol: AnyObject, Sendable {
     
+    func devices() throws  -> [AccountDevice]
+    
+    /**
+     * Nothing on a server without plans.
+     */
+    func plan() throws  -> AccountPlan?
+    
     func cancelInvite(vault: String, id: String) throws 
     
     func createGroup(vault: String, name: String) throws  -> MemberGroup
@@ -2781,6 +2788,27 @@ public convenience init(address: String, deviceName: String, system: String, key
 
     
 
+    
+open func devices()throws  -> [AccountDevice]  {
+    return try  FfiConverterSequenceTypeAccountDevice.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_devices(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Nothing on a server without plans.
+     */
+open func plan()throws  -> AccountPlan?  {
+    return try  FfiConverterOptionTypeAccountPlan.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_plan(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
     
 open func cancelInvite(vault: String, id: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -3430,6 +3458,75 @@ public func FfiConverterTypeAccount_lift(_ buf: RustBuffer) throws -> Account {
 #endif
 @Sendable public func FfiConverterTypeAccount_lower(_ value: Account) -> RustBuffer {
     return FfiConverterTypeAccount.lower(value)
+}
+
+
+/**
+ * A device that is signed in to the account.
+ */
+public struct AccountDevice: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var lastSeenAt: String?
+    public var isRevoked: Bool
+    public var isThisOne: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, lastSeenAt: String?, isRevoked: Bool, isThisOne: Bool) {
+        self.id = id
+        self.name = name
+        self.lastSeenAt = lastSeenAt
+        self.isRevoked = isRevoked
+        self.isThisOne = isThisOne
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AccountDevice: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAccountDevice: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AccountDevice {
+        return
+            try AccountDevice(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                lastSeenAt: FfiConverterOptionString.read(from: &buf), 
+                isRevoked: FfiConverterBool.read(from: &buf), 
+                isThisOne: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AccountDevice, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterOptionString.write(value.lastSeenAt, into: &buf)
+        FfiConverterBool.write(value.isRevoked, into: &buf)
+        FfiConverterBool.write(value.isThisOne, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAccountDevice_lift(_ buf: RustBuffer) throws -> AccountDevice {
+    return try FfiConverterTypeAccountDevice.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAccountDevice_lower(_ value: AccountDevice) -> RustBuffer {
+    return FfiConverterTypeAccountDevice.lower(value)
 }
 
 
@@ -6542,6 +6639,82 @@ public func FfiConverterTypeVaultTag_lift(_ buf: RustBuffer) throws -> VaultTag 
 
 
 /**
+ * What an account pays for.
+ */
+
+public enum AccountPlan: Equatable, Hashable {
+    
+    case free
+    case dragon
+    case unknown
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AccountPlan: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAccountPlan: FfiConverterRustBuffer {
+    typealias SwiftType = AccountPlan
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AccountPlan {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .free
+        
+        case 2: return .dragon
+        
+        case 3: return .unknown
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AccountPlan, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .free:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .dragon:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .unknown:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAccountPlan_lift(_ buf: RustBuffer) throws -> AccountPlan {
+    return try FfiConverterTypeAccountPlan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAccountPlan_lower(_ value: AccountPlan) -> RustBuffer {
+    return FfiConverterTypeAccountPlan.lower(value)
+}
+
+
+
+/**
  * Why a note got another text.
  */
 
@@ -8091,6 +8264,30 @@ fileprivate struct FfiConverterOptionTypeTextFile: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeAccountPlan: FfiConverterRustBuffer {
+    typealias SwiftType = AccountPlan?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeAccountPlan.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeAccountPlan.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeLiveRole: FfiConverterRustBuffer {
     typealias SwiftType = LiveRole?
 
@@ -8180,6 +8377,31 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAccountDevice: FfiConverterRustBuffer {
+    typealias SwiftType = [AccountDevice]
+
+    public static func write(_ value: [AccountDevice], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAccountDevice.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AccountDevice] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AccountDevice]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAccountDevice.read(from: &buf))
         }
         return seq
     }
@@ -9362,6 +9584,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_phonekeychain_remove() != 59246) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_devices() != 7005) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_plan() != 35314) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_cancel_invite() != 38550) {
