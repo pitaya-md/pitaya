@@ -175,7 +175,8 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
         (".obsidian/types.json", r#"{"types": {"pages": "number"}}"#),
         (
             ".obsidian/graph.json",
-            r#"{"search": "line:(tag:#a)", "showTags": true, "showArrow": true, "linkDistance": 120,
+            r#"{"search": "line:(tag:#a)", "showTags": true, "showArrow": true,
+                "linkDistance": 120, "repelStrength": 90,
                 "colorGroups": [{"query": "path:Models", "color": {"a": 1, "rgb": 255}}]}"#,
         ),
         (
@@ -243,6 +244,7 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
         let graph = graph_ui::Options {
             tags: true,
             arrows: true,
+            repel_force: 20.,
             groups: vec![group],
             ..mine
         };

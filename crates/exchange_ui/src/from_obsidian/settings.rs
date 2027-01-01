@@ -425,37 +425,40 @@ fn add_graph(theirs: Graph, vault: &Entity<OpenVault>, cx: &mut App) -> (bool, V
 
     let root = vault.read(cx).vault().location().to_owned();
     let current = graph_ui::Options::of_vault(&root, cx);
+    let mine = current.clone();
+    let theirs = graph_ui::Options {
+        search: search.unwrap_or(mine.search),
+        tags: theirs.tags.unwrap_or(mine.tags),
+        attachments: theirs.attachments.unwrap_or(mine.attachments),
+        existing_only: theirs.existing_only.unwrap_or(mine.existing_only),
+        orphans: theirs.orphans.unwrap_or(mine.orphans),
+        groups: groups.unwrap_or(mine.groups),
+        arrows: theirs.arrows.unwrap_or(mine.arrows),
+        text_fade: theirs.text_fade.unwrap_or(mine.text_fade),
+        node_size: theirs.node_size.unwrap_or(mine.node_size),
+        link_thickness: theirs.link_thickness.unwrap_or(mine.link_thickness),
+        center_force: theirs.center_force.unwrap_or(mine.center_force),
+        repel_force: theirs.repel_force.unwrap_or(mine.repel_force),
+        link_force: theirs.link_force.unwrap_or(mine.link_force),
+        link_distance: theirs.link_distance.unwrap_or(mine.link_distance),
+    };
+    let theirs = theirs.within_limits();
     let (default, mut options) = (graph_ui::Options::default(), current.clone());
     let mut kept = 0;
     macro_rules! take {
-        ($($field:ident = $theirs:expr;)*) => {$(
-            if let Some(theirs) = $theirs
-                && theirs != options.$field
-            {
+        ($($field:ident)*) => {$(
+            if theirs.$field != options.$field {
                 if options.$field == default.$field {
-                    options.$field = theirs;
+                    options.$field = theirs.$field;
                 } else {
                     kept += 1;
                 }
             }
         )*};
     }
-    take! {
-        search = search;
-        tags = theirs.tags;
-        attachments = theirs.attachments;
-        existing_only = theirs.existing_only;
-        orphans = theirs.orphans;
-        groups = groups;
-        arrows = theirs.arrows;
-        text_fade = theirs.text_fade;
-        node_size = theirs.node_size;
-        link_thickness = theirs.link_thickness;
-        center_force = theirs.center_force;
-        repel_force = theirs.repel_force;
-        link_force = theirs.link_force;
-        link_distance = theirs.link_distance;
-    }
+    take!(search tags attachments existing_only orphans groups);
+    take!(arrows text_fade node_size link_thickness);
+    take!(center_force repel_force link_force link_distance);
     if kept > 0 {
         let options = count(kept, "option");
         problems.push(format!(

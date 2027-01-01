@@ -170,7 +170,8 @@ impl Options {
         }
     }
 
-    fn within_limits(self) -> Self {
+    /// With every number where the graph can use it.
+    pub fn within_limits(self) -> Self {
         let keep = |value: f64, range: std::ops::RangeInclusive<f64>| {
             value.clamp(*range.start(), *range.end())
         };
