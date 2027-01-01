@@ -98,21 +98,22 @@ function createFollower(): () => void {
 	let followed: Wanted | null = null
 	const follow = oneAtATime(async () => {
 		const wanted = readWanted()
-		const before = followed
-		followed = wanted
-		if (before && before.vaultPath !== wanted?.vaultPath) {
+		if (followed && followed.vaultPath !== wanted?.vaultPath) {
 			followVault(null)
 			await closePlugins()
+			followed = null
 		}
 		if (!wanted) return
-		if (before?.vaultPath !== wanted.vaultPath) {
+		if (!followed) {
 			followVault(wanted.vaultPath)
 			await openPlugins(wanted.vaultPath, readPhone(), wanted.rules, wanted.screen)
+			followed = wanted
 			await refreshPlugins()
 			return
 		}
-		if (!isSame(before.rules, wanted.rules)) await setPluginRules(wanted.rules)
-		if (!isSame(before.screen, wanted.screen)) await setPluginScreen(wanted.screen)
+		if (!isSame(followed.rules, wanted.rules)) await setPluginRules(wanted.rules)
+		if (!isSame(followed.screen, wanted.screen)) await setPluginScreen(wanted.screen)
+		followed = wanted
 	})
 	return () => {
 		follow().catch(report)
