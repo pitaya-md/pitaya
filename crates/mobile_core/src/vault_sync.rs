@@ -1329,7 +1329,9 @@ mod tests {
         };
         let note = synced_path("note.md").unwrap();
         hear();
-        bob.vault.sync.set_role(note.clone(), Some(LiveRole::Leader));
+        bob.vault
+            .sync
+            .set_role(note.clone(), Some(LiveRole::Leader));
         bob.write("note.md", "two\n");
         thread::sleep(ON_THE_WAY + Duration::from_secs(2));
         assert!(has("one\n")(), "sent without a sign of the connection");
