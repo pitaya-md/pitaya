@@ -1,4 +1,3 @@
-import { countWords } from "@pitaya/search"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
@@ -15,7 +14,6 @@ export interface CursorPosition {
 
 export interface DocumentOverview {
 	filePath: string
-	words: number
 	headings: NoteHeading[]
 }
 
@@ -70,7 +68,7 @@ export const useEditorStore = create<EditorState>()(
 			},
 
 			updateDocument: (filePath, body) => {
-				const overview = { filePath, words: countWords(body), headings: extractHeadings(body) }
+				const overview = { filePath, headings: extractHeadings(body) }
 				set((s) => {
 					s.document = overview
 				})

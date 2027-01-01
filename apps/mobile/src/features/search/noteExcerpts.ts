@@ -1,6 +1,5 @@
 import { getPlatform } from "@pitaya/platform"
 import { type PropertyMap, parseFrontmatter } from "@pitaya/properties"
-import { stripMarkdown } from "@pitaya/search"
 import { useEffect, useSyncExternalStore } from "react"
 
 export interface NoteExcerpt {
@@ -40,6 +39,23 @@ function remember(key: string, value: NoteExcerpt | null): void {
 }
 
 const TASK_MARKERS = /^\s*(?:[-*+]|\d+\.)\s+\[[^\]]\]\s+|\s+[📅⏳🛫✅➕]\s*\d{4}-\d{2}-\d{2}/gmu
+
+function stripMarkdown(body: string): string {
+	return body
+		.replace(/```[\s\S]*?```/g, "")
+		.replace(/`[^`]+`/g, "")
+		.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2")
+		.replace(/\[\[([^\]]+)\]\]/g, "$1")
+		.replace(/\[([^\]]*)\]\([^)]+\)/g, "$1")
+		.replace(/https?:\/\/\S+/g, "")
+		.replace(/#{1,6}\s+/g, "")
+		.replace(/[*_~]{1,3}/g, "")
+		.replace(/^>\s+/gm, "")
+		.replace(/^[-*+]\s+/gm, "")
+		.replace(/^\d+\.\s+/gm, "")
+		.replace(/^[-*_]{3,}$/gm, "")
+		.trim()
+}
 
 function toExcerpt(body: string): NoteExcerpt["excerpt"] {
 	const text = stripMarkdown(body.replace(TASK_MARKERS, "")).replace(/\s+/g, " ").trim()

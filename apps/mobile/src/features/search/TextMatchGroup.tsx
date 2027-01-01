@@ -1,26 +1,24 @@
-import { getParentPath } from "@pitaya/core"
-import type { SearchResult } from "@pitaya/search"
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
 
 import { GroupedList } from "@/components/ui/GroupedList"
-import { SearchSnippetText } from "@/features/search/SearchSnippetText"
+import { PassageText } from "@/features/search/SearchSnippetText"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { FoundNote } from "@/platform/search"
 
 const IS_IOS = Platform.OS === "ios"
 
 /** A note with the lines of its text that match. */
 export function TextMatchGroup({
+	note,
 	onOpen,
-	result,
 	vaultName,
 }: {
-	onOpen: (matchIndex: number) => void
-	result: SearchResult
+	note: FoundNote
+	onOpen: () => void
 	vaultName: string
 }) {
 	const { colors } = useMobileColors()
-	const folder = getParentPath(result.id)
-	const matches = result.matchCount || result.snippets.length
+	const { folder, matches, passages, title } = note
 	const pressedStyle = ({ pressed }: { pressed: boolean }) => ({
 		backgroundColor: pressed && IS_IOS ? colors.hover : "transparent",
 	})
@@ -30,12 +28,12 @@ export function TextMatchGroup({
 				<Pressable
 					accessibilityRole="button"
 					android_ripple={{ color: colors.hover }}
-					onPress={() => onOpen(0)}
+					onPress={onOpen}
 					style={(state) => [styles.header, pressedStyle(state)]}
 				>
 					<View style={styles.titles}>
 						<Text numberOfLines={1} style={[styles.title, { color: colors.label }]}>
-							{result.title}
+							{title}
 						</Text>
 						<Text numberOfLines={1} style={[styles.path, { color: colors.secondaryLabel }]}>
 							{folder ? folder.slice(folder.lastIndexOf("/") + 1) : vaultName}
@@ -45,22 +43,17 @@ export function TextMatchGroup({
 						<Text style={[styles.count, { color: colors.secondaryLabel }]}>{String(matches)}</Text>
 					) : null}
 				</Pressable>
-				{result.snippets.map((snippet, index) => {
-					const matchIndex = result.snippets
-						.slice(0, index)
-						.reduce((total, candidate) => total + candidate.ranges.length, 0)
-					return (
-						<Pressable
-							accessibilityRole="button"
-							android_ripple={{ color: colors.hover }}
-							key={`${index}:${snippet.text}`}
-							onPress={() => onOpen(matchIndex)}
-							style={(state) => [styles.hit, pressedStyle(state)]}
-						>
-							<SearchSnippetText snippet={snippet} />
-						</Pressable>
-					)
-				})}
+				{passages.map((passage, index) => (
+					<Pressable
+						accessibilityRole="button"
+						android_ripple={{ color: colors.hover }}
+						key={index}
+						onPress={onOpen}
+						style={(state) => [styles.hit, pressedStyle(state)]}
+					>
+						<PassageText passage={passage} />
+					</Pressable>
+				))}
 			</GroupedList>
 		</View>
 	)

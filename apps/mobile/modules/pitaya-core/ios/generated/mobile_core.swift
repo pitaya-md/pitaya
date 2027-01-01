@@ -1513,6 +1513,23 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      */
     func writeText(path: String, text: String, isTyping: Bool) throws  -> TextFile
     
+    /**
+     * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
+     * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
+     */
+    func search(query: String, limit: UInt32) throws  -> [FoundNote]
+    
+    /**
+     * The notes whose name, also with its folders, has every word of a query with the same filters.
+     */
+    func searchNames(query: String, limit: UInt32) throws  -> [FoundNote]
+    
+    /**
+     * The notes with the name of the note at `path` in their text, each with the first passage.
+     * `linked` are the ones to leave out, because they link to it.
+     */
+    func unlinkedMentions(path: String, linked: [String], limit: UInt32) throws  -> [FoundNote]
+    
     func conflictTexts(note: String) throws  -> ConflictTexts
     
     /**
@@ -1852,6 +1869,51 @@ open func writeText(path: String, text: String, isTyping: Bool)throws  -> TextFi
         FfiConverterString.lower(path),
         FfiConverterString.lower(text),
         FfiConverterBool.lower(isTyping),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
+     * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
+     */
+open func search(query: String, limit: UInt32)throws  -> [FoundNote]  {
+    return try  FfiConverterSequenceTypeFoundNote.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_search(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(query),
+        FfiConverterUInt32.lower(limit),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The notes whose name, also with its folders, has every word of a query with the same filters.
+     */
+open func searchNames(query: String, limit: UInt32)throws  -> [FoundNote]  {
+    return try  FfiConverterSequenceTypeFoundNote.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_search_names(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(query),
+        FfiConverterUInt32.lower(limit),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The notes with the name of the note at `path` in their text, each with the first passage.
+     * `linked` are the ones to leave out, because they link to it.
+     */
+open func unlinkedMentions(path: String, linked: [String], limit: UInt32)throws  -> [FoundNote]  {
+    return try  FfiConverterSequenceTypeFoundNote.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_unlinked_mentions(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterSequenceString.lower(linked),
+        FfiConverterUInt32.lower(limit),uniffiCallStatus
     )
 })
 }
@@ -3431,6 +3493,87 @@ public func FfiConverterTypeFileOrigin_lift(_ buf: RustBuffer) throws -> FileOri
 
 
 /**
+ * A note that a search finds.
+ */
+public struct FoundNote: Equatable, Hashable {
+    public var path: String
+    public var title: String
+    /**
+     * Empty at the top of the vault.
+     */
+    public var folder: String
+    /**
+     * How often its text has what was searched, also past the passages.
+     */
+    public var matches: UInt32
+    public var passages: [Passage]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, title: String, 
+        /**
+         * Empty at the top of the vault.
+         */folder: String, 
+        /**
+         * How often its text has what was searched, also past the passages.
+         */matches: UInt32, passages: [Passage]) {
+        self.path = path
+        self.title = title
+        self.folder = folder
+        self.matches = matches
+        self.passages = passages
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FoundNote: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFoundNote: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FoundNote {
+        return
+            try FoundNote(
+                path: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                folder: FfiConverterString.read(from: &buf), 
+                matches: FfiConverterUInt32.read(from: &buf), 
+                passages: FfiConverterSequenceTypePassage.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FoundNote, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.folder, into: &buf)
+        FfiConverterUInt32.write(value.matches, into: &buf)
+        FfiConverterSequenceTypePassage.write(value.passages, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFoundNote_lift(_ buf: RustBuffer) throws -> FoundNote {
+    return try FfiConverterTypeFoundNote.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFoundNote_lower(_ value: FoundNote) -> RustBuffer {
+    return FfiConverterTypeFoundNote.lower(value)
+}
+
+
+/**
  * A plugin or theme that is in a vault, as its manifest says.
  */
 public struct InstalledItem: Equatable, Hashable {
@@ -4865,6 +5008,123 @@ public func FfiConverterTypeNoteUpdate_lift(_ buf: RustBuffer) throws -> NoteUpd
 #endif
 @Sendable public func FfiConverterTypeNoteUpdate_lower(_ value: NoteUpdate) -> RustBuffer {
     return FfiConverterTypeNoteUpdate.lower(value)
+}
+
+
+/**
+ * A part of the text of a note around what was searched, without most marks of Markdown.
+ */
+public struct Passage: Equatable, Hashable {
+    /**
+     * Counts from zero, after the properties of the note.
+     */
+    public var line: UInt32
+    public var parts: [PassagePart]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Counts from zero, after the properties of the note.
+         */line: UInt32, parts: [PassagePart]) {
+        self.line = line
+        self.parts = parts
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Passage: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePassage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Passage {
+        return
+            try Passage(
+                line: FfiConverterUInt32.read(from: &buf), 
+                parts: FfiConverterSequenceTypePassagePart.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Passage, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.line, into: &buf)
+        FfiConverterSequenceTypePassagePart.write(value.parts, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePassage_lift(_ buf: RustBuffer) throws -> Passage {
+    return try FfiConverterTypePassage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePassage_lower(_ value: Passage) -> RustBuffer {
+    return FfiConverterTypePassage.lower(value)
+}
+
+
+public struct PassagePart: Equatable, Hashable {
+    public var text: String
+    public var isMatch: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, isMatch: Bool) {
+        self.text = text
+        self.isMatch = isMatch
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PassagePart: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePassagePart: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PassagePart {
+        return
+            try PassagePart(
+                text: FfiConverterString.read(from: &buf), 
+                isMatch: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PassagePart, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterBool.write(value.isMatch, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePassagePart_lift(_ buf: RustBuffer) throws -> PassagePart {
+    return try FfiConverterTypePassagePart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePassagePart_lower(_ value: PassagePart) -> RustBuffer {
+    return FfiConverterTypePassagePart.lower(value)
 }
 
 
@@ -7074,6 +7334,31 @@ fileprivate struct FfiConverterSequenceTypeDeletedFile: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeFoundNote: FfiConverterRustBuffer {
+    typealias SwiftType = [FoundNote]
+
+    public static func write(_ value: [FoundNote], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFoundNote.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FoundNote] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FoundNote]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFoundNote.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeInstalledItem: FfiConverterRustBuffer {
     typealias SwiftType = [InstalledItem]
 
@@ -7366,6 +7651,56 @@ fileprivate struct FfiConverterSequenceTypeNoteTextStyle: FfiConverterRustBuffer
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeNoteTextStyle.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePassage: FfiConverterRustBuffer {
+    typealias SwiftType = [Passage]
+
+    public static func write(_ value: [Passage], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePassage.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Passage] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Passage]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePassage.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePassagePart: FfiConverterRustBuffer {
+    typealias SwiftType = [PassagePart]
+
+    public static func write(_ value: [PassagePart], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePassagePart.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PassagePart] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PassagePart]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePassagePart.read(from: &buf))
         }
         return seq
     }
@@ -7707,6 +8042,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_write_text() != 32723) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_search() != 48050) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_search_names() != 62650) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_unlinked_mentions() != 14828) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_conflict_texts() != 38432) {

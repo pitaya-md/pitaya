@@ -18,6 +18,7 @@ mod server;
 #[cfg(test)]
 mod test_phone;
 mod themes;
+mod vault_search;
 mod vault_sync;
 
 pub use error::{CoreError, Problem};
@@ -35,6 +36,7 @@ pub use phone_keychain::{KeychainFailure, PhoneKeychain};
 pub use recent_notes::{NoteSummary, recent_notes};
 pub use server::{Account, InviteRole, Protection, Server, ServerVault, VaultAccess};
 pub use themes::{ThemeManifest, builtin_themes, community_themes, read_theme_manifest};
+pub use vault_search::{FoundNote, Passage, PassagePart};
 pub use vault_sync::{
     ConflictTexts, DeletedFile, FileOrigin, KeptSide, LiveRole, SyncListener, SyncedVersion,
 };

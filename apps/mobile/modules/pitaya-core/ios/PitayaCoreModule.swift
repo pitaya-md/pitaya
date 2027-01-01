@@ -70,6 +70,21 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.delete(path: path) }
 		}.runOnQueue(work)
 
+		AsyncFunction("searchNotes") { (vault: String, query: String, limit: UInt32) in
+			try within(vault) { try $0.search(query: query, limit: limit).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("searchNoteNames") { (vault: String, query: String, limit: UInt32) in
+			try within(vault) { try $0.searchNames(query: query, limit: limit).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("unlinkedMentions") {
+			(vault: String, note: String, linked: [String], limit: UInt32) in
+			try within(vault) {
+				try $0.unlinkedMentions(path: note, linked: linked, limit: limit).map(\.fields)
+			}
+		}.runOnQueue(work)
+
 		AsyncFunction("noteVersions") { (vault: String, note: String) in
 			try within(vault) { try $0.versions(note: note).map(\.fields) }
 		}.runOnQueue(work)
@@ -532,6 +547,23 @@ extension TextFile {
 extension KeptVersion {
 	fileprivate var fields: [String: Any] {
 		["id": id, "saved": saved, "reason": "\(reason)", "size": size, "hash": hash]
+	}
+}
+
+extension FoundNote {
+	fileprivate var fields: [String: Any] {
+		[
+			"path": path,
+			"title": title,
+			"folder": folder,
+			"matches": matches,
+			"passages": passages.map { passage in
+				[
+					"line": passage.line,
+					"parts": passage.parts.map { ["text": $0.text, "isMatch": $0.isMatch] as [String: Any] },
+				] as [String: Any]
+			},
+		]
 	}
 }
 

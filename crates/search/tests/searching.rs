@@ -1,4 +1,4 @@
-//! The behaviour that `packages/search` guarantees, asked of the Rust crate.
+//! What a person can expect of a search.
 
 use std::time::UNIX_EPOCH;
 

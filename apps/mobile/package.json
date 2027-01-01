@@ -16,7 +16,6 @@
 		"@pitaya/plugin-host-core": "workspace:*",
 		"@pitaya/properties": "workspace:*",
 		"@pitaya/renderer": "workspace:*",
-		"@pitaya/search": "workspace:*",
 		"@pitaya/settings": "workspace:*",
 		"@pitaya/sync-api": "workspace:*",
 		"@pitaya/tasks": "workspace:*",

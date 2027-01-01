@@ -16,7 +16,6 @@ changed-files-labels-limit: 4
   - changed-files:
       - any-glob-to-any-file:
           - crates/{bookmarks_ui,link_rename,live_index,note_sidebar,notes_index,search}/**
-          - packages/search/**
 
 "area: sync":
   - changed-files:

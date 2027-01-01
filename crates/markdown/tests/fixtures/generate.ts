@@ -6,7 +6,7 @@ import {
 	extractFrontmatterBody,
 	parseFrontmatter,
 } from "../../../../packages/properties/src/frontmatter"
-import { extractWikiLinks } from "../../../../packages/search/src/links"
+import { extractWikiLinks } from "../../../../packages/core/src/utils/wikiLinks"
 import { parseTasks } from "../../../../packages/tasks/src/parse"
 
 export function extract(source: string) {

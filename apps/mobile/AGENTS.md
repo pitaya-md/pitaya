@@ -84,7 +84,7 @@ Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` fil
 - `AppGate` renders startup state from `useMobileRuntime`, which runs core `bootstrapApp()` and
   `openLastVault()`. If no vault opens, render only `OnboardingScreen`; a vault that needs folder
   access again is listed as "Needs access", not an error.
-- `useMobileRuntime` starts `startAppRuntime({ persistWorkspace: false, indexing: "lazy" })` and
+- `useMobileRuntime` starts `startAppRuntime({ persistWorkspace: false })` and
   calls `flushPendingWrites()` when the app goes to the background.
 
 ## Workspace WebView
@@ -190,7 +190,9 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - File actions execute the core `file.*` commands and `getFileEntryActions`; names use
   `validateEntryName`; folders use core `useFolderEntries`.
 - `openNote(path, { reuseActive? })` mirrors desktop `openTab`; `retargetNoteRoutes` follows renames.
-- Indexing stays lazy: `useEnsureVaultIndexed()` runs search then `noteMetadataIndex.build` once per
+- Search runs in the core (`platform/search.ts`), which keeps the index of a vault up to date by
+  itself: a search reads the notes that changed since the last one. `toCoreQuery` writes its query.
+- Tags, links and tasks stay lazy: `useEnsureVaultIndexed()` runs `noteMetadataIndex.build` once per
   vault and applies vault index deltas afterwards. Reminders build the task index shortly after open.
 - Everything that needs the server is wrapped in `RequireAccount`; local features never require an
   account. `features/account/accountServer.ts` owns the server choice; linked vaults keep the server

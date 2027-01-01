@@ -7,6 +7,7 @@ import app.pitaya.core.rust.ConflictTexts
 import app.pitaya.core.rust.CoreException
 import app.pitaya.core.rust.DeletedFile
 import app.pitaya.core.rust.FileOrigin
+import app.pitaya.core.rust.FoundNote
 import app.pitaya.core.rust.InstalledItem
 import app.pitaya.core.rust.InviteRole
 import app.pitaya.core.rust.ItemGroup
@@ -118,6 +119,21 @@ class PitayaCoreModule : Module() {
     AsyncFunction("deleteEntry") Coroutine { vault: String, path: String ->
       within(vault) { it.delete(path) }
     }
+
+    AsyncFunction("searchNotes") Coroutine { vault: String, query: String, limit: Int ->
+      within(vault) { open -> open.search(query, limit.toUInt()).map { it.fields() } }
+    }
+
+    AsyncFunction("searchNoteNames") Coroutine { vault: String, query: String, limit: Int ->
+      within(vault) { open -> open.searchNames(query, limit.toUInt()).map { it.fields() } }
+    }
+
+    AsyncFunction("unlinkedMentions") Coroutine
+      { vault: String, note: String, linked: List<String>, limit: Int ->
+        within(vault) { open ->
+          open.unlinkedMentions(note, linked, limit.toUInt()).map { it.fields() }
+        }
+      }
 
     AsyncFunction("noteVersions") Coroutine { vault: String, note: String ->
       within(vault) { open -> open.versions(note).map { it.fields() } }
@@ -464,6 +480,19 @@ private fun KeptVersion.fields() = mapOf(
   "reason" to reason.inScript(),
   "size" to size,
   "hash" to hash,
+)
+
+private fun FoundNote.fields() = mapOf(
+  "path" to path,
+  "title" to title,
+  "folder" to folder,
+  "matches" to matches.toInt(),
+  "passages" to passages.map { passage ->
+    mapOf(
+      "line" to passage.line.toInt(),
+      "parts" to passage.parts.map { mapOf("text" to it.text, "isMatch" to it.isMatch) },
+    )
+  },
 )
 
 private fun NoteSummary.fields() = mapOf(
