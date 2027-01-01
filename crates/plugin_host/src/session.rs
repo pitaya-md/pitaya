@@ -92,6 +92,9 @@ impl<'engine> Session<'engine> {
         let device = platform.form_factor;
         let mut platform = json!(platform);
         platform["architecture"] = json!(std::env::consts::ARCH);
+        if !bridge.has(Permission::VaultRead) {
+            platform["vaultPath"] = serde_json::Value::Null;
+        }
         let (options, bundle, script) = match program {
             Program::Plugin {
                 manifest,
