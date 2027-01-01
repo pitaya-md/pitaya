@@ -157,6 +157,14 @@ fn plain(text: &str) -> String {
     text.replace(LETTER, "")
 }
 
+/// Also when the word of someone else stands right beside it.
+fn is_within(text: &str, word: &str) -> bool {
+    let mut after = text
+        .match_indices(word)
+        .map(|(at, _)| &text[at + word.len()..]);
+    after.any(|after| !after.starts_with(|character: char| character.is_ascii_digit()))
+}
+
 /// Of a person who types a letter, the others get only that, and not the whole word.
 fn typed(before: &str, (range, text): (Range<usize>, String)) -> Edit {
     let old = &before[range.clone()];
@@ -833,7 +841,7 @@ impl Simulation {
             let is_removed = self.removed.contains(word);
             let is_unclear = self.unclear.contains(word);
             match copies(text, word) {
-                0 if copies(&plain(text), word) > 0 => {}
+                0 if is_within(&plain(text), word) => {}
                 0 if !is_removed && !is_unclear => found.lost.push(word.clone()),
                 1 if is_removed && !is_unclear => found.back.push(word.clone()),
                 2.. => found.repeated.push(word.clone()),
