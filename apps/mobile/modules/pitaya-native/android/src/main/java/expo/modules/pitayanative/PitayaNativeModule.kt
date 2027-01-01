@@ -28,9 +28,21 @@ private fun hideKeyboard(view: View) {
   view.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
 }
 
+private const val KEYBOARD_TRIES = 20
+private const val KEYBOARD_TRY_DELAY_MS = 100L
+
 private fun writeIn(webView: WebView) {
   webView.requestFocus()
-  webView.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(webView, 0)
+  showKeyboard(webView, KEYBOARD_TRIES)
+}
+
+/** Android refuses the keyboard until it has connected it to the view that just took the focus. */
+private fun showKeyboard(webView: WebView, tries: Int) {
+  val keyboard = webView.context.getSystemService(InputMethodManager::class.java) ?: return
+  if (keyboard.showSoftInput(webView, 0) || tries <= 1) return
+  webView.postDelayed({
+    if (webView.hasFocus() && webView.hasWindowFocus()) showKeyboard(webView, tries - 1)
+  }, KEYBOARD_TRY_DELAY_MS)
 }
 
 /** A menu or a dialog that is still closing holds the focus of the window, so this waits for it. */
