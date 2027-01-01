@@ -11,11 +11,11 @@ use std::{
 
 use base64ct::{Base64, Encoding};
 use css::{ColorScheme, Longhand};
+use import::{ImportError, LeftOutReason, Progress};
 use notes_index::{Index, Snapshot};
 use obsidian::{
-    Appearance, Attachments, DailyNotes, Finding, FontReason, ImportError, LeftOutReason,
-    PluginError, Progress, PropertyKind, Scheme, Source, SourceError, Template, ThemeError, Trial,
-    import,
+    Appearance, Attachments, DailyNotes, Finding, FontReason, PluginError, PropertyKind, Scheme,
+    Source, SourceError, Template, ThemeError, Trial, import,
 };
 use pretty_assertions::assert_eq;
 use serde_json::{Map, Value, json};

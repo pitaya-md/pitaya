@@ -7,24 +7,24 @@
 //!
 //! Obsidian is not a part of Pitaya, and this crate has nothing of its code. It only knows the files
 //! that Obsidian leaves in a vault. What it returns is in the terms of Pitaya, so that the other
-//! crates do not have to know where it came from.
+//! crates do not have to know where it came from. What every import needs is in the crate `import`.
 
 mod config;
 mod date_format;
-mod findings;
+mod finding;
 mod import;
 mod plugins;
 mod preferences;
 mod source;
 mod theme;
 
-pub use findings::{Finding, Findings};
-pub use import::{Import, ImportError, Progress, import};
+pub use self::import::{Import, import};
+pub use finding::Finding;
 pub use plugins::{ObsidianPlugin, PLUGIN_FOLDER, PluginError, Trial};
 pub use preferences::{
     Appearance, Attachments, DailyNotes, Preferences, PropertyKind, Scheme, Template,
 };
-pub use source::{LeftOut, LeftOutReason, Source, SourceError};
+pub use source::{Source, SourceError};
 pub use theme::{
     ConvertedTheme, FontReason, IconReason, LeftOutFont, LeftOutIcon, LeftOutOptions,
     ObsidianTheme, PictureReason, ThemeError,
