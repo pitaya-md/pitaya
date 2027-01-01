@@ -83,7 +83,7 @@ pub fn import_account(
         let about = "What the databases of Notion became here. Buttons, permissions, templates, \
                      comments and automations stay in Notion.\n";
         let more = |table, fitted: &[Fitted]| account.more(table, fitted);
-        let text = report_of(&account.databases, &incoming, fitted, about, more);
+        let text = report_of(&account.databases, &incoming, fitted, about, true, more);
         items.push(Item::Report(note, text));
     }
     let fitted_to = |table: usize| fitted.get(table).map_or(&[][..], Vec::as_slice);

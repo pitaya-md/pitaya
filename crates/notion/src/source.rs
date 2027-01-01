@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap, HashSet},
     fs::File,
     io,
     path::{Path, PathBuf},
@@ -13,9 +13,12 @@ use zip::result::ZipError;
 
 use crate::{
     archive::{Allowance, Archive, Entry, is_exceeded},
-    column::{Seen, cells},
+    column::{Seen, Sight, cells, words},
+    csv::{self, Table},
     database::{Collection, Database, Group, PageFacts, groups},
+    deduce::{self, Lead},
     dom::Dom,
+    markdown_page::{Head, text_of},
     names::{Names, file_name, portable, split_id},
 };
 
@@ -39,9 +42,6 @@ pub enum SourceError {
         "the archive holds far more than its size allows, so it is damaged or not safe to open"
     )]
     TooLarge,
-    /// The other format that Notion exports, which does not say what the properties are.
-    #[error("this archive has Markdown and CSV files")]
-    Markdown,
     #[error("this archive has no pages of Notion")]
     NoPages,
 }
@@ -58,6 +58,12 @@ pub struct Source {
     pub(crate) databases: Vec<Database>,
     /// Where the note goes that says what became of the databases.
     pub(crate) report: Option<VaultPath>,
+    /// Whether the pages say what type each property has. Those in Markdown do not.
+    has_types: bool,
+    /// Databases with rows that have no page.
+    pub(crate) lacking: Vec<String>,
+    /// The folders of the archive with the rows of a database, and its note.
+    tables: HashMap<String, VaultPath>,
     places: Places,
 }
 
@@ -68,6 +74,8 @@ pub(crate) struct SourceFile {
     pub path: VaultPath,
     /// Present for a page.
     pub title: Option<String>,
+    /// Present for a page in Markdown.
+    pub head: Option<Head>,
     /// The database, or other pages, that it shares its properties with.
     pub database: Option<usize>,
 }
@@ -98,7 +106,11 @@ struct Page {
     id: Option<String>,
     seen: Vec<Seen>,
     collections: Vec<Collection>,
+    head: Option<Head>,
 }
+
+/// The tables of an export as Markdown, by the folders with their rows.
+type Tables = HashMap<String, Table>;
 
 impl Source {
     pub fn read(location: &Path) -> Result<Self, SourceError> {
@@ -176,18 +188,25 @@ impl Source {
                 }),
             }
         }
-        if !files.iter().any(|file| file.page.is_some()) {
-            let is_markdown = |file: &Found| {
-                let name = name_of(&file.entry.path);
-                let name = name
-                    .strip_suffix(".md")
-                    .or_else(|| name.strip_suffix(".csv"));
-                name.is_some_and(|name| split_id(name.trim_end_matches("_all")).1.is_some())
+        // The same names come out of the same archive, whatever the order of its files.
+        files.sort_by(|left, right| left.entry.path.cmp(&right.entry.path));
+        files.dedup_by(|second, first| {
+            second.entry.path == first.entry.path && second.entry.is_same(&first.entry)
+        });
+        let has_types = files.iter().any(|file| file.page.is_some());
+        let mut lacking = Vec::new();
+        let mut tables = Tables::new();
+        if !has_types {
+            let read = |file: &Found| {
+                let bytes = archives[file.archive].read(&file.entry, LARGEST_PAGE, &allowance)?;
+                Ok(text_of(&bytes))
             };
-            return Err(match files.iter().any(is_markdown) {
-                true => SourceError::Markdown,
-                false => SourceError::NoPages,
-            });
+            tables = read_tables(&files, read)?;
+            files = read_markdown(files, &tables, read, &mut left_out)?;
+            lacking = keep_tables(&mut files, &mut tables);
+        }
+        if !files.iter().any(|file| file.page.is_some()) {
+            return Err(SourceError::NoPages);
         }
         let name = location.file_stem().unwrap_or_default();
         let mut source = Self {
@@ -199,15 +218,24 @@ impl Source {
             left_out,
             databases: Vec::new(),
             report: None,
+            has_types,
+            lacking,
+            tables: HashMap::new(),
             places: Places::default(),
         };
-        source.place(files);
+        source.place(files, &tables);
         Ok(source)
     }
 
     /// The name of the archive.
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// Whether the archive says what type each property has. Without that, only what every value of a
+    /// property tells is known, and the others are text.
+    pub fn has_types(&self) -> bool {
+        self.has_types
     }
 
     pub fn note_count(&self) -> usize {
@@ -222,12 +250,7 @@ impl Source {
     }
 
     /// Gives every file its place in the new folder.
-    fn place(&mut self, mut found: Vec<Found>) {
-        // The same names come out of the same archive, whatever the order of its files.
-        found.sort_by(|left, right| left.entry.path.cmp(&right.entry.path));
-        found.dedup_by(|second, first| {
-            second.entry.path == first.entry.path && second.entry.is_same(&first.entry)
-        });
+    fn place(&mut self, mut found: Vec<Found>, tables: &Tables) {
         let mut places = Places::new(&found);
         let mut folders = Folders::new(&found);
         let facts = found.iter().enumerate().filter_map(|(index, file)| {
@@ -241,7 +264,13 @@ impl Source {
         });
         let facts: Vec<_> = facts.collect();
         let follow = |from: usize, link: &str| places.find(&found[from].entry.path, link);
-        let groups = groups(&facts, |folder| folders.page_of(folder), follow);
+        let groups = match self.has_types {
+            true => groups(&facts, |folder| folders.page_of(folder), follow),
+            false => table_groups(&found, tables, |folder| folders.page_of(folder)),
+        };
+        if !self.has_types {
+            deduce_types(&mut found, &groups, tables, &places);
+        }
         if !groups.is_empty() {
             let root = VaultPath::root();
             self.report = folders.names.take(&root, REPORT, &[".md"]);
@@ -259,6 +288,13 @@ impl Source {
             }
         }
         self.databases = plan(&found, &groups, &places, &folders);
+        if !self.has_types {
+            let notes = groups.iter().zip(&self.databases);
+            let notes = notes.filter_map(|(group, database)| {
+                Some((group.folder.clone(), database.note.clone()?))
+            });
+            self.tables = notes.collect();
+        }
         let Folders {
             mut paths, made, ..
         } = folders;
@@ -271,6 +307,10 @@ impl Source {
         }
         let mut kept = HashMap::new();
         for (index, file) in found.into_iter().enumerate() {
+            let (title, head) = match file.page {
+                Some(page) => (Some(page.title), page.head),
+                None => (None, None),
+            };
             let Some(path) = paths.remove(&index) else {
                 self.left_out.push(LeftOut {
                     path: file.entry.path,
@@ -283,7 +323,8 @@ impl Source {
                 archive: file.archive,
                 entry: file.entry,
                 path,
-                title: file.page.map(|page| page.title),
+                title,
+                head,
                 database: group_of.get(&index).copied(),
             });
         }
@@ -300,6 +341,12 @@ impl Source {
         let database = &self.databases[first];
         let is_whole = links.all(|link| database_of(link) == Some(first));
         (is_whole && database.note.is_some()).then_some(database)
+    }
+
+    /// The note of the database whose CSV file `link` of the page `from` leads to.
+    pub(crate) fn table_at(&self, from: &SourceFile, link: &str) -> Option<&VaultPath> {
+        let path = resolve(&from.entry.path, &decoded(link))?;
+        self.tables.get(csv::folder(&path)?.0)
     }
 
     /// The file that `link` of the page `from` leads to, and `None` when the archive has no such file.
@@ -387,7 +434,7 @@ impl Places {
         let is_notion = !is_web || is_notion_address(link);
         let index = index.or_else(|| {
             let name = name_of(&once);
-            let name = name.strip_suffix(".html").unwrap_or(name);
+            let name = without_ending(name).unwrap_or(name);
             let id = match split_id(name) {
                 (_, Some(id)) => id,
                 // An address has dashes between its words.
@@ -409,6 +456,14 @@ pub(crate) fn is_notion_address(link: &str) -> bool {
     ["notion.so", "notion.site", "notion.com"]
         .iter()
         .any(|known| host == *known || host.ends_with(&format!(".{known}")))
+}
+
+/// The path of a page without `.html` or `.md`.
+fn without_ending(path: &str) -> Option<&str> {
+    match is_html(path) {
+        true => path.get(..path.len() - ".html".len()),
+        false => path.strip_suffix(".md"),
+    }
 }
 
 fn is_html(path: &str) -> bool {
@@ -489,7 +544,173 @@ impl Page {
                 .map(|cell| Seen::of(cell, entry.year))
                 .collect(),
             collections: Collection::all(head.root()),
+            head: None,
         })
+    }
+}
+
+/// Reads the tables of an export as Markdown. A file that is not one stays an attachment.
+fn read_tables(
+    files: &[Found],
+    read: impl Fn(&Found) -> io::Result<String>,
+) -> Result<Tables, SourceError> {
+    let mut texts: HashMap<&str, [Option<String>; 2]> = HashMap::new();
+    for file in files {
+        if let Some((folder, is_whole)) = csv::folder(&file.entry.path) {
+            let text = match read(file) {
+                Err(error) if is_exceeded(&error) => return Err(SourceError::TooLarge),
+                text => text.ok(),
+            };
+            texts.entry(folder).or_default()[usize::from(is_whole)] = text;
+        }
+    }
+    let tables = texts.into_iter().filter_map(|(folder, texts)| {
+        let table = match &texts {
+            [shown, Some(all)] => Table::read(folder, all, shown.as_deref()),
+            [Some(shown), None] => Table::read(folder, shown, None),
+            [None, None] => None,
+        };
+        Some((folder.to_owned(), table?))
+    });
+    Ok(tables.collect())
+}
+
+fn read_markdown(
+    mut files: Vec<Found>,
+    tables: &Tables,
+    read: impl Fn(&Found) -> io::Result<String> + Sync,
+    left_out: &mut Vec<LeftOut>,
+) -> Result<Vec<Found>, SourceError> {
+    let page = |file: &Found| -> io::Result<Option<Page>> {
+        // A file without an id is one that someone attached.
+        let path = file.entry.path.strip_suffix(".md");
+        let Some((name, Some(id))) = path.map(|path| split_id(name_of(path))) else {
+            return Ok(None);
+        };
+        let mut head = Head::read(&read(file)?, tables.get(folder_of(&file.entry.path)));
+        Ok(Some(Page {
+            title: head.title.take().unwrap_or_else(|| name.to_owned()),
+            id: Some(id.to_ascii_lowercase()),
+            seen: Vec::new(),
+            collections: Vec::new(),
+            head: Some(head),
+        }))
+    };
+    let pages = in_parallel(&files, page);
+    let mut kept = Vec::with_capacity(files.len());
+    for (mut file, page) in files.drain(..).zip(pages) {
+        match page {
+            Ok(page) => {
+                file.page = page;
+                kept.push(file);
+            }
+            Err(error) if is_exceeded(&error) => return Err(SourceError::TooLarge),
+            Err(error) => left_out.push(LeftOut {
+                path: file.entry.path,
+                reason: LeftOutReason::Unreadable(error.to_string()),
+            }),
+        }
+    }
+    Ok(kept)
+}
+
+/// Takes the CSV files away whose rows are all pages. Gives the names of the databases with others,
+/// whose files stay. A table without any page is only a file.
+fn keep_tables(files: &mut Vec<Found>, tables: &mut Tables) -> Vec<String> {
+    let mut titles: HashMap<&str, Vec<&str>> = HashMap::new();
+    for file in &*files {
+        if let Some(page) = &file.page {
+            let folder = titles.entry(folder_of(&file.entry.path)).or_default();
+            folder.push(&page.title);
+        }
+    }
+    tables.retain(|folder, _| titles.contains_key(&**folder));
+    let is_whole = |(folder, table): (&String, &Table)| {
+        let titles = titles.get(&**folder).map_or(&[][..], Vec::as_slice);
+        (folder.clone(), table.is_whole(titles))
+    };
+    let is_whole: HashMap<_, _> = tables.iter().map(is_whole).collect();
+    let paths: HashSet<_> = files.iter().map(|file| file.entry.path.clone()).collect();
+    files.retain(|file| {
+        let Some((folder, has_all)) = csv::folder(&file.entry.path) else {
+            return true;
+        };
+        match is_whole.get(folder) {
+            None => true,
+            Some(true) => false,
+            Some(false) => has_all || !paths.contains(&format!("{folder}_all.csv")),
+        }
+    });
+    let lacking = tables.iter().filter(|(folder, _)| !is_whole[*folder]);
+    let mut lacking: Vec<_> = lacking.map(|(_, table)| table.name.clone()).collect();
+    lacking.sort();
+    lacking
+}
+
+/// The databases of an export as Markdown, in the order of their folders.
+fn table_groups(
+    found: &[Found],
+    tables: &Tables,
+    page_of: impl Fn(&str) -> Option<usize>,
+) -> Vec<Group> {
+    let mut rows: BTreeMap<&str, Vec<(usize, &str)>> = BTreeMap::new();
+    for (index, file) in found.iter().enumerate() {
+        if let Some(page) = &file.page {
+            let folder = rows.entry(folder_of(&file.entry.path)).or_default();
+            folder.push((index, &page.title));
+        }
+    }
+    let groups = rows.into_iter().filter_map(|(folder, rows)| {
+        let database = tables.get(folder)?.place(&rows, page_of(folder));
+        Some(Group {
+            folder: folder.to_owned(),
+            rows: rows.into_iter().map(|(index, _)| index).collect(),
+            database: Some(database),
+        })
+    });
+    groups.collect()
+}
+
+/// Says for the rows of every database what their properties are.
+fn deduce_types(found: &mut [Found], groups: &[Group], tables: &Tables, places: &Places) {
+    for group in groups {
+        let Some(table) = tables.get(&group.folder) else {
+            continue;
+        };
+        for name in table.columns.iter().map(|name| words(name)) {
+            if name.is_empty() {
+                continue;
+            }
+            let value = |row: &usize| {
+                let head = found[*row].page.as_ref()?.head.as_ref()?;
+                let (_, value) = head.values.iter().find(|(own, _)| *own == name)?;
+                Some((*row, &**value))
+            };
+            let values: Vec<_> = group.rows.iter().filter_map(value).collect();
+            let texts: Vec<_> = values.iter().map(|(_, value)| *value).collect();
+            let target = |row: usize, link: &str| places.find(&found[row].entry.path, link);
+            let kind = deduce::kind(&texts, group.rows.len(), |index, link| {
+                let target = target(values[index].0, link)?;
+                Some(match found[target].page {
+                    Some(_) => Lead::Page,
+                    None => Lead::File,
+                })
+            });
+            let mut sights: HashMap<usize, Sight> = HashMap::new();
+            for (row, value) in &values {
+                let links = deduce::links(value, |link| target(*row, link));
+                let first = links.and_then(|links| links.into_iter().next());
+                let first = first.map(|(_, address, _)| address);
+                sights.insert(*row, deduce::sight(kind, value, first));
+            }
+            for row in &group.rows {
+                let sight = sights.remove(row).unwrap_or(Sight::Empty);
+                if let Some(page) = &mut found[*row].page {
+                    let name = name.clone();
+                    page.seen.push(Seen { name, kind, sight });
+                }
+            }
+        }
     }
 }
 
@@ -524,7 +745,9 @@ impl Folders {
         };
         let pages = found.iter().enumerate();
         for (index, file) in pages.filter(|(_, file)| file.page.is_some()) {
-            let path = &file.entry.path[..file.entry.path.len() - ".html".len()];
+            let Some(path) = without_ending(&file.entry.path) else {
+                continue;
+            };
             let (short, _) = split_id(path);
             folders.pages.entry(path.to_owned()).or_insert(index);
             folders.short.entry(short.to_owned()).or_insert(index);
@@ -580,7 +803,10 @@ impl Folders {
     fn attachment(&mut self, file: &Found, index: usize, found: &[Found]) -> Option<()> {
         let folder = self.folder(found, folder_of(&file.entry.path))?;
         let name = decoded(name_of(&file.entry.path));
-        let (stem, ending) = file_name(&name);
+        let (stem, ending) = match csv::folder(&file.entry.path) {
+            Some((folder, _)) => (portable(split_id(name_of(folder)).0), ".csv".to_owned()),
+            None => file_name(&name),
+        };
         let path = self.names.take(&folder, &stem, &[&ending])?;
         self.paths.insert(index, path);
         Some(())
