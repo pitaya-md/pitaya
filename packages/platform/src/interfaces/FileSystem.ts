@@ -47,6 +47,9 @@ export interface FileSystem {
 	joinTypedText?(base: string, typed: string, current: string): Promise<string>
 	writeFile(path: string, content: string): Promise<void>
 	atomicWriteFile(path: string, content: string): Promise<void>
+	/** Writes a text made from `base`. Returns `false`, without writing, when the file has another one.
+	 * A file that is missing is made when `base` is empty. */
+	editFile(path: string, base: string, content: string): Promise<boolean>
 	writeBinaryFile(path: string, data: Uint8Array): Promise<void>
 	copyFile?(sourcePath: string, targetPath: string): Promise<void>
 	deleteFile(path: string): Promise<void>

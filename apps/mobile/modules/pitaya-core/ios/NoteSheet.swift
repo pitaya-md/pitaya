@@ -9,6 +9,8 @@ final class NoteSheet {
 	private var lines: [NoteLineStyle] = []
 	private var fonts: [UInt32: UIFont] = [:]
 	private var paragraphs: [UInt32: NSParagraphStyle] = [:]
+	private var boxes: [UInt32: NoteBoxes] = [:]
+	private var titles: [NoteCalloutTitle] = []
 	private var known: [Look: [NSAttributedString.Key: Any]] = [:]
 
 	/// What decides the attributes of a stretch of text.
@@ -37,7 +39,7 @@ final class NoteSheet {
 			let above = (CGFloat(line.rowHeight) * scale - font.lineHeight) / 2
 			attributes[.font] = font
 			attributes[.foregroundColor] = UIColor(argb: style.color)
-			attributes[.backgroundColor] = style.background.map(UIColor.init(argb:))
+			attributes[.noteMark] = NoteMark(style, font: font, scale: scale)
 			attributes[.baselineOffset] = above + CGFloat(style.rise) * scale
 			add(style.underline, as: .underlineStyle, .underlineColor, to: &attributes)
 			add(style.strikethrough, as: .strikethroughStyle, .strikethroughColor, to: &attributes)
@@ -45,12 +47,19 @@ final class NoteSheet {
 			attributes[.font] = UIFont.systemFont(ofSize: 0.1)
 			attributes[.foregroundColor] = UIColor.clear
 			if look.content != .hidden, look.isEnd {
-				attributes[.noteElement] = NoteElement(look.content, page: page, scale: scale)
-				if look.content != .rule {
+				let element = NoteElement(look.content, sheet: self)
+				attributes[.noteElement] = element
+				switch look.content {
+				case .bullet, .checkbox:
 					attributes[.kern] = CGFloat(line.indent - line.firstIndent) * scale
+				case .calloutTitle:
+					attributes[.kern] = element.width
+				case .text, .hidden, .rule:
+					break
 				}
 			}
 		}
+		attributes[.noteBoxes] = boxes(look.line)
 		known[look] = attributes
 		return attributes
 	}
@@ -60,6 +69,22 @@ final class NoteSheet {
 		let font = textStyle(number).font(scale: scale)
 		fonts[number] = font
 		return font
+	}
+
+	func title(_ number: UInt32) -> NoteCalloutTitle {
+		if number >= titles.count { titles += look.calloutTitles(first: UInt32(titles.count)) }
+		return titles[Int(number)]
+	}
+
+	func textColor(_ number: UInt32) -> UIColor { UIColor(argb: textStyle(number).color) }
+
+	private func boxes(_ number: UInt32) -> NoteBoxes? {
+		if let boxes = boxes[number] { return boxes }
+		let line = lineStyle(number)
+		guard !line.boxes.isEmpty else { return nil }
+		let boxes = NoteBoxes(line.boxes, scale: scale)
+		self.boxes[number] = boxes
+		return boxes
 	}
 
 	private func add(
@@ -93,7 +118,6 @@ final class NoteSheet {
 		paragraph.paragraphSpacing = CGFloat(line.spaceBelow) * scale
 		paragraph.firstLineHeadIndent = CGFloat(line.firstIndent) * scale
 		paragraph.headIndent = CGFloat(line.indent) * scale
-		paragraph.tailIndent = -CGFloat(line.trailingIndent) * scale
 		paragraphs[number] = paragraph
 		return paragraph
 	}
@@ -103,6 +127,8 @@ extension NSAttributedString.Key {
 	/// Equal numbers of one sheet look the same.
 	static let noteLook = Self("pitaya.look")
 	static let noteElement = Self("pitaya.element")
+	static let noteMark = Self("pitaya.mark")
+	static let noteBoxes = Self("pitaya.boxes")
 }
 
 extension UIColor {

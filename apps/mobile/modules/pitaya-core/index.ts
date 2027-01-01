@@ -328,6 +328,11 @@ export interface PitayaCoreModule {
 	 * text that it had, or only some of these texts when a person `isTyping`.
 	 */
 	writeText(vault: string, path: string, text: string, isTyping: boolean): Promise<TextFile>
+	/**
+	 * Writes a text made from `base`. Returns whether the file still had that text, and writes
+	 * nothing when it did not. Creates a file that is missing when `base` is empty.
+	 */
+	editText(vault: string, path: string, base: string, text: string): Promise<boolean>
 	writeBytes(vault: string, path: string, bytes: Uint8Array): Promise<void>
 	createFolder(vault: string, path: string): Promise<void>
 	/** Never replaces what is at `to`. */

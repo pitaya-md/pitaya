@@ -376,6 +376,11 @@ void uniffi_mobile_core_fn_free_notelook(uint64_t handle, RustCallStatus *_Nonnu
 uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, RustBuffer community, int8_t is_dark, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_CALLOUT_TITLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_CALLOUT_TITLES
+RustBuffer uniffi_mobile_core_fn_method_notelook_callout_titles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
 RustBuffer uniffi_mobile_core_fn_method_notelook_line_styles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
@@ -494,6 +499,11 @@ void uniffi_mobile_core_fn_method_openvault_create_folder(uint64_t ptr, RustBuff
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETE
 void uniffi_mobile_core_fn_method_openvault_delete(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_EDIT_TEXT
+int8_t uniffi_mobile_core_fn_method_openvault_edit_text(uint64_t ptr, RustBuffer path, RustBuffer base, RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ENTRIES
@@ -1739,6 +1749,12 @@ uint16_t uniffi_mobile_core_checksum_method_marketplace_uninstall(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
+uint16_t uniffi_mobile_core_checksum_method_notelook_callout_titles(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_LINE_STYLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_LINE_STYLES
 uint16_t uniffi_mobile_core_checksum_method_notelook_line_styles(void
@@ -1844,6 +1860,12 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_create_folder(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETE
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETE
 uint16_t uniffi_mobile_core_checksum_method_openvault_delete(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_EDIT_TEXT
+uint16_t uniffi_mobile_core_checksum_method_openvault_edit_text(void
     
 );
 #endif

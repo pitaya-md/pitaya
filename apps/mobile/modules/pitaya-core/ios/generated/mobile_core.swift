@@ -975,6 +975,11 @@ public func FfiConverterTypeMarketplace_lift(_ handle: UInt64) throws -> Marketp
 public protocol NoteLookProtocol: AnyObject, Sendable {
     
     /**
+     * The same for what callouts show in place of their types.
+     */
+    func calloutTitles(first: UInt32)  -> [NoteCalloutTitle]
+    
+    /**
      * The same for the styles of lines.
      */
     func lineStyles(first: UInt32)  -> [NoteLineStyle]
@@ -1059,6 +1064,19 @@ public convenience init(appearance: String, community: CommunityTheme?, isDark: 
 
     
 
+    
+    /**
+     * The same for what callouts show in place of their types.
+     */
+open func calloutTitles(first: UInt32) -> [NoteCalloutTitle]  {
+    return try!  FfiConverterSequenceTypeNoteCalloutTitle.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_notelook_callout_titles(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(first),uniffiCallStatus
+    )
+})
+}
     
     /**
      * The same for the styles of lines.
@@ -1525,6 +1543,12 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func delete(path: String) throws 
     
     /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+    func editText(path: String, base: String, text: String) throws  -> Bool
+    
+    /**
      * Every file and folder that the app shows, each folder before what is in it.
      */
     func entries() throws  -> [VaultEntry]
@@ -1973,6 +1997,22 @@ open func delete(path: String)throws   {try rustCallWithError(FfiConverterTypeCo
         FfiConverterString.lower(path),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * Writes a text made from `base`. Returns whether the file still had that text, and writes
+     * nothing when it did not. Creates a file that is missing when `base` is empty.
+     */
+open func editText(path: String, base: String, text: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_edit_text(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(base),
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -5575,6 +5615,325 @@ public func FfiConverterTypeNewTemplate_lift(_ buf: RustBuffer) throws -> NewTem
 }
 
 
+public struct NoteBar: Equatable, Hashable {
+    public var width: Float
+    public var color: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(width: Float, color: UInt32) {
+        self.width = width
+        self.color = color
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteBar: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteBar: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteBar {
+        return
+            try NoteBar(
+                width: FfiConverterFloat.read(from: &buf), 
+                color: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteBar, into buf: inout [UInt8]) {
+        FfiConverterFloat.write(value.width, into: &buf)
+        FfiConverterUInt32.write(value.color, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteBar_lift(_ buf: RustBuffer) throws -> NoteBar {
+    return try FfiConverterTypeNoteBar.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteBar_lower(_ value: NoteBar) -> RustBuffer {
+    return FfiConverterTypeNoteBar.lower(value)
+}
+
+
+/**
+ * A line inside the edge of a box.
+ */
+public struct NoteBorder: Equatable, Hashable {
+    public var top: Float
+    public var right: Float
+    public var bottom: Float
+    public var left: Float
+    public var color: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(top: Float, right: Float, bottom: Float, left: Float, color: UInt32) {
+        self.top = top
+        self.right = right
+        self.bottom = bottom
+        self.left = left
+        self.color = color
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteBorder: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteBorder: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteBorder {
+        return
+            try NoteBorder(
+                top: FfiConverterFloat.read(from: &buf), 
+                right: FfiConverterFloat.read(from: &buf), 
+                bottom: FfiConverterFloat.read(from: &buf), 
+                left: FfiConverterFloat.read(from: &buf), 
+                color: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteBorder, into buf: inout [UInt8]) {
+        FfiConverterFloat.write(value.top, into: &buf)
+        FfiConverterFloat.write(value.right, into: &buf)
+        FfiConverterFloat.write(value.bottom, into: &buf)
+        FfiConverterFloat.write(value.left, into: &buf)
+        FfiConverterUInt32.write(value.color, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteBorder_lift(_ buf: RustBuffer) throws -> NoteBorder {
+    return try FfiConverterTypeNoteBorder.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteBorder_lower(_ value: NoteBorder) -> RustBuffer {
+    return FfiConverterTypeNoteBorder.lower(value)
+}
+
+
+/**
+ * What is behind the text of a line. Lines that follow each other draw one box together.
+ */
+public struct NoteBox: Equatable, Hashable {
+    /**
+     * From the left edge of the page to the box.
+     */
+    public var left: Float
+    /**
+     * How far the box goes beyond the right edge of the page.
+     */
+    public var beyond: Float
+    /**
+     * How much of the space above the line is outside of the box.
+     */
+    public var above: Float
+    public var below: Float
+    public var background: UInt32?
+    public var corners: NoteCorners
+    public var border: NoteBorder?
+    /**
+     * Along the left edge.
+     */
+    public var bar: NoteBar?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * From the left edge of the page to the box.
+         */left: Float, 
+        /**
+         * How far the box goes beyond the right edge of the page.
+         */beyond: Float, 
+        /**
+         * How much of the space above the line is outside of the box.
+         */above: Float, below: Float, background: UInt32?, corners: NoteCorners, border: NoteBorder?, 
+        /**
+         * Along the left edge.
+         */bar: NoteBar?) {
+        self.left = left
+        self.beyond = beyond
+        self.above = above
+        self.below = below
+        self.background = background
+        self.corners = corners
+        self.border = border
+        self.bar = bar
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteBox: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteBox: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteBox {
+        return
+            try NoteBox(
+                left: FfiConverterFloat.read(from: &buf), 
+                beyond: FfiConverterFloat.read(from: &buf), 
+                above: FfiConverterFloat.read(from: &buf), 
+                below: FfiConverterFloat.read(from: &buf), 
+                background: FfiConverterOptionUInt32.read(from: &buf), 
+                corners: FfiConverterTypeNoteCorners.read(from: &buf), 
+                border: FfiConverterOptionTypeNoteBorder.read(from: &buf), 
+                bar: FfiConverterOptionTypeNoteBar.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteBox, into buf: inout [UInt8]) {
+        FfiConverterFloat.write(value.left, into: &buf)
+        FfiConverterFloat.write(value.beyond, into: &buf)
+        FfiConverterFloat.write(value.above, into: &buf)
+        FfiConverterFloat.write(value.below, into: &buf)
+        FfiConverterOptionUInt32.write(value.background, into: &buf)
+        FfiConverterTypeNoteCorners.write(value.corners, into: &buf)
+        FfiConverterOptionTypeNoteBorder.write(value.border, into: &buf)
+        FfiConverterOptionTypeNoteBar.write(value.bar, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteBox_lift(_ buf: RustBuffer) throws -> NoteBox {
+    return try FfiConverterTypeNoteBox.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteBox_lower(_ value: NoteBox) -> RustBuffer {
+    return FfiConverterTypeNoteBox.lower(value)
+}
+
+
+/**
+ * What a callout shows in place of its type.
+ */
+public struct NoteCalloutTitle: Equatable, Hashable {
+    public var icon: NoteIcon
+    public var iconSize: Float
+    /**
+     * After the icon, and after the label.
+     */
+    public var gap: Float
+    public var color: UInt32
+    /**
+     * For a callout without a title of its own.
+     */
+    public var label: String?
+    /**
+     * For [`NoteLook::text_styles`].
+     */
+    public var labelStyle: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(icon: NoteIcon, iconSize: Float, 
+        /**
+         * After the icon, and after the label.
+         */gap: Float, color: UInt32, 
+        /**
+         * For a callout without a title of its own.
+         */label: String?, 
+        /**
+         * For [`NoteLook::text_styles`].
+         */labelStyle: UInt32) {
+        self.icon = icon
+        self.iconSize = iconSize
+        self.gap = gap
+        self.color = color
+        self.label = label
+        self.labelStyle = labelStyle
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteCalloutTitle: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteCalloutTitle: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteCalloutTitle {
+        return
+            try NoteCalloutTitle(
+                icon: FfiConverterTypeNoteIcon.read(from: &buf), 
+                iconSize: FfiConverterFloat.read(from: &buf), 
+                gap: FfiConverterFloat.read(from: &buf), 
+                color: FfiConverterUInt32.read(from: &buf), 
+                label: FfiConverterOptionString.read(from: &buf), 
+                labelStyle: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteCalloutTitle, into buf: inout [UInt8]) {
+        FfiConverterTypeNoteIcon.write(value.icon, into: &buf)
+        FfiConverterFloat.write(value.iconSize, into: &buf)
+        FfiConverterFloat.write(value.gap, into: &buf)
+        FfiConverterUInt32.write(value.color, into: &buf)
+        FfiConverterOptionString.write(value.label, into: &buf)
+        FfiConverterUInt32.write(value.labelStyle, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteCalloutTitle_lift(_ buf: RustBuffer) throws -> NoteCalloutTitle {
+    return try FfiConverterTypeNoteCalloutTitle.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteCalloutTitle_lower(_ value: NoteCalloutTitle) -> RustBuffer {
+    return FfiConverterTypeNoteCalloutTitle.lower(value)
+}
+
+
 public struct NoteCheckbox: Equatable, Hashable {
     public var fill: UInt32
     public var border: UInt32
@@ -5647,6 +6006,68 @@ public func FfiConverterTypeNoteCheckbox_lift(_ buf: RustBuffer) throws -> NoteC
 }
 
 
+public struct NoteCorners: Equatable, Hashable {
+    public var topLeft: Float
+    public var topRight: Float
+    public var bottomRight: Float
+    public var bottomLeft: Float
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(topLeft: Float, topRight: Float, bottomRight: Float, bottomLeft: Float) {
+        self.topLeft = topLeft
+        self.topRight = topRight
+        self.bottomRight = bottomRight
+        self.bottomLeft = bottomLeft
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteCorners: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteCorners: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteCorners {
+        return
+            try NoteCorners(
+                topLeft: FfiConverterFloat.read(from: &buf), 
+                topRight: FfiConverterFloat.read(from: &buf), 
+                bottomRight: FfiConverterFloat.read(from: &buf), 
+                bottomLeft: FfiConverterFloat.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteCorners, into buf: inout [UInt8]) {
+        FfiConverterFloat.write(value.topLeft, into: &buf)
+        FfiConverterFloat.write(value.topRight, into: &buf)
+        FfiConverterFloat.write(value.bottomRight, into: &buf)
+        FfiConverterFloat.write(value.bottomLeft, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteCorners_lift(_ buf: RustBuffer) throws -> NoteCorners {
+    return try FfiConverterTypeNoteCorners.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteCorners_lower(_ value: NoteCorners) -> RustBuffer {
+    return FfiConverterTypeNoteCorners.lower(value)
+}
+
+
 /**
  * `length` units from `start` become `text`.
  */
@@ -5708,6 +6129,69 @@ public func FfiConverterTypeNoteEdit_lift(_ buf: RustBuffer) throws -> NoteEdit 
 }
 
 
+/**
+ * An icon as lines, in a frame of 1 by 1.
+ */
+public struct NoteIcon: Equatable, Hashable {
+    public var steps: [IconStep]
+    /**
+     * Their ends and corners are round.
+     */
+    public var strokeWidth: Float
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(steps: [IconStep], 
+        /**
+         * Their ends and corners are round.
+         */strokeWidth: Float) {
+        self.steps = steps
+        self.strokeWidth = strokeWidth
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteIcon: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteIcon: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteIcon {
+        return
+            try NoteIcon(
+                steps: FfiConverterSequenceTypeIconStep.read(from: &buf), 
+                strokeWidth: FfiConverterFloat.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteIcon, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeIconStep.write(value.steps, into: &buf)
+        FfiConverterFloat.write(value.strokeWidth, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteIcon_lift(_ buf: RustBuffer) throws -> NoteIcon {
+    return try FfiConverterTypeNoteIcon.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteIcon_lower(_ value: NoteIcon) -> RustBuffer {
+    return FfiConverterTypeNoteIcon.lower(value)
+}
+
+
 public struct NoteLineStyle: Equatable, Hashable {
     /**
      * Of each row of the line. Zero for a line that is not shown.
@@ -5723,7 +6207,10 @@ public struct NoteLineStyle: Equatable, Hashable {
      * Where the rows after it start.
      */
     public var indent: Float
-    public var trailingIndent: Float
+    /**
+     * From the outermost one on.
+     */
+    public var boxes: [NoteBox]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -5736,13 +6223,16 @@ public struct NoteLineStyle: Equatable, Hashable {
          */firstIndent: Float, 
         /**
          * Where the rows after it start.
-         */indent: Float, trailingIndent: Float) {
+         */indent: Float, 
+        /**
+         * From the outermost one on.
+         */boxes: [NoteBox]) {
         self.rowHeight = rowHeight
         self.spaceAbove = spaceAbove
         self.spaceBelow = spaceBelow
         self.firstIndent = firstIndent
         self.indent = indent
-        self.trailingIndent = trailingIndent
+        self.boxes = boxes
     }
 
     
@@ -5766,7 +6256,7 @@ public struct FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer {
                 spaceBelow: FfiConverterFloat.read(from: &buf), 
                 firstIndent: FfiConverterFloat.read(from: &buf), 
                 indent: FfiConverterFloat.read(from: &buf), 
-                trailingIndent: FfiConverterFloat.read(from: &buf)
+                boxes: FfiConverterSequenceTypeNoteBox.read(from: &buf)
         )
     }
 
@@ -5776,7 +6266,7 @@ public struct FfiConverterTypeNoteLineStyle: FfiConverterRustBuffer {
         FfiConverterFloat.write(value.spaceBelow, into: &buf)
         FfiConverterFloat.write(value.firstIndent, into: &buf)
         FfiConverterFloat.write(value.indent, into: &buf)
-        FfiConverterFloat.write(value.trailingIndent, into: &buf)
+        FfiConverterSequenceTypeNoteBox.write(value.boxes, into: &buf)
     }
 }
 
@@ -8282,6 +8772,102 @@ public func FfiConverterTypeCoreError_lift(_ buf: RustBuffer) throws -> CoreErro
 }
 
 
+
+public enum IconStep: Equatable, Hashable {
+    
+    case move(x: Float, y: Float
+    )
+    case line(x: Float, y: Float
+    )
+    case curve(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float
+    )
+    case close
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension IconStep: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeIconStep: FfiConverterRustBuffer {
+    typealias SwiftType = IconStep
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> IconStep {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .move(x: try FfiConverterFloat.read(from: &buf), y: try FfiConverterFloat.read(from: &buf)
+        )
+        
+        case 2: return .line(x: try FfiConverterFloat.read(from: &buf), y: try FfiConverterFloat.read(from: &buf)
+        )
+        
+        case 3: return .curve(x1: try FfiConverterFloat.read(from: &buf), y1: try FfiConverterFloat.read(from: &buf), x2: try FfiConverterFloat.read(from: &buf), y2: try FfiConverterFloat.read(from: &buf), x: try FfiConverterFloat.read(from: &buf), y: try FfiConverterFloat.read(from: &buf)
+        )
+        
+        case 4: return .close
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: IconStep, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .move(x,y):
+            writeInt(&buf, Int32(1))
+            FfiConverterFloat.write(x, into: &buf)
+            FfiConverterFloat.write(y, into: &buf)
+            
+        
+        case let .line(x,y):
+            writeInt(&buf, Int32(2))
+            FfiConverterFloat.write(x, into: &buf)
+            FfiConverterFloat.write(y, into: &buf)
+            
+        
+        case let .curve(x1,y1,x2,y2,x,y):
+            writeInt(&buf, Int32(3))
+            FfiConverterFloat.write(x1, into: &buf)
+            FfiConverterFloat.write(y1, into: &buf)
+            FfiConverterFloat.write(x2, into: &buf)
+            FfiConverterFloat.write(y2, into: &buf)
+            FfiConverterFloat.write(x, into: &buf)
+            FfiConverterFloat.write(y, into: &buf)
+            
+        
+        case .close:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeIconStep_lift(_ buf: RustBuffer) throws -> IconStep {
+    return try FfiConverterTypeIconStep.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeIconStep_lower(_ value: IconStep) -> RustBuffer {
+    return FfiConverterTypeIconStep.lower(value)
+}
+
+
+
 /**
  * What someone can do in a vault. Nobody can be made the owner.
  */
@@ -9168,6 +9754,14 @@ public enum SpanContent: Equatable, Hashable {
      * Drawn across the line.
      */
     case rule
+    /**
+     * The icon of a callout, and its name when it has no title.
+     */
+    case calloutTitle(
+        /**
+         * For [`NoteLook::callout_titles`].
+         */number: UInt32
+    )
 
 
 
@@ -9200,6 +9794,9 @@ public struct FfiConverterTypeSpanContent: FfiConverterRustBuffer {
         
         case 5: return .rule
         
+        case 6: return .calloutTitle(number: try FfiConverterUInt32.read(from: &buf)
+        )
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -9228,6 +9825,11 @@ public struct FfiConverterTypeSpanContent: FfiConverterRustBuffer {
         case .rule:
             writeInt(&buf, Int32(5))
         
+        
+        case let .calloutTitle(number):
+            writeInt(&buf, Int32(6))
+            FfiConverterUInt32.write(number, into: &buf)
+            
         }
     }
 }
@@ -9807,6 +10409,54 @@ fileprivate struct FfiConverterOptionTypeMarketplaceItem: FfiConverterRustBuffer
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeNoteBar: FfiConverterRustBuffer {
+    typealias SwiftType = NoteBar?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNoteBar.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNoteBar.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeNoteBorder: FfiConverterRustBuffer {
+    typealias SwiftType = NoteBorder?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNoteBorder.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNoteBorder.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeNoteRange: FfiConverterRustBuffer {
     typealias SwiftType = NoteRange?
 
@@ -10266,6 +10916,56 @@ fileprivate struct FfiConverterSequenceTypeMemberGroup: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeMemberGroup.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteBox: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteBox]
+
+    public static func write(_ value: [NoteBox], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteBox.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteBox] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteBox]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteBox.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteCalloutTitle: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteCalloutTitle]
+
+    public static func write(_ value: [NoteCalloutTitle], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteCalloutTitle.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteCalloutTitle] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteCalloutTitle]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteCalloutTitle.read(from: &buf))
         }
         return seq
     }
@@ -10849,6 +11549,31 @@ fileprivate struct FfiConverterSequenceTypeVaultTag: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeIconStep: FfiConverterRustBuffer {
+    typealias SwiftType = [IconStep]
+
+    public static func write(_ value: [IconStep], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeIconStep.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [IconStep] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [IconStep]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeIconStep.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceOptionTypeTextFile: FfiConverterRustBuffer {
     typealias SwiftType = [TextFile?]
 
@@ -11311,6 +12036,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_marketplace_uninstall() != 45345) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_notelook_callout_titles() != 32844) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_notelook_line_styles() != 47682) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -11363,6 +12091,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_delete() != 26671) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_edit_text() != 257) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_entries() != 23722) {

@@ -1,7 +1,6 @@
 package app.pitaya.core
 
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.text.Layout
@@ -13,6 +12,7 @@ import android.text.style.ReplacementSpan
 import android.text.style.UpdateLayout
 import app.pitaya.core.rust.NoteCheckbox
 import app.pitaya.core.rust.SpanContent
+import kotlin.math.roundToInt
 
 /** What the core said about a stretch of the text. Equal ones look the same. */
 internal sealed interface NoteSpan
@@ -27,7 +27,6 @@ internal data class TextSpan(val look: TextLook) : MetricAffectingSpan(), NoteSp
   override fun updateDrawState(paint: TextPaint) {
     updateMeasureState(paint)
     paint.color = look.color
-    paint.bgColor = look.background ?: Color.TRANSPARENT
     paint.isUnderlineText = look.isUnderlined
     paint.isStrikeThruText = look.isStruck
   }
@@ -43,6 +42,7 @@ internal data class ElementSpan(
     paint: Paint, text: CharSequence, start: Int, end: Int, metrics: Paint.FontMetricsInt?,
   ): Int = when (content) {
     is SpanContent.Bullet, is SpanContent.Checkbox -> line.indent - line.firstIndent
+    is SpanContent.CalloutTitle -> sheet.title(content.number).width.roundToInt()
     else -> 0
   }
 
@@ -64,6 +64,7 @@ internal data class ElementSpan(
         drawCheckbox(canvas, if (content.isChecked) page.done else page.toDo, size, content.isChecked)
         canvas.restore()
       }
+      is SpanContent.CalloutTitle -> sheet.title(content.number).draw(canvas, x, middle, y.toFloat())
       is SpanContent.Rule -> {
         val half = maxOf(page.ruleWidth * sheet.density, 1f) / 2
         canvas.drawRect(x, middle - half, x + sheet.textWidth, middle + half, filled(page.rule))
