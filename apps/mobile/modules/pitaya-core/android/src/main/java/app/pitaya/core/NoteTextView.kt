@@ -14,6 +14,7 @@ import android.text.Spannable
 import android.text.Spanned
 import android.text.TextUtils
 import android.text.TextWatcher
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -133,7 +134,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   /** Returns the new version, or `null` when somebody typed after `version`. */
   fun reload(source: String, version: UInt): UInt? {
-    val update = note?.reload(source, version) ?: return null
+    val note = note ?: return null
+    val update = try {
+      note.reload(source, version) ?: return null
+    } catch (error: Exception) {
+      takeOver(restart(note, selection(), error))
+      throw error
+    }
     takeOver(update)
     return update.version
   }
@@ -248,8 +255,26 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private fun write(change: (OpenNote) -> NoteUpdate?) {
     val note = note ?: return
     if (!isFocused) requestFocus()
-    takeOver(change(note) ?: return)
+    val update = try {
+      change(note) ?: return
+    } catch (error: Exception) {
+      restart(note, selection(), error)
+    }
+    takeOver(update)
     listener.onEdit()
+  }
+
+  /** The text on the screen wins when the core refuses a change. */
+  private fun restart(note: OpenNote, cursor: NoteRange, error: Exception): NoteUpdate {
+    Log.e("PitayaNote", "The note starts again from the screen", error)
+    // A keyboard can leave half of a character, which Rust does not take.
+    val shown = text.toString().toByteArray().decodeToString()
+    return note.restart(shown, cursor)
+  }
+
+  private fun selection(): NoteRange {
+    val (start, end) = minOf(selectionStart, selectionEnd) to maxOf(selectionStart, selectionEnd)
+    return NoteRange(maxOf(start, 0).toUInt(), (end - start).toUInt())
   }
 
   /** Shows a change that no keyboard made, so the one that is open has to read the text again. */
@@ -465,7 +490,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       // A key of a real keyboard breaks the line without telling the input method, which has a word open.
       if (typed.text == "\n") BaseInputConnection.removeComposingSpans(text as Spannable)
       val isComposing = BaseInputConnection.getComposingSpanStart(text as Spannable) >= 0
-      pending = note.edit(typed, isComposing)
+      pending = try {
+        note.edit(typed, isComposing)
+      } catch (error: Exception) {
+        restart(note, NoteRange((start + count).toUInt(), 0u), error)
+      }
     }
 
     override fun afterTextChanged(text: Editable) {

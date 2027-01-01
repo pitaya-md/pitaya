@@ -39,9 +39,12 @@ function openApp(body: string) {
 		const document = { filePath, frontmatterError: null, frontmatterMeta: {} }
 		return sync.show({ ...document, body: note.body, revision: note.revision })
 	}
-	function type(text: string) {
+	function typeUnseen(text: string) {
 		field.text += text
 		field.version += 1
+	}
+	function type(text: string) {
+		typeUnseen(text)
 		sync.markEdited()
 	}
 	function changeOutside(text: string) {
@@ -49,7 +52,7 @@ function openApp(body: string) {
 		note.revision += 1
 		return show()
 	}
-	return { changeOutside, field, note, problems, show, sync, type }
+	return { changeOutside, field, note, problems, show, sync, type, typeUnseen }
 }
 
 describe("createNoteFieldText", () => {
@@ -76,6 +79,19 @@ describe("createNoteFieldText", () => {
 		await app.sync.flush()
 		expect(app.note.body).toBe("oneab")
 		expect(app.field.text).toBe("oneab")
+	})
+
+	it("has the last key when the note closes or gives way before the field tells of it", async () => {
+		const app = openApp("one")
+		await app.show()
+		app.typeUnseen("a")
+		await app.show("/vault/Other.md")
+		expect(app.note.body).toBe("onea")
+
+		await app.show()
+		app.typeUnseen("b")
+		await app.sync.close(PATH)
+		expect(app.note.body).toBe("oneab")
 	})
 
 	it("leaves a refused text in the field, tries it again, and says when it is lost", async () => {

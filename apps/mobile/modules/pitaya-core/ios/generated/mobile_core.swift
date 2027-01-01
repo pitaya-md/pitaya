@@ -1016,12 +1016,12 @@ open class NoteLook: NoteLookProtocol, @unchecked Sendable {
         return try! rustCall { uniffi_mobile_core_fn_clone_notelook(self.handle, $0) }
     }
     /**
-     * `appearance` is that part of `app.json`. The built-in theme stands in without a community
-     * theme.
+     * `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
+     * because a note without a look would not show at all.
      */
-public convenience init(appearance: String, community: CommunityTheme?, isDark: Bool)throws  {
+public convenience init(appearance: String, community: CommunityTheme?, isDark: Bool) {
     let handle =
-        try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        try! rustCall() {
         uniffiCallStatus in
     uniffi_mobile_core_fn_constructor_notelook_new(
         FfiConverterString.lower(appearance),
@@ -1167,6 +1167,12 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      * first. Undo does not take back what others wrote.
      */
     func reload(text: String, version: UInt32) throws  -> NoteUpdate?
+    
+    /**
+     * Starts again from the text that the view shows, after the note refused a change. What is on
+     * the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+     */
+    func restart(shown: String, cursor: NoteRange?) throws  -> NoteUpdate
     
     /**
      * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
@@ -1326,6 +1332,21 @@ open func reload(text: String, version: UInt32)throws  -> NoteUpdate?  {
             self.uniffiCloneHandle(),
         FfiConverterString.lower(text),
         FfiConverterUInt32.lower(version),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Starts again from the text that the view shows, after the note refused a change. What is on
+     * the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+     */
+open func restart(shown: String, cursor: NoteRange?)throws  -> NoteUpdate  {
+    return try  FfiConverterTypeNoteUpdate_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_restart(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(shown),
+        FfiConverterOptionTypeNoteRange.lower(cursor),uniffiCallStatus
     )
 })
 }
@@ -9193,6 +9214,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_reload() != 33488) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_restart() != 29350) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_run() != 19336) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -9424,7 +9448,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_constructor_marketplace_new() != 60142) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_constructor_notelook_new() != 48457) {
+    if (uniffi_mobile_core_checksum_constructor_notelook_new() != 63533) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_opennote_new() != 9610) {

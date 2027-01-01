@@ -84,14 +84,26 @@ impl OpenNote {
     #[uniffi::constructor]
     pub fn new(text: &str, look: Arc<NoteLook>) -> Result<Self, CoreError> {
         Ok(Self {
-            state: Mutex::new(State {
-                buffer: Buffer::new(text),
-                source: text.to_owned(),
-                document: Document::parse(text)?,
-                look,
-                cursor: None,
-                version: 0,
-            }),
+            state: Mutex::new(State::new(text, look, 0)?),
+        })
+    }
+
+    /// Starts again from the text that the view shows, after the note refused a change. What is on
+    /// the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+    pub fn restart(&self, shown: &str, cursor: Option<NoteRange>) -> Result<NoteUpdate, CoreError> {
+        let mut state = self.state.lock();
+        *state = State::new(shown, state.look.clone(), state.version + 1)?;
+        let text = state.buffer.snapshot();
+        state.cursor = cursor.map(|cursor| {
+            let range = text.range_from_utf16(&cursor.units());
+            Selection::new(range.start, range.end)
+        });
+        let whole = state.joined(std::iter::once(0..text.len()));
+        Ok(NoteUpdate {
+            edits: Vec::new(),
+            cursor,
+            patches: state.paint(whole),
+            version: state.version,
         })
     }
 
@@ -269,6 +281,17 @@ fn is_list_item(line: &str) -> bool {
 }
 
 impl State {
+    fn new(text: &str, look: Arc<NoteLook>, version: u32) -> Result<Self, CoreError> {
+        Ok(Self {
+            buffer: Buffer::new(text),
+            source: text.to_owned(),
+            document: Document::parse(text)?,
+            look,
+            cursor: None,
+            version,
+        })
+    }
+
     fn bytes(&self, start: u32, length: u32) -> Result<Range<usize>, CoreError> {
         let text = self.buffer.snapshot();
         let units = start as usize..start as usize + length as usize;
@@ -471,7 +494,7 @@ mod tests {
         ```rust\nfn main() {}\n```\n\nTitle\n===\n\n| a | b |\n|---|---|\n| ![x](y.png) | [[z]] |\n\n---\nend";
 
     fn look() -> Arc<NoteLook> {
-        Arc::new(NoteLook::new("{}", None, false).unwrap())
+        Arc::new(NoteLook::new("{}", None, false))
     }
 
     /// A text view that does what it is told and nothing else.
@@ -663,6 +686,31 @@ mod tests {
         view.run("mobile.undo");
         view.check();
         assert_eq!(view.text(), "zero\none\nother\n");
+    }
+
+    #[test]
+    fn a_note_that_refuses_a_change_starts_again_from_the_text_of_the_screen() {
+        let mut view = View::new("one 🍵\nother");
+        let refused = NoteEdit {
+            start: 5,
+            length: 1,
+            text: String::new(),
+        };
+        assert!(view.note.edit(refused, false).is_err());
+
+        view.change(&NoteEdit {
+            start: 4,
+            length: 2,
+            text: "**tea**".to_owned(),
+        });
+        let cursor = Some(NoteRange::from(11..11));
+        let update = view.note.restart(&view.text(), cursor).unwrap();
+        assert!(update.version > view.version);
+        view.follow(&update);
+        view.check();
+        view.type_at(11..11, "!");
+        view.check();
+        assert_eq!(view.text(), "one **tea**!\nother");
     }
 
     #[test]

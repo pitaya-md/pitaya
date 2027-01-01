@@ -35,6 +35,7 @@ export function createNoteFieldText({ commit, field, onCursor, onSettled }: Note
 	const lost = new Set<string>()
 	let note: FieldNote | null = null
 	let waiting: WorkspaceDocument | null = null
+	/** Whether the note may not have all that was typed. */
 	let isEdited = false
 	/** The next key of a phone keyboard is lost when the text changes under it. */
 	let isTyping = false
@@ -54,12 +55,24 @@ export function createNoteFieldText({ commit, field, onCursor, onSettled }: Note
 		waiting = null
 	}
 
-	/** Returns whether the note has all that was typed. */
+	/**
+	 * Returns whether the note has all that was typed. It asks the field, because the event of the
+	 * last key can arrive after the person left the note.
+	 */
 	async function deliver(target: Field): Promise<boolean> {
-		while (note && isEdited) {
+		while (note) {
+			const wasEdited = isEdited
 			isEdited = false
 			const typed = await target.read()
-			if (!typed) return true
+			if (!typed) {
+				if (wasEdited) lost.add(note.filePath)
+				note = null
+				return true
+			}
+			if (typed.version === note.version) {
+				if (isEdited) continue
+				return true
+			}
 			onCursor(cursorAt(typed.text, typed.cursor))
 			if (typed.text !== note.body) {
 				try {
@@ -100,7 +113,6 @@ export function createNoteFieldText({ commit, field, onCursor, onSettled }: Note
 				const version = await target.reload(next.body, note.version)
 				if (version === null) {
 					waiting ??= next
-					isEdited = true
 				} else {
 					note = { ...note, body: next.body, revision: next.revision, version }
 				}

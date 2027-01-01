@@ -1,3 +1,4 @@
+import OSLog
 import UIKit
 
 private let margin: CGFloat = 16
@@ -6,6 +7,8 @@ private let marginBelow: CGFloat = 24
 
 /// Syntax that a selection reaches waits this long, so that the text stays still under the finger.
 private let revealDelay: TimeInterval = 0.25
+
+private let logger = Logger(subsystem: "app.pitaya", category: "note")
 
 /// Shows the source of a note with the look that the core gives it, and tells the core each change.
 final class NoteTextView: UITextView {
@@ -99,9 +102,15 @@ final class NoteTextView: UITextView {
 	/// Returns the new version, or `nil` when somebody typed after `version`.
 	func reload(_ source: String, version: UInt32) throws -> UInt32? {
 		unmarkText()
-		guard let update = try note?.reload(text: source, version: version) else { return nil }
-		follow(update)
-		return update.version
+		guard let note else { return nil }
+		do {
+			guard let update = try note.reload(text: source, version: version) else { return nil }
+			follow(update)
+			return update.version
+		} catch {
+			if let update = restart(note, selectedRange, after: error) { follow(update) }
+			throw error
+		}
 	}
 
 	func run(_ command: String) {
@@ -192,9 +201,32 @@ final class NoteTextView: UITextView {
 		guard let note, isEditable else { return }
 		if !isFirstResponder { _ = becomeFirstResponder() }
 		unmarkText()
-		guard let update = try? change(note) else { return }
+		guard let update = answer(note, selectedRange, { try change(note) }) else { return }
 		follow(update)
 		onEdit()
+	}
+
+	/// The text on the screen wins when the core refuses a change.
+	private func answer(
+		_ note: OpenNote, _ cursor: NSRange, _ change: () throws -> NoteUpdate?
+	) -> NoteUpdate? {
+		do {
+			return try change()
+		} catch {
+			return restart(note, cursor, after: error)
+		}
+	}
+
+	private func restart(_ note: OpenNote, _ cursor: NSRange, after error: Error) -> NoteUpdate? {
+		let reason = error.localizedDescription
+		logger.error("The note starts again from the screen: \(reason, privacy: .public)")
+		do {
+			return try note.restart(shown: textStorage.string, cursor: NoteRange(cursor))
+		} catch {
+			let reason = error.localizedDescription
+			logger.fault("The note did not take the text of the screen: \(reason, privacy: .public)")
+			return nil
+		}
 	}
 
 	private func follow(_ update: NoteUpdate) {
@@ -262,7 +294,8 @@ final class NoteTextView: UITextView {
 		guard let note else { return }
 		let edit = NoteEdit(
 			start: UInt32(range.location), length: UInt32(range.length - delta), text: inserted)
-		let update = try? note.edit(edit: edit, isComposing: true)
+		let end = NSRange(location: range.upperBound, length: 0)
+		let update = answer(note, end) { try note.edit(edit: edit, isComposing: true) }
 		let isLate = !pending.isEmpty || stale != nil || markedTextRange != nil
 		// Dictation does not always tell the delegate of the view.
 		DispatchQueue.main.async { [weak self] in self?.finishEdit() }
@@ -358,7 +391,13 @@ extension NoteTextView: UITextViewDelegate {
 		finishEdit()
 		_ = note.select(cursor: NoteRange(range))
 		let edit = NoteEdit(start: UInt32(range.location), length: UInt32(range.length), text: text)
-		guard let update = try? note.edit(edit: edit, isComposing: false) else { return true }
+		let update: NoteUpdate
+		do {
+			update = try note.edit(edit: edit, isComposing: false)
+		} catch {
+			_ = restart(note, range, after: error)
+			return true
+		}
 		following {
 			textStorage.replaceCharacters(in: range, with: text)
 			selectedRange = NSRange(location: range.location + 1, length: 0)

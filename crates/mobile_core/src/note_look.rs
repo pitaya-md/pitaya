@@ -6,13 +6,11 @@ use note_style::{CheckboxLook, ItemMarker, LineStyle, Mark, NoteStyle};
 use note_text::{CalloutKind, CodeLook, LineLook};
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
+use settings::AppearanceSettings;
 use theme::{FontFinder, FoundFont, LineLook as Stroke, Slant, TextStyle};
 use theme_settings::theme_for;
 
-use crate::{
-    CoreError,
-    themes::{parse, read_appearance},
-};
+use crate::themes::{parse, read_appearance};
 
 /// What `normal` stands for, in multiples of the font size.
 const NORMAL_LINE_HEIGHT: f32 = 1.2;
@@ -184,17 +182,20 @@ impl<K: Default + Eq + Hash, S: PartialEq> Styles<K, S> {
 
 #[uniffi::export]
 impl NoteLook {
-    /// `appearance` is that part of `app.json`. The built-in theme stands in without a community
-    /// theme.
+    /// `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
+    /// because a note without a look would not show at all.
     #[uniffi::constructor]
-    pub fn new(
-        appearance: &str,
-        community: Option<CommunityTheme>,
-        is_dark: bool,
-    ) -> Result<Self, CoreError> {
-        let appearance = read_appearance(appearance)?;
-        let manifest = community.as_ref().map(|theme| parse(&theme.manifest));
-        let manifest = manifest.transpose()?;
+    pub fn new(appearance: &str, community: Option<CommunityTheme>, is_dark: bool) -> Self {
+        let appearance = read_appearance(appearance).unwrap_or_else(|error| {
+            log::error!("a note shows without the appearance of the vault: {error}");
+            AppearanceSettings::default()
+        });
+        let manifest = community.as_ref().and_then(|theme| {
+            let manifest = parse(&theme.manifest);
+            manifest
+                .inspect_err(|error| log::error!("a note shows without its theme: {error}"))
+                .ok()
+        });
         let chosen = manifest.as_ref().zip(community.as_ref());
         let chosen = chosen.map(|(manifest, theme)| (manifest, &*theme.stylesheet));
         let scheme = match is_dark {
@@ -203,11 +204,11 @@ impl NoteLook {
         };
         let theme = theme_for(&appearance, chosen, scheme);
         let style = NoteStyle::new(&theme, &WantedFonts, false);
-        Ok(Self {
+        Self {
             text_styles: Styles::new(text_style(&style, &TextKey::default())),
             line_styles: Styles::new(line_style(&style, &LineKey::default())),
             style,
-        })
+        }
     }
 
     pub fn page(&self) -> NotePage {

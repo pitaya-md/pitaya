@@ -849,6 +849,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_reload(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_opennote_restart(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_run(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_select(
@@ -1089,6 +1091,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_opennote_paint(`ptr`: Long,`part`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_reload(`ptr`: Long,`text`: RustBuffer.ByValue,`version`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_opennote_restart(`ptr`: Long,`shown`: RustBuffer.ByValue,`cursor`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_run(`ptr`: Long,`command`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1497,6 +1501,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_reload() and 0xFFFF) != 33488) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_restart() and 0xFFFF) != 29350) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_run() and 0xFFFF) != 19336) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1728,7 +1735,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_constructor_marketplace_new() and 0xFFFF) != 60142) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 48457) {
+    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 63533) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_opennote_new() and 0xFFFF) != 9610) {
@@ -2758,12 +2765,12 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
         this.cleanable = null
     }
     /**
-     * `appearance` is that part of `app.json`. The built-in theme stands in without a community
-     * theme.
+     * `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
+     * because a note without a look would not show at all.
      */
     constructor(`appearance`: kotlin.String, `community`: CommunityTheme?, `isDark`: kotlin.Boolean) :
         this(UniffiWithHandle, 
-    uniffiRustCallWithError(CoreException) { _status ->
+    uniffiRustCall() { _status ->
     UniffiLib.uniffi_mobile_core_fn_constructor_notelook_new(
     
         
@@ -3075,6 +3082,12 @@ public interface OpenNoteInterface {
     fun `reload`(`text`: kotlin.String, `version`: kotlin.UInt): NoteUpdate?
     
     /**
+     * Starts again from the text that the view shows, after the note refused a change. What is on
+     * the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+     */
+    fun `restart`(`shown`: kotlin.String, `cursor`: NoteRange?): NoteUpdate
+    
+    /**
      * Runs a command of the app at the cursor. `None` when there is nothing for it to do there.
      */
     fun `run`(`command`: kotlin.String): NoteUpdate?
@@ -3309,6 +3322,26 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
         
         FfiConverterString.lower(`text`),
         FfiConverterUInt.lower(`version`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Starts again from the text that the view shows, after the note refused a change. What is on
+     * the screen is what the person wrote, so it wins. Undo does not go back beyond this.
+     */
+    @Throws(CoreException::class)override fun `restart`(`shown`: kotlin.String, `cursor`: NoteRange?): NoteUpdate {
+            return FfiConverterTypeNoteUpdate.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_opennote_restart(
+        it,
+        
+        FfiConverterString.lower(`shown`),
+        FfiConverterOptionalTypeNoteRange.lower(`cursor`),_status)
 }
     }
     )

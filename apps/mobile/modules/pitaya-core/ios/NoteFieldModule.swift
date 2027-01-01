@@ -16,7 +16,7 @@ public final class NoteFieldModule: Module {
 			Events("onEdit", "onWritingContext")
 
 			Prop("noteTheme") { (view: NoteField, theme: NoteTheme) in
-				try view.setTheme(theme)
+				view.setTheme(theme)
 			}
 
 			Prop("isWritable") { (view: NoteField, isWritable: Bool) in
@@ -96,12 +96,12 @@ final class NoteField: ExpoView {
 		text.frame = bounds
 	}
 
-	func setTheme(_ theme: NoteTheme) throws {
+	func setTheme(_ theme: NoteTheme) {
 		var community: CommunityTheme?
 		if let manifest = theme.manifest, let stylesheet = theme.stylesheet {
 			community = CommunityTheme(manifest: manifest, stylesheet: stylesheet)
 		}
-		let look = try NoteLook(
+		let look = NoteLook(
 			appearance: theme.appearance, community: community, isDark: theme.isDark)
 		text.setSheet(NoteSheet(look: look))
 	}
