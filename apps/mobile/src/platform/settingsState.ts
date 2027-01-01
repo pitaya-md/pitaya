@@ -61,12 +61,16 @@ async function write(changes: SettingsChanges): Promise<Partial<AppSettings>> {
 	return Object.assign({}, ...answers)
 }
 
-async function readAgain(): Promise<void> {
-	const answers = await Promise.all([
+/** Shows what can be read of the two files, and `unread` for what cannot. Then tells what failed. */
+async function readAgain(unread: Partial<AppSettings> = {}): Promise<void> {
+	const answers = await Promise.allSettled<Partial<AppSettings>>([
 		readDeviceSettings(),
 		openVaultPath === null ? {} : readVaultSettings(openVaultPath),
 	])
-	if (!hasChanges(waiting)) show(Object.assign({}, ...answers))
+	const read = answers.map((answer) => (answer.status === "fulfilled" ? answer.value : {}))
+	if (!hasChanges(waiting)) show(Object.assign({}, unread, ...read))
+	const failed = answers.find((answer) => answer.status === "rejected")
+	if (failed) throw failed.reason
 }
 
 /** One write at a time. What changes meanwhile goes together in the next one. */
@@ -100,13 +104,10 @@ export function changeSettings(changes: SettingsChanges): Promise<void> {
 export async function openSettings(vaultPath: string): Promise<void> {
 	await writing?.catch(() => undefined)
 	openVaultPath = vaultPath
-	try {
-		await readAgain()
-	} catch (error) {
-		console.warn("[settings] the settings of the vault were not read:", error)
-		const { plugins: _plugins, ...ofVault } = defaultSettings()
-		show(ofVault)
-	}
+	const { plugins: _plugins, ...ofVault } = defaultSettings()
+	await readAgain(ofVault).catch((cause) =>
+		console.warn("[settings] not all settings were read:", cause),
+	)
 }
 
 /** For a change of the files that did not come from here. */
