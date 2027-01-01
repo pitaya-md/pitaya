@@ -38,13 +38,15 @@ internal data class ElementSpan(
   val content: SpanContent,
   val line: LineLook,
   val sheet: NoteSheet,
+  /** The room for text of the cell of a table, or of the page. */
+  private val column: Int? = null,
 ) : ReplacementSpan(), NoteSpan {
   val embed
-    get() = (content as? SpanContent.Embed)?.let { sheet.embed(it.number) }
+    get() = sheet.embed(content)
 
   /** For an embed. */
   val room
-    get() = sheet.textWidth - maxOf(line.indent, line.firstIndent)
+    get() = (column ?: sheet.textWidth) - maxOf(line.indent, line.firstIndent)
 
   val width
     get() = when (content) {

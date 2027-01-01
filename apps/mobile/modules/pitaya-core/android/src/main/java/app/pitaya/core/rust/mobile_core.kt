@@ -791,6 +791,8 @@ internal object IntegrityCheckingUniffiLib {
     internal fun ensureInitialized() = Unit
     external fun uniffi_mobile_core_checksum_func_permission_words(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_table_columns(
+    ): Int
     external fun uniffi_mobile_core_checksum_func_recent_notes(
     ): Int
     external fun uniffi_mobile_core_checksum_func_changed_words(
@@ -1582,6 +1584,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_func_permission_words(`names`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_table_columns(`wanted`: RustBuffer.ByValue,`least`: Float,`room`: Float,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_recent_notes(`vault`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_changed_words(`before`: RustBuffer.ByValue,`after`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1748,6 +1752,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_func_permission_words() and 0xFFFF) != 5670) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_table_columns() and 0xFFFF) != 25028) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_recent_notes() and 0xFFFF) != 644) {
@@ -9954,6 +9961,65 @@ public object FfiConverterTypeNoteCard: FfiConverterRustBuffer<NoteCard> {
 
 
 
+/**
+ * The source of a cell, without the blanks around it. It looks as text of the note does.
+ */
+data class NoteCell (
+    /**
+     * Counted from where the table starts, in UTF-16 units.
+     */
+    var `start`: kotlin.UInt
+    , 
+    var `text`: kotlin.String
+    , 
+    var `spans`: List<NoteSpan>
+    , 
+    /**
+     * The style of its line, for [`NoteLook::line_styles`].
+     *
+     * [`NoteLook::line_styles`]: crate::NoteLook::line_styles
+     */
+    var `line`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteCell: FfiConverterRustBuffer<NoteCell> {
+    override fun read(buf: ByteBuffer): NoteCell {
+        return NoteCell(
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeNoteSpan.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteCell) = (
+            FfiConverterUInt.allocationSize(value.`start`) +
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterSequenceTypeNoteSpan.allocationSize(value.`spans`) +
+            FfiConverterUInt.allocationSize(value.`line`)
+    )
+
+    override fun write(value: NoteCell, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`start`, buf)
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterSequenceTypeNoteSpan.write(value.`spans`, buf)
+            FfiConverterUInt.write(value.`line`, buf)
+    }
+}
+
+
+
 data class NoteCheckbox (
     var `fill`: kotlin.UInt
     , 
@@ -10453,6 +10519,8 @@ data class NotePage (
      * Above and below a picture.
      */
     var `pictureGap`: kotlin.Float
+    , 
+    var `table`: NoteTableLook
     
 ){
     
@@ -10489,6 +10557,7 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterTypeNoteCard.read(buf),
             FfiConverterFloat.read(buf),
             FfiConverterFloat.read(buf),
+            FfiConverterTypeNoteTableLook.read(buf),
         )
     }
 
@@ -10512,7 +10581,8 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterUInt.allocationSize(value.`copyColor`) +
             FfiConverterTypeNoteCard.allocationSize(value.`card`) +
             FfiConverterFloat.allocationSize(value.`maxPictureHeight`) +
-            FfiConverterFloat.allocationSize(value.`pictureGap`)
+            FfiConverterFloat.allocationSize(value.`pictureGap`) +
+            FfiConverterTypeNoteTableLook.allocationSize(value.`table`)
     )
 
     override fun write(value: NotePage, buf: ByteBuffer) {
@@ -10536,6 +10606,7 @@ public object FfiConverterTypeNotePage: FfiConverterRustBuffer<NotePage> {
             FfiConverterTypeNoteCard.write(value.`card`, buf)
             FfiConverterFloat.write(value.`maxPictureHeight`, buf)
             FfiConverterFloat.write(value.`pictureGap`, buf)
+            FfiConverterTypeNoteTableLook.write(value.`table`, buf)
     }
 }
 
@@ -10933,6 +11004,178 @@ public object FfiConverterTypeNoteSummary: FfiConverterRustBuffer<NoteSummary> {
             FfiConverterString.write(value.`folder`, buf)
             FfiConverterDouble.write(value.`modified`, buf)
             FfiConverterString.write(value.`firstLine`, buf)
+    }
+}
+
+
+
+/**
+ * A table as it shows while the cursor is not in it.
+ */
+data class NoteTable (
+    /**
+     * How long the first line of its source is, in UTF-16 units. The table stands in place of it.
+     */
+    var `firstLine`: kotlin.UInt
+    , 
+    var `columns`: List<CellAlignment>
+    , 
+    /**
+     * The first one is the header. A row has at most one cell for each column.
+     */
+    var `rows`: List<NoteTableRow>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteTable: FfiConverterRustBuffer<NoteTable> {
+    override fun read(buf: ByteBuffer): NoteTable {
+        return NoteTable(
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypeCellAlignment.read(buf),
+            FfiConverterSequenceTypeNoteTableRow.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteTable) = (
+            FfiConverterUInt.allocationSize(value.`firstLine`) +
+            FfiConverterSequenceTypeCellAlignment.allocationSize(value.`columns`) +
+            FfiConverterSequenceTypeNoteTableRow.allocationSize(value.`rows`)
+    )
+
+    override fun write(value: NoteTable, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`firstLine`, buf)
+            FfiConverterSequenceTypeCellAlignment.write(value.`columns`, buf)
+            FfiConverterSequenceTypeNoteTableRow.write(value.`rows`, buf)
+    }
+}
+
+
+
+/**
+ * The room around the text of each cell, and what is behind it.
+ */
+data class NoteTableLook (
+    var `paddingTop`: kotlin.Float
+    , 
+    var `paddingRight`: kotlin.Float
+    , 
+    var `paddingBottom`: kotlin.Float
+    , 
+    var `paddingLeft`: kotlin.Float
+    , 
+    var `minColumn`: kotlin.Float
+    , 
+    /**
+     * How far a column with more text shrinks before the table gets wider than the page.
+     */
+    var `shrunkColumn`: kotlin.Float
+    , 
+    /**
+     * Under each row but the last.
+     */
+    var `separator`: kotlin.UInt
+    , 
+    var `separatorWidth`: kotlin.Float
+    , 
+    var `header`: kotlin.UInt?
+    , 
+    var `row`: kotlin.UInt?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteTableLook: FfiConverterRustBuffer<NoteTableLook> {
+    override fun read(buf: ByteBuffer): NoteTableLook {
+        return NoteTableLook(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteTableLook) = (
+            FfiConverterFloat.allocationSize(value.`paddingTop`) +
+            FfiConverterFloat.allocationSize(value.`paddingRight`) +
+            FfiConverterFloat.allocationSize(value.`paddingBottom`) +
+            FfiConverterFloat.allocationSize(value.`paddingLeft`) +
+            FfiConverterFloat.allocationSize(value.`minColumn`) +
+            FfiConverterFloat.allocationSize(value.`shrunkColumn`) +
+            FfiConverterUInt.allocationSize(value.`separator`) +
+            FfiConverterFloat.allocationSize(value.`separatorWidth`) +
+            FfiConverterOptionalUInt.allocationSize(value.`header`) +
+            FfiConverterOptionalUInt.allocationSize(value.`row`)
+    )
+
+    override fun write(value: NoteTableLook, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`paddingTop`, buf)
+            FfiConverterFloat.write(value.`paddingRight`, buf)
+            FfiConverterFloat.write(value.`paddingBottom`, buf)
+            FfiConverterFloat.write(value.`paddingLeft`, buf)
+            FfiConverterFloat.write(value.`minColumn`, buf)
+            FfiConverterFloat.write(value.`shrunkColumn`, buf)
+            FfiConverterUInt.write(value.`separator`, buf)
+            FfiConverterFloat.write(value.`separatorWidth`, buf)
+            FfiConverterOptionalUInt.write(value.`header`, buf)
+            FfiConverterOptionalUInt.write(value.`row`, buf)
+    }
+}
+
+
+
+data class NoteTableRow (
+    var `cells`: List<NoteCell>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteTableRow: FfiConverterRustBuffer<NoteTableRow> {
+    override fun read(buf: ByteBuffer): NoteTableRow {
+        return NoteTableRow(
+            FfiConverterSequenceTypeNoteCell.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteTableRow) = (
+            FfiConverterSequenceTypeNoteCell.allocationSize(value.`cells`)
+    )
+
+    override fun write(value: NoteTableRow, buf: ByteBuffer) {
+            FfiConverterSequenceTypeNoteCell.write(value.`cells`, buf)
     }
 }
 
@@ -12269,6 +12512,41 @@ public object FfiConverterTypeAccountPlan: FfiConverterRustBuffer<AccountPlan> {
 
 
 
+
+enum class CellAlignment {
+    
+    START,
+    CENTER,
+    END;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCellAlignment: FfiConverterRustBuffer<CellAlignment> {
+    override fun read(buf: ByteBuffer) = try {
+        CellAlignment.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CellAlignment) = 4UL
+
+    override fun write(value: CellAlignment, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 /**
  * Why a note got another text.
  */
@@ -12424,6 +12702,15 @@ sealed class EmbedContent {
         companion object
     }
     
+    data class Table(
+        val `table`: app.pitaya.core.rust.NoteTable) : EmbedContent()
+        
+    {
+        
+
+        companion object
+    }
+    
 
     
 
@@ -12451,6 +12738,9 @@ public object FfiConverterTypeEmbedContent : FfiConverterRustBuffer<EmbedContent
                 )
             4 -> EmbedContent.Drawing(
                 FfiConverterString.read(buf),
+                )
+            5 -> EmbedContent.Table(
+                FfiConverterTypeNoteTable.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
         }
@@ -12486,6 +12776,13 @@ public object FfiConverterTypeEmbedContent : FfiConverterRustBuffer<EmbedContent
                 + FfiConverterString.allocationSize(value.`source`)
             )
         }
+        is EmbedContent.Table -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeNoteTable.allocationSize(value.`table`)
+            )
+        }
     }
 
     override fun write(value: EmbedContent, buf: ByteBuffer) {
@@ -12509,6 +12806,11 @@ public object FfiConverterTypeEmbedContent : FfiConverterRustBuffer<EmbedContent
             is EmbedContent.Drawing -> {
                 buf.putInt(4)
                 FfiConverterString.write(value.`source`, buf)
+                Unit
+            }
+            is EmbedContent.Table -> {
+                buf.putInt(5)
+                FfiConverterTypeNoteTable.write(value.`table`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -13480,7 +13782,7 @@ sealed class SpanContent {
     }
     
     /**
-     * A picture, a formula, or a card with the name of an embedded note.
+     * A picture, a formula, a table, or a card with the name of an embedded note.
      */
     data class Embed(
         /**
@@ -14584,6 +14886,34 @@ public object FfiConverterOptionalSequenceTypeBlockedItem: FfiConverterRustBuffe
 /**
  * @suppress
  */
+public object FfiConverterSequenceFloat: FfiConverterRustBuffer<List<kotlin.Float>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Float> {
+        val len = buf.getInt()
+        return List<kotlin.Float>(len) {
+            FfiConverterFloat.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Float>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterFloat.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Float>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterFloat.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
     override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
@@ -14948,6 +15278,34 @@ public object FfiConverterSequenceTypeNoteCalloutTitle: FfiConverterRustBuffer<L
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeNoteCell: FfiConverterRustBuffer<List<NoteCell>> {
+    override fun read(buf: ByteBuffer): List<NoteCell> {
+        val len = buf.getInt()
+        return List<NoteCell>(len) {
+            FfiConverterTypeNoteCell.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteCell>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteCell.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteCell>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteCell.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeNoteEdit: FfiConverterRustBuffer<List<NoteEdit>> {
     override fun read(buf: ByteBuffer): List<NoteEdit> {
         val len = buf.getInt()
@@ -15218,6 +15576,34 @@ public object FfiConverterSequenceTypeNoteSummary: FfiConverterRustBuffer<List<N
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeNoteSummary.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteTableRow: FfiConverterRustBuffer<List<NoteTableRow>> {
+    override fun read(buf: ByteBuffer): List<NoteTableRow> {
+        val len = buf.getInt()
+        return List<NoteTableRow>(len) {
+            FfiConverterTypeNoteTableRow.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteTableRow>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteTableRow.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteTableRow>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteTableRow.write(it, buf)
         }
     }
 }
@@ -15648,6 +16034,34 @@ public object FfiConverterSequenceTypeVaultTag: FfiConverterRustBuffer<List<Vaul
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeCellAlignment: FfiConverterRustBuffer<List<CellAlignment>> {
+    override fun read(buf: ByteBuffer): List<CellAlignment> {
+        val len = buf.getInt()
+        return List<CellAlignment>(len) {
+            FfiConverterTypeCellAlignment.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CellAlignment>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCellAlignment.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CellAlignment>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCellAlignment.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeIconStep: FfiConverterRustBuffer<List<IconStep>> {
     override fun read(buf: ByteBuffer): List<IconStep> {
         val len = buf.getInt()
@@ -15746,6 +16160,24 @@ public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.Strin
     
         
         FfiConverterSequenceString.lower(`names`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * How wide each column of a table is, where `wanted` is what its longest text takes in one row.
+         * Wide columns give room to the others, but none goes below `least`, so a table can still be wider
+         * than `room`.
+         */ fun `tableColumns`(`wanted`: List<kotlin.Float>, `least`: kotlin.Float, `room`: kotlin.Float): List<kotlin.Float> {
+            return FfiConverterSequenceFloat.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_table_columns(
+    
+        
+        FfiConverterSequenceFloat.lower(`wanted`),
+        FfiConverterFloat.lower(`least`),
+        FfiConverterFloat.lower(`room`),_status)
 }
     )
     }

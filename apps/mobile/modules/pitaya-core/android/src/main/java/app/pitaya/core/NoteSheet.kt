@@ -13,6 +13,7 @@ import app.pitaya.core.rust.NoteIcon
 import app.pitaya.core.rust.NoteLineStyle
 import app.pitaya.core.rust.NoteLook
 import app.pitaya.core.rust.NoteTextStyle
+import app.pitaya.core.rust.SpanContent
 import kotlin.math.roundToInt
 
 private const val BOLD = 600
@@ -69,6 +70,14 @@ internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context
       look.embeds(embeds.size.toUInt()).mapTo(embeds) { embedLook(it, this) }
     }
     return embeds[number.toInt()]
+  }
+
+  fun embed(content: SpanContent) = (content as? SpanContent.Embed)?.let { embed(it.number) }
+
+  /** `null` for plain text, which the view itself shows. `line` is the style of its line. */
+  fun span(span: app.pitaya.core.rust.NoteSpan, line: UInt, column: Int? = null): NoteSpan? {
+    if (span.content !is SpanContent.Text) return ElementSpan(span.content, line(line), this, column)
+    return text(span.style).takeIf { it != text(0u) }?.let(::TextSpan)
   }
 
   fun copyButton(language: String): CopyLook = copyButtons.getOrPut(language) {

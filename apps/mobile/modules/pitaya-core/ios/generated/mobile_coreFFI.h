@@ -1241,6 +1241,11 @@ void uniffi_mobile_core_fn_method_synclistener_tell(uint64_t ptr, RustBuffer eve
 RustBuffer uniffi_mobile_core_fn_func_permission_words(RustBuffer names, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_TABLE_COLUMNS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_TABLE_COLUMNS
+RustBuffer uniffi_mobile_core_fn_func_table_columns(RustBuffer wanted, float least, float room, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_RECENT_NOTES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_RECENT_NOTES
 RustBuffer uniffi_mobile_core_fn_func_recent_notes(RustBuffer vault, uint32_t limit, RustCallStatus *_Nonnull out_status
@@ -1622,6 +1627,12 @@ void ffi_mobile_core_rust_future_complete_void(uint64_t handle, RustCallStatus *
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_PERMISSION_WORDS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_PERMISSION_WORDS
 uint16_t uniffi_mobile_core_checksum_func_permission_words(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_TABLE_COLUMNS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_TABLE_COLUMNS
+uint16_t uniffi_mobile_core_checksum_func_table_columns(void
     
 );
 #endif

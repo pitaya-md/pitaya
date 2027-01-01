@@ -29,6 +29,8 @@ const NORMAL_LINE_HEIGHT: f32 = 1.2;
 const BOX_OUTSETS: [f32; 3] = [8., 4., 2.];
 /// How far the background of a text may go into the space beside it, in multiples of the font size.
 const MOST_OUTSET: f32 = 0.15;
+/// In multiples of the font size. Four such columns fit on a phone.
+const SHRUNK_COLUMN: f32 = 5.;
 
 /// How notes look under a theme. Colors are `0xAARRGGBB`, and lengths are in pixels that do not
 /// depend on the density of the screen.
@@ -181,6 +183,24 @@ pub struct NotePage {
     pub max_picture_height: f32,
     /// Above and below a picture.
     pub picture_gap: f32,
+    pub table: NoteTableLook,
+}
+
+/// The room around the text of each cell, and what is behind it.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct NoteTableLook {
+    pub padding_top: f32,
+    pub padding_right: f32,
+    pub padding_bottom: f32,
+    pub padding_left: f32,
+    pub min_column: f32,
+    /// How far a column with more text shrinks before the table gets wider than the page.
+    pub shrunk_column: f32,
+    /// Under each row but the last.
+    pub separator: u32,
+    pub separator_width: f32,
+    pub header: Option<u32>,
+    pub row: Option<u32>,
 }
 
 /// Stands for an embedded note, or for a picture that cannot show.
@@ -232,6 +252,10 @@ pub(crate) enum LineLayer {
 impl LineLayer {
     pub fn is_code(&self) -> bool {
         matches!(self, Self::Code { .. })
+    }
+
+    pub fn is_table(&self) -> bool {
+        matches!(self, Self::TableHeader | Self::TableRow)
     }
 }
 
@@ -353,7 +377,9 @@ impl NoteLook {
     }
 
     pub fn page(&self) -> NotePage {
-        let NoteStyle { page, parts, .. } = &self.style;
+        let NoteStyle {
+            page, parts, table, ..
+        } = &self.style;
         NotePage {
             background: argb(page.color),
             caret: argb(page.caret),
@@ -380,6 +406,18 @@ impl NoteLook {
             },
             max_picture_height: parts.max_image_height,
             picture_gap: parts.icon_size / 4.,
+            table: NoteTableLook {
+                padding_top: table.padding.top,
+                padding_right: table.padding.right,
+                padding_bottom: table.padding.bottom,
+                padding_left: table.padding.left,
+                min_column: table.min_column_width,
+                shrunk_column: self.style.page.font_size * SHRUNK_COLUMN,
+                separator: argb(table.separator),
+                separator_width: table.separator_width,
+                header: table.header_background.map(argb),
+                row: table.row_background.map(argb),
+            },
         }
     }
 

@@ -1,5 +1,6 @@
-use std::{collections::BTreeMap, iter, ops::Range};
+use std::{cmp::Reverse, collections::BTreeMap, iter, ops::Range};
 
+use formula::Display;
 use markdown::Document;
 use note_text::{
     Context, Element, Part, Reveal,
@@ -10,6 +11,7 @@ use text::Snapshot;
 use theme::CalloutTypes;
 
 use crate::{
+    CellAlignment, NoteCell, NoteTable, NoteTableRow,
     drawn_sources::{DrawnContent, DrawnSource, drawn_sources},
     note_embed::FormulaKey,
     note_look::{LineKey, LineLayer, NoteLook, TextKey, TextLayer},
@@ -28,7 +30,7 @@ pub struct NotePatch {
 }
 
 /// A stretch of the source with one look.
-#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, uniffi::Record)]
 pub struct NoteSpan {
     pub length: u32,
     /// For [`NoteLook::text_styles`].
@@ -37,7 +39,7 @@ pub struct NoteSpan {
 }
 
 /// What shows where a stretch of the source is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum SpanContent {
     Text,
     /// Syntax that takes no room, because the cursor is not in what it belongs to.
@@ -55,7 +57,7 @@ pub enum SpanContent {
         /// For [`NoteLook::callout_titles`].
         number: u32,
     },
-    /// A picture, a formula, or a card with the name of an embedded note.
+    /// A picture, a formula, a table, or a card with the name of an embedded note.
     Embed {
         /// For [`NoteLook::embeds`].
         number: u32,
@@ -73,6 +75,8 @@ pub struct NoteLines {
 
 /// How much code gets its colors with each letter. In longer code they follow when the person pauses.
 const MOST_CODE_AT_ONCE: usize = 4_000;
+/// Both systems lay out all cells of a table at once. A larger one shows its source.
+const MOST_CELLS: usize = 1_000;
 
 /// A part of a note with all that decides how it looks.
 pub(crate) struct Painted {
@@ -148,6 +152,21 @@ struct Cover {
     reveal: Option<Reveal>,
 }
 
+/// What shows in place of a source.
+struct Drawn {
+    range: Range<usize>,
+    content: SpanContent,
+    /// The lines of a block lose the look that its source has.
+    is_block: bool,
+}
+
+struct Table {
+    range: Range<usize>,
+    columns: Vec<CellAlignment>,
+    /// Each with the index of its first mark. Those of a cell follow each other.
+    cells: Vec<(Range<usize>, usize)>,
+}
+
 #[derive(Default)]
 struct Parts {
     marks: Vec<(Range<usize>, TextLayer)>,
@@ -160,6 +179,7 @@ struct Parts {
     languages: BTreeMap<usize, Box<str>>,
     /// Lines that are left out, until a selection is all in the second range.
     gaps: Vec<(Range<usize>, Range<usize>)>,
+    tables: Vec<Table>,
     /// Where the callouts start that can be folded.
     foldable: Vec<usize>,
     /// Whether the last callout has a title.
@@ -278,42 +298,85 @@ impl Parts {
                 revealed_inside,
             } => self.gaps.push((range, revealed_inside)),
             Part::Foldable(start) => self.foldable.push(start),
+            Part::Table { range, columns } => self.tables.push(Table {
+                range,
+                columns: columns.iter().copied().map(CellAlignment::from).collect(),
+                cells: Vec::new(),
+            }),
+            Part::Cell(range) => {
+                if let Some(table) = self.tables.last_mut() {
+                    table.cells.push((range, self.marks.len()));
+                }
+            }
             Part::Code(code) => self.code.push(code),
-            Part::Room { .. }
-            | Part::Inserted { .. }
-            | Part::Table { .. }
-            | Part::Cell(_)
-            | Part::Link { .. } => {}
+            Part::Room { .. } | Part::Inserted { .. } | Part::Link { .. } => {}
         }
     }
 
-    /// Puts one thing in the first line of a source, and nothing in the lines after it.
-    fn replace(&mut self, source: &str, range: Range<usize>, content: SpanContent) {
-        let first = source[range.clone()].find('\n');
-        let first = first.map_or(range.end, |length| range.start + length);
-        self.covers.retain(|cover| !contains(&range, &cover.range));
-        let mut cover = |range: Range<usize>, content| {
-            if !range.is_empty() {
-                self.covers.push(Cover {
-                    range,
-                    content,
-                    reveal: None,
-                });
-            }
+    /// Puts one thing in the first line of each source, and nothing in the lines after it. The
+    /// sources follow each other.
+    fn replace(&mut self, source: &str, drawn: &[Drawn]) {
+        let is_drawn = |part: &Range<usize>| {
+            let before = drawn.partition_point(|drawn| drawn.range.start <= part.start);
+            before > 0 && contains(&drawn[before - 1].range, part)
         };
-        cover(range.start..first, content);
-        cover(first..range.end, SpanContent::Hidden);
-        let line = source[..range.start].rfind('\n').map_or(0, |at| at + 1);
-        for (at, _) in source[first..range.end].match_indices('\n') {
-            self.lines.entry(first + at + 1).or_default();
+        self.covers.retain(|cover| !is_drawn(&cover.range));
+        self.languages
+            .retain(|start, _| !is_drawn(&(*start..*start)));
+        (self.code).retain(|code| !code.lines.iter().any(is_drawn));
+        for drawn in drawn {
+            let Range { start, end } = drawn.range;
+            let first = source[start..end].find('\n').map_or(end, |at| start + at);
+            let after = (first..end, SpanContent::Hidden);
+            for (range, content) in [(start..first, drawn.content), after] {
+                if !range.is_empty() {
+                    self.covers.push(Cover {
+                        range,
+                        content,
+                        reveal: None,
+                    });
+                }
+            }
+            for (at, _) in source[first..end].match_indices('\n') {
+                self.lines.entry(first + at + 1).or_default();
+            }
+            let line = source[..start].rfind('\n').map_or(0, |at| at + 1);
+            self.end_boxes(line, source[..end].rfind('\n').map_or(0, |at| at + 1));
+            if drawn.is_block {
+                for (_, layers) in self.lines.range_mut(line..end) {
+                    layers.retain(|layer| !layer.is_code() && !layer.is_table());
+                }
+            }
         }
-        for (_, layers) in self.lines.range_mut(line..range.end) {
-            layers.retain(|layer| !layer.is_code());
+        self.covers.sort_by_key(|cover| cover.range.start);
+    }
+
+    /// Ends the callouts at the line `first` that end at `last`, which shows no more.
+    fn end_boxes(&mut self, first: usize, last: usize) {
+        let ending = self.lines.get(&last).cloned().unwrap_or_default();
+        let layers = self.lines.entry(first).or_default();
+        for (layer, ending) in layers.iter_mut().zip(ending) {
+            if let LineLayer::Callout { place, .. } = layer
+                && let LineLayer::Callout { place: end, .. } = ending
+            {
+                *place |= end;
+            }
         }
-        self.languages.retain(|start, _| !range.contains(start));
-        self.code.retain(|code| {
-            let mut lines = code.lines.iter();
-            !lines.any(|line| contains(&range, line))
+    }
+
+    /// What stands for a source also stands for the syntax in it.
+    fn drop_covers_in_embeds(&mut self) {
+        self.covers
+            .sort_by_key(|cover| (cover.range.start, Reverse(cover.range.end)));
+        let mut embed = 0..0;
+        self.covers.retain(|cover| {
+            if contains(&embed, &cover.range) && embed != cover.range {
+                return false;
+            }
+            if let SpanContent::Embed { .. } = cover.content {
+                embed = cover.range.clone();
+            }
+            true
         });
     }
 
@@ -393,8 +456,8 @@ impl Painter<'_> {
         self.text.line_start_before(offset)
     }
 
-    /// What is in `range`, which [`Self::around`] gave.
-    /// With the source of what is drawn.
+    /// What is in `range`, which [`Self::around`] gave, with the source of formulas, drawings and
+    /// tables.
     fn undrawn_parts(&self, range: Range<usize>) -> Parts {
         let mut parts = Parts::default();
         let context = Context {
@@ -413,6 +476,7 @@ impl Painter<'_> {
         if let Some(cursor) = &self.cursor {
             parts.reveal(cursor);
         }
+        parts.drop_covers_in_embeds();
         for (range, inside) in std::mem::take(&mut parts.gaps) {
             let is_revealed =
                 (self.cursor.as_ref()).is_some_and(|cursor| contains(&inside, cursor));
@@ -427,10 +491,10 @@ impl Painter<'_> {
         parts
     }
 
+    /// The same with those drawn, where the cursor does not touch them.
     fn parts(&self, range: Range<usize>) -> Parts {
         let mut parts = self.undrawn_parts(range.clone());
         self.draw_sources(range, &mut parts);
-        parts.covers.sort_by_key(|cover| cover.range.start);
         for cover in &parts.covers {
             if let SpanContent::Embed { .. } = cover.content {
                 let layers = parts.lines.entry(self.line_start(cover.range.start));
@@ -443,16 +507,19 @@ impl Painter<'_> {
         parts
     }
 
-    /// Covers the formulas and drawings that the cursor does not touch, so that an edit never waits
-    /// for one. What cannot be drawn keeps its source.
+    /// Covers the formulas, drawings and tables that the cursor does not touch, so that an edit never
+    /// waits for one. What cannot be drawn keeps its source.
     fn draw_sources(&self, range: Range<usize>, parts: &mut Parts) {
-        for drawn in drawn_sources(self.source, self.document, range) {
-            let DrawnSource { range, content } = drawn;
-            if (self.cursor.as_ref()).is_some_and(|cursor| touches(&range, cursor)) {
+        let is_touched = |range: &Range<usize>| {
+            (self.cursor.as_ref()).is_some_and(|cursor| touches(range, cursor))
+        };
+        let mut drawn = Vec::new();
+        for DrawnSource { range, content } in drawn_sources(self.source, self.document, range) {
+            if is_touched(&range) {
                 continue;
             }
-            let number = match content {
-                DrawnContent::Drawing(text) => self.look.drawing_number(text),
+            let (number, is_block) = match content {
+                DrawnContent::Drawing(text) => (Some(self.look.drawing_number(text)), true),
                 DrawnContent::Formula { text, display } => {
                     let lines = parts.lines.get(&self.line_start(range.start));
                     let around = lines.into_iter().flatten().filter(|line| !line.is_code());
@@ -461,13 +528,84 @@ impl Painter<'_> {
                         display,
                         lines: around.copied().collect(),
                     };
-                    match self.look.formula_number(key) {
-                        Some(number) => number,
-                        None => continue,
-                    }
+                    (self.look.formula_number(key), display == Display::Block)
                 }
             };
-            parts.replace(self.source, range, SpanContent::Embed { number });
+            drawn.extend(number.map(|number| Drawn {
+                range,
+                content: SpanContent::Embed { number },
+                is_block,
+            }));
+        }
+        parts.replace(self.source, &drawn);
+
+        let tables = std::mem::take(&mut parts.tables).into_iter();
+        let tables =
+            tables.filter(|table| table.cells.len() <= MOST_CELLS && !is_touched(&table.range));
+        let tables = tables.map(|table| Drawn {
+            content: SpanContent::Embed {
+                number: self.look.table_number(self.table(&table, parts)),
+            },
+            range: table.range,
+            is_block: true,
+        });
+        let tables: Vec<_> = tables.collect();
+        parts.replace(self.source, &tables);
+    }
+
+    fn table(&self, table: &Table, parts: &Parts) -> NoteTable {
+        let start = self.text.range_to_utf16(&table.range).start;
+        let ends = table.cells.iter().skip(1).map(|(_, mark)| *mark);
+        let ends = ends.chain([parts.marks.len()]);
+        let cells = table.cells.iter().zip(ends);
+        let cells = cells.map(|((range, first), end)| (range, &parts.marks[*first..end]));
+        let cells: Vec<_> = cells.collect();
+        let rows = cells
+            .chunk_by(|(one, _), (other, _)| !self.source[one.end..other.start].contains('\n'));
+        let rows = rows.map(|cells| {
+            let layers = parts.lines.get(&self.line_start(cells[0].0.start));
+            let layers = layers
+                .into_iter()
+                .flatten()
+                .filter(|layer| layer.is_table());
+            let layers: Vec<_> = layers.copied().collect();
+            let cells = cells.iter().take(table.columns.len()).map(|(cell, marks)| {
+                let text = &self.source[(*cell).clone()];
+                let blanks = text.len() - text.trim_start().len();
+                let text = text.trim();
+                let range = cell.start + blanks..cell.start + blanks + text.len();
+                let spans = match text.is_empty() {
+                    true => Vec::new(),
+                    false => {
+                        let covers = &parts.covers;
+                        let first = covers.partition_point(|cover| cover.range.start < range.start);
+                        let end = covers.partition_point(|cover| cover.range.start < range.end);
+                        self.spans(&range, marks, &covers[first..end], &parts.lines)
+                    }
+                };
+                let is_embed = |span: &NoteSpan| matches!(span.content, SpanContent::Embed { .. });
+                let embed = spans.iter().any(is_embed).then_some(LineLayer::Embed);
+                NoteCell {
+                    start: (self.text.range_to_utf16(&range).start - start) as u32,
+                    text: text.to_owned(),
+                    spans,
+                    line: self.look.line_number(LineKey {
+                        layers: layers.iter().copied().chain(embed).collect(),
+                        is_hidden: false,
+                        code_language: None,
+                    }),
+                }
+            });
+            NoteTableRow {
+                cells: cells.collect(),
+            }
+        });
+        let source = &self.source[table.range.clone()];
+        let first_line = source.split('\n').next().unwrap_or_default();
+        NoteTable {
+            first_line: first_line.encode_utf16().count() as u32,
+            columns: table.columns.clone(),
+            rows: rows.collect(),
         }
     }
 
@@ -612,7 +750,12 @@ impl Painter<'_> {
             start: units.start as u32,
             length: units.len() as u32,
             lines: self.lines(&range, &painted.parts),
-            spans: self.spans(&range, &painted.parts),
+            spans: self.spans(
+                &range,
+                &painted.parts.marks,
+                &painted.parts.covers,
+                &painted.parts.lines,
+            ),
         }
     }
 
@@ -667,13 +810,19 @@ impl Painter<'_> {
         lines
     }
 
-    fn spans(&self, range: &Range<usize>, parts: &Parts) -> Vec<NoteSpan> {
+    fn spans(
+        &self,
+        range: &Range<usize>,
+        marks: &[(Range<usize>, TextLayer)],
+        covers: &[Cover],
+        lines: &BTreeMap<usize, Vec<LineLayer>>,
+    ) -> Vec<NoteSpan> {
         let is_inside = |part: &Range<usize>| part.start < range.end && range.start < part.end;
-        let marks = parts.marks.iter().filter(|(mark, _)| is_inside(mark));
-        let covers = parts.covers.iter().filter(|cover| is_inside(&cover.range));
+        let marks = marks.iter().filter(|(mark, _)| is_inside(mark));
+        let covers = covers.iter().filter(|cover| is_inside(&cover.range));
         let edges = marks.clone().map(|(mark, _)| mark.clone());
         let edges = edges.chain(covers.clone().map(|cover| cover.range.clone()));
-        let line_edges = parts.lines.range(range.clone());
+        let line_edges = lines.range(range.clone());
         let edges = edges.chain(line_edges.map(|(start, _)| self.whole_line(*start)));
         let edges = edges.chain([range.clone()]);
         let mut cuts: Vec<usize> = edges
@@ -689,11 +838,13 @@ impl Painter<'_> {
         let mut covers = covers.peekable();
         let mut active_marks = Vec::new();
         let mut active_covers: Vec<&Cover> = Vec::new();
-        let mut line = (range.start..range.start, &[][..]);
+        let start = self.line_start(range.start);
+        let layers = lines.get(&start).map_or(&[][..], Vec::as_slice);
+        let mut line = (self.whole_line(start), layers);
         let mut spans: Vec<NoteSpan> = Vec::with_capacity(cuts.len());
         for cut in cuts.windows(2) {
             let (start, end) = (cut[0], cut[1]);
-            if let Some(layers) = parts.lines.get(&start) {
+            if let Some(layers) = lines.get(&start) {
                 line = (self.whole_line(start), layers);
             } else if start >= line.0.end {
                 line.1 = &[];

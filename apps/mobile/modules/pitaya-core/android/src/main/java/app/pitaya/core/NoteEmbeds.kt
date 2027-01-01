@@ -21,8 +21,8 @@ internal class EmbedPlace(val left: Float, val baseline: Float, val bottom: Floa
 
 /** What shows in place of a part of the source. */
 internal sealed interface EmbedLook {
-  val picture: PictureKey?
-    get() = null
+  /** Returns whether it shows this picture, whose size is another one now. */
+  fun forget(picture: PictureKey) = false
 
   fun width(room: Int): Int
 
@@ -42,6 +42,7 @@ internal fun embedLook(embed: NoteEmbed, sheet: NoteSheet): EmbedLook = when (va
   }
   is EmbedContent.Drawing -> PictureLook(embed.label, sheet, PictureKey.Drawing(content.source), isBlock = true)
   is EmbedContent.Formula -> FormulaLook(content.formula, sheet)
+  is EmbedContent.Table -> TableLook(content.table, sheet)
 }
 
 private class FormulaLook(private val formula: NoteFormula, private val sheet: NoteSheet) : EmbedLook {
@@ -79,7 +80,7 @@ private class FormulaLook(private val formula: NoteFormula, private val sheet: N
 private class PictureLook(
   private val label: String,
   private val sheet: NoteSheet,
-  override val picture: PictureKey? = null,
+  private val picture: PictureKey? = null,
   width: Int? = null,
   height: Int? = null,
   /** It stands in the middle of the page. */
@@ -102,6 +103,8 @@ private class PictureLook(
 
   private val isCard
     get() = picture == null || sheet.pictures.isBroken(picture)
+
+  override fun forget(picture: PictureKey) = picture == this.picture
 
   override fun width(room: Int) = area(room).width().roundToInt()
 
