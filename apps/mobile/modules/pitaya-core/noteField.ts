@@ -11,8 +11,8 @@ export interface FieldText {
 
 /** The commands are those that the core knows by name. */
 export interface NoteFieldHandle {
-	/** Shows another note, as version 0. */
-	open(text: string): Promise<void>
+	/** Shows another note, as version 0. Events give its `name` back. */
+	open(name: string, text: string): Promise<void>
 	close(): Promise<void>
 	read(): Promise<FieldText | null>
 	/**
@@ -74,7 +74,9 @@ export interface NoteFieldProps extends ViewProps {
 	onPictureWanted: (event: NativeSyntheticEvent<{ name: string }>) => void
 	onCopyCode: (event: NativeSyntheticEvent<{ code: string }>) => void
 	/** `location` is a file for the app to delete. */
-	onPicturePasted: (event: NativeSyntheticEvent<{ location: string; mimeType: string }>) => void
+	onPicturePasted: (
+		event: NativeSyntheticEvent<{ note: string; location: string; mimeType: string }>,
+	) => void
 	/** Without fields when there is nothing to finish. */
 	onTyped: (event: NativeSyntheticEvent<Partial<TypedStart>>) => void
 	onWritingContext: (

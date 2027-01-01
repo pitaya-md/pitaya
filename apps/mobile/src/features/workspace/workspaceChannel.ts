@@ -444,6 +444,7 @@ export const workspaceChannel = {
 	sendCollab,
 	chooseSuggestion: (suggestion: NoteSuggestion) => noteField?.choose(suggestion),
 	find,
+	getShownNote: () => shownDocument?.filePath ?? null,
 	getLayout: () => layout,
 	subscribeLayout(listener: () => void) {
 		layoutListeners.add(listener)

@@ -1,7 +1,9 @@
 package app.pitaya.core
 
 import android.annotation.SuppressLint
+import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -264,6 +266,12 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     return true
   }
 
+  private fun textOf(item: ClipData.Item): CharSequence? {
+    // A path could be a private file of this app, which would be read into the note.
+    val isReadable = item.uri == null || item.uri.scheme == ContentResolver.SCHEME_CONTENT
+    return if (isReadable) item.coerceToText(context) else item.text
+  }
+
   private fun paste(): Boolean {
     val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return false
     val picture = PastedPicture.of(clip, context.contentResolver)
@@ -273,7 +281,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     }
     val items = (0 until clip.itemCount).map(clip::getItemAt)
     // The looks of copied text belong to the note that it comes from.
-    val pasted = items.joinToString("\n") { it.coerceToText(context) }
+    val pasted = items.mapNotNull(::textOf).joinToString("\n")
     write { it.paste(pasted) }
     return true
   }

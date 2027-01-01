@@ -234,7 +234,9 @@ final class NoteTextView: UITextView {
 	}
 
 	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-		if action == #selector(paste(_:)), isEditable, UIPasteboard.general.hasImages { return true }
+		let pasteboard = UIPasteboard.general
+		let isPaste = action == #selector(paste(_:))
+		if isPaste, isEditable, pasteboard.hasImages || pasteboard.hasURLs { return true }
 		return super.canPerformAction(action, withSender: sender)
 	}
 
@@ -242,7 +244,7 @@ final class NoteTextView: UITextView {
 		let pasteboard = UIPasteboard.general
 		if let picture = PastedPicture(pasteboard) {
 			onPicturePasted(picture)
-		} else if let text = pasteboard.string {
+		} else if let text = pasteboard.string ?? pasteboard.url?.absoluteString {
 			write { try $0.paste(text: text) }
 			scrollRangeToVisible(selectedRange)
 		}

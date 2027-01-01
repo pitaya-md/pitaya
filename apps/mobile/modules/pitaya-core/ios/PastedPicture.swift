@@ -29,11 +29,11 @@ struct PastedPicture {
 	}
 
 	/// Keeps it where the app can read it later. Blocks.
-	func save() -> [String: String]? {
+	func save() -> URL? {
 		let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 		do {
 			try data.write(to: file)
-			return ["location": file.absoluteString, "mimeType": mimeType]
+			return file
 		} catch {
 			let reason = error.localizedDescription
 			logger.error("A picture cannot be pasted: \(reason, privacy: .public)")

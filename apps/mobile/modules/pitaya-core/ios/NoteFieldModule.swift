@@ -29,7 +29,8 @@ public final class NoteFieldModule: Module {
 				view.text.coveredBelow = height
 			}
 
-			AsyncFunction("open") { (view: NoteField, source: String) in
+			AsyncFunction("open") { (view: NoteField, name: String, source: String) in
+				view.name = name
 				try view.text.open(source)
 			}
 
@@ -94,6 +95,8 @@ final class NoteField: ExpoView {
 	let onPicturePasted = EventDispatcher()
 	let onTyped = EventDispatcher()
 	let text = NoteTextView.make()
+	/// What the app calls the open note.
+	var name = ""
 	/// Whether the person asked to write before the text could take the keyboard.
 	private var wantsToWrite = false
 
@@ -106,8 +109,12 @@ final class NoteField: ExpoView {
 		}
 		text.onTyped = { [weak self] typed in self?.onTyped(typed?.fields ?? [:]) }
 		text.onPicturePasted = { [weak self] picture in
+			guard let note = self?.name else { return }
 			DispatchQueue.global(qos: .userInitiated).async {
-				guard let fields = picture.save() else { return }
+				guard let file = picture.save() else { return }
+				let fields = [
+					"note": note, "location": file.absoluteString, "mimeType": picture.mimeType,
+				]
 				DispatchQueue.main.async { self?.onPicturePasted(fields) }
 			}
 		}

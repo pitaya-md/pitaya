@@ -149,7 +149,7 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 	function handleTyped({ kind, query = "" }: Partial<TypedStart>): void {
 		const filePath = filePathRef.current
 		const isWanted = kind && (kind !== "command" || getSettings().editor.slashCommands)
-		if (filePath && isWanted) void noteSuggestions.ask(filePath, { kind, query })
+		if (filePath && isWanted) noteSuggestions.ask(filePath, { kind, query })
 		else noteSuggestions.clear()
 	}
 
@@ -190,9 +190,9 @@ export function NoteEditor({ isShown }: { isShown: boolean }) {
 				onLink={({ nativeEvent }) => {
 					if (filePathRef.current) followNoteLink(filePathRef.current, nativeEvent, showLineOf)
 				}}
-				onPicturePasted={({ nativeEvent: { location, mimeType } }) => {
-					if (filePathRef.current) void insertPastedImage(filePathRef.current, location, mimeType)
-				}}
+				onPicturePasted={({ nativeEvent: { note, location, mimeType } }) =>
+					void insertPastedImage(note, location, mimeType).catch(reportFailure)
+				}
 				onPictureWanted={({ nativeEvent }) =>
 					void showPicture(nativeEvent.name).catch(reportFailure)
 				}

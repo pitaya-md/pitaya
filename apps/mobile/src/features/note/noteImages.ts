@@ -13,6 +13,15 @@ function extensionFor(asset: ImagePicker.ImagePickerAsset): string {
 	return extensionForMimeType(asset.mimeType) ?? fromName?.toLowerCase() ?? ".png"
 }
 
+/** The person can open another note while the picture is saved. */
+function insertInNote(filePath: string, markdown: string): void {
+	if (workspaceChannel.getShownNote() === filePath) {
+		workspaceChannel.sendCommand(MOBILE_INSERT_TEXT_COMMAND, markdown)
+	} else {
+		toast("The note closed before the image was ready. The image is in the vault.")
+	}
+}
+
 /** Puts a picture that the person pasted into the note, and deletes the file that holds it. */
 export async function insertPastedImage(
 	filePath: string,
@@ -22,7 +31,7 @@ export async function insertPastedImage(
 	const file = new File(location)
 	try {
 		const markdown = await saveNoteImage(filePath, await file.bytes(), mimeType)
-		if (markdown) workspaceChannel.sendCommand(MOBILE_INSERT_TEXT_COMMAND, markdown)
+		if (markdown) insertInNote(filePath, markdown)
 	} catch (error) {
 		toast(getErrorMessage(error))
 	} finally {
@@ -44,7 +53,7 @@ export async function insertImageFromLibrary(filePath: string): Promise<void> {
 			await new File(asset.uri).bytes(),
 			extensionFor(asset),
 		)
-		if (markdown) workspaceChannel.sendCommand(MOBILE_INSERT_TEXT_COMMAND, markdown)
+		if (markdown) insertInNote(filePath, markdown)
 	} catch (error) {
 		toast(getErrorMessage(error))
 	}

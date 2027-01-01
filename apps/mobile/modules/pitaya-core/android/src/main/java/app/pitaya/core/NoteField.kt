@@ -55,7 +55,9 @@ class NoteFieldModule : Module() {
 
       OnViewDestroys { view: NoteField -> view.text.close() }
 
-      AsyncFunction("open") { view: NoteField, source: String -> view.open(source) }
+      AsyncFunction("open") { view: NoteField, name: String, source: String ->
+        view.open(name, source)
+      }
 
       AsyncFunction("close") { view: NoteField -> view.text.close() }
 
@@ -108,6 +110,9 @@ class NoteField(context: Context, appContext: AppContext) :
   private val onTyped by EventDispatcher<Map<String, String>>()
   internal val text = NoteTextView(context, this)
   private val scroll = NoteScroll(context)
+
+  /** What the app calls the open note. */
+  private var name = ""
 
   /** Whether the person asked to write before the text could take the focus. */
   private var wantsToWrite = false
@@ -167,7 +172,8 @@ class NoteField(context: Context, appContext: AppContext) :
     }
   }
 
-  fun open(source: String) {
+  fun open(name: String, source: String) {
+    this.name = name
     text.open(source)
     scroll.scrollTo(0, 0)
   }
@@ -203,9 +209,14 @@ class NoteField(context: Context, appContext: AppContext) :
   )
 
   override fun onPicturePasted(picture: PastedPicture) {
+    val note = name
     appContext.backgroundCoroutineScope.launch {
       val file = picture.save(context) ?: return@launch
-      val fields = mapOf("location" to Uri.fromFile(file).toString(), "mimeType" to picture.mimeType)
+      val fields = mapOf(
+        "note" to note,
+        "location" to Uri.fromFile(file).toString(),
+        "mimeType" to picture.mimeType,
+      )
       post { onPicturePasted(fields) }
     }
   }
