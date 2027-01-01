@@ -17,7 +17,7 @@
 		"@pitaya/properties": "workspace:*",
 		"@pitaya/sync-api": "workspace:*",
 		"immer": "^10.1.1",
-		"zustand": "^5.0.0"
+		"zustand": "^5.1.1"
 	},
 	"peerDependencies": {
 		"react": ">=19"
