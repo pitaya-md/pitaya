@@ -11,15 +11,10 @@ to `crates/mobile_core`; the caller brings the access token through a `TokenProv
 - `errors.ts`: `SyncError` with `kind`, `status`, generic `code`/`detail` parsed from the JSON body,
   and `blockCode` for subscription denials; `expectOk`, `subscriptionAccessMessage`
 - `mappers.ts`: defensive snake_case → camelCase mappers over `unknown` payloads (accept bare arrays
-  or `{ devices | vaults | members | invites: [] }` wrappers; typed subscription `status`). The vault
-  overview maps `my_access` (falling back to the role's base access when absent), `groups`,
-  `access_rules`, and member `public_key`. An access level, or a role without `my_access`, that this
-  version does not know throws a `SyncError` with code `unknown_access`: reading it as "none" would
-  lock the person out of their notes
-- `endpoints.ts`: sign-in requests that only `apps/web` uses, capabilities, account overview, vault overview and settings, members, groups
-  (`listGroups`/`createGroup`/`updateGroup`/`deleteGroup`), path access rules
-  (`listAccessRules`/`setAccessRule`; `null` when a rule was deleted), sealed vault keys, devices,
-  and subscription status
+  or `{ devices | vaults: [] }` wrappers; typed subscription `status`)
+- `endpoints.ts`: sign-in requests that only `apps/web` uses, capabilities, vaults,
+  invitation links, devices, and subscription status. Members, groups and invites of a vault are in
+  `crates/mobile_core`
 - `collab.ts`: `createCollabTicket(api, vaultId, filePath)` (`POST
   /sync/v1/vaults/{id}/collab/tickets` with `{ file_path }`, returns `{ ticket, expiresAt }`; tickets
   live one minute, so request one per connection attempt) and `collabSocketUrl(serverUrl, vaultId,

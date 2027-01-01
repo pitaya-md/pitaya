@@ -1,39 +1,13 @@
-import type { RemoteVaultInfo } from "./RemoteVault"
-
-export type VaultRole = "owner" | "admin" | "editor" | "viewer" | "guest"
-
-export interface PathGrant {
-	path: string
-	canWrite: boolean
-}
-
 export interface VaultMember {
-	vaultId: string
 	userId: string
 	email: string
 	displayName: string
 	avatarUrl: string | null
-	hasKey: boolean
-	publicKey: string | null
 	role: string
-	joinedAt: string
+	joinedAt: string | null
 }
 
-export type AccessLevel = "view" | "edit"
-export type EffectiveAccessLevel = "none" | AccessLevel
-export type AccessPrincipalType = "user" | "group"
-
-export interface AccessEntry {
-	principalType: AccessPrincipalType
-	principalId: string
-	level: AccessLevel
-}
-
-export interface AccessRule {
-	path: string
-	restricted: boolean
-	entries: AccessEntry[]
-}
+export type EffectiveAccessLevel = "none" | "view" | "edit"
 
 export interface EffectiveAccessRule {
 	path: string
@@ -50,85 +24,44 @@ export interface VaultGroup {
 	id: string
 	name: string
 	memberIds: string[]
-	createdAt: string
 }
 
-export interface GroupUpdate {
-	name?: string
-	memberIds?: string[]
-}
-
+/** An invitation that nobody accepted yet. */
 export interface VaultInvite {
 	id: string
-	vaultId: string
-	vaultName: string
-	inviterId: string
-	inviterName: string | null
-	inviteeEmail: string
+	email: string
 	role: string
-	grants: PathGrant[]
-	encryptedVaultKey: string | null
-	inviteUrl: string | null
-	accepted: boolean
-	expiresAt: string
-	createdAt: string
+	expiresAt: string | null
 }
 
 export interface InvitePreview {
 	vaultName: string
-	inviterName: string
+	inviterName: string | null
 	role: string
-	expiresAt: string
 }
 
-export interface AcceptInviteResult {
-	id: string
-	name: string
-	description: string | null
-	ownerId: string
-	role: string
-	createdAt: string
-	updatedAt: string
-}
-
-export interface MemberDevice {
-	id: string
+/** Someone who has a note open for live editing. `path` is relative to the vault. */
+export interface VaultPresence {
 	userId: string
-	deviceName: string
-	deviceType: string
-	lastSeenAt: string
-	syncedAt: string | null
-}
-
-export interface VaultPresencePeer {
-	userId: string
-	filePath: string
+	path: string
 	canWrite: boolean
 }
 
-export interface VaultOverview {
-	vault: RemoteVaultInfo
-	myRole: string
-	myAccess: EffectiveAccess
+export interface VaultPeople {
 	members: VaultMember[]
 	groups: VaultGroup[]
-	accessRules: AccessRule[]
+	/** Empty for those who do not manage the vault. */
 	invites: VaultInvite[]
-	devices: MemberDevice[]
-	presence: VaultPresencePeer[]
+	presence: VaultPresence[]
 }
 
+export type GivenRole = "admin" | "editor" | "viewer" | "guest"
+
 export interface Members {
-	listMembers(vaultId: string): Promise<VaultMember[]>
-	getVaultOverview(vaultId: string): Promise<VaultOverview>
-	updateMemberRole(vaultId: string, userId: string, role: string): Promise<void>
-	removeMember(vaultId: string, userId: string): Promise<void>
-	listGroups(vaultId: string): Promise<VaultGroup[]>
-	createGroup(vaultId: string, name: string, memberIds: string[]): Promise<VaultGroup>
-	updateGroup(vaultId: string, groupId: string, update: GroupUpdate): Promise<VaultGroup>
+	getPeople(vaultId: string): Promise<VaultPeople>
+	setRole(vaultId: string, userId: string, role: GivenRole): Promise<void>
+	remove(vaultId: string, userId: string): Promise<void>
+	createGroup(vaultId: string, name: string): Promise<VaultGroup>
 	deleteGroup(vaultId: string, groupId: string): Promise<void>
-	listAccessRules(vaultId: string): Promise<AccessRule[]>
-	setAccessRule(vaultId: string, rule: AccessRule): Promise<AccessRule | null>
-	listInvites(vaultId: string): Promise<VaultInvite[]>
-	deleteInvite(vaultId: string, inviteId: string): Promise<void>
+	cancelInvite(vaultId: string, inviteId: string): Promise<void>
 }

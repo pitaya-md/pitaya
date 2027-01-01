@@ -255,6 +255,37 @@ public final class PitayaCoreModule: Module {
 			try self.on(server) { try $0.acceptInvite(token: token, key: key).fields }
 		}.runOnQueue(work)
 
+		AsyncFunction("previewInvite") { (server: String, token: String) in
+			try self.on(server) { try $0.previewInvite(token: token).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("cancelInvite") { (server: String, vault: String, id: String) in
+			try self.on(server) { try $0.cancelInvite(vault: vault, id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("vaultPeople") { (server: String, vault: String) in
+			try self.on(server) { try $0.vaultPeople(vault: vault).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("setMemberRole") {
+			(server: String, vault: String, member: String, role: InvitedRole) in
+			try self.on(server) {
+				try $0.setMemberRole(vault: vault, member: member, role: role.inCore)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("removeMember") { (server: String, vault: String, member: String) in
+			try self.on(server) { try $0.removeMember(vault: vault, member: member) }
+		}.runOnQueue(work)
+
+		AsyncFunction("createGroup") { (server: String, vault: String, name: String) in
+			try self.on(server) { try $0.createGroup(vault: vault, name: name).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("deleteGroup") { (server: String, vault: String, id: String) in
+			try self.on(server) { try $0.deleteGroup(vault: vault, id: id) }
+		}.runOnQueue(work)
+
 		AsyncFunction("deviceId") { (server: String) in
 			try self.on(server) { try $0.deviceId() }
 		}.runOnQueue(work)
@@ -691,6 +722,71 @@ extension ServerVault {
 			"teamId": teamId,
 			"memberCount": memberCount,
 			"noteCount": noteCount,
+		]
+	}
+}
+
+extension InvitePreview {
+	fileprivate var fields: [String: Any?] {
+		[
+			"vaultName": vaultName,
+			"inviterName": inviterName,
+			"role": role,
+		]
+	}
+}
+
+extension VaultPeople {
+	fileprivate var fields: [String: Any?] {
+		[
+			"members": members.map(\.fields),
+			"groups": groups.map(\.fields),
+			"invites": invites.map(\.fields),
+			"presence": presence.map(\.fields),
+		]
+	}
+}
+
+extension VaultMember {
+	fileprivate var fields: [String: Any?] {
+		[
+			"userId": userId,
+			"email": email,
+			"displayName": displayName,
+			"avatarUrl": avatarUrl,
+			"role": role,
+			"joinedAt": joinedAt,
+		]
+	}
+}
+
+extension MemberGroup {
+	fileprivate var fields: [String: Any?] {
+		[
+			"id": id,
+			"name": name,
+			"memberIds": memberIds,
+		]
+	}
+}
+
+extension PendingInvite {
+	fileprivate var fields: [String: Any?] {
+		[
+			"id": id,
+			"email": email,
+			"role": role,
+			"expiresAt": expiresAt,
+		]
+	}
+}
+
+extension NotePresence {
+	fileprivate var fields: [String: Any?] {
+		[
+			"userId": userId,
+			"path": path,
+			"canWrite": canWrite,
 		]
 	}
 }

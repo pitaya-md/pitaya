@@ -137,6 +137,16 @@ pub struct Member {
     pub photo: Option<String>,
     pub has_key: bool,
     pub public_key: Option<PublicKey>,
+    pub joined_at: Option<String>,
+}
+
+/// Someone who has a note open for live editing, maybe this account on another device.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Presence {
+    pub user_id: UserId,
+    pub file_path: String,
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub can_write: bool,
 }
 
 /// Who shares a vault, what this account may do in it, and who holds the vault key.
@@ -151,6 +161,8 @@ pub struct VaultOverview {
     /// Only the managers of the vault get the rules and the invitations.
     pub rules: Listing<PathRule>,
     pub invites: Listing<SentInvite>,
+    /// Only in notes that this account may read.
+    pub presence: Listing<Presence>,
     /// How many bytes the vault can take, when there is a limit.
     pub storage_quota: Option<u64>,
     /// Nothing when the server did not say.
@@ -173,6 +185,8 @@ struct RawOverview {
     access_rules: Vec<Value>,
     #[serde(default, deserialize_with = "null_as_default")]
     invites: Vec<Value>,
+    #[serde(default, deserialize_with = "null_as_default")]
+    presence: Vec<Value>,
 }
 
 #[derive(Deserialize)]
@@ -212,6 +226,8 @@ struct RawMember {
     has_key: bool,
     #[serde(default, deserialize_with = "optional")]
     public_key: Option<String>,
+    #[serde(default, deserialize_with = "optional")]
+    joined_at: Option<String>,
 }
 
 impl VaultOverview {
@@ -236,6 +252,7 @@ impl VaultOverview {
             groups: valid_items(raw.groups, "id"),
             rules: valid_items(raw.access_rules, "path"),
             invites: valid_items(raw.invites, "id"),
+            presence: valid_items(raw.presence, "file_path"),
             storage_quota: raw.vault.storage_quota_bytes,
             encryption_mode: raw.vault.encryption_mode,
             team: raw.vault.team_id,
@@ -253,6 +270,7 @@ impl RawMember {
             display_name: self.display_name,
             photo: self.photo,
             has_key: self.has_key,
+            joined_at: self.joined_at,
         })
     }
 }

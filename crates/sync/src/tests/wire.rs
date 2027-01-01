@@ -4,9 +4,9 @@ use serde_json::{Value, json};
 
 use super::{base64, fixture};
 use crate::{
-    Access, AccessLevel, InvalidSyncPath, Role, SyncPath,
+    Access, AccessLevel, InvalidSyncPath, Role, SyncPath, UserId,
     wire::{
-        AccountKeyRecord, BatchDecoder, BatchFrame, BatchStatus, Capabilities, Prelogin,
+        AccountKeyRecord, BatchDecoder, BatchFrame, BatchStatus, Capabilities, Prelogin, Presence,
         RecoveryRecord, RemoteChange, RemoteChangeKind, RemoteFile, ServerError, ServerErrorKind,
         SubscriptionBlock, VaultKeyRecord, VaultOverview, WireError, parse_changes,
         parse_file_list, parse_managed_vault_key, parse_path_rules, parse_pending_vault_keys,
@@ -366,4 +366,24 @@ fn empty_and_missing_keys_mean_absent_and_malformed_keys_are_errors() {
     let managed = parse_managed_vault_key(format!(r#"{{ "encrypted_key": "{key}" }}"#).as_bytes());
     assert_eq!(managed.unwrap().to_base64().as_str(), key);
     assert!(parse_managed_vault_key(br#"{ "encrypted_key": "" }"#).is_err());
+}
+
+#[test]
+fn an_overview_tells_who_has_a_note_open() {
+    let overview = json!({
+        "vault": { "id": "v" },
+        "my_role": "viewer",
+        "presence": [
+            { "user_id": "u", "file_path": "Plan.md", "can_write": true },
+            { "file_path": "Later.md" },
+        ],
+    });
+    let overview = VaultOverview::parse(overview.to_string().as_bytes()).unwrap();
+    let open = Presence {
+        user_id: UserId::new("u"),
+        file_path: "Plan.md".to_owned(),
+        can_write: true,
+    };
+    assert_eq!(overview.presence.items, [open]);
+    assert_eq!(overview.presence.rejected.len(), 1);
 }

@@ -109,25 +109,17 @@ export type {
 export type { Font, FontInfo } from "./interfaces/Font"
 export type { Http } from "./interfaces/Http"
 export type {
-	AcceptInviteResult,
-	AccessEntry,
-	AccessLevel,
-	AccessPrincipalType,
-	AccessRule,
 	EffectiveAccess,
 	EffectiveAccessLevel,
 	EffectiveAccessRule,
-	GroupUpdate,
+	GivenRole,
 	InvitePreview,
-	MemberDevice,
 	Members,
-	PathGrant,
 	VaultGroup,
 	VaultInvite,
 	VaultMember,
-	VaultOverview,
-	VaultPresencePeer,
-	VaultRole,
+	VaultPeople,
+	VaultPresence,
 } from "./interfaces/Members"
 export type {
 	NativeMenu,
