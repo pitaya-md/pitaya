@@ -1,7 +1,9 @@
 //! The way of notes out of Pitaya, and into it from other apps.
 
 mod export_file;
+mod from_notion;
 mod from_obsidian;
+mod parts;
 mod write_file;
 
 use gpui::App;
@@ -26,11 +28,17 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
         "Import from Obsidian…",
         from_obsidian::choose_vault,
     );
+    let notion = Command::in_workspace(
+        "import.notion",
+        "Import from Notion…",
+        from_notion::choose_archive,
+    );
     let commands = [
         command("export.active-html", "Export as HTML…", Format::Html),
         command("export.active-pdf", "Export as PDF…", Format::Pdf),
         command("export.active-csv", "Export as CSV…", Format::Csv),
         obsidian.menu(MenuName::File, 4),
+        notion.menu(MenuName::File, 4),
         Command::in_workspace(
             "import.obsidian-settings",
             "Use Obsidian Settings of This Vault…",

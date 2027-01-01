@@ -2416,6 +2416,7 @@ dependencies = [
  "live_index",
  "note_edit",
  "notes_index",
+ "notion",
  "obsidian",
  "plugin_host",
  "plugin_ui",
@@ -2436,6 +2437,7 @@ dependencies = [
  "ui",
  "vault",
  "workspace",
+ "zip",
 ]
 
 [[package]]
@@ -3555,6 +3557,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c0c9c8d86604ffb2ea33fd74af1c56902afeabd6570996f27088cd56cbcdaec"
 dependencies = [
  "smallvec",
+]
+
+[[package]]
+name = "graph"
+version = "0.1.0"
+dependencies = [
+ "notes_index",
+ "pretty_assertions",
+ "properties",
+ "rustc-hash 2.1.5",
+ "search",
+ "tempfile",
+ "vault",
 ]
 
 [[package]]
@@ -5763,6 +5778,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nix"
+version = "0.32.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
+dependencies = [
+ "bitflags",
+ "cfg-if",
+ "cfg_aliases",
+ "libc",
+]
+
+[[package]]
 name = "no_std_io2"
 version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5939,6 +5966,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cbd044e85df3d939d8e32a1c35a3b737c7d0a4eeb7acd737bd207644e00f4e5f"
 dependencies = [
  "bitflags",
+]
+
+[[package]]
+name = "notion"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "html5ever",
+ "import",
+ "markdown",
+ "notes_index",
+ "parking_lot 0.13.0",
+ "percent-encoding",
+ "pretty_assertions",
+ "tempfile",
+ "thiserror 2.0.24",
+ "vault",
+ "zip",
 ]
 
 [[package]]
@@ -9867,6 +9912,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "typed-path"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11790,7 +11841,7 @@ dependencies = [
  "futures-sink",
  "futures-util",
  "hex",
- "nix",
+ "nix 0.29.0",
  "ordered-stream",
  "rand 0.8.8",
  "serde",
@@ -12190,6 +12241,25 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "zbus_utils",
+]
+
+[[package]]
+name = "zip"
+version = "9.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
+dependencies = [
+ "constant_time_eq",
+ "crc32fast",
+ "flate2",
+ "getrandom 0.4.4",
+ "indexmap",
+ "libc",
+ "memchr",
+ "nix 0.32.0",
+ "typed-path",
+ "windows-sys 0.101.0",
+ "zeroize",
 ]
 
 [[package]]

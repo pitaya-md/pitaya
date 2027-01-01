@@ -82,7 +82,7 @@ fn kept(raw: &str) -> Vec<usize> {
 
 #[test]
 fn keeps_what_the_language_says() {
-    let cases: [(&str, &[usize]); 41] = [
+    let cases: [(&str, &[usize]); 43] = [
         ("", &[0, 1, 2, 3, 4]),
         ("happy cat", &[0, 1]),
         ("\"happy cat\"", &[0]),
@@ -103,6 +103,8 @@ fn keeps_what_the_language_says() {
         ("path:work", &[0, 1]),
         ("path:\"cat photo\"", &[4]),
         ("path:(work OR files) -file:plan", &[0, 4]),
+        ("path:/Work/", &[0, 1]),
+        ("/work", &[0, 1, 2]),
         ("-path:diary", &[0, 1, 4]),
         ("tag:#work", &[0, 2]),
         ("TAG:work/urgent", &[0]),
@@ -132,8 +134,14 @@ fn keeps_what_the_language_says() {
 
 #[test]
 fn says_what_it_does_not_support() {
-    let error = Filter::parse("cat -task-todo:call");
-    assert_eq!(error, Err(FilterError::Unsupported("task-todo")));
+    for (raw, name) in [
+        ("cat -task-todo:call", "task-todo:"),
+        ("cat /ca[tp] x/", "/regular expression/"),
+        ("[status:/dra?ft/]", "/regular expression/"),
+    ] {
+        let error = Filter::parse(raw);
+        assert_eq!(error, Err(FilterError::Unsupported(name)), "{raw}");
+    }
 }
 
 proptest! {
