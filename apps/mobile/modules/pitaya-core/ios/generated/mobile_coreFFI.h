@@ -376,6 +376,11 @@ void uniffi_mobile_core_fn_free_notelook(uint64_t handle, RustCallStatus *_Nonnu
 uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, RustBuffer community, int8_t is_dark, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_CALLOUT_TITLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_CALLOUT_TITLES
+RustBuffer uniffi_mobile_core_fn_method_notelook_callout_titles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_LINE_STYLES
 RustBuffer uniffi_mobile_core_fn_method_notelook_line_styles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
@@ -1486,6 +1491,12 @@ uint16_t uniffi_mobile_core_checksum_method_marketplace_saved_blocks(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_UNINSTALL
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_MARKETPLACE_UNINSTALL
 uint16_t uniffi_mobile_core_checksum_method_marketplace_uninstall(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
+uint16_t uniffi_mobile_core_checksum_method_notelook_callout_titles(void
     
 );
 #endif

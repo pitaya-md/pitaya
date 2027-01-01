@@ -1,8 +1,15 @@
 package app.pitaya.core
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.os.Build
+import app.pitaya.core.rust.IconStep
+import app.pitaya.core.rust.NoteBox
+import app.pitaya.core.rust.NoteCalloutTitle
+import app.pitaya.core.rust.NoteIcon
 import app.pitaya.core.rust.NoteLineStyle
 import app.pitaya.core.rust.NoteLook
 import app.pitaya.core.rust.NoteTextStyle
@@ -21,6 +28,7 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
 
   private val texts = mutableListOf<TextLook>()
   private val lines = mutableListOf<LineLook>()
+  private val titles = mutableListOf<TitleLook>()
 
   fun text(number: UInt): TextLook {
     if (number.toInt() >= texts.size) {
@@ -36,11 +44,20 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
     return lines[number.toInt()]
   }
 
+  fun title(number: UInt): TitleLook {
+    if (number.toInt() >= titles.size) {
+      look.calloutTitles(titles.size.toUInt()).mapTo(titles) { titleLook(it) }
+    }
+    return titles[number.toInt()]
+  }
+
   private fun textLook(style: NoteTextStyle) = TextLook(
     size = style.size * scale,
     typeface = typeface(style),
     color = style.color.toInt(),
-    background = style.background?.toInt(),
+    mark = style.background?.let {
+      MarkLook(it.toInt(), style.cornerRadius * scale, style.outset * scale, style.border?.toInt())
+    },
     rise = (style.rise * scale).roundToInt(),
     isUnderlined = style.underline != null,
     isStruck = style.strikethrough != null,
@@ -52,7 +69,48 @@ internal class NoteSheet(val look: NoteLook, context: Context) {
     below = (style.spaceBelow * scale).roundToInt(),
     firstIndent = (style.firstIndent * scale).roundToInt(),
     indent = (style.indent * scale).roundToInt(),
+    boxes = style.boxes.map(::boxLook),
   )
+
+  private fun boxLook(box: NoteBox) = BoxLook(
+    left = (box.left * scale).roundToInt(),
+    beyond = (box.beyond * scale).roundToInt(),
+    above = (box.above * scale).roundToInt(),
+    below = (box.below * scale).roundToInt(),
+    background = box.background?.toInt(),
+    corners = box.corners.run { listOf(topLeft, topRight, bottomRight, bottomLeft) }.map { it * scale },
+    border = box.border?.run {
+      BorderLook(listOf(left, top, right, bottom).map(::stroke), color.toInt())
+    },
+    barWidth = stroke(box.bar?.width ?: 0f),
+    barColor = box.bar?.color?.toInt() ?: 0,
+  )
+
+  private fun stroke(width: Float) = if (width > 0) maxOf(width * density, 1f) else 0f
+
+  private fun titleLook(title: NoteCalloutTitle): TitleLook {
+    val size = title.iconSize * scale
+    return TitleLook(
+      icon = outline(title.icon, size),
+      iconSize = size,
+      strokeWidth = title.icon.strokeWidth * size,
+      gap = title.gap * scale,
+      color = title.color.toInt(),
+      label = title.label,
+      labelLook = text(title.labelStyle),
+    )
+  }
+
+  private fun outline(icon: NoteIcon, size: Float) = Path().apply {
+    for (step in icon.steps) when (step) {
+      is IconStep.Move -> moveTo(step.x * size, step.y * size)
+      is IconStep.Line -> lineTo(step.x * size, step.y * size)
+      is IconStep.Curve -> cubicTo(
+        step.x1 * size, step.y1 * size, step.x2 * size, step.y2 * size, step.x * size, step.y * size,
+      )
+      is IconStep.Close -> close()
+    }
+  }
 
   private fun typeface(style: NoteTextStyle): Typeface {
     val family = style.families.firstNotNullOfOrNull(::installed) ?: Typeface.DEFAULT
@@ -77,11 +135,49 @@ internal data class TextLook(
   val size: Float,
   val typeface: Typeface,
   val color: Int,
-  val background: Int?,
+  val mark: MarkLook?,
   val rise: Int,
   val isUnderlined: Boolean,
   val isStruck: Boolean,
-)
+) {
+  val metrics: Paint.FontMetrics by lazy {
+    Paint().also { it.textSize = size; it.typeface = typeface }.fontMetrics
+  }
+}
+
+/** The icon of a callout, and its name when it has no title. */
+internal class TitleLook(
+  val icon: Path,
+  val iconSize: Float,
+  val strokeWidth: Float,
+  val gap: Float,
+  val color: Int,
+  val label: String?,
+  val labelLook: TextLook,
+) {
+  private val paint = Paint(Paint.ANTI_ALIAS_FLAG).also {
+    it.textSize = labelLook.size
+    it.typeface = labelLook.typeface
+    it.color = labelLook.color
+  }
+
+  val width = iconSize + gap + if (label == null) 0f else paint.measureText(label) + gap
+
+  fun draw(canvas: Canvas, x: Float, middle: Float, baseline: Float) {
+    val line = Paint(Paint.ANTI_ALIAS_FLAG).also {
+      it.color = color
+      it.style = Paint.Style.STROKE
+      it.strokeWidth = strokeWidth
+      it.strokeCap = Paint.Cap.ROUND
+      it.strokeJoin = Paint.Join.ROUND
+    }
+    canvas.save()
+    canvas.translate(x, middle - iconSize / 2)
+    canvas.drawPath(icon, line)
+    canvas.restore()
+    if (label != null) canvas.drawText(label, x + iconSize + gap, baseline, paint)
+  }
+}
 
 /** `firstIndent` is for the first row of a line, and `indent` for the others. */
 internal data class LineLook(
@@ -90,4 +186,6 @@ internal data class LineLook(
   val below: Int,
   val firstIndent: Int,
   val indent: Int,
+  /** From the outermost one on. */
+  val boxes: List<BoxLook>,
 )

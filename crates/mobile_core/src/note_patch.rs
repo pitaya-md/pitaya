@@ -1,7 +1,11 @@
 use std::{collections::BTreeMap, iter, ops::Range};
 
 use markdown::Document;
-use note_text::{Context, Element, Part, Reveal, visit_parts};
+use note_text::{
+    Context, Element, Part, Reveal,
+    code::{Code, Colored, Uncolored},
+    visit_parts,
+};
 use text::Snapshot;
 use theme::CalloutTypes;
 
@@ -42,6 +46,11 @@ pub enum SpanContent {
     },
     /// Drawn across the line.
     Rule,
+    /// The icon of a callout, and its name when it has no title.
+    CalloutTitle {
+        /// For [`NoteLook::callout_titles`].
+        number: u32,
+    },
 }
 
 /// Whole lines that follow each other and have one look.
@@ -74,6 +83,7 @@ struct Parts {
     marks: Vec<(Range<usize>, TextLayer)>,
     lines: BTreeMap<usize, Vec<LineLayer>>,
     covers: Vec<Cover>,
+    code: Vec<Code>,
     /// Where the element that stands for the marker of an item ends, and what reveals it.
     marker: Option<(usize, Range<usize>)>,
 }
@@ -125,9 +135,12 @@ impl Parts {
                     Element::Rule => SpanContent::Rule,
                     Element::Bullet => SpanContent::Bullet,
                     Element::Checkbox { is_checked } => SpanContent::Checkbox { is_checked },
+                    Element::CalloutIcon { kind, has_title } => SpanContent::CalloutTitle {
+                        number: look.callout_title_number(kind, has_title),
+                    },
                     _ => return,
                 };
-                if content != SpanContent::Rule {
+                if matches!(content, SpanContent::Bullet | SpanContent::Checkbox { .. }) {
                     self.marker = Some((range.end, revealed_by.clone()));
                 }
                 self.covers.push(Cover {
@@ -145,13 +158,13 @@ impl Parts {
                 self.covers
                     .pop_if(|cover| cover.range.end == offset && cover.reveal.is_some());
             }
+            Part::Code(code) => self.code.push(code),
             Part::Room { .. }
             | Part::Inserted { .. }
             | Part::Table { .. }
             | Part::Cell(_)
             | Part::Gap { .. }
             | Part::Foldable(_)
-            | Part::Code(_)
             | Part::Link { .. } => {}
         }
     }
@@ -244,6 +257,13 @@ impl Painter<'_> {
         if let Some(cursor) = &self.cursor {
             parts.reveal(cursor);
         }
+        let uncolored = Uncolored {
+            ranges: Vec::new(),
+            code: std::mem::take(&mut parts.code),
+        };
+        let tokens = Colored::new(self.text.clone(), uncolored).tokens;
+        let tokens = tokens.into_iter();
+        (parts.marks).extend(tokens.map(|(range, token)| (range, TextLayer::Token(token))));
         parts.covers.sort_by_key(|cover| cover.range.start);
         let units = self.text.range_to_utf16(&range);
         NotePatch {

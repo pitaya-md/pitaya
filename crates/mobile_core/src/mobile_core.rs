@@ -9,6 +9,7 @@ mod error;
 mod marketplace;
 mod members;
 mod note_commands;
+mod note_icon;
 mod note_look;
 mod note_patch;
 mod old_sync_state;
@@ -38,8 +39,10 @@ pub use marketplace::{
 pub use members::{
     InvitePreview, MemberGroup, NotePresence, PendingInvite, VaultMember, VaultPeople,
 };
+pub use note_icon::{IconStep, NoteIcon};
 pub use note_look::{
-    CommunityTheme, NoteCheckbox, NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTextStyle,
+    CommunityTheme, NoteBar, NoteBorder, NoteBox, NoteCalloutTitle, NoteCheckbox, NoteCorners,
+    NoteLineStyle, NoteLook, NotePage, NoteStroke, NoteTextStyle,
 };
 pub use note_patch::{NoteLines, NotePatch, NoteSpan, SpanContent};
 pub use open_note::{NoteEdit, NoteRange, NoteText, NoteUpdate, OpenNote, WritingContext};

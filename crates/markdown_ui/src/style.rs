@@ -333,22 +333,9 @@ fn part_style(
 }
 
 fn token_style(theme: &Theme, token: Token) -> MarkStyle {
-    let colors = &theme.tokens.semantic.syntax;
-    let token_color = match token {
-        Token::Keyword => colors.keyword,
-        Token::String => colors.string,
-        Token::Comment => colors.comment,
-        Token::Number => colors.number,
-        Token::Function => colors.function,
-        Token::Type => colors.r#type,
-        Token::Operator => colors.operator,
-        Token::Property => colors.property,
-        Token::Heading => colors.heading,
-        Token::Meta => colors.meta,
-    };
     MarkStyle {
         text: gpui::TextStyleRefinement {
-            color: Some(hsla(token_color)),
+            color: Some(hsla(token.color(&theme.tokens.semantic.syntax))),
             ..Default::default()
         },
         ..MarkStyle::default()

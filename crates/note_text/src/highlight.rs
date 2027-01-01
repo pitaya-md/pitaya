@@ -10,8 +10,11 @@ pub use languages::{Language, language_label};
 
 use std::ops::Range;
 
+use ::css::Color;
+use theme::Syntax;
+
 /// What a stretch of code is. Themes have a color for each.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Token {
     Keyword,
     String,
@@ -38,6 +41,21 @@ impl Token {
         Self::Heading,
         Self::Meta,
     ];
+
+    pub fn color(self, colors: &Syntax) -> Color {
+        match self {
+            Self::Keyword => colors.keyword,
+            Self::String => colors.string,
+            Self::Comment => colors.comment,
+            Self::Number => colors.number,
+            Self::Function => colors.function,
+            Self::Type => colors.r#type,
+            Self::Operator => colors.operator,
+            Self::Property => colors.property,
+            Self::Heading => colors.heading,
+            Self::Meta => colors.meta,
+        }
+    }
 }
 
 /// How the text of a language is read.

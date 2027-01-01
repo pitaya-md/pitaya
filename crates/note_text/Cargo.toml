@@ -13,6 +13,7 @@ workspace = true
 path = "src/note_text.rs"
 
 [dependencies]
+css.workspace = true
 icons.workspace = true
 markdown.workspace = true
 note_style.workspace = true
