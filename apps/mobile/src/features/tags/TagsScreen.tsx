@@ -1,4 +1,4 @@
-import { buildTagTree, selectSortedTags, useTagsStore, useVaultStore } from "@pitaya/core"
+import { selectUsedTags, useNoteIndexStore, useTagsStore, useVaultStore } from "@pitaya/core"
 import { type Href, Stack } from "expo-router"
 import { useMemo, useState } from "react"
 import { ActivityIndicator, FlatList, Platform, StyleSheet, Text, View } from "react-native"
@@ -12,7 +12,6 @@ import { SymbolIcon } from "@/components/ui/Symbol"
 import { openSearch, openTagPage } from "@/features/navigation/routes"
 import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
 import { RowContextMenu } from "@/features/search/RowContextMenu"
-import { useEnsureVaultIndexed } from "@/features/search/vaultIndexing"
 import { getTagColorChoices, promptRenameTag, setTagColorInVault } from "@/features/tags/tagActions"
 import { getTagColorOptions, resolveTagColor } from "@/features/tags/tagColors"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
@@ -38,28 +37,29 @@ export function TagsScreen() {
 	const { colors } = useMobileColors()
 	const tabBarSpace = useTabBarSpace()
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? "")
-	const tagIndex = useTagsStore((state) => state.tagIndex)
+	const tags = useTagsStore((state) => state.tags)
 	const tagColors = useTagsStore((state) => state.tagColors)
 	const [filter, setFilter] = useState("")
 	const [sort, setSort] = useState<TagSort>("count")
-	const indexReady = useEnsureVaultIndexed()
+	const indexReady = useNoteIndexStore((state) => state.vaultPath === vaultPath)
 	const colorChoices = getTagColorChoices(getTagColorOptions(colors))
 
 	const needle = filter.trim().replace(/^#/, "").toLowerCase()
 	const items = useMemo<TagListItem[]>(() => {
-		const entries = selectSortedTags({ tagIndex, tagColors })
 		const list: TagListItem[] = needle
-			? entries
-					.filter((entry) => entry.tag.toLowerCase().includes(needle))
-					.map((entry) => ({ tag: entry.tag, color: entry.color, count: entry.filePaths.length }))
-			: buildTagTree(entries).map((node) => ({
-					tag: node.tag,
-					color: node.color,
-					count: node.count,
-				}))
+			? selectUsedTags({ tags })
+					.filter(({ tag }) => tag.includes(needle))
+					.map(({ notes, tag }) => ({ tag, color: tagColors[tag] ?? null, count: notes }))
+			: tags
+					.filter(({ tag }) => !tag.includes("/"))
+					.map(({ notesWithin, tag }) => ({
+						tag,
+						color: tagColors[tag] ?? null,
+						count: notesWithin,
+					}))
 		if (sort === "name") return [...list].sort((a, b) => a.tag.localeCompare(b.tag))
 		return list
-	}, [needle, sort, tagColors, tagIndex])
+	}, [needle, sort, tagColors, tags])
 
 	return (
 		<>

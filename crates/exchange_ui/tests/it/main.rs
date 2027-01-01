@@ -3,6 +3,7 @@
     reason = "helpers outside #[test] functions unwrap too"
 )]
 
+mod notion;
 mod plugins;
 
 use std::{fs, io::Write, path::Path, sync::Arc};
@@ -246,17 +247,25 @@ fn an_export_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
                 <div class=\"page-body\"><p>Hi</p></div></article>";
     let html = archive("html.zip", &format!("Tasks/Plan {id}.html"), page);
     let markdown = archive("markdown.zip", &format!("Plan {id}.md"), "# Plan");
+    let other = archive("other.zip", "readme.md", "# Plan");
     let window = TestWindow::new(&[("Notion/a.md", "mine")], init, cx);
 
     run("import.notion", &window, cx);
-    cx.simulate_path_prompt_response(|_| Some(vec![markdown]));
+    cx.simulate_path_prompt_response(|_| Some(vec![other]));
     cx.run_until_parked();
     assert!(window.shows("notion.refused", cx));
     window.keys("escape", cx);
 
     run("import.notion", &window, cx);
+    cx.simulate_path_prompt_response(|_| Some(vec![markdown]));
+    cx.run_until_parked();
+    assert!(window.shows("notion.untyped", cx));
+    window.keys("escape", cx);
+
+    run("import.notion", &window, cx);
     cx.simulate_path_prompt_response(|_| Some(vec![html]));
     cx.run_until_parked();
+    assert!(!window.shows("notion.untyped", cx));
     window.click("notion.start", cx);
     cx.run_until_parked();
     assert!(window.shows("notion.done", cx));

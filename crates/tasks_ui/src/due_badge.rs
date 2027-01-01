@@ -3,7 +3,7 @@ use live_index::{Answered, LiveIndex};
 use notes_index::Snapshot;
 use workspace::{OpenVault, PanelBadge};
 
-use crate::task_lists::TodaysTasks;
+use crate::todays_tasks::TodaysTasks;
 
 const MOST_COUNTED: usize = 99;
 

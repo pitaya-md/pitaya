@@ -38,16 +38,34 @@ const expoPrefix = /^[\s\S]*?→ Caused by: /u
 function toProblem(error: unknown): CoreProblem {
 	const { code, message } = error as { code?: unknown; message?: unknown }
 	const kind = typeof code === "string" && problems.has(code) ? (code as Problem) : "other"
-	return new CoreProblem(kind, (typeof message === "string" ? message : String(error)).replace(expoPrefix, ""))
+	return new CoreProblem(
+		kind,
+		(typeof message === "string" ? message : String(error)).replace(expoPrefix, ""),
+	)
 }
 
 /** Expo Go does not have the core. */
 export const hasCore = PitayaCore !== null
 
-export async function askCore<T>(ask: (core: PitayaCoreModule) => Promise<T>): Promise<T> {
+function installedCore(): PitayaCoreModule {
 	if (!PitayaCore) throw new CoreProblem("other", "This needs the Pitaya app, not Expo Go.")
+	return PitayaCore
+}
+
+export async function askCore<T>(ask: (core: PitayaCoreModule) => Promise<T>): Promise<T> {
+	const core = installedCore()
 	try {
-		return await ask(PitayaCore)
+		return await ask(core)
+	} catch (error) {
+		throw toProblem(error)
+	}
+}
+
+/** For what the core answers at once. */
+export function askCoreNow<T>(ask: (core: PitayaCoreModule) => T): T {
+	const core = installedCore()
+	try {
+		return ask(core)
 	} catch (error) {
 		throw toProblem(error)
 	}

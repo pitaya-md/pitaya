@@ -13,18 +13,22 @@ workspace = true
 path = "src/graph_ui.rs"
 
 [dependencies]
+css.workspace = true
 gpui.workspace = true
 graph.workspace = true
+jiff.workspace = true
 live_index.workspace = true
 log.workspace = true
 markdown_ui.workspace = true
 notes_index.workspace = true
 rustc-hash.workspace = true
 search.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 settings.workspace = true
 sync_ui.workspace = true
 tags_ui.workspace = true
+theme.workspace = true
 ui.workspace = true
 vault.workspace = true
 workspace.workspace = true

@@ -8,7 +8,7 @@ use gpui::{
 };
 use graph::{NodeKind, Place};
 use tags_ui::VaultTags;
-use ui::{Camera, ThemeContext};
+use ui::{Camera, ThemeContext, hsla};
 use workspace::{HoveredNote, NoteSpot};
 
 use super::{GraphTab, label, pointer::Gesture};
@@ -41,12 +41,19 @@ const DOT_PART: f32 = 0.875;
 const DOTS: [f32; 2] = [4., 256.];
 const LINE: &[u8] =
     br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 4"><path d="M0 1h16v2H0z"/></svg>"#;
+/// Its tip is as far from the middle as its back.
+const ARROW: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M15 8L1 15V1z"/></svg>"#;
+const ARROW_PICTURE: f32 = 16.;
+const ARROW_PART: f32 = 0.875;
+/// From which size of the graph arrows show, and from which they show whole.
+const ARROWS_FROM: f64 = 0.15;
+const ARROWS_WHOLE: f64 = 0.3;
 const DOT: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg>"#;
 
 /// How large a node is on the screen. From far away it gets smaller less quickly than the graph.
-pub(super) fn radius(references: u32, zoom: f64) -> f32 {
+pub(super) fn radius(references: u32, size: f64, zoom: f64) -> f32 {
     let radius = 2. + 2. * (references as f32 + 1.).sqrt();
-    radius.clamp(LEAST_RADIUS, MOST_RADIUS) * zoom.sqrt() as f32
+    radius.clamp(LEAST_RADIUS, MOST_RADIUS) * (size * zoom.sqrt()) as f32
 }
 
 struct Colors {
@@ -83,6 +90,13 @@ struct Picture {
     camera: Camera,
     lit: Option<(usize, Arc<[bool]>)>,
     chosen: Option<usize>,
+    groups: Arc<[Option<u32>]>,
+    /// The color of each group, unless it is not there any more.
+    group_colors: Vec<Option<Hsla>>,
+    arrows: bool,
+    text_fade: f64,
+    node_size: f64,
+    link_thickness: f64,
     tags: gpui::Entity<VaultTags>,
 }
 
@@ -151,12 +165,23 @@ impl GraphTab {
         if self.lit.as_ref().map(|(node, _)| *node) != lit {
             self.lit = lit.map(|node| (node, neighbors(&shown, node)));
         }
+        let group_colors = self.searches.iter().map(|search| {
+            let mut groups = self.options.groups.iter();
+            let group = groups.find(|group| group.search == *search)?;
+            Some(hsla(group.color))
+        });
         Some(Picture {
             shown,
             places: self.places.clone(),
             camera: self.shown_part(),
             lit: self.lit.clone(),
             chosen: self.chosen,
+            groups: self.groups.clone(),
+            group_colors: group_colors.collect(),
+            arrows: self.options.arrows,
+            text_fade: self.options.text_fade,
+            node_size: self.options.node_size,
+            link_thickness: self.options.link_thickness,
             tags: self.tags.clone(),
         })
     }
@@ -184,7 +209,11 @@ impl Picture {
         let middles =
             middles.map(|place| view.origin + camera.shown((place.x.into(), place.y.into())));
         let middles: Vec<Point<Pixels>> = middles.collect();
-        let width = (zoom.sqrt() as f32).clamp(0.6, 2.);
+        let width = (zoom.sqrt() as f32).clamp(0.6, 2.) * self.link_thickness as f32;
+        let arrows = match self.arrows {
+            true => shown_part(zoom, ARROWS_FROM, ARROWS_WHOLE),
+            false => 0.,
+        };
         let links = self.shown.graph.links();
         let is_lit = |node: usize| self.lit.as_ref().is_none_or(|(_, lit)| lit[node]);
         let center = self.lit.as_ref().map(|(node, _)| *node);
@@ -211,6 +240,17 @@ impl Picture {
             for (from, to) in lines {
                 if part >= 1. || rank(from, to) < part {
                     paint_line(middles[from], middles[to], width, color, view, window, cx);
+                    let color = color.opacity(arrows);
+                    self.paint_arrow(
+                        middles[from],
+                        middles[to],
+                        to,
+                        width,
+                        color,
+                        view,
+                        window,
+                        cx,
+                    );
                 }
             }
         });
@@ -222,6 +262,8 @@ impl Picture {
                 for link in links {
                     let (from, to) = (middles[link.from as usize], middles[link.to as usize]);
                     paint_line(from, to, width, colors.focused, view, window, cx);
+                    let (end, color) = (link.to as usize, colors.focused.opacity(arrows));
+                    self.paint_arrow(from, to, end, width, color, view, window, cx);
                 }
             });
         }
@@ -230,7 +272,7 @@ impl Picture {
         let nodes = nodes.zip(&middles).enumerate();
         let in_view: Vec<_> = nodes
             .filter_map(|(index, ((node, references), middle))| {
-                let radius = radius(*references, zoom);
+                let radius = radius(*references, self.node_size, zoom);
                 let around = view.dilate(px(radius + 40.));
                 around
                     .contains(middle)
@@ -256,7 +298,10 @@ impl Picture {
         window.paint_layer(|window| {
             for (index, node, middle, radius) in &in_view {
                 let color = match node.kind {
-                    _ if center == Some(*index) => colors.focused,
+                    _ if center == Some(*index) || self.shown.center == Some(*index) => {
+                        colors.focused
+                    }
+                    _ if let Some(color) = self.group_color(*index) => color,
                     NodeKind::Note => colors.note,
                     NodeKind::Missing => colors.missing,
                     NodeKind::Attachment => colors.attachment,
@@ -270,7 +315,7 @@ impl Picture {
             }
         });
 
-        let names = ((zoom - NAMES_FROM) / (NAMES_WHOLE - NAMES_FROM)).clamp(0., 1.) as f32;
+        let names = shown_part(zoom / self.text_fade.exp2(), NAMES_FROM, NAMES_WHOLE);
         window.paint_layer(|window| {
             for (index, node, middle, radius) in &in_view {
                 let opacity = match center {
@@ -285,6 +330,61 @@ impl Picture {
             }
         });
     }
+
+    fn group_color(&self, node: usize) -> Option<Hsla> {
+        let group = (*self.groups.get(node)?)?;
+        *self.group_colors.get(group as usize)?
+    }
+
+    /// Ends at the side of the node that the link leads to.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "only the painting of lines calls it"
+    )]
+    fn paint_arrow(
+        &self,
+        from: Point<Pixels>,
+        to: Point<Pixels>,
+        node: usize,
+        width: f32,
+        color: Hsla,
+        view: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &App,
+    ) {
+        if color.a == 0. || !view.contains(&to) {
+            return;
+        }
+        let zoom = self.camera.zoom;
+        let radius = radius(self.shown.references[node], self.node_size, zoom);
+        let length = 6. * zoom.sqrt() as f32 + 3. * width;
+        let by = to - from;
+        let distance = by.magnitude() as f32;
+        if distance < radius + length {
+            return;
+        }
+        let middle = to - by * ((radius + length / 2.) / distance);
+        let scale = length * window.scale_factor() / (ARROW_PICTURE * ARROW_PART);
+        let turned = TransformationMatrix::unit()
+            .rotate(radians(f32::from(by.y).atan2(f32::from(by.x))))
+            .scale(size(scale, scale));
+        let picture = size(ARROW_PICTURE, ARROW_PICTURE);
+        paint_picture(
+            "graph-arrow",
+            ARROW,
+            picture,
+            middle,
+            turned,
+            color,
+            window,
+            cx,
+        );
+    }
+}
+
+/// How much shows of what comes as the graph gets larger.
+fn shown_part(zoom: f64, from: f64, whole: f64) -> f32 {
+    ((zoom - from) / (whole - from)).clamp(0., 1.) as f32
 }
 
 fn paint_name(

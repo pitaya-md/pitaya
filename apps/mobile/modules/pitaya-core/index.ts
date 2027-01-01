@@ -1,10 +1,13 @@
 import type {
 	ConflictTexts,
 	DeletedFileInfo,
+	InvitePreview,
 	NoteSyncMetadata,
 	SyncActivity,
 	SyncPreferences,
 	SyncStatus,
+	VaultGroup,
+	VaultPeople,
 	VersionInfo,
 } from "@pitaya/platform"
 import { type EventSubscription, requireOptionalNativeModule } from "expo"
@@ -80,6 +83,33 @@ export interface Passage {
 	/** Counts from zero, after the properties of the note. */
 	line: number
 	parts: { text: string; isMatch: boolean }[]
+}
+
+/** A tag in lower case and without `#`. `work/project` also gives `work`. */
+export interface VaultTag {
+	tag: string
+	/** How many notes have exactly this tag. */
+	notes: number
+	/** How many have this tag or one below it. */
+	notesWithin: number
+}
+
+export interface TaggedNote {
+	path: string
+	tags: string[]
+}
+
+/** Another note with links to a note. `passage` is the line of the first one. */
+export interface Backlink {
+	path: string
+	title: string
+	passage: string
+}
+
+/** How many notes have a property, and how many have each of its texts. */
+export interface PropertyUse {
+	notes: number
+	values: Record<string, number>
 }
 
 /** `revision` is the BLAKE3 hash of the bytes on the disk. */
@@ -260,6 +290,45 @@ export interface PitayaCoreModule {
 		linked: string[],
 		limit: number,
 	): Promise<FoundNote[]>
+	/** Each tag before those below it, the most used first. */
+	vaultTags(vault: string): Promise<VaultTag[]>
+	/** The notes with this tag or one below it. */
+	taggedNotes(vault: string, tag: string): Promise<TaggedNote[]>
+	backlinks(vault: string, note: string): Promise<Backlink[]>
+	/** What has many parts about tasks goes as JSON, in the shapes of `src/platform/tasks.ts`. */
+	taskLists(vault: string, today: string): Promise<string>
+	planReminders(vault: string, now: string, settings: string): Promise<string>
+	reminderActions(): string
+	readTaskForm(
+		source: string | null,
+		text: string,
+		answers: string,
+		today: string,
+		settings: string,
+	): string
+	changeTask(
+		text: string,
+		line: number,
+		source: string,
+		change: string,
+		today: string,
+		settings: string,
+	): string | null
+	addTask(
+		inbox: string,
+		text: string,
+		answers: string,
+		today: string,
+		settings: string,
+	): string | null
+	answerReminder(
+		text: string,
+		reminder: string,
+		action: string,
+		now: string,
+		settings: string,
+	): string | null
+	propertyUses(vault: string, keys: string[]): Promise<PropertyUse[]>
 	/** The latest first. */
 	noteVersions(vault: string, note: string): Promise<KeptVersion[]>
 	readNoteVersion(vault: string, note: string, id: string): Promise<string>
@@ -349,6 +418,16 @@ export interface PitayaCoreModule {
 	): Promise<string | null>
 	/** `key` is what the link has after `k=`. */
 	acceptInvite(server: string, token: string, key: string | null): Promise<ServerVault>
+	/** What the link shows to anyone who has it. */
+	previewInvite(server: string, token: string): Promise<InvitePreview>
+	cancelInvite(server: string, vault: string, id: string): Promise<void>
+
+	vaultPeople(server: string, vault: string): Promise<VaultPeople>
+	setMemberRole(server: string, vault: string, member: string, role: InviteRole): Promise<void>
+	/** Everyone can take themselves out of a vault, except its owner. */
+	removeMember(server: string, vault: string, member: string): Promise<void>
+	createGroup(server: string, vault: string, name: string): Promise<VaultGroup>
+	deleteGroup(server: string, vault: string, id: string): Promise<void>
 
 	/** For what TypeScript still asks the server itself. */
 	deviceId(server: string): Promise<string>

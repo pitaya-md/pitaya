@@ -1,11 +1,9 @@
 import { isClockTime, isIsoDate } from "./dates"
 import { formatRepeat, parseRepeat } from "./recurrence"
-import type { Task, TaskFields, TaskPatch, TaskRef, TaskReminder } from "./types"
+import type { TaskFields, TaskPatch, TaskReminder } from "./types"
 
 const TASK_LINE_PATTERN =
 	/^((?:[ \t]*>[ \t]?)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\](?:[ \t]+(.*))?$/
-const OPENING_FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})(.*)$/
-const FRONTMATTER_CLOSING_PATTERN = /^(?:---|\.\.\.)\s*$/
 const BLOCK_ID_PATTERN = /(\s+\^[A-Za-z0-9-]+)\s*$/
 const DUE_TOKEN = /📅️?\s*(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}))?/u
 const REMINDER_TOKEN = /⏰️?\s*(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{2}:\d{2})/u
@@ -103,94 +101,6 @@ export function isTaskLine(line: string): boolean {
 	return TASK_LINE_PATTERN.test(line)
 }
 
-function hashText(text: string): string {
-	let hash = 0x811c9dc5
-	for (let index = 0; index < text.length; index++) {
-		hash ^= text.charCodeAt(index)
-		hash = Math.imul(hash, 0x01000193)
-	}
-	return (hash >>> 0).toString(36)
-}
-
-function skipFrontmatter(lines: readonly string[]): number {
-	if (lines[0] !== "---") return 0
-	for (let index = 1; index < lines.length; index++) {
-		if (FRONTMATTER_CLOSING_PATTERN.test(lines[index] ?? "")) return index + 1
-	}
-	return 0
-}
-
-interface OpenFence {
-	char: string
-	length: number
-}
-
-function readFence(line: string): OpenFence | null {
-	const match = OPENING_FENCE_PATTERN.exec(line)
-	const fence = match?.[1]
-	if (!fence) return null
-	const char = fence.charAt(0)
-	if (char === "`" && match[2]?.includes("`")) return null
-	return { char, length: fence.length }
-}
-
-function closesFence(line: string, fence: OpenFence): boolean {
-	const match = OPENING_FENCE_PATTERN.exec(line)
-	const candidate = match?.[1]
-	return (
-		candidate !== undefined &&
-		candidate.charAt(0) === fence.char &&
-		candidate.length >= fence.length &&
-		!match?.[2]?.trim()
-	)
-}
-
-function forEachTaskLine(
-	lines: readonly string[],
-	visit: (line: string, index: number, parsed: ParsedTaskLine, bodyStart: number) => void,
-): void {
-	const bodyStart = skipFrontmatter(lines)
-	let fence: OpenFence | null = null
-	for (let index = bodyStart; index < lines.length; index++) {
-		const line = lines[index] ?? ""
-		if (fence) {
-			if (closesFence(line, fence)) fence = null
-			continue
-		}
-		fence = readFence(line)
-		if (fence || !line.includes("[")) continue
-		const parsed = parseTaskLineParts(line)
-		if (parsed?.fields.title) visit(line, index, parsed, bodyStart)
-	}
-}
-
-export function parseTasks(path: string, content: string): Task[] {
-	if (!content.includes("[")) return []
-	const tasks: Task[] = []
-	const occurrences = new Map<string, number>()
-	forEachTaskLine(content.split(/\r?\n/), (line, index, parsed, bodyStart) => {
-		const titleHash = hashText(parsed.fields.title)
-		const occurrence = occurrences.get(titleHash) ?? 0
-		occurrences.set(titleHash, occurrence + 1)
-		tasks.push({
-			...parsed.fields,
-			id: `${path}::${titleHash}::${occurrence}`,
-			path,
-			line: index,
-			bodyLine: index - bodyStart,
-			raw: line,
-		})
-	})
-	return tasks
-}
-
-export function getTaskIdPath(id: string): string {
-	const occurrenceSeparator = id.lastIndexOf("::")
-	if (occurrenceSeparator <= 0) return id
-	const hashSeparator = id.lastIndexOf("::", occurrenceSeparator - 1)
-	return hashSeparator < 0 ? id : id.slice(0, hashSeparator)
-}
-
 function formatToken(kind: TokenKind, fields: TaskFields): string | null {
 	switch (kind) {
 		case "due":
@@ -218,16 +128,6 @@ function formatTaskText(fields: TaskFields): string {
 		if (token) parts.push(token)
 	}
 	return parts.join(" ")
-}
-
-export function serializeTaskFields(prefix: string, fields: TaskFields): string {
-	const checkbox = `${prefix}[${fields.status === "done" ? "x" : " "}]`
-	const text = formatTaskText(fields)
-	return text ? `${checkbox} ${text}` : checkbox
-}
-
-export function createTaskLine(fields: TaskFields): string {
-	return serializeTaskFields("- ", fields)
 }
 
 function applyPatchToFields(fields: TaskFields, patch: TaskPatch): TaskFields {
@@ -285,35 +185,4 @@ export function applyTaskPatch(line: string, patch: TaskPatch): string {
 		next.status === parsed.fields.status ? parsed.marker : next.status === "done" ? "x" : " "
 	const body = `${rewriteTaskText(parsed, next)}${parsed.blockId}`
 	return body ? `${parsed.prefix}[${marker}] ${body}` : `${parsed.prefix}[${marker}]`
-}
-
-export function locateTaskLine(lines: readonly string[], ref: TaskRef): number {
-	if (lines[ref.line] === ref.raw && isTaskLine(ref.raw)) return ref.line
-	const title = parseTaskLine(ref.raw)?.title
-	let exactIndex = -1
-	let exactDistance = Number.POSITIVE_INFINITY
-	let titleIndex = -1
-	let titleDistance = Number.POSITIVE_INFINITY
-	forEachTaskLine(lines, (line, index, parsed) => {
-		const distance = Math.abs(index - ref.line)
-		if (line === ref.raw) {
-			if (distance < exactDistance) {
-				exactDistance = distance
-				exactIndex = index
-			}
-		} else if (title !== undefined && parsed.fields.title === title && distance < titleDistance) {
-			titleDistance = distance
-			titleIndex = index
-		}
-	})
-	return exactIndex >= 0 ? exactIndex : titleIndex
-}
-
-export function taskRefAtOffset(path: string, content: string, offset: number): TaskRef | null {
-	if (offset < 0 || offset > content.length) return null
-	const start = content.lastIndexOf("\n", offset - 1) + 1
-	const newline = content.indexOf("\n", offset)
-	const raw = content.slice(start, newline < 0 ? content.length : newline).replace(/\r$/, "")
-	if (!isTaskLine(raw)) return null
-	return { path, line: content.slice(0, start).split("\n").length - 1, raw }
 }

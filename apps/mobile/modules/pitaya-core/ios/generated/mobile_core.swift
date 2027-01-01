@@ -1514,6 +1514,26 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func writeText(path: String, text: String, isTyping: Bool) throws  -> TextFile
     
     /**
+     * The other notes that link to a note.
+     */
+    func backlinks(path: String) throws  -> [Backlink]
+    
+    /**
+     * The use of each of these properties.
+     */
+    func propertyUses(keys: [String]) throws  -> [PropertyUse]
+    
+    /**
+     * The notes with this tag or one below it.
+     */
+    func taggedNotes(tag: String) throws  -> [TaggedNote]
+    
+    /**
+     * Each tag before those below it, the most used first.
+     */
+    func tags() throws  -> [VaultTag]
+    
+    /**
      * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
      * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
      */
@@ -1597,6 +1617,16 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      * The versions of a file that the server still has.
      */
     func syncedVersions(path: String) throws  -> [SyncedVersion]
+    
+    /**
+     * The messages that come next, and those of the last hours.
+     */
+    func planReminders(now: String, settings: String) throws  -> String
+    
+    /**
+     * The tasks with a title, as the phone groups them.
+     */
+    func taskLists(today: String) throws  -> String
     
 }
 /**
@@ -1874,6 +1904,57 @@ open func writeText(path: String, text: String, isTyping: Bool)throws  -> TextFi
 }
     
     /**
+     * The other notes that link to a note.
+     */
+open func backlinks(path: String)throws  -> [Backlink]  {
+    return try  FfiConverterSequenceTypeBacklink.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_backlinks(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The use of each of these properties.
+     */
+open func propertyUses(keys: [String])throws  -> [PropertyUse]  {
+    return try  FfiConverterSequenceTypePropertyUse.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_property_uses(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceString.lower(keys),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The notes with this tag or one below it.
+     */
+open func taggedNotes(tag: String)throws  -> [TaggedNote]  {
+    return try  FfiConverterSequenceTypeTaggedNote.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_tagged_notes(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(tag),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Each tag before those below it, the most used first.
+     */
+open func tags()throws  -> [VaultTag]  {
+    return try  FfiConverterSequenceTypeVaultTag.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_tags(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * The best notes for a query, which can have phrases in quotes and the filters `path:`, `file:`
      * and `tag:`. The first search of a vault reads every note, and later ones what changed since.
      */
@@ -2097,6 +2178,33 @@ open func syncedVersions(path: String)throws  -> [SyncedVersion]  {
     uniffi_mobile_core_fn_method_openvault_synced_versions(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The messages that come next, and those of the last hours.
+     */
+open func planReminders(now: String, settings: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_plan_reminders(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(now),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The tasks with a title, as the phone groups them.
+     */
+open func taskLists(today: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_task_lists(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(today),uniffiCallStatus
     )
 })
 }
@@ -2459,6 +2567,26 @@ public func FfiConverterTypePhoneKeychain_lift(_ handle: UInt64) throws -> Phone
  */
 public protocol ServerProtocol: AnyObject, Sendable {
     
+    func cancelInvite(vault: String, id: String) throws 
+    
+    func createGroup(vault: String, name: String) throws  -> MemberGroup
+    
+    /**
+     * The access that the group gave goes too.
+     */
+    func deleteGroup(vault: String, id: String) throws 
+    
+    func previewInvite(token: String) throws  -> InvitePreview
+    
+    /**
+     * Everyone can take themselves out of a vault, except its owner.
+     */
+    func removeMember(vault: String, member: String) throws 
+    
+    func setMemberRole(vault: String, member: String, role: InviteRole) throws 
+    
+    func vaultPeople(vault: String) throws  -> VaultPeople
+    
     /**
      * Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
      * member has to share the key of a private vault first.
@@ -2632,6 +2760,84 @@ public convenience init(address: String, deviceName: String, system: String, key
 
     
 
+    
+open func cancelInvite(vault: String, id: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_cancel_invite(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+open func createGroup(vault: String, name: String)throws  -> MemberGroup  {
+    return try  FfiConverterTypeMemberGroup_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_create_group(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterString.lower(name),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The access that the group gave goes too.
+     */
+open func deleteGroup(vault: String, id: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_delete_group(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+open func previewInvite(token: String)throws  -> InvitePreview  {
+    return try  FfiConverterTypeInvitePreview_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_preview_invite(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(token),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Everyone can take themselves out of a vault, except its owner.
+     */
+open func removeMember(vault: String, member: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_remove_member(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterString.lower(member),uniffiCallStatus
+    )
+}
+}
+    
+open func setMemberRole(vault: String, member: String, role: InviteRole)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_set_member_role(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),
+        FfiConverterString.lower(member),
+        FfiConverterTypeInviteRole_lower(role),uniffiCallStatus
+    )
+}
+}
+    
+open func vaultPeople(vault: String)throws  -> VaultPeople  {
+    return try  FfiConverterTypeVaultPeople_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_server_vault_people(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(vault),uniffiCallStatus
+    )
+})
+}
     
     /**
      * Joins the vault of an invitation link. `key` is what the link has after `k=`. Without it a
@@ -3207,6 +3413,73 @@ public func FfiConverterTypeAccount_lift(_ buf: RustBuffer) throws -> Account {
 
 
 /**
+ * Another note with links to a note.
+ */
+public struct Backlink: Equatable, Hashable {
+    public var path: String
+    public var title: String
+    /**
+     * The line of the first link.
+     */
+    public var passage: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, title: String, 
+        /**
+         * The line of the first link.
+         */passage: String) {
+        self.path = path
+        self.title = title
+        self.passage = passage
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Backlink: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBacklink: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Backlink {
+        return
+            try Backlink(
+                path: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                passage: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Backlink, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.passage, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBacklink_lift(_ buf: RustBuffer) throws -> Backlink {
+    return try FfiConverterTypeBacklink.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBacklink_lower(_ value: Backlink) -> RustBuffer {
+    return FfiConverterTypeBacklink.lower(value)
+}
+
+
+/**
  * A plugin or theme that must not run.
  */
 public struct BlockedItem: Equatable, Hashable {
@@ -3671,6 +3944,67 @@ public func FfiConverterTypeInstalledItem_lift(_ buf: RustBuffer) throws -> Inst
 }
 
 
+/**
+ * What an invitation link shows to anyone who has it.
+ */
+public struct InvitePreview: Equatable, Hashable {
+    public var vaultName: String
+    public var inviterName: String?
+    public var role: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(vaultName: String, inviterName: String?, role: String) {
+        self.vaultName = vaultName
+        self.inviterName = inviterName
+        self.role = role
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension InvitePreview: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeInvitePreview: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> InvitePreview {
+        return
+            try InvitePreview(
+                vaultName: FfiConverterString.read(from: &buf), 
+                inviterName: FfiConverterOptionString.read(from: &buf), 
+                role: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: InvitePreview, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.vaultName, into: &buf)
+        FfiConverterOptionString.write(value.inviterName, into: &buf)
+        FfiConverterString.write(value.role, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeInvitePreview_lift(_ buf: RustBuffer) throws -> InvitePreview {
+    return try FfiConverterTypeInvitePreview.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeInvitePreview_lower(_ value: InvitePreview) -> RustBuffer {
+    return FfiConverterTypeInvitePreview.lower(value)
+}
+
+
 public struct ItemGroup: Equatable, Hashable {
     public var kind: ItemGroupKind
     public var items: [MarketplaceItem]
@@ -4024,6 +4358,67 @@ public func FfiConverterTypeMarketplaceItem_lift(_ buf: RustBuffer) throws -> Ma
 #endif
 @Sendable public func FfiConverterTypeMarketplaceItem_lower(_ value: MarketplaceItem) -> RustBuffer {
     return FfiConverterTypeMarketplaceItem.lower(value)
+}
+
+
+/**
+ * Members who get access together.
+ */
+public struct MemberGroup: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var memberIds: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, memberIds: [String]) {
+        self.id = id
+        self.name = name
+        self.memberIds = memberIds
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension MemberGroup: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMemberGroup: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MemberGroup {
+        return
+            try MemberGroup(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                memberIds: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MemberGroup, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterSequenceString.write(value.memberIds, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMemberGroup_lift(_ buf: RustBuffer) throws -> MemberGroup {
+    return try FfiConverterTypeMemberGroup.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeMemberGroup_lower(_ value: MemberGroup) -> RustBuffer {
+    return FfiConverterTypeMemberGroup.lower(value)
 }
 
 
@@ -4488,6 +4883,67 @@ public func FfiConverterTypeNotePatch_lift(_ buf: RustBuffer) throws -> NotePatc
 #endif
 @Sendable public func FfiConverterTypeNotePatch_lower(_ value: NotePatch) -> RustBuffer {
     return FfiConverterTypeNotePatch.lower(value)
+}
+
+
+/**
+ * Someone who has a note open for live editing, maybe this account on another device.
+ */
+public struct NotePresence: Equatable, Hashable {
+    public var userId: String
+    public var path: String
+    public var canWrite: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(userId: String, path: String, canWrite: Bool) {
+        self.userId = userId
+        self.path = path
+        self.canWrite = canWrite
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NotePresence: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNotePresence: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NotePresence {
+        return
+            try NotePresence(
+                userId: FfiConverterString.read(from: &buf), 
+                path: FfiConverterString.read(from: &buf), 
+                canWrite: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NotePresence, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.userId, into: &buf)
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterBool.write(value.canWrite, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNotePresence_lift(_ buf: RustBuffer) throws -> NotePresence {
+    return try FfiConverterTypeNotePresence.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNotePresence_lower(_ value: NotePresence) -> RustBuffer {
+    return FfiConverterTypeNotePresence.lower(value)
 }
 
 
@@ -5144,6 +5600,134 @@ public func FfiConverterTypePassagePart_lift(_ buf: RustBuffer) throws -> Passag
 
 
 /**
+ * An invitation that nobody accepted yet.
+ */
+public struct PendingInvite: Equatable, Hashable {
+    public var id: String
+    public var email: String
+    public var role: String
+    public var expiresAt: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, email: String, role: String, expiresAt: String?) {
+        self.id = id
+        self.email = email
+        self.role = role
+        self.expiresAt = expiresAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PendingInvite: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePendingInvite: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PendingInvite {
+        return
+            try PendingInvite(
+                id: FfiConverterString.read(from: &buf), 
+                email: FfiConverterString.read(from: &buf), 
+                role: FfiConverterString.read(from: &buf), 
+                expiresAt: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PendingInvite, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.email, into: &buf)
+        FfiConverterString.write(value.role, into: &buf)
+        FfiConverterOptionString.write(value.expiresAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePendingInvite_lift(_ buf: RustBuffer) throws -> PendingInvite {
+    return try FfiConverterTypePendingInvite.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePendingInvite_lower(_ value: PendingInvite) -> RustBuffer {
+    return FfiConverterTypePendingInvite.lower(value)
+}
+
+
+/**
+ * How the notes of a vault use a property, also when they spell it in another case.
+ */
+public struct PropertyUse: Equatable, Hashable {
+    public var notes: UInt32
+    /**
+     * How many notes have each text. Every item of a list is one.
+     */
+    public var values: [String: UInt32]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(notes: UInt32, 
+        /**
+         * How many notes have each text. Every item of a list is one.
+         */values: [String: UInt32]) {
+        self.notes = notes
+        self.values = values
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PropertyUse: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePropertyUse: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PropertyUse {
+        return
+            try PropertyUse(
+                notes: FfiConverterUInt32.read(from: &buf), 
+                values: FfiConverterDictionaryStringUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PropertyUse, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.notes, into: &buf)
+        FfiConverterDictionaryStringUInt32.write(value.values, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePropertyUse_lift(_ buf: RustBuffer) throws -> PropertyUse {
+    return try FfiConverterTypePropertyUse.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePropertyUse_lower(_ value: PropertyUse) -> RustBuffer {
+    return FfiConverterTypePropertyUse.lower(value)
+}
+
+
+/**
  * A vault on the server that the account is a member of.
  */
 public struct ServerVault: Equatable, Hashable {
@@ -5306,6 +5890,60 @@ public func FfiConverterTypeSyncedVersion_lift(_ buf: RustBuffer) throws -> Sync
 #endif
 @Sendable public func FfiConverterTypeSyncedVersion_lower(_ value: SyncedVersion) -> RustBuffer {
     return FfiConverterTypeSyncedVersion.lower(value)
+}
+
+
+public struct TaggedNote: Equatable, Hashable {
+    public var path: String
+    public var tags: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, tags: [String]) {
+        self.path = path
+        self.tags = tags
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TaggedNote: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTaggedNote: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TaggedNote {
+        return
+            try TaggedNote(
+                path: FfiConverterString.read(from: &buf), 
+                tags: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TaggedNote, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterSequenceString.write(value.tags, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTaggedNote_lift(_ buf: RustBuffer) throws -> TaggedNote {
+    return try FfiConverterTypeTaggedNote.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTaggedNote_lower(_ value: TaggedNote) -> RustBuffer {
+    return FfiConverterTypeTaggedNote.lower(value)
 }
 
 
@@ -5656,6 +6294,232 @@ public func FfiConverterTypeVaultIdentity_lift(_ buf: RustBuffer) throws -> Vaul
 }
 
 
+public struct VaultMember: Equatable, Hashable {
+    public var userId: String
+    public var email: String
+    public var displayName: String
+    /**
+     * A whole address, which everyone may read.
+     */
+    public var avatarUrl: String?
+    /**
+     * As the server calls it, such as `owner`.
+     */
+    public var role: String
+    public var joinedAt: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(userId: String, email: String, displayName: String, 
+        /**
+         * A whole address, which everyone may read.
+         */avatarUrl: String?, 
+        /**
+         * As the server calls it, such as `owner`.
+         */role: String, joinedAt: String?) {
+        self.userId = userId
+        self.email = email
+        self.displayName = displayName
+        self.avatarUrl = avatarUrl
+        self.role = role
+        self.joinedAt = joinedAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension VaultMember: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVaultMember: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VaultMember {
+        return
+            try VaultMember(
+                userId: FfiConverterString.read(from: &buf), 
+                email: FfiConverterString.read(from: &buf), 
+                displayName: FfiConverterString.read(from: &buf), 
+                avatarUrl: FfiConverterOptionString.read(from: &buf), 
+                role: FfiConverterString.read(from: &buf), 
+                joinedAt: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VaultMember, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.userId, into: &buf)
+        FfiConverterString.write(value.email, into: &buf)
+        FfiConverterString.write(value.displayName, into: &buf)
+        FfiConverterOptionString.write(value.avatarUrl, into: &buf)
+        FfiConverterString.write(value.role, into: &buf)
+        FfiConverterOptionString.write(value.joinedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVaultMember_lift(_ buf: RustBuffer) throws -> VaultMember {
+    return try FfiConverterTypeVaultMember.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeVaultMember_lower(_ value: VaultMember) -> RustBuffer {
+    return FfiConverterTypeVaultMember.lower(value)
+}
+
+
+/**
+ * Who shares a vault, and who was asked to.
+ */
+public struct VaultPeople: Equatable, Hashable {
+    public var members: [VaultMember]
+    public var groups: [MemberGroup]
+    /**
+     * Only for those who manage the vault.
+     */
+    public var invites: [PendingInvite]
+    public var presence: [NotePresence]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(members: [VaultMember], groups: [MemberGroup], 
+        /**
+         * Only for those who manage the vault.
+         */invites: [PendingInvite], presence: [NotePresence]) {
+        self.members = members
+        self.groups = groups
+        self.invites = invites
+        self.presence = presence
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension VaultPeople: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVaultPeople: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VaultPeople {
+        return
+            try VaultPeople(
+                members: FfiConverterSequenceTypeVaultMember.read(from: &buf), 
+                groups: FfiConverterSequenceTypeMemberGroup.read(from: &buf), 
+                invites: FfiConverterSequenceTypePendingInvite.read(from: &buf), 
+                presence: FfiConverterSequenceTypeNotePresence.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VaultPeople, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeVaultMember.write(value.members, into: &buf)
+        FfiConverterSequenceTypeMemberGroup.write(value.groups, into: &buf)
+        FfiConverterSequenceTypePendingInvite.write(value.invites, into: &buf)
+        FfiConverterSequenceTypeNotePresence.write(value.presence, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVaultPeople_lift(_ buf: RustBuffer) throws -> VaultPeople {
+    return try FfiConverterTypeVaultPeople.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeVaultPeople_lower(_ value: VaultPeople) -> RustBuffer {
+    return FfiConverterTypeVaultPeople.lower(value)
+}
+
+
+/**
+ * A tag in lower case and without `#`. `work/project` also gives `work`.
+ */
+public struct VaultTag: Equatable, Hashable {
+    public var tag: String
+    /**
+     * How many notes have exactly this tag.
+     */
+    public var notes: UInt32
+    /**
+     * How many have this tag or one below it.
+     */
+    public var notesWithin: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tag: String, 
+        /**
+         * How many notes have exactly this tag.
+         */notes: UInt32, 
+        /**
+         * How many have this tag or one below it.
+         */notesWithin: UInt32) {
+        self.tag = tag
+        self.notes = notes
+        self.notesWithin = notesWithin
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension VaultTag: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeVaultTag: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> VaultTag {
+        return
+            try VaultTag(
+                tag: FfiConverterString.read(from: &buf), 
+                notes: FfiConverterUInt32.read(from: &buf), 
+                notesWithin: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: VaultTag, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.tag, into: &buf)
+        FfiConverterUInt32.write(value.notes, into: &buf)
+        FfiConverterUInt32.write(value.notesWithin, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeVaultTag_lift(_ buf: RustBuffer) throws -> VaultTag {
+    return try FfiConverterTypeVaultTag.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeVaultTag_lower(_ value: VaultTag) -> RustBuffer {
+    return FfiConverterTypeVaultTag.lower(value)
+}
+
+
 /**
  * Why a note got another text.
  */
@@ -5810,7 +6674,7 @@ public func FfiConverterTypeCoreError_lift(_ buf: RustBuffer) throws -> CoreErro
 
 
 /**
- * What someone can do in a vault that they are invited to.
+ * What someone can do in a vault. Nobody can be made the owner.
  */
 
 public enum InviteRole: Equatable, Hashable {
@@ -7303,6 +8167,31 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeBacklink: FfiConverterRustBuffer {
+    typealias SwiftType = [Backlink]
+
+    public static func write(_ value: [Backlink], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBacklink.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Backlink] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Backlink]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBacklink.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeBlockedItem: FfiConverterRustBuffer {
     typealias SwiftType = [BlockedItem]
 
@@ -7478,6 +8367,31 @@ fileprivate struct FfiConverterSequenceTypeMarketplaceItem: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeMemberGroup: FfiConverterRustBuffer {
+    typealias SwiftType = [MemberGroup]
+
+    public static func write(_ value: [MemberGroup], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeMemberGroup.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [MemberGroup] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [MemberGroup]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeMemberGroup.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeNoteEdit: FfiConverterRustBuffer {
     typealias SwiftType = [NoteEdit]
 
@@ -7570,6 +8484,31 @@ fileprivate struct FfiConverterSequenceTypeNotePatch: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeNotePatch.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNotePresence: FfiConverterRustBuffer {
+    typealias SwiftType = [NotePresence]
+
+    public static func write(_ value: [NotePresence], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNotePresence.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NotePresence] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NotePresence]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNotePresence.read(from: &buf))
         }
         return seq
     }
@@ -7728,6 +8667,56 @@ fileprivate struct FfiConverterSequenceTypePassagePart: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypePendingInvite: FfiConverterRustBuffer {
+    typealias SwiftType = [PendingInvite]
+
+    public static func write(_ value: [PendingInvite], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePendingInvite.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PendingInvite] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PendingInvite]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePendingInvite.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePropertyUse: FfiConverterRustBuffer {
+    typealias SwiftType = [PropertyUse]
+
+    public static func write(_ value: [PropertyUse], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePropertyUse.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PropertyUse] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PropertyUse]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePropertyUse.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeServerVault: FfiConverterRustBuffer {
     typealias SwiftType = [ServerVault]
 
@@ -7770,6 +8759,31 @@ fileprivate struct FfiConverterSequenceTypeSyncedVersion: FfiConverterRustBuffer
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeSyncedVersion.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTaggedNote: FfiConverterRustBuffer {
+    typealias SwiftType = [TaggedNote]
+
+    public static func write(_ value: [TaggedNote], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTaggedNote.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TaggedNote] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TaggedNote]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTaggedNote.read(from: &buf))
         }
         return seq
     }
@@ -7828,6 +8842,56 @@ fileprivate struct FfiConverterSequenceTypeVaultEntry: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeVaultMember: FfiConverterRustBuffer {
+    typealias SwiftType = [VaultMember]
+
+    public static func write(_ value: [VaultMember], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVaultMember.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VaultMember] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VaultMember]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVaultMember.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeVaultTag: FfiConverterRustBuffer {
+    typealias SwiftType = [VaultTag]
+
+    public static func write(_ value: [VaultTag], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeVaultTag.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [VaultTag] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [VaultTag]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeVaultTag.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceOptionTypeTextFile: FfiConverterRustBuffer {
     typealias SwiftType = [TextFile?]
 
@@ -7847,6 +8911,32 @@ fileprivate struct FfiConverterSequenceOptionTypeTextFile: FfiConverterRustBuffe
             seq.append(try FfiConverterOptionTypeTextFile.read(from: &buf))
         }
         return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringUInt32: FfiConverterRustBuffer {
+    public static func write(_ value: [String: UInt32], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterUInt32.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: UInt32] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: UInt32]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterUInt32.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
     }
 }
 /**
@@ -7923,6 +9013,80 @@ public func joinTypedText(base: String, typed: String, current: String) -> Strin
     )
 })
 }
+/**
+ * The inbox with one more task at its end. `None` when the text names no task.
+ */
+public func addTask(inbox: String, text: String, answers: String, today: String, settings: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_add_task(
+        FfiConverterString.lower(inbox),
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(answers),
+        FfiConverterString.lower(today),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+/**
+ * The text of the note after a button of a message. `None` when the task is not as the message
+ * said anymore.
+ */
+public func answerReminder(text: String, reminder: String, action: String, now: String, settings: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_answer_reminder(
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(reminder),
+        FfiConverterString.lower(action),
+        FfiConverterString.lower(now),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+/**
+ * The text of a note after a change of one of its tasks. `None` when the task is gone or is
+ * another one by now.
+ */
+public func changeTask(text: String, line: UInt32, source: String, change: String, today: String, settings: String)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_change_task(
+        FfiConverterString.lower(text),
+        FfiConverterUInt32.lower(line),
+        FfiConverterString.lower(source),
+        FfiConverterString.lower(change),
+        FfiConverterString.lower(today),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+/**
+ * What a form shows after these answers. `source` is the line of a task that is there, and `text`
+ * is what the person typed.
+ */
+public func readTaskForm(source: String?, text: String, answers: String, today: String, settings: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_read_task_form(
+        FfiConverterOptionString.lower(source),
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(answers),
+        FfiConverterString.lower(today),
+        FfiConverterString.lower(settings),uniffiCallStatus
+    )
+})
+}
+/**
+ * The buttons of a message about a task.
+ */
+public func reminderActions()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_reminder_actions(uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -7955,6 +9119,21 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_func_join_typed_text() != 28992) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_add_task() != 49532) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_answer_reminder() != 25338) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_change_task() != 45031) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_read_task_form() != 50665) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_reminder_actions() != 56342) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_marketplace_browse() != 60694) {
@@ -8080,6 +9259,18 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_write_text() != 32723) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_openvault_backlinks() != 16900) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_property_uses() != 63359) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_tagged_notes() != 49387) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_tags() != 44358) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_openvault_search() != 48050) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -8134,6 +9325,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_synced_versions() != 3638) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_openvault_plan_reminders() != 61119) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_task_lists() != 50671) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_phonekeychain_read() != 28063) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -8141,6 +9338,27 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_phonekeychain_remove() != 59246) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_cancel_invite() != 38550) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_create_group() != 5154) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_delete_group() != 447) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_preview_invite() != 3154) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_remove_member() != 16367) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_set_member_role() != 7903) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_server_vault_people() != 31001) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_server_accept_invite() != 24840) {

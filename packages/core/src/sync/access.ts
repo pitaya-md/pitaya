@@ -1,9 +1,4 @@
-import type {
-	AccessRule,
-	EffectiveAccess,
-	EffectiveAccessLevel,
-	EffectiveAccessRule,
-} from "@pitaya/platform"
+import type { EffectiveAccess, EffectiveAccessLevel, EffectiveAccessRule } from "@pitaya/platform"
 import { normalizeUnicode } from "@pitaya/platform/utils"
 
 export interface AccessEvaluator {
@@ -81,21 +76,4 @@ export function createAccessEvaluator(access: EffectiveAccess | null): AccessEva
 			)
 		},
 	}
-}
-
-export function findAccessRule(rules: readonly AccessRule[], path: string): AccessRule | null {
-	return rules.find((rule) => rule.path === path) ?? null
-}
-
-export function findInheritedRestriction(
-	rules: readonly AccessRule[],
-	path: string,
-): AccessRule | null {
-	let inherited: AccessRule | null = null
-	for (const rule of rules) {
-		if (!rule.restricted || rule.path === path || !rule.path.endsWith("/")) continue
-		if (!path.startsWith(rule.path)) continue
-		if (!inherited || rule.path.length > inherited.path.length) inherited = rule
-	}
-	return inherited
 }

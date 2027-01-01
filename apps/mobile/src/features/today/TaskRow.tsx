@@ -1,9 +1,8 @@
-import { describeTaskReminder, getTaskSource } from "@pitaya/core"
-import { describeRepeat, formatRelativeDay, type Task } from "@pitaya/tasks"
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
 
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { Task } from "@/platform/tasks"
 
 const IS_IOS = Platform.OS === "ios"
 const CHECKED: SymbolName = { name: "circle-check", sf: "checkmark.circle.fill" }
@@ -72,28 +71,18 @@ function MetaItem({
 }
 
 export function TaskRow({
-	inboxPath,
 	onPress,
 	onToggle,
 	position,
-	showDate,
 	task,
-	today,
-	untimedReminderTime,
 }: {
-	inboxPath: string | null
 	onPress: (task: Task) => void
 	onToggle: (task: Task) => void
 	position: TaskRowPosition
-	showDate: boolean
 	task: Task
-	today: string
-	untimedReminderTime: string
 }) {
 	const { colors } = useMobileColors()
-	const done = task.status === "done"
-	const late = !done && task.due !== undefined && task.due < today
-	const reminderLabel = describeTaskReminder(task, untimedReminderTime, today)
+	const done = task.isDone
 	const roundTop = position === "first" || position === "only"
 	const roundBottom = position === "last" || position === "only"
 	const radius = IS_IOS ? 26 : 20
@@ -127,12 +116,10 @@ export function TaskRow({
 						{task.title}
 					</Text>
 					<View style={styles.meta}>
-						{showDate && task.due ? (
-							<MetaItem icon={CALENDAR} label={formatRelativeDay(task.due, today)} late={late} />
-						) : null}
-						{task.repeat ? <MetaItem icon={REPEAT} label={describeRepeat(task.repeat)} /> : null}
-						{reminderLabel ? <MetaItem icon={BELL} label={reminderLabel} /> : null}
-						<MetaItem icon={NOTE} label={getTaskSource(task, inboxPath)} />
+						{task.isLate && task.day ? <MetaItem icon={CALENDAR} label={task.day} late /> : null}
+						{task.repeat ? <MetaItem icon={REPEAT} label={task.repeat} /> : null}
+						{task.reminder ? <MetaItem icon={BELL} label={task.reminder} /> : null}
+						<MetaItem icon={NOTE} label={task.place} />
 					</View>
 				</Pressable>
 				{task.time ? (

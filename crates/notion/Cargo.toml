@@ -1,6 +1,6 @@
 [package]
 name = "notion"
-description = "Reads what Notion exports as HTML and turns it into notes of Pitaya."
+description = "Reads what Notion exports, or gives over its API, and turns it into notes of Pitaya."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -18,11 +18,14 @@ flate2.workspace = true
 html5ever.workspace = true
 import.workspace = true
 jiff.workspace = true
+log.workspace = true
 markdown.workspace = true
 notes_index.workspace = true
+notion_client.workspace = true
 parking_lot.workspace = true
 percent-encoding.workspace = true
 properties.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 vault.workspace = true
@@ -30,4 +33,5 @@ zip.workspace = true
 
 [dev-dependencies]
 pretty_assertions.workspace = true
+secrets.workspace = true
 uuid.workspace = true

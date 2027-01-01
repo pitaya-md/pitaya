@@ -1,6 +1,6 @@
 import type { SyncConfig, VaultMetadata } from "@pitaya/platform"
 import { startCollabRuntime } from "../collab/collabRuntime"
-import { noteMetadataIndex } from "../indexing/noteMetadataIndex"
+import { startNoteIndex } from "../indexing/noteIndex"
 import { noteCache } from "../noteCache"
 import { useAuthStore } from "../stores/authStore"
 import { useEditorStore } from "../stores/editorStore"
@@ -16,7 +16,6 @@ import { requiresCloudEntitlement, resolveSyncServerUrl } from "../sync/serverCo
 import { completeFirstRunOnboarding } from "./appStartup"
 import { startCommentsRuntime } from "./commentsRuntime"
 import { startDatabaseRuntime } from "./databaseRuntime"
-import { startTasksRuntime } from "./tasksRuntime"
 
 export interface AppRuntimeOptions {
 	persistWorkspace?: boolean
@@ -157,7 +156,6 @@ function startVaultSession(options: AppRuntimeOptions): () => void {
 			return
 		}
 		useWorkspaceStore.getState().reset()
-		noteMetadataIndex.reset()
 	})
 
 	return () => {
@@ -236,7 +234,7 @@ export function startAppRuntime(options: AppRuntimeOptions = {}): () => void {
 		startCollabRuntime(),
 		startDatabaseRuntime(),
 		startCommentsRuntime(),
-		startTasksRuntime(),
+		startNoteIndex(),
 	]
 	if (options.trackActiveFile !== false) disposers.push(startActiveFileTracking())
 	return () => {

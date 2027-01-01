@@ -15,7 +15,7 @@ use crate::{
 
 /// More rows than this stay in the order of their names, because the settings of a database would be
 /// longer than the note.
-const MOST_ORDERED: usize = 1000;
+pub(crate) const MOST_ORDERED: usize = 1000;
 
 /// The settings with the table that the archive shows.
 pub(crate) fn settings(database: &Database, fitted: &[Fitted]) -> DatabaseConfig {
@@ -43,6 +43,38 @@ pub(crate) fn database_note(database: &Database, fitted: &[Fitted]) -> Result<St
 }
 
 pub(crate) fn report(source: &Source, links: &IncomingLinks, fitted: &[Vec<Fitted>]) -> String {
+    let mut about =
+        "What the databases of Notion became here. Of their views, only the table that \
+                     the export shows came along, without its filters and its sorting. Buttons and \
+                     permissions are not in the export.\n"
+            .to_owned();
+    if !source.has_types() {
+        about.push_str(
+            "\nAn export as Markdown does not say the types of properties. Those below were found by \
+             their values, and a property is text where a value could be something else. An export \
+             as HTML has the types, and the options with their colors.\n",
+        );
+    }
+    let has_types = source.has_types();
+    report_of(
+        &source.databases,
+        links,
+        fitted,
+        &about,
+        has_types,
+        |_, _| String::new(),
+    )
+}
+
+/// `more` is what else there is to say about a database, by its index.
+pub(crate) fn report_of(
+    databases: &[Database],
+    links: &IncomingLinks,
+    fitted: &[Vec<Fitted>],
+    about: &str,
+    has_types: bool,
+    more: impl Fn(usize, &[Fitted]) -> String,
+) -> String {
     let link = |database: &Database| {
         let text = database
             .note
@@ -50,12 +82,8 @@ pub(crate) fn report(source: &Source, links: &IncomingLinks, fitted: &[Vec<Fitte
             .and_then(|note| links.link_text(note));
         text.map_or_else(|| cell(&database.name), |text| format!("[[{text}]]"))
     };
-    let mut text =
-        "What the databases of Notion became here. Of their views, only the table that the \
-                    export shows came along, without its filters and its sorting. Buttons and \
-                    permissions are not in the export.\n"
-            .to_owned();
-    for (database, fitted) in source.databases.iter().zip(fitted) {
+    let mut text = about.to_owned();
+    for (index, (database, fitted)) in databases.iter().zip(fitted).enumerate() {
         let (title, rows) = match &database.note {
             Some(_) => (link(database), "row"),
             None if database.columns.is_empty() => continue,
@@ -67,29 +95,35 @@ pub(crate) fn report(source: &Source, links: &IncomingLinks, fitted: &[Vec<Fitte
             database.row_count
         ));
         if database.columns.is_empty() {
+            text.push_str(&more(index, fitted));
             continue;
         }
         text.push_str(
             "\n| In Notion | Type | Here | Type | Different |\n| --- | --- | --- | --- | --- |\n",
         );
-        let mut fitted = fitted.iter();
+        let mut places = fitted.iter();
         for column in &database.columns {
-            let mut own = fitted.by_ref().take(column.width());
+            let mut own = places.by_ref().take(column.width());
             let (name, whole) = (own.next(), own.next());
             let name = name.map_or("", |fitted| &*fitted.name);
             let targets = column
                 .targets
                 .iter()
-                .map(|target| link(&source.databases[*target]));
+                .map(|target| link(&databases[*target]));
             let different = different(column, whole, &targets.collect::<Vec<_>>());
             text.push_str(&format!(
                 "| {} | {} | {} | {} | {different} |\n",
                 cell(&column.name),
-                column.kind.name(),
+                if has_types {
+                    column.kind.name()
+                } else {
+                    "Not in the export"
+                },
                 cell(name),
                 column.type_name(),
             ));
         }
+        text.push_str(&more(index, fitted));
     }
     text
 }
@@ -100,7 +134,7 @@ fn different(column: &Column, whole: Option<&Fitted>, targets: &[String]) -> Str
         Kind::Relation if targets.is_empty() => parts.push("Links to the related notes".to_owned()),
         Kind::Relation => parts.push(format!("Links to the notes of {}", targets.join(", "))),
         Kind::Formula | Kind::Rollup => {
-            parts.push("The value on the day of the export, not calculated again".to_owned());
+            parts.push("The value that it had in Notion, not calculated again".to_owned());
         }
         Kind::CreatedTime | Kind::CreatedBy | Kind::EditedTime | Kind::EditedBy => {
             parts.push("The value in Notion, which does not change".to_owned());
@@ -108,8 +142,11 @@ fn different(column: &Column, whole: Option<&Fitted>, targets: &[String]) -> Str
         Kind::Unknown => parts.push("A type that is not known, so it is text".to_owned()),
         _ => {}
     }
-    if let Some(unit) = &column.unit {
-        parts.push(format!("Without {}", cell(unit)));
+    match column.unit.as_deref() {
+        None => {}
+        // The API gives the number behind it.
+        Some("percent") => parts.push("A part of one, so 15% is 0.15".to_owned()),
+        Some(unit) => parts.push(format!("Without {}", cell(unit))),
     }
     if let Some(whole) = whole {
         let whole = cell(&whole.name);
@@ -121,7 +158,7 @@ fn different(column: &Column, whole: Option<&Fitted>, targets: &[String]) -> Str
     parts.join(". ")
 }
 
-fn cell(text: &str) -> String {
+pub(crate) fn cell(text: &str) -> String {
     let mut line = Line::default();
     line.text(Style::default(), text);
     line.markdown(Place::Cell)

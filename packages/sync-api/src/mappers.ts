@@ -1,26 +1,29 @@
 import type {
-	AcceptInviteResult,
-	AccessEntry,
-	AccessLevel,
-	AccessRule,
 	DeviceEntry,
-	EffectiveAccess,
-	EffectiveAccessLevel,
-	InvitePreview,
-	MemberDevice,
-	PathGrant,
 	RemoteVaultInfo,
 	ServerCapabilities,
 	SubscriptionStatus,
 	SubscriptionStatusKind,
-	VaultGroup,
-	VaultInvite,
-	VaultMember,
-	VaultOverview,
 } from "@pitaya/platform"
-import { SyncError } from "./errors"
 
 type RawRecord = Record<string, unknown>
+
+export interface InvitePreview {
+	vaultName: string
+	inviterName: string
+	role: string
+	expiresAt: string
+}
+
+export interface AcceptInviteResult {
+	id: string
+	name: string
+	description: string | null
+	ownerId: string
+	role: string
+	createdAt: string
+	updatedAt: string
+}
 
 const SUBSCRIPTION_STATUS_KINDS: readonly SubscriptionStatusKind[] = [
 	"active",
@@ -90,49 +93,6 @@ export function mapRemoteVaults(payload: unknown): RemoteVaultInfo[] {
 	return toItems(payload, "vaults").map(mapRemoteVault)
 }
 
-export function mapGrant(payload: unknown): PathGrant {
-	const raw = toRecord(payload)
-	return { path: requiredString(raw.path), canWrite: raw.can_write === true }
-}
-
-export function mapGrants(payload: unknown): PathGrant[] {
-	return toItems(payload, "grants").map(mapGrant)
-}
-
-export function mapMember(payload: unknown, serverUrl = ""): VaultMember {
-	const raw = toRecord(payload)
-	return {
-		vaultId: requiredString(raw.vault_id),
-		userId: requiredString(raw.user_id),
-		email: requiredString(raw.email),
-		displayName: requiredString(raw.display_name),
-		avatarUrl: absoluteUrl(serverUrl, raw.avatar_url),
-		hasKey: raw.has_key === true,
-		publicKey: optionalString(raw.public_key),
-		role: requiredString(raw.role, "unknown"),
-		joinedAt: requiredString(raw.joined_at),
-	}
-}
-
-export function mapInvite(payload: unknown): VaultInvite {
-	const raw = toRecord(payload)
-	return {
-		id: requiredString(raw.id),
-		vaultId: requiredString(raw.vault_id),
-		vaultName: requiredString(raw.vault_name),
-		inviterId: requiredString(raw.inviter_id),
-		inviterName: optionalString(raw.inviter_name),
-		inviteeEmail: requiredString(raw.invitee_email),
-		role: requiredString(raw.role, "unknown"),
-		grants: mapGrants(raw.grants),
-		encryptedVaultKey: optionalString(raw.encrypted_vault_key),
-		inviteUrl: optionalString(raw.invite_url),
-		accepted: raw.accepted === true,
-		expiresAt: requiredString(raw.expires_at),
-		createdAt: requiredString(raw.created_at),
-	}
-}
-
 export function mapInvitePreview(payload: unknown): InvitePreview {
 	const raw = toRecord(payload)
 	return {
@@ -200,125 +160,6 @@ export function mapCapabilities(payload: unknown): ServerCapabilities {
 			batchMaxBytes: optionalNumber(limits.batch_max_bytes) ?? 0,
 			maxConcurrentUploads: optionalNumber(limits.max_concurrent_uploads_per_user) ?? 0,
 		},
-	}
-}
-
-function mapMemberDevice(payload: unknown): MemberDevice {
-	const raw = toRecord(payload)
-	return {
-		id: requiredString(raw.id),
-		userId: requiredString(raw.user_id),
-		deviceName: requiredString(raw.device_name, "Unnamed device"),
-		deviceType: requiredString(raw.device_type, "unknown"),
-		lastSeenAt: requiredString(raw.last_seen_at),
-		syncedAt: optionalString(raw.synced_at),
-	}
-}
-
-function mapAccessLevel(value: unknown): AccessLevel {
-	return value === "edit" ? "edit" : "view"
-}
-
-/** Reading an unknown level as "none" would make the sync engine remove files from disk. */
-function mapEffectiveLevel(value: unknown): EffectiveAccessLevel {
-	if (value === "edit" || value === "view" || value === "none") return value
-	throw unknownAccess(`level ${JSON.stringify(value)}`)
-}
-
-function unknownAccess(reason: string): SyncError {
-	return new SyncError(
-		"permanent",
-		`Vault access is not supported by this version: ${reason}`,
-		null,
-		"unknown_access",
-	)
-}
-
-export function mapGroup(payload: unknown): VaultGroup {
-	const raw = toRecord(payload)
-	return {
-		id: requiredString(raw.id),
-		name: requiredString(raw.name),
-		memberIds: stringList(raw.member_ids),
-		createdAt: requiredString(raw.created_at),
-	}
-}
-
-export function mapGroups(payload: unknown): VaultGroup[] {
-	return toItems(payload, "groups").map(mapGroup)
-}
-
-function mapAccessEntry(payload: unknown): AccessEntry {
-	const raw = toRecord(payload)
-	return {
-		principalType: raw.principal_type === "group" ? "group" : "user",
-		principalId: requiredString(raw.principal_id),
-		level: mapAccessLevel(raw.level),
-	}
-}
-
-export function mapAccessRule(payload: unknown): AccessRule {
-	const raw = toRecord(payload)
-	return {
-		path: requiredString(raw.path),
-		restricted: raw.restricted === true,
-		entries: toItems(raw.entries, "entries").map(mapAccessEntry),
-	}
-}
-
-export function mapAccessRules(payload: unknown): AccessRule[] {
-	return toItems(payload, "rules").map(mapAccessRule)
-}
-
-const ROLE_BASE_ACCESS: Record<string, EffectiveAccessLevel> = {
-	editor: "edit",
-	viewer: "view",
-	guest: "none",
-}
-
-const ALL_ACCESS: EffectiveAccess = { all: true, base: "edit", rules: [] }
-
-export function roleAccess(role: string): EffectiveAccess {
-	if (role === "owner" || role === "admin") return ALL_ACCESS
-	const base = Object.hasOwn(ROLE_BASE_ACCESS, role) ? ROLE_BASE_ACCESS[role] : undefined
-	if (!base) throw unknownAccess(`role ${JSON.stringify(role)}`)
-	return { all: false, base, rules: [] }
-}
-
-export function mapEffectiveAccess(payload: unknown, role = "unknown"): EffectiveAccess {
-	if (!payload || typeof payload !== "object") return roleAccess(role)
-	const raw = toRecord(payload)
-	if (raw.all === true) return ALL_ACCESS
-	return {
-		all: false,
-		base: mapEffectiveLevel(raw.base),
-		rules: toItems(raw.rules, "rules").map((rule) => {
-			const entry = toRecord(rule)
-			return { path: requiredString(entry.path), level: mapEffectiveLevel(entry.level) }
-		}),
-	}
-}
-
-export function mapVaultOverview(payload: unknown, serverUrl: string): VaultOverview {
-	const raw = toRecord(payload)
-	const myRole = requiredString(raw.my_role, "unknown")
-	return {
-		vault: mapRemoteVault(raw.vault),
-		myRole,
-		myAccess: mapEffectiveAccess(raw.my_access, myRole),
-		members: toItems(raw.members, "members").map((member) => mapMember(member, serverUrl)),
-		groups: mapGroups(raw.groups),
-		accessRules: mapAccessRules(raw.access_rules),
-		invites: toItems(raw.invites, "invites").map(mapInvite),
-		devices: toItems(raw.devices, "devices").map(mapMemberDevice),
-		presence: toItems(raw.presence, "presence").map((peer) => {
-			const entry = toRecord(peer)
-			return {
-				userId: requiredString(entry.user_id),
-				filePath: requiredString(entry.file_path),
-				canWrite: entry.can_write === true,
-			}
-		}),
 	}
 }
 

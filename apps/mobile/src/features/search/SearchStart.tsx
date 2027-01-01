@@ -1,4 +1,4 @@
-import type { TagEntry } from "@pitaya/core"
+import type { VaultTag } from "@pitaya/platform"
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
 import { Badge } from "@/components/ui/Badge"
@@ -50,7 +50,7 @@ export function SearchStart({
 	vaultName,
 }: {
 	onApplyQuery: (state: SearchQueryState) => void
-	tags: readonly TagEntry[]
+	tags: readonly VaultTag[]
 	vaultName: string
 }) {
 	const { colors } = useMobileColors()

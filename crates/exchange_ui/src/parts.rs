@@ -206,19 +206,19 @@ pub(crate) fn running(
 ) -> impl IntoElement + use<> {
     let share = progress.done() as f32 / count.max(1) as f32;
     let progress = progress.clone();
+    let stop = Button::new("stop", "Cancel").on_click(move |_, _, _| progress.cancel());
+    busy("Importing", share, text, stop)
+}
+
+/// A bar that fills, what it says, and the button that stops it.
+pub(crate) fn busy(label: &'static str, share: f32, text: String, stop: Button) -> Div {
     div()
         .flex()
         .flex_col()
         .gap(rems_from_px(14.))
-        .child(ProgressBar::new("progress", "Importing", share))
+        .child(ProgressBar::new("progress", label, share))
         .child(Label::new(text).tone(Tone::Secondary))
-        .child(
-            buttons().child(
-                Button::new("stop", "Cancel")
-                    .variant(ButtonVariant::Secondary)
-                    .on_click(move |_, _, _| progress.cancel()),
-            ),
-        )
+        .child(buttons().child(stop.variant(ButtonVariant::Secondary)))
 }
 
 /// A part of the result: lines, some with a detail below. Nothing without lines.

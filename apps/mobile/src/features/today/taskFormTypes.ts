@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
 
-export interface ChoiceOption<T extends string> {
+export interface ChoiceOption<T extends string = string> {
 	label: string
 	value: T
 }
@@ -16,7 +16,7 @@ export interface TaskFormProps {
 	placeholder: string
 }
 
-export interface ChoiceRowProps<T extends string> {
+export interface ChoiceRowProps<T extends string = string> {
 	disabled?: boolean
 	icon?: SymbolName
 	onChange: (value: T) => void
@@ -27,8 +27,10 @@ export interface ChoiceRowProps<T extends string> {
 
 export interface DateRowProps {
 	icon?: SymbolName
-	onChange: (date: string | undefined) => void
+	onChange: (date: string | null) => void
 	title: string
 	today: string
-	value: string | undefined
+	value: string | null
+	/** Such as `Tomorrow`. */
+	valueLabel: string | null
 }

@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use graph::{Filters, Forces, Graph, Layout};
+use graph::{Filters, Forces, Graph, Layout, Timeline};
 use notes_index::Index;
 use search::{CancelToken, Document, Filter};
 use vault::Vault;
@@ -84,6 +84,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("{nodes} nodes and {links} links show");
     report("begin a layout", || {
         Layout::new(&shown, Forces::default(), |_| None)
+    });
+    report("read the order of the files", || {
+        Timeline::new(shown.clone())
+    });
+    let timeline = Timeline::new(shown.clone());
+    report("half of the files and their layout", || {
+        let half = timeline.first(timeline.files() / 2);
+        Layout::new(&half, Forces::default(), |_| None)
     });
     let mut layout = Layout::new(&shown, Forces::default(), |_| None);
     report("one step at the start", || layout.step());

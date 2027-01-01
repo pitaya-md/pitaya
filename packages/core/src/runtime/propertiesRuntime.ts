@@ -1,12 +1,11 @@
 import { type DeviceInfo, getPlatform, type Platform } from "@pitaya/platform"
-import { isMarkdownPath, toVaultRelativePath } from "@pitaya/platform/utils"
+import { toVaultRelativePath } from "@pitaya/platform/utils"
 import {
 	initializeProperties,
 	type NoteSourceMetadata,
 	type PropertiesRuntime,
 	type PropertyAuthorContext,
 } from "@pitaya/properties"
-import { noteMetadataIndex } from "../indexing/noteMetadataIndex"
 import { noteCache } from "../noteCache"
 import { mutateNote } from "../notes/mutateNote"
 import { assertVaultPathWritable } from "../stores/accessStore"
@@ -92,9 +91,7 @@ export function createPropertiesRuntime(options: PropertiesRuntimeOptions): Prop
 			const auth = useAuthStore.getState()
 			if (config.remoteVaultId && auth.authenticated) {
 				await Promise.all([
-					useMembersStore
-						.getState()
-						.ensureMembers(config.remoteVaultId, config.serverUrl ?? undefined),
+					useMembersStore.getState().ensurePeople(config.remoteVaultId),
 					ensureDevices(),
 				])
 			}
@@ -175,9 +172,6 @@ export function createPropertiesRuntime(options: PropertiesRuntimeOptions): Prop
 			readFile: (path) => platform.fs.readFile(path),
 			atomicWriteFile: (path, content) => platform.fs.atomicWriteFile(path, content),
 		},
-		noteIndex: {
-			getNoteProperties: (vaultPath) => noteMetadataIndex.getNoteProperties(vaultPath),
-		},
 		uiState: {
 			readExpanded: async (vaultPath) =>
 				(await getLocalVaultState(vaultPath).read()).propertiesExpanded,
@@ -200,10 +194,6 @@ export function createPropertiesRuntime(options: PropertiesRuntimeOptions): Prop
 				const vaultPath = useVaultStore.getState().vault?.path
 				return vaultPath && toVaultRelativePath(filePath, vaultPath) ? vaultPath : null
 			},
-			listMarkdownFiles: async () =>
-				useVaultStore
-					.getState()
-					.files.flatMap((file) => (!file.isDir && isMarkdownPath(file.path) ? [file.path] : [])),
 		},
 		identity: { getAuthorContext },
 		metadata: { getNoteSourceMetadata },

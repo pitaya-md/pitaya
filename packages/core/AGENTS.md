@@ -74,14 +74,12 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 
 ## Indexing
 
-- `noteMetadataIndex` (`src/indexing/noteMetadataIndex.ts`) is the only vault-wide note parser: one
-  read and one parse per changed note (fingerprint `{mtime, size}`) producing tags (shared
-  `@pitaya/properties/tags` rule), wiki links, tasks, and frontmatter properties. Persisted as
-  `.pitaya/cache/notes-index.json`. Extend `NoteMetadata` instead of adding another parser.
-- `tagsStore`, `linksStore`, and `tasksStore` are derived views of that index; their build/update
-  calls delegate to it. Components select `fileTags[path]`, `tagColors`, `selectSortedTags`.
-- The screens that need the index build it (`useEnsureVaultIndexed` in `apps/mobile`).
-  Property suggestions read the index through the properties `noteIndex` service.
+- Nothing here parses the notes of a vault. `getPlatform().noteIndex` answers what they have: tags,
+  links, and the use of properties, as the files are on the disk at the call.
+- `startNoteIndex` (`src/indexing/noteIndex.ts`) fills `tagsStore` after a vault opens and
+  after files change. What asks on its own, such as the links to a note, asks again when
+  `useNoteIndexStore().version` changes.
+- An edit of a tag saves the note first, then reads the index again.
 
 ## Databases
 
@@ -112,8 +110,9 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   settings), never in watcher, queue, save, or per-file paths. Self-hosted never needs a plan.
   `pitaya://sync/checkout-complete` only triggers a refresh; it is not proof of payment.
 - Self-host settings models (`src/sync`) stay framework-free; secrets stay keychain-backed.
-- Members, access, invites, and shares load through one overview request per screen; access checks
-  use `createAccessEvaluator` (deepest rule wins) and the `canWrite*/canRead*` helpers.
+- Members, groups, invites and presence load through one request (`membersStore.fetchPeople`), which
+  the server takes only about once a second; access checks use `createAccessEvaluator` (deepest rule
+  wins) and the `canWrite*/canRead*` helpers.
 
 ## Local History
 
@@ -127,8 +126,6 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 
 - Bookmarks: `.pitaya/bookmarks.json`, vault-relative Markdown paths, insertion order, updated
   through vault rename/move/delete flows.
-- Tasks: parsed with `@pitaya/tasks`; quick-add tasks go to `.pitaya/inbox.md`; reminders are
-  re-planned by `runtime/tasksRuntime.ts`.
 - Comments: one sidecar per note in `.pitaya/comments/`; writes re-read, re-apply, and write
   atomically through a per-file queue.
 - Templates (`@pitaya/core/templates`): pure, deterministic, no user JavaScript, safe relative body
@@ -139,7 +136,6 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 - Frontmatter: new property behavior belongs in `@pitaya/properties`; core keeps a compatibility
   facade (`parseFrontmatter`, tag helpers). `@pitaya/core/frontmatter` and
   `@pitaya/core/bookmark-paths` stay store-free for the mobile WebView realm.
-- Wiki links: resolve with `createWikiLinkResolver`; `#Heading` and `#^block` subpaths open the note.
 
 ## Testing
 

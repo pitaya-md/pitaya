@@ -82,18 +82,10 @@ pub struct ServerVault {
 
 impl ServerVault {
     fn new(vault: RemoteVault, access: VaultAccess) -> Self {
-        let role = match vault.role {
-            Role::Owner => "owner",
-            Role::Admin => "admin",
-            Role::Editor => "editor",
-            Role::Viewer => "viewer",
-            Role::Guest => "guest",
-            Role::Unknown => "unknown",
-        };
         Self {
             id: vault.id.as_str().to_owned(),
             name: vault.name,
-            role: role.to_owned(),
+            role: role_name(vault.role),
             protection: vault.encryption_mode.into(),
             access,
             team_id: vault.team_id.map(|team| team.as_str().to_owned()),
@@ -105,7 +97,19 @@ impl ServerVault {
     }
 }
 
-/// What someone can do in a vault that they are invited to.
+pub(crate) fn role_name(role: Role) -> String {
+    let name = match role {
+        Role::Owner => "owner",
+        Role::Admin => "admin",
+        Role::Editor => "editor",
+        Role::Viewer => "viewer",
+        Role::Guest => "guest",
+        Role::Unknown => "unknown",
+    };
+    name.to_owned()
+}
+
+/// What someone can do in a vault. Nobody can be made the owner.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum InviteRole {
     Admin,

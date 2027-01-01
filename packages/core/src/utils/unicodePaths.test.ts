@@ -1,24 +1,15 @@
-import { type FileEntry, getPlatform, type Platform } from "@pitaya/platform"
+import { getPlatform, type Platform } from "@pitaya/platform"
 import { VAULT_FILES } from "@pitaya/platform/utils"
 import { describe, expect, it, vi } from "vitest"
 import { listLocalVersions } from "../history/localHistory"
 import { normalizeBookmarksDocument } from "../stores/bookmarksStore"
 import { setVaultRuntimeState } from "../stores/vaultRuntime"
 import { createAccessEvaluator } from "../sync/access"
-import { createWikiLinkResolver } from "./links"
 
 const NFC = "coleção/ação.md"
 const NFD = NFC.normalize("NFD")
 
 describe("text that names a note in decomposed Unicode", () => {
-	it("resolves wikilinks", () => {
-		const files = [{ path: `/vault/${NFC}`, name: "ação.md", isDir: false }] as FileEntry[]
-		const resolve = createWikiLinkResolver(files, "/vault")
-
-		expect(resolve("ação".normalize("NFD"))).toBe(`/vault/${NFC}`)
-		expect(resolve(NFD)).toBe(`/vault/${NFC}`)
-	})
-
 	it("reads saved bookmarks as one NFC entry", () => {
 		const bookmarks = normalizeBookmarksDocument("/vault", { items: [NFD, NFC] })
 

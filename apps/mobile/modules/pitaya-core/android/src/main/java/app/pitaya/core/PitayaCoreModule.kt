@@ -1,6 +1,7 @@
 package app.pitaya.core
 
 import app.pitaya.core.rust.Account
+import app.pitaya.core.rust.Backlink
 import app.pitaya.core.rust.BlockedItem
 import app.pitaya.core.rust.ChangeReason
 import app.pitaya.core.rust.ConflictTexts
@@ -9,6 +10,7 @@ import app.pitaya.core.rust.DeletedFile
 import app.pitaya.core.rust.FileOrigin
 import app.pitaya.core.rust.FoundNote
 import app.pitaya.core.rust.InstalledItem
+import app.pitaya.core.rust.InvitePreview
 import app.pitaya.core.rust.InviteRole
 import app.pitaya.core.rust.ItemGroup
 import app.pitaya.core.rust.ItemKind
@@ -19,23 +21,36 @@ import app.pitaya.core.rust.KeptVersion
 import app.pitaya.core.rust.LiveRole
 import app.pitaya.core.rust.Marketplace
 import app.pitaya.core.rust.MarketplaceItem
+import app.pitaya.core.rust.MemberGroup
+import app.pitaya.core.rust.NotePresence
 import app.pitaya.core.rust.NoteSummary
 import app.pitaya.core.rust.OpenVault
+import app.pitaya.core.rust.PendingInvite
+import app.pitaya.core.rust.PropertyUse
 import app.pitaya.core.rust.Protection
 import app.pitaya.core.rust.Server
 import app.pitaya.core.rust.ServerVault
 import app.pitaya.core.rust.SyncListener
 import app.pitaya.core.rust.SyncedVersion
+import app.pitaya.core.rust.TaggedNote
 import app.pitaya.core.rust.TextFile
 import app.pitaya.core.rust.ThemeManifest
 import app.pitaya.core.rust.VaultEntry
 import app.pitaya.core.rust.VaultIdentity
+import app.pitaya.core.rust.VaultMember
+import app.pitaya.core.rust.VaultPeople
+import app.pitaya.core.rust.VaultTag
+import app.pitaya.core.rust.addTask
+import app.pitaya.core.rust.answerReminder
 import app.pitaya.core.rust.builtinThemes
+import app.pitaya.core.rust.changeTask
 import app.pitaya.core.rust.communityThemes
 import app.pitaya.core.rust.joinTypedText
 import app.pitaya.core.rust.permissionWords
+import app.pitaya.core.rust.readTaskForm
 import app.pitaya.core.rust.readThemeManifest
 import app.pitaya.core.rust.recentNotes
+import app.pitaya.core.rust.reminderActions
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
@@ -135,6 +150,52 @@ class PitayaCoreModule : Module() {
           open.unlinkedMentions(note, linked, limit.toUInt()).map { it.fields() }
         }
       }
+
+    AsyncFunction("vaultTags") Coroutine { vault: String ->
+      within(vault) { open -> open.tags().map { it.fields() } }
+    }
+
+    AsyncFunction("taggedNotes") Coroutine { vault: String, tag: String ->
+      within(vault) { open -> open.taggedNotes(tag).map { it.fields() } }
+    }
+
+    AsyncFunction("backlinks") Coroutine { vault: String, note: String ->
+      within(vault) { open -> open.backlinks(note).map { it.fields() } }
+    }
+
+    AsyncFunction("taskLists") Coroutine { vault: String, today: String ->
+      within(vault) { it.taskLists(today) }
+    }
+
+    AsyncFunction("planReminders") Coroutine { vault: String, now: String, settings: String ->
+      within(vault) { it.planReminders(now, settings) }
+    }
+
+    Function("reminderActions") { answer { reminderActions() } }
+
+    Function("readTaskForm") {
+      source: String?, text: String, answers: String, today: String, settings: String ->
+      answer { readTaskForm(source, text, answers, today, settings) }
+    }
+
+    Function("changeTask") {
+      text: String, line: Int, source: String, change: String, today: String, settings: String ->
+      answer { changeTask(text, line.toUInt(), source, change, today, settings) }
+    }
+
+    Function("addTask") {
+      inbox: String, text: String, answers: String, today: String, settings: String ->
+      answer { addTask(inbox, text, answers, today, settings) }
+    }
+
+    Function("answerReminder") {
+      text: String, reminder: String, action: String, now: String, settings: String ->
+      answer { answerReminder(text, reminder, action, now, settings) }
+    }
+
+    AsyncFunction("propertyUses") Coroutine { vault: String, keys: List<String> ->
+      within(vault) { open -> open.propertyUses(keys).map { it.fields() } }
+    }
 
     AsyncFunction("noteVersions") Coroutine { vault: String, note: String ->
       within(vault) { open -> open.versions(note).map { it.fields() } }
@@ -287,6 +348,35 @@ class PitayaCoreModule : Module() {
       on(server) { it.acceptInvite(token, key).fields() }
     }
 
+    AsyncFunction("previewInvite") Coroutine { server: String, token: String ->
+      on(server) { it.previewInvite(token).fields() }
+    }
+
+    AsyncFunction("cancelInvite") Coroutine { server: String, vault: String, id: String ->
+      on(server) { it.cancelInvite(vault, id) }
+    }
+
+    AsyncFunction("vaultPeople") Coroutine { server: String, vault: String ->
+      on(server) { it.vaultPeople(vault).fields() }
+    }
+
+    AsyncFunction("setMemberRole") Coroutine
+      { server: String, vault: String, member: String, role: String ->
+        on(server) { it.setMemberRole(vault, member, InviteRole.valueOf(role.uppercase())) }
+      }
+
+    AsyncFunction("removeMember") Coroutine { server: String, vault: String, member: String ->
+      on(server) { it.removeMember(vault, member) }
+    }
+
+    AsyncFunction("createGroup") Coroutine { server: String, vault: String, name: String ->
+      on(server) { it.createGroup(vault, name).fields() }
+    }
+
+    AsyncFunction("deleteGroup") Coroutine { server: String, vault: String, id: String ->
+      on(server) { it.deleteGroup(vault, id) }
+    }
+
     AsyncFunction("deviceId") Coroutine { server: String ->
       on(server) { it.deviceId() }
     }
@@ -387,14 +477,15 @@ class PitayaCoreModule : Module() {
     core { ask(openVaults.at(location)) }
 }
 
+private suspend fun <T> core(call: () -> T): T = withContext(Dispatchers.IO) { answer(call) }
+
 /** JavaScript gets the problem as the code of the error. */
-private suspend fun <T> core(call: () -> T): T = withContext(Dispatchers.IO) {
+private fun <T> answer(call: () -> T): T =
   try {
     call()
   } catch (error: CoreException.Failed) {
     throw CodedException(error.problem.inScript(), error.reason, error)
   }
-}
 
 /** `KEYS_LOCKED` as `keysLocked`. */
 private fun Enum<*>.inScript(): String =
@@ -505,6 +596,16 @@ private fun FoundNote.fields() = mapOf(
   },
 )
 
+private fun VaultTag.fields() =
+  mapOf("tag" to tag, "notes" to notes.toInt(), "notesWithin" to notesWithin.toInt())
+
+private fun TaggedNote.fields() = mapOf("path" to path, "tags" to tags)
+
+private fun Backlink.fields() = mapOf("path" to path, "title" to title, "passage" to passage)
+
+private fun PropertyUse.fields() =
+  mapOf("notes" to notes.toInt(), "values" to values.mapValues { it.value.toInt() })
+
 private fun NoteSummary.fields() = mapOf(
   "path" to path,
   "title" to title,
@@ -539,3 +640,37 @@ private fun ServerVault.fields() = mapOf(
   "memberCount" to memberCount?.toLong(),
   "noteCount" to noteCount?.toLong(),
 )
+
+private fun InvitePreview.fields() = mapOf(
+  "vaultName" to vaultName,
+  "inviterName" to inviterName,
+  "role" to role,
+)
+
+private fun VaultPeople.fields() = mapOf(
+  "members" to members.map { it.fields() },
+  "groups" to groups.map { it.fields() },
+  "invites" to invites.map { it.fields() },
+  "presence" to presence.map { it.fields() },
+)
+
+private fun VaultMember.fields() = mapOf(
+  "userId" to userId,
+  "email" to email,
+  "displayName" to displayName,
+  "avatarUrl" to avatarUrl,
+  "role" to role,
+  "joinedAt" to joinedAt,
+)
+
+private fun MemberGroup.fields() = mapOf("id" to id, "name" to name, "memberIds" to memberIds)
+
+private fun PendingInvite.fields() = mapOf(
+  "id" to id,
+  "email" to email,
+  "role" to role,
+  "expiresAt" to expiresAt,
+)
+
+private fun NotePresence.fields() =
+  mapOf("userId" to userId, "path" to path, "canWrite" to canWrite)

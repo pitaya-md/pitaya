@@ -16,6 +16,7 @@ import type { Http } from "./interfaces/Http"
 import type { Members } from "./interfaces/Members"
 import type { NativeMenu } from "./interfaces/NativeMenu"
 import type { NativeWindow } from "./interfaces/NativeWindow"
+import type { NoteIndex } from "./interfaces/NoteIndex"
 import type { Notifications } from "./interfaces/Notifications"
 import type { Shares } from "./interfaces/Shares"
 import type { Storage } from "./interfaces/Storage"
@@ -108,25 +109,17 @@ export type {
 export type { Font, FontInfo } from "./interfaces/Font"
 export type { Http } from "./interfaces/Http"
 export type {
-	AcceptInviteResult,
-	AccessEntry,
-	AccessLevel,
-	AccessPrincipalType,
-	AccessRule,
 	EffectiveAccess,
 	EffectiveAccessLevel,
 	EffectiveAccessRule,
-	GroupUpdate,
+	GivenRole,
 	InvitePreview,
-	MemberDevice,
 	Members,
-	PathGrant,
 	VaultGroup,
 	VaultInvite,
 	VaultMember,
-	VaultOverview,
-	VaultPresencePeer,
-	VaultRole,
+	VaultPeople,
+	VaultPresence,
 } from "./interfaces/Members"
 export type {
 	NativeMenu,
@@ -135,6 +128,13 @@ export type {
 	NativeMenuState,
 } from "./interfaces/NativeMenu"
 export type { NativeWindow } from "./interfaces/NativeWindow"
+export type {
+	Backlink,
+	NoteIndex,
+	PropertyUse,
+	TaggedNote,
+	VaultTag,
+} from "./interfaces/NoteIndex"
 export type {
 	NativeNotificationAction,
 	NativeNotificationCapabilities,
@@ -226,6 +226,7 @@ export interface Platform {
 	templateShares?: TemplateShares
 	collab: Collab
 	devices: Devices
+	noteIndex: NoteIndex
 	notifications: Notifications
 	capabilities: Capabilities[]
 }

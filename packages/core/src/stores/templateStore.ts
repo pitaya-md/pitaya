@@ -2,7 +2,6 @@ import { getPlatform } from "@pitaya/platform"
 import { ensureMarkdownExtension, VAULT_FILES } from "@pitaya/platform/utils"
 import {
 	createNoteWithPropertyDefaults,
-	invalidatePropertySuggestions,
 	parseFrontmatter,
 	serializeFrontmatter,
 } from "@pitaya/properties"
@@ -520,7 +519,6 @@ export const useTemplateStore = create<TemplateState>((set, get) => ({
 			createNoteWithPropertyDefaults(vault.path, preview.content),
 		])
 		await writeCleanNote(filePath, content)
-		invalidatePropertySuggestions(vault.path)
 		return filePath
 	},
 

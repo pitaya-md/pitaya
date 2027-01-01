@@ -32,14 +32,14 @@ function toServerRole(role: MemberRole): InviteRole {
 	return role === "owner" ? "admin" : role
 }
 
-function formatJoined(joinedAt: string): string {
-	const date = new Date(joinedAt)
+function formatJoined(joinedAt: string | null): string {
+	const date = new Date(joinedAt ?? Number.NaN)
 	if (Number.isNaN(date.getTime())) return "Joined recently"
 	return `Joined ${date.toLocaleDateString(undefined, { month: "short", year: "numeric" })}`
 }
 
-function formatExpires(expiresAt: string): string {
-	const remaining = new Date(expiresAt).getTime() - Date.now()
+function formatExpires(expiresAt: string | null): string {
+	const remaining = new Date(expiresAt ?? Number.NaN).getTime() - Date.now()
 	if (Number.isNaN(remaining) || remaining <= 0) return "Expired"
 	const days = Math.max(1, Math.ceil(remaining / 86_400_000))
 	return `Expires in ${days} ${days === 1 ? "day" : "days"}`
@@ -61,14 +61,12 @@ export function mapVaultMembers(
 }
 
 export function mapVaultInvites(invites: VaultInvite[]): PendingInviteRecord[] {
-	return invites
-		.filter((invite) => !invite.accepted)
-		.map((invite) => ({
-			id: invite.id,
-			email: invite.inviteeEmail,
-			role: toRole(invite.role),
-			expiresLabel: formatExpires(invite.expiresAt),
-		}))
+	return invites.map((invite) => ({
+		id: invite.id,
+		email: invite.email,
+		role: toRole(invite.role),
+		expiresLabel: formatExpires(invite.expiresAt),
+	}))
 }
 
 function linkedVaultId(): string | null {
@@ -96,15 +94,7 @@ export function useVaultMembers(): MembersSnapshot {
 	const userId = useAuthStore((state) => state.user?.userId ?? null)
 
 	useEffect(() => {
-		if (!vaultId) return
-		void useMembersStore
-			.getState()
-			.fetchOverview(vaultId)
-			.catch(() => undefined)
-		void useMembersStore
-			.getState()
-			.fetchInvites(vaultId)
-			.catch(() => undefined)
+		if (vaultId) void useMembersStore.getState().fetchPeople(vaultId)
 	}, [vaultId])
 
 	return {
@@ -126,19 +116,17 @@ export function inviteMember(email: string, role: MemberRole): void {
 	void run(async (vaultId) => {
 		const link = await inviteToVault(activeServerUrl(), vaultId, email, toServerRole(role))
 		toast(`Invited ${email}`)
-		void useMembersStore.getState().fetchInvites(vaultId)
+		void useMembersStore.getState().fetchPeople(vaultId)
 		if (link) await Share.share({ message: link }).catch(() => undefined)
 	})
 }
 
 export function cancelInvite(inviteId: string): void {
-	void run((vaultId) => useMembersStore.getState().deleteInvite(vaultId, inviteId))
+	void run((vaultId) => useMembersStore.getState().cancelInvite(vaultId, inviteId))
 }
 
 export function changeMemberRole(memberId: string, role: MemberRole): void {
-	void run((vaultId) =>
-		useMembersStore.getState().updateMemberRole(vaultId, memberId, toServerRole(role)),
-	)
+	void run((vaultId) => useMembersStore.getState().setRole(vaultId, memberId, toServerRole(role)))
 }
 
 export function removeMember(memberId: string): void {
@@ -147,7 +135,7 @@ export function removeMember(memberId: string): void {
 
 export function createGroup(name: string): void {
 	void run(async (vaultId) => {
-		await useMembersStore.getState().createGroup(vaultId, name, [])
+		await useMembersStore.getState().createGroup(vaultId, name)
 		toast(`Created ${name}`)
 	})
 }

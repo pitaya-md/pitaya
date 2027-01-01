@@ -10,6 +10,7 @@ import { dialogApi } from "./dialog"
 import { documentImportApi } from "./documentImport"
 import { fsApi } from "./fs"
 import { httpApi } from "./http"
+import { noteIndexApi } from "./noteIndex"
 import { notificationsApi } from "./notifications"
 import { accountApi, devicesApi, membersApi, subscriptionApi } from "./serverApi"
 import { sharesApi, templateSharesApi } from "./shares"
@@ -42,6 +43,7 @@ export const expoPlatform: Platform = {
 	http: httpApi,
 	members: membersApi,
 	shares: sharesApi,
+	noteIndex: noteIndexApi,
 	notifications: notificationsApi,
 	storage: storageApi,
 	subscription: subscriptionApi,

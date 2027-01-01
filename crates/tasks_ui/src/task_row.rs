@@ -4,13 +4,9 @@ use gpui::{
 };
 use markdown::Date;
 use row_list::{Row, RowListEvent, RowPlace};
+use tasks::{TaskItem, TaskKey, describe_reminder, describe_repeat, relative_day};
 use ui::{Checkbox, Icon, IconName, IconSize, Label, LabelSize, ThemeContext, Tone, rems_from_px};
 use workspace::NoteSpot;
-
-use crate::{
-    days::{describe_repeat, relative_day},
-    task_lists::{TaskItem, TaskKey},
-};
 
 pub(crate) const OVERDUE: &str = "Overdue";
 const RADIUS: f32 = 10.;
@@ -66,7 +62,7 @@ fn small(text: impl Into<SharedString>) -> Label {
 }
 
 fn task_view(task: &TaskItem, today: Date, place: RowPlace<TaskRow>, cx: &App) -> AnyElement {
-    let title = task.title();
+    let title = SharedString::from(task.key.title.clone());
     let label = match task.is_done {
         true => format!("Open “{title}” again"),
         false => format!("Complete “{title}”"),
@@ -182,11 +178,9 @@ fn facts(task: &TaskItem, today: Date) -> Vec<Fact> {
     });
     let repeat = task.schedule.repeat.as_ref();
     let repeat = repeat.map(|repeat| fact(IconName::Repeat, describe_repeat(repeat)));
-    let reminder = task.schedule.reminder.map(|reminder| {
-        let day = reminder.date.map(|date| relative_day(date, today));
-        let day = day.map_or_else(String::new, |day| format!("{day} "));
-        fact(IconName::Bell, format!("{day}{}", reminder.time))
-    });
+    let reminder = task.schedule.reminder.as_ref();
+    let reminder =
+        reminder.map(|reminder| fact(IconName::Bell, describe_reminder(reminder, today)));
     let source = fact(IconName::File, task.source_name().to_string());
     let facts = [late, repeat, reminder, Some(source)];
     facts.into_iter().flatten().collect()

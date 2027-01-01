@@ -3,36 +3,27 @@
 use import::{Findings, Fitted};
 use markdown::{PatchError, PropertyChange, Value, patch_frontmatter};
 use notes_index::IncomingLinks;
-use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 use vault::VaultPath;
 
 use crate::{
     Finding, Source,
+    blocks::{
+        Block, Kind, add_line, callout, code_of, heading, item_of, join, math, prefixed, quote,
+        table_of,
+    },
     column::{is_choice, shown_text, words},
     database::{Collection, Database, is_collection, is_collection_title},
     dom::{Dom, Node},
-    inline::{Line, Piece, Place, Style, code, encoded, formula, longest_run, web_link},
+    inline::{Line, Piece, Place, Style, code, encoded, formula, web_link},
+    links::Links,
     names::portable,
     report::settings,
     source::SourceFile,
 };
 
 /// Nobody writes lists this deep. What is deeper comes as plain text.
-const DEEPEST: usize = 64;
-/// Notion gives a picture that fills the page at least this width.
-const FULL_WIDTH: u32 = 700;
+pub(crate) const DEEPEST: usize = 64;
 const LONGEST_ICON: usize = 32;
-const PATH: &AsciiSet = &CONTROLS
-    .add(b' ')
-    .add(b'"')
-    .add(b'#')
-    .add(b'%')
-    .add(b'(')
-    .add(b')')
-    .add(b'<')
-    .add(b'>')
-    .add(b'?')
-    .add(b'\\');
 
 /// Writes the page `file`, whose text is `html`.
 pub(crate) fn note(
@@ -46,8 +37,7 @@ pub(crate) fn note(
     let dom = Dom::parse(html);
     let mut page = Page {
         source,
-        links,
-        folder,
+        links: Links { links, folder },
         file,
         findings: Findings::default(),
         collection_title: None,
@@ -68,91 +58,47 @@ pub(crate) fn note(
     if let Some((database, fitted)) = own {
         changes.push(settings(database, fitted).change());
     }
-    if !changes.is_empty() {
-        text = patch_frontmatter(&text, &changes)?.apply(&text);
-    }
-    Ok((text, page.findings))
+    Ok((with_properties(text, &changes)?, page.findings))
 }
 
 fn properties(dom: &Dom, file: &SourceFile) -> Vec<PropertyChange> {
+    let header = dom.root().find(|node| node.has_class("page-header-icon"));
+    let icon = header.map(|header| header.text().trim().to_owned());
+    about(icon.as_deref(), file.title.as_deref())
+}
+
+/// Puts `changes` above `text`, which has no properties yet. A divider that starts the page would
+/// open a block of properties, so it is written in another way.
+pub(crate) fn with_properties(
+    mut text: String,
+    changes: &[PropertyChange],
+) -> Result<String, PatchError> {
+    if text
+        .lines()
+        .next()
+        .is_some_and(|line| line.trim_end() == "---")
+    {
+        text.replace_range(..3, "***");
+    }
+    Ok(patch_frontmatter(&text, changes)?.apply(&text))
+}
+
+/// The icon of a page, and its title where the file cannot have it as a name. The title still finds
+/// the note then.
+pub(crate) fn about(icon: Option<&str>, title: Option<&str>) -> Vec<PropertyChange> {
     let mut changes = Vec::new();
     let mut set = |key: &str, value| {
         let key = key.to_owned();
         changes.push(PropertyChange::Set { key, value });
     };
-    let header = dom.root().find(|node| node.has_class("page-header-icon"));
-    let icon = header.map(|header| header.text().trim().to_owned());
-    let icon = icon.filter(|icon| !icon.is_empty() && icon.len() <= LONGEST_ICON);
-    if let Some(icon) = icon.filter(|icon| !icon.is_ascii()) {
-        set("icon", Value::String(icon));
+    let icon = icon.filter(|icon| !icon.is_ascii() && icon.len() <= LONGEST_ICON);
+    if let Some(icon) = icon {
+        set("icon", Value::String(icon.to_owned()));
     }
-    // The title is still there, and finds the note, where its file cannot have that name.
-    let title = file
-        .title
-        .as_ref()
-        .filter(|title| portable(title) != **title);
-    if let Some(title) = title {
-        let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
-        set("aliases", Value::List(vec![Value::String(title)]));
+    if let Some(title) = title.filter(|title| portable(title) != **title) {
+        set("aliases", Value::List(vec![Value::String(words(title))]));
     }
     changes
-}
-
-struct Block {
-    text: String,
-    kind: Kind,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Paragraph,
-    Item {
-        is_numbered: bool,
-        /// Whether a list can begin with it right after a line of text.
-        is_first: bool,
-    },
-    Other,
-}
-
-impl Block {
-    fn new(kind: Kind, text: String) -> Self {
-        Self { text, kind }
-    }
-}
-
-/// Puts blocks below each other. Inside an item of a list, the next list needs no empty line.
-fn join(blocks: &[Block], is_item: bool) -> String {
-    let mut text = String::new();
-    let mut before: Option<Kind> = None;
-    for block in blocks {
-        let is_close = match (before, block.kind) {
-            (
-                Some(Kind::Item { is_numbered, .. }),
-                Kind::Item {
-                    is_numbered: is_next_numbered,
-                    ..
-                },
-            ) => is_numbered == is_next_numbered,
-            (Some(Kind::Paragraph), Kind::Item { is_first, .. }) => is_item && is_first,
-            _ => false,
-        };
-        match before {
-            None => {}
-            Some(_) if is_close => text.push('\n'),
-            Some(_) => text.push_str("\n\n"),
-        }
-        text.push_str(&block.text);
-        before = Some(block.kind);
-    }
-    text
-}
-
-fn prefixed(text: &str, prefix: &str) -> String {
-    let lines = text.split('\n').map(|line| match line {
-        "" => prefix.trim_end().to_owned(),
-        line => format!("{prefix}{line}"),
-    });
-    lines.collect::<Vec<_>>().join("\n")
 }
 
 fn is_block(node: Node<'_>) -> bool {
@@ -189,28 +135,9 @@ fn folding_level(summary: Node<'_>) -> Option<usize> {
     })
 }
 
-/// The type of callout that looks most like one with this icon.
-fn callout_type(icon: &str) -> Option<&'static str> {
-    let icon = icon.trim().trim_end_matches('\u{fe0f}');
-    Some(match icon {
-        "💡" => "tip",
-        "ℹ" => "info",
-        "⚠" | "🚧" => "warning",
-        "❗" | "‼" | "🚨" | "🛑" | "⛔" => "danger",
-        "❓" | "❔" | "🤔" => "question",
-        "✅" | "✔" | "☑" => "success",
-        "❌" | "✖" => "failure",
-        "🐛" | "🐞" => "bug",
-        "📝" | "🗒" => "note",
-        _ => return None,
-    })
-}
-
 pub(crate) struct Page<'a> {
     pub source: &'a Source,
-    links: &'a IncomingLinks,
-    /// The new folder in the vault.
-    folder: &'a VaultPath,
+    links: Links<'a>,
     pub file: &'a SourceFile,
     findings: Findings<Finding>,
     /// The title of a database, which stands before its table.
@@ -279,10 +206,7 @@ impl Page<'_> {
             "li" => blocks.push(self.item(node, "- ")),
             "blockquote" => {
                 let content = self.blocks(node.children());
-                if !content.is_empty() {
-                    let text = prefixed(&join(&content, false), "> ");
-                    blocks.push(Block::new(Kind::Other, text));
-                }
+                blocks.extend(quote(&content));
             }
             "pre" => blocks.push(code_block(node)),
             "details" => self.add_details(node, blocks),
@@ -307,15 +231,7 @@ impl Page<'_> {
             }
             "figure" if node.has_class("callout") => self.add_callout(node, blocks),
             "figure" if node.has_class("equation") => match latex(node) {
-                Some(latex) => {
-                    let lines = latex
-                        .lines()
-                        .map(str::trim_end)
-                        .filter(|line| !line.is_empty());
-                    let lines = lines.collect::<Vec<_>>().join("\n");
-                    let text = format!("$$\n{lines}\n$$");
-                    blocks.push(Block::new(Kind::Other, text));
-                }
+                Some(latex) => blocks.push(math(&latex)),
                 None => blocks.extend(self.blocks(node.children())),
             },
             _ => blocks.extend(self.blocks(node.children())),
@@ -332,7 +248,7 @@ impl Page<'_> {
                 .as_ref()
                 .filter(|note| **note != self.file.path)
             {
-                let link = self.link_at(note, &title);
+                let link = self.links.to(note, &title);
                 blocks.push(Block::new(Kind::Paragraph, link));
             }
             return;
@@ -363,11 +279,8 @@ impl Page<'_> {
     }
 
     fn add_heading(&mut self, level: usize, node: Node<'_>, blocks: &mut Vec<Block>) {
-        let text = self.line(node).markdown(Place::Line);
-        if !text.is_empty() {
-            let text = format!("{} {text}", "#".repeat(level));
-            blocks.push(Block::new(Kind::Other, text));
-        }
+        let title = self.line(node);
+        blocks.extend(heading(level, &title));
     }
 
     fn add_list(&mut self, list: Node<'_>, blocks: &mut Vec<Block>) {
@@ -430,36 +343,11 @@ impl Page<'_> {
     fn add_callout(&mut self, node: Node<'_>, blocks: &mut Vec<Block>) {
         let icon = node.find(|node| node.has_class("icon")).map(Node::text);
         let icon = icon.filter(|icon| !icon.trim().is_empty());
-        let kind = icon.as_deref().and_then(callout_type);
         let Some(content) = node.elements().next_back() else {
             return;
         };
         let content = self.blocks(content.children());
-        let (title, rest) = match content.split_first() {
-            Some((first, rest)) if first.kind == Kind::Paragraph => {
-                let (title, more) = first.text.split_once('\n').unwrap_or((&first.text, ""));
-                let mut body = more.trim_start_matches('\n').to_owned();
-                let rest = join(rest, false);
-                if !body.is_empty() && !rest.is_empty() {
-                    body.push_str("\n\n");
-                }
-                (title, body + &rest)
-            }
-            _ => ("", join(&content, false)),
-        };
-        let mut text = format!("> [!{}]", kind.unwrap_or("note"));
-        let shown_icon = icon.as_deref().filter(|_| kind.is_none()).map(str::trim);
-        for part in [shown_icon.unwrap_or_default(), title] {
-            if !part.is_empty() {
-                text.push(' ');
-                text.push_str(part);
-            }
-        }
-        if !rest.is_empty() {
-            text.push('\n');
-            text.push_str(&prefixed(&rest, "> "));
-        }
-        blocks.push(Block::new(Kind::Other, text));
+        blocks.push(callout(icon.as_deref(), &content));
     }
 
     fn add_bookmark(&mut self, node: Node<'_>, blocks: &mut Vec<Block>) {
@@ -648,44 +536,12 @@ impl Page<'_> {
     }
 
     pub(crate) fn link_to(&self, target: &SourceFile, label: &str) -> String {
-        self.link_at(&target.path, label)
-    }
-
-    fn link_at(&self, target: &VaultPath, label: &str) -> String {
-        let label = label.replace(['|', '[', ']', '\n'], " ");
-        let label = label.split_whitespace().collect::<Vec<_>>().join(" ");
-        match self.links.link_text(target) {
-            Some(text) if label.is_empty() || label == text => format!("[[{text}]]"),
-            Some(text) => format!("[[{text}|{label}]]"),
-            // The new folder has a name that ends a link.
-            None => {
-                let label = if label.is_empty() {
-                    target.name()
-                } else {
-                    &*label
-                };
-                format!("[{label}]({})", self.address_of(target))
-            }
-        }
-    }
-
-    fn address_of(&self, target: &VaultPath) -> String {
-        let path = format!("/{}/{target}", self.folder);
-        utf8_percent_encode(&path, PATH).to_string()
+        self.links.to(&target.path, label)
     }
 
     fn picture(&mut self, address: &str, alt: &str, width: Option<u32>) -> String {
         if let Some(target) = self.source.follow(self.file, address) {
-            let size = width.filter(|width| *width < FULL_WIDTH);
-            let size = size.map(|width| format!("|{width}")).unwrap_or_default();
-            return match self.links.link_text(&target.path) {
-                Some(text) => format!("![[{text}{size}]]"),
-                None => format!(
-                    "![{}]({})",
-                    size.trim_start_matches('|'),
-                    self.address_of(&target.path)
-                ),
-            };
+            return self.links.picture(&target.path, width);
         }
         let alt = alt.replace(['[', ']', '\n'], " ");
         match address.starts_with("http://") || address.starts_with("https://") {
@@ -701,54 +557,16 @@ impl Page<'_> {
     }
 
     pub(crate) fn miss(&mut self, address: &str) {
-        let name = percent_encoding::percent_decode_str(address).decode_utf8_lossy();
-        let name = crate::source::name_of(&name);
-        let example = format!("{name} in {}", self.file.path);
-        self.findings.add(Finding::MissingFile, example);
+        self.findings
+            .add(Finding::MissingFile, missed(address, self.file));
     }
 }
 
-fn add_line(line: &Line, blocks: &mut Vec<Block>) {
-    if !line.is_blank() {
-        let text = line.markdown(Place::Paragraph);
-        blocks.push(Block::new(Kind::Paragraph, text));
-    }
-}
-
-fn item_of(content: &[Block], marker: &str) -> Block {
-    let indent = " ".repeat(if marker.starts_with('-') {
-        2
-    } else {
-        marker.len()
-    });
-    let content = prefixed(&join(content, true), &indent);
-    let text = format!(
-        "{marker}{}",
-        content.get(indent.len()..).unwrap_or_default()
-    );
-    let kind = Kind::Item {
-        is_numbered: false,
-        is_first: true,
-    };
-    Block::new(kind, text)
-}
-
-/// A table of Markdown always has a header, so the first row is it.
-fn table_of(mut rows: Vec<Vec<String>>) -> Option<Block> {
-    let width = rows
-        .iter()
-        .map(Vec::len)
-        .max()
-        .filter(|_| !rows.is_empty())?;
-    for row in &mut rows {
-        row.resize(width, String::new());
-    }
-    let mut lines: Vec<_> = rows
-        .iter()
-        .map(|row| format!("| {} |", row.join(" | ")))
-        .collect();
-    lines.insert(1, format!("|{}", " --- |".repeat(width)));
-    Some(Block::new(Kind::Other, lines.join("\n")))
+/// Names a file that is not there, and the page that has a link to it.
+pub(crate) fn missed(address: &str, file: &SourceFile) -> String {
+    let name = percent_encoding::percent_decode_str(address).decode_utf8_lossy();
+    let name = crate::source::name_of(&name);
+    format!("{name} in {}", file.path)
 }
 
 fn code_block(node: Node<'_>) -> Block {
@@ -759,11 +577,7 @@ fn code_block(node: Node<'_>) -> Block {
     let language = language
         .map(str::to_lowercase)
         .filter(|language| language != "plain");
-    let text = code.text();
-    let fence = "`".repeat(longest_run(&text).max(2) + 1);
-    let text = text.trim_end_matches('\n');
-    let language = language.unwrap_or_default();
-    Block::new(Kind::Other, format!("{fence}{language}\n{text}\n{fence}"))
+    code_of(&code.text(), &language.unwrap_or_default())
 }
 
 /// The source of a formula, which Notion keeps next to what it looks like.

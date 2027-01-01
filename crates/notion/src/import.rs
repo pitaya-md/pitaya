@@ -10,6 +10,8 @@ use crate::{
     Finding, Source,
     archive::is_exceeded,
     convert,
+    database::Database,
+    markdown_page,
     report::{database_note, report},
     source::{LARGEST_PAGE, SourceFile},
 };
@@ -51,16 +53,20 @@ enum Written {
 impl Source {
     /// The properties that the vault needs, for [`import::fit`]. [`import`] takes the answer.
     pub fn tables(&self) -> Vec<Table> {
-        let tables = self.databases.iter().map(|database| Table {
-            name: database.name.clone(),
-            columns: database
-                .columns
-                .iter()
-                .flat_map(|column| column.wanted())
-                .collect(),
-        });
-        tables.collect()
+        tables(&self.databases)
     }
+}
+
+pub(crate) fn tables(databases: &[Database]) -> Vec<Table> {
+    let tables = databases.iter().map(|database| Table {
+        name: database.name.clone(),
+        columns: database
+            .columns
+            .iter()
+            .flat_map(|column| column.wanted())
+            .collect(),
+    });
+    tables.collect()
 }
 
 /// Writes every page of `source` as a note into the new folder `folder` of `vault`, with the files
@@ -128,16 +134,9 @@ pub fn import(
         findings: Findings::default(),
         left_out: source.left_out.clone(),
     };
-    for database in &source.databases {
-        for column in &database.columns {
-            let example = match &*database.name {
-                "" => column.name.clone(),
-                name => format!("{name}: {}", column.name),
-            };
-            for finding in column.findings() {
-                import.findings.add(finding, example.clone());
-            }
-        }
+    add_findings(&source.databases, &mut import.findings);
+    for name in &source.lacking {
+        import.findings.add(Finding::RowsWithoutPage, name.clone());
     }
     import.left_out.extend(filled.left_out);
     for written in filled.written {
@@ -153,6 +152,21 @@ pub fn import(
     Ok(import)
 }
 
+/// What is different about the properties themselves.
+pub(crate) fn add_findings(databases: &[Database], findings: &mut Findings<Finding>) {
+    for database in databases {
+        for column in &database.columns {
+            let example = match &*database.name {
+                "" => column.name.clone(),
+                name => format!("{name}: {}", column.name),
+            };
+            for finding in column.findings() {
+                findings.add(finding, example.clone());
+            }
+        }
+    }
+}
+
 fn write_note(
     source: &Source,
     links: &IncomingLinks,
@@ -163,15 +177,19 @@ fn write_note(
 ) -> Result<Result<Written, LeftOutReason>, ImportError> {
     let unreadable = |reason: String| Ok(Err(LeftOutReason::Unreadable(reason)));
     let archive = &source.archives[file.archive];
-    let html = match archive.read(&file.entry, LARGEST_PAGE + 1, &source.allowance) {
-        Ok(html) if html.len() as u64 > LARGEST_PAGE => {
+    let bytes = match archive.read(&file.entry, LARGEST_PAGE + 1, &source.allowance) {
+        Ok(bytes) if bytes.len() as u64 > LARGEST_PAGE => {
             return unreadable("the page is too large".to_owned());
         }
-        Ok(html) => html,
+        Ok(bytes) => bytes,
         Err(error) if is_exceeded(&error) => return Err(ImportError::TooLarge),
         Err(error) => return unreadable(error.to_string()),
     };
-    let (text, findings) = match convert::note(source, links, folder, file, &html, fitted) {
+    let note = match file.head {
+        Some(_) => markdown_page::note(source, links, folder, file, &bytes, fitted),
+        None => convert::note(source, links, folder, file, &bytes, fitted),
+    };
+    let (text, findings) = match note {
         Ok(note) => note,
         Err(error) => return unreadable(error.to_string()),
     };

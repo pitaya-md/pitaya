@@ -85,6 +85,70 @@ public final class PitayaCoreModule: Module {
 			}
 		}.runOnQueue(work)
 
+		AsyncFunction("vaultTags") { (vault: String) in
+			try within(vault) { try $0.tags().map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("taggedNotes") { (vault: String, tag: String) in
+			try within(vault) { try $0.taggedNotes(tag: tag).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("backlinks") { (vault: String, note: String) in
+			try within(vault) { try $0.backlinks(path: note).map(\.fields) }
+		}.runOnQueue(work)
+
+		AsyncFunction("taskLists") { (vault: String, today: String) in
+			try within(vault) { try $0.taskLists(today: today) }
+		}.runOnQueue(work)
+
+		AsyncFunction("planReminders") { (vault: String, now: String, settings: String) in
+			try within(vault) { try $0.planReminders(now: now, settings: settings) }
+		}.runOnQueue(work)
+
+		Function("reminderActions") {
+			try core { try reminderActions() }
+		}
+
+		Function("readTaskForm") {
+			(source: String?, text: String, answers: String, today: String, settings: String) in
+			try core {
+				try readTaskForm(
+					source: source, text: text, answers: answers, today: today, settings: settings)
+			}
+		}
+
+		Function("changeTask") {
+			(
+				text: String, line: UInt32, source: String, change: String, today: String,
+				settings: String
+			) in
+			try core {
+				try changeTask(
+					text: text, line: line, source: source, change: change, today: today,
+					settings: settings)
+			}
+		}
+
+		Function("addTask") {
+			(inbox: String, text: String, answers: String, today: String, settings: String) in
+			try core {
+				try addTask(
+					inbox: inbox, text: text, answers: answers, today: today, settings: settings)
+			}
+		}
+
+		Function("answerReminder") {
+			(text: String, reminder: String, action: String, now: String, settings: String) in
+			try core {
+				try answerReminder(
+					text: text, reminder: reminder, action: action, now: now, settings: settings)
+			}
+		}
+
+		AsyncFunction("propertyUses") { (vault: String, keys: [String]) in
+			try within(vault) { try $0.propertyUses(keys: keys).map(\.fields) }
+		}.runOnQueue(work)
+
 		AsyncFunction("noteVersions") { (vault: String, note: String) in
 			try within(vault) { try $0.versions(note: note).map(\.fields) }
 		}.runOnQueue(work)
@@ -233,6 +297,37 @@ public final class PitayaCoreModule: Module {
 
 		AsyncFunction("acceptInvite") { (server: String, token: String, key: String?) in
 			try self.on(server) { try $0.acceptInvite(token: token, key: key).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("previewInvite") { (server: String, token: String) in
+			try self.on(server) { try $0.previewInvite(token: token).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("cancelInvite") { (server: String, vault: String, id: String) in
+			try self.on(server) { try $0.cancelInvite(vault: vault, id: id) }
+		}.runOnQueue(work)
+
+		AsyncFunction("vaultPeople") { (server: String, vault: String) in
+			try self.on(server) { try $0.vaultPeople(vault: vault).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("setMemberRole") {
+			(server: String, vault: String, member: String, role: InvitedRole) in
+			try self.on(server) {
+				try $0.setMemberRole(vault: vault, member: member, role: role.inCore)
+			}
+		}.runOnQueue(work)
+
+		AsyncFunction("removeMember") { (server: String, vault: String, member: String) in
+			try self.on(server) { try $0.removeMember(vault: vault, member: member) }
+		}.runOnQueue(work)
+
+		AsyncFunction("createGroup") { (server: String, vault: String, name: String) in
+			try self.on(server) { try $0.createGroup(vault: vault, name: name).fields }
+		}.runOnQueue(work)
+
+		AsyncFunction("deleteGroup") { (server: String, vault: String, id: String) in
+			try self.on(server) { try $0.deleteGroup(vault: vault, id: id) }
 		}.runOnQueue(work)
 
 		AsyncFunction("deviceId") { (server: String) in
@@ -576,6 +671,30 @@ extension FoundNote {
 	}
 }
 
+extension VaultTag {
+	fileprivate var fields: [String: Any] {
+		["tag": tag, "notes": notes, "notesWithin": notesWithin]
+	}
+}
+
+extension TaggedNote {
+	fileprivate var fields: [String: Any] {
+		["path": path, "tags": tags]
+	}
+}
+
+extension Backlink {
+	fileprivate var fields: [String: Any] {
+		["path": path, "title": title, "passage": passage]
+	}
+}
+
+extension PropertyUse {
+	fileprivate var fields: [String: Any] {
+		["notes": notes, "values": values]
+	}
+}
+
 extension NoteSummary {
 	fileprivate var fields: [String: Any] {
 		[
@@ -618,6 +737,71 @@ extension ServerVault {
 			"teamId": teamId,
 			"memberCount": memberCount,
 			"noteCount": noteCount,
+		]
+	}
+}
+
+extension InvitePreview {
+	fileprivate var fields: [String: Any?] {
+		[
+			"vaultName": vaultName,
+			"inviterName": inviterName,
+			"role": role,
+		]
+	}
+}
+
+extension VaultPeople {
+	fileprivate var fields: [String: Any?] {
+		[
+			"members": members.map(\.fields),
+			"groups": groups.map(\.fields),
+			"invites": invites.map(\.fields),
+			"presence": presence.map(\.fields),
+		]
+	}
+}
+
+extension VaultMember {
+	fileprivate var fields: [String: Any?] {
+		[
+			"userId": userId,
+			"email": email,
+			"displayName": displayName,
+			"avatarUrl": avatarUrl,
+			"role": role,
+			"joinedAt": joinedAt,
+		]
+	}
+}
+
+extension MemberGroup {
+	fileprivate var fields: [String: Any?] {
+		[
+			"id": id,
+			"name": name,
+			"memberIds": memberIds,
+		]
+	}
+}
+
+extension PendingInvite {
+	fileprivate var fields: [String: Any?] {
+		[
+			"id": id,
+			"email": email,
+			"role": role,
+			"expiresAt": expiresAt,
+		]
+	}
+}
+
+extension NotePresence {
+	fileprivate var fields: [String: Any?] {
+		[
+			"userId": userId,
+			"path": path,
+			"canWrite": canWrite,
 		]
 	}
 }

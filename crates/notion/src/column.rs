@@ -36,11 +36,13 @@ pub(crate) enum Kind {
     EditedTime,
     EditedBy,
     Id,
+    Verification,
     Unknown,
 }
 
 impl Kind {
-    fn read(name: &str) -> Self {
+    /// Takes the names of the export and of the API.
+    pub(crate) fn read(name: &str) -> Self {
         match name {
             "text" | "rich_text" => Self::Text,
             "number" => Self::Number,
@@ -62,7 +64,8 @@ impl Kind {
             "created_by" => Self::CreatedBy,
             "last_edited_time" => Self::EditedTime,
             "last_edited_by" => Self::EditedBy,
-            "auto_increment_id" => Self::Id,
+            "auto_increment_id" | "unique_id" => Self::Id,
+            "verification" => Self::Verification,
             _ => Self::Unknown,
         }
     }
@@ -91,6 +94,7 @@ impl Kind {
             Self::EditedTime => "Last edited time",
             Self::EditedBy => "Last edited by",
             Self::Id => "ID",
+            Self::Verification => "Verification",
             Self::Unknown => "Unknown",
         }
     }
@@ -162,7 +166,11 @@ pub(crate) fn is_choice(node: Node<'_>) -> bool {
 
 fn color(class: &str) -> Option<Color> {
     let (_, name) = class.split_once("-color-")?;
-    Some(match name.to_ascii_lowercase().as_str() {
+    Some(color_named(&name.to_ascii_lowercase()))
+}
+
+pub(crate) fn color_named(name: &str) -> Color {
+    match name {
         "blue" => Color::Blue,
         "green" => Color::Green,
         "red" => Color::Red,
@@ -172,7 +180,7 @@ fn color(class: &str) -> Option<Color> {
         "orange" => Color::Custom([0xd9, 0x73, 0x0d]),
         "brown" => Color::Custom([0x9f, 0x6b, 0x53]),
         _ => Color::Gray,
-    })
+    }
 }
 
 /// The days of a cell, as one text and as what a program reads.
@@ -192,11 +200,12 @@ pub(crate) fn stamp(value: Node<'_>, year: Option<i16>) -> (String, Option<Stamp
 /// What one page says about a property, which is all that deciding its type needs.
 pub(crate) struct Seen {
     pub name: String,
-    kind: Kind,
-    sight: Sight,
+    pub kind: Kind,
+    pub sight: Sight,
 }
 
-enum Sight {
+#[derive(Clone)]
+pub(crate) enum Sight {
     Empty,
     Any,
     Number(Option<String>),
@@ -374,6 +383,7 @@ impl Column {
             | Kind::Rollup
             | Kind::CreatedBy
             | Kind::EditedBy
+            | Kind::Verification
             | Kind::Unknown => Some((Reading::Text, Content::One(BuiltInType::Text))),
         };
         match read {

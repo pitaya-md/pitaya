@@ -137,6 +137,7 @@ icons! {
     Globe "globe" ["globe"];
     GraduationCap "graduation-cap" ["graduation-cap"];
     Grid "grid" ["layout-grid"];
+    GripVertical "grip-vertical" ["grip-vertical"];
     Hand "hand" ["hand"];
     Hash "hash" ["hash"];
     Heading "heading" ["heading"];
@@ -181,12 +182,14 @@ icons! {
     PaperPlane "paper-plane" ["send-horizontal"];
     Paperclip "paperclip" ["paperclip"];
     Paw "paw" ["paw-print"];
+    Pause "pause" ["pause"];
     Pencil "pencil" ["pencil"];
     PencilLine "pencil-line" ["square-pen"];
     Phone "phone" ["phone"];
     Pin "pin" ["pin"];
     Pip "pip" [];
     Plane "plane" ["plane"];
+    Play "play" ["play"];
     Plus "plus" ["plus"];
     Puzzle "puzzle" ["puzzle"];
     Quote "quote-right" ["quote", "quote-glyph"];
