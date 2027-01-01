@@ -1044,6 +1044,10 @@ fn a_new_vault_that_the_account_has_no_room_for_says_so_first(cx: &mut TestAppCo
     allow(1000, 2);
     page.click("sync.turn-on");
     computer.wait_for_summary("The vault is full on the server", cx);
+
+    allow(100_000, 2);
+    page.open_link("pitaya://sync/checkout-complete");
+    computer.wait_for_summary("Synced", cx);
 }
 
 #[gpui::test]

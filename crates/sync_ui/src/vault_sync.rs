@@ -1286,9 +1286,9 @@ impl VaultSync {
         }
     }
 
-    /// Asks the server again when it refused the vault because of the plan of the account.
+    /// Asks the server again when the plan of the account kept the vault or its files out.
     fn look_at_plan_again(&mut self, cx: &mut Context<Self>) {
-        if self.plan_block().is_some() {
+        if self.plan_block().is_some() || self.is_full() {
             self.refused = None;
             self.sync_now(cx);
             cx.notify();
