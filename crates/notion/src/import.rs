@@ -11,6 +11,7 @@ use crate::{
     archive::is_exceeded,
     convert,
     database::Database,
+    markdown_page,
     report::{database_note, report},
     source::{LARGEST_PAGE, SourceFile},
 };
@@ -134,6 +135,9 @@ pub fn import(
         left_out: source.left_out.clone(),
     };
     add_findings(&source.databases, &mut import.findings);
+    for name in &source.lacking {
+        import.findings.add(Finding::RowsWithoutPage, name.clone());
+    }
     import.left_out.extend(filled.left_out);
     for written in filled.written {
         match written {
@@ -173,15 +177,19 @@ fn write_note(
 ) -> Result<Result<Written, LeftOutReason>, ImportError> {
     let unreadable = |reason: String| Ok(Err(LeftOutReason::Unreadable(reason)));
     let archive = &source.archives[file.archive];
-    let html = match archive.read(&file.entry, LARGEST_PAGE + 1, &source.allowance) {
-        Ok(html) if html.len() as u64 > LARGEST_PAGE => {
+    let bytes = match archive.read(&file.entry, LARGEST_PAGE + 1, &source.allowance) {
+        Ok(bytes) if bytes.len() as u64 > LARGEST_PAGE => {
             return unreadable("the page is too large".to_owned());
         }
-        Ok(html) => html,
+        Ok(bytes) => bytes,
         Err(error) if is_exceeded(&error) => return Err(ImportError::TooLarge),
         Err(error) => return unreadable(error.to_string()),
     };
-    let (text, findings) = match convert::note(source, links, folder, file, &html, fitted) {
+    let note = match file.head {
+        Some(_) => markdown_page::note(source, links, folder, file, &bytes, fitted),
+        None => convert::note(source, links, folder, file, &bytes, fitted),
+    };
+    let (text, findings) = match note {
         Ok(note) => note,
         Err(error) => return unreadable(error.to_string()),
     };

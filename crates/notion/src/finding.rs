@@ -3,6 +3,8 @@
 pub enum Finding {
     /// The table of a database stayed a table, because the archive has not all of its rows.
     Database,
+    /// Some rows of a database have no page, so its CSV file came too.
+    RowsWithoutPage,
     /// Relations are links to notes.
     Relation,
     /// Formulas and rollups are the value that they had.

@@ -78,9 +78,9 @@ pub(crate) struct Place {
     pub name: String,
     /// The page of the database itself. One inside of another page has none.
     pub page: Option<usize>,
-    headers: Vec<String>,
+    pub headers: Vec<String>,
     /// The rows that its table shows, in that order.
-    order: Vec<usize>,
+    pub order: Vec<usize>,
 }
 
 /// What grouping needs to know about a page.

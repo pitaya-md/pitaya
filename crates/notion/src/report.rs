@@ -43,12 +43,27 @@ pub(crate) fn database_note(database: &Database, fitted: &[Fitted]) -> Result<St
 }
 
 pub(crate) fn report(source: &Source, links: &IncomingLinks, fitted: &[Vec<Fitted>]) -> String {
-    let about = "What the databases of Notion became here. Of their views, only the table that the \
-                 export shows came along, without its filters and its sorting. Buttons and \
-                 permissions are not in the export.\n";
-    report_of(&source.databases, links, fitted, about, |_, _| {
-        String::new()
-    })
+    let mut about =
+        "What the databases of Notion became here. Of their views, only the table that \
+                     the export shows came along, without its filters and its sorting. Buttons and \
+                     permissions are not in the export.\n"
+            .to_owned();
+    if !source.has_types() {
+        about.push_str(
+            "\nAn export as Markdown does not say the types of properties. Those below were found by \
+             their values, and a property is text where a value could be something else. An export \
+             as HTML has the types, and the options with their colors.\n",
+        );
+    }
+    let has_types = source.has_types();
+    report_of(
+        &source.databases,
+        links,
+        fitted,
+        &about,
+        has_types,
+        |_, _| String::new(),
+    )
 }
 
 /// `more` is what else there is to say about a database, by its index.
@@ -57,6 +72,7 @@ pub(crate) fn report_of(
     links: &IncomingLinks,
     fitted: &[Vec<Fitted>],
     about: &str,
+    has_types: bool,
     more: impl Fn(usize, &[Fitted]) -> String,
 ) -> String {
     let link = |database: &Database| {
@@ -98,7 +114,11 @@ pub(crate) fn report_of(
             text.push_str(&format!(
                 "| {} | {} | {} | {} | {different} |\n",
                 cell(&column.name),
-                column.kind.name(),
+                if has_types {
+                    column.kind.name()
+                } else {
+                    "Not in the export"
+                },
                 cell(name),
                 column.type_name(),
             ));
