@@ -1,7 +1,8 @@
-import type { BookmarkEntry } from "@pitaya/core"
 import { getParentPath, joinPath } from "@pitaya/core"
 import type { FileEntry } from "@pitaya/platform"
 import { isMarkdownPath, toVaultRelativePath } from "@pitaya/platform/utils"
+
+import type { Bookmark } from "@/platform/bookmarks"
 
 export const RECENT_NOTES = 4
 /** More than are shown, because the pages of databases are left out. */
@@ -32,7 +33,7 @@ export function selectRecentNotes(
 }
 
 export function selectBookmarkedNotes(
-	bookmarks: readonly BookmarkEntry[],
+	bookmarks: readonly Bookmark[],
 	files: readonly FileEntry[],
 	vaultPath: string,
 	limit = HOME_BOOKMARKS,

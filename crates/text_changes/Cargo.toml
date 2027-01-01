@@ -1,0 +1,16 @@
+[package]
+name = "text_changes"
+description = "What changed from one text to the next, by lines and by words."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/text_changes.rs"
+
+[dependencies]
+similar = { workspace = true, features = ["inline"] }

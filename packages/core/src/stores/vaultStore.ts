@@ -20,11 +20,10 @@ import {
 import { sortRecentVaults } from "@pitaya/platform/vault"
 import { getSettingsManager, useSettingsStore } from "@pitaya/settings"
 import { create } from "zustand"
-import { moveLocalHistory } from "../history/localHistory"
 import { noteCache } from "../noteCache"
 import { stampNote } from "../notes/stampNote"
 import { ensureVaultOnboardingNote } from "../onboarding/vaultOnboarding"
-import { pathExists, resolveUniquePath, writeCleanNote } from "../utils/createdNote"
+import { resolveUniquePath, writeCleanNote } from "../utils/createdNote"
 import { getPortableFileNameError } from "../utils/fileName"
 import { createDefaultFrontmatter } from "../utils/frontmatter"
 import {
@@ -36,8 +35,6 @@ import {
 } from "../vault/vaultIndex"
 import { closeVaultStateFiles } from "../vault/vaultStateFiles"
 import { assertVaultPathWritable, assertVaultTreeWritable, useAccessStore } from "./accessStore"
-import { useBookmarksStore } from "./bookmarksStore"
-import { useCommentsStore } from "./commentsStore"
 import { useSyncStore } from "./syncStore"
 import { setVaultRuntimeState } from "./vaultRuntime"
 import { useWorkspaceStore } from "./workspaceStore"
@@ -257,22 +254,14 @@ async function renameAfterFlushingAffectedNotes(oldPath: string, newPath: string
 	await getPlatform().fs.renameFile(oldPath, newPath)
 }
 
-async function migrateVaultPathReferences(
-	vaultPath: string,
-	oldPath: string,
-	newPath: string,
-): Promise<void> {
+function migrateVaultPathReferences(oldPath: string, newPath: string): void {
 	noteCache.renamePath(oldPath, newPath)
 	useWorkspaceStore.getState().updateTabPath(oldPath, newPath)
-	await useBookmarksStore.getState().renameBookmarkPath(vaultPath, oldPath, newPath)
-	await useCommentsStore.getState().moveNoteComments(vaultPath, oldPath, newPath)
-	await moveLocalHistory(vaultPath, oldPath, newPath)
 }
 
 async function loadVaultConfiguration(metadata: VaultMetadata): Promise<void> {
 	await Promise.all([
 		useSettingsStore.getState().loadSettings(metadata.path),
-		useBookmarksStore.getState().loadBookmarks(metadata.path),
 		useSyncStore.getState().loadSyncPreferences(metadata.path),
 	])
 }
@@ -468,7 +457,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				getSettingsManager().flush(),
 				vault ? closeVaultStateFiles(vault.path) : undefined,
 			])
-			useBookmarksStore.getState().reset()
 			set({
 				vault: null,
 				...resetVaultIndex("", []),
@@ -587,19 +575,12 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 		deleteFile: async (filePath) => {
 			const platform = getPlatform()
-			const vaultPath = get().vault?.path
 			const deletedEntry = getVaultIndex().get(filePath)
 			assertVaultTreeWritable(filePath, deletedEntry?.isDir ?? false)
 			await platform.fs.deleteFile(filePath)
 			noteCache.forget(filePath, { descendants: deletedEntry?.isDir ?? false })
 			useWorkspaceStore.getState().closeTabsByPath(filePath)
 			get().applyFileChanges([{ kind: "remove", path: filePath }])
-			await Promise.all([
-				vaultPath
-					? useBookmarksStore.getState().removeBookmarksUnderPath(vaultPath, filePath)
-					: undefined,
-				vaultPath ? useCommentsStore.getState().removeNoteComments(vaultPath, filePath) : undefined,
-			])
 		},
 
 		renameFile: async (oldPath, newName) => {
@@ -613,8 +594,7 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			assertVaultTreeWritable(oldPath, known?.isDir ?? false)
 			await flushAffectedNotes(oldPath)
 			await platform.fs.renameFile(oldPath, newPath)
-			const vaultPath = get().vault?.path
-			if (vaultPath) await migrateVaultPathReferences(vaultPath, oldPath, newPath)
+			migrateVaultPathReferences(oldPath, newPath)
 			if (known) get().applyFileChanges([{ kind: "rename", from: oldPath, to: newPath }])
 			else await get().refreshFiles()
 			for (const listener of renameListeners) await listener(oldPath, newPath)
@@ -651,7 +631,7 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 			await renameAfterFlushingAffectedNotes(oldPath, newPath)
 			get().applyFileChanges([{ kind: "rename", from: oldPath, to: newPath }])
-			await migrateVaultPathReferences(vault.path, oldPath, newPath)
+			migrateVaultPathReferences(oldPath, newPath)
 			return newPath
 		},
 

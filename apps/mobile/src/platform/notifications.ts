@@ -201,7 +201,14 @@ export const notificationsApi = {
 					title: notification.title,
 					body: notification.body,
 					sound: notification.silent ? false : "default",
-					data: notification.metadata ?? {},
+					data: {
+						...notification.metadata,
+						...(notification.activationScope && {
+							[ID_KEY]: notification.id,
+							[PAYLOAD_KEY]: notification.metadata ?? null,
+							[SCOPE_KEY]: notification.activationScope,
+						}),
+					},
 				},
 				trigger: null,
 			})

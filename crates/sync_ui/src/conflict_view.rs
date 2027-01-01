@@ -3,10 +3,10 @@ use gpui::{
     FocusHandle, Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
     SharedString, Styled, Subscription, Task, WeakEntity, Window, div,
 };
-use history_ui::Changes;
 use row_list::{Row, RowList, RowListEvent, RowPlace};
 use settings_ui::DialogHeader;
 use sync_engine::{ConflictVersions, Resolution};
+use text_changes::Changes;
 use ui::{
     Card, Label, LabelSize, ModalKind, Spinner, ThemeContext, Toast, ToastKind, Tone, rems_from_px,
 };

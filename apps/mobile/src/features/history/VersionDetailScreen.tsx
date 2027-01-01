@@ -1,4 +1,3 @@
-import type { DiffRow } from "@pitaya/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from "react-native"
@@ -7,11 +6,11 @@ import { MARKDOWN_BLOCK_DOM, openMarkdownLink } from "@/components/ui/markdownBl
 import { NativeMenu } from "@/components/ui/NativeMenu"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { toast } from "@/features/feedback/useToast"
+import { useTextChanges } from "@/features/history/useTextChanges"
 import { readParam, useVersionHistory } from "@/features/history/useVersionHistory"
 import {
 	copyVersionText,
 	formatVersionMoment,
-	getVersionDiff,
 	openVersionAsCopy,
 	restoreVersion,
 	type VersionEntry,
@@ -21,6 +20,7 @@ import { openNote } from "@/features/navigation/routes"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { useThemeSheet } from "@/features/themes/themeSheet"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { TextChange } from "@/platform/noteVersions"
 
 const IS_IOS = Platform.OS === "ios"
 const MONO_FONT = Platform.select({ ios: "Menlo", default: "monospace" })
@@ -32,7 +32,7 @@ const MODE_OPTIONS: { label: string; value: DetailMode }[] = [
 	{ label: "Full note", value: "full" },
 ]
 
-function DiffLine({ row }: { row: DiffRow }) {
+function DiffLine({ row }: { row: TextChange }) {
 	const { colors } = useMobileColors()
 	if (row.type === "gap") {
 		return (
@@ -57,9 +57,9 @@ function DiffLine({ row }: { row: DiffRow }) {
 		<View style={[styles.line, { backgroundColor: background }]}>
 			<Text style={[styles.sign, { color: foreground }]}>{isAdd ? "+" : isDel ? "−" : " "}</Text>
 			<Text style={[styles.lineText, { color: foreground }]}>
-				{row.segments.map((segment) => (
+				{row.segments.map((segment, index) => (
 					<Text
-						key={segment.start}
+						key={index}
 						style={
 							segment.changed && (isAdd || isDel)
 								? [
@@ -94,6 +94,7 @@ export function VersionDetailScreen() {
 	const version: VersionEntry | undefined = history?.versions.find(
 		(entry) => entry.id === versionId,
 	)
+	const changes = useTextChanges(version?.previousContent ?? null, version?.content ?? null)
 	const noteName = history?.noteName ?? ""
 	const subtitle = version ? `${version.who} · ${formatVersionMoment(version.timestamp)}` : ""
 
@@ -195,8 +196,8 @@ export function VersionDetailScreen() {
 						/>
 						{mode === "changes" ? (
 							<View style={[styles.diff, { backgroundColor: colors.cell }]}>
-								{getVersionDiff(version).map((row) => (
-									<DiffLine key={row.id} row={row} />
+								{changes?.map((row, index) => (
+									<DiffLine key={index} row={row} />
 								))}
 							</View>
 						) : (

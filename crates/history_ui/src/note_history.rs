@@ -9,6 +9,7 @@ use jiff::Zoned;
 use markdown::{Patch, Replacement};
 use note_edit::{EditError, edit_note};
 use row_list::{Row, RowList, RowListEvent};
+use text_changes::Changes;
 use ui::{
     Button, ButtonVariant, IconName, ModalKind, SegmentedControl, Spinner, ThemeContext, Tooltip,
     rems_from_px,
@@ -19,7 +20,6 @@ use workspace::{Document, OpenVault, Workspace, note_title};
 use crate::{
     RemoteHistory, RemoteVersion, RemoteVersions,
     change_list::ChangeList,
-    changes::Changes,
     days::{day_name, local},
     dialog::{ListDialog, Page, message, sheet},
     note_preview::NotePreview,

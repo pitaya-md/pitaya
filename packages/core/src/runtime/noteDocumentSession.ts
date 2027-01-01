@@ -1,6 +1,6 @@
 import { getPlatform } from "@pitaya/platform"
 import { locateFrontmatter, projectRawNote, type RawNoteProjection } from "@pitaya/properties"
-import { captureLocalVersion } from "../history/localHistory"
+import { keepNoteVersion } from "../history/keepNoteVersion"
 import { noteCache } from "../noteCache"
 import { useWorkspaceStore } from "../stores/workspaceStore"
 
@@ -70,7 +70,7 @@ export function openNoteDocumentSession(
 			const merged = await fs.joinTypedText(base, typed, current.body)
 			if (snapshot !== current || rawContent !== replaced) continue
 			if (merged !== current.body) {
-				void captureLocalVersion(filePath, replaced, "external")
+				keepNoteVersion(filePath, replaced, "external")
 				noteCache.writeExternal(filePath, `${frontmatterPrefix}${merged}`)
 			}
 			replacedBodies.set(baseRevision, typed)

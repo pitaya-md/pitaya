@@ -3,7 +3,6 @@
 
 mod change_list;
 mod change_row;
-mod changes;
 mod day_row;
 mod days;
 mod deleted_notes;
@@ -20,7 +19,6 @@ use workspace::{Command, Commands, IdTaken, MenuName};
 
 pub use change_list::ChangeList;
 pub use change_row::change_row;
-pub use changes::{ChangeRow, Changes, LineKind};
 pub use day_row::DayRow;
 pub use days::{day_name, local};
 pub use deleted_notes::DeletedNotes;

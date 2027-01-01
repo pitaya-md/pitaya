@@ -1,7 +1,6 @@
 import { getPlatform } from "@pitaya/platform"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { noteCache } from "../../noteCache"
-import { createBookmarkedPaths, useBookmarksStore } from "../bookmarksStore"
 import { useVaultStore } from "../vaultStore"
 
 function mockFilePlatform(files = new Map<string, string>()) {
@@ -101,7 +100,6 @@ function mockFilePlatform(files = new Map<string, string>()) {
 
 beforeEach(() => {
 	noteCache.clear()
-	useBookmarksStore.getState().reset()
 	useVaultStore.setState({
 		vault: {
 			uuid: "vault-id",
@@ -202,22 +200,6 @@ describe("vaultStore file creation and cache ownership", () => {
 		expect(platform.createDir).toHaveBeenCalledWith("/vault/New Folder")
 		expect(platform.scanVault).not.toHaveBeenCalled()
 		expect(useVaultStore.getState().files.map((file) => file.path)).toContain("/vault/New Folder")
-	})
-
-	it("removes bookmarks for deleted notes", async () => {
-		mockFilePlatform(new Map([["/vault/Untitled.md", "content"]]))
-		useVaultStore.setState({
-			files: [{ path: "/vault/Untitled.md", name: "Untitled.md", isDir: false }],
-		})
-		useBookmarksStore.setState({
-			bookmarks: [{ path: "Untitled.md", addedAt: 1 }],
-			bookmarkedPaths: createBookmarkedPaths([{ path: "Untitled.md", addedAt: 1 }]),
-			error: null,
-		})
-
-		await useVaultStore.getState().deleteFile("/vault/Untitled.md")
-
-		expect(useBookmarksStore.getState().bookmarks).toEqual([])
 	})
 
 	it("moves a note without overwriting an existing destination", async () => {

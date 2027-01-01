@@ -9,6 +9,7 @@ import { getPlatform } from "@pitaya/platform"
 import { createPluginUiMirror, type JsonValue } from "@pitaya/plugin-host-core"
 import type { ReactNode, RefObject } from "react"
 
+import { setBookmark, toggleBookmark } from "@/features/bookmarks/bookmarksStore"
 import { openMobileNote } from "@/bootstrap/appCommands"
 import { saveNoteImage } from "@/features/note/noteImageFiles"
 import { openPluginView } from "@/features/plugins/openPluginView"
@@ -188,8 +189,8 @@ async function runServiceCall(id: number, call: WorkspaceServiceCall): Promise<u
 			openPluginMarkdownTab(call.pluginId, call.tab, call.options)
 			return null
 		case "bookmark":
-			if (call.action === "toggle") return coreServices.bookmarks.toggle(call.path, call.force)
-			return (await coreServices.bookmarks[call.action](call.path)) ?? null
+			if (call.action === "toggle") return toggleBookmark(call.path, call.force)
+			return setBookmark(call.path, call.action === "add")
 		case "watch": {
 			const stop = await getPlatform().fs.startWatching(
 				call.path,

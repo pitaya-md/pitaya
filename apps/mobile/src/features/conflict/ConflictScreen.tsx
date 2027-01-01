@@ -1,4 +1,4 @@
-import { type DiffRow, getErrorMessage, useVaultStore } from "@pitaya/core"
+import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
 import { FlatList, Platform, StyleSheet, Text, View } from "react-native"
@@ -7,7 +7,6 @@ import type { MenuGroup } from "@/components/ui/menuTypes"
 import { NativeMenu } from "@/components/ui/NativeMenu"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import {
-	buildConflictDiff,
 	keepBothVersions,
 	keepLocalVersion,
 	keepRemoteVersion,
@@ -15,9 +14,11 @@ import {
 	type NoteConflict,
 } from "@/features/conflict/conflictAdapter"
 import { toast } from "@/features/feedback/useToast"
+import { useTextChanges } from "@/features/history/useTextChanges"
 import { openNote } from "@/features/navigation/routes"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { TextChange } from "@/platform/noteVersions"
 
 const IS_IOS = Platform.OS === "ios"
 const MONOSPACE = Platform.select({ android: "monospace", default: "Menlo" })
@@ -93,17 +94,17 @@ function useConflict(filePath: string | null): {
 	return { conflict: state.conflict, error: state.error }
 }
 
-function diffLines(rows: DiffRow[]): ConflictLine[] {
-	return rows.map((row) =>
+function diffLines(rows: TextChange[]): ConflictLine[] {
+	return rows.map((row, index) =>
 		row.type === "gap"
 			? {
-					id: String(row.id),
+					id: String(index),
 					kind: "gap",
 					text: `⋯ ${row.count} unchanged line${row.count === 1 ? "" : "s"}`,
 				}
 			: {
-					id: String(row.id),
-					kind: row.kind === "del" ? "del" : row.kind === "add" ? "add" : "same",
+					id: String(index),
+					kind: row.kind,
 					text: row.segments.map((segment) => segment.text).join(""),
 				},
 	)
@@ -115,7 +116,7 @@ function plainLines(content: string, prefix: string): ConflictLine[] {
 		.map((text, index) => ({ id: `${prefix}-${index}`, kind: "same", text }))
 }
 
-function linesFor(conflict: NoteConflict, view: ConflictView, diff: DiffRow[]): ConflictLine[] {
+function linesFor(conflict: NoteConflict, view: ConflictView, diff: TextChange[]): ConflictLine[] {
 	if (view === "mine") return plainLines(conflict.localContent, "mine")
 	if (view === "theirs") return plainLines(conflict.remoteContent ?? "", "theirs")
 	return diffLines(diff)
@@ -213,9 +214,12 @@ export function ConflictScreen() {
 	const [resolving, setResolving] = useState(false)
 	const [view, setView] = useState<ConflictView>("changes")
 
-	const diff = useMemo(() => (conflict ? buildConflictDiff(conflict) : []), [conflict])
+	const diff = useTextChanges(
+		conflict?.localContent ?? null,
+		conflict ? (conflict.remoteContent ?? "") : null,
+	)
 	const lines = useMemo(
-		() => (conflict ? linesFor(conflict, view, diff) : []),
+		() => (conflict ? linesFor(conflict, view, diff ?? []) : []),
 		[conflict, diff, view],
 	)
 	const title = conflict?.title ?? filePath?.split("/").pop()?.replace(/\.md$/i, "") ?? "Conflict"

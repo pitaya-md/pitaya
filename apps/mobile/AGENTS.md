@@ -232,3 +232,7 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
 - Templates and daily notes are in the crate `templates`, which the desktop uses too. `platform/templates.ts`
   asks it, so screens never fill a value in themselves. `templatesStore.ts` keeps those of the vault and,
   only in memory, those of the team with their text. Read it again after each change.
+- Bookmarks, comments and earlier versions are kept by the core, which takes them along when a note moves
+  and drops the bookmark of a deleted one. `platform/{bookmarks,comments,noteVersions}.ts` ask it, and
+  `features/{bookmarks,comments}` keep only what the screens show. `startComments.ts` tells about answers
+  and mentions that sync brings. The lines that differ between two texts come from `compareTexts`.

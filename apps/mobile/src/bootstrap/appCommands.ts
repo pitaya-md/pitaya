@@ -4,7 +4,6 @@ import {
 	type EditorMode,
 	getErrorMessage,
 	type NavigationDirection,
-	useBookmarksStore,
 	useEditorStore,
 	useSyncStore,
 	useVaultStore,
@@ -14,6 +13,7 @@ import { getPlatform } from "@pitaya/platform"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { type Href, router } from "expo-router"
 
+import { toggleNoteBookmark } from "@/features/bookmarks/toggleNoteBookmark"
 import { toast } from "@/features/feedback/useToast"
 import {
 	openAllFiles,
@@ -97,13 +97,6 @@ async function copyRelativePath(filePath: string): Promise<void> {
 	const relativePath = vaultPath ? toVaultRelativePath(filePath, vaultPath) : null
 	await getPlatform().clipboard.writeText(relativePath ?? filePath)
 	toast("Path copied")
-}
-
-async function toggleBookmark(filePath: string): Promise<void> {
-	const vaultPath = useVaultStore.getState().vault?.path
-	if (!vaultPath) return
-	const result = await useBookmarksStore.getState().toggleBookmark(vaultPath, filePath)
-	toast(result.bookmarked ? "Bookmarked" : "Removed bookmark")
 }
 
 const mobileAppCommands: CommandEntry[] = [
@@ -300,7 +293,7 @@ const mobileAppCommands: CommandEntry[] = [
 		label: "Bookmark / Unbookmark Note",
 		category: "File",
 		aliases: ["bookmark"],
-		execute: withActiveFile(toggleBookmark),
+		execute: withActiveFile(toggleNoteBookmark),
 	},
 	{
 		id: "tasks.add",

@@ -151,6 +151,11 @@ export function getCurrentPerson(): CollabPerson {
 	}
 }
 
+export function getMemberName(userId: string | null): string {
+	const member = useMembersStore.getState().members.find((entry) => entry.userId === userId)
+	return member?.displayName?.trim() || member?.email || "Someone"
+}
+
 export function getNoteDetail(filePath: string): string | null {
 	const count = presenceFor(filePath, useMembersStore.getState().presence).length
 	if (count === 0) return null

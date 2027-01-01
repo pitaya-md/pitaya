@@ -2,9 +2,10 @@ use gpui::{
     AnyElement, IntoElement, ListAlignment, ListSizingBehavior, ListState, ParentElement,
     SharedString, Styled, div, list, px,
 };
+use text_changes::Changes;
 use ui::{Label, Tone, rems_from_px};
 
-use crate::{change_row::change_row, changes::Changes};
+use crate::change_row::change_row;
 
 /// How much of the changes is drawn outside of the visible part.
 const OVERDRAW: f32 = 400.;

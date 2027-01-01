@@ -1,6 +1,4 @@
 import {
-	buildDiffRows,
-	type DiffRow,
 	getNotePathPresentation,
 	noteCache,
 	useSyncStore,
@@ -39,10 +37,6 @@ export async function loadConflict(
 		remoteContent: texts?.remote ?? null,
 		title: presentation.title,
 	}
-}
-
-export function buildConflictDiff(conflict: NoteConflict): DiffRow[] {
-	return buildDiffRows(conflict.localContent, conflict.remoteContent ?? "", 1)
 }
 
 function resolve(relativePath: string, resolution: ConflictResolution): Promise<void> {

@@ -36,6 +36,7 @@ sync.workspace = true
 sync_client.workspace = true
 sync_engine.workspace = true
 thiserror.workspace = true
+text_changes.workspace = true
 ui.workspace = true
 vault.workspace = true
 workspace.workspace = true

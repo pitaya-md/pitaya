@@ -1,9 +1,11 @@
 import { executeCommand } from "@pitaya/commands"
-import { type EditorMode, useBookmarksStore, useSyncStore, useVaultStore } from "@pitaya/core"
+import { type EditorMode, useSyncStore } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
 import { selectVisibleStatusBarItems, usePluginStore } from "@pitaya/plugin-host-core"
 
 import type { MenuGroup } from "@/components/ui/menuTypes"
+import { useIsBookmarked } from "@/features/bookmarks/bookmarksStore"
+import { toggleNoteBookmark } from "@/features/bookmarks/toggleNoteBookmark"
 import { toast } from "@/features/feedback/useToast"
 import { openVersionHistory, presentSheet } from "@/features/navigation/routes"
 import type { NoteDialog } from "@/features/note/NoteDialogs"
@@ -30,11 +32,7 @@ export function useNoteMenu({
 	relativePath: string
 	title: string
 }): MenuGroup[] {
-	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
-	const bookmarked = useBookmarksStore((state) =>
-		filePath && vaultPath ? state.isBookmarked(vaultPath, filePath) : false,
-	)
-	const toggleBookmark = useBookmarksStore((state) => state.toggleBookmark)
+	const bookmarked = useIsBookmarked(filePath)
 	const excluded = useSyncStore((state) =>
 		state.syncPreferences.excludedPaths.includes(relativePath),
 	)
@@ -56,10 +54,7 @@ export function useNoteMenu({
 		onChangeMode,
 		onFind,
 		onToggleBookmark: () => {
-			if (!vaultPath || !filePath) return
-			void toggleBookmark(vaultPath, filePath).then((result) =>
-				toast(result.bookmarked ? "Added bookmark" : "Removed bookmark"),
-			)
+			if (filePath) void toggleNoteBookmark(filePath)
 		},
 		onShare: () => presentSheet("people", sheetParams),
 		onComments: () => presentSheet("comments", sheetParams),

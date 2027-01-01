@@ -23,11 +23,11 @@ import { askCore } from "./core"
 import {
 	askVault,
 	type CorePath,
-	getNoteHistory,
 	toCoreFileEntry,
 	toCoreFileMetadata,
 	toCorePath,
 } from "./coreVaults"
+import { keepNoteVersion } from "./noteVersions"
 import { isNotFoundError } from "./errors"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import {
@@ -235,7 +235,7 @@ export const fsApi = {
 				),
 			appStorage: getActualEntryMetadata,
 		}),
-	getNoteHistory,
+	keepNoteVersion,
 	hashFile: async (path) => hashBytes(await readBytes(path, "fs.hashFile")),
 	listDir,
 	readBinaryFile: (path) => readBytes(path, "fs.readBinaryFile"),

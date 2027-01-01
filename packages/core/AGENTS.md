@@ -31,11 +31,11 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
   `useVaultFileTree`, `useVaultModifiedTime(s)`, `useVaultFolderPaths`, `useVaultEntryLookup`.
   `files` is a compatibility snapshot rebuilt only on structural changes; its `mtime`/`size` can lag.
 - Runtimes consume `VaultIndexDelta`s (`subscribeVaultIndexChanges`) instead of diffing `files`.
-- `openVault` loads settings, bookmarks, and sync preferences once; app shells never
+- `openVault` loads settings and sync preferences once; app shells never
   reload them. Every vault switch uses `switchVault` / `resolveFolderOpen`.
 - `renameFile` / `moveFile` are the authority for renames and moves: they flush the old NoteCache
-  path, migrate cache entries, tabs, bookmarks, comments, history, and property UI state, and fail on
-  destination collisions. Callers never repeat those updates.
+  path, migrate cache entries, tabs, and property UI state, and fail on destination collisions. The
+  core takes bookmarks, comments, and history along. Callers never repeat those updates.
 - Creating a note succeeds when the filesystem write succeeds; hashing, metadata, cache priming, and
   indexing are post-create work (retry briefly, then log). Seed created content into `noteCache`
   through the shared clean-note creation helper; deletes forget the path and descendants.
@@ -106,24 +106,18 @@ or React Native imports; all I/O goes through `getPlatform()` from `@pitaya/plat
 
 ## Local History
 
-- `history/localHistory.ts` keeps versions under `.pitaya/history/` (never synced). Capture points
-  are the single write paths (autosave at most every 5 min per note, external refreshes, every
-  `mutateNote`). Captures are serialized and fire-and-forget; retention is 24 h full, then daily for
-  30 days, capped at 200 MB per vault. Renames only rewrite the index. On a platform with
-  `fs.getNoteHistory` the platform keeps the versions, and this module only asks for them.
+- The platform keeps the text that each write replaces. `history/keepNoteVersion.ts` only hands it the
+  texts that a note loses without a write: what an external change or a restore replaces. It never
+  holds the save.
 
 ## Other Domains
 
-- Bookmarks: `.pitaya/bookmarks.json`, vault-relative Markdown paths, insertion order, updated
-  through vault rename/move/delete flows.
-- Comments: one sidecar per note in `.pitaya/comments/`; writes re-read, re-apply, and write
-  atomically through a per-file queue.
 - Onboarding content and markers live in `src/onboarding`; the first-run marker is written once any
   vault is open or registered, and the same app marker records when the workspace mode was chosen
   (`appStore.workspaceModeChosen`, `markWorkspaceModeChosen`).
 - Frontmatter: what a property means belongs in the crate `properties`; core keeps a compatibility
-  facade (`parseFrontmatter`, tag helpers). `@pitaya/core/frontmatter` and
-  `@pitaya/core/bookmark-paths` stay store-free for the mobile WebView realm.
+  facade (`parseFrontmatter`, tag helpers). `@pitaya/core/frontmatter`
+  stays store-free for the mobile WebView realm.
 
 ## Testing
 

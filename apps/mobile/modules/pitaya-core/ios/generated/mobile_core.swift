@@ -509,6 +509,22 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterInt64: FfiConverterPrimitive {
+    typealias FfiType = Int64
+    typealias SwiftType = Int64
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int64 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int64, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterFloat: FfiConverterPrimitive {
     typealias FfiType = Float
     typealias SwiftType = Float
@@ -1647,7 +1663,8 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func readVersion(note: String, id: String) throws  -> String
     
     /**
-     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     * Never replaces what is at `to`. Returns the new path as the vault stores it. Comments and
+     * bookmarks go along.
      */
     func rename(from: String, to: String) throws  -> String
     
@@ -1668,6 +1685,37 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      * one that came from elsewhere. Creates the file, and the folders on the way to it.
      */
     func writeText(path: String, text: String, isTyping: Bool) throws  -> TextFile
+    
+    func bookmarks() throws  -> String
+    
+    /**
+     * The bookmark of `from` shows `to` and keeps its place.
+     */
+    func moveBookmark(from: String, to: String) throws  -> String
+    
+    func reorderBookmark(path: String, index: UInt32) throws  -> String
+    
+    func setBookmark(path: String, isBookmarked: Bool) throws  -> String
+    
+    /**
+     * What the comments below a changed path of `.pitaya` say to a person since a time: answers
+     * where they wrote, and mentions of them. As JSON.
+     */
+    func commentNews(path: String, person: String, since: Int64) throws  -> String
+    
+    func noteComments(note: String) throws  -> String
+    
+    /**
+     * Whether the text of a note mentions someone by name.
+     */
+    func noteMentions(note: String, name: String) throws  -> Bool
+    
+    /**
+     * `people` are those that the text can mention by name.
+     */
+    func replyToComment(note: String, thread: String, author: String?, text: String, people: String) throws  -> String
+    
+    func resolveComment(note: String, thread: String, author: String?, isResolved: Bool) throws  -> String
     
     /**
      * Makes a row that shows in a group of a view, and returns its path.
@@ -2161,7 +2209,8 @@ open func readVersion(note: String, id: String)throws  -> String  {
 }
     
     /**
-     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     * Never replaces what is at `to`. Returns the new path as the vault stores it. Comments and
+     * bookmarks go along.
      */
 open func rename(from: String, to: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -2229,6 +2278,121 @@ open func writeText(path: String, text: String, isTyping: Bool)throws  -> TextFi
         FfiConverterString.lower(path),
         FfiConverterString.lower(text),
         FfiConverterBool.lower(isTyping),uniffiCallStatus
+    )
+})
+}
+    
+open func bookmarks()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_bookmarks(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The bookmark of `from` shows `to` and keeps its place.
+     */
+open func moveBookmark(from: String, to: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_move_bookmark(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(from),
+        FfiConverterString.lower(to),uniffiCallStatus
+    )
+})
+}
+    
+open func reorderBookmark(path: String, index: UInt32)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_reorder_bookmark(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterUInt32.lower(index),uniffiCallStatus
+    )
+})
+}
+    
+open func setBookmark(path: String, isBookmarked: Bool)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_set_bookmark(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterBool.lower(isBookmarked),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * What the comments below a changed path of `.pitaya` say to a person since a time: answers
+     * where they wrote, and mentions of them. As JSON.
+     */
+open func commentNews(path: String, person: String, since: Int64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_comment_news(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(person),
+        FfiConverterInt64.lower(since),uniffiCallStatus
+    )
+})
+}
+    
+open func noteComments(note: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_note_comments(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Whether the text of a note mentions someone by name.
+     */
+open func noteMentions(note: String, name: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_note_mentions(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterString.lower(name),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * `people` are those that the text can mention by name.
+     */
+open func replyToComment(note: String, thread: String, author: String?, text: String, people: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_reply_to_comment(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterString.lower(thread),
+        FfiConverterOptionString.lower(author),
+        FfiConverterString.lower(text),
+        FfiConverterString.lower(people),uniffiCallStatus
+    )
+})
+}
+    
+open func resolveComment(note: String, thread: String, author: String?, isResolved: Bool)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_resolve_comment(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(note),
+        FfiConverterString.lower(thread),
+        FfiConverterOptionString.lower(author),
+        FfiConverterBool.lower(isResolved),uniffiCallStatus
     )
 })
 }
@@ -11952,6 +12116,30 @@ public func recentNotes(vault: String, limit: UInt32)throws  -> [NoteSummary]  {
 })
 }
 /**
+ * How many words came and went between two texts, as JSON.
+ */
+public func changedWords(before: String, after: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_changed_words(
+        FfiConverterString.lower(before),
+        FfiConverterString.lower(after),uniffiCallStatus
+    )
+})
+}
+/**
+ * The lines that differ between two texts, with some around them, as JSON.
+ */
+public func textChanges(before: String, after: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_func_text_changes(
+        FfiConverterString.lower(before),
+        FfiConverterString.lower(after),uniffiCallStatus
+    )
+})
+}
+/**
  * The built-in theme in light and in dark, with what the person changed of it. `appearance` is that
  * part of `app.json`. The answer is JSON, in the shape of `builtinThemes.json` of the app.
  */
@@ -12186,6 +12374,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_func_recent_notes() != 644) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_func_changed_words() != 10707) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_func_text_changes() != 13331) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_func_builtin_themes() != 16987) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -12372,7 +12566,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_read_version() != 44126) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_openvault_rename() != 54692) {
+    if (uniffi_mobile_core_checksum_method_openvault_rename() != 30411) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_set_name() != 36595) {
@@ -12388,6 +12582,33 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_write_text() != 32723) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_bookmarks() != 24524) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_move_bookmark() != 10186) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_reorder_bookmark() != 50619) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_set_bookmark() != 60779) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_comment_news() != 6882) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_note_comments() != 5811) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_note_mentions() != 22028) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_reply_to_comment() != 129) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_resolve_comment() != 9754) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_add_database_row() != 2676) {

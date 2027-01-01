@@ -793,6 +793,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_recent_notes(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_changed_words(
+    ): Int
+    external fun uniffi_mobile_core_checksum_func_text_changes(
+    ): Int
     external fun uniffi_mobile_core_checksum_func_builtin_themes(
     ): Int
     external fun uniffi_mobile_core_checksum_func_community_themes(
@@ -928,6 +932,24 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_write_bytes(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_write_text(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_bookmarks(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_move_bookmark(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_reorder_bookmark(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_set_bookmark(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_comment_news(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_note_comments(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_note_mentions(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_reply_to_comment(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_resolve_comment(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_add_database_row(
     ): Int
@@ -1278,6 +1300,24 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_write_text(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`isTyping`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_bookmarks(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_move_bookmark(`ptr`: Long,`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_reorder_bookmark(`ptr`: Long,`path`: RustBuffer.ByValue,`index`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_set_bookmark(`ptr`: Long,`path`: RustBuffer.ByValue,`isBookmarked`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_comment_news(`ptr`: Long,`path`: RustBuffer.ByValue,`person`: RustBuffer.ByValue,`since`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_note_comments(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_note_mentions(`ptr`: Long,`note`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
+    external fun uniffi_mobile_core_fn_method_openvault_reply_to_comment(`ptr`: Long,`note`: RustBuffer.ByValue,`thread`: RustBuffer.ByValue,`author`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`people`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_resolve_comment(`ptr`: Long,`note`: RustBuffer.ByValue,`thread`: RustBuffer.ByValue,`author`: RustBuffer.ByValue,`isResolved`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_add_database_row(`ptr`: Long,`folder`: RustBuffer.ByValue,`view`: RustBuffer.ByValue,`group`: RustBuffer.ByValue,`template`: RustBuffer.ByValue,`reader`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_create_database(`ptr`: Long,`parent`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`preset`: RustBuffer.ByValue,`hasSamples`: Byte,uniffi_out_err: Pointer, 
@@ -1490,6 +1530,10 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_recent_notes(`vault`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_changed_words(`before`: RustBuffer.ByValue,`after`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_text_changes(`before`: RustBuffer.ByValue,`after`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_builtin_themes(`appearance`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_community_themes(`appearance`: RustBuffer.ByValue,`manifest`: RustBuffer.ByValue,`light`: RustBuffer.ByValue,`dark`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1647,6 +1691,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_recent_notes() and 0xFFFF) != 644) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_changed_words() and 0xFFFF) != 10707) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_text_changes() and 0xFFFF) != 13331) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_builtin_themes() and 0xFFFF) != 16987) {
@@ -1835,7 +1885,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_read_version() and 0xFFFF) != 44126) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_openvault_rename() and 0xFFFF) != 54692) {
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_rename() and 0xFFFF) != 30411) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_set_name() and 0xFFFF) != 36595) {
@@ -1851,6 +1901,33 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_write_text() and 0xFFFF) != 32723) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_bookmarks() and 0xFFFF) != 24524) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_move_bookmark() and 0xFFFF) != 10186) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_reorder_bookmark() and 0xFFFF) != 50619) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_set_bookmark() and 0xFFFF) != 60779) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_comment_news() and 0xFFFF) != 6882) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_note_comments() and 0xFFFF) != 5811) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_note_mentions() and 0xFFFF) != 22028) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_reply_to_comment() and 0xFFFF) != 129) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_resolve_comment() and 0xFFFF) != 9754) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_add_database_row() and 0xFFFF) != 2676) {
@@ -2361,6 +2438,29 @@ public object FfiConverterUInt: FfiConverter<UInt, Int> {
 
     override fun write(value: UInt, buf: ByteBuffer) {
         buf.putInt(value.toInt())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterLong: FfiConverter<Long, Long> {
+    override fun lift(value: Long): Long {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Long {
+        return buf.getLong()
+    }
+
+    override fun lower(value: Long): Long {
+        return value
+    }
+
+    override fun allocationSize(value: Long) = 8UL
+
+    override fun write(value: Long, buf: ByteBuffer) {
+        buf.putLong(value)
     }
 }
 
@@ -4184,7 +4284,8 @@ public interface OpenVaultInterface {
     fun `readVersion`(`note`: kotlin.String, `id`: kotlin.String): kotlin.String
     
     /**
-     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     * Never replaces what is at `to`. Returns the new path as the vault stores it. Comments and
+     * bookmarks go along.
      */
     fun `rename`(`from`: kotlin.String, `to`: kotlin.String): kotlin.String
     
@@ -4205,6 +4306,37 @@ public interface OpenVaultInterface {
      * one that came from elsewhere. Creates the file, and the folders on the way to it.
      */
     fun `writeText`(`path`: kotlin.String, `text`: kotlin.String, `isTyping`: kotlin.Boolean): TextFile
+    
+    fun `bookmarks`(): kotlin.String
+    
+    /**
+     * The bookmark of `from` shows `to` and keeps its place.
+     */
+    fun `moveBookmark`(`from`: kotlin.String, `to`: kotlin.String): kotlin.String
+    
+    fun `reorderBookmark`(`path`: kotlin.String, `index`: kotlin.UInt): kotlin.String
+    
+    fun `setBookmark`(`path`: kotlin.String, `isBookmarked`: kotlin.Boolean): kotlin.String
+    
+    /**
+     * What the comments below a changed path of `.pitaya` say to a person since a time: answers
+     * where they wrote, and mentions of them. As JSON.
+     */
+    fun `commentNews`(`path`: kotlin.String, `person`: kotlin.String, `since`: kotlin.Long): kotlin.String
+    
+    fun `noteComments`(`note`: kotlin.String): kotlin.String
+    
+    /**
+     * Whether the text of a note mentions someone by name.
+     */
+    fun `noteMentions`(`note`: kotlin.String, `name`: kotlin.String): kotlin.Boolean
+    
+    /**
+     * `people` are those that the text can mention by name.
+     */
+    fun `replyToComment`(`note`: kotlin.String, `thread`: kotlin.String, `author`: kotlin.String?, `text`: kotlin.String, `people`: kotlin.String): kotlin.String
+    
+    fun `resolveComment`(`note`: kotlin.String, `thread`: kotlin.String, `author`: kotlin.String?, `isResolved`: kotlin.Boolean): kotlin.String
     
     /**
      * Makes a row that shows in a group of a view, and returns its path.
@@ -4817,7 +4949,8 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 
     
     /**
-     * Never replaces what is at `to`. Returns the new path as the vault stores it.
+     * Never replaces what is at `to`. Returns the new path as the vault stores it. Comments and
+     * bookmarks go along.
      */
     @Throws(CoreException::class)override fun `rename`(`from`: kotlin.String, `to`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
@@ -4912,6 +5045,166 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         FfiConverterString.lower(`path`),
         FfiConverterString.lower(`text`),
         FfiConverterBoolean.lower(`isTyping`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `bookmarks`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_bookmarks(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The bookmark of `from` shows `to` and keeps its place.
+     */
+    @Throws(CoreException::class)override fun `moveBookmark`(`from`: kotlin.String, `to`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_move_bookmark(
+        it,
+        
+        FfiConverterString.lower(`from`),
+        FfiConverterString.lower(`to`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `reorderBookmark`(`path`: kotlin.String, `index`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_reorder_bookmark(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `setBookmark`(`path`: kotlin.String, `isBookmarked`: kotlin.Boolean): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_set_bookmark(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterBoolean.lower(`isBookmarked`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What the comments below a changed path of `.pitaya` say to a person since a time: answers
+     * where they wrote, and mentions of them. As JSON.
+     */
+    @Throws(CoreException::class)override fun `commentNews`(`path`: kotlin.String, `person`: kotlin.String, `since`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_comment_news(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterString.lower(`person`),
+        FfiConverterLong.lower(`since`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `noteComments`(`note`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_note_comments(
+        it,
+        
+        FfiConverterString.lower(`note`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Whether the text of a note mentions someone by name.
+     */
+    @Throws(CoreException::class)override fun `noteMentions`(`note`: kotlin.String, `name`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_note_mentions(
+        it,
+        
+        FfiConverterString.lower(`note`),
+        FfiConverterString.lower(`name`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * `people` are those that the text can mention by name.
+     */
+    @Throws(CoreException::class)override fun `replyToComment`(`note`: kotlin.String, `thread`: kotlin.String, `author`: kotlin.String?, `text`: kotlin.String, `people`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_reply_to_comment(
+        it,
+        
+        FfiConverterString.lower(`note`),
+        FfiConverterString.lower(`thread`),
+        FfiConverterOptionalString.lower(`author`),
+        FfiConverterString.lower(`text`),
+        FfiConverterString.lower(`people`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CoreException::class)override fun `resolveComment`(`note`: kotlin.String, `thread`: kotlin.String, `author`: kotlin.String?, `isResolved`: kotlin.Boolean): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_resolve_comment(
+        it,
+        
+        FfiConverterString.lower(`note`),
+        FfiConverterString.lower(`thread`),
+        FfiConverterOptionalString.lower(`author`),
+        FfiConverterBoolean.lower(`isResolved`),_status)
 }
     }
     )
@@ -14312,6 +14605,38 @@ public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.Strin
         
         FfiConverterString.lower(`vault`),
         FfiConverterUInt.lower(`limit`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * How many words came and went between two texts, as JSON.
+         */
+    @Throws(CoreException::class) fun `changedWords`(`before`: kotlin.String, `after`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_changed_words(
+    
+        
+        FfiConverterString.lower(`before`),
+        FfiConverterString.lower(`after`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The lines that differ between two texts, with some around them, as JSON.
+         */
+    @Throws(CoreException::class) fun `textChanges`(`before`: kotlin.String, `after`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_text_changes(
+    
+        
+        FfiConverterString.lower(`before`),
+        FfiConverterString.lower(`after`),_status)
 }
     )
     }

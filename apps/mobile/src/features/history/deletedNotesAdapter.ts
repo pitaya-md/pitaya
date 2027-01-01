@@ -1,8 +1,10 @@
-import { historyDayLabel, useRemoteVaultStore, useVaultStore } from "@pitaya/core"
+import { useRemoteVaultStore, useVaultStore } from "@pitaya/core"
 import type { DeletedFileInfo } from "@pitaya/platform"
 import { getPlatform } from "@pitaya/platform"
 import { getBaseName, getParentPath } from "@pitaya/platform/utils"
 import { useEffect, useState, useSyncExternalStore } from "react"
+
+import { dayLabel } from "@/features/history/dayLabel"
 
 export interface DeletedNote {
 	id: string
@@ -110,7 +112,7 @@ export function groupDeletedNotes(notes: readonly DeletedNote[]): DeletedNoteGro
 	const now = Date.now()
 	const groups: DeletedNoteGroup[] = []
 	for (const note of notes) {
-		const label = historyDayLabel(note.deletedAt, now)
+		const label = dayLabel(note.deletedAt, now)
 		const last = groups.at(-1)
 		if (last?.label === label) last.notes.push(note)
 		else groups.push({ label, notes: [note] })
@@ -119,7 +121,7 @@ export function groupDeletedNotes(notes: readonly DeletedNote[]): DeletedNoteGro
 }
 
 export function deletedMomentLabel(note: DeletedNote): string {
-	const label = historyDayLabel(note.deletedAt).toLowerCase()
+	const label = dayLabel(note.deletedAt).toLowerCase()
 	const date = new Date(note.deletedAt)
 	const time = date.toLocaleTimeString(undefined, {
 		hour: "2-digit",

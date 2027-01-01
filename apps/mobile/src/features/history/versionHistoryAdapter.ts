@@ -1,20 +1,21 @@
 import {
-	buildDiffRows,
-	captureCurrentNoteVersion,
-	countWordChanges,
-	type DiffRow,
-	historyDayLabel,
-	listLocalVersions,
-	readCurrentNoteContent,
-	readLocalVersion,
-	restoreLocalVersion,
+	assertVaultPathWritable,
+	mutateNote,
+	noteCache,
 	useRemoteVaultStore,
 	useVaultStore,
 } from "@pitaya/core"
 import { getPlatform, type VersionInfo } from "@pitaya/platform"
 import { getBaseName, getParentPath, toVaultRelativePath } from "@pitaya/platform/utils"
 
+import { dayLabel } from "@/features/history/dayLabel"
 import { CURRENT_DEVICE_NAME } from "@/features/sync/syncTypes"
+import {
+	countChangedWords,
+	keepNoteVersion,
+	readNoteVersion,
+	readNoteVersions,
+} from "@/platform/noteVersions"
 
 const SERVER_VERSION_LIMIT = 20
 const DOWNLOAD_CONCURRENCY = 4
@@ -49,12 +50,16 @@ export interface VersionDayGroup {
 
 export type DeviceFilter = "all" | "device" | "others"
 
-function withStats(entries: BaseEntry[]): VersionEntry[] {
-	return entries.map((entry, index) => {
+function withStats(entries: BaseEntry[]): Promise<VersionEntry[]> {
+	return mapLimited(entries, DOWNLOAD_CONCURRENCY, async (entry, index) => {
 		const previousContent = entries[index + 1]?.content ?? ""
-		const { added, removed } = countWordChanges(previousContent, entry.content)
-		return { ...entry, added, removed, previousContent }
+		const words = await countChangedWords(previousContent, entry.content)
+		return { ...entry, ...words, previousContent }
 	})
+}
+
+async function readCurrentText(filePath: string): Promise<string> {
+	return noteCache.getEntry(filePath)?.content ?? (await getPlatform().fs.readFile(filePath))
 }
 
 type BaseEntry = Omit<VersionEntry, "added" | "removed" | "previousContent">
@@ -83,13 +88,17 @@ async function downloadServerContent(target: ServerTarget, version: number): Pro
 	return content
 }
 
-async function mapLimited<T, R>(items: readonly T[], limit: number, run: (item: T) => Promise<R>) {
+async function mapLimited<T, R>(
+	items: readonly T[],
+	limit: number,
+	run: (item: T, index: number) => Promise<R>,
+) {
 	const results = new Array<R>(items.length)
 	let next = 0
 	const worker = async () => {
 		while (next < items.length) {
 			const index = next++
-			results[index] = await run(items[index] as T)
+			results[index] = await run(items[index] as T, index)
 		}
 	}
 	await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
@@ -131,9 +140,9 @@ async function loadServerEntries(filePath: string): Promise<BaseEntry[]> {
 }
 
 async function loadLocalEntries(filePath: string): Promise<BaseEntry[]> {
-	const versions = await listLocalVersions(filePath)
+	const versions = await readNoteVersions(filePath)
 	const contents = await Promise.all(
-		versions.map((version) => readLocalVersion(filePath, version.id)),
+		versions.map((version) => readNoteVersion(filePath, version.id)),
 	)
 	const total = versions.length
 	return versions.map((version, index) => ({
@@ -143,7 +152,7 @@ async function loadLocalEntries(filePath: string): Promise<BaseEntry[]> {
 		device: CURRENT_DEVICE_NAME,
 		isMine: true,
 		isCurrent: false,
-		timestamp: version.timestamp,
+		timestamp: version.saved,
 		source: "local" as const,
 		content: contents[index] ?? "",
 	}))
@@ -152,14 +161,14 @@ async function loadLocalEntries(filePath: string): Promise<BaseEntry[]> {
 export async function loadVersionHistory(filePath: string | null): Promise<VersionHistory> {
 	if (!filePath) return { noteName: "", versions: [] }
 	const [current, local, server] = await Promise.all([
-		readCurrentNoteContent(filePath).catch(() => ""),
+		readCurrentText(filePath).catch(() => ""),
 		loadLocalEntries(filePath).catch(() => []),
 		loadServerEntries(filePath).catch(() => []),
 	])
 	const history = [...local, ...server].sort((left, right) => right.timestamp - left.timestamp)
 	return {
 		noteName: getBaseName(filePath),
-		versions: withStats([
+		versions: await withStats([
 			{
 				id: "current",
 				title: "Current version",
@@ -188,7 +197,7 @@ export function groupVersionsByDay(versions: readonly VersionEntry[]): VersionDa
 	const now = Date.now()
 	const groups: VersionDayGroup[] = []
 	for (const version of versions) {
-		const label = historyDayLabel(version.timestamp, now)
+		const label = dayLabel(version.timestamp, now)
 		const last = groups.at(-1)
 		if (last?.label === label) last.versions.push(version)
 		else groups.push({ label, versions: [version] })
@@ -197,7 +206,7 @@ export function groupVersionsByDay(versions: readonly VersionEntry[]): VersionDa
 }
 
 export function formatVersionTime(timestamp: number): string {
-	const label = historyDayLabel(timestamp)
+	const label = dayLabel(timestamp)
 	const date = new Date(timestamp)
 	if (label === "Earlier") {
 		return date.toLocaleDateString(undefined, { day: "numeric", month: "short" })
@@ -206,7 +215,7 @@ export function formatVersionTime(timestamp: number): string {
 }
 
 export function formatVersionMoment(timestamp: number): string {
-	const label = historyDayLabel(timestamp)
+	const label = dayLabel(timestamp)
 	const date = new Date(timestamp)
 	const time = date.toLocaleTimeString(undefined, {
 		hour: "2-digit",
@@ -219,10 +228,6 @@ export function formatVersionMoment(timestamp: number): string {
 	return `${label} at ${time}`
 }
 
-export function getVersionDiff(version: VersionEntry): DiffRow[] {
-	return buildDiffRows(version.previousContent, version.content)
-}
-
 export async function restoreVersion(
 	filePath: string | null,
 	version: VersionEntry,
@@ -230,12 +235,14 @@ export async function restoreVersion(
 	if (version.isCurrent) return
 	if (!filePath) return
 	if (version.source === "local") {
-		await restoreLocalVersion(filePath, version.id)
+		assertVaultPathWritable(filePath)
+		await mutateNote(filePath, () => version.content, { historyReason: "restore" })
+		await noteCache.flush(filePath)
 		return
 	}
 	const target = serverTarget(filePath)
 	if (version.source !== "server" || version.serverVersion === undefined || !target) return
-	await captureCurrentNoteVersion(filePath, "restore")
+	await keepNoteVersion(filePath, await readCurrentText(filePath), "restore")
 	await getPlatform().sync.restoreVersion(target.relativePath, version.serverVersion)
 }
 

@@ -1,4 +1,3 @@
-import { MENTION_PATTERN } from "@pitaya/comments"
 import type {
 	EditorRuntimeDecorationSet,
 	EditorRuntimeModules,
@@ -6,6 +5,7 @@ import type {
 	EditorRuntimeViewUpdate,
 } from "../types"
 
+const MENTION_PATTERN = /@\[\[([^\]\n]+)\]\]/g
 const CODE_NODE_NAMES = new Set(["FencedCode", "CodeBlock", "InlineCode", "CodeText"])
 
 function isInsideCode(runtime: EditorRuntimeModules, view: EditorRuntimeView, position: number) {

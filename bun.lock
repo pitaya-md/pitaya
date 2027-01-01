@@ -175,17 +175,12 @@
         "react": ">=19",
       },
     },
-    "packages/comments": {
-      "name": "@pitaya/comments",
-      "version": "0.1.0",
-    },
     "packages/core": {
       "name": "@pitaya/core",
       "version": "0.1.0",
       "dependencies": {
         "@pitaya/collab": "workspace:*",
         "@pitaya/commands": "workspace:*",
-        "@pitaya/comments": "workspace:*",
         "@pitaya/platform": "workspace:*",
         "@pitaya/properties": "workspace:*",
         "@pitaya/settings": "workspace:*",
@@ -219,7 +214,6 @@
         "@lezer/highlight": "^1.2.1",
         "@lezer/markdown": "^1.4.2",
         "@pitaya/commands": "workspace:*",
-        "@pitaya/comments": "workspace:*",
         "@pitaya/platform": "workspace:*",
         "@pitaya/properties": "workspace:*",
         "@pitaya/renderer": "workspace:*",
@@ -1003,8 +997,6 @@
     "@pitaya/collab": ["@pitaya/collab@workspace:packages/collab"],
 
     "@pitaya/commands": ["@pitaya/commands@workspace:packages/commands"],
-
-    "@pitaya/comments": ["@pitaya/comments@workspace:packages/comments"],
 
     "@pitaya/core": ["@pitaya/core@workspace:packages/core"],
 
