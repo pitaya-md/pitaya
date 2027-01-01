@@ -117,7 +117,7 @@ impl ShownPanel {
     }
 }
 
-/// A view that the user chooses in the left sidebar, or a [`SidebarLink`] between them.
+/// A view that the user chooses in the left sidebar.
 pub(super) struct SidebarView {
     pub id: Arc<str>,
     pub title: SharedString,
@@ -482,33 +482,28 @@ impl Workspace {
         width.max(least).min(px(WIDTHS.end).max(least))
     }
 
-    /// The views of the left sidebar with the links between them. The mark of a link whose tab shows
-    /// takes the place of the one of the notes.
     pub(super) fn sidebar_views(&self, cx: &App) -> Vec<SidebarView> {
-        let mut views: Vec<_> = self.left.views(cx).collect();
+        self.left.views(cx).collect()
+    }
+
+    /// The buttons that open a tab. One is marked while its tab shows.
+    fn render_links(&self, cx: &App) -> Vec<AnyElement> {
         let kind = self.pane().read(cx).active_kind();
-        for ShownLink { link, badge } in &self.links {
-            let Some(command) = Commands::get(link.command(), cx) else {
-                continue;
+        let links = self.links.iter().filter_map(|ShownLink { link, badge }| {
+            let command = Commands::get(link.command(), cx)?;
+            let id = format!("link-{}", link.id());
+            let label = match badge.as_ref().and_then(|badge| badge.text(cx)) {
+                Some(badge) => format!("{}, {badge}", link.title()).into(),
+                None => link.title().clone(),
             };
-            let is_shown = kind == Some(link.kind());
-            if is_shown && let Some(files) = views.iter_mut().find(|view| *view.id == *FileTree::ID)
-            {
-                files.is_shown = false;
-            }
-            let before = link.panel_before();
-            let before = before.and_then(|id| views.iter().position(|view| view.id == *id));
-            let view = SidebarView {
-                id: link.id().clone(),
-                title: link.title().clone(),
-                icon: link.icon(),
-                badge: badge.as_ref().and_then(|badge| badge.text(cx)),
-                is_shown,
-                action: command.action().boxed_clone(),
-            };
-            views.insert(before.map_or(views.len(), |index| index + 1), view);
-        }
-        views
+            let name = gpui::ElementId::Name(id.clone().into());
+            let button = Button::icon_only(name, link.icon(), label)
+                .pressed(kind == Some(link.kind()))
+                .action(command.action().boxed_clone());
+            let button = div().debug_selector(|| id).flex_none().child(button);
+            Some(button.into_any_element())
+        });
+        links.collect()
     }
 
     /// A button for each view, of which the first goes back to the notes.
@@ -592,7 +587,7 @@ impl Workspace {
         sections.collect()
     }
 
-    /// The name of the vault, with a menu for what is about all of it.
+    /// The name of the vault, with a menu for what is about all of it, and the links.
     fn render_vault(&self, cx: &App) -> impl IntoElement + use<> {
         let vault = self.vault.read(cx).vault().location().to_owned();
         let name = vault.file_name().unwrap_or_default();
@@ -611,7 +606,7 @@ impl Workspace {
             );
         let button = Button::content("vault", format!("{name}, vault"), face);
         let menu = Popover::menu(button, move |menu, _, cx| {
-            const PLACES: [&str; 3] = ["sync.open-deleted", "marketplace.open", "import.obsidian"];
+            const PLACES: [&str; 2] = ["sync.open-deleted", "marketplace.open"];
             let menu = vaults_by_group(menu, &vault, &name, cx);
             let all = MenuItem::new("All Vaults…", |_, cx| {
                 cx.defer(|cx| open_settings(Some(settings::Page::Vaults.id()), cx));
@@ -630,8 +625,12 @@ impl Workspace {
         div()
             .debug_selector(|| "vault-menu".into())
             .flex_none()
+            .flex()
+            .items_center()
+            .gap(rems_from_px(4.))
             .pt(rems_from_px(8.))
-            .child(menu.fills_width())
+            .child(div().flex_1().min_w_0().child(menu.fills_width()))
+            .children(self.render_links(cx))
     }
 
     /// Makes the panels that came, and lets go of those that went. Their state stays.

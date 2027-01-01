@@ -152,6 +152,10 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private var typed: TypedStart? = null
   private var wantsKeyboard = false
 
+  /** Whether the system looks for the place under a finger, which needs a text that stays still. */
+  private var isTouching = false
+  private var hasMovedCursor = false
+
   /** How much of the end of the note the view does not have yet. The core always has all of it. */
   private var missing = 0
   private val filling = MessageQueue.IdleHandler { showMore() }
@@ -347,7 +351,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val isInWord = composing.first >= 0 && update.edits.any {
       it.start.toInt() < composing.last && (it.start + it.length).toInt() > composing.first
     }
-    keepingPlace({ placeAfter(update, it) }) {
+    keepingPlace(placeAfter = { placeAfter(update, it) }) {
       if (isInWord) takeOver(update) else follow(update)
     }
   }
@@ -777,12 +781,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   override fun onSelectionChanged(start: Int, end: Int) {
     super.onSelectionChanged(start, end)
-    if (!isFollowing && pending == null) followCursor()
+    if (isTouching) hasMovedCursor = true
+    else if (!isFollowing && pending == null) followCursor()
   }
 
   override fun onFocusChanged(isFocused: Boolean, direction: Int, previous: Rect?) {
     super.onFocusChanged(isFocused, direction, previous)
-    followCursor()
+    if (isTouching) hasMovedCursor = true else followCursor()
   }
 
   private fun followCursor() {
@@ -890,14 +895,18 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     keepingPlace { following { for (patch in patches) paint(patch, text) } }
   }
 
-  /** What the screen shows stays where it is when something above it turns out higher or lower. */
-  private inline fun keepingPlace(placeAfter: (Int) -> Int = { it }, change: () -> Unit) {
-    val first = layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
-    val before = first?.let(::topOf)
+  /** A place stays where the screen shows it when something above it turns out higher or lower. */
+  private inline fun keepingPlace(
+    place: Int? = firstShown(), placeAfter: (Int) -> Int = { it }, change: () -> Unit,
+  ) {
+    val before = place?.let(::topOf)
     change()
-    if (first != null && before != null) (parent as? View)?.scrollBy(0, topOf(placeAfter(first)) - before)
+    if (place != null && before != null) (parent as? View)?.scrollBy(0, topOf(placeAfter(place)) - before)
     invalidate()
   }
+
+  private fun firstShown() =
+    layout?.run { getLineStart(getLineForVertical(visibleArea().top - totalPaddingTop)) }
 
   private fun topOf(offset: Int) = layout?.run { getLineTop(getLineForOffset(offset)) } ?: 0
 
@@ -959,12 +968,27 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       taps.onTouchEvent(event)
       return true
     }
-    if (!taps.onTouchEvent(event)) return super.onTouchEvent(event).also { tellKeyboard() }
+    if (!taps.onTouchEvent(event)) return touch(event)
     // The system saw the finger go down, and would put the cursor there.
     val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
     super.onTouchEvent(cancel)
     cancel.recycle()
     return true
+  }
+
+  private fun touch(event: MotionEvent): Boolean {
+    isTouching = true
+    val isHandled = try {
+      super.onTouchEvent(event)
+    } finally {
+      isTouching = false
+    }
+    if (hasMovedCursor) {
+      hasMovedCursor = false
+      keepingPlace(maxOf(selectionEnd, 0)) { followCursor() }
+    }
+    tellKeyboard()
+    return isHandled
   }
 
   private fun moveSideways(from: MotionEvent, across: Float, down: Float): Boolean {
@@ -1018,10 +1042,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       is NoteTap.Place -> whenTopIsKnown(answer.start.toInt(), listener::onPlace)
       is NoteTap.Link -> listener.onLink(answer.link)
       null -> {
-        if (!isFocusable || elementAt(layout, text, row, across, reach)?.embed == null) return false
+        val element = elementAt(layout, text, row, across, reach)?.takeIf { it.embed != null }
+        if (!isFocusable || element == null) return false
         // The system looks for the place again after the source shows, which has another height.
-        setSelection(if (table != null) character else note.placeInSource(character.toUInt()).toInt())
-        startWriting()
+        keepingPlace(text.getSpanStart(element)) {
+          setSelection(if (table != null) character else note.placeInSource(character.toUInt()).toInt())
+          startWriting()
+        }
       }
     }
     return true

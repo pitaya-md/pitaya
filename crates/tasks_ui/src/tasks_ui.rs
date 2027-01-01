@@ -18,7 +18,6 @@ use settings_ui::provide_fields;
 use ui::IconName;
 use workspace::{
     Command, Commands, IdTaken, ItemKinds, MenuName, SidebarLink, SidebarLinks, StatusItemKinds,
-    VaultSearch,
 };
 
 pub use reminders::Reminders;
@@ -48,7 +47,7 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     StatusItemKinds::add(status::DueToday::kind(), cx)?;
     let (icon, kind) = (TasksPage::ICON, TasksPage::ID);
     let link = SidebarLink::new("tasks", "Tasks", icon, kind, "view.tasks");
-    let link = link.after(VaultSearch::ID).badge(due_badge::due_badge);
+    let link = link.badge(due_badge::due_badge);
     SidebarLinks::add(link, cx)?;
     let show = Command::in_workspace("view.tasks", "Show Tasks", |workspace, window, cx| {
         open_tasks(None, workspace, window, cx);
