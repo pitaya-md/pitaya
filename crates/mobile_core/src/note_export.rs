@@ -1,4 +1,4 @@
-use export::{Page, csv, html_with_mermaid_source, plain_text, read_page};
+use export::{Canceller, Page, csv, html, plain_text, read_page};
 use markdown::{Frontmatter, Value};
 use notes_index::find_picture;
 use theme::CalloutTypes;
@@ -20,10 +20,10 @@ fn value_text(value: &Value) -> String {
 /// `text` is that of the note, which the disk may not have yet.
 #[uniffi::export]
 impl OpenVault {
-    /// A web page that needs no other file. The pictures of the note are in it, and a Mermaid
-    /// diagram is there as its source.
+    /// A web page that needs no other file. The pictures and the diagrams of the note are in it.
+    /// Drawing many diagrams can take half a minute.
     pub fn export_html(&self, path: &str, text: &str) -> Result<String, CoreError> {
-        Ok(html_with_mermaid_source(&self.page(path, text)?))
+        Ok(html(&self.page(path, text)?, &Canceller::default()))
     }
 
     /// The first table of a note, or its properties as one row when it has none.
