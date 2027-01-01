@@ -440,7 +440,14 @@ impl Account {
                         table.has_buttons = true;
                         continue;
                     }
-                    _ if Label::parse(&name).is_err() => continue,
+                    _ if Label::parse(&name).is_err() => {
+                        let database = &plan.tables[index].name;
+                        self.left_out.push(LeftOut {
+                            path: format!("The property “{name}” of {database}"),
+                            reason: LeftOutReason::UnsupportedName,
+                        });
+                        continue;
+                    }
                     _ => {}
                 }
                 let kind = Kind::read(kind);

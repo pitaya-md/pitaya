@@ -365,6 +365,7 @@ fn source() -> Value {
             }},
             "Made": {"id": "made", "type": "created_time", "created_time": {}},
             "Go": {"id": "go", "type": "button", "button": {}},
+            " ": {"id": "none", "type": "checkbox", "checkbox": {}},
         },
     })
 }
@@ -469,7 +470,10 @@ fn a_database_of_an_account_keeps_its_views_and_says_what_changed() {
 
     let target = Target::new(&[]);
     let (_, import) = notion.import(&[], &target);
-    assert_eq!(import.left_out, []);
+    let [lost] = &*import.left_out else {
+        panic!("{:?}", import.left_out);
+    };
+    assert_eq!(lost.path, "The property “” of Tasks");
     assert_eq!((import.notes, import.databases), (3, 1));
     assert_eq!(
         target.read("Notion/Home.md"),
