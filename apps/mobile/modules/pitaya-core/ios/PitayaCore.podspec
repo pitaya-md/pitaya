@@ -1,4 +1,6 @@
 library = '${PODS_CONFIGURATION_BUILD_DIR}/PitayaCoreRust/libmobile_core.a'
+# The engine of the plugins has no build for the simulator of an Intel Mac.
+without_intel = { 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'x86_64' }
 
 Pod::Spec.new do |s|
   s.name           = 'PitayaCore'
@@ -13,7 +15,7 @@ Pod::Spec.new do |s|
   s.dependency 'ExpoModulesCore'
   # What the core links to, by `cargo rustc -- --print native-static-libs`.
   s.frameworks     = 'CoreFoundation', 'CoreText', 'Foundation', 'Security'
-  s.libraries      = 'iconv'
+  s.libraries      = 'c++', 'iconv'
   s.source_files   = '**/*.{h,swift}'
   s.script_phase   = {
     :name => 'Build the core in Rust',
@@ -22,6 +24,6 @@ Pod::Spec.new do |s|
     :always_out_of_date => '1',
     :output_files => [library],
   }
-  s.pod_target_xcconfig  = { 'ENABLE_USER_SCRIPT_SANDBOXING' => 'NO' }
-  s.user_target_xcconfig = { 'OTHER_LDFLAGS' => "$(inherited) \"#{library}\"" }
+  s.pod_target_xcconfig  = without_intel.merge('ENABLE_USER_SCRIPT_SANDBOXING' => 'NO')
+  s.user_target_xcconfig = without_intel.merge('OTHER_LDFLAGS' => "$(inherited) \"#{library}\"")
 end

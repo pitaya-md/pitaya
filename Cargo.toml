@@ -57,6 +57,7 @@ only_app = { path = "crates/only_app" }
 pdf = { path = "crates/pdf" }
 image_viewer = { path = "crates/image_viewer" }
 pdf_ui = { path = "crates/pdf_ui" }
+phone_plugins = { path = "crates/phone_plugins" }
 picture_files = { path = "crates/picture_files" }
 picture_limits = { path = "crates/picture_limits" }
 pip_ui = { path = "crates/pip_ui" }

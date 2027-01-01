@@ -47,6 +47,9 @@ text_changes.workspace = true
 notes_index.workspace = true
 obsidian.workspace = true
 parking_lot.workspace = true
+phone_plugins.workspace = true
+plugin_host.workspace = true
+plugin_vault.workspace = true
 properties.workspace = true
 resvg.workspace = true
 rusqlite.workspace = true
@@ -80,6 +83,7 @@ jni.workspace = true
 rustls-platform-verifier.workspace = true
 
 [dev-dependencies]
+plugin_host = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 sha2.workspace = true
 sync_test_server.workspace = true

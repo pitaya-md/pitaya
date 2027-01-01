@@ -1816,6 +1816,11 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
      */
     func isPairKey(part: NoteRange, text: String)  -> Bool
     
+    /**
+     * Whether the person writes code, which a keyboard must not correct.
+     */
+    func isWritingCode()  -> Bool
+    
     func length()  -> UInt32
     
     /**
@@ -2110,6 +2115,18 @@ open func isPairKey(part: NoteRange, text: String) -> Bool  {
             self.uniffiCloneHandle(),
         FfiConverterTypeNoteRange_lower(part),
         FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Whether the person writes code, which a keyboard must not correct.
+     */
+open func isWritingCode() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_opennote_is_writing_code(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -2644,6 +2661,95 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      * Each tag before those below it, the most used first.
      */
     func tags() throws  -> [VaultTag]
+    
+    /**
+     * `payload` is JSON.
+     */
+    func actInPluginView(plugin: String, shown: String, action: String, payload: String) throws 
+    
+    /**
+     * Settles what the event `asked` with this id asked for. `answer` is JSON.
+     */
+    func answerPlugin(id: UInt32, answer: String, error: String?) throws 
+    
+    /**
+     * Ends every plugin. They stay turned on.
+     */
+    func closePlugins() 
+    
+    /**
+     * Deletes what a plugin kept on this phone, and turns it off. For one that leaves the vault.
+     */
+    func forgetPlugin(plugin: String) throws 
+    
+    /**
+     * The view or the dialog is no longer on the screen.
+     */
+    func hidePluginView(plugin: String, shown: String) throws 
+    
+    /**
+     * Reads the folders of the plugins again, and starts those that are on.
+     */
+    func lookForPlugins() throws 
+    
+    /**
+     * Lets the plugins of the vault run until `close_plugins`, and starts those that are on. The
+     * app then asks for [`OpenVault::plugin_state`] each time that it hears `changed`.
+     */
+    func openPlugins(phone: String, rules: String, screen: String, listener: PluginListener) throws 
+    
+    /**
+     * Ends a plugin while its files change, until `look_for_plugins`.
+     */
+    func pausePlugin(plugin: String) throws 
+    
+    /**
+     * The fields of its settings with their values, as JSON. `null` when it has none or is off.
+     */
+    func pluginSettings(plugin: String) throws  -> String
+    
+    /**
+     * Every plugin of the vault and what it adds to the screens, as JSON.
+     */
+    func pluginState() throws  -> String
+    
+    /**
+     * `payload` is JSON, such as the file whose menu the command was in.
+     */
+    func runPluginCommand(plugin: String, command: String, payload: String) throws 
+    
+    /**
+     * Puts on the disk what plugins kept and change now, before the app goes to the background.
+     * Returns whether everything is there.
+     */
+    func savePlugins()  -> Bool
+    
+    /**
+     * Takes what decides whether plugins may run, and starts or ends them.
+     */
+    func setPluginRules(rules: String) throws 
+    
+    /**
+     * Takes what is on the screen now, as JSON.
+     */
+    func setPluginScreen(screen: String) throws 
+    
+    /**
+     * `value` is JSON.
+     */
+    func setPluginSetting(plugin: String, key: String, value: String) throws 
+    
+    /**
+     * Opens a view under an id that the app chooses. What it shows comes as `viewChanged`.
+     */
+    func showPluginView(plugin: String, shown: String, view: String) throws 
+    
+    func turnPluginOff(plugin: String) throws 
+    
+    /**
+     * The person agreed to these permissions.
+     */
+    func turnPluginOn(plugin: String, accepted: [String]) throws 
     
     /**
      * Changes a property in the whole vault. One that only notes have gets a definition, with the
@@ -3580,6 +3686,236 @@ open func tags()throws  -> [VaultTag]  {
 }
     
     /**
+     * `payload` is JSON.
+     */
+open func actInPluginView(plugin: String, shown: String, action: String, payload: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_act_in_plugin_view(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),
+        FfiConverterString.lower(shown),
+        FfiConverterString.lower(action),
+        FfiConverterString.lower(payload),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Settles what the event `asked` with this id asked for. `answer` is JSON.
+     */
+open func answerPlugin(id: UInt32, answer: String, error: String?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_answer_plugin(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(id),
+        FfiConverterString.lower(answer),
+        FfiConverterOptionString.lower(error),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Ends every plugin. They stay turned on.
+     */
+open func closePlugins()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_close_plugins(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Deletes what a plugin kept on this phone, and turns it off. For one that leaves the vault.
+     */
+open func forgetPlugin(plugin: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_forget_plugin(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The view or the dialog is no longer on the screen.
+     */
+open func hidePluginView(plugin: String, shown: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_hide_plugin_view(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),
+        FfiConverterString.lower(shown),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Reads the folders of the plugins again, and starts those that are on.
+     */
+open func lookForPlugins()throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_look_for_plugins(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Lets the plugins of the vault run until `close_plugins`, and starts those that are on. The
+     * app then asks for [`OpenVault::plugin_state`] each time that it hears `changed`.
+     */
+open func openPlugins(phone: String, rules: String, screen: String, listener: PluginListener)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_open_plugins(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(phone),
+        FfiConverterString.lower(rules),
+        FfiConverterString.lower(screen),
+        FfiConverterTypePluginListener_lower(listener),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Ends a plugin while its files change, until `look_for_plugins`.
+     */
+open func pausePlugin(plugin: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_pause_plugin(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The fields of its settings with their values, as JSON. `null` when it has none or is off.
+     */
+open func pluginSettings(plugin: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_plugin_settings(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Every plugin of the vault and what it adds to the screens, as JSON.
+     */
+open func pluginState()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_plugin_state(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * `payload` is JSON, such as the file whose menu the command was in.
+     */
+open func runPluginCommand(plugin: String, command: String, payload: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_run_plugin_command(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),
+        FfiConverterString.lower(command),
+        FfiConverterString.lower(payload),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Puts on the disk what plugins kept and change now, before the app goes to the background.
+     * Returns whether everything is there.
+     */
+open func savePlugins() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_save_plugins(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Takes what decides whether plugins may run, and starts or ends them.
+     */
+open func setPluginRules(rules: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_set_plugin_rules(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(rules),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Takes what is on the screen now, as JSON.
+     */
+open func setPluginScreen(screen: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_set_plugin_screen(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(screen),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * `value` is JSON.
+     */
+open func setPluginSetting(plugin: String, key: String, value: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_set_plugin_setting(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),
+        FfiConverterString.lower(key),
+        FfiConverterString.lower(value),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Opens a view under an id that the app chooses. What it shows comes as `viewChanged`.
+     */
+open func showPluginView(plugin: String, shown: String, view: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_show_plugin_view(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),
+        FfiConverterString.lower(shown),
+        FfiConverterString.lower(view),uniffiCallStatus
+    )
+}
+}
+    
+open func turnPluginOff(plugin: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_turn_plugin_off(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The person agreed to these permissions.
+     */
+open func turnPluginOn(plugin: String, accepted: [String])throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_turn_plugin_on(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(plugin),
+        FfiConverterSequenceString.lower(accepted),uniffiCallStatus
+    )
+}
+}
+    
+    /**
      * Changes a property in the whole vault. One that only notes have gets a definition, with the
      * type `kind`. Returns the id of a new option.
      */
@@ -4499,6 +4835,212 @@ public func FfiConverterTypePhoneKeychain_lift(_ handle: UInt64) throws -> Phone
 #endif
 @Sendable public func FfiConverterTypePhoneKeychain_lower(_ value: PhoneKeychain) -> UInt64 {
     return FfiConverterTypePhoneKeychain.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Hears what the plugins of a vault did and what they ask for, as JSON, from any thread.
+ */
+public protocol PluginListener: AnyObject, Sendable {
+    
+    func tell(event: String) 
+    
+}
+/**
+ * Hears what the plugins of a vault did and what they ask for, as JSON, from any thread.
+ */
+open class PluginListenerImpl: PluginListener, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_pluginlistener(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_pluginlistener(handle, $0) }
+    }
+
+    
+
+    
+open func tell(event: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_pluginlistener_tell(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(event),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfacePluginListener {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // Store the vtable directly.
+    static let vtable: UniffiVTableCallbackInterfacePluginListener = UniffiVTableCallbackInterfacePluginListener(
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            do {
+                try FfiConverterTypePluginListener.handleMap.remove(handle: uniffiHandle)
+            } catch {
+                print("Uniffi callback interface PluginListener: handle missing in uniffiFree")
+            }
+        },
+        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
+            do {
+                return try FfiConverterTypePluginListener.handleMap.clone(handle: uniffiHandle)
+            } catch {
+                fatalError("Uniffi callback interface PluginListener: handle missing in uniffiClone")
+            }
+        },
+        tell: { (
+            uniffiHandle: UInt64,
+            event: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            nonisolated(unsafe) let event = event
+
+            let makeCall: @Sendable () throws -> () = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypePluginListener.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.tell(
+                     event: try FfiConverterString.lift(event)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        }
+    )
+
+    // Rust stores this pointer for future callback invocations, so it must live
+    // for the process lifetime (not just for the init function call).
+    //
+    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
+    // This is safe because the pointee is initialized once during static init
+    // and never mutated by either side of the FFI.  Its fields are C function pointers.
+    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfacePluginListener> = {
+        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfacePluginListener>.allocate(capacity: 1)
+        ptr.initialize(to: vtable)
+        return UnsafePointer(ptr)
+    }()
+}
+
+private func uniffiCallbackInitPluginListener() {
+    uniffi_mobile_core_fn_init_callback_vtable_pluginlistener(UniffiCallbackInterfacePluginListener.vtablePtr)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePluginListener: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<PluginListener>()
+
+    typealias FfiType = UInt64
+    typealias SwiftType = PluginListener
+
+    public static func lift(_ handle: UInt64) throws -> PluginListener {
+        if ((handle & 1) == 0) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return PluginListenerImpl(unsafeFromHandle: handle)
+        } else {
+            // Swift-generated handle, get the object from the handle map
+            return try handleMap.remove(handle: handle)
+        }
+    }
+
+    public static func lower(_ value: PluginListener) -> UInt64 {
+         if let rustImpl = value as? PluginListenerImpl {
+             // Rust-implemented object.  Clone the handle and return it
+            return rustImpl.uniffiCloneHandle()
+         } else {
+            // Swift object, generate a new vtable handle and return that.
+            return handleMap.insert(obj: value)
+         }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PluginListener {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: PluginListener, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePluginListener_lift(_ handle: UInt64) throws -> PluginListener {
+    return try FfiConverterTypePluginListener.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePluginListener_lower(_ value: PluginListener) -> UInt64 {
+    return FfiConverterTypePluginListener.lower(value)
 }
 
 
@@ -15848,6 +16390,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_is_pair_key() != 44260) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_opennote_is_writing_code() != 61438) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_opennote_length() != 54530) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -16050,6 +16595,60 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_tags() != 44358) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_act_in_plugin_view() != 35615) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_answer_plugin() != 3214) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_close_plugins() != 18222) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_forget_plugin() != 9009) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_hide_plugin_view() != 40379) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_look_for_plugins() != 32334) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_open_plugins() != 56869) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_pause_plugin() != 48897) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_plugin_settings() != 2874) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_plugin_state() != 56640) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_run_plugin_command() != 5475) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_save_plugins() != 42132) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_set_plugin_rules() != 16329) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_set_plugin_screen() != 7631) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_set_plugin_setting() != 37975) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_show_plugin_view() != 21398) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_turn_plugin_off() != 33815) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_turn_plugin_on() != 52743) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_change_property() != 55718) {
@@ -16322,6 +16921,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_importprogress_done() != 44969) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_pluginlistener_tell() != 39056) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_synclistener_tell() != 59743) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -16352,6 +16954,7 @@ private let initializationResult: InitializationResult = {
 
     uniffiCallbackInitLiveNoteListener()
     uniffiCallbackInitPhoneKeychain()
+    uniffiCallbackInitPluginListener()
     uniffiCallbackInitSyncListener()
     return InitializationResult.ok
 }()

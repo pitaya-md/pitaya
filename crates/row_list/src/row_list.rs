@@ -101,8 +101,8 @@ impl<R: Row> RowPlace<R> {
             })
     }
 
-    /// What stands before a row that can hold others, and shows or hides them. `None` keeps its place
-    /// for one that holds none.
+    /// The arrow of a row that can hold others, which shows or hides them. `None` keeps its place for
+    /// one that holds none.
     pub fn chevron(&self, is_expanded: Option<bool>, cx: &App) -> impl IntoElement + use<R> {
         let color = cx.theme().colors.text_muted;
         let icon =
@@ -119,6 +119,7 @@ impl<R: Row> RowPlace<R> {
             .children(icon)
             .when(is_expanded.is_some(), |chevron| {
                 chevron.on_click(move |_, _, cx| {
+                    cx.stop_propagation();
                     list.update(cx, |list, cx| {
                         list.emit_row(index, RowListEvent::Toggled, cx)
                     });

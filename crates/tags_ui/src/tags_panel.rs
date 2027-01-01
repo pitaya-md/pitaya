@@ -9,7 +9,7 @@ use live_index::{Answered, IndexQuery, LiveIndex};
 use notes_index::{TagNode, TagTree};
 use row_list::{FilterChanged, FilteredList, Row, RowList, RowListEvent, RowPlace};
 use serde_json::{Value, json};
-use ui::{ContextMenu, IconName, Label, LabelSize, Tone, rems_from_px};
+use ui::{ContextMenu, IconName, Label, LabelSize, ListRow, Tone, rems_from_px};
 use workspace::{ActiveItem, OpenPanel, Panel, PanelEvent, PanelKind, Side, Workspace};
 
 use crate::{
@@ -59,7 +59,11 @@ impl Row for TagRow {
         let count = Label::new(self.count.to_string())
             .size(LabelSize::Small)
             .tone(Tone::Muted);
-        let label = place
+        let chevron = self.is_expanded.map(|is_expanded| {
+            let chevron = place.chevron(Some(is_expanded), cx);
+            div().h(ListRow::height(false, cx)).child(chevron)
+        });
+        let row = place
             .list_row(self.name.clone())
             .selected(self.is_active || place.is_selected)
             .end(
@@ -67,16 +71,15 @@ impl Row for TagRow {
                     .flex()
                     .items_center()
                     .gap(rems_from_px(6.))
+                    .children(chevron)
                     .children(self.color.map(dot))
                     .child(count),
             );
-        let chevron = place.chevron(self.is_expanded, cx);
         div()
             .flex()
             .size_full()
             .pl(rems_from_px(INDENT * f32::from(self.depth)))
-            .child(chevron)
-            .child(div().flex_1().min_w_0().child(label))
+            .child(div().flex_1().min_w_0().child(row))
             .into_any_element()
     }
 }

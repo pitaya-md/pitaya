@@ -110,7 +110,7 @@ async function readVaultRegistry(): Promise<VaultRegistryEntry[]> {
 
 export const vaultRegistryApi = {
 	readVaultRegistry,
-	updateVaultRegistry: async (uuid, path, name, icon) => {
+	updateVaultRegistry: async (uuid, path, name) => {
 		const supportedPath = assertSupportedPath(path, "vault.updateVaultRegistry")
 		const [entries, roots] = await Promise.all([readVaultRegistry(), readMobileVaultRoots()])
 		const root = findRoot(roots, { path: supportedPath, uuid })
@@ -120,7 +120,7 @@ export const vaultRegistryApi = {
 
 		await writeAppStorageJson(
 			getVaultRegistryPath(),
-			upsertRegistryEntry(entries, { displayPath, icon, name, path: vaultPath, uuid }, now),
+			upsertRegistryEntry(entries, { displayPath, name, path: vaultPath, uuid }, now),
 		)
 
 		if (root) {

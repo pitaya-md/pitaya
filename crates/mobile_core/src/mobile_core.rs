@@ -41,6 +41,7 @@ mod vault_comments;
 mod vault_databases;
 mod vault_imports;
 mod vault_notes;
+mod vault_plugins;
 mod vault_properties;
 mod vault_search;
 mod vault_settings;
@@ -90,6 +91,7 @@ pub use vault_imports::{
     ImportProgress, inspect_import_file, inspect_import_folder, portable_name, preview_import_file,
 };
 pub use vault_notes::{Backlink, PropertyUse, TaggedNote, VaultTag};
+pub use vault_plugins::PluginListener;
 pub use vault_properties::NoteWrite;
 pub use vault_search::{FoundNote, Passage, PassagePart};
 pub use vault_sync::{

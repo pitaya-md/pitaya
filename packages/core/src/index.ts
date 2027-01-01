@@ -46,10 +46,8 @@ export {
 	loadVaultListItems,
 	type RegisterVaultFolderOptions,
 	registerVaultFolder,
-	resolveVaultColor,
 	resolveVaultListStatus,
 	unlinkVaultFolder,
-	VAULT_COLORS,
 	type VaultListItem,
 	type VaultListStatus,
 } from "./runtime/addVault"
