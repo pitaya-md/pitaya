@@ -1,51 +1,103 @@
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
+import { useState } from "react"
+import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native"
 
-import { DueLabel, OptionPill, PersonLabel } from "@/features/database/DatabaseCells"
+import { DatabaseCellValue } from "@/features/database/DatabaseCells"
+import { coverGradient, galleryCardWidth, shownCells } from "@/features/database/databaseFormat"
 import { DatabaseRowMenu } from "@/features/database/DatabaseRowMenu"
 import type { OpenDatabase } from "@/features/database/useDatabase"
+import { useGalleryPictures } from "@/features/database/useGalleryPictures"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { DatabasePage, DatabaseRow } from "@/platform/databases"
 
 const IS_IOS = Platform.OS === "ios"
+const PAGE_PADDING = 16
+const GAP = 12
+
+function CardCover({ picture, row }: { picture: string | undefined; row: DatabaseRow }) {
+	const { colors } = useMobileColors()
+	const [failed, setFailed] = useState<string | null>(null)
+	if (picture && picture !== failed) {
+		return (
+			<Image
+				accessibilityIgnoresInvertColors
+				fadeDuration={0}
+				onError={() => setFailed(picture)}
+				resizeMethod="resize"
+				resizeMode="cover"
+				source={{ uri: picture }}
+				style={[styles.cover, { backgroundColor: colors.fill }]}
+			/>
+		)
+	}
+	return (
+		<View
+			style={[
+				styles.cover,
+				styles.words,
+				{ experimental_backgroundImage: coverGradient(row.tint, colors) },
+			]}
+		>
+			<Text numberOfLines={4} style={[styles.coverText, { color: colors.label }]}>
+				{row.excerpt}
+			</Text>
+		</View>
+	)
+}
+
+function CardBody({ page, row }: { page: DatabasePage; row: DatabaseRow }) {
+	const { colors } = useMobileColors()
+	return (
+		<View style={styles.body}>
+			<Text numberOfLines={1} style={[styles.title, { color: colors.label }]}>
+				{row.title}
+			</Text>
+			<Text numberOfLines={2} style={[styles.excerpt, { color: colors.secondaryLabel }]}>
+				{row.excerpt}
+			</Text>
+			<View style={styles.values}>
+				{shownCells(page, row).map(({ cell, key }) => (
+					<DatabaseCellValue cell={cell} key={key} small />
+				))}
+			</View>
+		</View>
+	)
+}
 
 export function DatabaseGalleryView({ database }: { database: OpenDatabase }) {
 	const { colors } = useMobileColors()
+	const { width: windowWidth } = useWindowDimensions()
+	const { page } = database
+	const pictures = useGalleryPictures(page)
+	const width = galleryCardWidth(windowWidth - 2 * PAGE_PADDING, GAP)
 
 	return (
 		<View style={styles.grid}>
-			{database.page.rows.map((row) => (
-					<DatabaseRowMenu key={row.path} database={database} row={row}>
+			{page.rows.map((row) => (
+				// The menu of the iPhone puts a view of its own around the card, so the width is out here.
+				<View key={row.path} style={{ width }}>
+					<DatabaseRowMenu database={database} row={row}>
 						{(handlers) => (
 							<Pressable
+								accessibilityLabel={row.title}
 								accessibilityRole="button"
 								android_ripple={{ color: colors.hover }}
 								onLongPress={handlers.onLongPress}
 								onPress={handlers.onPress}
 								style={[
 									styles.card,
-									{ backgroundColor: colors.cell, borderColor: colors.borderSubtle },
+									{
+										backgroundColor: colors.elevated,
+										borderColor: colors.borderSubtle,
+										width,
+									},
 								]}
 							>
-								<View style={[styles.cover, { backgroundColor: colors.secondaryBackground }]}>
-									<Text
-										numberOfLines={5}
-										style={[styles.coverText, { color: colors.secondaryLabel }]}
-									>
-										{row.excerpt}
-									</Text>
-								</View>
-								<View style={styles.body}>
-									<Text numberOfLines={2} style={[styles.title, { color: colors.label }]}>
-										{row.title}
-									</Text>
-									<View style={styles.meta}>
-										{row.status ? <OptionPill option={row.status} /> : null}
-										{row.owner ? <PersonLabel name={row.owner} showName={false} size={18} /> : null}
-										{row.due ? <DueLabel due={row.due} small /> : null}
-									</View>
-								</View>
+								<CardCover picture={pictures.get(row.path)} row={row} />
+								<CardBody page={page} row={row} />
 							</Pressable>
 						)}
 					</DatabaseRowMenu>
+				</View>
 			))}
 		</View>
 	)
@@ -53,41 +105,50 @@ export function DatabaseGalleryView({ database }: { database: OpenDatabase }) {
 
 const styles = StyleSheet.create({
 	body: {
-		gap: 8,
-		padding: 12,
+		gap: 6,
+		padding: 14,
 	},
 	card: {
 		borderCurve: "continuous",
-		borderRadius: 20,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderRadius: 12,
+		borderWidth: 1,
 		overflow: "hidden",
-		width: "48%",
 	},
 	cover: {
 		height: 112,
-		padding: 12,
+		width: "100%",
 	},
 	coverText: {
+		fontSize: 13,
+		fontWeight: "500",
+		lineHeight: 20,
+	},
+	excerpt: {
 		fontSize: 12,
-		lineHeight: 16,
+		height: 36,
+		lineHeight: 18,
 	},
 	grid: {
 		flexDirection: "row",
 		flexWrap: "wrap",
-		gap: 12,
-		justifyContent: "space-between",
-		paddingHorizontal: 16,
+		gap: GAP,
+		paddingHorizontal: PAGE_PADDING,
 		paddingVertical: 8,
-	},
-	meta: {
-		alignItems: "center",
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: 6,
 	},
 	title: {
 		fontSize: IS_IOS ? 16 : 15,
 		fontWeight: "600",
-		lineHeight: 21,
+		lineHeight: 20,
+	},
+	values: {
+		alignItems: "center",
+		columnGap: 8,
+		flexDirection: "row",
+		flexWrap: "wrap",
+		height: 24,
+		overflow: "hidden",
+	},
+	words: {
+		padding: 16,
 	},
 })

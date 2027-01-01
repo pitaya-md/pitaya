@@ -45,6 +45,7 @@ mod vault_properties;
 mod vault_search;
 mod vault_settings;
 mod vault_sync;
+mod vault_tag_colors;
 mod vault_tasks;
 mod vault_templates;
 
@@ -94,6 +95,7 @@ pub use vault_search::{FoundNote, Passage, PassagePart};
 pub use vault_sync::{
     ConflictTexts, DeletedFile, FileOrigin, KeptSide, LiveRole, SyncListener, SyncedVersion,
 };
+pub use vault_tag_colors::{TagColor, tag_palette};
 pub use vault_tasks::{add_task, answer_reminder, change_task, read_task_form, reminder_actions};
 pub use vault_templates::{read_shared_preset, read_team_template, share_preset, template_page};
 

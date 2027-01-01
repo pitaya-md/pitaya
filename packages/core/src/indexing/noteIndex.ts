@@ -45,7 +45,7 @@ export function startNoteIndex(): () => void {
 		useVaultStore.subscribe((state, previous) => {
 			if (state.vault?.path === previous.vault?.path) return
 			useNoteIndexStore.setState({ vaultPath: null })
-			useTagsStore.setState({ tags: [] })
+			useTagsStore.setState({ tags: [], tagColors: {} })
 			if (state.vault) refreshSoon(FIRST_READ_DELAY_MS)
 		}),
 		subscribeVaultIndexChanges(() => refreshSoon()),

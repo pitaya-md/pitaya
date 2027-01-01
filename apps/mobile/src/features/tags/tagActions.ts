@@ -2,7 +2,6 @@ import { getErrorMessage, useTagsStore } from "@pitaya/core"
 import { Alert } from "react-native"
 
 import { toast } from "@/features/feedback/useToast"
-import type { TagColorOption } from "@/features/tags/tagColors"
 
 export function getTagNameError(value: string): string | null {
 	const name = value.trim().replace(/^#/, "")
@@ -66,14 +65,4 @@ export function setTagColorInVault(vaultPath: string, tag: string, color: string
 		.getState()
 		.setTagColor(vaultPath, tag, color)
 		.catch((error: unknown) => toast(getErrorMessage(error)))
-}
-
-export interface TagColorChoice {
-	key: string
-	label: string
-	value: string | null
-}
-
-export function getTagColorChoices(options: TagColorOption[]): TagColorChoice[] {
-	return [...options, { key: "none", label: "No colour", value: null }]
 }

@@ -851,6 +851,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_func_device_settings(
     ): Int
+    external fun uniffi_mobile_core_checksum_func_tag_palette(
+    ): Int
     external fun uniffi_mobile_core_checksum_func_add_task(
     ): Int
     external fun uniffi_mobile_core_checksum_func_answer_reminder(
@@ -1049,6 +1051,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_detached_database(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_gallery_pictures(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_plain_folders(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_row_template(
@@ -1118,6 +1122,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_sync_now(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_synced_versions(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_change_tag_colors(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_tag_colors(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_plan_reminders(
     ): Int
@@ -1499,6 +1507,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_detached_database(`ptr`: Long,`folder`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_gallery_pictures(`ptr`: Long,`notes`: RustBuffer.ByValue,`property`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_plain_folders(`ptr`: Long,`most`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_row_template(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1568,6 +1578,10 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_sync_now(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_synced_versions(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_change_tag_colors(`ptr`: Long,`cleared`: RustBuffer.ByValue,`chosen`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_tag_colors(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_plan_reminders(`ptr`: Long,`now`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1767,6 +1781,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_device_settings(`folder`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_func_tag_palette(uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_add_task(`inbox`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`answers`: RustBuffer.ByValue,`today`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_func_answer_reminder(`text`: RustBuffer.ByValue,`reminder`: RustBuffer.ByValue,`action`: RustBuffer.ByValue,`now`: RustBuffer.ByValue,`settings`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1962,6 +1978,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_device_settings() and 0xFFFF) != 56463) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_func_tag_palette() and 0xFFFF) != 1811) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_func_add_task() and 0xFFFF) != 49532) {
@@ -2261,6 +2280,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_detached_database() and 0xFFFF) != 37398) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_gallery_pictures() and 0xFFFF) != 7646) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_plain_folders() and 0xFFFF) != 12987) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2364,6 +2386,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_synced_versions() and 0xFFFF) != 3638) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_change_tag_colors() and 0xFFFF) != 30606) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_tag_colors() and 0xFFFF) != 44694) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_plan_reminders() and 0xFFFF) != 61119) {
@@ -6041,6 +6069,12 @@ public interface OpenVaultInterface {
     fun `detachedDatabase`(`folder`: kotlin.String): kotlin.String?
     
     /**
+     * The pictures of the cards of a gallery, by the path of the note: a file of the system that a
+     * property names, or the first one in the note.
+     */
+    fun `galleryPictures`(`notes`: List<kotlin.String>, `property`: kotlin.String?): Map<kotlin.String, kotlin.String>
+    
+    /**
      * The folders that can become databases, those with more notes first.
      */
     fun `plainFolders`(`most`: kotlin.UInt): kotlin.String
@@ -6210,6 +6244,17 @@ public interface OpenVaultInterface {
      * The versions of a file that the server still has.
      */
     fun `syncedVersions`(`path`: kotlin.String): List<SyncedVersion>
+    
+    /**
+     * Takes the color of some tags away and then gives others theirs, for everyone in the vault.
+     * Returns all colors.
+     */
+    fun `changeTagColors`(`cleared`: List<kotlin.String>, `chosen`: Map<kotlin.String, kotlin.String>): Map<kotlin.String, kotlin.String>
+    
+    /**
+     * The color of each tag, in lower case.
+     */
+    fun `tagColors`(): Map<kotlin.String, kotlin.String>
     
     /**
      * The messages that come next, and those of the last hours.
@@ -7124,6 +7169,26 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 
     
     /**
+     * The pictures of the cards of a gallery, by the path of the note: a file of the system that a
+     * property names, or the first one in the note.
+     */
+    @Throws(CoreException::class)override fun `galleryPictures`(`notes`: List<kotlin.String>, `property`: kotlin.String?): Map<kotlin.String, kotlin.String> {
+            return FfiConverterMapStringString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_gallery_pictures(
+        it,
+        
+        FfiConverterSequenceString.lower(`notes`),
+        FfiConverterOptionalString.lower(`property`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The folders that can become databases, those with more notes first.
      */
     @Throws(CoreException::class)override fun `plainFolders`(`most`: kotlin.UInt): kotlin.String {
@@ -7747,6 +7812,43 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         it,
         
         FfiConverterString.lower(`path`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Takes the color of some tags away and then gives others theirs, for everyone in the vault.
+     * Returns all colors.
+     */
+    @Throws(CoreException::class)override fun `changeTagColors`(`cleared`: List<kotlin.String>, `chosen`: Map<kotlin.String, kotlin.String>): Map<kotlin.String, kotlin.String> {
+            return FfiConverterMapStringString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_change_tag_colors(
+        it,
+        
+        FfiConverterSequenceString.lower(`cleared`),
+        FfiConverterMapStringString.lower(`chosen`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The color of each tag, in lower case.
+     */
+    @Throws(CoreException::class)override fun `tagColors`(): Map<kotlin.String, kotlin.String> {
+            return FfiConverterMapStringString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_tag_colors(
+        it,
+        _status)
 }
     }
     )
@@ -13896,6 +13998,47 @@ public object FfiConverterTypeSyncedVersion: FfiConverterRustBuffer<SyncedVersio
 
 
 
+/**
+ * A color that the menus of both apps offer for a tag.
+ */
+data class TagColor (
+    var `name`: kotlin.String
+    , 
+    var `color`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTagColor: FfiConverterRustBuffer<TagColor> {
+    override fun read(buf: ByteBuffer): TagColor {
+        return TagColor(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TagColor) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`color`)
+    )
+
+    override fun write(value: TagColor, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`color`, buf)
+    }
+}
+
+
+
 data class TaggedNote (
     var `path`: kotlin.String
     , 
@@ -18301,6 +18444,34 @@ public object FfiConverterSequenceTypeSyncedVersion: FfiConverterRustBuffer<List
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeTagColor: FfiConverterRustBuffer<List<TagColor>> {
+    override fun read(buf: ByteBuffer): List<TagColor> {
+        val len = buf.getInt()
+        return List<TagColor>(len) {
+            FfiConverterTypeTagColor.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TagColor>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTagColor.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TagColor>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTagColor.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeTaggedNote: FfiConverterRustBuffer<List<TaggedNote>> {
     override fun read(buf: ByteBuffer): List<TaggedNote> {
         val len = buf.getInt()
@@ -18554,6 +18725,45 @@ public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.Strin
         value.forEach { (k, v) ->
             FfiConverterString.write(k, buf)
             FfiConverterUInt.write(v, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.String, kotlin.String>> {
+    override fun read(buf: ByteBuffer): Map<kotlin.String, kotlin.String> {
+        val len = buf.getInt()
+        return buildMap<kotlin.String, kotlin.String>(len) {
+            repeat(len) {
+                val k = FfiConverterString.read(buf)
+                val v = FfiConverterString.read(buf)
+                this[k] = v
+            }
+        }
+    }
+
+    override fun allocationSize(value: Map<kotlin.String, kotlin.String>): ULong {
+        val spaceForMapSize = 4UL
+        val spaceForChildren = value.map { (k, v) ->
+            FfiConverterString.allocationSize(k) +
+            FfiConverterString.allocationSize(v)
+        }.sum()
+        return spaceForMapSize + spaceForChildren
+    }
+
+    override fun write(value: Map<kotlin.String, kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        // The parens on `(k, v)` here ensure we're calling the right method,
+        // which is important for compatibility with older android devices.
+        // Ref https://blog.danlew.net/2017/03/16/kotlin-puzzler-whose-line-is-it-anyways/
+        value.forEach { (k, v) ->
+            FfiConverterString.write(k, buf)
+            FfiConverterString.write(v, buf)
         }
     }
 }
@@ -18857,6 +19067,16 @@ public object FfiConverterMapStringUInt: FfiConverterRustBuffer<Map<kotlin.Strin
     
         
         FfiConverterString.lower(`folder`),_status)
+}
+    )
+    }
+    
+ fun `tagPalette`(): List<TagColor> {
+            return FfiConverterSequenceTypeTagColor.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_func_tag_palette(
+    
+        _status)
 }
     )
     }

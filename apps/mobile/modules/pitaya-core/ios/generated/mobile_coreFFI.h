@@ -842,6 +842,11 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_databases(uint64_t ptr, RustCa
 RustBuffer uniffi_mobile_core_fn_method_openvault_detached_database(uint64_t ptr, RustBuffer folder, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_GALLERY_PICTURES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_GALLERY_PICTURES
+RustBuffer uniffi_mobile_core_fn_method_openvault_gallery_pictures(uint64_t ptr, RustBuffer notes, RustBuffer property, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLAIN_FOLDERS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLAIN_FOLDERS
 RustBuffer uniffi_mobile_core_fn_method_openvault_plain_folders(uint64_t ptr, uint32_t most, RustCallStatus *_Nonnull out_status
@@ -1015,6 +1020,16 @@ void uniffi_mobile_core_fn_method_openvault_sync_now(uint64_t ptr, RustCallStatu
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SYNCED_VERSIONS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SYNCED_VERSIONS
 RustBuffer uniffi_mobile_core_fn_method_openvault_synced_versions(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CHANGE_TAG_COLORS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CHANGE_TAG_COLORS
+RustBuffer uniffi_mobile_core_fn_method_openvault_change_tag_colors(uint64_t ptr, RustBuffer cleared, RustBuffer chosen, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TAG_COLORS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_TAG_COLORS
+RustBuffer uniffi_mobile_core_fn_method_openvault_tag_colors(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PLAN_REMINDERS
@@ -1515,6 +1530,12 @@ RustBuffer uniffi_mobile_core_fn_func_default_settings(RustCallStatus *_Nonnull 
 RustBuffer uniffi_mobile_core_fn_func_device_settings(RustBuffer folder, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_TAG_PALETTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_TAG_PALETTE
+RustBuffer uniffi_mobile_core_fn_func_tag_palette(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_ADD_TASK
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FUNC_ADD_TASK
 RustBuffer uniffi_mobile_core_fn_func_add_task(RustBuffer inbox, RustBuffer text, RustBuffer answers, RustBuffer today, RustBuffer settings, RustCallStatus *_Nonnull out_status
@@ -1938,6 +1959,12 @@ uint16_t uniffi_mobile_core_checksum_func_default_settings(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_DEVICE_SETTINGS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_DEVICE_SETTINGS
 uint16_t uniffi_mobile_core_checksum_func_device_settings(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_TAG_PALETTE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_FUNC_TAG_PALETTE
+uint16_t uniffi_mobile_core_checksum_func_tag_palette(void
     
 );
 #endif
@@ -2535,6 +2562,12 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_detached_database(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_GALLERY_PICTURES
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_GALLERY_PICTURES
+uint16_t uniffi_mobile_core_checksum_method_openvault_gallery_pictures(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLAIN_FOLDERS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_PLAIN_FOLDERS
 uint16_t uniffi_mobile_core_checksum_method_openvault_plain_folders(void
@@ -2742,6 +2775,18 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_sync_now(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SYNCED_VERSIONS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SYNCED_VERSIONS
 uint16_t uniffi_mobile_core_checksum_method_openvault_synced_versions(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CHANGE_TAG_COLORS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CHANGE_TAG_COLORS
+uint16_t uniffi_mobile_core_checksum_method_openvault_change_tag_colors(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TAG_COLORS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_TAG_COLORS
+uint16_t uniffi_mobile_core_checksum_method_openvault_tag_colors(void
     
 );
 #endif
