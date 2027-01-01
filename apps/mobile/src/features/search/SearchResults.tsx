@@ -1,6 +1,5 @@
 import { getErrorMessage, joinPath, type TagEntry, useVaultStore } from "@pitaya/core"
 import type { FileEntry } from "@pitaya/platform"
-import { type SearchResult, useSearchStore } from "@pitaya/search"
 import type { ReactNode } from "react"
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native"
 
@@ -12,16 +11,19 @@ import { openNote, openTagPage } from "@/features/navigation/routes"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { ActionRow, useMatchingActions } from "@/features/search/ActionResults"
 import { NoteMatchRow } from "@/features/search/NoteMatchRow"
-import { formatFilter, type SearchFilter } from "@/features/search/searchQuery"
+import { addRecentSearch } from "@/features/search/recentSearches"
+import { formatFilter, type SearchFilter, toCoreQuery } from "@/features/search/searchQuery"
 import { TextMatchGroup } from "@/features/search/TextMatchGroup"
+import { useFoundNotes } from "@/features/search/useFoundNotes"
 import { useNoteTitleMatches } from "@/features/search/useNoteTitleMatches"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { searchNotes } from "@/platform/search"
 
 const NOTES = 6
 const TAGS = 3
 const ACTIONS = 3
 const ACTIONS_FROM_LENGTH = 2
-const NO_RESULTS: SearchResult[] = []
+const TEXTS = 50
 
 function FilterChips({
 	filters,
@@ -88,11 +90,9 @@ export function SearchResults({
 	const tabBarSpace = useTabBarSpace()
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? "")
 	const files = useVaultStore((state) => state.files)
-	const storeQuery = useSearchStore((state) => state.query)
-	const storeResults = useSearchStore((state) => state.results)
-	const indexing = useSearchStore((state) => state.indexing)
 	const title = text.trim()
 	const needle = title.toLowerCase()
+	const found = useFoundNotes(searchNotes, toCoreQuery({ filters, text }), TEXTS)
 	const titleMatches = useNoteTitleMatches(title, NOTES, filters)
 	const matchingActions = useMatchingActions(title)
 
@@ -103,9 +103,8 @@ export function SearchResults({
 		needle && filters.length === 0
 			? tags.filter(({ tag }) => tag.toLowerCase().includes(needle.replace(/^#/, ""))).slice(0, TAGS)
 			: []
-	const settled = storeQuery === raw && !indexing && !titleMatches.pending
-	const results = storeQuery === raw ? storeResults : NO_RESULTS
-	const inText = title ? results.filter((result) => result.snippets.length > 0) : results
+	const settled = !found.pending && !titleMatches.pending
+	const inText = title ? found.notes.filter((note) => note.passages.length > 0) : found.notes
 	const folder = filters.find((filter) => filter.key === "path")?.value
 	const newNoteParent = folder ? joinPath(vaultPath, folder) : vaultPath
 	const onlyInFolder = filters.every((filter) => filter.key === "path")
@@ -117,7 +116,7 @@ export function SearchResults({
 		!hasNote(files, newNoteParent, title)
 	const hasMatches = notes.length + actions.length + matchingTags.length + inText.length > 0
 
-	const remember = () => useSearchStore.getState().addRecentQuery(raw)
+	const remember = () => addRecentSearch(raw)
 
 	const create = async () => {
 		try {
@@ -134,19 +133,28 @@ export function SearchResults({
 			data={inText}
 			keyboardDismissMode="on-drag"
 			keyboardShouldPersistTaps="handled"
-			keyExtractor={(result) => result.id}
+			keyExtractor={(note) => note.path}
 			ListEmptyComponent={
 				settled ? (
 					hasMatches ? undefined : (
 						<EmptyState
-							description={filters.length > 0 ? "Try another word or remove a filter." : undefined}
+							description={
+								found.error ??
+								(filters.length > 0 ? "Try another word or remove a filter." : undefined)
+							}
 							icon={{ name: "search", sf: "magnifyingglass" }}
-							title={title ? `No results for “${title}”` : "No results"}
+							title={
+								found.error
+									? "Search failed"
+									: title
+										? `No results for “${title}”`
+										: "No results"
+							}
 						/>
 					)
 				) : (
 					<ActivityIndicator
-						accessibilityLabel={indexing ? "Reading the vault" : "Searching"}
+						accessibilityLabel="Searching"
 						color={colors.tint}
 						style={styles.loading}
 					/>
@@ -225,13 +233,11 @@ export function SearchResults({
 			}
 			renderItem={({ item }) => (
 				<TextMatchGroup
-					onOpen={(matchIndex) => {
-						const filePath = joinPath(vaultPath, item.id)
+					note={item}
+					onOpen={() => {
 						remember()
-						useSearchStore.getState().setNoteHighlight({ filePath, matchIndex, query: raw })
-						openNote(filePath)
+						openNote(joinPath(vaultPath, item.path))
 					}}
-					result={item}
 					vaultName={vaultName}
 				/>
 			)}

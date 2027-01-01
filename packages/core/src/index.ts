@@ -105,7 +105,6 @@ export {
 	type SyncStartInput,
 	startAppRuntime,
 	startSyncLifecycle,
-	type VaultIndexingMode,
 } from "./runtime/appRuntime"
 export {
 	bootstrapApp,

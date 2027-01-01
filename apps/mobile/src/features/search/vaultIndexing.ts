@@ -6,7 +6,6 @@ import {
 } from "@pitaya/core"
 import { getPlatform } from "@pitaya/platform"
 import { getContentFingerprint, isMarkdownPath } from "@pitaya/platform/utils"
-import { useSearchStore } from "@pitaya/search"
 import { useEffect, useSyncExternalStore } from "react"
 
 const READ_BATCH_SIZE = 200
@@ -52,11 +51,7 @@ async function applyPendingChanges(vaultPath: string): Promise<void> {
 	const added = [...pendingIndexPaths]
 	pendingRemovePaths.clear()
 	pendingIndexPaths.clear()
-	const search = useSearchStore.getState()
-	for (const path of removed) {
-		void search.removeFile(vaultPath, path)
-		noteMetadataIndex.remove(path)
-	}
+	for (const path of removed) noteMetadataIndex.remove(path)
 	for (let start = 0; start < added.length; start += READ_BATCH_SIZE) {
 		const batch = added.slice(start, start + READ_BATCH_SIZE)
 		const reads = await getPlatform().fs.readTextFiles(batch)
@@ -65,10 +60,6 @@ async function applyPendingChanges(vaultPath: string): Promise<void> {
 		reads.forEach((read, index) => {
 			const path = batch[index]
 			if (!read || !path) return
-			void search.indexFile(vaultPath, path, {
-				content: read.content,
-				modifiedAt: read.modifiedAt,
-			})
 			updates.push({
 				path,
 				content: read.content,
@@ -94,9 +85,8 @@ export function ensureVaultIndexed(): Promise<void> {
 		}
 		pendingIndexPaths.clear()
 		pendingRemovePaths.clear()
-		await useSearchStore.getState().indexVault(vault.path, files)
-		if (useVaultStore.getState().vault !== vault) return
 		await noteMetadataIndex.build(vault.path, files)
+		if (useVaultStore.getState().vault !== vault) return
 		indexedVaultPath = vault.path
 		notify()
 	}

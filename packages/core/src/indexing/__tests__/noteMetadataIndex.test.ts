@@ -1,12 +1,12 @@
 import { type FileEntry, getPlatform } from "@pitaya/platform"
 import { extractFrontmatterBody } from "@pitaya/properties"
-import { extractWikiLinks } from "@pitaya/search"
 import { parseTasks } from "@pitaya/tasks"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useLinksStore } from "../../stores/linksStore"
 import { useTagsStore } from "../../stores/tagsStore"
 import { useTasksStore } from "../../stores/tasksStore"
 import { extractAllTags } from "../../utils/frontmatter"
+import { extractWikiLinks } from "../../utils/wikiLinks"
 import {
 	extractNoteMetadata,
 	noteMetadataIndex,

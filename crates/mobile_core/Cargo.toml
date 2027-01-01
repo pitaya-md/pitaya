@@ -32,6 +32,7 @@ marketplace.workspace = true
 merge.workspace = true
 note_style.workspace = true
 note_text.workspace = true
+notes_index.workspace = true
 parking_lot.workspace = true
 rusqlite.workspace = true
 rustc-hash.workspace = true

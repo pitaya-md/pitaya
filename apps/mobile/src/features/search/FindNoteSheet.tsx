@@ -11,7 +11,6 @@ import { toast } from "@/features/feedback/useToast"
 import { dismissSheet } from "@/features/navigation/routes"
 import { NoteMatchRow } from "@/features/search/NoteMatchRow"
 import { type NoteMatch, useNoteTitleMatches } from "@/features/search/useNoteTitleMatches"
-import { useEnsureVaultIndexed } from "@/features/search/vaultIndexing"
 import { useMobileColors } from "@/hooks/useMobileColors"
 
 const IS_IOS = Platform.OS === "ios"
@@ -28,8 +27,7 @@ export function FindNoteSheet() {
 	const vault = useVaultStore((state) => state.vault)
 	const searchBarRef = useRef<SearchBarCommands>(null)
 	const [query, setQuery] = useState(initialQuery)
-	const { notes, pending } = useNoteTitleMatches(query, RESULT_LIMIT)
-	useEnsureVaultIndexed()
+	const { error, notes, pending } = useNoteTitleMatches(query, RESULT_LIMIT)
 
 	useEffect(() => {
 		const timer = setTimeout(() => {
@@ -94,7 +92,8 @@ export function FindNoteSheet() {
 					) : (
 						<EmptyState
 							icon={{ name: "search", sf: "magnifyingglass" }}
-							title={query.trim() ? "No matching notes" : "No recent notes"}
+							description={error ?? undefined}
+							title={error ? "Search failed" : query.trim() ? "No matching notes" : "No recent notes"}
 						/>
 					)
 				}
