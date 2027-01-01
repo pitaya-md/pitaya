@@ -8,6 +8,8 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Looper
+import android.os.MessageQueue
 import android.text.Editable
 import android.text.InputType
 import android.text.Spannable
@@ -41,6 +43,9 @@ private const val CARET_WIDTH = 2
 /** Syntax that a selection reaches waits this long, so that the text stays still under the finger. */
 private const val REVEAL_DELAY = 250L
 
+/** How much of a long note the view takes at a time, which is more than a screen shows. */
+private const val PART = 4_000
+
 internal interface NoteTextViewListener {
   fun onEdit()
 
@@ -61,6 +66,13 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private val reveal = Runnable { paintRevealed() }
   private var writingContext: WritingContext? = null
   private var wantsKeyboard = false
+
+  /** How much of the end of the note the view does not have yet. The core always has all of it. */
+  private var missing = 0
+  private val filling = MessageQueue.IdleHandler { showMore() }
+
+  /** What waits for a part of the note, and how much of the note it needs. */
+  private var waiting: Pair<Int, () -> Unit>? = null
 
   private var query = ""
   private var matches = emptyList<NoteRange>()
@@ -107,7 +119,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val note = note ?: return
     note.setLook(next.look)
     val (start, end) = selectionStart to selectionEnd
-    show(note, next)
+    show(note, next, text.length)
     following { setSelection(start, end) }
   }
 
@@ -116,7 +128,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     close()
     val note = OpenNote(source, sheet.look)
     this.note = note
-    show(note, sheet)
+    show(note, sheet, PART)
     followCursor()
   }
 
@@ -126,6 +138,9 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     note = null
     pending = null
     revealed = null
+    missing = 0
+    stopWaiting()
+    Looper.myQueue().removeIdleHandler(filling)
     search("", null)
   }
 
@@ -186,7 +201,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     } else if (matches.isNotEmpty()) {
       match = (match + steps).mod(matches.size)
     }
-    matches.getOrNull(match)?.let { showRow(it.start.toInt()) }
+    matches.getOrNull(match)?.start?.toInt()?.let { at -> whenShown(at) { showRow(at) } }
     invalidate()
     return match + 1 to matches.size
   }
@@ -200,15 +215,34 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     requestRectangleOnScreen(area, false)
   }
 
-  /** Where a line of the note begins, in pixels from the top of this view. */
-  fun topOfLine(number: Int): Int {
+  /** Gives where a line of the note begins, in pixels from the top of this view. */
+  fun whenLineIsShown(number: Int, show: (top: Int) -> Unit) {
+    val source = note?.text()?.text ?: return
     var start = 0
     repeat(number) {
-      val next = TextUtils.indexOf(text, '\n', start)
+      val next = source.indexOf('\n', start)
       if (next >= 0) start = next + 1
     }
-    val layout = layout ?: return 0
-    return layout.getLineTop(layout.getLineForOffset(start))
+    whenShown(start) {
+      layout?.let { show(it.getLineTop(it.getLineForOffset(start))) }
+    }
+  }
+
+  /** Waits until the view has the text at `offset` and what the screen shows after it. */
+  private fun whenShown(offset: Int, act: () -> Unit) {
+    val needed = offset + PART
+    if (missing == 0 || needed <= text.length) act() else waiting = needed to act
+  }
+
+  fun stopWaiting() {
+    waiting = null
+  }
+
+  private fun actOnWaiting() {
+    val (needed, act) = waiting ?: return
+    if (missing > 0 && needed > text.length) return
+    waiting = null
+    act()
   }
 
   private fun setMargins() {
@@ -233,13 +267,40 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     return super.requestRectangleOnScreen(whole, immediate)
   }
 
-  private fun show(note: OpenNote, sheet: NoteSheet) {
-    val painted = PaintedText(note.text().text)
-    val whole = NoteRange(0u, painted.length.toUInt())
-    eachLook(note.paint(whole), painted, sheet) { look, start, end ->
-      if (start < end) painted.add(look, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+  /**
+   * The system measures all of a text before it shows any of it, which takes seconds in a long note.
+   * So the view gets the start of the note, and the rest whenever the system has nothing to do.
+   */
+  private fun show(note: OpenNote, sheet: NoteSheet, length: Int) {
+    val start = nextPart(note, sheet, 0, length)
+    following { setText(NoteEditable(start), BufferType.EDITABLE) }
+    Looper.myQueue().removeIdleHandler(filling)
+    if (missing > 0) Looper.myQueue().addIdleHandler(filling)
+  }
+
+  /** Returns whether there is more to do. */
+  private fun showMore(): Boolean {
+    val (note, sheet) = (note ?: return false) to (sheet ?: return false)
+    if (isLayoutRequested) return true
+    actOnWaiting()
+    if (missing == 0) return false
+    val (start, end) = selectionStart to selectionEnd
+    following {
+      text.append(nextPart(note, sheet, text.length, PART))
+      // A cursor at the end goes along with what comes after it.
+      if (start >= 0 && end != selectionEnd) setSelection(start, end)
     }
-    following { setText(NoteEditable(painted), BufferType.EDITABLE) }
+    return true
+  }
+
+  private fun nextPart(note: OpenNote, sheet: NoteSheet, start: Int, length: Int): PaintedText {
+    val part = note.part(NoteRange(start.toUInt(), length.toUInt()))
+    missing = part.missing.toInt()
+    val painted = PaintedText(part.text)
+    eachLook(part.patch, painted, start, sheet) { look, from, to ->
+      painted.add(look, from - start, to - start, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    return painted
   }
 
   private inline fun following(change: () -> Unit) {
@@ -269,7 +330,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     Log.e("PitayaNote", "The note starts again from the screen", error)
     // A keyboard can leave half of a character, which Rust does not take.
     val shown = text.toString().toByteArray().decodeToString()
-    return note.restart(shown, cursor)
+    return note.restart(shown + note.text().text.takeLast(missing), cursor)
   }
 
   private fun selection(): NoteRange {
@@ -288,14 +349,18 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     val text = text
     following {
       beginBatchEdit()
+      val shown = text.length
       for (edit in update.edits.asReversed()) {
         val start = edit.start.toInt()
-        text.replace(start, start + edit.length.toInt(), edit.text)
+        if (start > shown) continue
+        text.replace(start, minOf(start + edit.length.toInt(), shown), edit.text)
       }
+      if (missing > 0) missing = (note?.length()?.toInt() ?: 0) - text.length
       for (patch in update.patches) paint(patch, text)
       val cursor = update.cursor
       if (update.edits.isNotEmpty() && cursor != null) {
-        setSelection(cursor.start.toInt(), (cursor.start + cursor.length).toInt())
+        val end = (cursor.start + cursor.length).toInt()
+        setSelection(minOf(cursor.start.toInt(), text.length), minOf(end, text.length))
       }
       endBatchEdit()
     }
@@ -303,17 +368,21 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     reportContext()
   }
 
+  /** Gives the looks of `text`, which begins at `origin` in the note. */
   private inline fun eachLook(
-    patch: NotePatch, text: CharSequence, sheet: NoteSheet,
+    patch: NotePatch, text: CharSequence, origin: Int, sheet: NoteSheet,
     take: (look: NoteSpan, start: Int, end: Int) -> Unit,
   ) {
     val plain = sheet.text(0u)
     val lines = patch.lines.iterator()
     var line = if (lines.hasNext()) lines.next() else null
     var at = patch.start.toInt()
+    val last = origin + text.length
     for (span in patch.spans) {
-      val from = at
+      val from = maxOf(at, origin)
       at += span.length.toInt()
+      val to = minOf(at, last)
+      if (from >= to) continue
       while (line != null && (line.start + line.length).toInt() <= from) {
         line = if (lines.hasNext()) lines.next() else null
       }
@@ -323,21 +392,22 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
         val isInside = line != null && line.start.toInt() <= from
         ElementSpan(span.content, sheet.line(if (isInside) line!!.style else 0u), sheet)
       }
-      if (look != null) take(look, from, at)
+      if (look != null) take(look, from, to)
     }
-    eachLine(patch, text) { style, from, to -> take(LineSpan(sheet.line(style)), from, to) }
+    eachLine(patch, text, origin) { style, from, to -> take(LineSpan(sheet.line(style)), from, to) }
   }
 
   /** Each line has a span of its own, because the layout measures all that one of them covers again. */
   private inline fun eachLine(
-    patch: NotePatch, text: CharSequence, take: (style: UInt, start: Int, end: Int) -> Unit,
+    patch: NotePatch, text: CharSequence, origin: Int,
+    take: (style: UInt, start: Int, end: Int) -> Unit,
   ) {
-    val end = (patch.start + patch.length).toInt()
-    var start = patch.start.toInt()
+    val end = minOf((patch.start + patch.length).toInt(), origin + text.length)
+    var start = maxOf(patch.start.toInt(), origin)
     var index = 0
     while (start < end) {
-      val line = TextUtils.indexOf(text, '\n', start, end)
-      val next = if (line < 0) end else line + 1
+      val line = TextUtils.indexOf(text, '\n', start - origin, end - origin)
+      val next = if (line < 0) end else origin + line + 1
       while (patch.lines.getOrNull(index)?.let { (it.start + it.length).toInt() <= start } == true) {
         index++
       }
@@ -351,9 +421,9 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
   private fun paint(patch: NotePatch, text: Spannable) {
     val sheet = sheet ?: return
     val start = patch.start.toInt()
-    val end = start + patch.length.toInt()
+    val end = minOf(start + patch.length.toInt(), text.length)
     val wanted = HashMap<Pair<Int, Int>, MutableList<NoteSpan>>()
-    eachLook(patch, text, sheet) { look, from, to ->
+    eachLook(patch, text, 0, sheet) { look, from, to ->
       wanted.getOrPut(from to to, ::mutableListOf).add(look)
     }
     for (old in text.getSpans(start, end, NoteSpan::class.java)) {
@@ -450,7 +520,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     matches.forEachIndexed { index, found ->
       val start = found.start.toInt()
       val end = start + found.length.toInt()
-      if (end < first || start > last) return@forEachIndexed
+      if (end < first || start > last || end > length()) return@forEachIndexed
       paint.color = (if (index == match) page.selectedSearchMatch else page.searchMatch).toInt()
       layout.getSelectionPath(start, end, area)
       canvas.drawPath(area, paint)
@@ -458,9 +528,14 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     canvas.restore()
   }
 
-  override fun onTextContextMenuItem(id: Int) =
+  override fun onTextContextMenuItem(id: Int): Boolean {
+    if (id == android.R.id.selectAll && missing > 0) {
+      whenShown(text.length + missing) { super.onTextContextMenuItem(id) }
+      return true
+    }
     // The looks of copied text belong to the note that it comes from.
-    super.onTextContextMenuItem(if (id == android.R.id.paste) android.R.id.pasteAsPlainText else id)
+    return super.onTextContextMenuItem(if (id == android.R.id.paste) android.R.id.pasteAsPlainText else id)
+  }
 
   override fun onKeyShortcut(key: Int, event: KeyEvent): Boolean {
     val command = when {
@@ -481,6 +556,7 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
     override fun onTextChanged(text: CharSequence, start: Int, before: Int, count: Int) {
       if (isFollowing) return
       val note = note ?: return
+      stopWaiting()
       val typed = NoteEdit(
         start.toUInt(),
         before.toUInt(),

@@ -4,8 +4,8 @@ import { ActivityIndicator, Platform, SectionList, StyleSheet, Text } from "reac
 
 import { Avatar } from "@/components/ui/Avatar"
 import { EmptyState } from "@/components/ui/EmptyState"
+import { InsetListRow, InsetSectionHeader } from "@/components/ui/InsetListRow"
 import { NativeMenu } from "@/components/ui/NativeMenu"
-import { InsetListRow, InsetSectionHeader } from "@/features/history/InsetListRow"
 import { readParam, useVersionHistory } from "@/features/history/useVersionHistory"
 import {
 	type DeviceFilter,
