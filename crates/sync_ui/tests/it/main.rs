@@ -348,6 +348,30 @@ fn nobody_signs_in_before_the_named_server_answers(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_notes_stay_when_the_account_is_deleted(cx: &mut TestAppContext) {
+    let server = server();
+    let _other = OtherComputer::create(&server, &[("Plan.md", PLAN)]);
+    let computer = ThisComputer::new(&server, &[], cx);
+    let mut page = computer.page(cx);
+    page.sign_in();
+    page.join_the_vault_on_the_server();
+    computer.wait_for_summary("Synced", cx);
+
+    server.delete_account(EMAIL);
+    computer.window.write_outside("Later.md", "Later\n", cx);
+    computer.wait_for_summary("This account was deleted", cx);
+    for _ in 0..2 {
+        assert_eq!(computer.window.on_disk("Plan.md").as_deref(), Some(PLAN));
+        assert_eq!(
+            computer.window.on_disk("Later.md").as_deref(),
+            Some("Later\n")
+        );
+        computer.open_again(cx);
+        computer.wait_for_summary("This account was deleted", cx);
+    }
+}
+
+#[gpui::test]
 fn signing_out_stops_sync_and_signing_in_goes_on(cx: &mut TestAppContext) {
     let server = server();
     let _other = OtherComputer::create(&server, &[("Plan.md", PLAN)]);

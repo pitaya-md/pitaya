@@ -26,7 +26,7 @@ pub(crate) struct FileLock(File);
 
 impl Drop for FileLock {
     fn drop(&mut self) {
-        if let Err(error) = self.0.unlock() {
+        if let Err(error) = file_lock::unlock(&self.0) {
             log::warn!("a lock lasts until its file is closed: {error}");
         }
     }
@@ -73,12 +73,12 @@ pub(crate) fn lock_path(folder: &Path) -> PathBuf {
 }
 
 pub(crate) fn lock_file(location: &Path) -> io::Result<FileLock> {
-    wait_for(location, File::lock)
+    wait_for(location, file_lock::lock)
 }
 
 /// Any number of processes can share a lock, while nobody has it alone.
 pub(crate) fn share_lock_file(location: &Path) -> io::Result<FileLock> {
-    wait_for(location, File::lock_shared)
+    wait_for(location, file_lock::lock_shared)
 }
 
 fn wait_for(location: &Path, lock: impl Fn(&File) -> io::Result<()>) -> io::Result<FileLock> {
@@ -95,7 +95,7 @@ fn wait_for(location: &Path, lock: impl Fn(&File) -> io::Result<()>) -> io::Resu
 /// Returns nothing when another process or thread holds the lock.
 pub(crate) fn try_lock_file(location: &Path) -> io::Result<Option<FileLock>> {
     let file = open_lock(location)?;
-    match file.try_lock() {
+    match file_lock::try_lock(&file) {
         Ok(()) => {
             let lock = FileLock(file);
             Ok(is_in_place(&lock.0, location)?.then_some(lock))
@@ -134,6 +134,7 @@ fn open_lock(location: &Path) -> io::Result<File> {
     File::options()
         .create(true)
         .truncate(false)
+        .read(true)
         .write(true)
         .open(location)
 }

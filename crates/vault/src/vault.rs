@@ -57,7 +57,7 @@ pub use trash::{TrashId, TrashedContent, TrashedItem};
 use inner::{Inner, Known, Located, Permission, Role};
 use locks::PathGuard;
 use snapshot::numbered_paths;
-use staging::{Replaced, rename_exclusive, set_times};
+use staging::{Replaced, rename_case, rename_exclusive, set_times};
 use state::{Territory, config_folder, is_vault_owned};
 use watcher::{Subscription, Watcher};
 
@@ -544,7 +544,7 @@ impl Vault {
             inner.observe(&[outermost], Origin::Local);
         }
         if from_key == to_key {
-            lookup::when_free(|| fs::rename(&source.location, &target.location))
+            rename_case(&source.location, &target.location)
         } else {
             rename_exclusive(&source.location, &target.location)
         }

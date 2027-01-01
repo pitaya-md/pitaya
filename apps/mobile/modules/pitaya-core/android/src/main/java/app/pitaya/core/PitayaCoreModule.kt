@@ -217,6 +217,10 @@ class PitayaCoreModule : Module() {
       on(server) { it.removedFrom() }
     }
 
+    AsyncFunction("deletedAccount") Coroutine { server: String ->
+      on(server) { it.deletedAccount() }
+    }
+
     AsyncFunction("beginSignIn") Coroutine { server: String, registers: Boolean ->
       on(server) { it.beginSignIn(registers) }
     }
@@ -425,6 +429,7 @@ private fun ConflictTexts.fields() = mapOf("local" to local, "remote" to remote)
 private fun SyncedVersion.fields() = mapOf(
   "version" to version.toLong(),
   "authorName" to authorName,
+  "isAuthorDeleted" to isAuthorDeleted,
   "deviceId" to deviceId,
   "deviceName" to deviceName,
   "createdAt" to createdAt,

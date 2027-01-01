@@ -29,8 +29,8 @@ Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` fil
 
 - `modules/pitaya-core` is the only way to the Rust core: `crates/mobile_core` over UniFFI, one Expo
   module per system. What the core already does is never written again in TypeScript, Swift or Kotlin.
-- Screens call `src/platform`, never the module. The module is missing in Expo Go, and the core opens
-  only folders with a path, not the `content://` folders of Android. `src/platform` answers for both.
+- Screens call `src/platform`, never the module. The module is missing in Expo Go, where no vault
+  opens.
 - After a change to what the crate exports, run `modules/pitaya-core/build-core.sh bindings` and commit
   the generated Swift and Kotlin. Nobody edits them. Both systems get each new function in one change.
 - `Server` of the core, one per address, holds the account, the session, and the keys. Only Rust renews
@@ -137,23 +137,26 @@ Obsidian model). Native keeps the shell, core stores, and note sessions.
   mirroring desktop `electron/services`. Layering has no cycles:
   `errors/unsupported/nativePlatform/mobile-vault-paths` → `appStorage` → `vaultRoots` →
   `pathResolver` (`routeStoragePath`) → domain files.
-- Vaults use logical paths (`/mobile-vaults/<uuid>`); the adapter owns the map to native `file://` or
-  Android `content://` URIs. Shared code never treats provider URIs as vault paths, and app-storage
-  paths are classified before vault paths.
-- The Rust core reads and writes the vaults whose folder has a path. `routeStoragePath` sends them to
-  `askVault` in `coreVaults.ts`; `content://` folders and the TypeScript sync engine still use
-  `expo-file-system`. The core puts what the person deletes in `.pitaya/trash` and keeps the earlier
+- Vaults use logical paths (`/mobile-vaults/<uuid>`); the adapter owns the map to the `file://`
+  address of the folder. App-storage paths are classified before vault paths.
+- The Rust core reads and writes every vault. `routeStoragePath` sends them to `askVault` in
+  `coreVaults.ts`. The core puts what the person deletes in `.pitaya/trash` and keeps the earlier
   texts of a note, so nothing in TypeScript captures a version of a note that the core writes.
-- `listDirectoryEntries` is the only place that reads names from a vault folder. It returns NFC names
-  with the real entry, so never build a vault path from `entry.name`. Android disks keep both
+- `expo-file-system` only finds the address of a file for the system, such as one to share.
+  `findEntry` finds it by its NFC name, so never build a vault path from `entry.name`. Android disks keep both
   spellings of a name: the NFC file wins and the other one is skipped with a warning.
 - Pure rules (paths, hidden files, entry sorting, vault identity, registry, hashing) come from
-  `@pitaya/platform/{utils,vault,hash}`. Only `MobilePathNotFoundError` lets `readOrCreateVaultFile`
-  mint a new id, so transient provider failures never overwrite `.pitaya/vault.json`.
+  `@pitaya/platform/{utils,vault,hash}`. The core makes the id of a vault;
+  in app storage only `MobilePathNotFoundError` lets `readOrCreateVaultFile` make one.
 - Internal vaults live in `Paths.document/Pitaya/Vaults/<name>` (relative path stored); external
-  roots keep an iOS security-scoped bookmark or an Android persistable permission.
-- Android `content://` roots cannot be watched: refresh on foreground (no polling). Writes emit
-  synthetic watch events because iOS watching is not recursive.
+  roots keep an iOS security-scoped bookmark.
+- On Android the system picker gives a `content://` address. `deviceFolders.ts` turns it into a place on
+  the disk and refuses a folder that has none, such as one of Google Drive. Folders outside the app
+  need the permission to manage all files: ask only when the person opens such a folder, say why, and
+  keep the vaults inside the app working without it. Without the permission Android hides some of the
+  files instead of refusing, so `toCorePath` refuses such a vault.
+- Watching is not recursive: vaults outside the app refresh on foreground (no polling), and writes emit
+  synthetic watch events.
 - The account, its keys, the server vaults and the invitations belong to the Rust core. Screens use
   `useAccount`, `useAccountServer` and `useServerVaults`, which call `modules/pitaya-core` through
   `askCore`; TypeScript never reads, stores or renews a session. What still runs in TypeScript, such

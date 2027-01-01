@@ -204,6 +204,9 @@ impl Staged {
     }
 }
 
+/// On Android a crash can leave an empty note whose text is only here, so that text is kept.
+const PLACING_CAN_STOP_HALFWAY: bool = cfg!(target_os = "android");
+
 fn clear(folder: &Path, recovered: &Recovered) -> io::Result<()> {
     create_config_folder(folder)?;
     for entry in fs::read_dir(folder)? {
@@ -219,10 +222,10 @@ fn clear_leftover(location: &Path, recovered: &Recovered) -> io::Result<()> {
         .to_string_lossy()
         .into_owned();
     let revision = Revision::of(&fs::read(location)?).to_string();
-    if name
+    let never_placed = name
         .split_once('-')
-        .is_some_and(|(_, created_for)| created_for == revision)
-    {
+        .is_some_and(|(_, created_for)| created_for == revision);
+    if never_placed && !PLACING_CAN_STOP_HALFWAY {
         return fs::remove_file(location);
     }
     let kept = recovered.keep(location, &name)?;
@@ -250,11 +253,49 @@ pub(crate) fn rename_exclusive(from: &Path, to: &Path) -> io::Result<()> {
     if rename_with(from, to, rustix::fs::RenameFlags::NOREPLACE)? {
         return Ok(());
     }
+    #[cfg(target_os = "android")]
+    if from.is_file() {
+        return rename_file_exclusive(from, to);
+    }
     match lookup::metadata(to) {
         Ok(_) => Err(io::ErrorKind::AlreadyExists.into()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => when_free(|| fs::rename(from, to)),
         Err(error) => Err(error),
     }
+}
+
+/// Changes only which letters of a name are capitals.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn rename_case(from: &Path, to: &Path) -> io::Result<()> {
+    when_free(|| fs::rename(from, to))
+}
+
+/// The storage that Android apps share answers this rename with success and keeps the old name, or
+/// refuses it for a folder. A name in between makes two real renames.
+#[cfg(target_os = "android")]
+pub(crate) fn rename_case(from: &Path, to: &Path) -> io::Result<()> {
+    let mut between = std::ffi::OsString::from("renaming-");
+    between.push(to.file_name().unwrap_or_default());
+    let between = to.with_file_name(between);
+    rename_exclusive(from, &between)?;
+    rename_exclusive(&between, to).inspect_err(|_| {
+        if let Err(error) = rename_exclusive(&between, from) {
+            log::warn!("a file is left as {}: {error}", between.display());
+        }
+    })
+}
+
+/// The storage that Android apps share has no rename that spares the target. An empty file takes the
+/// name first, so a program that creates the same file finds it there, or is found.
+#[cfg(any(target_os = "android", test))]
+fn rename_file_exclusive(from: &Path, to: &Path) -> io::Result<()> {
+    let placeholder = lookup(|| File::create_new(to))?;
+    when_free(|| fs::rename(from, to)).inspect_err(|_| {
+        let still_empty = placeholder.metadata().is_ok_and(|found| found.len() == 0);
+        if still_empty && let Err(error) = fs::remove_file(to) {
+            log::warn!("could not remove {}: {error}", to.display());
+        }
+    })
 }
 
 #[cfg(any(target_vendor = "apple", target_os = "linux"))]
@@ -341,6 +382,19 @@ mod tests {
 
     fn staged_files(staging: &Staging) -> usize {
         fs::read_dir(&staging.folder).unwrap().count()
+    }
+
+    #[test]
+    fn a_file_that_is_there_already_is_not_replaced() {
+        let (folder, _, target) = setup("theirs");
+        let ours = folder.path().join("ours.md");
+        fs::write(&ours, "ours").unwrap();
+
+        let refused = rename_file_exclusive(&ours, &target).unwrap_err();
+
+        assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read_to_string(&target).unwrap(), "theirs");
+        assert_eq!(fs::read_to_string(&ours).unwrap(), "ours");
     }
 
     #[cfg(any(target_vendor = "apple", target_os = "linux"))]

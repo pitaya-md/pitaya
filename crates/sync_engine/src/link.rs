@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use sync::{
     SyncPreferences, SyncRules, TeamId, UserId, VaultId, VaultKey,
     wire::{EncryptionMode, RemoteVault},
@@ -70,7 +70,13 @@ type Result<T, E = LinkError> = std::result::Result<T, E>;
 #[serde(default)]
 struct SyncFile {
     config: Config,
+    #[serde(deserialize_with = "null_as_default")]
     preferences: SyncPreferences,
+}
+
+/// The phone writes `null` until the person chooses something.
+fn null_as_default<'de, D: Deserializer<'de>>(value: D) -> Result<SyncPreferences, D::Error> {
+    Ok(Option::deserialize(value)?.unwrap_or_default())
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]

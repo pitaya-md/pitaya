@@ -721,6 +721,11 @@ RustBuffer uniffi_mobile_core_fn_method_server_create_vault(uint64_t ptr, RustBu
 void uniffi_mobile_core_fn_method_server_delete_vault(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DELETED_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DELETED_ACCOUNT
+RustBuffer uniffi_mobile_core_fn_method_server_deleted_account(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DEVICE_ID
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_SERVER_DEVICE_ID
 RustBuffer uniffi_mobile_core_fn_method_server_device_id(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -1517,6 +1522,12 @@ uint16_t uniffi_mobile_core_checksum_method_server_create_vault(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DELETE_VAULT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DELETE_VAULT
 uint16_t uniffi_mobile_core_checksum_method_server_delete_vault(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DELETED_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_SERVER_DELETED_ACCOUNT
+uint16_t uniffi_mobile_core_checksum_method_server_deleted_account(void
     
 );
 #endif

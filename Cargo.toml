@@ -27,6 +27,7 @@ drawing = { path = "crates/drawing" }
 editor = { path = "crates/editor" }
 emoji_picker = { path = "crates/emoji_picker" }
 exchange_ui = { path = "crates/exchange_ui" }
+file_lock = { path = "crates/file_lock" }
 font_files = { path = "crates/font_files" }
 formula = { path = "crates/formula" }
 formula_ui = { path = "crates/formula_ui" }

@@ -97,7 +97,7 @@ function InstallRow({
 	if (isWorking) return <FormRow disabled title={installed ? "Working…" : "Installing…"} />
 	if (!hasVault) return <FormRow disabled title="Open a vault to install" />
 	if (!hasPlace) {
-		return <FormRow disabled title="Not available in a folder of another app yet" />
+		return <FormRow disabled title="Open a vault to install this" />
 	}
 	if (installed && !update) return null
 	if (!listing || !canInstall) return <FormRow disabled title="Not available" />

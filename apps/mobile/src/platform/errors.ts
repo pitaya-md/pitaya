@@ -13,6 +13,15 @@ export class MobileReauthorizationRequiredError extends Error {
 	}
 }
 
+export class FolderNotOnDeviceError extends Error {
+	constructor(folderName: string) {
+		super(
+			`“${folderName}” is not stored on this device. Pitaya cannot open folders of Google Drive ` +
+				"and other apps. Choose a folder on the device or on its memory card.",
+		)
+	}
+}
+
 export function isNotFoundError(error: unknown): boolean {
 	return (
 		error instanceof MobilePathNotFoundError ||

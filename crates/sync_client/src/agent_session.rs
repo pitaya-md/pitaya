@@ -86,6 +86,7 @@ impl AgentLine {
                 device_id: DeviceId::new(&*self.id),
                 session: None,
                 removed_from: None,
+                deleted_account: None,
             };
         })?;
         let answer = client

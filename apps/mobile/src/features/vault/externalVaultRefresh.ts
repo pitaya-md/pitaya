@@ -3,11 +3,11 @@ import { AppState, Platform } from "react-native"
 
 import { findMobileVaultRoot } from "@/platform/vaultRoots"
 
-async function refreshIfProviderBacked(): Promise<void> {
+async function refreshIfExternal(): Promise<void> {
 	const vault = useVaultStore.getState().vault
 	if (!vault) return
 	const root = await findMobileVaultRoot(vault.path)
-	if (!root?.directoryUri.startsWith("content://")) return
+	if (root?.location !== "external") return
 	await useVaultStore.getState().refreshFiles()
 }
 
@@ -17,7 +17,7 @@ export function startExternalVaultRefresh(): () => void {
 	const subscription = AppState.addEventListener("change", (state) => {
 		const resumed = state === "active" && previous !== "active"
 		previous = state
-		if (resumed) void refreshIfProviderBacked().catch(() => undefined)
+		if (resumed) void refreshIfExternal().catch(() => undefined)
 	})
 	return () => subscription.remove()
 }

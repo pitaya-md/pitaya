@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState } from "react"
+import { useIsFocused } from "expo-router/react-navigation"
+import { useEffect, useState } from "react"
 
 import { loadVersionHistory, type VersionHistory } from "@/features/history/versionHistoryAdapter"
 
 export function useVersionHistory(filePath: string | null): {
 	history: VersionHistory | null
-	reload: () => void
 } {
 	const [history, setHistory] = useState<VersionHistory | null>(null)
-	const [revision, setRevision] = useState(0)
+	const focused = useIsFocused()
 
 	useEffect(() => {
+		if (!focused) return
 		let cancelled = false
 		void loadVersionHistory(filePath).then((loaded) => {
 			if (!cancelled) setHistory(loaded)
@@ -17,10 +18,9 @@ export function useVersionHistory(filePath: string | null): {
 		return () => {
 			cancelled = true
 		}
-	}, [filePath, revision])
+	}, [filePath, focused])
 
-	const reload = useCallback(() => setRevision((value) => value + 1), [])
-	return { history, reload }
+	return { history }
 }
 
 export function readParam(value: string | string[] | undefined): string | null {

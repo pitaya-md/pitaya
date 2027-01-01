@@ -1,0 +1,19 @@
+[package]
+name = "file_lock"
+description = "Locks on a file that hold between processes and between threads, also on the storage that Android apps share."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/file_lock.rs"
+
+[target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

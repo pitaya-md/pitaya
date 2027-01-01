@@ -17,9 +17,10 @@ import {
 } from "../../modules/pitaya-core"
 import { getAppDirectory } from "./appStorage"
 import { CoreProblem } from "./core"
-import { askVault, type CorePath, findCorePath, getDiskLocation, toCoreFileEntry } from "./coreVaults"
+import { askVault, type CorePath, toCoreFileEntry, toCorePath } from "./coreVaults"
 import { getMobileVaultPathParts } from "./mobile-vault-paths"
 import { sessionTokens } from "./session"
+import { getDiskLocation } from "./vaultRoots"
 import { emitSyntheticWatchEvent } from "./watcher"
 
 /** What these did to a file of `.pitaya` reaches nobody else, because it is not in the vault. */
@@ -186,13 +187,7 @@ export function connectionHeard(note: string): Promise<void> {
 export const syncApi = {
 	start: (vaultId, vaultPath, serverUrl) =>
 		inTurn(async () => {
-			const vault = await findCorePath(vaultPath)
-			if (!vault) {
-				throw new CoreProblem(
-					"vault",
-					"This folder cannot sync. Move the vault to the storage of Pitaya to sync it.",
-				)
-			}
+			const vault = await toCorePath(vaultPath)
 			active = { vault, serverUrl }
 			await sendUnsavedNotes()
 			await askVault(vault, async (core, location) => {
