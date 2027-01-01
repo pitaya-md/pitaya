@@ -107,6 +107,7 @@ note_style = { path = "crates/note_style" }
 note_text = { path = "crates/note_text" }
 notes_index = { path = "crates/notes_index" }
 notion = { path = "crates/notion" }
+notion_client = { path = "crates/notion_client" }
 word_count = { path = "crates/word_count" }
 workspace = { path = "crates/workspace" }
 

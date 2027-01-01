@@ -118,8 +118,13 @@ impl Client {
             let address = current.map_or(&file.address, |file| &file.address);
             let mut state = self.take_file(address, &stored, folder, progress);
             if matches!(state, Err(Error::NotShared)) && newer.is_none() {
-                let object = again()?;
-                let read = newer.insert(hosted(&object));
+                let read = match again() {
+                    Ok(object) => hosted(&object),
+                    // Gone from Notion in the meantime, and with it only this file.
+                    Err(error) if error.is_of_one() => Vec::new(),
+                    Err(error) => return Err(error),
+                };
+                let read = newer.insert(read);
                 if let Some(file) = same(read, &file) {
                     state = self.take_file(&file.address, &stored, folder, progress);
                 }
