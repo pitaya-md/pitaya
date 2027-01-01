@@ -56,6 +56,7 @@ export function AppGate() {
 					<Stack.Screen name="add-vault" options={fullScreenOrSheetOptions("large", NESTED_STACK)} />
 					<Stack.Screen name="find-note" options={fullScreenOrSheetOptions("large")} />
 					<Stack.Screen name="properties" options={formSheetOptions([0.55, 0.92], NESTED_STACK)} />
+					<Stack.Screen name="note-icon" options={fullScreenOrSheetOptions([0.65, 1])} />
 					<Stack.Screen name="outline" options={formSheetOptions("medium")} />
 					<Stack.Screen name="comments" options={fullScreenOrSheetOptions([0.65, 1])} />
 					<Stack.Screen name="people" options={formSheetOptions("large")} />

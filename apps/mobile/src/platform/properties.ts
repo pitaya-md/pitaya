@@ -51,6 +51,8 @@ export interface NoteProperty {
 }
 
 export interface NoteProperties {
+	/** The emoji above the title, which is not in the lists. */
+	icon: string | null
 	/** What the block of the note shows, in this order. */
 	shown: NoteProperty[]
 	/** What only the app writes. */

@@ -1,7 +1,7 @@
 //! A popover in which the user picks an emoji: a field that filters, those of the last times, and all
 //! of them in groups.
 
-mod emoji;
+mod drawn;
 
 use std::ops::Range;
 
@@ -16,8 +16,7 @@ use ui::{
     SelectPrevious, TextField, TextFieldEvent, ThemeContext, Tone, Tooltip, rems_from_px, spoken,
 };
 
-pub use emoji::parse_emoji;
-use emoji::{Drawn, name};
+use drawn::{icon, newest_here};
 
 actions!(
     emoji_picker,
@@ -90,7 +89,7 @@ struct Section {
 
 /// For a [`ui::Popover`], or [padded](Self::padded) for a dialog.
 pub struct EmojiPicker {
-    drawn: Drawn,
+    newest: emoji::Version,
     recent: Vec<SharedString>,
     has_emoji: bool,
     is_padded: bool,
@@ -127,7 +126,7 @@ impl EmojiPicker {
             TextFieldEvent::Cancelled | TextFieldEvent::Blurred => {}
         });
         let mut picker = Self {
-            drawn: Drawn::here(window, cx),
+            newest: newest_here(window, cx),
             recent,
             has_emoji,
             is_padded: false,
@@ -162,10 +161,10 @@ impl EmojiPicker {
             self.show_all();
         } else {
             self.clear();
-            let typed = parse_emoji(&query).map(cell);
+            let typed = emoji::parse_emoji(&query).map(|emoji| cell(emoji.to_owned().into()));
             match typed {
                 Some(typed) => self.add_cells([typed]),
-                None => self.add_cells(self.drawn.search(&query).into_iter().map(cell_of)),
+                None => self.add_cells(emoji::search(&query, self.newest).into_iter().map(cell_of)),
             }
             self.selected = (!self.cells.is_empty()).then_some(0);
         }
@@ -186,8 +185,8 @@ impl EmojiPicker {
             let recent: Vec<_> = self.recent.iter().cloned().map(cell).collect();
             self.add_section(RECENT, recent);
         }
-        for (group, emoji) in self.drawn.groups() {
-            self.add_section(group.title, emoji.into_iter().map(cell_of));
+        for (title, emoji) in emoji::groups(self.newest) {
+            self.add_section(title, emoji.into_iter().map(cell_of));
         }
     }
 
@@ -289,7 +288,7 @@ impl EmojiPicker {
     }
 
     fn shuffle(&mut self, cx: &mut Context<Self>) {
-        let all = self.drawn.all();
+        let all = emoji::all(self.newest);
         if let Some(emoji) = all.get(rand::random_range(0..all.len().max(1))) {
             self.has_emoji = true;
             cx.emit(EmojiPickerEvent::Shuffled(emoji.text.into()));
@@ -404,10 +403,7 @@ impl EmojiPicker {
     fn bar(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let shown = self.shown_section(window);
         let recent = (!self.recent.is_empty()).then_some((RECENT, IconName::Clock));
-        let groups = self
-            .drawn
-            .groups()
-            .map(|(group, _)| (group.title, group.icon));
+        let groups = emoji::groups(self.newest).map(|(title, _)| (title, icon(title)));
         let button = |(title, icon): (&'static str, IconName)| {
             Button::icon_only(title, icon, title)
                 .size(ControlSize::Mini)
@@ -431,7 +427,7 @@ impl EmojiPicker {
 }
 
 fn cell(emoji: SharedString) -> Cell {
-    let name = name(&emoji).map_or_else(|| emoji.clone(), SharedString::from);
+    let name = emoji::name(&emoji).map_or_else(|| emoji.clone(), SharedString::from);
     Cell { emoji, name }
 }
 

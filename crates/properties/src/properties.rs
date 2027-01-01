@@ -10,6 +10,7 @@ pub mod database;
 mod definition;
 mod edit;
 mod kind;
+mod note_icon;
 mod property_map;
 mod resolved;
 mod schema;
@@ -34,6 +35,7 @@ pub use kind::{
     PropertyTypes, RegisterError, TypeInfo,
 };
 pub use markdown::Value;
+pub use note_icon::{NOTE_ICON, is_note_icon, note_icon};
 pub use property_map::{PropertyMap, from_json, is_empty, to_json, value_list};
 pub use resolved::{ResolvedProperty, observe_lists, observe_properties, title_case};
 pub use schema::{SchemaError, StoredSchema, VaultSchema};
