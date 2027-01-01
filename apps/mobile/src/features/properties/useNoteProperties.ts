@@ -4,6 +4,7 @@ import {
 	getParentPath,
 	mutateNote,
 	noteCache,
+	useNoteIndexStore,
 	useVaultStore,
 } from "@pitaya/core"
 import { getPlatform, type NoteSyncMetadata, type PropertyUse } from "@pitaya/platform"
@@ -109,6 +110,7 @@ export function useNoteProperties(
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
 	const [read, setRead] = useState<{ path: string; properties: PropertiesOfNote } | null>(null)
 	const [usage, setUsage] = useState<Record<string, PropertyUse>>({})
+	const indexVersion = useNoteIndexStore((state) => state.version)
 	const round = useDatabasesRound()
 	const revealedKeys = useRevealedProperties(filePath)
 	const shared = useSharedProperties(filePath)
@@ -155,11 +157,13 @@ export function useNoteProperties(
 				if (isOld) return
 				setUsage(Object.fromEntries(asked.map((key, index) => [key, uses[index] ?? UNUSED])))
 			})
-			.catch((error: unknown) => console.warn("[properties] their use was not read:", error))
+			.catch((error: unknown) => 
+				console.warn(`[properties] their use was not read at ${indexVersion}:`, error),
+			)
 		return () => {
 			isOld = true
 		}
-	}, [keys, trackUsage, vaultPath])
+	}, [indexVersion, keys, trackUsage, vaultPath])
 
 	async function write(key: string, edit: PropertyEdit): Promise<string | null> {
 		if (!filePath) return null
