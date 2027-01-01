@@ -89,6 +89,7 @@ async function writeWaiting(): Promise<void> {
 
 /** The screen shows the changes at once, and what is in the file again when they are not saved. */
 export function changeSettings(changes: SettingsChanges): Promise<void> {
+	if (!hasChanges(changes)) return Promise.resolve()
 	show(join(getSettings(), changes))
 	waiting = join(waiting, changes)
 	writing ??= writeWaiting()
