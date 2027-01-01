@@ -5,11 +5,9 @@ mod passages;
 pub(crate) use passages::Passage;
 
 use crate::{
-    change::Bias,
     decoration::Replacement,
     display::{Display, LineSpan, Replaced},
     folding::FOLDS,
-    selection::{Selection, Selections},
     view::Editor,
     viewport::VisibleLine,
 };
@@ -30,6 +28,7 @@ use std::{
     ops::Range,
     rc::Rc,
 };
+use text::{Bias, Selection, Selections};
 use unicode_segmentation::UnicodeSegmentation;
 
 /// AccessKit counts the characters of a run and the bytes of a character with one byte.

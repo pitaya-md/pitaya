@@ -1,13 +1,9 @@
-use crate::{
-    change::Bias,
-    history::EditKind,
-    selection::{Selection, Selections},
-    view::{Editor, report},
-};
+use crate::view::{Editor, report};
 use gpui::{
     Bounds, ClipboardItem, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window,
 };
 use std::{ops::Range, sync::Arc};
+use text::{Bias, EditKind, Selection, Selections};
 
 impl Editor {
     /// Keeps the text that an input method is composing and ends the composition.

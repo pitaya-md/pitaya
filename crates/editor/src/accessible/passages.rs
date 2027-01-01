@@ -4,7 +4,6 @@ use super::{Run, Told};
 use crate::{
     decoration::DecorationKind,
     display::{Display, LineSpan},
-    selection::Selections,
     table::TableRow,
     view::Editor,
 };
@@ -13,6 +12,7 @@ use gpui::{
     Stateful, StatefulInteractiveElement, accesskit::Action, div, prelude::FluentBuilder,
 };
 use std::ops::Range;
+use text::Selections;
 
 /// A stretch of runs that is one thing for the reader. It has runs or other passages, not both.
 pub(crate) struct Passage {

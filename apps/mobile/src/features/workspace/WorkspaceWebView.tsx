@@ -316,6 +316,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 		if (focusWhenReadyRef.current) {
 			focusWhenReadyRef.current = false
 			view.focus()
+			realm.reportReadyToWrite()
 		}
 		const current = documentRef.current
 		if (current) {
@@ -425,6 +426,7 @@ export default function WorkspaceWebView({ send, ref }: WorkspaceWebViewProps) {
 							return
 						case MOBILE_FOCUS_COMMAND:
 							view.focus()
+							realm.reportReadyToWrite()
 							return
 						case MOBILE_INDENT_COMMAND:
 						case MOBILE_OUTDENT_COMMAND:

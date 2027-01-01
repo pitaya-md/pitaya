@@ -1,5 +1,4 @@
 use crate::change::{Bias, ChangeSet};
-use gpui::Pixels;
 use smallvec::{SmallVec, smallvec};
 use std::{ops::Range, sync::Arc};
 
@@ -10,7 +9,8 @@ pub struct Selection {
     pub head: usize,
     /// Which character the caret is drawn next to when `head` has two visual positions.
     pub affinity: Bias,
-    pub(crate) goal_x: Option<Pixels>,
+    /// Where a caret that moves up and down wants to be, in pixels from the start of the row.
+    pub goal_x: Option<f32>,
 }
 
 impl PartialEq for Selection {
@@ -39,10 +39,12 @@ impl Selection {
         Self { affinity, ..self }
     }
 
+    #[inline]
     pub fn range(&self) -> Range<usize> {
         self.anchor.min(self.head)..self.anchor.max(self.head)
     }
 
+    #[inline]
     pub fn is_caret(&self) -> bool {
         self.anchor == self.head
     }
@@ -51,7 +53,7 @@ impl Selection {
         self.head < self.anchor
     }
 
-    pub(crate) fn with_range(self, range: Range<usize>) -> Self {
+    pub fn with_range(self, range: Range<usize>) -> Self {
         let (anchor, head) = if self.is_reversed() {
             (range.end, range.start)
         } else {
@@ -64,7 +66,7 @@ impl Selection {
         }
     }
 
-    pub(crate) fn map(self, changes: &ChangeSet) -> Self {
+    pub fn map(self, changes: &ChangeSet) -> Self {
         if self.is_caret() {
             let offset = changes.map_offset(self.head, Bias::Left);
             return Self {
@@ -142,14 +144,17 @@ impl Selections {
         }
     }
 
+    #[inline]
     pub fn primary(&self) -> Selection {
         self.ranges[self.primary]
     }
 
+    #[inline]
     pub fn iter(&self) -> impl ExactSizeIterator<Item = Selection> + '_ {
         self.ranges.iter().copied()
     }
 
+    #[inline]
     pub fn len(&self) -> usize {
         self.ranges.len()
     }
@@ -171,7 +176,7 @@ impl Selections {
         Self::new(primary, others)
     }
 
-    pub(crate) fn map(&self, changes: &ChangeSet) -> Self {
+    pub fn map(&self, changes: &ChangeSet) -> Self {
         self.transform(|selection| selection.map(changes))
     }
 }

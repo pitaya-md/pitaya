@@ -2,7 +2,6 @@ use crate::{
     display::{Display, LayerId, LineSpan, WidgetSizes},
     height_map::HeightMap,
     line_layout::{LineLayout, TableLine, WidgetRequest, WidgetSlot, layout_line},
-    selection::Selections,
     table::{ColumnWidths, Measured},
     view::Editor,
     widget::WidgetContext,
@@ -13,6 +12,7 @@ use gpui::{
 };
 use rustc_hash::FxHashMap;
 use std::{collections::VecDeque, rc::Rc, sync::Arc};
+use text::Selections;
 
 /// Lines beyond which an upward or downward scroll jumps by estimated heights instead of laying
 /// out everything in between.

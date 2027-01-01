@@ -1,15 +1,12 @@
 use crate::{
     actions::{self, KEY_CONTEXT, READING_KEY_CONTEXT, SINGLE_LINE_KEY_CONTEXT},
     brackets::matching_brackets,
-    change::Bias,
     folding::place_fold_controls,
-    history::EditKind,
     hover::Pointed,
     line_layout::{Fragment, LineLayout, Row, RunStyle, TextBox},
     line_numbers::{LineNumbers, PlacedNumber},
     modal::CaretShape,
     motion::Motion,
-    selection::Selections,
     view::Editor,
     viewport::{ScrollRequest, Viewport, VisibleLine},
 };
@@ -23,6 +20,7 @@ use gpui::{
 };
 use smallvec::SmallVec;
 use std::{ops::Range, sync::Arc};
+use text::{Bias, EditKind, Selections};
 
 /// The text shows through the caret that covers it.
 const BLOCK_CARET_OPACITY: f32 = 0.45;

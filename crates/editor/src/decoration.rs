@@ -1,13 +1,9 @@
-use crate::{
-    change::{Bias, ChangeSet, EditError},
-    selection::Selections,
-    snapshot::Snapshot,
-    widget::Widget,
-};
+use crate::widget::Widget;
 use gpui::{
     Background, Corners, Edges, Hsla, Pixels, TextAlign, TextStyleRefinement, UnderlineStyle,
 };
 use std::{cmp::Reverse, ops::Range, sync::Arc};
+use text::{Bias, ChangeSet, EditError, Selections, Snapshot};
 
 const CHUNK_LEN: usize = 64;
 
