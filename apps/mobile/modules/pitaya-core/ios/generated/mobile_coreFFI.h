@@ -791,6 +791,16 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_deleted_files(uint64_t ptr, Ru
 RustBuffer uniffi_mobile_core_fn_method_openvault_file_origin(uint64_t ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_KNOWN_ACCESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_KNOWN_ACCESS
+void uniffi_mobile_core_fn_method_openvault_follow_known_access(uint64_t ptr, RustBuffer state, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_KNOWN_ACCESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_KNOWN_ACCESS
+RustBuffer uniffi_mobile_core_fn_method_openvault_known_access(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PAUSE_SYNC
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_PAUSE_SYNC
 void uniffi_mobile_core_fn_method_openvault_pause_sync(uint64_t ptr, int8_t is_paused, RustCallStatus *_Nonnull out_status
@@ -2233,6 +2243,18 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_deleted_files(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FILE_ORIGIN
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FILE_ORIGIN
 uint16_t uniffi_mobile_core_checksum_method_openvault_file_origin(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FOLLOW_KNOWN_ACCESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FOLLOW_KNOWN_ACCESS
+uint16_t uniffi_mobile_core_checksum_method_openvault_follow_known_access(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_KNOWN_ACCESS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_KNOWN_ACCESS
+uint16_t uniffi_mobile_core_checksum_method_openvault_known_access(void
     
 );
 #endif

@@ -4,8 +4,7 @@
 use std::path::Path;
 
 use gpui::{App, Context, EventEmitter};
-use serde::{Deserialize, Serialize};
-use sync::{Access, AccessLevel, AccessRule, VaultId};
+use sync::{Access, VaultId};
 use ui::{Toast, ToastKind};
 use vault::VaultPath;
 use workspace::{AppStore, Commands, Workspace, note_title};
@@ -14,34 +13,13 @@ use crate::{VaultSync, trades};
 
 pub(crate) use sync_engine::{Permission, can_write};
 
-/// The limits of this person in the vault, for the time without the server. The app keeps them, and
-/// not the vault, because the folder can be on another computer with another account too.
-#[derive(Serialize, Deserialize)]
-struct KnownLimits {
-    vault: VaultId,
-    base: AccessLevel,
-    rules: Vec<AccessRule>,
-}
-
 /// What this person could change when the app last heard from the server.
 pub(crate) fn known_access(root: &Path, vault: &VaultId, cx: &App) -> Option<Access> {
     sync_engine::access_from(AppStore::access(root, cx)?, vault)
 }
 
 pub(crate) fn keep_access(root: &Path, vault: &VaultId, access: &Access, cx: &mut App) {
-    let limits = match access {
-        Access::Full => None,
-        Access::Limited { base, rules } => Some(KnownLimits {
-            vault: vault.clone(),
-            base: *base,
-            rules: rules.clone(),
-        }),
-    };
-    let limits = limits.map(serde_json::to_value).transpose();
-    match limits {
-        Ok(limits) => AppStore::set_access(root, limits, cx),
-        Err(error) => log::error!("the access to a vault cannot be kept: {error}"),
-    }
+    AppStore::set_access(root, sync_engine::limits_of(access, vault), cx);
 }
 
 /// Sync took changes of this person back and kept their text.

@@ -10,11 +10,15 @@ export interface AccessState {
 	accessVaultPath: string | null
 	evaluator: AccessEvaluator
 
-	setAccess: (access: EffectiveAccess | null) => void
+	setAccess: (access: EffectiveAccess | null, vaultPath?: string | null) => void
 	resetAccess: () => void
 	levelForPath: (relativePath: string, isDirectory?: boolean) => EffectiveAccessLevel
 	canReadPath: (relativePath: string, isDirectory?: boolean) => boolean
 	canWritePath: (relativePath: string, isDirectory?: boolean) => boolean
+}
+
+function isSameAccess(left: EffectiveAccess, right: EffectiveAccess | null): boolean {
+	return JSON.stringify(left) === JSON.stringify(right)
 }
 
 export const useAccessStore = create<AccessState>()(
@@ -24,13 +28,10 @@ export const useAccessStore = create<AccessState>()(
 			accessVaultPath: null,
 			evaluator: createAccessEvaluator(null),
 
-			setAccess: (access) => {
-				const vaultPath = getCurrentVaultPath()
+			setAccess: (access, vaultPath = getCurrentVaultPath()) => {
 				const current = get()
-				if (access === current.access) return
-				const keepLastKnown =
-					access === null && current.access !== null && current.accessVaultPath === vaultPath
-				if (keepLastKnown) return
+				const isSameVault = current.accessVaultPath === vaultPath
+				if (isSameVault && (access === null || isSameAccess(access, current.access))) return
 				set({ access, accessVaultPath: vaultPath, evaluator: createAccessEvaluator(access) })
 			},
 

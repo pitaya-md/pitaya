@@ -91,7 +91,10 @@ class PitayaCoreModule : Module() {
     Servers(appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost())
   }
 
-  private val openVaults = OpenVaults()
+  private val openVaults by lazy {
+    val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+    OpenVaults(File(context.filesDir, "Pitaya/state.json").path)
+  }
 
   /** Keeps its lists next to the other files of the app. */
   private val marketplace by lazy {
@@ -458,6 +461,10 @@ class PitayaCoreModule : Module() {
         on(server) { openVaults.at(vault).startSync(it, id, oldState, listenerOf(vault)) }
       }
 
+    AsyncFunction("knownAccess") Coroutine { vault: String ->
+      within(vault) { it.knownAccess() }
+    }
+
     AsyncFunction("stopSync") Coroutine { vault: String, isUnlinked: Boolean ->
       within(vault) { it.stopSync(isUnlinked) }
     }
@@ -746,7 +753,7 @@ class PitayaCoreModule : Module() {
         core {
           marketplace
             .browse(
-              vault?.let(openVaults::at),
+              vault?.let { openVaults.at(it) },
               kindOf(kind),
               query,
               ItemOrder.valueOf(order.uppercase()),
@@ -756,7 +763,7 @@ class PitayaCoreModule : Module() {
       }
 
     AsyncFunction("marketplaceItem") Coroutine { vault: String?, kind: String, id: String ->
-      core { marketplace.item(vault?.let(openVaults::at), kindOf(kind), id)?.fields() }
+      core { marketplace.item(vault?.let { openVaults.at(it) }, kindOf(kind), id)?.fields() }
     }
 
     AsyncFunction("marketplaceReadme") Coroutine { kind: String, id: String ->

@@ -19,13 +19,16 @@ use serde::{Deserialize, Serialize, Serializer};
 use sync::{Access, AccessRule, SyncPath, SyncPreferences, SyncRules, VaultId, wire};
 use sync_client::{Client, Error as ServerError, VaultFiles};
 use sync_engine::{
-    Activity, ActivityKind, Engine, EngineOptions, OpenNotes, Permission, Phase, Resolution,
-    ServerHistory, Status, Sync, link, link::Link, link::LinkError, moved_entries,
+    Activity, ActivityKind, Engine, EngineOptions, OpenNotes, Phase, Resolution, ServerHistory,
+    Status, Sync, link, link::Link, link::LinkError, moved_entries,
 };
 use vault::{Change, Revision, VaultEvent, VaultPath, WeakVault};
 
 use crate::{
-    CoreError, OpenVault, Problem, Server, VaultEntry, old_sync_state,
+    CoreError, OpenVault, Problem, Server, VaultEntry,
+    error::json,
+    known_access::KnownAccess,
+    old_sync_state,
     open_vault::{milliseconds, parse},
 };
 
@@ -213,6 +216,8 @@ pub(crate) struct SyncState {
     notes: Arc<Notes>,
     /// The notes that are edited together with others, also before the engine runs.
     live: Mutex<FxHashMap<SyncPath, LiveRole>>,
+    /// Locked after `run`, never before.
+    access: Mutex<KnownAccess>,
 }
 
 #[derive(Default)]
@@ -660,10 +665,9 @@ impl SyncState {
         };
         let changes = sync.changes();
         self.run_engine(sync, again);
-        let mut known = None;
         let is_asked = Arc::<Mutex<bool>>::default();
         loop {
-            self.publish(start, listener, &mut known);
+            self.publish(start, listener);
             self.ask_for_details(listener, &last, &is_asked);
             if changes.recv_blocking().is_err() {
                 return;
@@ -746,31 +750,25 @@ impl SyncState {
         active.stage = Stage::Running(sync);
     }
 
-    fn publish(
-        &self,
-        start: &Start,
-        listener: &Arc<dyn SyncListener>,
-        known: &mut Option<Permission>,
-    ) {
-        let (status, preferences) = match &self.run.lock().active {
-            Some(Active {
-                stage: Stage::Running(sync),
-                preferences,
-                ..
-            }) => (sync.status(), preferences.clone()),
-            _ => return,
-        };
-        let permission = status.overview.as_ref().map(|overview| Permission {
-            access: overview.access.clone(),
+    fn publish(&self, start: &Start, listener: &Arc<dyn SyncListener>) {
+        let run = self.run.lock();
+        let Some(Active {
+            stage: Stage::Running(sync),
             preferences,
-        });
-        if permission.is_some()
-            && permission != *known
+            ..
+        }) = &run.active
+        else {
+            return;
+        };
+        let status = sync.status();
+        if let Some(overview) = &status.overview
             && let Ok(vault) = start.vault.upgrade()
         {
-            Permission::apply(permission.clone(), &vault);
-            *known = permission;
+            let mut access = self.access.lock();
+            access.hear(&vault, &start.id, &overview.access);
+            access.apply(&vault, preferences);
         }
+        drop(run);
         tell(&**listener, &Event::Status(StatusLine::of(&status, None)));
     }
 
@@ -872,6 +870,34 @@ fn version(number: u64) -> u32 {
 
 #[uniffi::export]
 impl OpenVault {
+    /// Has the vault refuse, before sync connects, what this person could not change when it last
+    /// did. `state` is the file of the app that keeps this.
+    pub fn follow_known_access(&self, state: &str) {
+        let mut access = self.sync.access.lock();
+        access.keep_in(state);
+        match link::read(&self.vault) {
+            Ok(Link {
+                vault: Some(id),
+                preferences,
+                ..
+            }) => {
+                access.recall(&self.vault, &id);
+                access.apply(&self.vault, &preferences);
+            }
+            Ok(_) => {}
+            Err(error) => log::error!("what this person may change is not known: {error}"),
+        }
+    }
+
+    /// What this person may change as JSON, or `None` before the server ever said it.
+    pub fn known_access(&self) -> Result<Option<String>, CoreError> {
+        let access = self.sync.access.lock();
+        access
+            .access()
+            .map(|access| json(&AccessLine::from(access)))
+            .transpose()
+    }
+
     /// Syncs with a vault on the server until [`OpenVault::stop_sync`], and tries again by itself
     /// after a problem that can pass. `old_state` is where the app kept its sync state before.
     pub fn start_sync(
@@ -882,6 +908,7 @@ impl OpenVault {
         listener: Arc<dyn SyncListener>,
     ) -> Result<(), CoreError> {
         let preferences = link::read(&self.vault).map_err(|error| failed(&error))?;
+        let preferences = preferences.preferences;
         let (again, asked) = mpsc::channel();
         let start = Start {
             vault: self.vault.for_sync().downgrade(),
@@ -892,10 +919,14 @@ impl OpenVault {
         let state = Arc::clone(&self.sync);
         let mut run = self.sync.run.lock();
         let former = run.worker.take();
+        let mut access = self.sync.access.lock();
+        access.recall(&self.vault, &start.id);
+        access.apply(&self.vault, &preferences);
+        drop(access);
         run.active = Some(Active {
             stage: Stage::Starting(Vec::new()),
             listener: Arc::clone(&listener),
-            preferences: preferences.preferences,
+            preferences,
             is_paused: false,
             again,
         });
@@ -913,7 +944,7 @@ impl OpenVault {
         if !is_unlinked {
             return Ok(());
         }
-        Permission::apply(None, &self.vault);
+        self.sync.access.lock().forget(&self.vault);
         let vault = self.vault.clone();
         let mut run = self.sync.run.lock();
         let former = run.worker.take();
@@ -1012,6 +1043,7 @@ impl OpenVault {
                 }));
             }
         }
+        self.sync.access.lock().apply(&self.vault, &preferences);
         link::set_preferences(&self.vault, &preferences).map_err(|error| failed(&error))
     }
 
@@ -1376,6 +1408,76 @@ mod tests {
         wait_until("the vault is no longer full", || {
             ada.status()["isFull"] == false
         });
+    }
+
+    #[test]
+    fn what_a_person_may_change_is_known_before_sync_connects() {
+        let server = server();
+        let [ada, mut bob] = two_phones(&server);
+        let id = VaultId::new(VAULT.to_owned());
+        let limit_to = |access| server.set_access(&id, EMAIL, access);
+        let can_only_read = || Access::Limited {
+            base: sync::AccessLevel::View,
+            rules: Vec::new(),
+        };
+        let state = bob.folder.path().with_extension("state.json");
+        let reopen = |bob: &mut Phone| {
+            bob.vault.stop_sync(false).unwrap();
+            let location = bob.folder.path().to_str().unwrap();
+            let elsewhere = tempfile::tempdir().unwrap();
+            bob.vault = OpenVault::new(elsewhere.path().to_str().unwrap()).unwrap();
+            wait_until("the vault opens again", || OpenVault::new(location).is_ok());
+            bob.vault = OpenVault::new(location).unwrap();
+            bob.vault.follow_known_access(state.to_str().unwrap());
+        };
+        let is_up_to_date = |phone: &Phone, all: bool| {
+            let status = phone.status();
+            status["phase"] == "upToDate" && status["access"]["all"] == all
+        };
+        let config = format!(r#"{{"config":{{"remoteVaultId":"{VAULT}","enabled":true}}}}"#);
+        fs::write(bob.folder.path().join(".pitaya/sync.json"), config).unwrap();
+        bob.vault.follow_known_access(state.to_str().unwrap());
+        ada.write("note.md", "one\n");
+        ada.start(None);
+        wait_until("ada is up to date", || is_up_to_date(&ada, true));
+
+        limit_to(can_only_read());
+        bob.start(None);
+        wait_until("bob can only read", || is_up_to_date(&bob, false));
+        reopen(&mut bob);
+        let refused = bob.vault.write_text("note.md", "two\n", true);
+        assert!(refused.is_err());
+        assert!(bob.vault.known_access().unwrap().unwrap().contains("view"));
+
+        limit_to(Access::Full);
+        bob.heard.0.lock().clear();
+        bob.start(None);
+        wait_until("bob can write again", || is_up_to_date(&bob, true));
+        bob.write("note.md", "three\n");
+        wait_until("the note arrives", || {
+            ada.text("note.md").as_deref() == Some("three\n")
+        });
+        reopen(&mut bob);
+        bob.write("note.md", "four\n");
+
+        limit_to(can_only_read());
+        bob.start(None);
+        wait_until("the change is undone", || {
+            bob.text("note.md").as_deref() == Some("three\n")
+        });
+        wait_until("bob is told", || {
+            let events = bob.heard.0.lock();
+            let mut told = events
+                .iter()
+                .filter_map(|event| event["activities"].as_array())
+                .flatten();
+            told.any(|activity| activity["kind"] == "restored")
+        });
+        let versions = bob.vault.versions("note.md").unwrap();
+        let mut texts = versions
+            .iter()
+            .map(|version| bob.vault.read_version("note.md", &version.id).unwrap());
+        assert!(texts.any(|text| text == "four\n"));
     }
 
     #[test]
