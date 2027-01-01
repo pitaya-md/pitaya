@@ -1806,9 +1806,9 @@ public protocol OpenNoteProtocol: AnyObject, Sendable {
     func fold(command: String, at: NoteRange)  -> NoteUpdate?
     
     /**
-     * Puts a text at the cursor, before the selected one.
+     * Puts a text at the cursor, before the selected one or in its place.
      */
-    func insert(text: String) throws  -> NoteUpdate?
+    func insert(text: String, replaces: Bool) throws  -> NoteUpdate?
     
     /**
      * Whether a key that puts `text` in `part` does more than that because of a pair of characters,
@@ -2086,14 +2086,15 @@ open func fold(command: String, at: NoteRange) -> NoteUpdate?  {
 }
     
     /**
-     * Puts a text at the cursor, before the selected one.
+     * Puts a text at the cursor, before the selected one or in its place.
      */
-open func insert(text: String)throws  -> NoteUpdate?  {
+open func insert(text: String, replaces: Bool)throws  -> NoteUpdate?  {
     return try  FfiConverterOptionTypeNoteUpdate.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_mobile_core_fn_method_opennote_insert(
             self.uniffiCloneHandle(),
-        FfiConverterString.lower(text),uniffiCallStatus
+        FfiConverterString.lower(text),
+        FfiConverterBool.lower(replaces),uniffiCallStatus
     )
 })
 }
@@ -2695,12 +2696,6 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     
     func conflictTexts(note: String) throws  -> ConflictTexts
     
-    /**
-     * The app heard something on the live connection of a note that this phone leads. The file of
-     * such a note is only sent when the connection is known to live.
-     */
-    func connectionHeard(note: String) throws 
-    
     func deletedFiles() throws  -> [DeletedFile]
     
     /**
@@ -2733,11 +2728,6 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      * deleted file. The device sends it like any other change.
      */
     func restoreSyncedVersion(path: String, version: UInt32?) throws 
-    
-    /**
-     * Save the note before. `None` syncs it like any other.
-     */
-    func setLiveRole(note: String, role: LiveRole?) throws 
     
     /**
      * Takes the preferences as JSON, as `.pitaya/sync.json` has them, and writes them there.
@@ -3722,19 +3712,6 @@ open func conflictTexts(note: String)throws  -> ConflictTexts  {
 })
 }
     
-    /**
-     * The app heard something on the live connection of a note that this phone leads. The file of
-     * such a note is only sent when the connection is known to live.
-     */
-open func connectionHeard(note: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
-        uniffiCallStatus in
-    uniffi_mobile_core_fn_method_openvault_connection_heard(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(note),uniffiCallStatus
-    )
-}
-}
-    
 open func deletedFiles()throws  -> [DeletedFile]  {
     return try  FfiConverterSequenceTypeDeletedFile.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
@@ -3825,19 +3802,6 @@ open func restoreSyncedVersion(path: String, version: UInt32?)throws   {try rust
             self.uniffiCloneHandle(),
         FfiConverterString.lower(path),
         FfiConverterOptionUInt32.lower(version),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Save the note before. `None` syncs it like any other.
-     */
-open func setLiveRole(note: String, role: LiveRole?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
-        uniffiCallStatus in
-    uniffi_mobile_core_fn_method_openvault_set_live_role(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(note),
-        FfiConverterOptionTypeLiveRole.lower(role),uniffiCallStatus
     )
 }
 }
@@ -13841,30 +13805,6 @@ fileprivate struct FfiConverterOptionTypeAccountPlan: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterOptionTypeLiveRole: FfiConverterRustBuffer {
-    typealias SwiftType = LiveRole?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterTypeLiveRole.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterTypeLiveRole.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterOptionTypeNoteLineButton: FfiConverterRustBuffer {
     typealias SwiftType = NoteLineButton?
 
@@ -15725,7 +15665,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_opennote_fold() != 58971) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_opennote_insert() != 12811) {
+    if (uniffi_mobile_core_checksum_method_opennote_insert() != 39659) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_is_pair_key() != 44260) {
@@ -15968,9 +15908,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_conflict_texts() != 38432) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_openvault_connection_heard() != 57578) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_mobile_core_checksum_method_openvault_deleted_files() != 53279) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -15993,9 +15930,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_restore_synced_version() != 64054) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_mobile_core_checksum_method_openvault_set_live_role() != 8702) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_set_sync_preferences() != 38778) {

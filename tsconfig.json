@@ -8,9 +8,6 @@
 			"path": "packages/platform"
 		},
 		{
-			"path": "packages/collab"
-		},
-		{
 			"path": "packages/properties"
 		},
 		{
@@ -18,9 +15,6 @@
 		},
 		{
 			"path": "packages/renderer"
-		},
-		{
-			"path": "packages/editor"
 		},
 		{
 			"path": "packages/plugin-api"

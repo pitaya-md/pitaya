@@ -4,16 +4,12 @@
 
 - `createPluginHost(services: PluginHostServices)` is the only host entry point. Services are one
   typed object built by `@pitaya/core` `createCoreServices()` plus host-specific `activeEditor`,
-  `editorRuntime`, `theme`, and `community` (`{ styles, isAllowed }`, or null when
+  `theme`, and `community` (`{ styles, isAllowed }`, or null when
   community plugins are unsupported). Missing services must stay compile errors; do not add
   module-level setters or optional `?.` bridges.
-  The one optional service is `editorRuntime`: without it the host registers no fold providers
-  (a realm with no CodeMirror view).
 - `ctx.editor.*` only calls `services.activeEditor` (`getFilePath`, `getContent`,
   `insertAtCursor`, `replaceSelection`) through `createPluginEditorApi`, which owns the
-  `editor:read`/`editor:write` checks. `createCodeMirrorActiveEditor({ getFilePath })`
-  (`activeEditor.ts`) is the single CodeMirror implementation over `getEditorViewRef()`, with
-  positions taken from the live selection; desktop and the mobile WebView use it.
+  `editor:read`/`editor:write` checks.
 - Do not import React, React DOM, CodeMirror runtime values, browser DOM APIs, or
   Node-only modules here. `check:boundaries` enforces this.
 - `usePluginStore` is the single contribution registry (views, sidebar items, status bar items,
@@ -29,10 +25,6 @@
   together on disable.
 - Runtime permission checks live only in `pluginContext.ts` (`requirePermission`). Context
   subscriptions are tracked and disposed with the plugin.
-- `setEditorViewRef(view)` is a no-op for the current view. Every editor view it has seen receives
-  plugin editor extensions and fold providers; do not reconfigure on focus changes.
-  `registerEditorView(view)` adds a view (e.g. a split or background tab) without making it active;
-  hosts call it for every created view.
 - `editorSurface.ts` owns plugin editor contributions: `createEditorContributions` (extensions +
   fold providers, applied to every known view with a generation guard) and
   `registerMarkdownContributions` (inline rules with `when` settings, semantic rules, callouts). `pluginHost.ts` must use them instead of re-implementing them.

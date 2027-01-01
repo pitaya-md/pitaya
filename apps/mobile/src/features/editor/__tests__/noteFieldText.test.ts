@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { createNoteFieldText } from "@/features/workspace/noteFieldText"
+import { createNoteFieldText } from "@/features/editor/noteFieldText"
 
 const PATH = "/vault/Note.md"
+const OTHER = "/vault/Other.md"
 
 /** A field and a note that refuse what was made from a text that they no longer have. */
 function openApp(text: string) {
@@ -24,6 +25,7 @@ function openApp(text: string) {
 			return isClosed
 		},
 		async catchUp() {},
+		async rename() {},
 		async noteIsSaved(number: number) {
 			log.push(`told ${number}`)
 		},
@@ -34,21 +36,25 @@ function openApp(text: string) {
 			return field.version
 		},
 	}
-	const note = { text, revision: 1, refuses: false, beforeCommit: () => {} }
+	const note = { text, revision: 1, refuses: false, setsNewRevision: true, beforeCommit: () => {} }
 	const problems: unknown[] = []
+	const paths: string[] = []
 	const sync = createNoteFieldText({
 		field: () => field,
 		share: async () => {},
 		canEdit: () => true,
+		latest: (filePath) => (filePath === OTHER ? null : snapshot(filePath)),
 		async save() {
 			log.push(`saved ${note.text}`)
 		},
 		onClosed: () => {},
-		async commit(_path, text, { baseRevision, persist, prepare }) {
+		async commit(path, text, { baseRevision, persist, prepare }) {
 			note.beforeCommit()
+			if (!paths.includes(path)) paths.push(path)
 			if (note.refuses) throw new Error("refused")
 			log.push(`commit ${JSON.stringify({ persist, prepare })}`)
 			note.text = baseRevision === note.revision ? text : `${text}+${note.text}`
+			if (!note.setsNewRevision) return note.revision
 			note.revision += 1
 			show()
 			return note.revision
@@ -56,11 +62,11 @@ function openApp(text: string) {
 		onCursor: () => {},
 		onSettled: (error) => problems.push(error),
 	})
-	function show(filePath = PATH) {
+	function snapshot(filePath = PATH) {
 		const projection = { meta: {}, frontmatterError: null } as never
-		const { revision, text } = note
-		return sync.show({ filePath, projection, text, textRevision: revision, body: text, revision })
+		return { filePath, projection, text: note.text, textRevision: note.revision }
 	}
+	const show = (filePath = PATH) => sync.show(snapshot(filePath))
 	function write(text: string) {
 		field.text += text
 		field.version += 1
@@ -78,7 +84,7 @@ function openApp(text: string) {
 		note.revision += 1
 		return show()
 	}
-	return { changeOutside, field, log, note, problems, show, sync, type, typeUnseen, write }
+	return { changeOutside, field, log, note, paths, problems, snapshot, show, sync, type, typeUnseen, write }
 }
 
 describe("createNoteFieldText", () => {
@@ -91,6 +97,37 @@ describe("createNoteFieldText", () => {
 		await app.sync.flush()
 		expect(app.note.text).toBe("one!+two")
 		expect(app.field.text).toBe("one!+two")
+	})
+
+	it("opens with what another screen wrote after the note was last shown here", async () => {
+		const app = openApp("one")
+		const shown = app.show()
+		app.note.text = "one from there"
+		app.note.revision += 1
+		await shown
+		expect(app.field.text).toBe("one from there")
+	})
+
+	it("does not go back to an older text when the note shows again", async () => {
+		const app = openApp("one")
+		await app.show()
+		const older = app.snapshot()
+		app.note.setsNewRevision = false
+		app.type("!")
+		await app.sync.flush()
+		await app.sync.show(older)
+		expect(app.field.text).toBe("one!")
+	})
+
+	it("goes on with the text and the version after a rename", async () => {
+		const app = openApp("one")
+		await app.show()
+		app.type("a")
+		await app.sync.rename(PATH, "/vault/Renamed.md")
+		app.type("b")
+		await app.sync.close("/vault/Renamed.md")
+		expect(app.note.text).toBe("oneab")
+		expect(app.paths).toEqual(["/vault/Renamed.md"])
 	})
 
 	it("keeps what is typed while a commit is on its way", async () => {
@@ -111,7 +148,7 @@ describe("createNoteFieldText", () => {
 		const app = openApp("one")
 		await app.show()
 		app.typeUnseen("a")
-		await app.show("/vault/Other.md")
+		await app.show(OTHER)
 		expect(app.note.text).toBe("onea")
 
 		await app.show()

@@ -1,11 +1,8 @@
 import { extractAllTags, parseNoteFrontmatter } from "@pitaya/core/frontmatter"
-import { pluginEditorRuntime } from "@pitaya/editor/extensions"
 import { initPlatform, type Platform, type WatchEvent } from "@pitaya/platform"
 import {
-	createCodeMirrorActiveEditor,
 	createPluginHost,
 	createPluginHostMirror,
-	type JsonValue,
 	type PluginHostMirror,
 	type PluginHostServices,
 	type PluginMarkdownStyleHost,
@@ -17,39 +14,21 @@ import type { BookmarkEntry, BookmarkToggleResult } from "@pitaya.md/api"
 import { toBookmarkPath } from "@/features/bookmarks/bookmarkPaths"
 import { applyThemeSheet } from "@/features/themes/themeDom"
 import {
-	answerWorkspaceRequest,
-	type CollabBridgeMessage,
 	createWorkspaceRequests,
 	type ForwardedPlatformDomain,
 	forwardedPlatformMethods,
-	type WorkspaceCursor,
-	type WorkspaceDocument,
-	type WorkspaceFindResult,
 	type WorkspaceInboundMessage,
 	type WorkspaceOutboundMessage,
 	type WorkspaceServiceCall,
 	type WorkspaceState,
-	type WritingContext,
 } from "@/features/workspace/workspaceProtocol"
 import type { BlockedItem } from "../../../modules/pitaya-core"
-
-/** The single editor of the workspace WebView, registered by `WorkspaceWebView`. */
-export interface WorkspaceEditorHandlers {
-	openDocument(document: WorkspaceDocument): void
-	closeDocument(filePath: string): Promise<void>
-	showEditor(visible: boolean): void
-	setBottomInset(value: number): void
-	flushPendingCommit(): Promise<void>
-	getFilePath(): string | null
-	runCommand(commandId: string, payload: JsonValue | undefined): void
-	find(query: string, direction: "next" | "prev" | undefined): Promise<WorkspaceFindResult>
-	collab(message: CollabBridgeMessage): void
-}
 
 type ForwardedMethod<Domain extends ForwardedPlatformDomain> =
 	(typeof forwardedPlatformMethods)[Domain][number]
 
-const PLUGIN_LOAD_DEFER_MS = 3000
+/** The first note opens without the plugins beside it. */
+const PLUGIN_LOAD_DELAY_MS = 3000
 
 export function createWorkspaceRealm() {
 	const requests = createWorkspaceRequests()
@@ -57,10 +36,8 @@ export function createWorkspaceRealm() {
 	const watchListeners = new Map<number, (event: WatchEvent) => void>()
 	const styleElements = new Map<string, HTMLStyleElement>()
 	let sender: ((message: WorkspaceOutboundMessage) => void) | null = null
-	let editor: WorkspaceEditorHandlers | null = null
 	let hostMirror: PluginHostMirror | null = null
 	let state: WorkspaceState | null = null
-	let nativeQueue: Promise<void> = Promise.resolve()
 	let pluginVaultPath: string | null | undefined
 	let pluginAllowCommunity: boolean | undefined
 	let pluginBlocks: BlockedItem[] | undefined
@@ -75,20 +52,12 @@ export function createWorkspaceRealm() {
 		return requests.request<T>((id) => send(build(id)))
 	}
 
-	function afterPendingCommit<T>(run: () => Promise<T>): Promise<T> {
-		const flushed = nativeQueue.then(() => editor?.flushPendingCommit())
-		nativeQueue = flushed
-		return flushed.then(run)
-	}
-
 	function callPlatform(domain: string, method: string, args: unknown[]): Promise<unknown> {
-		return afterPendingCommit(() =>
-			requestNative((id) => ({ type: "platformCall", id, domain, method, args })),
-		)
+		return requestNative((id) => ({ type: "platformCall", id, domain, method, args }))
 	}
 
 	function callService<T>(call: WorkspaceServiceCall): Promise<T> {
-		return afterPendingCommit(() => requestNative<T>((id) => ({ type: "serviceCall", id, call })))
+		return requestNative<T>((id) => ({ type: "serviceCall", id, call }))
 	}
 
 	function fireService(call: WorkspaceServiceCall): void {
@@ -181,12 +150,6 @@ export function createWorkspaceRealm() {
 			onNativeEvent: unavailable("app.onNativeEvent"),
 		},
 		clipboard: forwardDomain("clipboard"),
-		collab: {
-			availability: async () => "unsupported",
-			open: unavailable("collab.open"),
-			setFileSyncRole: async () => {},
-			connectionHeard: async () => {},
-		},
 		appearance: unavailableDomain("appearance"),
 		window: {
 			...unavailableWindowDomain(),
@@ -266,10 +229,12 @@ export function createWorkspaceRealm() {
 			getOpenFiles: () => state?.openFiles ?? [],
 			subscribeActiveFile: (callback) => subscribeState("activeFilePath", callback),
 		},
-		activeEditor: createCodeMirrorActiveEditor({
-			getFilePath: () => editor?.getFilePath() ?? null,
-		}),
-		editorRuntime: pluginEditorRuntime,
+		activeEditor: {
+			getFilePath: () => state?.activeFilePath ?? null,
+			getContent: () => state?.activeNoteBody ?? null,
+			insertAtCursor: (text) => fireService({ kind: "insertText", text, replaces: false }),
+			replaceSelection: (text) => fireService({ kind: "insertText", text, replaces: true }),
+		},
 		bookmarks: {
 			list: () => state?.bookmarks ?? [],
 			add: (path) => callService<BookmarkEntry | null>({ kind: "bookmark", action: "add", path }),
@@ -316,26 +281,18 @@ export function createWorkspaceRealm() {
 	initPlatform(platform)
 	const host = createPluginHost(services)
 
-	let editorReady = false
-	let pluginLoadDeferred = false
-	let pluginLoadTimer: ReturnType<typeof setTimeout> | null = null
-
-	function markEditorReady(): void {
-		if (pluginLoadTimer) clearTimeout(pluginLoadTimer)
-		pluginLoadTimer = null
-		editorReady = true
-		if (!pluginLoadDeferred) return
-		pluginLoadDeferred = false
-		queuePluginLoad(loadVaultPlugins)
-	}
+	let pluginsMayLoad = false
+	let isWaitingToLoad = false
 
 	function scheduleVaultPluginLoad(): void {
-		if (editorReady) {
+		if (pluginsMayLoad) return queuePluginLoad(loadVaultPlugins)
+		if (isWaitingToLoad) return
+		isWaitingToLoad = true
+		setTimeout(() => {
+			pluginsMayLoad = true
+			isWaitingToLoad = false
 			queuePluginLoad(loadVaultPlugins)
-			return
-		}
-		pluginLoadDeferred = true
-		pluginLoadTimer ??= setTimeout(markEditorReady, PLUGIN_LOAD_DEFER_MS)
+		}, PLUGIN_LOAD_DELAY_MS)
 	}
 
 	function queuePluginLoad(load: () => Promise<void>): void {
@@ -367,19 +324,14 @@ export function createWorkspaceRealm() {
 		pluginAllowCommunity = state.allowCommunityPlugins
 		pluginBlocks = state.blockedPlugins
 		if (vaultChanged) scheduleVaultPluginLoad()
-		else if (pluginLoadDeferred) return
+		else if (isWaitingToLoad) return
 		else if (accessChanged) queuePluginLoad(() => host.syncCommunityAccess())
 		else if (blocksChanged) queuePluginLoad(() => host.syncBlockedPlugins())
 	}
 
 	return {
-		markEditorReady,
-		connect(
-			nextSender: (message: WorkspaceOutboundMessage) => void,
-			handlers: WorkspaceEditorHandlers,
-		): () => void {
+		connect(nextSender: (message: WorkspaceOutboundMessage) => void): () => void {
 			sender = nextSender
-			editor = handlers
 			send({ type: "ready" })
 			hostMirror = createPluginHostMirror(host, (message) => send({ type: "plugin", message }))
 			publishCommunityStyles()
@@ -387,7 +339,6 @@ export function createWorkspaceRealm() {
 				hostMirror?.dispose()
 				hostMirror = null
 				sender = null
-				editor = null
 				requests.rejectAll("The workspace WebView disconnected")
 			}
 		},
@@ -399,79 +350,12 @@ export function createWorkspaceRealm() {
 				case "state":
 					applyState(message.patch)
 					return
-				case "openDocument":
-					editor?.openDocument(message.document)
-					return
-				case "closeDocument":
-					answerWorkspaceRequest(message.id, () => editor?.closeDocument(message.filePath), send)
-					return
-				case "showEditor":
-					editor?.showEditor(message.visible)
-					return
-				case "bottomInset":
-					editor?.setBottomInset(message.value)
-					return
-				case "flush":
-					answerWorkspaceRequest(message.id, () => editor?.flushPendingCommit(), send)
-					return
 				case "watchEvent":
 					watchListeners.get(message.watchId)?.(message.event)
-					return
-				case "command":
-					editor?.runCommand(message.commandId, message.payload)
-					return
-				case "collab":
-					editor?.collab(message.message)
-					return
-				case "find":
-					answerWorkspaceRequest(
-						message.id,
-						() => editor?.find(message.query, message.direction) ?? { current: 0, total: 0 },
-						send,
-					)
 					return
 				case "reply":
 					requests.settle(message)
 			}
 		},
-		getState: () => state,
-		subscribe(listener: () => void): () => void {
-			stateListeners.add(listener)
-			return () => {
-				stateListeners.delete(listener)
-			}
-		},
-		commit(filePath: string, body: string, revision: number): Promise<number> {
-			return requestNative((id) => ({ type: "commit", id, filePath, body, revision }))
-		},
-		saveImage(filePath: string, mimeType: string, base64: string): Promise<string | null> {
-			return callService<string | null>({ kind: "saveImage", filePath, mimeType, base64 })
-		},
-		sendCollab(message: CollabBridgeMessage): void {
-			send({ type: "collab", message })
-		},
-		reportCursor(cursor: WorkspaceCursor): void {
-			send({ type: "cursor", cursor })
-		},
-		reportWritingContext(context: WritingContext): void {
-			send({ type: "writingContext", context })
-		},
-		reportReadyToWrite(): void {
-			send({ type: "readyToWrite" })
-		},
-		resolveAssetUrl(path: string): Promise<string> {
-			return requestNative((id) => ({
-				type: "platformCall",
-				id,
-				domain: "app",
-				method: "resolveFileAssetUrl",
-				args: [path],
-			}))
-		},
-		executeNativeCommand(commandId: string, payload: JsonValue = null): Promise<void> {
-			return afterPendingCommit(async () => send({ type: "command", commandId, payload }))
-		},
 	}
 }
-
-export type WorkspaceRealm = ReturnType<typeof createWorkspaceRealm>

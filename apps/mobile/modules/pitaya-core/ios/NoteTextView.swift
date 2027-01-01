@@ -66,12 +66,16 @@ final class NoteTextView: UITextView {
 		}
 	}
 
-	/// The system makes the view with TextKit 2 only when it gets no container of its own.
-	static func make() -> NoteTextView {
-		let view = NoteTextView(usingTextLayoutManager: true)
-		view.prepare()
-		return view
+	/// The system picks TextKit 2 when the view gets no container of its own. Its initializer that asks
+	/// for TextKit 2 would skip the values that the properties of this class start with.
+	init() {
+		super.init(frame: .zero, textContainer: nil)
+		if textLayoutManager == nil { logger.fault("The note has no TextKit 2") }
+		prepare()
 	}
+
+	@available(*, unavailable)
+	required init?(coder: NSCoder) { nil }
 
 	private func prepare() {
 		alwaysBounceVertical = true
@@ -109,7 +113,7 @@ final class NoteTextView: UITextView {
 	}
 
 	func open(_ source: String) throws {
-		guard let sheet else { return }
+		guard let sheet else { throw ThemeMissing() }
 		close()
 		let note = try OpenNote(text: source, look: sheet.look)
 		self.note = note
@@ -264,8 +268,8 @@ final class NoteTextView: UITextView {
 		follow(update)
 	}
 
-	func insertInNote(_ text: String) {
-		write { try $0.insert(text: text) }
+	func insertInNote(_ text: String, replaces: Bool) {
+		write { try $0.insert(text: text, replaces: replaces) }
 	}
 
 	/// Puts a suggestion in the place of what the person typed.
@@ -475,7 +479,11 @@ final class NoteTextView: UITextView {
 		let text = NSMutableAttributedString(string: note.text().text)
 		let whole = NoteRange(start: 0, length: UInt32(text.length))
 		sheet.apply(note.paint(part: whole), to: text)
-		following { textStorage.setAttributedString(text) }
+		following {
+			textStorage.setAttributedString(text)
+			// The cursor of an empty note has no letter to take its size from.
+			if text.length == 0 { typingAttributes = sheet.plain }
+		}
 	}
 
 	private func following(_ change: () -> Void) {

@@ -10,7 +10,7 @@ import { joinPath, toVaultRelativePath } from "@pitaya/platform/utils"
 import { extractFrontmatterBody } from "@pitaya/properties"
 import { useEffect, useState } from "react"
 
-import { workspaceChannel } from "@/features/workspace/workspaceChannel"
+import { noteEditors } from "@/features/editor/noteEditors"
 import { findUnlinkedMentions } from "@/platform/search"
 
 export interface UnlinkedMentionView {
@@ -119,5 +119,5 @@ export function useUnlinkedMentions(
 }
 
 export function revealHeading(heading: NoteHeading): void {
-	workspaceChannel.sendCommand("mobile.reveal-line", heading.line)
+	noteEditors.run("mobile.reveal-line", heading.line)
 }

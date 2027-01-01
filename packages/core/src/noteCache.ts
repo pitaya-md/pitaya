@@ -17,10 +17,6 @@ export interface NoteCacheEntry {
 	prepareOnSave?: boolean
 }
 
-export interface LiveDocumentHandler {
-	applyExternalContent: (content: string) => void
-}
-
 export interface LiveWriteOptions {
 	persist: boolean
 	prepare: boolean
@@ -76,7 +72,6 @@ class NoteCache {
 	private pathChangeListeners = new Set<PathChangeListener>()
 	private unsavedNotesListeners = new Set<UnsavedNotesListener>()
 	private textSetAsideListeners = new Set<TextSetAsideListener>()
-	private liveDocuments = new Map<string, LiveDocumentHandler>()
 	private flushes = new Map<string, Promise<void>>()
 	private externalChangeLoads = new Map<string, ExternalChangeLoad>()
 	private entryLoads = new Map<string, PendingEntryLoad>()
@@ -187,19 +182,6 @@ class NoteCache {
 			this.scheduleSave(filePath)
 		}
 		if (options.notify !== false) this.notifyContentChange(filePath, content)
-	}
-
-	attachLiveDocument(filePath: string, handler: LiveDocumentHandler): () => void {
-		this.liveDocuments.set(filePath, handler)
-		return () => {
-			for (const [path, liveHandler] of this.liveDocuments) {
-				if (liveHandler === handler) this.liveDocuments.delete(path)
-			}
-		}
-	}
-
-	hasLiveDocument(filePath: string): boolean {
-		return this.liveDocuments.has(filePath)
 	}
 
 	restoreDiskContent(filePath: string) {
@@ -318,7 +300,6 @@ class NoteCache {
 			this.contentChangeListeners.delete(path)
 			this.externalChangeLoads.delete(path)
 			this.pendingOpenTabCounts.delete(path)
-			this.liveDocuments.delete(path)
 			this.notifyPathChange(path, null)
 		}
 	}
@@ -384,11 +365,7 @@ class NoteCache {
 	 * again by the save. */
 	private async joinDiskChange(filePath: string, entry: NoteCacheEntry): Promise<void> {
 		const { fs } = getPlatform()
-		while (
-			fs.joinTypedText &&
-			this.entries.get(filePath) === entry &&
-			!this.liveDocuments.has(filePath)
-		) {
+		while (fs.joinTypedText && this.entries.get(filePath) === entry) {
 			const disk = await fs.readFileSnapshot(filePath).catch(() => null)
 			if (!disk || disk.hash === entry.hash) return
 			const { content: typed, diskContent, hash } = entry
@@ -508,17 +485,14 @@ class NoteCache {
 			}
 			const contentListeners = this.contentChangeListeners.get(path)
 			const externalChangeLoad = this.externalChangeLoads.get(path)
-			const liveDocument = this.liveDocuments.get(path)
 			this.entries.delete(path)
 			this.contentChangeListeners.delete(path)
 			this.externalChangeLoads.delete(path)
-			this.liveDocuments.delete(path)
 
 			entry.filePath = nextPath
 			this.entries.set(nextPath, entry)
 			if (contentListeners) this.contentChangeListeners.set(nextPath, contentListeners)
 			if (externalChangeLoad) this.externalChangeLoads.set(nextPath, externalChangeLoad)
-			if (liveDocument) this.liveDocuments.set(nextPath, liveDocument)
 
 			if (entry.dirty) {
 				this.scheduleSave(nextPath)
@@ -598,11 +572,6 @@ class NoteCache {
 		const targetHash: string = load.latestHash
 		const entry = this.entries.get(filePath)
 		if (!entry || targetHash === entry.hash) return
-		const liveDocument = this.liveDocuments.get(filePath)
-		if (liveDocument) {
-			await this.applyExternalChangeToLiveDocument(filePath, entry, liveDocument)
-			return this.processExternalChanges(filePath, load, targetHash)
-		}
 		if (entry.dirty && getPlatform().fs.joinTypedText) {
 			await this.joinDiskChange(filePath, entry)
 			return this.processExternalChanges(filePath, load, targetHash)
@@ -635,24 +604,6 @@ class NoteCache {
 		}
 
 		return this.processExternalChanges(filePath, load, targetHash)
-	}
-
-	private async applyExternalChangeToLiveDocument(
-		filePath: string,
-		entry: NoteCacheEntry,
-		liveDocument: LiveDocumentHandler,
-	): Promise<void> {
-		const snapshot = await getPlatform().fs.readFileSnapshot(filePath)
-		const previousDiskContent = entry.diskContent
-		entry.diskContent = snapshot.content
-		entry.hash = snapshot.hash
-		entry.metadata = snapshot.metadata
-		entry.mtime = snapshot.metadata.modifiedAt
-		if (snapshot.content === previousDiskContent) return
-		this.notifyDiskContentChange(entry)
-		if (snapshot.content !== entry.content && this.liveDocuments.get(filePath) === liveDocument) {
-			liveDocument.applyExternalContent(snapshot.content)
-		}
 	}
 
 	private notifyExternalChange(event: ExternalChangeEvent) {

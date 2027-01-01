@@ -529,7 +529,7 @@ RustBuffer uniffi_mobile_core_fn_method_opennote_fold(uint64_t ptr, RustBuffer c
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_INSERT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_INSERT
-RustBuffer uniffi_mobile_core_fn_method_opennote_insert(uint64_t ptr, RustBuffer text, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_mobile_core_fn_method_opennote_insert(uint64_t ptr, RustBuffer text, int8_t replaces, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENNOTE_IS_PAIR_KEY
@@ -947,11 +947,6 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_settings(uint64_t ptr, RustCal
 RustBuffer uniffi_mobile_core_fn_method_openvault_conflict_texts(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CONNECTION_HEARD
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_CONNECTION_HEARD
-void uniffi_mobile_core_fn_method_openvault_connection_heard(uint64_t ptr, RustBuffer note, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETED_FILES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_DELETED_FILES
 RustBuffer uniffi_mobile_core_fn_method_openvault_deleted_files(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -990,11 +985,6 @@ void uniffi_mobile_core_fn_method_openvault_resolve_conflict(uint64_t ptr, RustB
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_RESTORE_SYNCED_VERSION
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_RESTORE_SYNCED_VERSION
 void uniffi_mobile_core_fn_method_openvault_restore_synced_version(uint64_t ptr, RustBuffer path, RustBuffer version, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_LIVE_ROLE
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_LIVE_ROLE
-void uniffi_mobile_core_fn_method_openvault_set_live_role(uint64_t ptr, RustBuffer note, RustBuffer role, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SET_SYNC_PREFERENCES
@@ -2671,12 +2661,6 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_conflict_texts(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CONNECTION_HEARD
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_CONNECTION_HEARD
-uint16_t uniffi_mobile_core_checksum_method_openvault_connection_heard(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETED_FILES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_DELETED_FILES
 uint16_t uniffi_mobile_core_checksum_method_openvault_deleted_files(void
@@ -2722,12 +2706,6 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_resolve_conflict(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_RESTORE_SYNCED_VERSION
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_RESTORE_SYNCED_VERSION
 uint16_t uniffi_mobile_core_checksum_method_openvault_restore_synced_version(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_LIVE_ROLE
-#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SET_LIVE_ROLE
-uint16_t uniffi_mobile_core_checksum_method_openvault_set_live_role(void
     
 );
 #endif

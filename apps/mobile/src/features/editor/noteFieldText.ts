@@ -1,13 +1,10 @@
 import type { NoteDocumentSnapshot, NoteTextUpdate } from "@pitaya/core"
-import type { WorkspaceCursor } from "@/features/workspace/workspaceProtocol"
-import type { FieldText, NoteFieldHandle } from "../../../modules/pitaya-core/noteField"
+import type { NoteCursor } from "@/features/editor/noteEditors"
+import type { FieldNote, FieldText } from "../../../modules/pitaya-core/noteField"
 
-type Field = Pick<
-	NoteFieldHandle,
-	"open" | "close" | "read" | "reload" | "catchUp" | "noteIsSaved"
->
+type Field = Pick<FieldNote, "open" | "rename" | "close" | "read" | "reload" | "catchUp" | "noteIsSaved">
 
-interface FieldNote {
+interface ShownNote {
 	filePath: string
 	/** The last text that the field and the note had in common. */
 	text: string
@@ -23,17 +20,19 @@ interface NoteFieldTextOptions<F extends Field> {
 	canEdit: (filePath: string) => boolean
 	/** Returns the first revision of the note that has the text. */
 	commit: (filePath: string, text: string, update: NoteTextUpdate) => Promise<number>
+	/** The note as it is now. Another screen or a closing note can have written in it. */
+	latest: (filePath: string) => NoteDocumentSnapshot | null
 	/** Writes what was committed into the file. */
 	save: (filePath: string) => Promise<void>
 	onClosed: (filePath: string) => void
-	onCursor: (cursor: WorkspaceCursor) => void
+	onCursor: (filePath: string, cursor: NoteCursor) => void
 	onSettled: (error: unknown) => void
 }
 
 /** How often to try again when others write in a note that closes. */
 const CLOSE_ATTEMPTS = 5
 
-function cursorAt(text: string, offset: number): WorkspaceCursor {
+function cursorAt(text: string, offset: number): NoteCursor {
 	const before = text.slice(0, offset)
 	const lineStart = before.lastIndexOf("\n") + 1
 	return { line: before.split("\n").length, column: offset - lineStart + 1, offset }
@@ -47,6 +46,7 @@ export function createNoteFieldText<F extends Field>({
 	canEdit,
 	commit,
 	field,
+	latest,
 	onClosed,
 	onCursor,
 	onSettled,
@@ -55,7 +55,7 @@ export function createNoteFieldText<F extends Field>({
 }: NoteFieldTextOptions<F>) {
 	/** Notes whose last text was refused. */
 	const lost = new Set<string>()
-	let note: FieldNote | null = null
+	let note: ShownNote | null = null
 	let waiting: NoteDocumentSnapshot | null = null
 	/** Whether the note may not have all that was written. */
 	let isEdited = false
@@ -72,13 +72,14 @@ export function createNoteFieldText<F extends Field>({
 
 	/** The note can have the text of the field already, with a newer revision. */
 	function skipSameText(): void {
+		if (waiting) waiting = latest(waiting.filePath) ?? waiting
 		if (!note || waiting?.filePath !== note.filePath || waiting.text !== note.text) return
 		note = { ...note, revision: waiting.textRevision }
 		waiting = null
 	}
 
 	/** What the person wrote goes to the file also without the right to, which refuses and keeps it. */
-	function updateOf({ filePath, revision, version }: FieldNote, read: FieldText): NoteTextUpdate {
+	function updateOf({ filePath, revision, version }: ShownNote, read: FieldText): NoteTextUpdate {
 		const isTypedHere = read.typedVersion > version
 		return {
 			baseRevision: revision,
@@ -101,11 +102,11 @@ export function createNoteFieldText<F extends Field>({
 				note = null
 				return true
 			}
+			onCursor(note.filePath, cursorAt(read.text.slice(read.start), read.cursor))
 			if (read.version === note.version) {
 				if (isEdited) continue
 				return true
 			}
-			onCursor(cursorAt(read.text.slice(read.start), read.cursor))
 			if (read.text !== note.text) {
 				try {
 					accepted = await commit(note.filePath, read.text, updateOf(note, read))
@@ -138,8 +139,9 @@ export function createNoteFieldText<F extends Field>({
 		isEdited = false
 	}
 
-	async function open(target: F, { filePath, text, textRevision }: NoteDocumentSnapshot) {
+	async function open(target: F, next: NoteDocumentSnapshot) {
 		await leave(target)
+		const { filePath, text, textRevision } = latest(next.filePath) ?? next
 		accepted = 0
 		await target.open(filePath, text)
 		note = { filePath, text, revision: textRevision, version: 0 }
@@ -173,6 +175,19 @@ export function createNoteFieldText<F extends Field>({
 			waiting = next
 			const waitsForPause = isTyping && note?.filePath === next.filePath
 			return waitsForPause ? Promise.resolve() : inTurn(settle)
+		},
+		/** The open note has another path now. */
+		rename(oldPath: string, newPath: string): Promise<void> {
+			const isOpen = note?.filePath === oldPath
+			if (note && isOpen) note = { ...note, filePath: newPath }
+			if (waiting?.filePath === oldPath) waiting = { ...waiting, filePath: newPath }
+			if (lost.delete(oldPath)) lost.add(newPath)
+			return inTurn(async () => {
+				const target = field()
+				if (!target || !isOpen || note?.filePath !== newPath) return
+				await target.rename(newPath)
+				await share(target, newPath)
+			})
 		},
 		markEdited(isTyped: boolean): void {
 			isEdited = true
@@ -222,5 +237,3 @@ export function createNoteFieldText<F extends Field>({
 		},
 	}
 }
-
-export type NoteFieldText = ReturnType<typeof createNoteFieldText<NoteFieldHandle>>

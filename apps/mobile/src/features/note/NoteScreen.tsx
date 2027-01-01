@@ -8,13 +8,14 @@ import {
 import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { selectContextMenuItems, usePluginStore } from "@pitaya/plugin-host-core"
 import { Stack, useLocalSearchParams } from "expo-router"
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useState } from "react"
 import { Keyboard, Platform, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { useCollabNoteSession } from "@/features/collab/collabAdapter"
 import { PresenceRow } from "@/features/collab/PresenceRow"
 import { NoteConflictBanner } from "@/features/conflict/NoteConflictBanner"
+import { noteEditors, type WritingContext } from "@/features/editor/noteEditors"
 import { NoteEditorScreen } from "@/features/editor/NoteEditorScreen"
 import { openSearch, presentSheet, useActiveNoteTab } from "@/features/navigation/routes"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
@@ -41,9 +42,6 @@ import { ViewOnlySign } from "@/features/note/ViewOnlySign"
 import { presentPropertyRoute } from "@/features/properties/propertyRoutes"
 import { useNoteProperties } from "@/features/properties/useNoteProperties"
 import { presentInsertTemplate } from "@/features/templates/insertTemplate"
-import { useNoteCollabBridge } from "@/features/workspace/collabBridge"
-import { usesNoteField } from "@/features/workspace/NoteEditor"
-import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { triggerSelectionHaptic } from "@/utils/haptics"
@@ -62,11 +60,11 @@ function captureInVault(): void {
 
 function runEditorCommand(commandId: string): void {
 	triggerSelectionHaptic()
-	workspaceChannel.sendCommand(commandId)
+	noteEditors.run(commandId)
 }
 
 function hideKeyboard(): void {
-	workspaceChannel.sendCommand("mobile.blur")
+	noteEditors.run("mobile.blur")
 	Keyboard.dismiss()
 }
 
@@ -75,20 +73,18 @@ function NoteBottomBar({
 	filePath,
 	find,
 	keyboardVisible,
+	writingContext,
 }: {
 	editing: boolean
 	filePath: string | null
 	find: FindInNote
 	keyboardVisible: boolean
+	writingContext: WritingContext
 }) {
 	const tabCount = useWorkspaceStore((state) => state.panes[state.activePaneId]?.tabs.length ?? 0)
 	const editorContextMenuItems = usePluginStore((state) => state.contextMenuItems)
 	const insets = useSafeAreaInsets()
 	const [isMenuOpen, setMenuOpen] = useState(false)
-	const writingContext = useSyncExternalStore(
-		workspaceChannel.subscribeWritingContext,
-		workspaceChannel.getWritingContext,
-	)
 	if (find.open) {
 		if (!IS_IOS) return null
 		return (
@@ -152,7 +148,7 @@ export function NoteScreen() {
 	const keyboardVisible = useKeyboardVisible()
 	const find = useFindInNote()
 	const session = useCollabNoteSession(filePath)
-	useNoteCollabBridge(filePath, !usesNoteField, workspaceChannel.sendCollab)
+	const [writingContext, setWritingContext] = useState<WritingContext>("text")
 	const properties = useNoteProperties(filePath, { trackUsage: false })
 	const [dialog, setDialog] = useState<NoteDialog>("none")
 	const [titleEditing, setTitleEditing] = useState(false)
@@ -202,9 +198,11 @@ export function NoteScreen() {
 						filePath={filePath}
 						find={find}
 						keyboardVisible={keyboardVisible}
+						writingContext={writingContext}
 					/>
 				}
 				filePath={filePath}
+				onWritingContext={setWritingContext}
 				top={
 					<>
 						<NoteTitle

@@ -26,10 +26,8 @@ export default defineConfig({
 	test: {
 		projects: [
 			project("mobile", "apps/mobile", { alias: { "@": fromRoot("apps/mobile/src") } }),
-			project("collab", "packages/collab"),
 			project("commands", "packages/commands"),
 			project("core", "packages/core", { setupFiles: ["src/stores/__tests__/setup.ts"] }),
-			project("editor", "packages/editor", domProject),
 			project("platform", "packages/platform"),
 			project("plugin-host-core", "packages/plugin-host-core"),
 			project("properties", "packages/properties", domProject),

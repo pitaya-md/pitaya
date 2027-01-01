@@ -18,6 +18,7 @@ import { ActionSheetIOS, Alert, Platform } from "react-native"
 
 import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
 import type { SymbolName } from "@/components/ui/Symbol"
+import { noteEditors } from "@/features/editor/noteEditors"
 import { toast } from "@/features/feedback/useToast"
 import { showEntryMenu } from "@/features/file-explorer/entryMenuStore"
 import {
@@ -27,7 +28,6 @@ import {
 } from "@/features/file-explorer/textPromptStore"
 import { getVaultDisplayName } from "@/features/file-explorer/vaultDisplayName"
 import { retargetNoteRoutes } from "@/features/navigation/routes"
-import { workspaceChannel } from "@/features/workspace/workspaceChannel"
 import { triggerDeleteHaptic, triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"
@@ -105,14 +105,14 @@ export function promptNewFolder(parentPath: string): void {
 }
 
 export async function renameVaultEntry(path: string, fileName: string): Promise<string> {
-	await workspaceChannel.flush().catch(() => {})
+	await noteEditors.flush().catch(() => {})
 	const nextPath = await useVaultStore.getState().renameFile(path, fileName)
 	retargetNoteRoutes(path, nextPath)
 	return nextPath
 }
 
 async function moveVaultEntry(path: string, targetParentPath: string): Promise<string> {
-	await workspaceChannel.flush().catch(() => {})
+	await noteEditors.flush().catch(() => {})
 	const nextPath = await useVaultStore.getState().moveFile(path, targetParentPath)
 	retargetNoteRoutes(path, nextPath)
 	return nextPath

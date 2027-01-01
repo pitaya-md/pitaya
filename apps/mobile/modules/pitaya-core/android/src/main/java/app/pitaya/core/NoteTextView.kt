@@ -375,8 +375,8 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
 
   fun copied(command: String): String? = note?.copied(command, selection())
 
-  fun insert(text: String) {
-    write { it.insert(text) }
+  fun insert(text: String, replaces: Boolean) {
+    write { it.insert(text, replaces) }
   }
 
   /** Puts a suggestion in the place of what the person typed. */
@@ -475,6 +475,11 @@ internal class NoteTextView(context: Context, private val listener: NoteTextView
       if (next >= 0) start = next + 1
     }
     whenTopIsKnown(start, show)
+  }
+
+  fun putCursor(offset: Int, done: () -> Unit) = whenShown(offset) {
+    setSelection(minOf(offset, text.length))
+    done()
   }
 
   private fun whenTopIsKnown(offset: Int, show: (top: Int) -> Unit) {

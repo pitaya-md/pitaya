@@ -11,11 +11,6 @@ templates and sync belong to `crates/mobile_core`; the caller brings the access 
 - `errors.ts`: `SyncError` with the HTTP `status`; `expectOk`
 - `mappers.ts`: defensive snake_case → camelCase mappers over `unknown` payloads
 - `endpoints.ts`: the capabilities of a server
-- `collab.ts`: `createCollabTicket(api, vaultId, filePath)` (`POST
-  /sync/v1/vaults/{id}/collab/tickets` with `{ file_path }`, returns `{ ticket, expiresAt }`; tickets
-  live one minute, so request one per connection attempt) and `collabSocketUrl(serverUrl, vaultId,
-  path, ticket)` (ws/wss URL of `/sync/v1/vaults/{id}/collab` with `frames=binary`). Frame codecs
-  and crypto live in `@pitaya/collab/wire`
 
 ## Boundaries
 

@@ -1091,8 +1091,6 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_conflict_texts(
     ): Int
-    external fun uniffi_mobile_core_checksum_method_openvault_connection_heard(
-    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_deleted_files(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_file_origin(
@@ -1108,8 +1106,6 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_resolve_conflict(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_restore_synced_version(
-    ): Int
-    external fun uniffi_mobile_core_checksum_method_openvault_set_live_role(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_set_sync_preferences(
     ): Int
@@ -1377,7 +1373,7 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_fold(`ptr`: Long,`command`: RustBuffer.ByValue,`at`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_mobile_core_fn_method_opennote_insert(`ptr`: Long,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    external fun uniffi_mobile_core_fn_method_opennote_insert(`ptr`: Long,`text`: RustBuffer.ByValue,`replaces`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_opennote_is_pair_key(`ptr`: Long,`part`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Byte
@@ -1545,8 +1541,6 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_conflict_texts(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_mobile_core_fn_method_openvault_connection_heard(`ptr`: Long,`note`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
-    ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_deleted_files(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_file_origin(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1562,8 +1556,6 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_resolve_conflict(`ptr`: Long,`note`: RustBuffer.ByValue,`kept`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_restore_synced_version(`ptr`: Long,`path`: RustBuffer.ByValue,`version`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
-    ): Unit
-    external fun uniffi_mobile_core_fn_method_openvault_set_live_role(`ptr`: Long,`note`: RustBuffer.ByValue,`role`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_set_sync_preferences(`ptr`: Long,`preferences`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
@@ -2089,7 +2081,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_opennote_fold() and 0xFFFF) != 58971) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 12811) {
+    if ((lib.uniffi_mobile_core_checksum_method_opennote_insert() and 0xFFFF) != 39659) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_is_pair_key() and 0xFFFF) != 44260) {
@@ -2332,9 +2324,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_conflict_texts() and 0xFFFF) != 38432) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_openvault_connection_heard() and 0xFFFF) != 57578) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_deleted_files() and 0xFFFF) != 53279) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2357,9 +2346,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_restore_synced_version() and 0xFFFF) != 64054) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if ((lib.uniffi_mobile_core_checksum_method_openvault_set_live_role() and 0xFFFF) != 8702) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_set_sync_preferences() and 0xFFFF) != 38778) {
@@ -5008,9 +4994,9 @@ public interface OpenNoteInterface {
     fun `fold`(`command`: kotlin.String, `at`: NoteRange): NoteUpdate?
     
     /**
-     * Puts a text at the cursor, before the selected one.
+     * Puts a text at the cursor, before the selected one or in its place.
      */
-    fun `insert`(`text`: kotlin.String): NoteUpdate?
+    fun `insert`(`text`: kotlin.String, `replaces`: kotlin.Boolean): NoteUpdate?
     
     /**
      * Whether a key that puts `text` in `part` does more than that because of a pair of characters,
@@ -5376,16 +5362,17 @@ open class OpenNote: Disposable, AutoCloseable, OpenNoteInterface
 
     
     /**
-     * Puts a text at the cursor, before the selected one.
+     * Puts a text at the cursor, before the selected one or in its place.
      */
-    @Throws(CoreException::class)override fun `insert`(`text`: kotlin.String): NoteUpdate? {
+    @Throws(CoreException::class)override fun `insert`(`text`: kotlin.String, `replaces`: kotlin.Boolean): NoteUpdate? {
             return FfiConverterOptionalTypeNoteUpdate.lift(
     callWithHandle {
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.uniffi_mobile_core_fn_method_opennote_insert(
         it,
         
-        FfiConverterString.lower(`text`),_status)
+        FfiConverterString.lower(`text`),
+        FfiConverterBoolean.lower(`replaces`),_status)
 }
     }
     )
@@ -6158,12 +6145,6 @@ public interface OpenVaultInterface {
     
     fun `conflictTexts`(`note`: kotlin.String): ConflictTexts
     
-    /**
-     * The app heard something on the live connection of a note that this phone leads. The file of
-     * such a note is only sent when the connection is known to live.
-     */
-    fun `connectionHeard`(`note`: kotlin.String)
-    
     fun `deletedFiles`(): List<DeletedFile>
     
     /**
@@ -6196,11 +6177,6 @@ public interface OpenVaultInterface {
      * deleted file. The device sends it like any other change.
      */
     fun `restoreSyncedVersion`(`path`: kotlin.String, `version`: kotlin.UInt?)
-    
-    /**
-     * Save the note before. `None` syncs it like any other.
-     */
-    fun `setLiveRole`(`note`: kotlin.String, `role`: LiveRole?)
     
     /**
      * Takes the preferences as JSON, as `.pitaya/sync.json` has them, and writes them there.
@@ -7539,24 +7515,6 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
     
 
     
-    /**
-     * The app heard something on the live connection of a note that this phone leads. The file of
-     * such a note is only sent when the connection is known to live.
-     */
-    @Throws(CoreException::class)override fun `connectionHeard`(`note`: kotlin.String)
-        = 
-    callWithHandle {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.uniffi_mobile_core_fn_method_openvault_connection_heard(
-        it,
-        
-        FfiConverterString.lower(`note`),_status)
-}
-    }
-    
-    
-
-    
     @Throws(CoreException::class)override fun `deletedFiles`(): List<DeletedFile> {
             return FfiConverterSequenceTypeDeletedFile.lift(
     callWithHandle {
@@ -7683,24 +7641,6 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         
         FfiConverterString.lower(`path`),
         FfiConverterOptionalUInt.lower(`version`),_status)
-}
-    }
-    
-    
-
-    
-    /**
-     * Save the note before. `None` syncs it like any other.
-     */
-    @Throws(CoreException::class)override fun `setLiveRole`(`note`: kotlin.String, `role`: LiveRole?)
-        = 
-    callWithHandle {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.uniffi_mobile_core_fn_method_openvault_set_live_role(
-        it,
-        
-        FfiConverterString.lower(`note`),
-        FfiConverterOptionalTypeLiveRole.lower(`role`),_status)
 }
     }
     
@@ -17099,38 +17039,6 @@ public object FfiConverterOptionalTypeAccountPlan: FfiConverterRustBuffer<Accoun
         } else {
             buf.put(1)
             FfiConverterTypeAccountPlan.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeLiveRole: FfiConverterRustBuffer<LiveRole?> {
-    override fun read(buf: ByteBuffer): LiveRole? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeLiveRole.read(buf)
-    }
-
-    override fun allocationSize(value: LiveRole?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeLiveRole.allocationSize(value)
-        }
-    }
-
-    override fun write(value: LiveRole?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeLiveRole.write(value, buf)
         }
     }
 }

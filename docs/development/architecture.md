@@ -581,8 +581,8 @@ notes have unsaved text, and gives the address of the official server from its c
   a computer that finds them in a shared note takes them for an open conflict and never sends them.
 - `collab` holds the text of a note as Yjs does, in two parts named `frontmatter` and `body`, and
   every app has to split a note at the same place. A new note gets its first text from a client whose
-  number is a hash of that text, so two people who open it at once share one start. Both sides of
-  this are in `fixtures/sync`: `typescript/live.json` and `rust-live.json`.
+  number is a hash of that text, so two people who open it at once share one start. Older
+  apps did the same in TypeScript, as `fixtures/sync/typescript/live.json` has it.
 - A `collab::Session` takes the time and what arrives, and gives back what to do. On the first
   connection the text of this computer wins only when nobody else is there, it includes the newest
   version on the server, and an older version had all of the shared text (`Action::Weigh`). Someone

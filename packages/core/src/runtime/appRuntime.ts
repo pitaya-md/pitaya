@@ -1,5 +1,4 @@
 import type { SyncConfig, VaultMetadata } from "@pitaya/platform"
-import { startCollabRuntime } from "../collab/collabRuntime"
 import { startNoteIndex } from "../indexing/noteIndex"
 import { noteCache } from "../noteCache"
 import { useAuthStore } from "../stores/authStore"
@@ -220,7 +219,7 @@ export function startSyncLifecycle(): () => void {
 
 export function startAppRuntime(options: AppRuntimeOptions = {}): () => void {
 	noteCache.start()
-	const disposers = [startVaultSession(options), startCollabRuntime(), startNoteIndex()]
+	const disposers = [startVaultSession(options), startNoteIndex()]
 	if (options.trackActiveFile !== false) disposers.push(startActiveFileTracking())
 	return () => {
 		for (const dispose of disposers.reverse()) dispose()

@@ -20,7 +20,7 @@ import {
 	reportPluginOperationError,
 	validatePluginDefinition,
 } from "./communityPlugins"
-import { createEditorContributions, registerMarkdownContributions } from "./editorSurface"
+import { registerMarkdownContributions } from "./editorSurface"
 import {
 	createPluginContext,
 	type PluginContextHost,
@@ -114,9 +114,6 @@ const VAULT_EVENT_TYPES: Record<WatchEvent["kind"], VaultFileEvent["type"]> = {
 export function createPluginHost(services: PluginHostServices): PluginHost {
 	const entries = new Map<string, PluginEntry>()
 	const active = new Map<string, ActivePlugin>()
-	const editorContributions = services.editorRuntime
-		? createEditorContributions(services.editorRuntime)
-		: null
 	const vaultListeners = new Set<(event: VaultFileEvent) => void>()
 	let stopVaultWatcher: (() => void) | null = null
 	let vaultWatcherToken = 0
@@ -300,13 +297,6 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 		}
 	}
 
-	function registerFoldProviders(plugin: ActivePlugin): void {
-		const { foldProviders = [] } = plugin.entry.definition.contributes ?? {}
-		if (!editorContributions || foldProviders.length === 0) return
-		plugin.disposables.push(...editorContributions.addFoldProviders(plugin.id, foldProviders))
-		editorContributions.apply()
-	}
-
 	function createContextHost(plugin: ActivePlugin): PluginContextHost {
 		return {
 			services,
@@ -336,7 +326,6 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 	}
 
 	function disposePlugin(plugin: ActivePlugin): void {
-		const hadEditorContributions = editorContributions?.removePlugin(plugin.id) ?? false
 		for (const disposable of plugin.disposables.reverse()) {
 			try {
 				disposable.dispose()
@@ -348,7 +337,6 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 		plugin.settingListeners.clear()
 		services.community?.styles.remove(plugin.id)
 		clearOwnerContributions(plugin.id)
-		if (hadEditorContributions) editorContributions?.apply()
 	}
 
 	async function enablePlugin(pluginId: string): Promise<void> {
@@ -372,7 +360,6 @@ export function createPluginHost(services: PluginHostServices): PluginHost {
 		try {
 			if (entry.definition.settings) await loadStoredSettings(plugin)
 			registerStaticContributions(plugin)
-			registerFoldProviders(plugin)
 			if (entry.community?.styles)
 				services.community?.styles.install(pluginId, entry.community.styles)
 			if (entry.definition.activation === "startup") await activatePlugin(plugin)
