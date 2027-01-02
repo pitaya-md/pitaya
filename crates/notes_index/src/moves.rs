@@ -54,6 +54,17 @@ impl Moves {
         }
     }
 
+    /// Joins moves into one that is done as a whole. `None` without any.
+    pub fn all(moves: impl IntoIterator<Item = Self>) -> Option<Self> {
+        let mut steps = moves
+            .into_iter()
+            .flat_map(|Self { first, then }| std::iter::once(first).chain(then));
+        Some(Self {
+            first: steps.next()?,
+            then: steps.collect(),
+        })
+    }
+
     /// What takes these moves back.
     pub fn reversed(&self) -> Self {
         let back = |step: &Move| Move {

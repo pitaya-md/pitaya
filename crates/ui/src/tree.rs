@@ -2,23 +2,28 @@ use std::ops::Range;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use editor::actions::SelectAll;
 use gpui::{
     AnyElement, AnyView, App, AppContext, Bounds, ClickEvent, Context, DragMoveEvent, Entity,
     EntityId, EventEmitter, FocusHandle, Focusable, FontWeight, InteractiveElement, IntoElement,
-    MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, Role, ScrollStrategy,
-    SharedString, StatefulInteractiveElement, StyleRefinement, Styled, Task, UniformList,
-    UniformListDecoration, UniformListScrollHandle, Window, div, point, prelude::FluentBuilder, px,
-    size, uniform_list,
+    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, Role,
+    ScrollStrategy, SharedString, StatefulInteractiveElement, StyleRefinement, Styled, Task,
+    UniformList, UniformListDecoration, UniformListScrollHandle, Window, div, point,
+    prelude::FluentBuilder, px, size, uniform_list,
 };
+use language::tr;
+use rustc_hash::FxHashSet;
 use theme::Hook;
 
 use crate::active_theme::StylesContext;
 use crate::drag_preview::DragPreview;
 use crate::tree_motion::{Below, Motion};
+use crate::tree_selection::{Marks, TypedName};
 use crate::{
-    ActiveTheme, Collapse, Confirm, ControlStyle, Expand, Icon, IconSize, Label, Scrollbar,
-    SelectFirst, SelectLast, SelectNext, SelectPrevious, ThemeContext, TreeArrow, TreeIcon,
-    actions, rems_from_px,
+    ActiveTheme, Cancel, Collapse, Confirm, ControlStyle, Expand, ExtendToFirst, ExtendToLast,
+    ExtendToNext, ExtendToPrevious, Icon, IconSize, Label, Scrollbar, SelectFirst, SelectLast,
+    SelectNext, SelectPrevious, ThemeContext, TreeArrow, TreeIcon, TypeOrConfirm, actions,
+    rems_from_px,
 };
 
 pub(crate) struct Styles {
@@ -26,6 +31,8 @@ pub(crate) struct Styles {
     /// A node that can hold others.
     folder: ControlStyle,
     active: ControlStyle,
+    /// A node that the user selected with others.
+    marked: ControlStyle,
     drop_target: ControlStyle,
 }
 
@@ -53,6 +60,13 @@ impl Styles {
             )
             .selected_hook(Hook::ActiveFileTreeItem, &file, theme)
             .outlined_on_picture(theme)
+            .focus_ring(theme),
+            marked: ControlStyle::new(
+                style()
+                    .rounded(radius)
+                    .bg(colors.text.opacity(0.11))
+                    .text_color(colors.text),
+            )
             .focus_ring(theme),
             rest: file,
             drop_target: ControlStyle::new(
@@ -93,16 +107,16 @@ pub enum TreeEvent {
     Open { id: SharedString, in_new_tab: bool },
     /// The user shows or hides what a node holds. The owner answers with new rows.
     Toggle { id: SharedString, is_expanded: bool },
-    /// The user drops a node on another place in a [`movable`](Tree::movable) tree. `to` is the
-    /// node that shall hold it, or `None` for the top level. The owner answers with new rows.
+    /// The user drops nodes on another place in a [`movable`](Tree::movable) tree. `to` is the
+    /// node that shall hold them, or `None` for the top level. The owner answers with new rows.
     Move {
-        id: SharedString,
+        ids: Vec<SharedString>,
         to: Option<SharedString>,
     },
 }
 
 /// What a row of a [`movable`](Tree::movable) tree is while the user drags it. Any element takes
-/// it with `on_drop::<DraggedNode>`.
+/// it with `on_drop::<DraggedNode>`. When the user selected it with others, they go along.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DraggedNode {
     pub tree: EntityId,
@@ -194,7 +208,8 @@ struct Place {
 /// The owner gives it the rows that are not inside a collapsed node, in order. It is one stop for
 /// `tab`, and the arrow keys move its cursor. Inside a [`ContextMenu`](crate::ContextMenu) a right
 /// click first moves the cursor, so that the menu is about the row at [`cursor`](Self::cursor), or
-/// about none in the empty area.
+/// about none in the empty area. On one of several selected rows it is about all of them, which
+/// [`selection`](Self::selection) tells.
 pub struct Tree {
     label: SharedString,
     nodes: Arc<[TreeNode]>,
@@ -205,6 +220,10 @@ pub struct Tree {
     active: Option<SharedString>,
     cursor: Option<usize>,
     gap: Option<Gap>,
+    marks: Marks,
+    typed: TypedName,
+    /// Nodes that are about to go elsewhere.
+    dimmed: FxHashSet<SharedString>,
     focus: FocusHandle,
     scroll: UniformListScrollHandle,
     is_movable: bool,
@@ -227,6 +246,9 @@ impl Tree {
             active: None,
             cursor: None,
             gap: None,
+            marks: Marks::default(),
+            typed: TypedName::default(),
+            dimmed: FxHashSet::default(),
             focus: cx.focus_handle().tab_stop(true),
             scroll: UniformListScrollHandle::new(),
             is_movable: false,
@@ -260,6 +282,7 @@ impl Tree {
         if self.cursor.is_some() {
             self.gap = None;
         }
+        self.marks.keep_within(&nodes);
         self.places = places(&nodes);
         self.has_arrows = nodes.iter().any(|node| node.is_expanded.is_some());
         self.has_icons = nodes.iter().any(|node| {
@@ -305,6 +328,9 @@ impl Tree {
         {
             *active = id;
         }
+        self.marks.change_ids(&change);
+        let dimmed = std::mem::take(&mut self.dimmed).into_iter();
+        self.dimmed = dimmed.map(|id| change(&id).unwrap_or(id)).collect();
     }
 
     /// Moves the cursor to the nearest node that stays, for when the user takes away the one that
@@ -331,6 +357,7 @@ impl Tree {
             return;
         }
         self.active = id;
+        self.marks.clear();
         let active = self.active.as_ref();
         if let Some(index) = self.nodes.iter().position(|node| Some(&node.id) == active) {
             self.move_cursor(index, cx);
@@ -341,6 +368,32 @@ impl Tree {
     /// The node that the keyboard and the context menu are about.
     pub fn cursor(&self) -> Option<&TreeNode> {
         self.nodes.get(self.cursor?)
+    }
+
+    /// What a command for several nodes is about, in the order of the rows: those that the user
+    /// selected together, without the ones that another of them holds, or the one at the cursor.
+    pub fn selection(&self) -> Vec<&TreeNode> {
+        if self.marks.is_empty() {
+            return self.cursor().into_iter().collect();
+        }
+        self.marks.outermost(&self.nodes)
+    }
+
+    /// Whether the user is selecting nodes together.
+    pub fn has_marks(&self) -> bool {
+        !self.marks.is_empty()
+    }
+
+    /// Selects no more than the node at the cursor.
+    pub fn clear_marks(&mut self, cx: &mut Context<Self>) {
+        self.marks.clear();
+        cx.notify();
+    }
+
+    /// Shows these nodes as about to go elsewhere, and no others.
+    pub fn dim(&mut self, ids: impl IntoIterator<Item = SharedString>, cx: &mut Context<Self>) {
+        self.dimmed = ids.into_iter().collect();
+        cx.notify();
     }
 
     /// Shows `view` instead of the label of a row and gives it the focus, such as a
@@ -444,10 +497,36 @@ impl Tree {
         (height / cx.theme().sidebar_row.height).ceil() as usize + 1
     }
 
+    fn moves_together(&self, dragged: &DraggedNode) -> Vec<&TreeNode> {
+        if self.marks.has(&dragged.id) {
+            return self.marks.outermost(&self.nodes);
+        }
+        let node = self.nodes.iter().find(|node| node.id == dragged.id);
+        node.into_iter().collect()
+    }
+
+    fn dragged_rows(&self, dragged: &DraggedNode) -> Vec<usize> {
+        let nodes = self.moves_together(dragged).into_iter();
+        nodes.filter_map(|node| self.index_of(&node.id)).collect()
+    }
+
+    /// Selects only the dragged node when it is none of those selected together, and names what the
+    /// user drags.
+    fn start_drag(&mut self, dragged: &DraggedNode, cx: &mut Context<Self>) -> SharedString {
+        if !self.marks.has(&dragged.id) {
+            self.marks.clear();
+            cx.notify();
+        }
+        match self.moves_together(dragged).len() {
+            0 | 1 => dragged.label.clone(),
+            count => tr!(count, one: "{count} item", other: "{count} items").into(),
+        }
+    }
+
     /// Where `dragged` goes when it is dropped on the row `over`, or below the rows for `None`.
     /// There is no such place in the node itself, in what it holds, or where it is already.
     fn drop_target(&self, dragged: &DraggedNode, over: Option<usize>) -> Option<DropTarget> {
-        let dragged = self.index_of(&dragged.id)?;
+        let dragged = self.dragged_rows(dragged);
         let holder = over.and_then(|over| {
             if self.nodes[over].holds_others() {
                 Some(over)
@@ -455,11 +534,13 @@ impl Tree {
                 self.parent_of(over)
             }
         });
-        if over == Some(dragged) || holder == self.parent_of(dragged) {
+        let is_dragged = |row: &usize| dragged.contains(row);
+        let stays = dragged.iter().all(|row| self.parent_of(*row) == holder);
+        if stays || over.as_ref().is_some_and(is_dragged) {
             return None;
         }
         let mut holders = std::iter::successors(holder, |index| self.parent_of(*index));
-        if holders.any(|holder| holder == dragged) {
+        if holders.any(|holder| is_dragged(&holder)) {
             return None;
         }
         Some(holder.map_or(DropTarget::Root, |holder| {
@@ -522,8 +603,9 @@ impl Tree {
         }
         let over = self.row_at(window.mouse_position(), cx);
         if let Some(target) = self.drop_target(dragged, over) {
+            let moved = self.moves_together(dragged).into_iter();
             cx.emit(TreeEvent::Move {
-                id: dragged.id.clone(),
+                ids: moved.map(|node| node.id.clone()).collect(),
                 to: match target {
                     DropTarget::Root => None,
                     DropTarget::Node(id) => Some(id),
@@ -533,6 +615,7 @@ impl Tree {
     }
 
     fn move_cursor(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.typed = TypedName::default();
         if index < self.nodes.len() {
             self.cursor = Some(index);
             self.gap = None;
@@ -541,29 +624,114 @@ impl Tree {
         }
     }
 
-    fn select_next(&mut self, _: &SelectNext, _: &mut Window, cx: &mut Context<Self>) {
-        let next = match (self.cursor, &self.gap) {
+    /// Moves the cursor and selects only its node.
+    fn go_to(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.marks.clear();
+        self.move_cursor(index, cx);
+    }
+
+    /// Moves the cursor and selects everything on the way from where the selection started.
+    fn extend_to(&mut self, index: usize, cx: &mut Context<Self>) {
+        if index < self.nodes.len() {
+            self.marks.extend(&self.nodes, self.cursor, index);
+            self.move_cursor(index, cx);
+        }
+    }
+
+    fn next_row(&self) -> usize {
+        match (self.cursor, &self.gap) {
             (Some(cursor), _) => cursor + 1,
             (None, Some(gap)) => gap.index.min(self.nodes.len().saturating_sub(1)),
             (None, None) => 0,
-        };
-        self.move_cursor(next, cx);
+        }
     }
 
-    fn select_previous(&mut self, _: &SelectPrevious, _: &mut Window, cx: &mut Context<Self>) {
+    fn previous_row(&self) -> usize {
         let gap = self.gap.as_ref();
         let from = self
             .cursor
             .or_else(|| gap.map(|gap| gap.index.min(self.nodes.len())));
-        self.move_cursor(from.map_or(0, |from| from.saturating_sub(1)), cx);
+        from.map_or(0, |from| from.saturating_sub(1))
+    }
+
+    fn last_row(&self) -> usize {
+        self.nodes.len().saturating_sub(1)
+    }
+
+    fn select_next(&mut self, _: &SelectNext, _: &mut Window, cx: &mut Context<Self>) {
+        self.go_to(self.next_row().min(self.last_row()), cx);
+    }
+
+    fn select_previous(&mut self, _: &SelectPrevious, _: &mut Window, cx: &mut Context<Self>) {
+        self.go_to(self.previous_row(), cx);
     }
 
     fn select_first(&mut self, _: &SelectFirst, _: &mut Window, cx: &mut Context<Self>) {
-        self.move_cursor(0, cx);
+        self.go_to(0, cx);
     }
 
     fn select_last(&mut self, _: &SelectLast, _: &mut Window, cx: &mut Context<Self>) {
-        self.move_cursor(self.nodes.len().saturating_sub(1), cx);
+        self.go_to(self.last_row(), cx);
+    }
+
+    fn extend_to_next(&mut self, _: &ExtendToNext, _: &mut Window, cx: &mut Context<Self>) {
+        self.extend_to(self.next_row().min(self.last_row()), cx);
+    }
+
+    fn extend_to_previous(&mut self, _: &ExtendToPrevious, _: &mut Window, cx: &mut Context<Self>) {
+        self.extend_to(self.previous_row(), cx);
+    }
+
+    fn extend_to_first(&mut self, _: &ExtendToFirst, _: &mut Window, cx: &mut Context<Self>) {
+        self.extend_to(0, cx);
+    }
+
+    fn extend_to_last(&mut self, _: &ExtendToLast, _: &mut Window, cx: &mut Context<Self>) {
+        self.extend_to(self.last_row(), cx);
+    }
+
+    fn select_all(&mut self, _: &SelectAll, _: &mut Window, cx: &mut Context<Self>) {
+        self.marks.mark_all(&self.nodes);
+        cx.notify();
+    }
+
+    fn cancel(&mut self, _: &Cancel, _: &mut Window, cx: &mut Context<Self>) {
+        if self.marks.is_empty() {
+            cx.propagate();
+        } else {
+            self.clear_marks(cx);
+        }
+    }
+
+    /// Goes to the next row whose name starts with what the user types.
+    fn type_name(&mut self, typed: &str, cx: &mut Context<Self>) {
+        let now = cx.background_executor().now();
+        let mut name = std::mem::take(&mut self.typed);
+        if let Some(index) = name.find(typed, &self.nodes, self.cursor, now) {
+            self.go_to(index, cx);
+        }
+        self.typed = name;
+    }
+
+    fn key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let keystroke = &event.keystroke;
+        let held = keystroke.modifiers;
+        let is_command = held.control || held.platform || held.function;
+        let typed = keystroke.key_char.as_deref().filter(|typed| {
+            !is_command && !typed.is_empty() && !typed.chars().any(char::is_control)
+        });
+        if let Some(typed) = typed.filter(|_| self.focus.is_focused(window)) {
+            self.type_name(typed, cx);
+            cx.stop_propagation();
+        }
+    }
+
+    fn type_or_confirm(&mut self, _: &TypeOrConfirm, _: &mut Window, cx: &mut Context<Self>) {
+        if self.typed.is_under_way(cx.background_executor().now()) {
+            self.type_name(" ", cx);
+        } else {
+            self.open_cursor(false, cx);
+        }
     }
 
     fn expand(&mut self, _: &Expand, _: &mut Window, cx: &mut Context<Self>) {
@@ -575,7 +743,7 @@ impl Tree {
             Some(true) => {
                 let child = self.nodes.get(cursor + 1);
                 if child.is_some_and(|child| child.depth > node.depth) {
-                    self.move_cursor(cursor + 1, cx);
+                    self.go_to(cursor + 1, cx);
                 }
             }
             None => {}
@@ -591,7 +759,7 @@ impl Tree {
             return;
         }
         if let Some(parent) = self.parent_of(cursor) {
-            self.move_cursor(parent, cx);
+            self.go_to(parent, cx);
         }
     }
 
@@ -608,6 +776,22 @@ impl Tree {
         match node.is_expanded {
             Some(is_expanded) => self.toggle(id, !is_expanded, cx),
             None => cx.emit(TreeEvent::Open { id, in_new_tab }),
+        }
+    }
+
+    fn click(&mut self, index: usize, event: &ClickEvent, cx: &mut Context<Self>) {
+        let held = event.modifiers();
+        if held.shift {
+            self.extend_to(index, cx);
+        } else if held.secondary(cx) {
+            if let Some(node) = self.nodes.get(index) {
+                let cursor = self.cursor.and_then(|cursor| self.nodes.get(cursor));
+                self.marks.toggle(node, cursor);
+            }
+            self.move_cursor(index, cx);
+        } else {
+            self.go_to(index, cx);
+            self.open_cursor(false, cx);
         }
     }
 
@@ -691,7 +875,16 @@ impl Tree {
         let styles = cx.styles();
         let theme = cx.theme();
         let is_active = self.active.as_ref() == Some(&node.id);
-        let style = if is_active {
+        let is_marked = index.is_some() && self.marks.has(&node.id);
+        let touches_marked = |neighbor: Option<usize>| {
+            let node = neighbor.and_then(|neighbor| self.nodes.get(neighbor));
+            is_marked && node.is_some_and(|node| self.marks.has(&node.id))
+        };
+        let joins_above = touches_marked(index.and_then(|index| index.checked_sub(1)));
+        let joins_below = touches_marked(index.map(|index| index + 1));
+        let style = if is_marked {
+            &styles.tree.marked
+        } else if is_active {
             &styles.tree.active
         } else if node.is_expanded.is_some() {
             &styles.tree.folder
@@ -739,11 +932,17 @@ impl Tree {
             .aria_level(node.depth + 1)
             .aria_position_in_set(place.position)
             .aria_size_of_set(place.count)
-            .aria_selected(is_active)
+            .aria_selected(is_active || is_marked)
             .when_some(node.is_expanded, |row, is_expanded| {
                 row.aria_expanded(is_expanded)
             })
             .when(is_cursor, |row| row.aria_active_descendant())
+            .when(joins_above, |row| row.rounded_t(px(0.0)))
+            .when(joins_below, |row| row.rounded_b(px(0.0)))
+            .when(is_marked && is_active, |row| {
+                row.font_weight(FontWeight::SEMIBOLD)
+            })
+            .when(self.dimmed.contains(&node.id), |row| row.opacity(0.5))
             .flex()
             .items_center()
             .w_full()
@@ -751,23 +950,33 @@ impl Tree {
             .px(theme.metrics.scaled(ROW_PADDING))
             .when_some(index, |row, index| {
                 row.on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
-                    this.move_cursor(index, cx);
-                    this.open_cursor(event.modifiers().secondary(cx), cx);
+                    this.click(index, event, cx);
                 }))
                 .on_aux_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                     if event.is_middle_click() {
-                        this.move_cursor(index, cx);
+                        this.go_to(index, cx);
                         this.open_cursor(true, cx);
                     }
                 }))
                 .on_mouse_down(
                     MouseButton::Right,
-                    cx.listener(move |this, _, _, cx| this.move_cursor(index, cx)),
+                    cx.listener(move |this, _, _, cx| {
+                        if this
+                            .nodes
+                            .get(index)
+                            .is_some_and(|node| this.marks.has(&node.id))
+                        {
+                            this.move_cursor(index, cx);
+                        } else {
+                            this.go_to(index, cx);
+                        }
+                    }),
                 )
             })
             .when(index.is_some() && self.is_movable && !is_edited, |row| {
+                let tree = cx.entity();
                 row.on_drag(dragged, move |dragged, _, _, cx| {
-                    let label = dragged.label.clone();
+                    let label = tree.update(cx, |tree, cx| tree.start_drag(dragged, cx));
                     cx.new(|_| DragPreview {
                         label,
                         icon: dragged_icon.clone(),
@@ -901,14 +1110,17 @@ impl Render for Tree {
         let scroll = self.scroll.0.borrow().base_handle.clone();
         div()
             .id("tree")
-            // A row takes the cursor back after this, so only the empty area is about no row.
             .capture_any_mouse_down(cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                if event.button == MouseButton::Right && this.edit.is_none() {
+                if this.edit.is_some() || this.row_at(event.position, cx).is_some() {
+                    return;
+                }
+                this.clear_marks(cx);
+                if event.button == MouseButton::Right {
                     this.cursor = None;
                     this.gap = None;
-                    cx.notify();
                 }
             }))
+            .on_key_down(cx.listener(Self::key_down))
             .when(self.focus.is_focused(window), |tree| {
                 tree.key_context(actions::TREE)
             })
@@ -922,6 +1134,13 @@ impl Render for Tree {
             .on_action(cx.listener(Self::expand))
             .on_action(cx.listener(Self::collapse))
             .on_action(cx.listener(Self::confirm))
+            .on_action(cx.listener(Self::type_or_confirm))
+            .on_action(cx.listener(Self::extend_to_next))
+            .on_action(cx.listener(Self::extend_to_previous))
+            .on_action(cx.listener(Self::extend_to_first))
+            .on_action(cx.listener(Self::extend_to_last))
+            .on_action(cx.listener(Self::select_all))
+            .on_action(cx.listener(Self::cancel))
             .when(self.is_movable, |tree| {
                 tree.on_drag_move(cx.listener(Self::drag_over))
                     .on_drop(cx.listener(Self::drop_node))

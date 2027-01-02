@@ -23,8 +23,10 @@ language = { workspace = true, features = ["gpui"] }
 log.workspace = true
 native_ui.workspace = true
 picture_files.workspace = true
+rustc-hash.workspace = true
 smallvec.workspace = true
 theme.workspace = true
+unicode-normalization.workspace = true
 zeroize.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

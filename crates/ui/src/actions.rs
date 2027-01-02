@@ -1,3 +1,4 @@
+use editor::actions::SelectAll;
 use gpui::{App, KeyBinding, Window, actions};
 
 actions!(
@@ -15,6 +16,16 @@ actions!(
         SelectFirst,
         /// Moves to the last item of a menu, tree or tab bar.
         SelectLast,
+        /// Selects the next item too.
+        ExtendToNext,
+        /// Selects the previous item too.
+        ExtendToPrevious,
+        /// Selects everything up to the first item.
+        ExtendToFirst,
+        /// Selects everything down to the last item.
+        ExtendToLast,
+        /// Goes on with a name that the user types, or runs the highlighted item.
+        TypeOrConfirm,
         /// Shows what a tree node holds, or moves into it.
         Expand,
         /// Hides what a tree node holds, or moves out to its parent.
@@ -40,6 +51,10 @@ pub(crate) const TAB_BAR: &str = "TabBar";
 pub(crate) const TREE: &str = "Tree";
 
 pub(crate) fn bind_keys(cx: &mut App) {
+    let select_all = match cx.platform_info().is_mac() {
+        true => "cmd-a",
+        false => "ctrl-a",
+    };
     cx.bind_keys([
         KeyBinding::new("tab", FocusNext, None),
         KeyBinding::new("shift-tab", FocusPrevious, None),
@@ -72,7 +87,13 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("right", Expand, Some(TREE)),
         KeyBinding::new("left", Collapse, Some(TREE)),
         KeyBinding::new("enter", Confirm, Some(TREE)),
-        KeyBinding::new("space", Confirm, Some(TREE)),
+        KeyBinding::new("space", TypeOrConfirm, Some(TREE)),
+        KeyBinding::new("shift-down", ExtendToNext, Some(TREE)),
+        KeyBinding::new("shift-up", ExtendToPrevious, Some(TREE)),
+        KeyBinding::new("shift-home", ExtendToFirst, Some(TREE)),
+        KeyBinding::new("shift-end", ExtendToLast, Some(TREE)),
+        KeyBinding::new(select_all, SelectAll, Some(TREE)),
+        KeyBinding::new("escape", Cancel, Some(TREE)),
     ]);
 }
 

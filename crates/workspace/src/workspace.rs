@@ -101,6 +101,6 @@ pub use status_bar::{OpenStatusItem, StatusItem, StatusItemKind, StatusItemKinds
 pub use tab_menu::{TabMenuExtension, TabMenuExtensions};
 pub use vault_search::{FoundNote, FoundPlace, TextDelegate, TextRow, VaultSearch};
 pub use window_layer::{WindowLayer, WindowLayers};
-pub use workspace_view::{FileMover, Workspace};
+pub use workspace_view::{FileMove, FileMover, FileMoves, Workspace};
 
 language::translations!();

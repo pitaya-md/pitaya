@@ -5,14 +5,16 @@ use std::{
 };
 
 use futures::FutureExt;
-use gpui::{App, AppContext, ClipboardItem, Context, Global, Task, Window};
+use gpui::{App, AppContext, ClipboardItem, Context, Focusable, Global, Task, TaskExt, Window};
 use language::tr;
 use ui::{Alert, AlertButton, ButtonRole, ModalKind, Toast, ToastKind, show_alert};
 use vault::{FileName, RecoveredId, RecoveredItem, TrashId, Vault, VaultPath};
 
 use super::Workspace;
 use crate::{
-    actions::{Duplicate, MoveToTrash, NewFolder, NewNote, Rename, ShowRecoveredTexts},
+    actions::{
+        Duplicate, MoveToTrash, NewFolder, NewNote, OpenInNewTab, Rename, ShowRecoveredTexts,
+    },
     file_tree::FileTree,
     item::Reveal,
     note_view::title,
@@ -22,20 +24,46 @@ use crate::{
     recovered_texts::{RecoveredText, RecoveredTexts},
 };
 
-type MoveFile = dyn Fn(
-    &mut Workspace,
-    VaultPath,
-    VaultPath,
-    &mut Window,
-    &mut Context<Workspace>,
-) -> Task<bool>;
+type MoveFiles =
+    dyn Fn(&mut Workspace, FileMoves, &mut Window, &mut Context<Workspace>) -> Task<bool>;
+
+/// A file or folder that gets another path.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileMove {
+    pub from: VaultPath,
+    pub to: VaultPath,
+}
+
+impl FileMove {
+    fn reversed(self) -> Self {
+        Self {
+            from: self.to,
+            to: self.from,
+        }
+    }
+}
+
+/// Files and folders that move together, one after the other. None of them holds another.
+#[derive(Clone, Debug)]
+pub struct FileMoves {
+    pub steps: Vec<FileMove>,
+    /// Whether they go back to where they were.
+    pub is_undo: bool,
+}
+
+/// What the user can take back with one key.
+#[derive(Clone, Debug)]
+pub(super) enum FileChange {
+    Moved(Vec<FileMove>),
+    Trashed(Vec<TrashId>),
+}
 
 /// How files get other paths. Without one, a file moves and nothing else changes.
 #[derive(Clone)]
 pub struct FileMover {
-    /// Moves or renames a file or folder when the user asks for it, wherever that is. It tells the
+    /// Moves or renames files and folders when the user asks for it, wherever that is. It tells the
     /// user what went wrong, and answers as [`Workspace::move_file`] does.
-    pub move_file: Rc<MoveFile>,
+    pub move_files: Rc<MoveFiles>,
     /// The old and new paths of what moved when the app ended in the middle of it the last time,
     /// one after the other. Blocks.
     pub interrupted: fn(&Vault) -> Vec<(VaultPath, VaultPath)>,
@@ -108,11 +136,57 @@ impl Workspace {
         Some(self.vault.read(cx).folder_pages().file_of(&target).clone())
     }
 
-    /// The same, but the folder when the target is the note of one that shows as one item.
-    fn target_item(&self, window: &Window, cx: &App) -> Option<VaultPath> {
-        let target = self.target(window, cx)?;
-        let folder = self.vault.read(cx).folder_pages().folder_of(&target);
-        Some(folder.unwrap_or(target))
+    /// What a command for several files is about: those that the user selected together in the
+    /// files, or the [`target`](Self::target).
+    pub(super) fn targets(&self, window: &Window, cx: &App) -> Vec<VaultPath> {
+        let files = self.panel::<FileTree>();
+        let files = files.filter(|files| files.focus_handle(cx).contains_focused(window, cx));
+        match files {
+            Some(files) => files.read(cx).selection(cx),
+            None => self.target(window, cx).into_iter().collect(),
+        }
+    }
+
+    /// The path, but of the folder when it is the note of one that shows as one item.
+    fn item_of(&self, path: VaultPath, cx: &App) -> VaultPath {
+        let folder = self.vault.read(cx).folder_pages().folder_of(&path);
+        folder.unwrap_or(path)
+    }
+
+    /// The names of the files that a command is about, one in each line.
+    pub(super) fn copy_paths(
+        &self,
+        name: impl Fn(&Vault, &VaultPath) -> String,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let vault = self.vault.read(cx).vault();
+        let paths = self.targets(window, cx);
+        let paths: Vec<_> = paths.iter().map(|path| name(vault, path)).collect();
+        let outside = || Some(self.target_on_disk(window, cx)?.display().to_string());
+        let text = Some(paths.join("\n")).filter(|text| !text.is_empty());
+        if let Some(text) = text.or_else(outside) {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
+        }
+    }
+
+    pub(super) fn open_in_new_tabs(
+        &mut self,
+        _: &OpenInNewTab,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        for path in self.targets(window, cx) {
+            let vault = self.vault.read(cx);
+            let is_page = vault.folder_pages().get(&path).is_some();
+            let is_folder = vault
+                .files()
+                .entry(&path)
+                .is_some_and(vault::Entry::is_folder);
+            if is_page || !is_folder {
+                self.open_from_sidebar(path, true, window, cx);
+            }
+        }
     }
 
     /// The folder where something new goes.
@@ -191,9 +265,10 @@ impl Workspace {
     }
 
     pub(super) fn rename(&mut self, _: &Rename, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(path) = self.target_item(window, cx) else {
+        let Some(target) = self.target(window, cx) else {
             return;
         };
+        let path = self.item_of(target, cx);
         if self.vault.read(cx).row_of(&path) == path {
             self.rename_in_tree(path, window, cx);
         } else {
@@ -240,46 +315,106 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Task<bool> {
-        if from == to {
+        self.move_files(vec![FileMove { from, to }], window, cx)
+    }
+
+    /// The same for files and folders that move together: all of them, or none.
+    pub fn move_files(
+        &mut self,
+        steps: Vec<FileMove>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Task<bool> {
+        let moves = FileMoves {
+            steps,
+            is_undo: false,
+        };
+        self.run_moves(moves, window, cx)
+    }
+
+    fn run_moves(
+        &mut self,
+        mut moves: FileMoves,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Task<bool> {
+        moves.steps.retain(|step| step.from != step.to);
+        if moves.steps.is_empty() {
             return Task::ready(false);
         }
+        let change = (!moves.is_undo).then(|| FileChange::Moved(moves.steps.clone()));
         let moved = match cx.try_global::<FileMover>().cloned() {
-            Some(mover) => (mover.move_file)(self, from, to, window, cx),
-            None => self.move_plainly(from, to, cx),
+            Some(mover) => (mover.move_files)(self, moves, window, cx),
+            None => self.move_plainly(moves.steps, cx),
         };
+        let moved = cx.spawn(async move |this, cx| {
+            let has_moved = moved.await;
+            if has_moved && let Some(change) = change {
+                this.update(cx, |this, _| this.last_change = Some(change))
+                    .ok();
+            }
+            has_moved
+        });
         let moved = moved.shared();
         cx.background_spawn(moved.clone()).detach();
         cx.background_spawn(moved)
     }
 
-    fn move_plainly(&self, from: VaultPath, to: VaultPath, cx: &mut Context<Self>) -> Task<bool> {
-        let moved = self
-            .vault
-            .update(cx, |vault, cx| vault.rename(from, to, cx));
+    fn move_plainly(&self, steps: Vec<FileMove>, cx: &mut Context<Self>) -> Task<bool> {
+        let vault = self.vault.clone();
         cx.spawn(async move |this, cx| {
-            let moved = moved.await;
-            if let Err(error) = &moved {
-                let report = |this: &mut Self, cx: &mut Context<Self>| {
-                    this.report(tr!("The file was not moved"), error, cx);
-                };
-                this.update(cx, report).ok();
+            for FileMove { from, to } in steps {
+                let moved = vault.update(cx, |vault, cx| vault.rename(from, to, cx));
+                if let Err(error) = moved.await {
+                    let report = |this: &mut Self, cx: &mut Context<Self>| {
+                        this.report(tr!("The file was not moved"), &error, cx);
+                    };
+                    this.update(cx, report).ok();
+                    return false;
+                }
             }
-            moved.is_ok()
+            true
         })
     }
 
+    /// Takes the last move, rename or deletion back. False when there is none, or when the files
+    /// went elsewhere since.
+    pub(crate) fn undo_file_change(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        match self.last_change.take() {
+            None => false,
+            Some(FileChange::Trashed(ids)) => {
+                self.restore_all(ids, window, cx);
+                true
+            }
+            Some(FileChange::Moved(steps)) => {
+                let files = self.vault.read(cx).files();
+                let can_go_back = steps
+                    .iter()
+                    .all(|step| files.contains(&step.to) && !files.contains(&step.from));
+                if can_go_back {
+                    let steps = steps.into_iter().rev().map(FileMove::reversed).collect();
+                    let moves = FileMoves {
+                        steps,
+                        is_undo: true,
+                    };
+                    self.run_moves(moves, window, cx).detach();
+                }
+                can_go_back
+            }
+        }
+    }
+
     pub(super) fn duplicate(&mut self, _: &Duplicate, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(path) = self.target(window, cx) else {
-            return;
-        };
-        let copied = self.vault.read(cx).duplicate(path, cx);
-        self.then(
-            copied,
-            tr!("The file was not copied"),
-            window,
-            cx,
-            |_, _, _, _| {},
-        );
+        for path in self.targets(window, cx) {
+            let copied = self.vault.read(cx).duplicate(path, cx);
+            self.then(
+                copied,
+                tr!("The file was not copied"),
+                window,
+                cx,
+                |_, _, _, _| {},
+            );
+        }
     }
 
     pub(super) fn move_to_trash(
@@ -288,36 +423,82 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(path) = self.target_item(window, cx) {
-            self.trash_file(path, window, cx);
-        }
+        let targets = self.targets(window, cx).into_iter();
+        let items = targets.map(|path| self.item_of(path, cx)).collect();
+        self.trash_files(items, window, cx);
     }
 
     /// Moves a file or folder to the trash, and offers to take it back.
     pub fn trash_file(&mut self, path: VaultPath, window: &mut Window, cx: &mut Context<Self>) {
-        let name = title(&path).to_owned();
-        let trashed = self.vault.update(cx, |vault, cx| vault.trash(path, cx));
-        self.then(
-            trashed,
-            tr!("The file was not moved to the trash"),
-            window,
-            cx,
-            move |this, id, _, cx| this.offer_undo(name, id, cx),
-        );
+        self.trash_files(vec![path], window, cx);
     }
 
-    fn offer_undo(&mut self, name: String, id: TrashId, cx: &mut Context<Self>) {
+    /// The same for files and folders that go together. None of them holds another.
+    fn trash_files(&mut self, paths: Vec<VaultPath>, window: &mut Window, cx: &mut Context<Self>) {
+        let vault = self.vault.clone();
+        cx.spawn_in(window, async move |this, cx| {
+            let mut names = Vec::new();
+            let mut ids = Vec::new();
+            for path in paths {
+                let name = title(&path).to_owned();
+                let trashed = vault.update(cx, |vault, cx| vault.trash(path, cx)).await;
+                match trashed {
+                    Ok(id) => {
+                        names.push(name);
+                        ids.push(id);
+                    }
+                    Err(error) => this.update(cx, |this, cx| {
+                        this.report(tr!("The file was not moved to the trash"), &error, cx);
+                    })?,
+                }
+            }
+            this.update(cx, |this, cx| this.offer_undo(&names, ids, cx))
+        })
+        .detach_and_log_err(cx);
+    }
+
+    fn offer_undo(&mut self, names: &[String], ids: Vec<TrashId>, cx: &mut Context<Self>) {
+        let text = match names {
+            [] => return,
+            [name] => tr!("“{name}” is in the trash"),
+            names => tr!("{count} items are in the trash", count = names.len()),
+        };
+        self.last_change = Some(FileChange::Trashed(ids.clone()));
         let this = cx.weak_entity();
-        let toast = Toast::new(ToastKind::Success, tr!("“{name}” is in the trash")).action(
-            tr!("Undo"),
-            move |window, cx| {
-                this.update(cx, |this, cx| {
-                    this.restore(id.clone(), window, cx).detach();
-                })
+        let toast = Toast::new(ToastKind::Success, text).action(tr!("Undo"), move |window, cx| {
+            let ids = ids.clone();
+            this.update(cx, |this, cx| this.restore_all(ids, window, cx))
                 .ok();
-            },
-        );
+        });
         self.show_toast(toast, cx);
+    }
+
+    /// Brings back what was deleted together. One file shows, several do not.
+    fn restore_all(&mut self, ids: Vec<TrashId>, window: &mut Window, cx: &mut Context<Self>) {
+        if let [id] = &*ids {
+            self.restore(id.clone(), window, cx).detach();
+            return;
+        }
+        self.forget_trashed(&ids);
+        let restore = move |vault: &Vault| {
+            let failures = ids.iter().filter_map(|id| vault.restore(id).err());
+            Ok(failures.collect::<Vec<_>>())
+        };
+        let failure = tr!("The file was not restored");
+        let restored = self.vault.read(cx).run(restore, cx);
+        self.then(restored, failure, window, cx, move |this, errors, _, cx| {
+            for error in errors {
+                this.report(failure, &error, cx);
+            }
+        });
+    }
+
+    /// What is back from the trash is not there for the next undo.
+    fn forget_trashed(&mut self, back: &[TrashId]) {
+        self.last_change.take_if(|change| match change {
+            FileChange::Moved(_) => false,
+            FileChange::Trashed(ids) => ids.iter().any(|id| back.contains(id)),
+        });
     }
 
     /// Brings a deleted file or folder back, and shows it when it is a file. Says whether that
@@ -328,6 +509,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Task<bool> {
+        self.forget_trashed(std::slice::from_ref(&id));
         let restored = self.vault.read(cx).run(move |vault| vault.restore(&id), cx);
         cx.spawn_in(window, async move |this, cx| {
             let restored = restored.await;

@@ -47,6 +47,7 @@ mod tooltip;
 mod tree;
 mod tree_icon;
 mod tree_motion;
+mod tree_selection;
 mod visible;
 mod window_frame;
 
@@ -66,8 +67,9 @@ pub fn app_id(cx: &gpui::App) -> &'static str {
 }
 
 pub use actions::{
-    Cancel, Collapse, Confirm, Expand, FocusNext, FocusPrevious, KeepTyped, SelectFirst,
-    SelectLast, SelectNext, SelectPrevious, ShowContextMenu,
+    Cancel, Collapse, Confirm, Expand, ExtendToFirst, ExtendToLast, ExtendToNext, ExtendToPrevious,
+    FocusNext, FocusPrevious, KeepTyped, SelectFirst, SelectLast, SelectNext, SelectPrevious,
+    ShowContextMenu, TypeOrConfirm,
 };
 pub use active_theme::{
     ActiveTheme, Colors, FontChoice, Fonts, InstalledFonts, Metrics, ThemeContext, ThemeFont,

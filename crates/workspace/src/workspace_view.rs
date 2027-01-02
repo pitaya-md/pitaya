@@ -11,9 +11,9 @@ use std::{collections::BTreeMap, ops::Range, sync::Arc, time::Duration};
 
 use editor::actions::KeepPrimarySelection;
 use gpui::{
-    AnyView, App, AppContext, Bounds, ClipboardItem, Context, Entity, FocusHandle, Focusable,
-    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, SharedString,
-    Styled, Subscription, Task, WeakEntity, Window, canvas, div, prelude::FluentBuilder,
+    AnyView, App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, InteractiveElement,
+    IntoElement, KeyDownEvent, ParentElement, Pixels, Render, SharedString, Styled, Subscription,
+    Task, WeakEntity, Window, canvas, div, prelude::FluentBuilder,
 };
 use language::{Language, Name, Text, tr};
 use markdown_ui::{
@@ -30,9 +30,10 @@ use ui::{
     Cancel, FloatingMenu, ModalKind, ModalLayer, ThemeContext, Toast, ToastId, ToastKind,
     ToastLayer, theme_picture,
 };
-use vault::VaultPath;
+use vault::{Vault, VaultPath};
 
-pub use files::FileMover;
+use files::FileChange;
+pub use files::{FileMove, FileMover, FileMoves};
 pub(crate) use sidebars::Sidebar;
 use sidebars::{ShownLink, sheet};
 use status::ShownStatusItem;
@@ -101,6 +102,8 @@ pub struct Workspace {
     is_writing: bool,
     closing: FxHashSet<TabId>,
     closed_tabs: Vec<Location>,
+    /// The last move, rename or deletion of files.
+    last_change: Option<FileChange>,
     /// Whether the window has no room for a sidebar beside a note.
     is_narrow: bool,
     recent_notes: Vec<VaultPath>,
@@ -181,6 +184,7 @@ impl Workspace {
             is_writing: false,
             closing: FxHashSet::default(),
             closed_tabs: Vec::new(),
+            last_change: None,
             is_narrow: false,
             recent_notes: Vec::new(),
             recent_commands: session.recent_command_ids,
@@ -1294,6 +1298,7 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &FocusSidebar, window, cx| {
                 this.show_panel(FileTree::ID, window, cx);
             }))
+            .on_action(cx.listener(Self::open_in_new_tabs))
             .on_action(cx.listener(|this, _: &OpenToSide, window, cx| {
                 if let Some(path) = this.target(window, cx) {
                     this.open_to_side(path, window, cx);
@@ -1314,20 +1319,12 @@ impl Render for Workspace {
                 cx.reveal_path(&location.unwrap_or_else(|| vault.location().to_owned()));
             }))
             .on_action(cx.listener(|this, _: &CopyPath, window, cx| {
-                let path = this.target(window, cx).map(|path| path.to_string());
-                let path = path.or_else(|| {
-                    let outside = this.target_on_disk(window, cx)?;
-                    Some(outside.display().to_string())
-                });
-                if let Some(path) = path {
-                    cx.write_to_clipboard(ClipboardItem::new_string(path));
-                }
+                this.copy_paths(|_, path| path.to_string(), window, cx);
             }))
             .on_action(cx.listener(|this, _: &CopyFullPath, window, cx| {
-                if let Some(location) = this.target_on_disk(window, cx) {
-                    let text = location.display().to_string();
-                    cx.write_to_clipboard(ClipboardItem::new_string(text));
-                }
+                let on_disk =
+                    |vault: &Vault, path: &VaultPath| vault.location_of(path).display().to_string();
+                this.copy_paths(on_disk, window, cx);
             }))
             .on_action(cx.listener(|this, _: &IncreaseFontSize, _, cx| {
                 this.change_font_size(|size| size + 1., cx);

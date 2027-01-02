@@ -1,4 +1,6 @@
 {
+	"{count} item": "{count} item",
+	"{count} items": "{count} itens",
 	"Back from {label}": "Voltar de {label}",
 	"Clear": "Limpar",
 	"Close": "Fechar",

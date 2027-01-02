@@ -10236,8 +10236,10 @@ dependencies = [
  "native_ui",
  "picture_files",
  "pretty_assertions",
+ "rustc-hash 2.1.5",
  "smallvec",
  "theme",
+ "unicode-normalization",
  "wuff",
  "zeroize",
 ]
