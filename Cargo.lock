@@ -8630,7 +8630,7 @@ dependencies = [
 name = "secrets"
 version = "0.1.0"
 dependencies = [
- "futures",
+ "async-io",
  "keyring",
  "oo7",
  "parking_lot 0.13.0",

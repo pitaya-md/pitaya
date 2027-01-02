@@ -1,4 +1,4 @@
-use futures::executor::block_on;
+use async_io::block_on;
 use oo7::dbus::{Item, Service};
 use zeroize::Zeroizing;
 
@@ -29,11 +29,15 @@ impl Keychain {
 
     /// The entry can be in any collection, because people can choose another default one.
     async fn find(&self, name: &str, system: &Service) -> Result<Option<Item>, KeychainError> {
-        let mut found = None;
+        let mut found: Option<Item> = None;
         for collection in system.collections().await? {
             for item in collection.search_items(&self.attributes(name)).await? {
-                if found.replace(item).is_some() {
-                    return Err(KeychainError::Ambiguous);
+                // Some services list a collection twice, as itself and as the default one.
+                match &found {
+                    Some(known) if known.path() != item.path() => {
+                        return Err(KeychainError::Ambiguous);
+                    }
+                    _ => found = Some(item),
                 }
             }
         }
