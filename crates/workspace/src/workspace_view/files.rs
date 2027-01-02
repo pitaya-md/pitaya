@@ -361,9 +361,7 @@ impl Workspace {
             |this, texts, window, cx| {
                 let workspace = cx.weak_entity();
                 let view = cx.new(|cx| RecoveredTexts::new(texts, workspace, cx));
-                this.modals.update(cx, |modals, cx| {
-                    modals.open(ModalKind::Dialog, tr!("Recovered texts"), view, window, cx);
-                });
+                this.open_modal(ModalKind::Dialog, tr!("Recovered texts"), view, window, cx);
             },
         );
     }
