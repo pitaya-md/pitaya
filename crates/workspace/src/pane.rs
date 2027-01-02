@@ -1,8 +1,8 @@
-use std::{mem, path::Path, rc::Rc, sync::Arc};
+use std::{mem, path::Path, rc::Rc, sync::Arc, time::Duration};
 
 use futures::FutureExt;
 use gpui::{
-    AnyElement, App, Context, DragMoveEvent, Entity, EventEmitter, FocusHandle, Focusable,
+    AnyElement, AnyView, App, Context, DragMoveEvent, Entity, EventEmitter, FocusHandle, Focusable,
     FontWeight, InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled,
     Subscription, Task, WeakEntity, Window, div, prelude::FluentBuilder,
 };
@@ -34,6 +34,9 @@ use crate::{
     workspace_view::Workspace,
     workspace_view::top_bar::top_bar,
 };
+
+/// How long a tab can show what it had before, while the next item loads.
+const LONGEST_LEAVING: Duration = Duration::from_millis(200);
 
 /// A group of tabs, of which one shows.
 pub struct Pane {
@@ -83,6 +86,14 @@ pub(crate) struct Tab {
     /// What to show once the item is there.
     reveal: Option<Reveal>,
     content: Content,
+    leaving: Option<Leaving>,
+}
+
+/// What a tab showed before. It stays in view while the next item loads, so that the tab is not empty
+/// for a moment, and takes no keys and no clicks.
+struct Leaving {
+    view: AnyView,
+    _end: Task<()>,
 }
 
 enum Content {
@@ -357,6 +368,7 @@ impl Pane {
     ) -> Option<Location> {
         let index = self.index_of(id)?;
         let left = self.tabs[index].location(cx);
+        let leaving = self.leaving(index, cx);
         self.tabs[index] = Tab {
             id: id.clone(),
             location,
@@ -366,10 +378,29 @@ impl Pane {
             },
             reveal,
             content: Content::Asleep,
+            leaving,
         };
         self.activate(index, window, cx);
         window.focus(&self.focus_handle(cx), cx);
         Some(left)
+    }
+
+    fn leaving(&self, index: usize, cx: &mut Context<Self>) -> Option<Leaving> {
+        let tab = &self.tabs[index];
+        let before = || Some(tab.leaving.as_ref()?.view.clone());
+        let view = tab.item().map(ItemHandle::view).or_else(before)?;
+        let id = tab.id.clone();
+        let end = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(LONGEST_LEAVING).await;
+            this.update(cx, |this, cx| {
+                if let Some(index) = this.index_of(&id) {
+                    this.tabs[index].leaving = None;
+                    cx.notify();
+                }
+            })
+            .ok();
+        });
+        Some(Leaving { view, _end: end })
     }
 
     /// Puts a tab after the active one.
@@ -494,6 +525,7 @@ impl Pane {
         let had_focus = self.focus.is_focused(window);
         let is_shown = index == self.active;
         let tab = &mut self.tabs[index];
+        tab.leaving = None;
         tab.content = match opened {
             Ok(item) => {
                 // Nobody waits for the name of a note that they left before it was there.
@@ -935,6 +967,7 @@ impl Tab {
             stored,
             reveal: None,
             content: Content::Asleep,
+            leaving: None,
         }
     }
 
@@ -1055,7 +1088,14 @@ impl Render for Pane {
                 Content::Loaded { item, .. } => item.view().into_any_element(),
                 Content::Failed { error, .. } => self.failure(tab, error, cx).into_any_element(),
                 Content::Missing => Self::missing(tab, cx).into_any_element(),
-                Content::Asleep | Content::Loading { .. } => div().size_full().into_any_element(),
+                Content::Asleep | Content::Loading { .. } => div()
+                    .size_full()
+                    .when_some(tab.leaving.as_ref(), |content, leaving| {
+                        content
+                            .child(leaving.view.clone())
+                            .child(div().absolute().inset_0().occlude())
+                    })
+                    .into_any_element(),
             },
         };
         if !cx.has_active_drag() {
