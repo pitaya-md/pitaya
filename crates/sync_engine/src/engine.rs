@@ -785,7 +785,13 @@ impl Engine {
         if is_listening && is_back {
             self.interrupted = None;
         }
-        self.server_due = self.server_due.min(self.now() + SERVER_LOOK);
+        // The server can have come back from a backup.
+        let wait = if is_listening {
+            Duration::ZERO
+        } else {
+            SERVER_LOOK
+        };
+        self.server_due = self.server_due.min(self.now() + wait);
     }
 
     pub fn pause(&mut self) {

@@ -789,6 +789,49 @@ fn a_restored_server_that_goes_on_gets_back_what_it_lacks() {
     assert_eq!(count(ActivityKind::ServerWentBack), 1);
 }
 
+/// The version of the last common text has the same number on the restored server as another text.
+#[test]
+fn a_note_that_changed_on_both_sides_of_a_restored_server_keeps_both_changes() {
+    for knows_old_text in [true, false] {
+        let world = World::new();
+        let mut devices = pair(&world);
+        devices[0].write("note.md", "# Title\n\none\n");
+        devices[0].write("same.md", "# Title\n\none\n");
+        world.settle(&mut devices);
+        let backup = world.server.fork(world.clock.clone());
+        for path in ["note.md", "same.md"] {
+            devices[0].write(path, "# Title\n\none\nnewer\n");
+        }
+        world.settle(&mut devices[..1]);
+        if !knows_old_text {
+            fs::remove_dir_all(devices[0].root().join(".pitaya/history")).unwrap();
+        }
+        devices[0].close();
+
+        world.server.go_back_to(&backup);
+        let mut third = world.device(2);
+        world.settle(slice::from_mut(&mut third));
+        third.write("note.md", "# Title changed\n\none\n");
+        world.settle(slice::from_mut(&mut third));
+        devices[0].reopen();
+        world.settle(&mut devices[..1]);
+        world.settle(slice::from_mut(&mut third));
+        let text = devices[0].text("note.md");
+        if knows_old_text {
+            assert_eq!(text, "# Title changed\n\none\nnewer\n");
+            assert_eq!(third.text("note.md"), text);
+        } else {
+            assert!(
+                text.contains("# Title changed\n") && text.contains("newer\n"),
+                "{text}"
+            );
+            assert_eq!(devices[0].engine().status().conflicts, 1);
+        }
+        assert_eq!(devices[0].text("same.md"), "# Title\n\none\nnewer\n");
+        assert_eq!(third.text("same.md"), "# Title\n\none\nnewer\n");
+    }
+}
+
 fn went_back(device: &mut Device) -> bool {
     let log = device.engine().activities(100).unwrap();
     let went_back = |activity: &Activity| activity.kind == ActivityKind::ServerWentBack;

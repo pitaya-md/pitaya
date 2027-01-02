@@ -8,6 +8,7 @@ use sync::{
     wire::{ChangePage, FileVersion, RemoteChange, RemoteChangeKind, RemoteFile},
 };
 use sync_client::{Error as ServerError, FileIndex};
+use vault::{VaultPath, VersionHash};
 
 use crate::{
     ActivityKind, Engine, Error,
@@ -15,7 +16,7 @@ use crate::{
     error::Result,
     local::{Local, Place},
     moves::follow,
-    store::{Mark, Origin, Todo},
+    store::{FileRecord, Mark, Origin, Todo},
 };
 
 pub(crate) const PAGE: usize = 100;
@@ -181,6 +182,11 @@ impl Engine {
                     (None, Some(_)) => self.rules.ignores_file(path.as_str()),
                     (Some(_), None) => false,
                 };
+            if let (true, Some(file), Some(record)) = (went_back, &file, self.store.file(&path))
+                && (record.version, record.ancestor) != (Some(file.version), file.checksum)
+            {
+                self.store.mark(&path, Mark::Rewound)?;
+            }
             if !is_equal {
                 todos.push((path.clone(), Todo::new(now, true)));
                 self.index.insert(path, file);
@@ -527,6 +533,53 @@ impl Engine {
             return Ok(());
         }
         self.store.set_file(path, record)
+    }
+
+    /// Looks for the text that both sides started from, after the server went back. The version that
+    /// this device knows can be gone, or another text can have its number. Both sides had the texts
+    /// that the server still has and the history here too. Without one, nothing is known to be old,
+    /// so the merge keeps what both have.
+    pub(crate) fn find_base_again(
+        &mut self,
+        path: &SyncPath,
+        place: &VaultPath,
+    ) -> Result<(), Error> {
+        let Some(record) = self.store.file(path).cloned() else {
+            return self.store.unmark(path, Mark::Rewound);
+        };
+        let there = self.versions(path)?;
+        let is_known = |version: &FileVersion| {
+            Some(version.version) == record.version && version.checksum == record.ancestor
+        };
+        if !there.iter().any(is_known) {
+            let here = match self.look(place) {
+                Local::File(seen) => Some(seen.hash),
+                Local::Missing | Local::Blocked(_) => None,
+            };
+            let history = self.vault.get()?.versions(place)?;
+            let was_here = |text: ContentHash| {
+                let start = VersionHash::parse(&text.to_string());
+                here == Some(text)
+                    || history
+                        .iter()
+                        .any(|kept| Some(&kept.hash) == start.as_ref())
+            };
+            let base = there.iter().find_map(|version| {
+                let text = version.checksum.filter(|text| was_here(*text))?;
+                Some((version.version, text))
+            });
+            let (version, ancestor) = base.unzip();
+            self.store.set_file(
+                path,
+                FileRecord {
+                    version,
+                    ancestor,
+                    sent: None,
+                    ..record
+                },
+            )?;
+        }
+        self.store.unmark(path, Mark::Rewound)
     }
 
     /// The version with this content that this device sent after `after`. Another file with the same
