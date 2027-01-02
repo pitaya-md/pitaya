@@ -2,7 +2,7 @@
 
 use std::{borrow::Cow, ops::Range, sync::Arc, time::Duration};
 
-use similar::{ChangeTag, TextDiff};
+use similar::{ChangeTag, TextDiff, TextDiffConfig};
 
 /// Unchanged lines that stay around a change.
 const CONTEXT: usize = 3;
@@ -25,6 +25,41 @@ pub enum ChangeRow {
         /// The words that differ from the line that this one replaces.
         changed: Vec<Range<usize>>,
     },
+}
+
+/// Every line of both texts in order. After `patience` a difference can be longer than needed, but it
+/// is still correct. Use this and [`words`] instead of `similar`, because each crate that calls that
+/// library adds its own copy of all its algorithms to the app.
+pub fn lines(before: &str, after: &str, patience: Duration) -> Vec<(LineKind, String)> {
+    pieces(&configured(patience).diff_lines(before, after))
+}
+
+/// Every word of both texts, and the space between them, as [`lines`] gives the lines.
+pub fn words(before: &str, after: &str, patience: Duration) -> Vec<(LineKind, String)> {
+    pieces(&configured(patience).diff_words(before, after))
+}
+
+fn configured(patience: Duration) -> TextDiffConfig {
+    let mut config = TextDiff::configure();
+    config.timeout(patience);
+    config
+}
+
+fn pieces(diff: &TextDiff<'_, '_, str>) -> Vec<(LineKind, String)> {
+    let changes = diff.iter_all_changes();
+    changes
+        .map(|change| (change.tag().into(), change.value().to_owned()))
+        .collect()
+}
+
+impl From<ChangeTag> for LineKind {
+    fn from(tag: ChangeTag) -> Self {
+        match tag {
+            ChangeTag::Equal => Self::Same,
+            ChangeTag::Insert => Self::Added,
+            ChangeTag::Delete => Self::Removed,
+        }
+    }
 }
 
 /// What changed from one text to the next.
@@ -72,13 +107,8 @@ impl Changes {
             }
             text.push_str(part);
         }
-        let kind = match tag {
-            ChangeTag::Equal => LineKind::Same,
-            ChangeTag::Insert => LineKind::Added,
-            ChangeTag::Delete => LineKind::Removed,
-        };
         self.rows.push(ChangeRow::Line {
-            kind,
+            kind: tag.into(),
             text: text.into(),
             changed,
         });

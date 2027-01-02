@@ -5234,8 +5234,8 @@ dependencies = [
  "search",
  "serde",
  "serde_json",
- "similar",
  "tempfile",
+ "text_changes",
  "thiserror 2.0.24",
  "uuid",
  "vault",
@@ -7439,8 +7439,8 @@ dependencies = [
  "properties",
  "serde",
  "serde_json",
- "similar",
  "text",
+ "text_changes",
  "theme",
 ]
 
