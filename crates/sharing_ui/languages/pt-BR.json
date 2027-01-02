@@ -258,6 +258,7 @@
 	"The server has a rule here that this version of the app does not understand. It stays as it is.": "O servidor tem aqui uma regra que esta versão do app não entende. Ela fica como está.",
 	"The server has not checked it yet": "O servidor ainda não conferiu",
 	"The server keeps it from members outside the group. The key of the vault, which every member has, opens it.": "O servidor não entrega o modelo a quem está fora do grupo, mas a chave do cofre, que todos têm, consegue abrir.",
+	"The sharing did not change": "O compartilhamento não mudou",
 	"The template is public now, but this vault could not take note of that. You can stop sharing it in Settings > People. {problem}": "O modelo agora é público, mas este cofre não conseguiu registrar isso. Você pode parar de compartilhar em Configurações > Pessoas. {problem}",
 	"The template is too large to publish. The server takes up to 1 MB.": "O modelo é grande demais para publicar. O servidor aceita até 1 MB.",
 	"The template is too large to share. The server takes up to 1 MB of compressed text.": "O modelo é grande demais para compartilhar. O servidor aceita até 1 MB de texto comprimido.",

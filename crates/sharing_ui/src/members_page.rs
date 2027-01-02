@@ -32,8 +32,9 @@ use ui::{
 use vault::VaultPath;
 
 use crate::{
-    GroupDialog, InviteDialog, PersonDialog, PublicLinks, TeamTemplates, change::Change, name_of,
-    name_of_id, names_of, note_name, public_templates_view::PublicTemplatesView, role_name,
+    GroupDialog, InviteDialog, NotChanged, PersonDialog, PublicLinks, TeamTemplates,
+    change::Change, name_of, name_of_id, names_of, note_name,
+    public_templates_view::PublicTemplatesView, role_name,
 };
 
 pub(crate) const PAGE: &str = "members";
@@ -427,7 +428,7 @@ impl MembersPage {
         cx.notify();
     }
 
-    /// The links stop also when the page is gone, which only shows what did not work.
+    /// The links stop also when the page is gone. A message then says what did not work.
     fn stop_links(
         this: &WeakEntity<Self>,
         public: &Entity<PublicLinks>,
@@ -436,16 +437,19 @@ impl MembersPage {
     ) {
         for link in links {
             let stopped = public.update(cx, |public, cx| public.stop(&link, cx));
-            let this = this.clone();
+            let (this, public) = (this.clone(), public.clone());
             cx.spawn(async move |cx| {
                 if let Err(problem) = stopped.await {
-                    this.update(cx, |this, cx| {
-                        let name = note_name(&link.path);
-                        this.link_problem =
-                            Some(tr!("“{name}” is still on the web. {problem}").into());
+                    let name = note_name(&link.path);
+                    let problem =
+                        SharedString::from(tr!("“{name}” is still on the web. {problem}"));
+                    let shown = this.update(cx, |this, cx| {
+                        this.link_problem = Some(problem.clone());
                         cx.notify();
-                    })
-                    .ok();
+                    });
+                    if shown.is_err() {
+                        public.update(cx, |_, cx| cx.emit(NotChanged(problem)));
+                    }
                 }
             })
             .detach();

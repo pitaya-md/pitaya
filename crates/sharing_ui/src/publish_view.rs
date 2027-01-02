@@ -20,7 +20,7 @@ use ui::{ModalKind, PopUpButton, Switch, Toast, ToastKind};
 use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
 
-use crate::{PublicLinks, dialog};
+use crate::{NotChanged, PublicLinks, dialog};
 
 const WIDTH: f32 = 560.;
 const READERS: Text = tr!(
@@ -199,14 +199,17 @@ impl PublishView {
         self.problem = None;
         let changed = self.links.update(cx, change);
         self.is_running = true;
+        let links = self.links.clone();
         cx.spawn(async move |this, cx| {
-            let changed = changed.await;
-            this.update(cx, |this, cx| {
+            let problem = changed.await.err();
+            let shown = this.update(cx, |this, cx| {
                 this.is_running = false;
-                this.problem = changed.err();
+                this.problem = problem.clone();
                 cx.notify();
-            })
-            .ok();
+            });
+            if let (Err(_), Some(problem)) = (shown, problem) {
+                links.update(cx, |_, cx| cx.emit(NotChanged(problem)));
+            }
         })
         .detach();
         cx.notify();
