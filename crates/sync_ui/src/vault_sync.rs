@@ -2126,7 +2126,7 @@ impl VaultSync {
     ) -> anyhow::Result<()> {
         let open = this.read_with(cx, |this, _| this.open.clone())?;
         let document = open.read_with(cx, |open, cx| {
-            let mut unsaved = open.unsaved_documents();
+            let mut unsaved = open.unsaved_documents(cx);
             unsaved
                 .find(|document| document.read(cx).path() == note)
                 .cloned()
@@ -2142,7 +2142,7 @@ impl VaultSync {
     }
 
     fn follow_unsaved(&mut self, open: Entity<OpenVault>, cx: &mut Context<Self>) {
-        let unsaved = open.read(cx).unsaved_documents();
+        let unsaved = open.read(cx).unsaved_documents(cx);
         let unsaved = unsaved
             .map(|document| document.read(cx).path().clone())
             .collect();

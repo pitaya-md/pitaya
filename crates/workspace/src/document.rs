@@ -2,6 +2,7 @@ use std::{
     cell::RefCell,
     mem,
     ops::Range,
+    path::Path,
     rc::Rc,
     sync::Arc,
     time::{Duration, Instant},
@@ -15,9 +16,12 @@ use gpui::{App, AppContext, Context, Entity, EventEmitter, Subscription, Task};
 use jiff::Timestamp;
 use merge::{Merge, merge_markdown, text_edits};
 use properties::{NoteEvent, NoteStamps};
-use vault::{Error, Note, Revision, Saved, Vault, VaultPath, VersionReason};
+use vault::{Error, Note, OutsideFile, Revision, Saved, VaultPath};
 
-use crate::held_texts::{DraftId, Drafts};
+use crate::{
+    held_texts::HeldTexts,
+    storage::{DraftId, Storage},
+};
 
 /// How long typing has to pause before the text is saved.
 pub const SAVE_DELAY: Duration = Duration::from_millis(400);
@@ -25,6 +29,9 @@ pub const SAVE_DELAY: Duration = Duration::from_millis(400);
 pub const LONGEST_SAVE_DELAY: Duration = Duration::from_secs(5);
 /// How long to wait before a failed save is tried again.
 pub const RETRY_DELAY: Duration = Duration::from_secs(5);
+/// How long a file outside of the vault has to stay as it is before it is read, so that another
+/// program can finish writing it.
+const QUIET: Duration = Duration::from_millis(50);
 
 /// The stamps of a vault, as every open note of it sees them.
 pub(crate) type SharedStamps = Rc<RefCell<NoteStamps>>;
@@ -34,7 +41,7 @@ pub(crate) type SharedStamps = Rc<RefCell<NoteStamps>>;
 /// Every step that touches the file runs in one worker, one after the other. The rest of the app
 /// only asks for a step and reads the outcome.
 pub struct Document {
-    drafts: Drafts,
+    storage: Storage,
     path: VaultPath,
     buffer: Entity<Buffer>,
     file: FileVersion,
@@ -57,6 +64,8 @@ pub struct Document {
     holds: usize,
     waiting_for_pause: Vec<oneshot::Sender<()>>,
     waiting_for_idle: Vec<oneshot::Sender<()>>,
+    /// Hears of changes of a file that is in no vault.
+    _following: Option<Task<()>>,
     _edits: Subscription,
 }
 
@@ -102,6 +111,13 @@ pub enum Problem {
     Changed(Arc<Note>),
     /// Another program deleted the file.
     Deleted,
+}
+
+/// An open file that is in no vault.
+pub struct OutsideDocument {
+    pub document: Entity<Document>,
+    /// New files next to it, with texts that could not be saved the last time.
+    pub copies: Vec<Saved>,
 }
 
 struct Draft {
@@ -234,20 +250,20 @@ impl EventEmitter<DocumentEvent> for Document {}
 impl Document {
     /// Reads a note. The returned function makes the document on the main thread.
     pub(crate) fn load(
-        drafts: &Drafts,
+        storage: &Storage,
         path: &VaultPath,
     ) -> Result<impl FnOnce(SharedStamps, &mut App) -> Entity<Self> + Send + use<>, Error> {
-        let note = drafts.vault().read(path)?;
+        let note = storage.read(path)?;
         let buffer = Buffer::new(&note.text);
-        let drafts = drafts.clone();
+        let storage = storage.clone();
         Ok(move |stamps: SharedStamps, cx: &mut App| {
             let buffer = cx.new(|_| buffer);
-            cx.new(|cx| Self::new(drafts, stamps, note.path, note.revision, buffer, cx))
+            cx.new(|cx| Self::new(storage, stamps, note.path, note.revision, buffer, cx))
         })
     }
 
     fn new(
-        drafts: Drafts,
+        storage: Storage,
         stamps: SharedStamps,
         path: VaultPath,
         revision: Revision,
@@ -259,10 +275,10 @@ impl Document {
             this.edited(transaction, cx);
         });
         let file = FileVersion::same_as(buffer.read(cx).snapshot(), revision);
-        let is_read_only = !drafts.vault().may_write(&path);
+        let is_read_only = !storage.may_write(&path);
         buffer.update(cx, |buffer, _| buffer.set_read_only(is_read_only));
         Self {
-            drafts,
+            storage,
             path,
             buffer,
             file,
@@ -281,8 +297,50 @@ impl Document {
             holds: 0,
             waiting_for_pause: Vec::new(),
             waiting_for_idle: Vec::new(),
+            _following: None,
             _edits: edits,
         }
+    }
+
+    /// Reads a file that is in no vault, with the texts that `held` kept for it. The app adds nothing
+    /// to its text, and follows what other programs do to it.
+    pub(crate) fn load_outside(
+        file: OutsideFile,
+        held: Option<HeldTexts>,
+    ) -> Result<impl FnOnce(&mut App) -> OutsideDocument + Send + use<>, Error> {
+        let copies = held.as_ref().map(|held| held.give_back_to_file(&file));
+        let watch = file.watch();
+        let watch =
+            watch.inspect_err(|error| log::warn!("{} is not followed: {error}", file.name()));
+        let name = file.name().clone();
+        let make = Self::load(&Storage::of_file(file, held), &name)?;
+        Ok(move |cx: &mut App| {
+            let document = make(SharedStamps::default(), cx);
+            document.update(cx, |document, cx| {
+                document.leaves_stamps = true;
+                document._following = watch.ok().map(|(watcher, changes)| {
+                    cx.spawn(async move |this, cx| {
+                        let _watcher = watcher;
+                        while changes.recv().await.is_ok() {
+                            cx.background_executor().timer(QUIET).await;
+                            changes.try_recv().ok();
+                            if this.update(cx, Self::check_file).is_err() {
+                                break;
+                            }
+                        }
+                    })
+                });
+            });
+            OutsideDocument {
+                document,
+                copies: copies.unwrap_or_default(),
+            }
+        })
+    }
+
+    /// Where the file is when it is in no vault. [`Self::path`] is only its name then.
+    pub fn outside(&self) -> Option<&Path> {
+        self.storage.outside()
     }
 
     pub fn path(&self) -> &VaultPath {
@@ -311,7 +369,7 @@ impl Document {
     /// Asks the vault again whether the note may change. Text that can no longer be saved goes to
     /// the recovered ones, and the note shows what its file holds.
     pub(crate) fn follow_permission(&mut self, cx: &mut Context<Self>) {
-        let is_read_only = !self.drafts.vault().may_write(&self.path);
+        let is_read_only = !self.storage.may_write(&self.path);
         if self.is_read_only == is_read_only {
             return;
         }
@@ -528,8 +586,8 @@ impl Document {
             }
             return;
         };
-        let drafts = self.drafts.clone();
-        let outcome = cx.background_spawn(async move { step.run(&drafts) });
+        let storage = self.storage.clone();
+        let outcome = cx.background_spawn(async move { step.run(&storage) });
         self.worker = Some(cx.spawn(async move |this, cx| {
             let outcome = outcome.await;
             this.update(cx, |this, cx| {
@@ -866,7 +924,7 @@ impl Document {
             return None;
         }
         Some(LastWrite {
-            drafts: self.drafts.clone(),
+            storage: self.storage.clone(),
             path: self.path.clone(),
             base: self.file.revision.filter(|_| !self.must_choose()),
             draft: self.draft.as_ref().map(|draft| draft.id.clone()),
@@ -877,7 +935,7 @@ impl Document {
 
 /// Text to save while the app ends. It goes into the note, or else becomes a draft.
 pub(crate) struct LastWrite {
-    drafts: Drafts,
+    storage: Storage,
     path: VaultPath,
     base: Option<Revision>,
     draft: Option<DraftId>,
@@ -889,12 +947,12 @@ impl LastWrite {
         let text = self.text.to_string();
         let saved = self
             .base
-            .map(|base| self.drafts.vault().save_typing(&self.path, base, &text));
+            .map(|base| self.storage.save_typing(&self.path, base, &text));
         if let Some(Ok(_)) = saved {
             return;
         }
         let kept = self
-            .drafts
+            .storage
             .keep(&self.path, self.draft.as_ref(), self.base, text);
         if let Err(error) = kept {
             log::error!("could not keep the text of {}: {error}", self.path);
@@ -903,8 +961,7 @@ impl LastWrite {
 }
 
 impl Step {
-    fn run(self, drafts: &Drafts) -> Outcome {
-        let vault = drafts.vault();
+    fn run(self, storage: &Storage) -> Outcome {
         match self {
             Self::Read {
                 path,
@@ -915,9 +972,9 @@ impl Step {
             } => Outcome::Read {
                 reload,
                 base: base.version(),
-                result: vault.read(&path).map(|note| {
+                result: storage.read(&path).map(|note| {
                     if let Some((_, text)) = known.filter(|(known, _)| *known != note.revision) {
-                        keep_version(vault, &path, &text.to_string());
+                        storage.keep_version(&path, &text.to_string());
                     }
                     let text = base.to_string();
                     let ancestor = ancestor.map(|ancestor| ancestor.to_string());
@@ -939,7 +996,7 @@ impl Step {
                 text,
             } => Outcome::Copied {
                 version: text.version(),
-                result: save_copy(vault, &path, previous, &text.to_string()),
+                result: storage.save_copy(&path, previous, &text.to_string()),
             },
             Self::Write {
                 path,
@@ -948,8 +1005,8 @@ impl Step {
             } => {
                 let content = text.to_string();
                 let result = match revision {
-                    Some(revision) => vault.save_typing(&path, revision, &content),
-                    None => vault.create(&path, &content),
+                    Some(revision) => storage.save_typing(&path, revision, &content),
+                    None => storage.create(&path, &content),
                 };
                 Outcome::Written { path, text, result }
             }
@@ -960,17 +1017,10 @@ impl Step {
                 text,
             } => Outcome::Drafted {
                 version: text.version(),
-                result: drafts.keep(&path, previous.as_ref(), base, text.to_string()),
+                result: storage.keep(&path, previous.as_ref(), base, text.to_string()),
             },
-            Self::DropDraft(id) => Outcome::DraftDropped(drafts.discard(&id)),
+            Self::DropDraft(id) => Outcome::DraftDropped(storage.discard(&id)),
         }
-    }
-}
-
-/// Keeps the text that another program has replaced.
-fn keep_version(vault: &Vault, path: &VaultPath, text: &str) {
-    if let Err(error) = vault.keep_version(path, text, VersionReason::External) {
-        log::warn!("no version of {path} was kept: {error}");
     }
 }
 
@@ -984,20 +1034,4 @@ fn merge(ancestor: &str, text: &str, file: &str) -> Option<String> {
         Merge::Clean(merged) => String::from_utf8(merged.into_owned()).ok(),
         Merge::Conflict(_) => None,
     }
-}
-
-fn save_copy(
-    vault: &Vault,
-    path: &VaultPath,
-    previous: Option<Saved>,
-    text: &str,
-) -> Result<Saved, Error> {
-    if let Some(previous) = previous {
-        match vault.save_typing(&previous.path, previous.revision, text) {
-            Err(Error::Conflict { .. } | Error::NotFound(_)) => {}
-            saved => return saved,
-        }
-    }
-    let draft = vault.keep_draft(path, None, text)?;
-    vault.restore_recovered(&draft, path)
 }

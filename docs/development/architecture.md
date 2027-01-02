@@ -24,7 +24,7 @@ the library root. The binary crate is `pitaya`.
 | `properties` | typed properties, the vault schema, databases | `emoji`, `markdown` |
 | `updates` | new versions of the app: the signed manifest, channels, the download, and the way into the place of the version that runs | `settings` |
 | `updates_ui` | the updates on the General page of the settings, the item in the status bar while something happens, the tab with what is new after an update, and the command that looks for a version | GPUI, `markdown_ui`, `settings_ui`, `updates`, `workspace` |
-| `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk | `file_lock` |
+| `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk. `OutsideFile` is a text file of no vault, which is saved where it is | `file_lock` |
 | `language` | the language in use, the texts of the app in each language, dates and numbers. No file is read at run time | `language_macros` |
 | `language_macros` | `tr!`, which finds the translation of a text while the app compiles | none |
 | `comments` | comment threads on parts of a note: anchors, mentions, files | `vault` |
