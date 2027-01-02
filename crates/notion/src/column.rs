@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 
 use import::{Column as NewColumn, Content};
+use language::tr;
 use markdown::Value;
 use properties::{BuiltInType, Color, Label};
 
@@ -73,29 +74,29 @@ impl Kind {
     /// As Notion calls it.
     pub(crate) fn name(self) -> &'static str {
         match self {
-            Self::Text => "Text",
-            Self::Number => "Number",
-            Self::Select => "Select",
-            Self::MultiSelect => "Multi-select",
-            Self::Status => "Status",
-            Self::Date => "Date",
-            Self::Person => "Person",
-            Self::File => "Files & media",
-            Self::Checkbox => "Checkbox",
+            Self::Text => tr!("Text"),
+            Self::Number => tr!("Number"),
+            Self::Select => tr!("Select"),
+            Self::MultiSelect => tr!("Multi-select"),
+            Self::Status => tr!("Status"),
+            Self::Date => tr!("Date"),
+            Self::Person => tr!("Person"),
+            Self::File => tr!("Files & media"),
+            Self::Checkbox => tr!("Checkbox"),
             Self::Url => "URL",
-            Self::Email => "Email",
-            Self::Phone => "Phone",
-            Self::Place => "Place",
-            Self::Formula => "Formula",
-            Self::Relation => "Relation",
+            Self::Email => tr!("Email"),
+            Self::Phone => tr!("Phone"),
+            Self::Place => tr!("Place"),
+            Self::Formula => tr!("Formula"),
+            Self::Relation => tr!("Relation"),
             Self::Rollup => "Rollup",
-            Self::CreatedTime => "Created time",
-            Self::CreatedBy => "Created by",
-            Self::EditedTime => "Last edited time",
-            Self::EditedBy => "Last edited by",
+            Self::CreatedTime => tr!("Created time"),
+            Self::CreatedBy => tr!("Created by"),
+            Self::EditedTime => tr!("Last edited time"),
+            Self::EditedBy => tr!("Last edited by"),
             Self::Id => "ID",
-            Self::Verification => "Verification",
-            Self::Unknown => "Unknown",
+            Self::Verification => tr!("Verification"),
+            Self::Unknown => tr!("Unknown"),
         }
     }
 }
@@ -423,7 +424,7 @@ impl Column {
             Content::One(kind) => kind.info().display_name,
             Content::People => BuiltInType::Person.info().display_name,
             Content::Choice { .. } => BuiltInType::Select.info().display_name,
-            Content::Links => "Links",
+            Content::Links => tr!("Links"),
         }
     }
 

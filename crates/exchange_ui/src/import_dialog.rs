@@ -1,5 +1,6 @@
 //! The dialog for an app whose notes come as they are: what comes, and into which folder.
 
+use language::{Text, tr};
 use std::sync::Arc;
 
 use gpui::{
@@ -34,7 +35,7 @@ pub(crate) struct Coming {
     pub notes: usize,
     pub others: usize,
     /// What becomes of them, in a few sentences.
-    pub about: &'static str,
+    pub about: Text,
     /// A name for the folder, when none got an import before.
     pub folder: String,
     pub origin: Origin,
@@ -154,15 +155,15 @@ impl Render for ImportDialog {
         let header = DialogHeader::new(coming.app.title(), move |_, cx| {
             this.update(cx, |_, cx| cx.emit(DismissEvent)).ok();
         });
-        let change = Button::new("change", "Change…")
+        let change = Button::new("change", tr!("Change…"))
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, window, cx| this.choose_another(window, cx)));
-        let cancel = Button::new("cancel", "Cancel")
+        let cancel = Button::new("cancel", tr!("Cancel"))
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
-        let start =
-            Button::new("start", "Import").on_click(cx.listener(|this, _, _, cx| this.start(cx)));
-        let about = "The original stays as it is. You can go on working while the notes come.";
+        let start = Button::new("start", tr!("Import"))
+            .on_click(cx.listener(|this, _, _, cx| this.start(cx)));
+        let about = tr!("The original stays as it is. You can go on working while the notes come.");
         let problem = self.problem.as_ref();
         let content = div()
             .flex()

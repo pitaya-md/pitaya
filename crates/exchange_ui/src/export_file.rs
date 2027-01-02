@@ -1,3 +1,4 @@
+use language::{Text, tr};
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
@@ -38,7 +39,7 @@ impl Format {
             (Self::Pdf, Content::Page(page)) => Ok(pdf(page, canceller)?),
             (Self::Csv, Content::Page(page)) => {
                 let table = page.first_table();
-                let table = table.context("This note has no table")?;
+                let table = table.context(tr!("This note has no table"))?;
                 Ok(csv(&table_rows(table)).into_bytes())
             }
         }
@@ -129,7 +130,7 @@ fn table_rows(table: &Table) -> Vec<CsvRow> {
         .collect()
 }
 
-const FAILURE: &str = "The Note Was Not Exported";
+const FAILURE: Text = tr!("The Note Was Not Exported");
 
 /// Asks where to, then writes the note of the active tab or the one that is selected in the file
 /// tree.
@@ -141,7 +142,7 @@ pub(crate) fn export(
 ) {
     let target = workspace.target(window, cx);
     let Some(note) = target.filter(VaultPath::is_markdown) else {
-        let toast = Toast::new(ToastKind::Info, "Open the note to export first");
+        let toast = Toast::new(ToastKind::Info, tr!("Open the note to export first"));
         return workspace.show_toast(toast, cx);
     };
     let location = workspace.vault().read(cx).vault().location();
@@ -167,7 +168,7 @@ pub(crate) fn export(
             }
             Ok(Ok(None)) | Err(_) => return,
         };
-        let progress = Progress::open("Exporting…", &this, cx);
+        let progress = Progress::open(tr!("Exporting…"), &this, cx);
         let canceller = Canceller::default();
         if let Ok(progress) = &progress {
             let canceller = canceller.clone();
@@ -182,7 +183,12 @@ pub(crate) fn export(
         let written = cx.background_spawn(async move {
             let bytes = bytes?;
             let path = write_file(&chosen, format.extension(), &bytes);
-            path.with_context(|| format!("“{}” could not be written", chosen.display()))
+            path.with_context(|| {
+                tr!(
+                    "“{display}” could not be written",
+                    display = chosen.display()
+                )
+            })
         });
         let written = written.await;
         this.update(cx, |this, cx| match written {
@@ -197,6 +203,6 @@ pub(crate) fn export(
 fn exported(path: &Path) -> Toast {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let path = path.to_owned();
-    Toast::new(ToastKind::Success, format!("Exported “{name}”"))
+    Toast::new(ToastKind::Success, tr!("Exported “{name}”"))
         .action(ui::SHOW_FILE_LABEL, move |_, cx| cx.reveal_path(&path))
 }

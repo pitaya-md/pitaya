@@ -17,6 +17,7 @@ base64ct.workspace = true
 html_markdown.workspace = true
 import.workspace = true
 jiff.workspace = true
+language.workspace = true
 log.workspace = true
 markdown.workspace = true
 md-5.workspace = true
@@ -25,6 +26,7 @@ thiserror.workspace = true
 vault.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 notes_index.workspace = true
 pretty_assertions.workspace = true
 tempfile.workspace = true

@@ -1,5 +1,6 @@
 //! The plugins that are installed in Obsidian. Their files are copied and never run here.
 
+use language::tr;
 use std::{
     fs,
     io::{self, Read},
@@ -50,11 +51,11 @@ pub enum Trial {
 pub enum PluginError {
     #[error("{0}")]
     Io(#[from] io::Error),
-    #[error("its files are more than {} MB", MOST_BYTES / 1024 / 1024)]
+    #[error("{}", tr!("its files are more than {size} MB", size = MOST_BYTES / 1024 / 1024))]
     TooLarge,
-    #[error("it has too many files")]
+    #[error("{}", tr!("it has too many files"))]
     TooManyFiles,
-    #[error("it has no {CODE}")]
+    #[error("{}", tr!("it has no {CODE}"))]
     NoCode,
 }
 

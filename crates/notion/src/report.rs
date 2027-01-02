@@ -2,6 +2,7 @@
 //! says about databases.
 
 use import::Fitted;
+use language::{Text, tr};
 use markdown::{PatchError, patch_frontmatter};
 use notes_index::IncomingLinks;
 use properties::database::DatabaseConfig;
@@ -43,17 +44,21 @@ pub(crate) fn database_note(database: &Database, fitted: &[Fitted]) -> Result<St
 }
 
 pub(crate) fn report(source: &Source, links: &IncomingLinks, fitted: &[Vec<Fitted>]) -> String {
-    let mut about =
-        "## Databases\n\nWhat the databases of Notion became here. Of their views, only the table that \
-                     the export shows came along, without its filters and its sorting. Buttons and \
-                     permissions are not in the export.\n"
-            .to_owned();
+    let mut about = about_databases(
+        tr!(
+            "What the databases of Notion became here. Of their views, only the table that the \
+             export shows came along, without its filters and its sorting. Buttons and \
+             permissions are not in the export."
+        )
+        .as_str(),
+    );
     if !source.has_types() {
-        about.push_str(
-            "\nAn export as Markdown does not say the types of properties. Those below were found by \
-             their values, and a property is text where a value could be something else. An export \
-             as HTML has the types, and the options with their colors.\n",
+        let found = tr!(
+            "An export as Markdown does not say the types of properties. Those below were found \
+             by their values, and a property is text where a value could be something else. An \
+             export as HTML has the types, and the options with their colors."
         );
+        about.extend(["\n", found.as_str(), "\n"]);
     }
     let has_types = source.has_types();
     report_of(
@@ -64,6 +69,10 @@ pub(crate) fn report(source: &Source, links: &IncomingLinks, fitted: &[Vec<Fitte
         has_types,
         |_, _| String::new(),
     )
+}
+
+pub(crate) fn about_databases(about: &str) -> String {
+    format!("## {}\n\n{about}\n", tr!("Databases"))
 }
 
 /// `more` is what else there is to say about a database, by its index.
@@ -84,23 +93,30 @@ pub(crate) fn report_of(
     };
     let mut text = about.to_owned();
     for (index, (database, fitted)) in databases.iter().zip(fitted).enumerate() {
+        let count = database.row_count;
         let (title, rows) = match &database.note {
-            Some(_) => (link(database), "row"),
+            Some(_) => (
+                link(database),
+                tr!(count, one: "{count} row", other: "{count} rows"),
+            ),
             None if database.columns.is_empty() => continue,
-            None => ("Pages outside of a database".to_owned(), "page"),
+            None => (
+                tr!("Pages outside of a database").to_string(),
+                tr!(count, one: "{count} page", other: "{count} pages"),
+            ),
         };
-        let plural = if database.row_count == 1 { "" } else { "s" };
-        text.push_str(&format!(
-            "\n### {title}\n\n{} {rows}{plural}\n",
-            database.row_count
-        ));
+        text.push_str(&format!("\n### {title}\n\n{rows}\n"));
         if database.columns.is_empty() {
             text.push_str(&more(index, fitted));
             continue;
         }
-        text.push_str(
-            "\n| In Notion | Type | Here | Type | Different |\n| --- | --- | --- | --- | --- |\n",
-        );
+        text.push_str(&table_head(&[
+            tr!("In Notion"),
+            tr!("Type"),
+            tr!("Here"),
+            tr!("Type"),
+            tr!("Different"),
+        ]));
         let mut places = fitted.iter();
         for column in &database.columns {
             let mut own = places.by_ref().take(column.width());
@@ -117,7 +133,7 @@ pub(crate) fn report_of(
                 if has_types {
                     column.kind.name()
                 } else {
-                    "Not in the export"
+                    tr!("Not in the export")
                 },
                 cell(name),
                 column.type_name(),
@@ -128,32 +144,46 @@ pub(crate) fn report_of(
     text
 }
 
+pub(crate) fn table_head(names: &[Text]) -> String {
+    let names = names.iter().map(|name| format!(" {name} |"));
+    let names: String = names.collect();
+    format!(
+        "\n|{names}\n|{}\n",
+        " --- |".repeat(names.matches('|').count())
+    )
+}
+
 fn different(column: &Column, whole: Option<&Fitted>, targets: &[String]) -> String {
     let mut parts = Vec::new();
     match column.kind {
-        Kind::Relation if targets.is_empty() => parts.push("Links to the related notes".to_owned()),
-        Kind::Relation => parts.push(format!("Links to the notes of {}", targets.join(", "))),
+        Kind::Relation if targets.is_empty() => {
+            parts.push(tr!("Links to the related notes").to_string())
+        }
+        Kind::Relation => parts.push(tr!(
+            "Links to the notes of {targets}",
+            targets = targets.join(", ")
+        )),
         Kind::Formula | Kind::Rollup => {
-            parts.push("The value that it had in Notion, not calculated again".to_owned());
+            parts.push(tr!("The value that it had in Notion, not calculated again").to_string());
         }
         Kind::CreatedTime | Kind::CreatedBy | Kind::EditedTime | Kind::EditedBy => {
-            parts.push("The value in Notion, which does not change".to_owned());
+            parts.push(tr!("The value in Notion, which does not change").to_string());
         }
-        Kind::Unknown => parts.push("A type that is not known, so it is text".to_owned()),
+        Kind::Unknown => parts.push(tr!("A type that is not known, so it is text").to_string()),
         _ => {}
     }
     match column.unit.as_deref() {
         None => {}
         // The API gives the number behind it.
-        Some("percent") => parts.push("A part of one, so 15% is 0.15".to_owned()),
-        Some(unit) => parts.push(format!("Without {}", cell(unit))),
+        Some("percent") => parts.push(tr!("A part of one, so 15% is 0.15").to_string()),
+        Some(unit) => parts.push(tr!("Without {unit}", unit = cell(unit))),
     }
     if let Some(whole) = whole {
         let whole = cell(&whole.name);
-        parts.push(format!("Only the day, and the hour or the end in {whole}"));
+        parts.push(tr!("Only the day, and the hour or the end in {whole}"));
     }
     if column.is_unread {
-        parts.push("Some values could not be read for sure, so it is text".to_owned());
+        parts.push(tr!("Some values could not be read for sure, so it is text").to_string());
     }
     parts.join(". ")
 }

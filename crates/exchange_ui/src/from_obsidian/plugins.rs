@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use gpui::{App, AppContext, AsyncApp, Entity};
+use language::tr;
 use obsidian::{ObsidianPlugin, PLUGIN_FOLDER, Trial};
 use plugin_ui::{PluginId, PluginOffer, PluginOffers, Plugins};
 use vault::{Vault, VaultPath};
@@ -42,7 +43,7 @@ pub(super) async fn add(
     };
     added.problems.extend(twins.iter().map(|plugin| {
         let name = &plugin.name;
-        format!("Plugin {name}: another one in Obsidian has the same id")
+        tr!("Plugin {name}: another one in Obsidian has the same id")
     }));
     added.offers = cx.update(|cx| offers(plugins, vault, cx));
     added
@@ -88,7 +89,7 @@ fn copy_all(vault: &Vault, plugins: Vec<ObsidianPlugin>) -> (Vec<ObsidianPlugin>
         match copy(vault, &plugin) {
             Ok(()) => new.push(plugin),
             Err(error) => {
-                let problem = format!("Plugin {}: {error:#}", plugin.name);
+                let problem = tr!("Plugin {name}: {error:#}", name = plugin.name);
                 added.problems.push(problem);
             }
         }
@@ -122,14 +123,14 @@ fn offers(
 fn offer(id: PluginId, plugin: &ObsidianPlugin) -> PluginOffer {
     let version = &plugin.version;
     let (note, is_chosen) = match plugin.trial() {
-        _ if !plugin.has_code() => (Some("Its file main.js is missing".to_owned()), false),
+        _ if !plugin.has_code() => (Some(tr!("Its file main.js is missing").to_string()), false),
         Trial::Starts => (None, true),
         Trial::DoesNotStart => {
-            let note = format!("Version {version} does not start in Pitaya yet");
+            let note = tr!("Version {version} does not start in Pitaya yet");
             (Some(note), false)
         }
         Trial::NotTried => {
-            let note = format!("Version {version} was not tried in Pitaya");
+            let note = tr!("Version {version} was not tried in Pitaya");
             (Some(note), true)
         }
     };

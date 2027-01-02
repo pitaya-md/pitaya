@@ -1,3 +1,5 @@
+use language::{Text, tr};
+
 /// What of Notion does not work in Pitaya, or not in the same way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Finding {
@@ -35,27 +37,31 @@ pub enum Finding {
 
 impl Finding {
     /// One line for the person who imports.
-    pub fn text(self) -> &'static str {
+    pub fn text(self) -> Text {
         match self {
-            Self::Database => "Databases that stayed plain tables, because the export lacks rows",
+            Self::Database => tr!(
+                "Databases that stayed plain tables, because the export lacks \
+                                   rows"
+            ),
             Self::RowsWithoutPage => {
-                "Databases with rows that have no page, so their CSV file came too"
+                tr!("Databases with rows that have no page, so their CSV file came too")
             }
-            Self::Relation => "Relations came as links to the related notes",
+            Self::Relation => tr!("Relations came as links to the related notes"),
             Self::Computed => {
-                "Formulas and rollups came as their last value, and are not calculated again"
+                tr!("Formulas and rollups came as their last value, and are not calculated again")
             }
-            Self::Unit => "Numbers came without their currency or percent sign",
-            Self::WholeDate => "Dates with an hour or an end have them in a second property",
-            Self::UnreadColumn => "Properties that came as text, because some value was not clear",
-            Self::UnknownProperty => "Properties of an unknown type came as text",
-            Self::TextColor => "Colors of text do not come along",
-            Self::MissingFile => "Links to files that Notion did not give",
-            Self::LinkToNotion => "Links to pages that were not imported lead to Notion",
-            Self::NotComputed => "Values that Notion did not calculate are empty",
-            Self::Icon => "Icons that are not emoji do not come along",
-            Self::Block => "Blocks without text, such as buttons, do not come along",
-            Self::View => "Views that are not the same here, which the report explains",
+            Self::Unit => tr!("Numbers came without their currency or percent sign"),
+            Self::WholeDate => tr!("Dates with an hour or an end have them in a second property"),
+            Self::UnreadColumn => tr!("Properties that came as text, because some value was not \
+                                       clear"),
+            Self::UnknownProperty => tr!("Properties of an unknown type came as text"),
+            Self::TextColor => tr!("Colors of text do not come along"),
+            Self::MissingFile => tr!("Links to files that Notion did not give"),
+            Self::LinkToNotion => tr!("Links to pages that were not imported lead to Notion"),
+            Self::NotComputed => tr!("Values that Notion did not calculate are empty"),
+            Self::Icon => tr!("Icons that are not emoji do not come along"),
+            Self::Block => tr!("Blocks without text, such as buttons, do not come along"),
+            Self::View => tr!("Views that are not the same here, which the report explains"),
         }
     }
 }

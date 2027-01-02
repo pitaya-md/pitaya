@@ -36,3 +36,5 @@ pub use theme::{
     ConvertedTheme, FontReason, IconReason, LeftOutFont, LeftOutIcon, LeftOutOptions,
     ObsidianTheme, PictureReason, ThemeError,
 };
+
+language::translations!();

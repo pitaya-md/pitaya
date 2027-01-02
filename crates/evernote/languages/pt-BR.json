@@ -1,0 +1,18 @@
+{
+	"Notes that came without the place where they were made": "Notas que vieram sem o lugar onde foram feitas",
+	"Notes that show a file which the export does not have": "Notas que mostram um arquivo que a exportação não tem",
+	"Notes with colored text, which came without its color": "Notas com texto colorido, que veio sem a cor",
+	"Notes with encrypted text, which stays in Evernote": "Notas com texto criptografado, que fica no Evernote",
+	"Notes with links to notes that are not in these files or share their title, which came as plain text": "Notas com links para notas que não estão nestes arquivos ou têm o mesmo título de outra, que vieram como texto simples",
+	"Notes with tasks that repeat, which came only with their next date": "Notas com tarefas que se repetem, que vieram só com a próxima data",
+	"Reminders of notes came as a date in the property “reminder”": "Lembretes de notas vieram como uma data na propriedade “reminder”",
+	"Tags that changed, because a tag here has no spaces or signs": "Tags que mudaram, porque aqui uma tag não tem espaços nem sinais",
+	"a note without a title": "uma nota sem título",
+	"a part of it is too large": "uma parte dele é grande demais",
+	"could not read {location}: {source}": "não foi possível ler {location}: {source}",
+	"it ends in the middle of a note": "termina no meio de uma nota",
+	"its data is damaged": "os dados dele estão danificados",
+	"its text is too large": "o texto é grande demais",
+	"the export changed during the import": "a exportação mudou durante a importação",
+	"this is not an export of Evernote": "isto não é uma exportação do Evernote"
+}

@@ -1,3 +1,5 @@
+use language::tr;
+
 /// Something that did not come along.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LeftOut {
@@ -8,18 +10,18 @@ pub struct LeftOut {
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum LeftOutReason {
-    #[error("it is a link to another place")]
+    #[error("{}", tr!("it is a link to another place"))]
     Symlink,
-    #[error("its name is not supported")]
+    #[error("{}", tr!("its name is not supported"))]
     UnsupportedName,
-    #[error("another file has the same name")]
+    #[error("{}", tr!("another file has the same name"))]
     DuplicateName,
-    #[error("it is not a file")]
+    #[error("{}", tr!("it is not a file"))]
     SpecialFile,
-    #[error("it is in iCloud and not on this device")]
+    #[error("{}", tr!("it is in iCloud and not on this device"))]
     NotDownloaded,
-    #[error("it could not be read: {0}")]
+    #[error("{}", tr!("it could not be read: {error}", error = .0))]
     Unreadable(String),
-    #[error("it could not be written: {0}")]
+    #[error("{}", tr!("it could not be written: {error}", error = .0))]
     NotWritten(String),
 }

@@ -1,0 +1,13 @@
+{
+	"Highlights in PDF files, which came as notes and not in the files": "Destaques em arquivos PDF, que vieram como notas e não nos arquivos",
+	"Pages in Org mode, which came as files and not as notes": "Páginas em Org mode, que vieram como arquivos e não como notas",
+	"Pages that came without the log of the time spent on tasks": "Páginas que vieram sem o registro do tempo gasto nas tarefas",
+	"Pages with properties of blocks, which stayed as text": "Páginas com propriedades de blocos, que ficaram como texto",
+	"Pages with queries or macros, which stayed as text": "Páginas com consultas ou macros, que ficaram como texto",
+	"Pages with references to blocks that are not in the graph": "Páginas com referências a blocos que não estão no grafo",
+	"Pages with tags that changed, because a tag here has no spaces or signs": "Páginas com tags que mudaram, porque aqui uma tag não tem espaços nem sinais",
+	"Pages with tasks such as DOING, LATER or WAITING, which are open tasks here, and canceled ones, which are done and crossed out": "Páginas com tarefas como DOING, LATER ou WAITING, que aqui são tarefas abertas, e canceladas, que ficam concluídas e riscadas",
+	"Pages with tasks that kept the day of their start only as text": "Páginas com tarefas que guardaram o dia de início só como texto",
+	"Whiteboards, which stayed in Logseq": "Whiteboards, que ficaram no Logseq",
+	"choose the folder of a graph, which has “pages” or “journals” in it. For a graph that Logseq keeps as a database, export it as Markdown first and choose the folder of the export": "escolha a pasta de um grafo, que tem “pages” ou “journals” dentro. Para um grafo que o Logseq guarda como banco de dados, antes exporte em Markdown e escolha a pasta da exportação"
+}

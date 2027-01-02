@@ -11,6 +11,7 @@ mod pictures;
 mod rules;
 mod style_settings;
 
+use language::tr;
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -64,11 +65,11 @@ pub struct ConvertedTheme {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ThemeError {
-    #[error("its stylesheet could not be read: {0}")]
+    #[error("{}", tr!("its stylesheet could not be read: {error}", error = .0))]
     Io(#[from] io::Error),
-    #[error("its stylesheet is a link or too large")]
+    #[error("{}", tr!("its stylesheet is a link or too large"))]
     Refused,
-    #[error("it changes nothing that Pitaya has")]
+    #[error("{}", tr!("it changes nothing that Pitaya has"))]
     NothingInCommon,
 }
 

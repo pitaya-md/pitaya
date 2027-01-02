@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     borrow::Cow,
     collections::{BTreeMap, HashMap},
@@ -66,16 +67,17 @@ impl Incoming for Item {
 
 #[derive(Debug, thiserror::Error)]
 pub enum SourceError {
-    #[error("could not read {location}: {source}")]
+    #[error("{}", tr!("could not read {location}: {source}"))]
     Unreadable {
         location: PathBuf,
         source: io::Error,
     },
-    #[error("the backup is damaged: {0}")]
+    #[error("{}", tr!("the backup is damaged: {error}", error = .0))]
     Damaged(ArchiveError),
-    #[error("the backup holds far more than its size allows, so it is damaged or not safe to open")]
+    #[error("{}", tr!("the backup holds far more than its size allows, so it is damaged or not \
+                       safe to open"))]
     TooLarge,
-    #[error("this file is not a backup of Bear, or has no notes")]
+    #[error("{}", tr!("this file is not a backup of Bear, or has no notes"))]
     NoNotes,
 }
 
@@ -166,7 +168,7 @@ impl Source {
         let name = folder.rsplit('/').next().unwrap_or(folder);
         let name = name.get(..name.len() - BUNDLE.len()).unwrap_or(name);
         let Some(entry) = bundle.text else {
-            return Err(io::Error::other("it has no text, or it is locked"));
+            return Err(io::Error::other(tr!("it has no text, or it is locked")));
         };
         if info.is_trashed {
             self.findings.add(Finding::Trashed, name);

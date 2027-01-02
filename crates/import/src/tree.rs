@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     collections::HashSet,
     fs, io,
@@ -33,13 +34,13 @@ pub struct Tree {
 
 #[derive(Debug, thiserror::Error)]
 pub enum TreeError {
-    #[error("the folder could not be read: {0}")]
+    #[error("{}", tr!("the folder could not be read: {error}", error = .0))]
     Io(#[from] io::Error),
-    #[error("the folder is in this vault already")]
+    #[error("{}", tr!("the folder is in this vault already"))]
     InsideVault,
-    #[error("the folder has this vault in it")]
+    #[error("{}", tr!("the folder has this vault in it"))]
     AroundVault,
-    #[error("the folder has no notes in Markdown, which are files that end in .md")]
+    #[error("{}", tr!("the folder has no notes in Markdown, which are files that end in .md"))]
     NoNotes,
 }
 

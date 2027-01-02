@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     collections::{BTreeSet, HashSet},
     fs::{self, File},
@@ -59,7 +60,7 @@ fn write_note(
     location: &Path,
 ) -> Written<Findings<Finding>> {
     if note.content.end - note.content.start > LARGEST_NOTE {
-        return Ok(Err(unreadable("its text is too large")));
+        return Ok(Err(unreadable(tr!("its text is too large"))));
     }
     let content = source.part(item.file, &note.content);
     let content = content.map_err(XmlError::from);
@@ -177,7 +178,7 @@ fn copy(
     Ok(match decoded {
         Err(error) => Err(unreadable(error)),
         Ok(()) if <[u8; 16]>::from(hash.finalize()) != resource.hash => {
-            Err(unreadable("its data is damaged"))
+            Err(unreadable(tr!("its data is damaged")))
         }
         Ok(()) => Ok(()),
     })

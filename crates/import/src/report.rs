@@ -1,3 +1,4 @@
+use language::{Text, tr};
 use vault::VaultPath;
 
 use crate::{Import, ImportError, Target};
@@ -15,7 +16,9 @@ impl Import {
         if !has_news || (is_over && !has_differences) {
             return;
         }
-        let report = target.folder.resolve(&format!("{app} import.md"));
+        let report = target
+            .folder
+            .resolve(&format!("{}.md", tr!("{app} import")));
         let report = report.map(|path| target.vault.snapshot().available_path(&path));
         let text = self.text(app, details);
         let written = report
@@ -31,40 +34,48 @@ impl Import {
     }
 
     fn text(&self, app: &str, details: &str) -> String {
-        let mut text = format!(
-            "What came from {app}: {} and {}.\n",
-            count(self.notes, "note"),
-            count(self.attachments, "other file")
+        let notes = tr!(count = self.notes, one: "{count} note", other: "{count} notes");
+        let others = tr!(
+            count = self.attachments,
+            one: "{count} other file",
+            other: "{count} other files"
         );
+        let mut text = tr!("What came from {app}: {notes} and {others}.") + "\n";
+        let mut add = |line: &str| text.extend(["\n", line, "\n"]);
         if self.here > 0 {
-            text.push_str(&format!(
-                "\n{} came before and stayed as they are here.\n",
-                count(self.here, "file")
+            add(&tr!(
+                count = self.here,
+                one: "{count} file came before and stayed as it is here.",
+                other: "{count} files came before and stayed as they are here."
             ));
         }
         if self.came_back > 0 {
-            text.push_str(&format!(
-                "\n{} came before, had been deleted or moved outside of Pitaya, and came again.\n",
-                count(self.came_back, "file")
+            add(&tr!(
+                count = self.came_back,
+                one: "{count} file came before, had been deleted or moved outside of Pitaya, and \
+                      came again.",
+                other: "{count} files came before, had been deleted or moved outside of Pitaya, \
+                        and came again."
             ));
         }
         match &self.stopped {
             None => {}
             Some(ImportError::Cancelled) => {
-                text.push_str("\nThe import was cancelled before the end.\n");
+                add(tr!("The import was cancelled before the end.").as_str());
             }
-            Some(error) => text.push_str(&format!(
-                "\nThe import stopped before the end: {}.\n",
-                quoted(&error.to_string())
+            Some(error) => add(&tr!(
+                "The import stopped before the end: {error}.",
+                error = quoted(&error.to_string())
             )),
         }
         let missing = self.missing.iter().map(|path| quoted(path));
-        let about = "Import again to bring these. What is here already does not come twice.";
-        add_part(&mut text, "Still missing", about, missing);
+        let about =
+            tr!("Import again to bring these. What is here already does not come twice.").as_str();
+        add_part(&mut text, tr!("Still missing"), about, missing);
         let left_out = self.left_out.iter();
         let left_out =
             left_out.map(|file| format!("{}: {}", quoted(&file.path), plain(&file.reason)));
-        add_part(&mut text, "Did not come along", "", left_out);
+        add_part(&mut text, tr!("Did not come along"), "", left_out);
         let findings = self.findings.iter().map(|(finding, count, examples)| {
             let examples: Vec<_> = examples.iter().map(|example| quoted(example)).collect();
             match examples.is_empty() {
@@ -72,7 +83,7 @@ impl Import {
                 false => format!("{finding} ({count}): {}", examples.join(", ")),
             }
         });
-        add_part(&mut text, "Different here", "", findings);
+        add_part(&mut text, tr!("Different here"), "", findings);
         if !details.is_empty() {
             text.push('\n');
             text.push_str(details);
@@ -81,7 +92,7 @@ impl Import {
     }
 }
 
-fn add_part(text: &mut String, title: &str, about: &str, lines: impl IntoIterator<Item = String>) {
+fn add_part(text: &mut String, title: Text, about: &str, lines: impl IntoIterator<Item = String>) {
     let mut lines = lines.into_iter().peekable();
     if lines.peek().is_none() {
         return;
@@ -103,9 +114,4 @@ fn quoted(text: &str) -> String {
 /// A reason can have the words of the system.
 fn plain(reason: &impl ToString) -> String {
     reason.to_string().replace(['\n', '\r'], " ")
-}
-
-fn count(number: usize, name: &str) -> String {
-    let plural = if number == 1 { "" } else { "s" };
-    format!("{number} {name}{plural}")
 }

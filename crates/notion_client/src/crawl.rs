@@ -7,6 +7,7 @@ use std::{
     thread,
 };
 
+use language::tr;
 use parking_lot::{Condvar, Mutex};
 use serde_json::{Map, Value, json};
 
@@ -305,7 +306,7 @@ impl<'a> Crawl<'a> {
             // It comes encoded, as an address needs it.
             let id = property["id"].as_str().unwrap_or_default();
             if !is_in_address(id) {
-                return Err(unreadable("the id of a property"));
+                return Err(unreadable(tr!("the id of a property")));
             }
             let path = format!("pages/{page}/properties/{id}");
             let mut values = Vec::new();
@@ -489,7 +490,7 @@ impl<'a> Crawl<'a> {
                 break;
             }
             if last.is_none() || last == since {
-                let reason = "Notion did not give all rows of this database".to_owned();
+                let reason = tr!("Notion did not give all rows of this database").to_string();
                 let problem = Problem {
                     id: id.clone(),
                     reason,

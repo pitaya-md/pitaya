@@ -1,0 +1,14 @@
+{
+	"Archived notes, which came into the folder “Archive”": "Notas arquivadas, que vieram para a pasta “Archive”",
+	"Notes in the trash, which stayed in Bear": "Notas na lixeira, que ficaram no Bear",
+	"Notes that show a file which the backup does not have": "Notas que mostram um arquivo que o backup não tem",
+	"Notes with links to notes that the backup does not have": "Notas com links para notas que o backup não tem",
+	"Notes with tags that changed, because a tag here has no spaces or signs": "Notas com tags que mudaram, porque aqui uma tag não tem espaços nem sinais",
+	"Pinned notes, which are not pinned here": "Notas fixadas, que aqui não estão fixadas",
+	"could not read {location}: {source}": "não foi possível ler {location}: {source}",
+	"it has no text, or it is locked": "não tem texto ou está bloqueada",
+	"its text is too large": "o texto é grande demais",
+	"the backup holds far more than its size allows, so it is damaged or not safe to open": "o backup tem muito mais do que o tamanho dele permite, então está danificado ou não é seguro abrir",
+	"the backup is damaged: {error}": "o backup está danificado: {error}",
+	"this file is not a backup of Bear, or has no notes": "este arquivo não é um backup do Bear ou não tem notas"
+}

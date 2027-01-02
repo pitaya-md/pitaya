@@ -1,3 +1,4 @@
+use language::tr;
 use std::sync::Arc;
 
 use gpui::{App, AppContext, AsyncApp, Global};
@@ -45,5 +46,5 @@ pub(super) async fn discard(imports: Arc<Imports>, cx: &mut AsyncApp) -> Option<
     let discarded = cx.background_spawn(async move { imports.discard() });
     let error = discarded.await.err()?;
     log::error!("what came from Notion was not removed: {error}");
-    Some(format!("The key for Notion was not removed: {error}"))
+    Some(tr!("The key for Notion was not removed: {error}"))
 }

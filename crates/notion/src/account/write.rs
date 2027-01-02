@@ -5,6 +5,7 @@ use import::{
     set_times,
 };
 use jiff::Timestamp;
+use language::tr;
 use notion_client::Id;
 use vault::VaultPath;
 
@@ -119,10 +120,15 @@ pub fn import_account(
     import.left_out.extend(account.left_out.iter().cloned());
     let mut details = String::new();
     if !account.databases.is_empty() {
-        let about = "## Databases\n\nWhat the databases of Notion became here. Buttons, permissions, \
-                     templates, comments and automations stay in Notion.\n";
+        let about = about_databases(
+            tr!(
+                "What the databases of Notion became here. Buttons, permissions, templates, \
+                 comments and automations stay in Notion."
+            )
+            .as_str(),
+        );
         let more = |table, fitted: &[Fitted]| account.more(table, fitted);
-        details = report_of(&account.databases, &plan.links, fitted, about, true, more);
+        details = report_of(&account.databases, &plan.links, fitted, &about, true, more);
     }
     import.report("Notion", &details, target);
     Ok(import)
@@ -170,7 +176,7 @@ fn render<'f>(
 ) -> Result<Rendered, LeftOutReason> {
     let record = match account.download.page(&page.id) {
         Ok(Some(record)) => record,
-        Ok(None) => return Err(unreadable("its download is gone")),
+        Ok(None) => return Err(unreadable(tr!("its download is gone"))),
         Err(error) => return Err(unreadable(&error.to_string())),
     };
     let mut writer = Writer::new(account, links, page.path.as_str());

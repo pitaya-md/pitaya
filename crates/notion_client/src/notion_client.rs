@@ -26,3 +26,5 @@ pub use imports::{Choice, Download, Imports, Root, Unfinished};
 pub use items::{Item, ItemKind, Parent};
 pub use progress::Progress;
 pub use web::{Answer, HttpWeb, Request, Web};
+
+language::translations!();

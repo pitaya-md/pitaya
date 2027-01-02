@@ -1,6 +1,7 @@
 //! The way from the key of a Notion account to the pages that come from it. What follows is the same as
 //! for an archive.
 
+use language::{Text, long_date, tr};
 use std::sync::Arc;
 
 use gpui::{
@@ -34,9 +35,11 @@ use crate::{
     },
 };
 
-const UNNAMED: &str = "Your Notion workspace";
-const NOTHING_SHARED: &str = "This key reaches no page. In the Content access tab of your \
-                              connection, choose Edit access and mark the pages to import.";
+const UNNAMED: Text = tr!("Your Notion workspace");
+const NOTHING_SHARED: Text = tr!(
+    "This key reaches no page. In the Content access tab of your connection, choose Edit access \
+     and mark the pages to import."
+);
 
 /// Asks what to import from: an export, an account, or what an account did not finish.
 pub(crate) fn start(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
@@ -110,10 +113,7 @@ enum Stage {
         _changes: Subscription,
     },
     /// Notion is asked for something.
-    Busy {
-        what: &'static str,
-        progress: Arc<Progress>,
-    },
+    Busy { what: Text, progress: Arc<Progress> },
 }
 
 struct AccountDialog {
@@ -139,7 +139,7 @@ impl AccountDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let key = cx.new(|cx| PasswordField::new("Key", window, cx).placeholder("ntn_…"));
+        let key = cx.new(|cx| PasswordField::new(tr!("Key"), window, cx).placeholder("ntn_…"));
         let events = cx.subscribe_in(&key, window, |this, _, event, window, cx| match event {
             TextFieldEvent::Submitted => this.take_key(window, cx),
             TextFieldEvent::Changed => this.forget_problem(cx),
@@ -190,7 +190,7 @@ impl AccountDialog {
 
     fn be_busy(
         &mut self,
-        what: &'static str,
+        what: Text,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Arc<Progress> {
@@ -247,7 +247,7 @@ impl AccountDialog {
         };
         let typed = self.key.read(cx).text();
         if typed.trim().is_empty() {
-            return self.ask_for_key(purpose, Some("Paste the key".to_owned()), window, cx);
+            return self.ask_for_key(purpose, Some(tr!("Paste the key").to_string()), window, cx);
         }
         let client = Arc::new((self.services.connect)(&typed));
         self.key.update(cx, |key, cx| key.clear(cx));
@@ -259,7 +259,7 @@ impl AccountDialog {
 
     /// Asks which pages the key reaches.
     fn look(&mut self, client: Arc<Client>, window: &mut Window, cx: &mut Context<Self>) {
-        let progress = self.be_busy("Looking for your pages…", window, cx);
+        let progress = self.be_busy(tr!("Looking for your pages…"), window, cx);
         let (asked, stop) = (client.clone(), progress.clone());
         let found = cx.background_spawn(async move {
             let account = asked.account(&progress)?;
@@ -338,7 +338,7 @@ impl AccountDialog {
             Ok(folder) => folder,
             Err(problem) => return self.restart(Some(problem), window, cx),
         };
-        let progress = self.be_busy("Asking Notion…", window, cx);
+        let progress = self.be_busy(tr!("Asking Notion…"), window, cx);
         let imports = self.services.imports.clone();
         let begun = cx.background_spawn({
             let (client, imports) = (client.clone(), imports.clone());
@@ -397,7 +397,7 @@ impl AccountDialog {
 
     fn button(
         id: &'static str,
-        label: &'static str,
+        label: Text,
         variant: ButtonVariant,
         press: fn(&mut Self, &mut Window, &mut Context<Self>),
         cx: &Context<Self>,
@@ -410,11 +410,17 @@ impl AccountDialog {
 
     fn cancel_button(cx: &Context<Self>) -> Div {
         let close = |_: &mut Self, _: &mut Window, cx: &mut Context<Self>| cx.emit(DismissEvent);
-        Self::button("notion.cancel", "Cancel", ButtonVariant::Ghost, close, cx)
+        Self::button(
+            "notion.cancel",
+            tr!("Cancel"),
+            ButtonVariant::Ghost,
+            close,
+            cx,
+        )
     }
 
     fn start_part(&self, way: Way, cx: &Context<Self>) -> Div {
-        let card = |id: &'static str, title: &'static str, description: &'static str, own: Way| {
+        let card = |id: &'static str, title: Text, description: Text, own: Way| {
             let this = cx.weak_entity();
             ChoiceCard::new(id, title, description, way == own).on_choose(move |_, cx| {
                 this.update(cx, |this, cx| {
@@ -437,29 +443,29 @@ impl AccountDialog {
         column()
             .child(card(
                 "notion.archive",
-                "An export file",
-                "A zip that Notion makes, best as HTML. Needs no key, and is the quickest way for a \
-                 large workspace.",
+                tr!("An export file"),
+                tr!(
+                    "A zip that Notion makes, best as HTML. Needs no key, and is the quickest \
+                     way for a large workspace."
+                ),
                 Way::Archive,
             ))
             .child(card(
                 "notion.account",
-                "Your Notion account",
-                "Also brings the views of databases with their filters and sorting, exact dates, and \
-                 the text of formulas. Needs a key that you create in Notion.",
+                tr!("Your Notion account"),
+                tr!(
+                    "Also brings the views of databases with their filters and sorting, exact \
+                     dates, and the text of formulas. Needs a key that you create in Notion."
+                ),
                 Way::Account,
             ))
-            .child(
-                buttons()
-                    .child(Self::cancel_button(cx))
-                    .child(Self::button(
-                        "notion.next",
-                        "Continue",
-                        ButtonVariant::Default,
-                        go_on,
-                        cx,
-                    )),
-            )
+            .child(buttons().child(Self::cancel_button(cx)).child(Self::button(
+                "notion.next",
+                tr!("Continue"),
+                ButtonVariant::Default,
+                go_on,
+                cx,
+            )))
     }
 
     fn waiting_part(&self, waiting: &Waiting, cx: &Context<Self>) -> Div {
@@ -468,7 +474,7 @@ impl AccountDialog {
         };
         let discard = Self::button(
             "notion.discard",
-            "Discard",
+            tr!("Discard"),
             ButtonVariant::Ghost,
             discard,
             cx,
@@ -477,17 +483,21 @@ impl AccountDialog {
             Waiting::Known { import, has_key } => (import, *has_key),
             Waiting::Unreadable(error) => {
                 return column()
-                    .child(heading("An import that cannot continue".to_owned()))
+                    .child(heading(tr!("An import that cannot continue").to_string()))
                     .child(muted(error.clone(), cx))
                     .child(buttons().child(discard));
             }
         };
         let name = import.workspace.as_deref().unwrap_or(UNNAMED);
         let began = import.began.to_zoned(TimeZone::system());
-        let text = format!(
-            "It began on {}. What came so far is on this computer, outside of your vault. It goes \
-             away after a week without use, and the key with it.",
-            began.strftime("%B %-d at %H:%M")
+        let text = tr!(
+            "It began on {began}. What came so far is on this computer, outside of your vault. \
+             It goes away after a week without use, and the key with it.",
+            began = tr!(
+                "{day} at {time}",
+                day = long_date(began.month(), began.day()),
+                time = began.strftime("%H:%M")
+            )
         );
         let forget = has_key.then(|| {
             let forget = |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
@@ -495,7 +505,7 @@ impl AccountDialog {
             };
             Self::button(
                 "notion.forget-key",
-                "Forget Key",
+                tr!("Forget Key"),
                 ButtonVariant::Ghost,
                 forget,
                 cx,
@@ -503,20 +513,20 @@ impl AccountDialog {
         });
         let archive = Self::button(
             "notion.use-archive",
-            "Use an Export File…",
+            tr!("Use an Export File…"),
             ButtonVariant::Ghost,
             Self::use_archive,
             cx,
         );
         let resume = Self::button(
             "notion.resume",
-            "Continue",
+            tr!("Continue"),
             ButtonVariant::Default,
             Self::resume,
             cx,
         );
         column()
-            .child(heading(format!("The import of {name} is not finished")))
+            .child(heading(tr!("The import of {name} is not finished")))
             .child(muted(text, cx))
             .child(labeled_folder(&self.folder))
             .child(
@@ -530,30 +540,40 @@ impl AccountDialog {
 
     fn key_part(&self, purpose: Purpose, problem: Option<&str>, cx: &Context<Self>) -> Div {
         const STEPS: [&str; 4] = [
-            "Open your connections in Notion and create one with the method API token.",
-            "In its Configuration tab, leave only Read content on, and user information without \
-             email addresses.",
-            "In its Content access tab, choose Edit access and mark the pages to import. Those \
-             inside of them come too.",
-            "Copy the token from the Configuration tab and paste it here.",
+            tr!("Open your connections in Notion and create one with the method API token."),
+            tr!(
+                "In its Configuration tab, leave only Read content on, and user information \
+                 without email addresses."
+            ),
+            tr!(
+                "In its Content access tab, choose Edit access and mark the pages to import. \
+                 Those inside of them come too."
+            ),
+            tr!("Copy the token from the Configuration tab and paste it here."),
         ];
         let about = match purpose {
             Purpose::Begin => {
-                "Pitaya asks Notion for your pages with a key. It only reads, and only what you share \
-                 with it:"
+                tr!(
+                    "Pitaya asks Notion for your pages with a key. It only reads, and only what \
+                     you share with it:"
+                )
             }
-            Purpose::Resume => "To go on, paste the key of the same connection again.",
+            Purpose::Resume => tr!("To go on, paste the key of the same connection again."),
         };
-        let other = "Only an owner of the workspace can create a connection. A personal access token \
-                     works too, but it reaches everything that you can see.";
-        let kept = "The key stays in the keychain of this computer until the import ends, and goes \
-                    only to Notion.";
+        let other = tr!(
+            "Only an owner of the workspace can create a connection. A personal access token \
+             works too, but it reaches everything that you can see."
+        );
+        let kept = tr!(
+            "The key stays in the keychain of this computer until the import ends, and goes only \
+             to Notion."
+        );
         let is_new = purpose == Purpose::Begin;
         let help = column()
             .child(muted(about.to_owned(), cx))
             .children(is_new.then(|| steps(&STEPS)))
             .children(is_new.then(|| {
-                let button = connections_button("Open Connections in Notion");
+                let button = connections_button(tr!("Open Connections in Notion"));
                 div().flex().child(button)
             }))
             .children(is_new.then(|| muted(other.to_owned(), cx)));
@@ -565,7 +585,7 @@ impl AccountDialog {
                     .flex()
                     .flex_col()
                     .gap(rems_from_px(6.))
-                    .child(Label::new("Key"))
+                    .child(Label::new(tr!("Key")))
                     .child(
                         div()
                             .debug_selector(|| "notion.key".to_owned())
@@ -576,7 +596,7 @@ impl AccountDialog {
             .children(problem.map(|problem| problem_line(problem, cx)))
             .child(buttons().child(Self::cancel_button(cx)).child(Self::button(
                 "notion.use-key",
-                "Continue",
+                tr!("Continue"),
                 ButtonVariant::Default,
                 Self::take_key,
                 cx,
@@ -594,29 +614,31 @@ impl AccountDialog {
                 this.download(client, Some(choice), window, cx);
             }
         };
-        let links = "A link to a page that you leave out will still lead to Notion. You can go on \
-                     working while the pages come. If you cancel, those that are here become notes, \
-                     and Import from Notion can go on with the rest for a week.";
+        let links = tr!(
+            "A link to a page that you leave out will still lead to Notion. You can \
+                         go on working while the pages come. If you cancel, those that are here \
+                         become notes, and Import from Notion can go on with the rest for a week."
+        );
         let problem = typed_folder(&self.folder, self.earlier.as_ref(), &self.vault, cx).err();
         column()
             .child(heading(workspace.to_owned()))
             .child(tree.clone())
             .child(labeled_folder(&self.folder))
             .child(muted(format!("{} {links}", tree.read(cx).summary()), cx))
-            .children(synced_line("what you choose", &self.vault, cx))
+            .children(synced_line(tr!("what you choose"), &self.vault, cx))
             .children(problem.map(|problem| problem_line(&problem, cx)))
             .child(buttons().child(Self::cancel_button(cx)).child(Self::button(
                 "notion.download",
-                "Import",
+                tr!("Import"),
                 ButtonVariant::Default,
                 start,
                 cx,
             )))
     }
 
-    fn busy_part(what: &'static str, progress: &Arc<Progress>) -> Div {
+    fn busy_part(what: Text, progress: &Arc<Progress>) -> Div {
         let stopped = progress.clone();
-        let stop = Button::new("stop", "Stop")
+        let stop = Button::new("stop", tr!("Stop"))
             .variant(ButtonVariant::Secondary)
             .on_click(move |_, _, _| stopped.stop());
         let working = div()
@@ -667,20 +689,25 @@ async fn run(
     let mut outcome = outcome(&import, true);
     if import.stopped.is_none() {
         outcome.advice = Some(Advice {
-            text: "Pitaya does not keep your key after the import. If you do not need the connection \
-                   any more, delete it in Notion.",
-            label: "Open Connections in Notion",
+            text: tr!(
+                "Pitaya does not keep your key after the import. If you do not need the \
+                 connection any more, delete it in Notion."
+            ),
+            label: tr!("Open Connections in Notion"),
             address: CONNECTIONS,
         });
         outcome.notes.extend(discard(imports, cx).await);
         return Ok(outcome);
     }
-    let mut later =
-        "Import from Notion goes on with what is missing. What was downloaded waits for \
-                     a week, outside of your vault."
-            .to_owned();
+    let mut later = tr!(
+        "Import from Notion goes on with what is missing. What was downloaded waits for a \
+             week, outside of your vault."
+    )
+    .to_owned();
     if !is_key_kept {
-        later.push_str(" Your keychain did not take the key, so you will be asked for it.");
+        later.push_str(tr!(
+            " Your keychain did not take the key, so you will be asked for it."
+        ));
     }
     outcome.notes.push(later);
     Ok(outcome)

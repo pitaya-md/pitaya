@@ -1,3 +1,4 @@
+use language::tr;
 use std::{collections::HashSet, fs, io, path::Path};
 
 use import::{
@@ -91,7 +92,10 @@ fn copy_file(
     if let Ok(text) = decode(bytes.clone()) {
         let (patch, unwritable) = links.patch(path, &text);
         for link in unwritable {
-            findings.add(Finding::Link, format!("{} in {}", link.text, link.path));
+            findings.add(
+                Finding::Link,
+                tr!("{name} in {place}", name = link.text, place = link.path),
+            );
         }
         if !is_canvas {
             inspect(path, &text, &mut findings);

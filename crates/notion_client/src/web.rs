@@ -1,5 +1,6 @@
 use std::{fmt, io::Read, sync::Arc, time::Duration};
 
+use language::tr;
 use secrets::Secret;
 use ureq::{
     Agent,
@@ -112,7 +113,7 @@ impl HttpWeb {
         self.0.run(request).map_err(|error| match error {
             // The others name the address.
             ureq::Error::BadUri(_) | ureq::Error::RequireHttpsOnly(_) => {
-                "the address is not valid".to_owned()
+                tr!("the address is not valid").to_string()
             }
             error => error.to_string(),
         })
@@ -132,14 +133,14 @@ impl Web for HttpWeb {
         if let Some(key) = &request.key {
             let bearer = format!("Bearer {}", key.expose());
             let mut bearer = http::HeaderValue::from_str(&bearer)
-                .map_err(|_| "the key has characters that no key has".to_owned())?;
+                .map_err(|_| tr!("the key has characters that no key has").to_string())?;
             bearer.set_sensitive(true);
             builder = builder
                 .header(header::AUTHORIZATION, bearer)
                 .header("Notion-Version", VERSION);
             patience = API_PATIENCE;
         }
-        let invalid = |_| "the request is not valid".to_owned();
+        let invalid = |_| tr!("the request is not valid").to_string();
         let answer = match &request.body {
             Some(body) => {
                 let builder = builder.method(http::Method::POST);

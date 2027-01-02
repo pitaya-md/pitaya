@@ -16,6 +16,7 @@ path = "src/import.rs"
 # Without a feature of its own, `zip` takes the backend that this one turns on.
 flate2.workspace = true
 jiff.workspace = true
+language.workspace = true
 log.workspace = true
 notes_index.workspace = true
 parking_lot.workspace = true
@@ -29,4 +30,5 @@ vault.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true

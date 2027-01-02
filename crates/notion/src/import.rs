@@ -4,6 +4,7 @@ use import::{
     Findings, Fitted, Import, ImportError, Incoming, LeftOutReason, Plan, Table, Target, Written,
     is_exceeded,
 };
+use language::tr;
 use notes_index::IncomingLinks;
 use vault::VaultPath;
 
@@ -151,7 +152,7 @@ fn write_note(
     let archive = &source.archives[file.archive];
     let bytes = match archive.read(&file.entry, LARGEST_PAGE + 1, &source.allowance) {
         Ok(bytes) if bytes.len() as u64 > LARGEST_PAGE => {
-            return unreadable("the page is too large".to_owned());
+            return unreadable(tr!("the page is too large").to_string());
         }
         Ok(bytes) => bytes,
         Err(error) if is_exceeded(&error) => return Err(ImportError::TooLarge),

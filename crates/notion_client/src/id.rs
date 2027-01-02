@@ -1,3 +1,4 @@
+use language::tr;
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -9,7 +10,7 @@ use serde_json::Value;
 pub struct Id(String);
 
 #[derive(Debug, thiserror::Error)]
-#[error("this is not an id of Notion")]
+#[error("{}", tr!("this is not an id of Notion"))]
 pub struct InvalidId;
 
 impl Id {

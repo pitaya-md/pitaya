@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
@@ -75,8 +76,9 @@ pub enum SourceError {
     #[error(transparent)]
     Tree(#[from] TreeError),
     #[error(
-        "choose the folder of a graph, which has “pages” or “journals” in it. For a graph that Logseq keeps as a database, export it as Markdown first and choose the folder of the export"
-    )]
+        "{}", tr!("choose the folder of a graph, which has “pages” or “journals” in it. For a \
+                   graph that Logseq keeps as a database, export it as Markdown first and choose \
+                   the folder of the export"))]
     NoPages,
 }
 

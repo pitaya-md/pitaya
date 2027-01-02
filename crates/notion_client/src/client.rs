@@ -4,6 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use language::tr;
 use parking_lot::Mutex;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use secrets::Secret;
@@ -83,7 +84,7 @@ impl Client {
         let user = self.get("users/me", progress)?;
         let bot = &user["bot"];
         let account = Id::of(&user).zip(bot["workspace_id"].as_str());
-        let (id, workspace) = account.ok_or_else(|| unreadable("who the key belongs to"))?;
+        let (id, workspace) = account.ok_or_else(|| unreadable(tr!("who the key belongs to")))?;
         Ok(Account {
             bot: id,
             workspace: workspace.to_owned(),
@@ -164,7 +165,7 @@ impl Client {
             return Err(Error::KeyRefused);
         }
         let request = Request::api(path, body, &self.key);
-        let request = request.ok_or_else(|| unreadable("an id"))?;
+        let request = request.ok_or_else(|| unreadable(tr!("an id")))?;
         let mut attempt = 0;
         loop {
             attempt += 1;
@@ -230,7 +231,7 @@ impl Client {
 
     /// Opens a file that Notion keeps. The key does not go with the request, wherever it leads.
     pub(crate) fn file(&self, address: &str, progress: &Progress) -> Result<Answer> {
-        let invalid = || unreadable("the address of a file");
+        let invalid = || unreadable(tr!("the address of a file"));
         let mut url = Url::parse(address).map_err(|_| invalid())?;
         for _ in 0..=MOST_REDIRECTS {
             progress.check()?;
@@ -256,7 +257,10 @@ fn refusal(status: u16, error: &Value) -> Error {
         404 => Error::NotShared,
         status => Error::Notion {
             status,
-            message: error["message"].as_str().unwrap_or("no reason").to_owned(),
+            message: error["message"]
+                .as_str()
+                .unwrap_or(tr!("no reason"))
+                .to_owned(),
         },
     }
 }
@@ -265,7 +269,7 @@ fn read(body: impl Read) -> io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
     body.take(LARGEST_ANSWER + 1).read_to_end(&mut bytes)?;
     match bytes.len() as u64 > LARGEST_ANSWER {
-        true => Err(io::Error::other("the answer is too large")),
+        true => Err(io::Error::other(tr!("the answer is too large"))),
         false => Ok(bytes),
     }
 }
@@ -273,7 +277,7 @@ fn read(body: impl Read) -> io::Result<Vec<u8>> {
 fn taken(answer: &mut Value) -> Result<Vec<Value>> {
     match answer["results"].take() {
         Value::Array(items) => Ok(items),
-        _ => Err(unreadable("a list")),
+        _ => Err(unreadable(tr!("a list"))),
     }
 }
 
@@ -284,7 +288,7 @@ fn next_cursor(answer: &Value, before: Option<&str>) -> Result<Option<String>> {
     }
     match answer["next_cursor"].as_str() {
         Some(next) if Some(next) != before => Ok(Some(next.to_owned())),
-        _ => Err(unreadable("the place in a list")),
+        _ => Err(unreadable(tr!("the place in a list"))),
     }
 }
 

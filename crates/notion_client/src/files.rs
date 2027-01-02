@@ -5,6 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use language::tr;
 use percent_encoding::percent_decode_str;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -196,7 +197,7 @@ impl Client {
             // What the servers say about an address that is too old.
             400 | 401 | 403 | 404 | 410 => return Err(Error::NotShared),
             429 | 500..=599 => return Err(Error::Busy),
-            _ => return Err(unreadable("a file")),
+            _ => return Err(unreadable(tr!("a file"))),
         }
         let (mut target, path) = folder.new_file()?;
         let mut body = answer.body;
@@ -225,7 +226,7 @@ impl Client {
 }
 
 fn lost() -> FileState {
-    FileState::Failed("Notion did not give the file".to_owned())
+    FileState::Failed(tr!("Notion did not give the file").to_string())
 }
 
 fn same<'a>(files: &'a [Hosted], wanted: &Hosted) -> Option<&'a Hosted> {

@@ -1,3 +1,4 @@
+use language::{Text, tr};
 use std::{path::PathBuf, sync::Arc};
 
 use anyhow::Result;
@@ -21,8 +22,8 @@ use crate::{
     job::{Job, Origin, Phase},
     outcome::Outcome,
     parts::{
-        self, buttons, count, folder_field, frame, labeled_folder, muted, problem_line,
-        source_title, typed_folder,
+        self, buttons, folder_field, frame, labeled_folder, muted, problem_line, source_title,
+        typed_folder,
     },
 };
 
@@ -31,7 +32,7 @@ use super::{
     settings::{Applied, ThemeSteps, apply, shares_settings},
 };
 
-const FAILURE: &str = "The Vault Was Not Imported";
+const FAILURE: &str = tr!("The Vault Was Not Imported");
 
 /// Asks for the folder of an Obsidian vault and shows what to do with it.
 pub(crate) fn choose_vault(_: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
@@ -39,7 +40,7 @@ pub(crate) fn choose_vault(_: &mut Workspace, window: &mut Window, cx: &mut Cont
         files: false,
         directories: true,
         multiple: false,
-        prompt: Some("Choose Vault".into()),
+        prompt: Some(tr!("Choose Vault").into()),
     };
     let open = async move |chosen, this, mut cx| open(Some(chosen), &this, &mut cx).await;
     parts::choose(options, FAILURE, open, window, cx);
@@ -79,7 +80,7 @@ async fn open(
         .update_in(cx, |workspace, window, cx| match read {
             Err(error) => workspace.report(FAILURE, &error, cx),
             Ok(source) if !is_import && !source.has_config() => {
-                let text = "Obsidian left no settings in this vault";
+                let text = tr!("Obsidian left no settings in this vault");
                 workspace.show_toast(Toast::new(ToastKind::Info, text), cx);
             }
             Ok(source) => {
@@ -96,7 +97,7 @@ async fn open(
 }
 
 const APP: &str = "Obsidian";
-const TITLE: &str = "Import from Obsidian";
+const TITLE: &str = tr!("Import from Obsidian");
 
 fn origin(source: &Source) -> Origin {
     Origin {
@@ -194,29 +195,30 @@ impl ObsidianDialog {
         let source = &self.source;
         let look = match (source.has_config(), self.shares_settings) {
             (false, _) => "",
-            (true, true) => "Themes from Obsidian come to this vault, to choose from.",
+            (true, true) => tr!("Themes from Obsidian come to this vault, to choose from."),
             (true, false) => {
-                "Themes from Obsidian come to this vault, which takes the look it had there. What \
-                 was already chosen on the Appearance page stays."
+                tr!(
+                    "Themes from Obsidian come to this vault, which takes the look it had there. \
+                     What was already chosen on the Appearance page stays."
+                )
             }
         };
         let plugins = match source.has_config() {
-            true => "Plugins stay off until you turn them on.",
+            true => tr!("Plugins stay off until you turn them on."),
             false => "",
         };
         let text = match &self.folder {
-            Some(_) => format!(
+            Some(_) => tr!(
                 "The original stays as it is. You can go on working while the notes come. {look} \
                  {plugins}"
             ),
-            None => format!(
+            None => tr!(
                 "{look} Templates, bookmarks, types of properties, keyboard shortcuts and the \
-                 options of the graph are added too. {plugins} \
-                 The notes stay as they are."
+                 options of the graph are added too. {plugins} The notes stay as they are."
             ),
         };
         let change = self.folder.is_some().then(|| {
-            Button::new("change", "Change…")
+            Button::new("change", tr!("Change…"))
                 .variant(ButtonVariant::Ghost)
                 .on_click(cx.listener(|this, _, window, cx| {
                     cx.emit(DismissEvent);
@@ -225,10 +227,11 @@ impl ObsidianDialog {
                         .ok();
                 }))
         });
-        let without_settings = "Obsidian has no settings in this folder, so only the files come.";
+        let without_settings =
+            tr!("Obsidian has no settings in this folder, so only the files come.");
         let start = match &self.folder {
-            Some(_) => "Import",
-            None => "Use Settings",
+            Some(_) => tr!("Import"),
+            None => tr!("Use Settings"),
         };
         let this = cx.weak_entity();
         div()
@@ -245,7 +248,7 @@ impl ObsidianDialog {
             ))
             .children(self.folder.as_ref().map(labeled_folder))
             .child(if source.has_config() {
-                let label = "Put attachments and daily notes where Obsidian did";
+                let label = tr!("Put attachments and daily notes where Obsidian did");
                 div()
                     .flex()
                     .items_center()
@@ -272,7 +275,7 @@ impl ObsidianDialog {
                     .into_any_element()
             })
             .child(
-                self.details("What comes along", cx)
+                self.details(tr!("What comes along"), cx)
                     .child(muted(text.trim().to_owned(), cx)),
             )
             .children(
@@ -283,7 +286,7 @@ impl ObsidianDialog {
             .child(
                 buttons()
                     .child(
-                        Button::new("cancel", "Cancel")
+                        Button::new("cancel", tr!("Cancel"))
                             .variant(ButtonVariant::Ghost)
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                     )
@@ -297,7 +300,7 @@ impl ObsidianDialog {
             )
     }
 
-    fn details(&self, label: &'static str, cx: &Context<Self>) -> Disclosure {
+    fn details(&self, label: Text, cx: &Context<Self>) -> Disclosure {
         let this = cx.weak_entity();
         let toggle = move |_: &mut Window, cx: &mut App| {
             this.update(cx, |this, cx| {
@@ -331,7 +334,7 @@ async fn run(
             let mut outcome = Outcome::of(&import);
             if import.stopped.is_some() {
                 let text =
-                    "Themes, plugins and settings of Obsidian come at the end of the import.";
+                    tr!("Themes, plugins and settings of Obsidian come at the end of the import.");
                 outcome.notes.push(text.to_owned());
                 return Ok(outcome);
             }
@@ -345,7 +348,7 @@ async fn run(
             let read = cx.background_spawn(async move { source.preferences() });
             let (preferences, findings) = read.await;
             let mut outcome = Outcome {
-                title: "The settings of Obsidian are in use".to_owned(),
+                title: tr!("The settings of Obsidian are in use").to_string(),
                 is_whole: true,
                 ..Outcome::default()
             };
@@ -376,55 +379,67 @@ async fn run(
     Ok(outcome)
 }
 
-const DIFFERENT: &str = "Different here";
+const DIFFERENT: Text = tr!("Different here");
 
 fn excluded_line(excluded: &[String], import: &Import) -> Option<(String, Option<String>)> {
-    let line = "Files that Obsidian excluded are not excluded here. To take them out of the search \
-                and of the file list too, add these to Excluded files on the General page";
+    let line = tr!(
+        "Files that Obsidian excluded are not excluded here. To take them out of the search and \
+         of the file list too, add these to Excluded files on the General page"
+    );
     let is_new = import.notes > 0 && !excluded.is_empty();
     is_new.then(|| (line.to_owned(), Some(excluded.join(", "))))
 }
 
 /// Says what came into the settings of the vault.
 fn add_settings(outcome: &mut Outcome, applied: Applied, plugins: Added, is_import: bool) {
-    let numbers = [
-        (applied.themes, "theme"),
-        (plugins.count, "plugin"),
-        (applied.templates, "template"),
-        (applied.bookmarks, "bookmark"),
-        (applied.properties, "property type"),
-        (applied.hotkeys, "keyboard shortcut"),
+    let hotkeys = applied.hotkeys;
+    let came = [
+        (applied.themes > 0)
+            .then(|| tr!(count = applied.themes, one: "{count} theme", other: "{count} themes")),
+        (plugins.count > 0)
+            .then(|| tr!(count = plugins.count, one: "{count} plugin", other: "{count} plugins")),
+        (applied.templates > 0).then(
+            || tr!(count = applied.templates, one: "{count} template", other: "{count} templates"),
+        ),
+        (applied.bookmarks > 0).then(
+            || tr!(count = applied.bookmarks, one: "{count} bookmark", other: "{count} bookmarks"),
+        ),
+        (applied.properties > 0).then(
+            || tr!(count = applied.properties, one: "{count} property type", other: "{count} property types"),
+        ),
+        (hotkeys > 0).then(|| {
+            tr!(count = hotkeys, one: "{count} keyboard shortcut", other: "{count} keyboard shortcuts")
+        }),
     ];
-    let numbers = numbers.into_iter().filter(|(number, _)| *number > 0);
-    outcome.added = numbers.map(|(number, name)| count(number, name)).collect();
+    outcome.added = came.into_iter().flatten().collect();
     for (is_there, name) in [
-        (applied.has_look, "the look"),
+        (applied.has_look, tr!("the look")),
         (
             applied.has_settings,
-            "the places for attachments and daily notes",
+            tr!("the places for attachments and daily notes"),
         ),
-        (applied.has_graph, "the options of the graph"),
+        (applied.has_graph, tr!("the options of the graph")),
     ] {
         outcome.added.extend(is_there.then(|| name.to_owned()));
     }
     let problems = applied.problems.into_iter().chain(plugins.problems);
-    outcome.add("Not added", problems.map(|problem| (problem, None)));
+    outcome.add(tr!("Not added"), problems.map(|problem| (problem, None)));
     if !applied.shared_keys.is_empty() {
-        let line = "Shortcuts that run another command too. The Hotkeys page says which";
+        let line = tr!("Shortcuts that run another command too. The Hotkeys page says which");
         outcome.add(
             DIFFERENT,
             [(line.to_owned(), Some(applied.shared_keys.join(", ")))],
         );
     }
     if !plugins.kept.is_empty() {
-        let line = "Plugins that this vault had already stay as they were";
+        let line = tr!("Plugins that this vault had already stay as they were");
         outcome.add(
             DIFFERENT,
             [(line.to_owned(), Some(plugins.kept.join(", ")))],
         );
     }
     if plugins.count > 0 && is_import {
-        let line = "Settings of plugins that name a folder still name the old one";
+        let line = tr!("Settings of plugins that name a folder still name the old one");
         outcome.add(DIFFERENT, [(line.to_owned(), None)]);
     }
     outcome.offers = plugins.offers;
@@ -445,7 +460,7 @@ impl Render for ObsidianDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = match &self.folder {
             Some(_) => TITLE,
-            None => "Use Obsidian Settings",
+            None => tr!("Use Obsidian Settings"),
         };
         let this = cx.weak_entity();
         let header = DialogHeader::new(title, move |_, cx| {

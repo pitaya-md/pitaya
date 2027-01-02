@@ -1,5 +1,6 @@
 //! The apps that notes can come from, and the dialog that lists them.
 
+use language::{Text, tr};
 use std::sync::{Arc, LazyLock};
 
 use gpui::{
@@ -19,7 +20,7 @@ use crate::{
     parts::{frame, muted},
 };
 
-const TITLE: &str = "Import from Another App";
+const TITLE: Text = tr!("Import from Another App");
 const ICON_SIZE: f32 = 32.;
 const NEUTRAL_SIZE: f32 = 24.;
 
@@ -54,19 +55,31 @@ impl OtherApp {
             Self::Logseq => "Logseq",
             Self::Bear => "Bear",
             Self::AppleNotes => "Apple Notes",
-            Self::MarkdownFolder => "Markdown Folder",
+            Self::MarkdownFolder => tr!("Markdown Folder").as_str(),
         }
     }
 
-    pub fn title(self) -> &'static str {
+    pub fn title(self) -> Text {
         match self {
-            Self::Obsidian => "Import from Obsidian",
-            Self::Notion => "Import from Notion",
-            Self::Evernote => "Import from Evernote",
-            Self::Logseq => "Import from Logseq",
-            Self::Bear => "Import from Bear",
-            Self::AppleNotes => "Import from Apple Notes",
-            Self::MarkdownFolder => "Import a Markdown Folder",
+            Self::Obsidian => tr!("Import from Obsidian"),
+            Self::Notion => tr!("Import from Notion"),
+            Self::Evernote => tr!("Import from Evernote"),
+            Self::Logseq => tr!("Import from Logseq"),
+            Self::Bear => tr!("Import from Bear"),
+            Self::AppleNotes => tr!("Import from Apple Notes"),
+            Self::MarkdownFolder => tr!("Import a Markdown Folder"),
+        }
+    }
+
+    pub fn command_label(self) -> Text {
+        match self {
+            Self::Obsidian => tr!("Import from Obsidian…"),
+            Self::Notion => tr!("Import from Notion…"),
+            Self::Evernote => tr!("Import from Evernote…"),
+            Self::Logseq => tr!("Import from Logseq…"),
+            Self::Bear => tr!("Import from Bear…"),
+            Self::AppleNotes => tr!("Import from Apple Notes…"),
+            Self::MarkdownFolder => tr!("Import a Markdown Folder…"),
         }
     }
 
@@ -84,15 +97,16 @@ impl OtherApp {
     }
 
     /// What the person needs to have.
-    fn source(self) -> &'static str {
+    fn source(self) -> Text {
         match self {
-            Self::Obsidian => "The folder of a vault, with its themes, plugins and settings",
-            Self::Notion => "An export file, or your account",
-            Self::Evernote => "The .enex files of your notebooks, one or more at a time",
-            Self::Logseq => "The folder of a graph",
-            Self::Bear => "A .bear2bk file, which Bear makes as a backup",
-            Self::AppleNotes => "The folder that Notes exports as Markdown, on macOS 26 or later",
-            Self::MarkdownFolder => "Notes that another app exported as .md files",
+            Self::Obsidian => tr!("The folder of a vault, with its themes, plugins and settings"),
+            Self::Notion => tr!("An export file, or your account"),
+            Self::Evernote => tr!("The .enex files of your notebooks, one or more at a time"),
+            Self::Logseq => tr!("The folder of a graph"),
+            Self::Bear => tr!("A .bear2bk file, which Bear makes as a backup"),
+            Self::AppleNotes => tr!("The folder that Notes exports as Markdown, on macOS 26 or \
+                                     later"),
+            Self::MarkdownFolder => tr!("Notes that another app exported as .md files"),
         }
     }
 

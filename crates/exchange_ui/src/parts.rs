@@ -1,5 +1,6 @@
 //! What the dialogs of imports have in common.
 
+use language::{Text, tr};
 use std::{path::PathBuf, sync::Arc};
 
 use anyhow::Result;
@@ -23,7 +24,7 @@ const MOST_LEFT_OUT_SHOWN: usize = 20;
 /// Asks for the file or folder to import and gives it to `open`.
 pub(crate) fn choose<F: Future<Output = ()>>(
     options: PathPromptOptions,
-    failure: &'static str,
+    failure: Text,
     open: impl FnOnce(PathBuf, WeakEntity<Workspace>, AsyncWindowContext) -> F + 'static,
     window: &mut Window,
     cx: &mut Context<Workspace>,
@@ -38,7 +39,7 @@ pub(crate) fn choose<F: Future<Output = ()>>(
 
 /// Reads what the person chose, away from the screen, and tells them when that fails.
 pub(crate) async fn read<T: Send + 'static, E: std::error::Error + Send + Sync + 'static>(
-    failure: &'static str,
+    failure: Text,
     read: impl FnOnce() -> Result<T, E> + Send + 'static,
     workspace: &WeakEntity<Workspace>,
     cx: &mut AsyncWindowContext,
@@ -57,7 +58,7 @@ pub(crate) async fn read<T: Send + 'static, E: std::error::Error + Send + Sync +
 /// Does the same as [`choose`] for several files.
 pub(crate) fn choose_all<F: Future<Output = ()>>(
     options: PathPromptOptions,
-    failure: &'static str,
+    failure: Text,
     open: impl FnOnce(Vec<PathBuf>, WeakEntity<Workspace>, AsyncWindowContext) -> F + 'static,
     window: &mut Window,
     cx: &mut Context<Workspace>,
@@ -129,7 +130,7 @@ pub(crate) fn folder_field(
     let name = name.map(|name| vault.read(cx).files().available_path(&name));
     let name = earlier.cloned().or(name);
     cx.new(|cx| {
-        let mut field = TextField::new("Folder", window, cx);
+        let mut field = TextField::new(tr!("Folder"), window, cx);
         if let Some(name) = name {
             field.set_text(name.as_str(), cx);
         }
@@ -147,14 +148,14 @@ pub(crate) fn typed_folder(
     let text = field.read(cx).text(cx);
     let path = VaultPath::parse(text.trim().trim_matches('/'));
     let path = path.map_err(|error| match error {
-        vault::PathError::Empty => "Name the folder".to_owned(),
+        vault::PathError::Empty => tr!("Name the folder").to_owned(),
         error => error.to_string(),
     })?;
     if !path.is_followed() || path.is_config() {
-        return Err("A folder that starts with a dot is hidden".to_owned());
+        return Err(tr!("A folder that starts with a dot is hidden").to_string());
     }
     if Some(&path) != earlier && vault.read(cx).files().contains(&path) {
-        return Err(format!("“{path}” is there already. Choose another name"));
+        return Err(tr!("“{path}” is there already. Choose another name"));
     }
     Ok(path)
 }
@@ -164,7 +165,7 @@ pub(crate) fn labeled_folder(field: &Entity<TextField>) -> Div {
         .flex()
         .flex_col()
         .gap(rems_from_px(6.))
-        .child(Label::new("Folder in this vault").weight(FontWeight::MEDIUM))
+        .child(Label::new(tr!("Folder in this vault")).weight(FontWeight::MEDIUM))
         .child(field.clone())
 }
 
@@ -177,11 +178,7 @@ pub(crate) fn source_title(
     change: Option<Button>,
     cx: &App,
 ) -> Div {
-    let notes = count(notes, "note");
-    let files = match others {
-        0 => notes,
-        others => format!("{notes} and {}", count(others, "other file")),
-    };
+    let files = files(notes, others);
     let name = div()
         .flex_1()
         .min_w_0()
@@ -211,7 +208,7 @@ pub(crate) fn problem_line(problem: &str, cx: &App) -> Div {
 
 /// A part of the result: lines, some with a detail below. Nothing without lines.
 pub(crate) fn story_part(
-    title: &'static str,
+    title: Text,
     lines: impl IntoIterator<Item = (String, Option<String>)>,
     cx: &App,
 ) -> Option<Div> {
@@ -242,7 +239,7 @@ pub(crate) fn left_out_lines(left_out: &[LeftOut]) -> Vec<String> {
         .collect();
     let hidden = left_out.len() - lines.len();
     if hidden > 0 {
-        lines.push(format!("and {hidden} more"));
+        lines.push(tr!("and {hidden} more"));
     }
     lines
 }
@@ -271,7 +268,17 @@ pub(crate) fn buttons() -> Div {
     div().flex().justify_end().gap(rems_from_px(8.))
 }
 
-pub(crate) fn count(number: usize, name: &str) -> String {
-    let plural = if number == 1 { "" } else { "s" };
-    format!("{number} {name}{plural}")
+pub(crate) fn notes(count: usize) -> String {
+    tr!(count, one: "{count} note", other: "{count} notes")
+}
+
+/// How much comes or came.
+pub(crate) fn files(count: usize, others: usize) -> String {
+    let others = (others > 0)
+        .then(|| tr!(count = others, one: "{count} other file", other: "{count} other files"));
+    match (count, others) {
+        (0, Some(others)) => others,
+        (_, None) => notes(count),
+        (_, Some(others)) => tr!("{notes} and {others}", notes = notes(count)),
+    }
 }

@@ -16,3 +16,5 @@ mod xml;
 pub use finding::Finding;
 pub use import::import;
 pub use source::{Source, SourceError};
+
+language::translations!();

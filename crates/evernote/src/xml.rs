@@ -1,5 +1,6 @@
 //! Goes through an XML file piece by piece.
 
+use language::tr;
 use std::{
     io::{self, BufRead, Read},
     ops::Range,
@@ -19,7 +20,7 @@ const LARGEST_PIECE: u64 = 512 << 20;
 pub(crate) enum XmlError {
     #[error(transparent)]
     Xml(#[from] quick_xml::Error),
-    #[error("it ends in the middle of a note")]
+    #[error("{}", tr!("it ends in the middle of a note"))]
     Cut,
     #[error(transparent)]
     Io(#[from] io::Error),
@@ -34,7 +35,7 @@ struct Limited<R> {
 impl<R: BufRead> BufRead for Limited<R> {
     fn fill_buf(&mut self) -> io::Result<&[u8]> {
         if self.left == 0 {
-            return Err(io::Error::other("a part of it is too large"));
+            return Err(io::Error::other(tr!("a part of it is too large")));
         }
         let bytes = self.reader.fill_buf()?;
         let most = usize::try_from(self.left).unwrap_or(usize::MAX);

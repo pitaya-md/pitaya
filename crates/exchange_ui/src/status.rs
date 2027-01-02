@@ -2,6 +2,7 @@ use gpui::{
     AppContext, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, Render,
     Styled, Subscription, Window, div,
 };
+use language::tr;
 use ui::{Button, IconName, MenuItem, Popover, Spinner, rems_from_px};
 use workspace::{
     ActiveItem, Commands, IdTaken, StatusItem, StatusItemKind, StatusItemKinds, StatusPlace,
@@ -42,9 +43,12 @@ impl ImportStatus {
         let import = self.import.clone();
         let menu = Popover::menu(button, move |menu, _, _| {
             let import = import.clone();
-            menu.item(MenuItem::new("Cancel and Keep What Came", move |_, cx| {
-                import.update(cx, VaultImport::cancel);
-            }))
+            menu.item(MenuItem::new(
+                tr!("Cancel and Keep What Came"),
+                move |_, cx| {
+                    import.update(cx, VaultImport::cancel);
+                },
+            ))
         });
         div()
             .flex()
@@ -55,7 +59,8 @@ impl ImportStatus {
     }
 
     fn finished() -> Div {
-        let button = Button::status_item("import-status", "Import Finished").icon(IconName::Check);
+        let button =
+            Button::status_item("import-status", tr!("Import Finished")).icon(IconName::Check);
         div().child(button.on_click(|_, window, cx| {
             let action =
                 Commands::get(SHOW_RESULT, cx).map(|command| command.action().boxed_clone());

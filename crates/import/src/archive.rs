@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     fs::File,
     io::{self, BufReader, Read, Seek, SeekFrom, Write},
@@ -24,7 +25,7 @@ pub struct Allowance(AtomicU64);
 
 /// An archive gave more than its [`Allowance`].
 #[derive(Debug, thiserror::Error)]
-#[error("the archive holds too much")]
+#[error("{}", tr!("the archive holds too much"))]
 struct Exceeded;
 
 impl Allowance {
@@ -119,7 +120,7 @@ impl Archive {
             } else if !path.split('/').all(is_name) || path.split('/').count() > MOST_FOLDERS {
                 Some(LeftOutReason::UnsupportedName)
             } else if file.encrypted() {
-                let reason = "it has a password".to_owned();
+                let reason = tr!("it has a password").to_owned();
                 Some(LeftOutReason::Unreadable(reason))
             } else {
                 None

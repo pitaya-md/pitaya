@@ -42,3 +42,5 @@ pub use record::{Record, record_move};
 pub use times::{day, keep_times, set_times};
 pub use tree::{Tree, TreeError, TreeFile};
 pub use zip::result::ZipError as ArchiveError;
+
+language::translations!();

@@ -22,6 +22,7 @@ gpui.workspace = true
 graph_ui.workspace = true
 import.workspace = true
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 live_index.workspace = true
 log.workspace = true
 logseq.workspace = true
@@ -45,6 +46,7 @@ workspace.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 link_rename.workspace = true
 plugin_host.workspace = true
 pretty_assertions.workspace = true

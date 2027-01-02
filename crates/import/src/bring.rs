@@ -1,3 +1,4 @@
+use language::Text;
 use std::{
     collections::HashMap,
     mem,
@@ -32,7 +33,7 @@ pub struct Import {
     pub missing: Vec<String>,
     pub left_out: Vec<LeftOut>,
     /// What is different here, in words.
-    pub findings: Findings<&'static str>,
+    pub findings: Findings<Text>,
     /// The note that says all of this.
     pub report: Option<VaultPath>,
     /// Why it stopped before the end. What came until then stays.
