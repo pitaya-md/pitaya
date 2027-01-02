@@ -3,11 +3,7 @@ package expo.modules.pitayanative
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-<<<<<<< HEAD
-import android.view.ViewGroup
 import android.widget.Toast
-=======
->>>>>>> origin/main
 import androidx.core.view.WindowCompat
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -43,14 +39,6 @@ class PitayaNativeModule : Module() {
       WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
     }.runOnQueue(Queues.MAIN)
 
-<<<<<<< HEAD
-    AsyncFunction("keepFocusOut") { nativeId: String ->
-      val root = appContext.currentActivity?.window?.decorView ?: return@AsyncFunction
-      val frame = ReactFindViewUtil.findView(root, nativeId) as? ViewGroup ?: return@AsyncFunction
-      frame.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-      frame.findFocus()?.clearFocus()
-    }.runOnQueue(Queues.MAIN)
-
     AsyncFunction("sharedItems") {
       appContext.reactContext?.let(SharedItems::read) ?: "[]"
     }
@@ -65,8 +53,6 @@ class PitayaNativeModule : Module() {
       activity.moveTaskToBack(true)
     }.runOnQueue(Queues.MAIN)
 
-=======
->>>>>>> origin/main
     AsyncFunction("extractPdfText") { uri: String ->
       val context = appContext.reactContext
         ?: throw CodedException("ERR_NO_CONTEXT", "The app is not ready to read PDFs.", null)
