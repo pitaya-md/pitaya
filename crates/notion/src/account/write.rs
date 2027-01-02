@@ -1,12 +1,9 @@
-use std::{
-    borrow::Cow,
-    fs::{self, FileTimes},
-    io,
-    path::Path,
-    time::SystemTime,
-};
+use std::{borrow::Cow, fs, io, path::Path, time::SystemTime};
 
-use import::{Findings, Fitted, Import, ImportError, Incoming, Links, Target, Written};
+use import::{
+    Findings, Fitted, Import, ImportError, Incoming, LeftOutReason, Links, Target, Written,
+    set_times,
+};
 use jiff::Timestamp;
 use notion_client::Id;
 use vault::VaultPath;
@@ -98,6 +95,11 @@ pub fn import_account(
         }
     };
     let (mut import, written) = target.bring(&plan, &items, &account.folders, write)?;
+    if import.stopped.is_none() {
+        for page in account.pages.iter().filter(|page| plan.is_here(&page.path)) {
+            relink(account, links, page, fitted_to, target);
+        }
+    }
 
     import.stopped = import
         .stopped
@@ -142,35 +144,82 @@ fn write_page<'f>(
     fitted: impl Fn(usize) -> &'f [Fitted],
     target: &Path,
 ) -> Done {
+    let rendered = match render(account, links, page, fitted) {
+        Ok(rendered) => rendered,
+        Err(reason) => return Ok(Err(reason)),
+    };
+    write_text(target, &rendered.text)?;
+    set_times(target, None, rendered.edited);
+    let needs = links.links.attachments(&page.path, &rendered.text);
+    Ok(Ok((rendered.findings, needs)))
+}
+
+/// A page as the text of its note.
+struct Rendered {
+    text: String,
+    /// When someone last changed it in Notion, which is also the time of the note.
+    edited: Option<SystemTime>,
+    findings: Findings<Finding>,
+}
+
+fn render<'f>(
+    account: &Account,
+    links: Links<'_>,
+    page: &Page,
+    fitted: impl Fn(usize) -> &'f [Fitted],
+) -> Result<Rendered, LeftOutReason> {
     let record = match account.download.page(&page.id) {
         Ok(Some(record)) => record,
-        Ok(None) => return Ok(Err(unreadable("its download is gone"))),
-        Err(error) => return Ok(Err(unreadable(&error.to_string()))),
+        Ok(None) => return Err(unreadable("its download is gone")),
+        Err(error) => return Err(unreadable(&error.to_string())),
     };
     let mut writer = Writer::new(account, links, page.path.as_str());
     let blocks = record.content.as_ref();
     let blocks = blocks.map_or(&[][..], |content| &content.blocks);
     let row = page.table.map(|table| (table, fitted(table)));
-    let text = match writer.page(&record.page, &page.title, blocks, row) {
-        Ok(text) => text,
-        Err(error) => return Ok(Err(unreadable(&error.to_string()))),
-    };
-    write_text(target, &text)?;
+    let text = writer.page(&record.page, &page.title, blocks, row);
+    let text = text.map_err(|error| unreadable(&error.to_string()))?;
     let edited = record.page["last_edited_time"].as_str();
-    let edited: Option<Timestamp> = edited.and_then(|time| time.parse().ok());
-    if let Some(edited) = edited {
-        keep_time(target, edited);
-    }
-    let needs = links.links.attachments(&page.path, &text);
-    Ok(Ok((writer.findings, needs)))
+    let edited = edited.and_then(|time| time.parse::<Timestamp>().ok());
+    Ok(Rendered {
+        text,
+        edited: edited.map(SystemTime::from),
+        findings: writer.findings,
+    })
 }
 
-/// Notes that sort by date keep their order.
-fn keep_time(note: &Path, edited: Timestamp) {
-    let times = FileTimes::new().set_modified(SystemTime::from(edited));
-    let file = fs::File::options().write(true).open(note);
-    if let Err(error) = file.and_then(|file| file.set_times(times)) {
-        log::warn!("could not set the time of {}: {error}", note.display());
+/// Lets a note that came before lead to those that came after it. Its links went to Notion until now. A
+/// note that still has the time of its page is as the import wrote it, and any other stays as it is.
+fn relink<'f>(
+    account: &Account,
+    links: Links<'_>,
+    page: &Page,
+    fitted: impl Fn(usize) -> &'f [Fitted],
+    target: &Target,
+) {
+    let Some(place) = links.links.place(&page.path) else {
+        return;
+    };
+    let location = target.vault.location_of(place);
+    let changed = fs::metadata(&location).and_then(|metadata| metadata.modified());
+    let (Ok(changed), Ok(rendered)) = (changed, render(account, links, page, fitted)) else {
+        return;
+    };
+    if rendered.edited != Some(changed) {
+        return;
+    }
+    let replaced = target.vault.read(place).and_then(|note| {
+        if *note.text == *rendered.text {
+            return Ok(());
+        }
+        target
+            .vault
+            .replace(place, note.revision, rendered.text.as_bytes())?;
+        set_times(&location, None, rendered.edited);
+        Ok(())
+    });
+    if let Err(error) = replaced {
+        log::warn!("could not correct the links of {place}: {error}");
     }
 }
 

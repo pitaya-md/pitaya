@@ -39,6 +39,8 @@ pub enum TreeError {
     InsideVault,
     #[error("the folder has this vault in it")]
     AroundVault,
+    #[error("the folder has no notes in Markdown, which are files that end in .md")]
+    NoNotes,
 }
 
 impl Tree {
@@ -108,6 +110,15 @@ impl Tree {
             return Err(TreeError::AroundVault);
         }
         Self::read(&location)
+    }
+
+    /// Does the same for a folder that is of use only with notes in Markdown.
+    pub fn read_notes_for(location: &Path, vault: &Path) -> Result<Self, TreeError> {
+        let tree = Self::read_for(location, vault)?;
+        match tree.files.iter().any(|file| file.path.is_markdown()) {
+            true => Ok(tree),
+            false => Err(TreeError::NoNotes),
+        }
     }
 
     fn leave_out(&mut self, location: &Path, reason: LeftOutReason) {

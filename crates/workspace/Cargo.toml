@@ -20,6 +20,7 @@ editor.workspace = true
 emoji_picker.workspace = true
 futures.workspace = true
 gpui.workspace = true
+language = { workspace = true, features = ["gpui"] }
 uuid.workspace = true
 jiff.workspace = true
 log.workspace = true
@@ -50,6 +51,7 @@ vim.workspace = true
 env_logger.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
 gpui_platform = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 rand.workspace = true
 tempfile.workspace = true

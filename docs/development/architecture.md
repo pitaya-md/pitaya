@@ -126,8 +126,9 @@ the library root. The binary crate is `pitaya`.
 | `notion` | the integration with the files of Notion, a separate app: reads the archive of an export, as HTML or as Markdown and CSV, or what `notion_client` brought from an account, turns the pages into notes of a folder with their files and links and the databases into databases with their views, and says what is different here | `html5ever`, `import`, `markdown`, `notes_index`, `notion_client`, `properties`, `vault`, `zip` |
 | `evernote` | the integration with the files of Evernote, a separate app: goes through each `.enex` once, remembers only the heads of its notes, and turns each note into one of a folder with its files, tasks, tags and links | `html_markdown`, `import`, `markdown`, `vault` |
 | `logseq` | the integration with the files of Logseq, a separate app: reads the folder of a graph and turns each page into a note that is still a list, with its references to blocks, tasks, properties and files in the way of Pitaya | `html_markdown`, `import`, `markdown`, `notes_index`, `vault` |
+| `bear` | the integration with the backups of Bear, a separate app: reads the archive with a folder for each note, and turns what only Bear writes, such as tags with spaces, into what Pitaya has for it | `import`, `markdown`, `notes_index`, `vault` |
 | `notion_client` | reads the pages of a Notion account over its API into a folder among the data of the app: the limits of Notion, files, and going on after a stop. Only requests to `api.notion.com` have the key. The keychain has it under `services::IMPORT`, for exactly as long as the folder is there. It makes no notes | `file_lock`, `secrets` |
-| `exchange_ui` | the commands that export the open note, and the imports from other apps. `apps` lists the apps, with the icon of each as its maker draws it. `import_dialog` asks for the folder when an app needs nothing else, and the others have a dialog of their own. A dialog only asks: `job` runs the import while the person goes on working, and `status` shows it in the status bar | GPUI, `database_ui`, `evernote`, `export`, `graph_ui`, `import`, `live_index`, `logseq`, `note_edit`, `notion`, `notion_client`, `obsidian`, `plugin_ui`, `property_ui`, `search`, `secrets`, `settings_ui`, `sync_ui`, `theme`, `workspace` |
+| `exchange_ui` | the commands that export the open note, and the imports from other apps. `apps` lists the apps, with the icon of each as its maker draws it. `import_dialog` asks for the folder when an app needs nothing else, and the others have a dialog of their own. A dialog only asks: `job` runs the import while the person goes on working, and `status` shows it in the status bar | GPUI, `bear`, `database_ui`, `evernote`, `export`, `graph_ui`, `import`, `live_index`, `logseq`, `note_edit`, `notion`, `notion_client`, `obsidian`, `plugin_ui`, `property_ui`, `search`, `secrets`, `settings_ui`, `sync_ui`, `theme`, `workspace` |
 | `only_app` | one running app for each data folder, on Linux and Windows: a lock, and a way to hand over what another start was asked to open | |
 | `onboarding` | the screens of a window without a vault: the vaults of the last times, the way to a new one or to an existing folder, what shows of it, light or dark, and the first note. It has the place and the pieces for the screens about an account, which `sync_ui` draws | GPUI, `settings`, `settings_ui`, `vault`, `workspace` |
 | `word_count` | words and characters of the note or the selection in the status bar | GPUI, `editor`, `markdown`, `search`, `workspace` |
@@ -1048,8 +1049,9 @@ Every import from another app runs in the background, and a vault has one at a t
 - `Record` has what came, by the key that the other app gives it, in `import-records/` among the data of
   the app on this computer. Importing again brings only what is not here, and never changes a note that
   came before. It follows notes that move. A note that was deleted comes back, and the result says so.
-- A new app is one crate that reads its files and gives `Target` an `Incoming` for each, and one entry of
-  `exchange_ui::apps::OtherApp` with its icon.
+- An app that exports a folder of Markdown needs no crate: `Tree::bring` takes the folder as it is.
+  Any other is one crate that reads its files and gives `Target` an `Incoming` for each. Both are an
+  entry of `exchange_ui::apps::OtherApp` with an icon.
 - Names from the other app are not trusted: a path that leaves the folder or is hidden is refused.
 
 ### Themes from Obsidian

@@ -39,6 +39,7 @@ history_ui.workspace = true
 gpui_platform.workspace = true
 image_base.workspace = true
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 link_rename.workspace = true
 live_index.workspace = true
 log.workspace = true
@@ -86,4 +87,5 @@ embed-resource.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 tempfile.workspace = true

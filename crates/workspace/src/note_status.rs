@@ -3,6 +3,7 @@ use gpui::{
     App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
     SharedString, Subscription, Window, div,
 };
+use language::tr;
 use markdown_ui::NoteMode;
 use ui::Label;
 
@@ -44,7 +45,7 @@ impl NoteStatus {
         let row = text.row_at(caret);
         let before = text.slice(text.line_range(row).start..caret);
         let column = before.chars().count();
-        Some(format!("Ln {}, Col {}", row + 1, column + 1).into())
+        Some(tr!("Ln {row}, Col {column}", row = row + 1, column = column + 1).into())
     }
 }
 

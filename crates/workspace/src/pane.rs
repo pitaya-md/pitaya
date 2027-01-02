@@ -7,6 +7,7 @@ use gpui::{
     Subscription, Task, WeakEntity, Window, div, prelude::FluentBuilder,
 };
 use jiff::Zoned;
+use language::{Text, tr};
 use ui::{
     Button, ButtonVariant, DraggedNode, IconName, KeybindingHint, Label, LabelSize, ListRow,
     TabBar, ThemeContext, Tone, rems_from_px,
@@ -656,7 +657,7 @@ impl Pane {
         });
         let (selecting, closing) = (cx.weak_entity(), cx.weak_entity());
         let (dropping, showing) = (cx.weak_entity(), cx.weak_entity());
-        TabBar::new("tabs", "Tabs")
+        TabBar::new("tabs", tr!("Tabs"))
             .tabs(tabs)
             .active(self.active)
             .on_select(move |index, window, cx| {
@@ -728,7 +729,7 @@ impl Pane {
         if self.tabs.is_empty() || is_hidden {
             return None;
         }
-        let another = Button::icon_only("another-tab", IconName::Plus, "Open Another Note");
+        let another = Button::icon_only("another-tab", IconName::Plus, tr!("Open Another Note"));
         let another = another.action(Box::new(OpenQuickSwitcher));
         Some(
             div()
@@ -789,7 +790,7 @@ impl Pane {
             Some(
                 ListRow::new(
                     SharedString::from(command.id().to_string()),
-                    command.label().clone(),
+                    command.label(),
                 )
                 .end(div().flex_none().children(hint.map(KeybindingHint::caps)))
                 .on_click(move |_, window, cx| window.dispatch_action(action.boxed_clone(), cx)),
@@ -834,11 +835,11 @@ impl Pane {
                         .text_size(rems_from_px(26.))
                         .font_weight(FontWeight::BOLD)
                         .text_color(cx.theme().colors.text)
-                        .child(greeting),
+                        .child(greeting.as_str()),
                 )
                 .children(commands.collect::<Vec<_>>())
                 .when(has_recent, |page| {
-                    let heading = Label::new("Recent").size(LabelSize::Small);
+                    let heading = Label::new(tr!("Recent")).size(LabelSize::Small);
                     page.child(
                         div()
                             .px(rems_from_px(10.))
@@ -855,10 +856,10 @@ impl Pane {
         let path = tab.location.path.as_ref();
         let location = path.map(|path| self.vault.read(cx).vault().location_of(path));
         centered()
-            .child(Label::new("This tab cannot be shown").size(LabelSize::Large))
+            .child(Label::new(tr!("This tab cannot be shown")).size(LabelSize::Large))
             .child(Label::new(error.clone()).tone(Tone::Muted))
             .children(location.map(|location| {
-                Button::new("open-elsewhere", "Open in Default App")
+                Button::new("open-elsewhere", tr!("Open in Default App"))
                     .variant(ButtonVariant::Outline)
                     .icon(IconName::ExternalLink)
                     .on_click(move |_, _, cx| cx.open_with_system(&location))
@@ -866,9 +867,9 @@ impl Pane {
     }
 
     fn missing(tab: &Tab, cx: &App) -> impl IntoElement + use<> {
-        let text = format!(
-            "Nothing here shows “{}” now. The tab comes back with its plugin.",
-            tab.location.kind
+        let text = tr!(
+            "Nothing here shows “{kind}” now. The tab comes back with its plugin.",
+            kind = tab.location.kind
         );
         centered()
             .debug_selector(|| "missing-view".into())
@@ -998,7 +999,7 @@ impl Tab {
         let kind = ItemKinds::get(&self.location.kind, cx);
         kind.map_or_else(
             || self.location.kind.to_string().into(),
-            |kind| kind.title().clone(),
+            |kind| kind.title(),
         )
     }
 
@@ -1011,11 +1012,11 @@ impl Tab {
     }
 }
 
-fn greeting(hour: i8) -> &'static str {
+fn greeting(hour: i8) -> Text {
     match hour {
-        5..12 => "Good morning",
-        12..18 => "Good afternoon",
-        _ => "Good evening",
+        5..12 => tr!("Good morning"),
+        12..18 => tr!("Good afternoon"),
+        _ => tr!("Good evening"),
     }
 }
 

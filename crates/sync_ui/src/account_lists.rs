@@ -7,6 +7,7 @@ use std::{
 };
 
 use gpui::{App, AppContext, Context, Entity, Global, SharedString, Subscription, Task, Window};
+use language::{Text, tr};
 use onboarding::usual_place;
 use settings::Page;
 use settings_ui::{KnownVaults, VaultElsewhere, VaultGroup, VaultGroups, open_settings_and};
@@ -32,7 +33,7 @@ pub struct AccountLists {
     /// The folders of this computer that belong to a vault. Nothing before they were read.
     pub(crate) here: Option<LinkedFolders>,
     /// The vault that something happens to, and what.
-    pub(crate) busy: Option<(VaultId, &'static str)>,
+    pub(crate) busy: Option<(VaultId, Text)>,
     pub(crate) problem: Option<(VaultId, SharedString)>,
     looking: Task<()>,
     _known: Subscription,
@@ -49,7 +50,7 @@ pub enum VaultPlace {
     /// Nobody has the key that opens it.
     Lost,
     /// What happens to it now.
-    Busy(&'static str),
+    Busy(Text),
 }
 
 pub(crate) struct Listed {
@@ -257,7 +258,7 @@ impl AccountLists {
         cx: &App,
     ) -> Option<VaultPlace> {
         if let Some((_, what)) = self.busy.as_ref().filter(|(busy, _)| busy == vault) {
-            return Some(VaultPlace::Busy(what));
+            return Some(VaultPlace::Busy(*what));
         }
         let server = account.read(cx).server().clone();
         if let Some(folder) = self.here.as_ref()?.get(&(server, vault.clone())) {
@@ -309,8 +310,8 @@ impl AccountLists {
     /// Nothing before the folders of this computer were read.
     pub(crate) fn groups(&self, cx: &App) -> Option<Groups> {
         let here = self.here.as_ref()?;
-        let mut own = Group::new("Yours", None);
-        let mut shared = Group::new("Shared with You", None);
+        let mut own = Group::new(tr!("Yours"), None);
+        let mut shared = Group::new(tr!("Shared with You"), None);
         let mut teams: Vec<Group> = Vec::new();
         for listed in &self.accounts {
             let Answer::Known(vaults) = &listed.vaults else {
@@ -330,7 +331,8 @@ impl AccountLists {
                             .position(|group| group.team.as_ref() == Some(id));
                         let place = known.unwrap_or_else(|| {
                             let team = listed.teams.iter().find(|team| team.id == *id);
-                            let name = team.map_or("Team", |team| &team.name).to_owned();
+                            let name = team.map_or(tr!("Team").as_str(), |team| &team.name);
+                            let name = name.to_owned();
                             teams.push(Group::new(name, Some(id.clone())));
                             teams.len() - 1
                         });
@@ -356,7 +358,7 @@ impl AccountLists {
         let Some(Groups { mut own, others }) = this.read(cx).groups(cx) else {
             return;
         };
-        own.title = "In Your Account".into();
+        own.title = tr!("In Your Account").into();
         let groups = [own].into_iter().chain(others).map(|group| {
             let elsewhere = group.elsewhere.into_iter();
             let elsewhere = elsewhere
@@ -424,7 +426,7 @@ impl AccountLists {
                 return;
             };
             let id = remote.id.clone();
-            this.update(cx, |this, cx| this.set_busy(&id, "Downloading", cx))
+            this.update(cx, |this, cx| this.set_busy(&id, tr!("Downloading"), cx))
                 .ok();
             let made = folder.clone();
             let done = cx
@@ -444,7 +446,7 @@ impl AccountLists {
         cx.notify();
     }
 
-    pub(crate) fn set_busy(&mut self, vault: &VaultId, what: &'static str, cx: &mut Context<Self>) {
+    pub(crate) fn set_busy(&mut self, vault: &VaultId, what: Text, cx: &mut Context<Self>) {
         self.busy = Some((vault.clone(), what));
         self.problem = None;
         cx.notify();

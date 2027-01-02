@@ -1,0 +1,28 @@
+[package]
+name = "bear"
+description = "Reads a backup of Bear and turns it into notes of Pitaya."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/bear.rs"
+
+[dependencies]
+import.workspace = true
+jiff.workspace = true
+markdown.workspace = true
+notes_index.workspace = true
+percent-encoding.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+vault.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+tempfile.workspace = true
+zip.workspace = true

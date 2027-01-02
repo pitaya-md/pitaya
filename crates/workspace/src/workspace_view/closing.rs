@@ -1,5 +1,6 @@
 use futures::future::{join, join_all};
 use gpui::{Action, App, AsyncWindowContext, Context, Entity, EntityId, Task, Window};
+use language::tr;
 use rustc_hash::FxHashSet;
 use ui::{Alert, AlertButton, ButtonRole, KeepTyped, show_alert};
 
@@ -268,26 +269,31 @@ async fn ask_to_leave(names: &[(String, Flushed)], cx: &mut AsyncWindowContext) 
     let is_kept = names.iter().all(|(_, flushed)| is_kept(*flushed));
     let is_held = names.iter().any(|(_, flushed)| *flushed == Flushed::Held);
     let what = match names {
-        [(name, _)] => format!("“{name}” could not be saved"),
-        names => format!("{} tabs could not be saved", names.len()),
+        [(name, _)] => tr!("“{name}” could not be saved"),
+        names => {
+            let count = names.len();
+            tr!(count, one: "{count} tab could not be saved", other: "{count} tabs could not be saved")
+        }
     };
     let (message, close, role) = if is_kept && is_held {
         (
-            "The vault folder is gone or cannot be written. Pitaya keeps the text and puts it back \
-             when you open the vault again.",
-            "Close and Keep Text",
+            tr!(
+                "The vault folder is gone or cannot be written. Pitaya keeps the text and puts \
+                 it back when you open the vault again."
+            ),
+            tr!("Close and Keep Text"),
             ButtonRole::Normal,
         )
     } else if is_kept {
         (
-            "The text is kept as a draft, which you find with “Show Recovered Texts”.",
-            "Close and Keep Draft",
+            tr!("The text is kept as a draft, which you find with “Show Recovered Texts”."),
+            tr!("Close and Keep Draft"),
             ButtonRole::Normal,
         )
     } else {
         (
-            "The text could not be kept as a draft either. Closing now loses it.",
-            "Close and Lose Text",
+            tr!("The text could not be kept as a draft either. Closing now loses it."),
+            tr!("Close and Lose Text"),
             ButtonRole::Destructive,
         )
     };
@@ -300,7 +306,7 @@ async fn ask_to_leave(names: &[(String, Flushed)], cx: &mut AsyncWindowContext) 
                 role,
             },
             AlertButton {
-                label: "Keep Open".into(),
+                label: tr!("Keep Open").into(),
                 role: ButtonRole::Cancel,
             },
         ],

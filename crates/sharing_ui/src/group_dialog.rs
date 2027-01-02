@@ -235,7 +235,7 @@ impl GroupDialog {
             Some(group) => tr!("Delete the group “{name}”?", name = group.name),
             None => tr!("Delete this group?").to_string(),
         };
-        let answer = confirm(title, message, action.as_str(), window, cx);
+        let answer = confirm(title, message, action, window, cx);
         cx.spawn(async move |this, cx| {
             if answer.await {
                 this.update(cx, |this, cx| {

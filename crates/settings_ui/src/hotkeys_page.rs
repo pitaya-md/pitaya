@@ -2,6 +2,7 @@ use gpui::{
     App, AppContext, Context, Entity, IntoElement, KeyBinding, KeystrokeEvent, ParentElement,
     Render, SharedString, Styled, Subscription, Window, div, prelude::FluentBuilder,
 };
+use language::{Text, tr};
 use settings::{Hotkey, Overrides, Shortcut};
 use ui::{
     Alert, AlertButton, Button, ButtonRole, ButtonVariant, IconName, KeybindingHint, Label,
@@ -13,10 +14,10 @@ use crate::{
     recorded,
 };
 
-const NEEDS_MODIFIER: &str = if cfg!(target_os = "macos") {
-    "Add ⌘, ⌃ or ⌥ to this key"
+const NEEDS_MODIFIER: Text = if cfg!(target_os = "macos") {
+    tr!("Add ⌘, ⌃ or ⌥ to this key")
 } else {
-    "Add Ctrl or Alt to this key"
+    tr!("Add Ctrl or Alt to this key")
 };
 
 /// Every command with its shortcuts. The user records others, takes them away and resets them.
@@ -39,7 +40,8 @@ impl HotkeysPage {
     pub fn new(config: &Entity<VaultConfig>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let overrides = config.read(cx).hotkeys.clone();
         let filter = cx.new(|cx| {
-            TextField::search("Search shortcuts", window, cx).placeholder("Search shortcuts")
+            TextField::search(tr!("Search shortcuts"), window, cx)
+                .placeholder(tr!("Search shortcuts"))
         });
         let subscriptions = [
             cx.observe(&overrides, |_, _, cx| cx.notify()),
@@ -122,18 +124,19 @@ impl HotkeysPage {
 
     fn reset_all(&self, window: &mut Window, cx: &mut Context<Self>) {
         let question = Alert {
-            title: "Reset all shortcuts?".into(),
-            message:
-                "The shortcuts that you changed in this vault get their defaults back, on all \
-                      of your devices."
-                    .into(),
+            title: tr!("Reset all shortcuts?").into(),
+            message: tr!(
+                "The shortcuts that you changed in this vault get their defaults back, on all of \
+                 your devices."
+            )
+            .into(),
             buttons: vec![
                 AlertButton {
-                    label: "Reset All".into(),
+                    label: tr!("Reset All").into(),
                     role: ButtonRole::Destructive,
                 },
                 AlertButton {
-                    label: "Cancel".into(),
+                    label: tr!("Cancel").into(),
                     role: ButtonRole::Cancel,
                 },
             ],
@@ -159,12 +162,15 @@ impl HotkeysPage {
         let recording = recording.filter(|recording| recording.hotkey.id == hotkey.id);
         let hint = shortcut_text(command, cx);
         let name = match (&recording, &hint) {
-            (Some(_), _) => "Type a shortcut…".into(),
+            (Some(_), _) => tr!("Type a shortcut…").into(),
             (None, Some(keys)) => keys.clone(),
-            (None, None) => "None".into(),
+            (None, None) => tr!("None").into(),
         };
         let record = Button::new(format!("record-{}", hotkey.id), name)
-            .tooltip(Tooltip::new(format!("Shortcut of {}", command.label)))
+            .tooltip(Tooltip::new(tr!(
+                "Shortcut of {label}",
+                label = command.label()
+            )))
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener({
                 let hotkey = hotkey.clone();
@@ -179,7 +185,7 @@ impl HotkeysPage {
             }));
         let is_changed = overrides.get(&hotkey.id).is_some();
         let reset = is_changed.then(|| {
-            let label = format!("Reset the shortcut of {}", command.label);
+            let label = tr!("Reset the shortcut of {label}", label = command.label());
             Button::icon_only(format!("reset-{}", hotkey.id), IconName::Undo, label).on_click(
                 cx.listener({
                     let hotkey = hotkey.clone();
@@ -190,7 +196,7 @@ impl HotkeysPage {
         let problem = recording
             .and_then(|recording| recording.problem.clone())
             .or_else(|| conflicts_text(command, overrides, cx));
-        SettingsRow::new(hotkey.id.to_string(), command.label.clone())
+        SettingsRow::new(hotkey.id.to_string(), command.label())
             .problem(problem)
             .children(reset)
             .child(record)
@@ -208,7 +214,7 @@ fn shortcut_text(command: &Command, cx: &App) -> Option<SharedString> {
             texts.push(keys);
         }
     }
-    (!texts.is_empty()).then(|| texts.join("  or  ").into())
+    (!texts.is_empty()).then(|| texts.join(&format!("  {}  ", tr!("or"))).into())
 }
 
 fn is_of(command: &Command, binding: &KeyBinding) -> bool {
@@ -218,23 +224,24 @@ fn is_of(command: &Command, binding: &KeyBinding) -> bool {
 fn conflicts_text(command: &Command, overrides: &Overrides, cx: &App) -> Option<SharedString> {
     let all = Hotkeys::commands(cx);
     let hotkeys = || all.iter().map(Command::hotkey);
-    let mut names: Vec<&str> = Vec::new();
+    let mut names: Vec<SharedString> = Vec::new();
     for keys in overrides.keys(command.hotkey()) {
         for other in overrides.conflicts(keys, command.hotkey(), hotkeys()) {
             let other = all.iter().find(|command| command.hotkey().id == other.id);
-            if let Some(other) = other.filter(|other| !names.contains(&&*other.label)) {
-                names.push(&other.label);
+            if let Some(other) = other.filter(|other| !names.contains(&other.label())) {
+                names.push(other.label());
             }
         }
     }
-    (!names.is_empty()).then(|| format!("Also the shortcut of {}", names.join(", ")).into())
+    (!names.is_empty())
+        .then(|| tr!("Also the shortcut of {names}", names = names.join(", ")).into())
 }
 
 impl Render for HotkeysPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let filter = self.filter.read(cx).text(cx).trim().to_lowercase();
         let is_shown = |command: &&Command| {
-            let texts = [Some(command.label.clone()), Some(command.group.clone())];
+            let texts = [command.label(), command.group(), command.english_label()].map(Some);
             let texts = texts
                 .into_iter()
                 .chain([shortcut_text(command, cx)])
@@ -249,10 +256,10 @@ impl Render for HotkeysPage {
             let row = self.row(command, cx);
             match sections
                 .iter_mut()
-                .find(|(group, _)| *group == command.group)
+                .find(|(group, _)| *group == command.group())
             {
                 Some((_, rows)) => rows.push(row),
-                None => sections.push((command.group.clone(), vec![row])),
+                None => sections.push((command.group(), vec![row])),
             }
         }
         let is_empty = sections.is_empty();
@@ -267,10 +274,10 @@ impl Render for HotkeysPage {
             .child(self.filter.clone())
             .children(sections)
             .when(is_empty, |page| {
-                page.child(Label::new("No shortcuts found").tone(Tone::Muted))
+                page.child(Label::new(tr!("No shortcuts found")).tone(Tone::Muted))
             })
             .when(has_changes, |page| {
-                let reset = Button::new("reset-all", "Reset All…")
+                let reset = Button::new("reset-all", tr!("Reset All…"))
                     .variant(ButtonVariant::Secondary)
                     .on_click(cx.listener(|this, _, window, cx| this.reset_all(window, cx)));
                 page.child(div().flex().child(reset))

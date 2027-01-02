@@ -241,6 +241,7 @@ impl ObsidianDialog {
                 source.note_count(),
                 source.attachment_count(),
                 change,
+                cx,
             ))
             .children(self.folder.as_ref().map(labeled_folder))
             .child(if source.has_config() {

@@ -3,6 +3,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString,
     StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity, Window, div, px,
 };
+use language::tr;
 use onboarding::pieces::caution;
 use settings_ui::ChoiceCard;
 use sync::{
@@ -60,10 +61,10 @@ impl Room {
     pub fn lacks_vaults(self) -> Option<String> {
         let Usage { vaults, .. } = self.account;
         let limit = vaults.limit.filter(|_| vaults.is_reached())?;
-        Some(format!(
-            "This account has {} of {limit} vaults, so there is no room for a new one. Vaults that \
-             other people share with you do not count.",
-            vaults.used
+        Some(tr!(
+            "This account has {used} of {limit} vaults, so there is no room for a new one. \
+             Vaults that other people share with you do not count.",
+            used = vaults.used
         ))
     }
 
@@ -74,11 +75,11 @@ impl Room {
         }
         let left = self.left()?;
         self.lacks_space().then(|| {
-            format!(
-                "This folder has {} and the account has {} left. What does not fit waits on this \
-                 computer.",
-                space(self.folder),
-                space(left)
+            tr!(
+                "This folder has {folder} and the account has {left} left. What does not fit \
+                 waits on this computer.",
+                folder = space(self.folder),
+                left = space(left)
             )
         })
     }
@@ -149,16 +150,20 @@ pub(crate) fn protection<C: Fn(&mut Window, &mut App) + 'static>(
         (
             "sync.mode-standard",
             EncryptionMode::Managed,
-            "Standard",
-            "Whoever runs the server can read your notes. A forgotten password does not cost you \
-             the vault.",
+            tr!("Standard"),
+            tr!(
+                "Whoever runs the server can read your notes. A forgotten password does not cost \
+                 you the vault."
+            ),
         ),
         (
             "sync.mode-private",
             EncryptionMode::EndToEnd,
-            "Private",
-            "Notes are encrypted here, with a key that the server does not keep. Without the \
-             password and the recovery key, nobody can open them again.",
+            tr!("Private"),
+            tr!(
+                "Notes are encrypted here, with a key that the server does not keep. Without the \
+                 password and the recovery key, nobody can open them again."
+            ),
         ),
     ];
     let cards = modes.map(|(id, mode, title, detail)| {
@@ -170,7 +175,7 @@ pub(crate) fn protection<C: Fn(&mut Window, &mut App) + 'static>(
         .gap(rems_from_px(8.))
         .children(cards)
         .child(dialog::note(
-            "To change this later, Pitaya makes a new vault and sends the notes again.",
+            tr!("To change this later, Pitaya makes a new vault and sends the notes again."),
             cx,
         ))
 }
@@ -183,7 +188,7 @@ impl VaultChoice {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let field = cx.new(|cx| TextField::new("Vault Name", window, cx));
+        let field = cx.new(|cx| TextField::new(tr!("Vault Name"), window, cx));
         field.update(cx, |field, cx| field.set_text(name, cx));
         let submits = cx.subscribe_in(&field, window, Self::follow);
         let mut this = Self {
@@ -352,8 +357,12 @@ impl VaultChoice {
             cx,
         );
         [
-            labelled("sync.vault-name", "Name on the Server", self.name.clone()),
-            labelled("sync.protection", "Protection", protection),
+            labelled(
+                "sync.vault-name",
+                tr!("Name on the Server"),
+                self.name.clone(),
+            ),
+            labelled("sync.protection", tr!("Protection"), protection),
         ]
     }
 
@@ -383,14 +392,14 @@ impl VaultChoice {
             (
                 "sync.is-same",
                 true,
-                "It Is the Same",
-                "Combines the two. No text is lost.",
+                tr!("It Is the Same"),
+                tr!("Combines the two. No text is lost."),
             ),
             (
                 "sync.is-another",
                 false,
-                "It Is Another",
-                "Goes on with a separate vault.",
+                tr!("It Is Another"),
+                tr!("Goes on with a separate vault."),
             ),
         ];
         let cards = answers.map(|(id, is_same, title, detail)| {
@@ -401,7 +410,7 @@ impl VaultChoice {
             .flex()
             .flex_col()
             .gap(rems_from_px(4.))
-            .child(div().child(format!(
+            .child(div().child(tr!(
                 "There is already a vault named {name}. Is this folder the same one?"
             )))
             .child(dialog::note(namesake.detail(), cx));
@@ -417,13 +426,16 @@ impl VaultChoice {
         let vault = &existing.vault;
         let name = &vault.name;
         if existing.is_read_only() {
-            let words = format!("You can only read {name}, so you cannot write in this folder.");
+            let words = tr!("You can only read {name}, so you cannot write in this folder.");
             if self.is_folder_new {
                 return Some(dialog::note(words, cx));
             }
             let words = format!(
-                "{words} Your own notes stay on this computer. Where both have the same note, \
-                 yours goes to Recovered Texts."
+                "{words} {}",
+                tr!(
+                    "Your own notes stay on this computer. Where both have the same note, yours \
+                     goes to Recovered Texts."
+                )
             );
             return Some(caution(words, cx).mt_0());
         }
@@ -431,12 +443,10 @@ impl VaultChoice {
             return None;
         }
         let people = vault.member_count.filter(|count| *count > 1);
-        let people = people.map(|count| {
-            format!("The {count} people of {name} will get the notes of this folder.")
-        });
+        let people = people
+            .map(|count| tr!("The {count} people of {name} will get the notes of this folder."));
         let is_open = vault.encryption_mode == EncryptionMode::Managed;
-        let server =
-            is_open.then(|| format!("Whoever runs the server can read the notes of {name}."));
+        let server = is_open.then(|| tr!("Whoever runs the server can read the notes of {name}."));
         let words: Vec<_> = [people, server].into_iter().flatten().collect();
         (!words.is_empty()).then(|| dialog::note(words.join(" "), cx))
     }
@@ -481,8 +491,8 @@ impl VaultChoice {
             .gap(rems_from_px(16.))
             .children(groups);
         let what = match self.is_folder_new {
-            true => "This folder is empty. The notes of the vault come here.",
-            false => "Files that are here and on the server are combined. No text is lost.",
+            true => tr!("This folder is empty. The notes of the vault come here."),
+            false => tr!("Files that are here and on the server are combined. No text is lost."),
         };
         let is_combined = self.is_folder_new || !self.chosen().is_some_and(Existing::is_read_only);
         let words = div()
@@ -534,7 +544,7 @@ impl VaultChoice {
         }
         let page = cx.global::<SyncServices>().plans.clone()?;
         let open = move |_: &mut Window, cx: &mut App| cx.open_url(&page);
-        Some(quiet_button("sync.plans", "See Plans", false, open))
+        Some(quiet_button("sync.plans", tr!("See Plans"), false, open))
     }
 }
 
@@ -543,18 +553,18 @@ impl Render for VaultChoice {
         let content = div().flex().flex_col().gap(rems_from_px(16.));
         let problem = self.problem.clone().map(|text| dialog::problem(text, cx));
         let cancel = press(cx, |_, _, cx| cx.emit(DismissEvent));
-        let cancel = quiet_button("sync.setup-cancel", "Cancel", self.is_busy, cancel);
+        let cancel = quiet_button("sync.setup-cancel", tr!("Cancel"), self.is_busy, cancel);
         let Some(vaults) = &self.vaults else {
             let retry = self.problem.is_some().then(|| {
                 let retry = press(cx, |this, _, cx| this.load(cx));
-                button("sync.vaults-retry", "Try Again", true, false, retry)
+                button("sync.vaults-retry", tr!("Try Again"), true, false, retry)
             });
             let waits = retry.is_none().then(|| {
                 div()
                     .flex()
                     .justify_center()
                     .py(rems_from_px(16.))
-                    .child(Spinner::new("sync.vaults-wait", "Loading the vaults"))
+                    .child(Spinner::new("sync.vaults-wait", tr!("Loading the vaults")))
             });
             return content
                 .children(waits)
@@ -564,7 +574,7 @@ impl Render for VaultChoice {
         if let Some(namesake) = vaults.namesake(&self.first_name).filter(|_| self.is_asking) {
             let is_ready = !self.is_busy && self.is_same.is_some();
             let go_on = press(cx, Self::answer);
-            let go_on = button("sync.answer", "Continue", true, !is_ready, go_on);
+            let go_on = button("sync.answer", tr!("Continue"), true, !is_ready, go_on);
             return content
                 .children(self.question(namesake, cx))
                 .children(problem)
@@ -574,8 +584,8 @@ impl Render for VaultChoice {
         let kinds = (!vaults.groups.is_empty()).then(|| {
             let kinds = SegmentedControl::new(
                 "sync.vault-kind",
-                "Vault on the server",
-                ["New Vault", "Existing Vault"],
+                tr!("Vault on the server"),
+                [tr!("New Vault"), tr!("Existing Vault")],
                 usize::from(self.is_existing),
             )
             .on_select(move |index, _, cx| {
@@ -593,8 +603,10 @@ impl Render for VaultChoice {
         });
         let nothing_there = (self.is_folder_new && vaults.groups.is_empty()).then(|| {
             dialog::note(
-                "This account has no vaults yet. To get notes from another computer, turn on sync \
-                 there first, with this account.",
+                tr!(
+                    "This account has no vaults yet. To get notes from another computer, turn on \
+                     sync there first, with this account."
+                ),
                 cx,
             )
         });
@@ -604,9 +616,11 @@ impl Render for VaultChoice {
         };
         let is_ready = !self.is_busy && self.remote(cx).is_some();
         let label = match self.chosen().filter(|_| self.is_existing) {
-            Some(existing) if existing.is_read_only() && !self.is_folder_new => "Combine Anyway",
-            Some(_) if !self.is_folder_new => "Combine",
-            _ => "Turn On Sync",
+            Some(existing) if existing.is_read_only() && !self.is_folder_new => {
+                tr!("Combine Anyway")
+            }
+            Some(_) if !self.is_folder_new => tr!("Combine"),
+            _ => tr!("Turn On Sync"),
         };
         let turn_on = press(cx, Self::turn_on);
         let turn_on = button("sync.turn-on", label, true, !is_ready, turn_on);
@@ -621,7 +635,7 @@ impl Render for VaultChoice {
             .is_some_and(|room| !room.account.vaults.is_reached());
         let exclude = (lacks_space && has_vaults).then(|| {
             let exclude = press(cx, Self::exclude);
-            let label = "Choose What Stays Here…";
+            let label = tr!("Choose What Stays Here…");
             div()
                 .flex()
                 .child(button("sync.exclude", label, false, self.is_busy, exclude))

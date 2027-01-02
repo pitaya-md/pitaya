@@ -1,4 +1,5 @@
 use gpui::{AppContext, Context, Div, ParentElement, SharedString, Styled, Window, div};
+use language::{Text, tr};
 use onboarding::motion::Screen;
 use onboarding::pieces::{field, form, link, links, main_button, named, note, picture, screen};
 use sync::{
@@ -10,7 +11,7 @@ use ui::IconName;
 
 use super::{
     AccountStart, AfterKeys, Stage, Way,
-    screens::{card, counted, press},
+    screens::{card, press},
     server_problem, way_with,
 };
 use crate::{
@@ -94,15 +95,18 @@ impl Invited {
 
 pub(super) fn who_invites(inviter: Option<&str>) -> String {
     let inviter = inviter.map(str::trim).filter(|name| !name.is_empty());
-    format!("{} invited you", inviter.unwrap_or("Someone"))
+    match inviter {
+        Some(inviter) => tr!("{inviter} invited you"),
+        None => tr!("Someone invited you").to_string(),
+    }
 }
 
-pub(super) fn may(role: Role) -> &'static str {
+pub(super) fn may(role: Role) -> Text {
     match role {
-        Role::Owner | Role::Admin => "read and edit the notes, and manage the vault",
-        Role::Editor => "read and edit the notes",
-        Role::Viewer | Role::Unknown => "read the notes",
-        Role::Guest => "see only what is shared with you",
+        Role::Owner | Role::Admin => tr!("You can read and edit the notes, and manage the vault"),
+        Role::Editor => tr!("You can read and edit the notes"),
+        Role::Viewer | Role::Unknown => tr!("You can read the notes"),
+        Role::Guest => tr!("You can see only what is shared with you"),
     }
 }
 
@@ -236,7 +240,8 @@ impl AccountStart {
                     }
                     Ok(Outcome::MemberAlready) => {
                         this.not_now(window, cx);
-                        let problem = "You are in this vault already. The invitation was not used.";
+                        let problem =
+                            tr!("You are in this vault already. The invitation was not used.");
                         this.problem = Some(problem.into());
                     }
                     Err(error) => match Refusal::of(&error) {
@@ -258,14 +263,14 @@ impl AccountStart {
         let is_official = asks.is_some() && asks.as_ref() == official;
         let text = match (&invite.server, &asks) {
             (_, None) => {
-                return note(
-                    "The link does not say which server it is from. Paste the whole address of the \
-                     invitation instead.",
-                );
+                return note(tr!(
+                    "The link does not say which server it is from. Paste the whole address of \
+                     the invitation instead."
+                ));
             }
-            (Some(_), _) if is_official => "The server of Pitaya",
-            (Some(_), _) => "Go on only if you know this server",
-            (None, _) => "The link names no server, so Pitaya asks this one",
+            (Some(_), _) if is_official => tr!("The server of Pitaya"),
+            (Some(_), _) => tr!("Go on only if you know this server"),
+            (None, _) => tr!("The link names no server, so Pitaya asks this one"),
         };
         let server = asks.map(|server| SharedString::from(server.to_string()));
         card(
@@ -281,24 +286,28 @@ impl AccountStart {
         let invite = self.invite(cx);
         let words = match self.opened_invite {
             Some(_) => screen(
-                "You opened an invitation",
-                "Pitaya asks this server about it when you continue.",
+                tr!("You opened an invitation"),
+                tr!("Pitaya asks this server about it when you continue."),
             ),
             None => screen(
-                "Paste your invitation",
-                "It is the link that someone sent you.",
+                tr!("Paste your invitation"),
+                tr!("It is the link that someone sent you."),
             ),
         };
         let can_ask = invite
             .as_ref()
             .is_some_and(|invite| invite.asks(cx).is_some());
         let has_text = !self.invite_link.read(cx).text(cx).trim().is_empty();
-        let label = if self.is_busy { "Looking" } else { "Continue" };
+        let label = if self.is_busy {
+            tr!("Looking")
+        } else {
+            tr!("Continue")
+        };
         let is_ready = !self.is_busy && (can_ask || invite.is_none() && has_text);
         let mut screen = self.ask(words, Some(picture(IconName::Mail, true, cx)), cx);
         if self.opened_invite.is_none() {
             let link = named("start.invite-link").child(self.invite_link.clone());
-            screen = screen.child(form().child(field("Invitation link").child(link)));
+            screen = screen.child(form().child(field(tr!("Invitation link")).child(link)));
         }
         let server = invite.map(|invite| self.server_of(&invite, cx));
         screen
@@ -319,26 +328,30 @@ impl AccountStart {
         let email = account.and_then(SyncAccount::signed_in);
         let email = email.map(|account| account.email.clone());
         let place = match self.own_server(cx) {
-            Some(_) => "Your account on this server",
-            None => "Your Pitaya account",
+            Some(_) => tr!("Your account on this server"),
+            None => tr!("Your Pitaya account"),
         };
         let people = invited.member_count.map(|count| {
-            let people = counted(count.into(), "person is", "people are");
-            note(format!("{people} in this vault now."))
+            note(tr!(
+                count,
+                one: "{count} person is in this vault now.",
+                other: "{count} people are in this vault now.",
+            ))
         });
         let label = if self.is_busy {
-            "Joining"
+            tr!("Joining")
         } else {
-            "Accept Invitation"
+            tr!("Accept Invitation")
         };
         let is_ready = !self.is_busy;
         let screen = self.ask(
             screen(
-                format!("Join {}?", invited.vault),
+                tr!("Join {vault}?", vault = invited.vault),
                 format!(
-                    "{}. You can {}. The other members see your name.",
+                    "{}. {}. {}",
                     who_invites(invited.inviter.as_deref()),
-                    may(invited.role)
+                    may(invited.role),
+                    tr!("The other members see your name.")
                 ),
             ),
             Some(picture(IconName::Users, true, cx)),
@@ -361,7 +374,7 @@ impl AccountStart {
             ))
             .child(links().child(link(
                 "start.not-now",
-                "Not Now",
+                tr!("Not Now"),
                 press(cx, |this, window, cx| {
                     if !this.is_busy {
                         this.not_now(window, cx);
@@ -379,37 +392,45 @@ impl AccountStart {
     pub(super) fn joined(&self, vault: &RemoteVault, cx: &Context<Self>) -> Screen {
         self.ask(
             screen(
-                format!("You are in {} now", name_of(vault)),
-                "Pitaya could not find out yet whether it opens for you. The vault stays in your \
-                 list, also if you ask later.",
+                tr!("You are in {vault} now", vault = name_of(vault)),
+                tr!(
+                    "Pitaya could not find out yet whether it opens for you. The vault stays in \
+                     your list, also if you ask later."
+                ),
             ),
             Some(picture(IconName::Users, true, cx)),
             cx,
         )
         .child(main_button(
             "start.go",
-            if self.is_busy { "Asking" } else { "Try Again" },
+            if self.is_busy {
+                tr!("Asking")
+            } else {
+                tr!("Try Again")
+            },
             !self.is_busy,
             press(cx, Self::ask_again),
         ))
         .child(links().child(link(
             "start.my-vaults",
-            "Open my vaults",
+            tr!("Open my vaults"),
             press(cx, Self::show_vaults),
         )))
     }
 
     pub(super) fn refused(&self, refusal: Refusal, cx: &Context<Self>) -> Screen {
-        const ASK: &str = "Ask the person who sent it for another one. Nothing changed in your \
-                           account.";
+        const ASK: Text =
+            tr!("Ask the person who sent it for another one. Nothing changed in your account.");
         let (title, text) = match refusal {
-            Refusal::Expired => ("This invitation has expired", ASK),
-            Refusal::Used => ("This invitation was used already", ASK),
-            Refusal::Gone => ("This invitation does not exist any more", ASK),
+            Refusal::Expired => (tr!("This invitation has expired"), ASK),
+            Refusal::Used => (tr!("This invitation was used already"), ASK),
+            Refusal::Gone => (tr!("This invitation does not exist any more"), ASK),
             Refusal::ForAnother => (
-                "This invitation is for another account",
-                "Sign in with the email that got the invitation, or ask the person who sent it for \
-                 another one.",
+                tr!("This invitation is for another account"),
+                tr!(
+                    "Sign in with the email that got the invitation, or ask the person who sent \
+                     it for another one."
+                ),
             ),
         };
         let account = self.account.as_ref().map(|account| account.read(cx));
@@ -417,10 +438,14 @@ impl AccountStart {
         let out = match is_signed_in {
             true => link(
                 "start.my-vaults",
-                "Open my vaults",
+                tr!("Open my vaults"),
                 press(cx, Self::not_now),
             ),
-            false => link("start.leave", "Back to the start", press(cx, Self::leave)),
+            false => link(
+                "start.leave",
+                tr!("Back to the start"),
+                press(cx, Self::leave),
+            ),
         };
         self.ask(
             screen(title, text),
@@ -429,7 +454,7 @@ impl AccountStart {
         )
         .child(main_button(
             "start.go",
-            "Paste Another Invitation",
+            tr!("Paste Another Invitation"),
             true,
             press(cx, Self::paste_another),
         ))

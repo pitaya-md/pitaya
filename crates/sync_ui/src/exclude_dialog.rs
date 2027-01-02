@@ -10,6 +10,7 @@ use gpui::{
     Focusable, InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled,
     Subscription, Task, Toggled, WeakEntity, Window, div, uniform_list,
 };
+use language::tr;
 use onboarding::pieces::caution;
 use rustc_hash::{FxHashMap, FxHashSet};
 use settings_ui::open_dialog;
@@ -94,12 +95,12 @@ pub(crate) fn name_of(path: &VaultPath) -> SharedString {
 /// What it is and where, such as `Note in Work`.
 pub(crate) fn place_of(entry: &Entry) -> SharedString {
     let kind = match icon_of(entry) {
-        IconName::Folder => "Folder",
-        IconName::FileText => "Note",
-        _ => "File",
+        IconName::Folder => tr!("Folder"),
+        IconName::FileText => tr!("Note"),
+        _ => tr!("File"),
     };
     match entry.path().as_str().rsplit_once('/') {
-        Some((folder, _)) => format!("{kind} in {folder}").into(),
+        Some((folder, _)) => tr!("{kind} in {folder}").into(),
         None => kind.into(),
     }
 }
@@ -148,8 +149,8 @@ impl ExcludeDialog {
         let preferences = known.read(cx).link()?.preferences.clone();
         let dialog = cx.new(|cx| {
             let query = cx.new(|cx| {
-                TextField::search("Search", window, cx)
-                    .placeholder("Search, or *.mov for a type of file")
+                TextField::search(tr!("Search"), window, cx)
+                    .placeholder(tr!("Search, or *.mov for a type of file"))
             });
             let events = cx.subscribe(&query, |this: &mut Self, _, event, cx| {
                 if *event == TextFieldEvent::Changed {
@@ -177,7 +178,7 @@ impl ExcludeDialog {
     }
 
     pub fn show(dialog: Entity<Self>, window: &mut Window, cx: &mut App) {
-        open_dialog("Exclude from Sync", dialog, window, cx);
+        open_dialog(tr!("Exclude from Sync"), dialog, window, cx);
     }
 
     fn arrange(&mut self, cx: &mut Context<Self>) {
@@ -268,7 +269,7 @@ impl ExcludeDialog {
         let rules = SyncRules::new(without.clone());
         if !rules.excludes_path(path.as_str()) {
             let is_image = rules.ignores_file(path.as_str());
-            return is_image.then(|| "Images are off".into());
+            return is_image.then(|| tr!("Images are off").into());
         }
         let is_reason = |pattern: &&String| {
             let alone = SyncPreferences {
@@ -279,7 +280,7 @@ impl ExcludeDialog {
         };
         let reason = without.excluded_paths.iter().rfind(is_reason)?;
         Some(match SyncPreferences::path_in(reason) {
-            Some(folder) => format!("In {folder}").into(),
+            Some(folder) => tr!("In {folder}").into(),
             None => reason.clone().into(),
         })
     }
@@ -332,13 +333,14 @@ impl ExcludeDialog {
                 return place;
             }
             let is_open = self.open_folders.contains(path);
+            let name = entry.name();
             let (icon, does) = match is_open {
-                true => (IconName::DisclosureDown, "Close"),
-                false => (IconName::DisclosureRight, "Open"),
+                true => (IconName::DisclosureDown, tr!("Close {name}")),
+                false => (IconName::DisclosureRight, tr!("Open {name}")),
             };
             let id = format!("sync.open-{path}");
             let toggled = path.clone();
-            let arrow = Button::icon_only(id.clone(), icon, format!("{does} {}", entry.name()))
+            let arrow = Button::icon_only(id.clone(), icon, does)
                 .size(ControlSize::Small)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.toggle_folder(&toggled, cx);
@@ -361,10 +363,10 @@ impl ExcludeDialog {
     fn pattern(&self, pattern: &str, cx: &Context<Self>) -> AnyElement {
         let is_on = |all: &SyncPreferences| all.excluded_paths.iter().any(|known| known == pattern);
         let label = match SyncPreferences::path_in(pattern) {
-            Some(path) => format!("“{path}”, once it exists"),
+            Some(path) => tr!("“{path}”, once it exists"),
             None => match pattern.strip_prefix('!') {
-                Some(name) => format!("“{name}” syncs even if something above excludes it"),
-                None => format!("Everything named “{pattern}”"),
+                Some(name) => tr!("“{name}” syncs even if something above excludes it"),
+                None => tr!("Everything named “{pattern}”"),
             },
         };
         let toggled = pattern.to_owned();
@@ -388,7 +390,7 @@ impl ExcludeDialog {
             is_locked: false,
             depth: 0,
             arrow: None,
-            end: (!pattern.starts_with('!')).then(|| "Also what comes later".into()),
+            end: (!pattern.starts_with('!')).then(|| tr!("Also what comes later").into()),
         }
         .draw(press(cx, move |this, _, cx| toggle(this, cx)), cx)
     }
@@ -414,19 +416,29 @@ impl ExcludeDialog {
         let synced = size.bytes - size.bytes_out;
         Some(match self.room {
             Some(room) if synced > room => (
-                format!("Still {} too much for the account.", space(synced - room)),
+                tr!(
+                    "Still {space} too much for the account.",
+                    space = space(synced - room)
+                ),
                 true,
             ),
             Some(room) => (
-                format!("It fits now: {} of {}.", space(synced), space(room)),
+                tr!(
+                    "It fits now: {synced} of {room}.",
+                    synced = space(synced),
+                    room = space(room)
+                ),
                 false,
             ),
-            None if size.files_out == 0 => (format!("Everything syncs, {}.", space(synced)), false),
+            None if size.files_out == 0 => (
+                tr!("Everything syncs, {synced}.", synced = space(synced)),
+                false,
+            ),
             None => (
-                format!(
-                    "{} stay here, {} sync.",
-                    space(size.bytes_out),
-                    space(synced)
+                tr!(
+                    "{space} stay here, {synced} sync.",
+                    space = space(size.bytes_out),
+                    synced = space(synced)
                 ),
                 false,
             ),
@@ -448,13 +460,13 @@ impl Render for ExcludeDialog {
             .is_some_and(|sync| sync.read(cx).is_linked());
         let kept = (is_linked && is_added()).then(|| {
             dialog::note(
-                "What is on the server already stays there and on your other devices.",
+                tr!("What is on the server already stays there and on your other devices."),
                 cx,
             )
         });
         let height = rems_from_px(ROW * MOST_ROWS as f32 + PADDING * 2.);
         let list = match self.rows.is_empty() {
-            true => dialog::note("Nothing in the vault has this name.", cx)
+            true => dialog::note(tr!("Nothing in the vault has this name."), cx)
                 .h(height)
                 .p(rems_from_px(10.))
                 .into_any_element(),
@@ -486,9 +498,9 @@ impl Render for ExcludeDialog {
         let cancel = press(cx, |_: &mut Self, _, cx| cx.emit(DismissEvent));
         let save = press(cx, Self::save);
         dialog::body(dialog::WIDTH)
-            .child(dialog::header("Exclude from Sync", cx))
+            .child(dialog::header(tr!("Exclude from Sync"), cx))
             .child(dialog::note(
-                "What you mark stays only on this computer.",
+                tr!("What you mark stays only on this computer."),
                 cx,
             ))
             .child(
@@ -502,8 +514,8 @@ impl Render for ExcludeDialog {
                     .children(kept),
             )
             .child(dialog::buttons([
-                quiet_button("sync.out-cancel", "Cancel", false, cancel),
-                button("sync.out-save", "Save", true, !is_changed, save),
+                quiet_button("sync.out-cancel", tr!("Cancel"), false, cancel),
+                button("sync.out-save", tr!("Save"), true, !is_changed, save),
             ]))
     }
 }

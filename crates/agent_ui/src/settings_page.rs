@@ -57,24 +57,25 @@ struct AgentsPage {
 }
 
 pub(crate) fn register(cx: &mut App) {
-    let entry = |id: &str, section: &str, label: &str, keywords: &[&str]| Entry {
-        id: id.into(),
-        section: section.into(),
-        label: label.into(),
-        description: "".into(),
-        keywords: keywords.iter().copied().map(Into::into).collect(),
-    };
     let page =
         SettingsPage::for_vault(PAGE, tr!("AI"), IconName::Sparkles, |config, window, cx| {
             let config = config.clone();
             cx.new(|cx| AgentsPage::new(&config, window, cx))
         })
-        .entries(move |_| {
-            vec![entry(
+        .entries(|_| {
+            vec![Entry::new(
                 "agents.on",
-                tr!("AI").as_str(),
-                SWITCH.as_str(),
-                &["memory", "agents", "MCP", "assistant", "Claude", "Codex"],
+                tr!("AI"),
+                SWITCH,
+                None,
+                &[
+                    tr!("memory"),
+                    tr!("agents"),
+                    tr!("assistant"),
+                    tr!("MCP"),
+                    tr!("Claude"),
+                    tr!("Codex"),
+                ],
             )]
         });
     SettingsPages::register([page], cx);

@@ -4,6 +4,7 @@ use gpui::{
     AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window, div,
 };
+use language::tr;
 use secrets::Secret;
 use settings_ui::{SettingsRow, SettingsSection};
 use ui::{TextField, copy_secret, rems_from_px};
@@ -33,8 +34,8 @@ pub struct SentInvites(Vec<SentInvite>);
 /// A field for several addresses, which become chips once something follows them.
 pub fn emails_field<V>(window: &mut Window, cx: &mut Context<V>) -> Entity<TextField> {
     cx.new(|cx| {
-        TextField::new("Emails", window, cx)
-            .placeholder("One or more emails")
+        TextField::new(tr!("Emails"), window, cx)
+            .placeholder(tr!("One or more emails"))
             .chips(finished, cx)
     })
 }
@@ -71,7 +72,7 @@ pub fn emails(text: &str) -> Result<Vec<String>, SharedString> {
         .map(str::to_lowercase)
         .partition(|word| is_email(word));
     if !bad.is_empty() {
-        return Err(format!("Not an email address: {}", bad.join(", ")).into());
+        return Err(tr!("Not an email address: {bad}", bad = bad.join(", ")).into());
     }
     let mut emails: Vec<String> = Vec::new();
     for email in good {
@@ -127,11 +128,11 @@ impl SentInvites {
         let sent = self.count(|outcome| matches!(outcome, InviteOutcome::Sent(_)));
         let added = self.count(|outcome| matches!(outcome, InviteOutcome::Added));
         match (sent, added) {
-            (0, 0) => "No Invitation Left".to_owned(),
-            (0, 1) => "One Person Added".to_owned(),
-            (0, count) => format!("{count} People Added"),
-            (1, _) => "Invitation Ready".to_owned(),
-            (count, _) => format!("{count} Invitations Ready"),
+            (0, 0) => tr!("No Invitation Left").to_string(),
+            (0, 1) => tr!("One Person Added").to_string(),
+            (0, count) => tr!("{count} People Added"),
+            (1, _) => tr!("Invitation Ready").to_string(),
+            (count, _) => tr!("{count} Invitations Ready"),
         }
     }
 
@@ -143,13 +144,13 @@ impl SentInvites {
                 InviteOutcome::Sent(link) => row.children(link.clone().map(|link| {
                     button(
                         format!("{id}.copy-{}", sent.email),
-                        "Copy Link",
+                        tr!("Copy Link"),
                         false,
                         false,
                         move |window, cx| copy_secret(link.expose(), window, cx),
                     )
                 })),
-                InviteOutcome::Added => row.description("Is in the vault now"),
+                InviteOutcome::Added => row.description(tr!("Is in the vault now")),
                 InviteOutcome::NotNeeded(why) => row.description(why.clone()),
                 InviteOutcome::Failed(problem) => row.problem(Some(problem.clone())),
             }

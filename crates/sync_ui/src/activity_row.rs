@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, App, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, Window,
     div,
 };
+use language::{Text, tr};
 use row_list::{Row, RowListEvent, RowPlace, RowTitle};
 use sync_engine::{Activity, ActivityKind};
 use ui::{Button, ButtonVariant, ControlSize, IconName, Label, LabelSize, Tone, rems_from_px};
@@ -63,39 +64,45 @@ fn icon(kind: ActivityKind) -> IconName {
     }
 }
 
-fn title(kind: ActivityKind) -> &'static str {
+fn title(kind: ActivityKind) -> Text {
     match kind {
-        ActivityKind::Uploaded => "Uploaded",
-        ActivityKind::Downloaded => "Downloaded",
-        ActivityKind::Merged => "Combined the changes of two devices",
-        ActivityKind::Conflicted => "Changed here and on another device",
-        ActivityKind::Resolved => "Conflict resolved",
-        ActivityKind::KeptBoth => "Kept both versions",
-        ActivityKind::KeptVersion => "Kept the text from another device in the history",
-        ActivityKind::TrashedHere => "Moved to the trash, because it was deleted on another device",
-        ActivityKind::DeletedThere => "Deleted on the server",
-        ActivityKind::Erased => "Removed the earlier versions on the server",
-        ActivityKind::Closed => "Kept the earlier versions of a deleted file restricted",
-        ActivityKind::LeftOpen => "Not restricted again, because another file has its name now",
-        ActivityKind::ClosedTrade => {
-            "Restricted, because it traded names with something restricted"
+        ActivityKind::Uploaded => tr!("Uploaded"),
+        ActivityKind::Downloaded => tr!("Downloaded"),
+        ActivityKind::Merged => tr!("Combined the changes of two devices"),
+        ActivityKind::Conflicted => tr!("Changed here and on another device"),
+        ActivityKind::Resolved => tr!("Conflict resolved"),
+        ActivityKind::KeptBoth => tr!("Kept both versions"),
+        ActivityKind::KeptVersion => tr!("Kept the text from another device in the history"),
+        ActivityKind::TrashedHere => {
+            tr!("Moved to the trash, because it was deleted on another device")
         }
-        ActivityKind::RenamedHere => "Renamed like on another device",
-        ActivityKind::RenamedThere => "Renamed on the server",
+        ActivityKind::DeletedThere => tr!("Deleted on the server"),
+        ActivityKind::Erased => tr!("Removed the earlier versions on the server"),
+        ActivityKind::Closed => tr!("Kept the earlier versions of a deleted file restricted"),
+        ActivityKind::LeftOpen => {
+            tr!("Not restricted again, because another file has its name now")
+        }
+        ActivityKind::ClosedTrade => {
+            tr!("Restricted, because it traded names with something restricted")
+        }
+        ActivityKind::RenamedHere => tr!("Renamed like on another device"),
+        ActivityKind::RenamedThere => tr!("Renamed on the server"),
         ActivityKind::Restored => {
-            "Undid a change to a file you may only read. Your text is among the recovered ones"
+            tr!("Undid a change to a file you may only read. Your text is among the recovered ones")
         }
         ActivityKind::Replaced => {
-            "Took the version from another device. Yours is among the recovered ones"
+            tr!("Took the version from another device. Yours is among the recovered ones")
         }
-        ActivityKind::Lost => "Moved to the trash here, because you can no longer open it",
-        ActivityKind::Waiting => "Cannot sync yet",
-        ActivityKind::Interrupted => "Sync was interrupted",
+        ActivityKind::Lost => tr!("Moved to the trash here, because you can no longer open it"),
+        ActivityKind::Waiting => tr!("Cannot sync yet"),
+        ActivityKind::Interrupted => tr!("Sync was interrupted"),
         ActivityKind::ServerWentBack => {
-            "The server went back to an earlier copy, so everything was compared again. Notes \
-             deleted since then can be back"
+            tr!(
+                "The server went back to an earlier copy, so everything was compared again. \
+                 Notes deleted since then can be back"
+            )
         }
-        ActivityKind::Finished => "Up to date with the server",
+        ActivityKind::Finished => tr!("Up to date with the server"),
     }
 }
 
@@ -141,7 +148,7 @@ impl Row for ActivityRow {
         };
         let row = place.list_row(title.clone()).icon(icon);
         let resolve = waits.then(|| {
-            Button::new(("log.resolve", key), "Resolve Conflict")
+            Button::new(("log.resolve", key), tr!("Resolve Conflict"))
                 .variant(ButtonVariant::Default)
                 .size(ControlSize::Small)
                 .on_click(move |_, _, cx| {

@@ -2,6 +2,7 @@
 
 use editor::{Edit, FindOptions, FindQuery, Selection};
 use gpui::{Action, App, Context, Global, SharedString, Window};
+use language::tr;
 use std::{ops::Range, rc::Rc};
 
 use crate::{
@@ -174,7 +175,7 @@ impl Vim {
         cx: &mut Context<Self>,
     ) {
         if self.running_names.iter().any(|running| running == name) {
-            return self.show_message(format!("`:{name}` runs itself"), cx);
+            return self.show_message(tr!("`:{name}` runs itself"), cx);
         }
         self.running_names.push(name.to_owned());
         match stands_for.strip_prefix(':') {
@@ -193,7 +194,7 @@ impl Vim {
                     window.dispatch_action(action, cx);
                 }
             }
-            None => self.show_message(format!("Not a command: {name}"), cx),
+            None => self.show_message(tr!("Not a command: {name}"), cx),
         }
     }
 
@@ -296,7 +297,7 @@ impl Vim {
             found.dedup_by_key(|found| text.row(found.start));
         }
         if found.is_empty() {
-            return self.show_message(format!("Not found: {pattern}"), cx);
+            return self.show_message(tr!("Not found: {pattern}"), cx);
         }
         let line_ending = self.buffer(cx).read(cx).line_ending();
         let changes = query.replace(&snapshot, &found, &with_groups(&replacement), line_ending);

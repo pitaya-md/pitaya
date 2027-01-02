@@ -1,5 +1,7 @@
 //! The blocks of a page.
 
+use import::fence_of;
+
 /// A block with what is right below it, without the blocks inside of it.
 pub(crate) struct Block<'a> {
     /// The spaces or tabs before its bullet. Absent for text before the first bullet.
@@ -49,17 +51,6 @@ pub(crate) fn blocks(text: &str) -> Vec<Block<'_>> {
         add(&mut blocks, line, was_code || fence.is_some(), &mut is_log);
     }
     blocks
-}
-
-fn fence_of(line: &str) -> Option<&str> {
-    let line = line.trim_start();
-    let marks = [('`', "```"), ('~', "~~~")];
-    marks.into_iter().find_map(|(mark, least)| {
-        let length = line.len() - line.trim_start_matches(mark).len();
-        // A line with the marks on both sides is code inside of a line.
-        let is_open = line.starts_with(least) && !line[length..].contains(mark);
-        is_open.then(|| &line[..length])
-    })
 }
 
 fn add<'a>(blocks: &mut [Block<'a>], line: &'a str, is_code: bool, is_log: &mut bool) {

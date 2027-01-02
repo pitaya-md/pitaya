@@ -6,6 +6,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     Task, Window, div,
 };
+use language::{Text, tr};
 use secrets::Secret;
 use settings_ui::open_dialog;
 use sync::RecoveryKey;
@@ -22,8 +23,9 @@ use crate::{
 };
 
 const WIDTH: f32 = 400.;
-pub(crate) const KEY_FIELD: &str = "Password or Recovery Key";
-pub(crate) const WRONG_KEY: &str = "This is not the password or the recovery key of the account.";
+pub(crate) const KEY_FIELD: Text = tr!("Password or Recovery Key");
+pub(crate) const WRONG_KEY: Text =
+    tr!("This is not the password or the recovery key of the account.");
 
 /// Opens the keys of an account on this computer, and shows the recovery key when they are new.
 pub(crate) struct KeyPrompt {
@@ -75,7 +77,7 @@ pub(crate) fn open_keys(
     let closed = cx.subscribe(&prompt, move |_, _: &DismissEvent, _| {
         tell.try_send(false).ok();
     });
-    open_dialog("Password", prompt, window, cx);
+    open_dialog(tr!("Password"), prompt, window, cx);
     cx.spawn(async move |_| {
         let is_open = told.recv().await.unwrap_or(false);
         drop((opened, closed));
@@ -198,7 +200,7 @@ impl Render for KeyPrompt {
                 this.account.update(cx, SyncAccount::recovery_key_is_saved);
             });
             return dialog
-                .child(dialog::header("Save Your Recovery Key", cx))
+                .child(dialog::header(tr!("Save Your Recovery Key"), cx))
                 .children(save_key(key, self.key_is_saved, set_saved, done, cx));
         }
         let email = account.signed_in().map(|account| account.email.clone());
@@ -207,12 +209,12 @@ impl Render for KeyPrompt {
         let unlock = Self::press(cx, Self::unlock);
         let problem = self.problem.clone().map(|text| dialog::problem(text, cx));
         dialog
-            .child(dialog::header("Enter Your Password", cx))
+            .child(dialog::header(tr!("Enter Your Password"), cx))
             .child(dialog::note(
-                format!(
-                    "The password of {}, or its recovery key, opens your private vaults on this \
-                     computer. You are asked once.",
-                    email.unwrap_or_default()
+                tr!(
+                    "The password of {email}, or its recovery key, opens your \
+                     private vaults on this computer. You are asked once.",
+                    email = email.unwrap_or_default()
                 ),
                 cx,
             ))
@@ -223,8 +225,8 @@ impl Render for KeyPrompt {
             ))
             .children(problem)
             .child(dialog::buttons([
-                quiet_button("sync.forgot", "Forgot Password…", is_busy, forgot),
-                button("sync.unlock", "Continue", true, is_disabled, unlock),
+                quiet_button("sync.forgot", tr!("Forgot Password…"), is_busy, forgot),
+                button("sync.unlock", tr!("Continue"), true, is_disabled, unlock),
             ]))
     }
 }
@@ -254,7 +256,7 @@ fn save_key(
     let key = SharedString::from(key.to_printable().as_str().to_owned());
     let saved = Checkbox::new(
         "sync.key-saved",
-        "I saved the key in a safe place",
+        tr!("I saved the key in a safe place"),
         is_saved,
     )
     .on_toggle(move |is_saved, _, cx| set_saved(is_saved, cx));
@@ -262,8 +264,10 @@ fn save_key(
     let copy = move |window: &mut Window, cx: &mut App| copy_secret(&copied, window, cx);
     [
         dialog::note(
-            "It opens your private vaults if you forget the password. Write it down or keep it in \
-             a password manager. Pitaya shows it only once.",
+            tr!(
+                "It opens your private vaults if you forget the password. Write it down or keep \
+                 it in a password manager. Pitaya shows it only once."
+            ),
             cx,
         ),
         key_box(&key, cx),
@@ -271,8 +275,8 @@ fn save_key(
             .debug_selector(|| "sync.key-saved".to_owned())
             .child(saved),
         dialog::buttons([
-            quiet_button("sync.copy-key", "Copy", false, copy),
-            button("sync.key-done", "Done", true, !is_saved, done),
+            quiet_button("sync.copy-key", tr!("Copy"), false, copy),
+            button("sync.key-done", tr!("Done"), true, !is_saved, done),
         ]),
     ]
 }

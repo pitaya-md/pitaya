@@ -5,6 +5,7 @@ use gpui::{
     ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled, Subscription,
     Window, div, prelude::FluentBuilder, px,
 };
+use language::tr;
 use ui::{TextField, TextFieldEvent, ThemeContext};
 
 use crate::{
@@ -51,7 +52,11 @@ impl Vim {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let label = if prompt == ':' { "Command" } else { "Search" };
+        let label = if prompt == ':' {
+            tr!("Command")
+        } else {
+            tr!("Search")
+        };
         let field = cx.new(|cx| {
             let mut field = TextField::new(label, window, cx);
             field.set_text(text, cx);
@@ -291,7 +296,7 @@ impl Render for Vim {
                 Some(Recording { register, .. }) => bar
                     .p(PADDING)
                     .text_color(theme.colors.text_muted)
-                    .child(format!("Recording @{register}")),
+                    .child(tr!("Recording @{register}")),
                 None => div(),
             },
             Some(CommandLine::Message(message)) => bar

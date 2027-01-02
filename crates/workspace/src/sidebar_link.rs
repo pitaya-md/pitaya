@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use gpui::{App, Entity, SharedString};
+use language::Name;
 use ui::IconName;
 
 use crate::{
@@ -12,7 +13,7 @@ use crate::{
 /// A button beside the name of the vault that opens a tab and leaves the sidebar as it is.
 pub struct SidebarLink {
     id: Arc<str>,
-    title: SharedString,
+    title: Name,
     icon: IconName,
     command: Arc<str>,
     kind: Arc<str>,
@@ -33,7 +34,7 @@ impl SidebarLink {
     /// [`ItemKind`](crate::ItemKind). The button is marked while such a tab shows.
     pub fn new(
         id: impl Into<Arc<str>>,
-        title: impl Into<SharedString>,
+        title: impl Into<Name>,
         icon: IconName,
         kind: impl Into<Arc<str>>,
         command: impl Into<Arc<str>>,
@@ -57,8 +58,8 @@ impl SidebarLink {
         self
     }
 
-    pub(crate) fn title(&self) -> &SharedString {
-        &self.title
+    pub(crate) fn title(&self) -> SharedString {
+        self.title.text()
     }
 
     pub(crate) fn icon(&self) -> IconName {

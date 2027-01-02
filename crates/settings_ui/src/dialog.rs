@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, App, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels,
     RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window, div, px, relative,
 };
+use language::tr;
 use ui::{Button, Icon, IconName, Label, LabelSize, ThemeContext, Tone, rems_from_px};
 
 type Press = Box<dyn Fn(&mut Window, &mut App)>;
@@ -53,7 +54,7 @@ impl ParentElement for DialogHeader {
 impl RenderOnce for DialogHeader {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let on_close = self.on_close;
-        let close = Button::icon_only("dialog-close", IconName::Close, "Close")
+        let close = Button::icon_only("dialog-close", IconName::Close, tr!("Close"))
             .on_click(move |_, window, cx| on_close(window, cx));
         div()
             .flex()

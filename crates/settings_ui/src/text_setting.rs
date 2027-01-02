@@ -2,6 +2,7 @@ use gpui::{
     App, AppContext, Context, Entity, Focusable, IntoElement, ParentElement, Rems, Render,
     SharedString, Styled, Subscription, Window, div,
 };
+use language::Text;
 use settings::VaultSettings;
 use ui::{TextField, TextFieldEvent};
 
@@ -23,7 +24,7 @@ pub(crate) trait Form: Clone + Send + Sync + 'static {
 pub(crate) struct TextForm {
     pub show: fn(&VaultSettings) -> SharedString,
     pub set: fn(&mut VaultSettings, &str) -> bool,
-    pub hint: &'static str,
+    pub hint: Text,
     pub placeholder: &'static str,
 }
 

@@ -1,10 +1,11 @@
 use std::path::PathBuf;
 
-use gpui::{App, Menu, MenuItem, SystemMenuType, actions};
+use gpui::{App, Menu, MenuItem, SharedString, SystemMenuType, actions};
+use language::tr;
 use settings_ui::Hotkeys;
 use updates_ui::CheckForUpdates;
 use workspace::{
-    AppStore, Commands,
+    AppStore, Commands, MenuName,
     actions::{CreateVault, NewWindow, OpenRecentVault, OpenSettings, Quit},
 };
 
@@ -79,7 +80,7 @@ fn show_dock_menu(vaults: &[(PathBuf, bool)], cx: &App) {
     if !items.is_empty() {
         items.push(MenuItem::separator());
     }
-    items.push(MenuItem::action("New Window", NewWindow));
+    items.push(MenuItem::action(tr!("New Window"), NewWindow));
     cx.set_dock_menu(items);
 }
 
@@ -91,7 +92,7 @@ fn add_recent_vaults(menus: &mut [Menu], cx: &App) {
         |item: &MenuItem| matches!(item, MenuItem::Action { name, .. } if *name == new_vault);
     for menu in menus.iter_mut().filter(|_| !vaults.is_empty()) {
         if let Some(place) = menu.items.iter().position(is_new_vault) {
-            let recent = Menu::new("Open Recent").items(vault_items(&vaults));
+            let recent = Menu::new(tr!("Open Recent")).items(vault_items(&vaults));
             menu.items.insert(place + 1, MenuItem::submenu(recent));
         }
     }
@@ -100,28 +101,29 @@ fn add_recent_vaults(menus: &mut [Menu], cx: &App) {
 /// Puts the commands that are there now into the menu bar, with the keys that they have now.
 fn show(cx: &mut App) {
     let updates = Commands::find(&CheckForUpdates, cx);
-    let updates = updates.map(|command| MenuItem::action(command.label().clone(), CheckForUpdates));
-    let mut items = vec![MenuItem::action("About Pitaya", About)];
+    let updates = updates.map(|command| MenuItem::action(command.label(), CheckForUpdates));
+    let mut items = vec![MenuItem::action(tr!("About Pitaya"), About)];
     items.extend(updates);
     items.extend([
         MenuItem::separator(),
         MenuItem::action(Commands::label(&OpenSettings, cx), OpenSettings),
         MenuItem::separator(),
-        MenuItem::os_submenu("Services", SystemMenuType::Services),
+        MenuItem::os_submenu(tr!("Services"), SystemMenuType::Services),
         MenuItem::separator(),
-        MenuItem::action("Hide Pitaya", Hide),
-        MenuItem::action("Hide Others", HideOthers),
-        MenuItem::action("Show All", ShowAll),
+        MenuItem::action(tr!("Hide Pitaya"), Hide),
+        MenuItem::action(tr!("Hide Others"), HideOthers),
+        MenuItem::action(tr!("Show All"), ShowAll),
         MenuItem::separator(),
-        MenuItem::action("Quit Pitaya", Quit),
+        MenuItem::action(tr!("Quit Pitaya"), Quit),
     ]);
     let app = Menu::new("Pitaya").items(items);
     let mut menus: Vec<_> = std::iter::once(app).chain(Commands::menus(cx)).collect();
     add_recent_vaults(&mut menus, cx);
-    if let Some(window) = menus.iter_mut().find(|menu| menu.name == "Window") {
+    let windows = SharedString::from(MenuName::Window.label());
+    if let Some(window) = menus.iter_mut().find(|menu| menu.name == windows) {
         window.items.push(MenuItem::separator());
-        let front = MenuItem::action("Bring All to Front", BringAllToFront);
+        let front = MenuItem::action(tr!("Bring All to Front"), BringAllToFront);
         window.items.push(front);
     }
-    native_ui::set_menu_bar(menus, &Commands::menu_icons(cx), cx);
+    native_ui::set_menu_bar(menus, &Commands::menu_icons(cx), windows, cx);
 }

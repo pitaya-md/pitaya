@@ -12,6 +12,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Subscription, TextRun, Window, black, div, font,
     prelude::FluentBuilder, px, relative,
 };
+use language::{Text, tr};
 use serde_json::Value;
 use settings_ui::{VaultGroups, open_settings};
 use theme::Hook;
@@ -62,7 +63,7 @@ const WIDTHS: Range<f32> = 240.0..520.;
 /// The least width of the left sidebar where the buttons over it leave room.
 const LEAST_LEFT: Pixels = px(180.);
 /// What the list of the notes is called next to the other views.
-const FILES: &str = "Files";
+const FILES: Text = tr!("Files");
 /// How many vaults the menu of the sidebar names.
 const MOST_VAULTS: usize = 6;
 
@@ -112,7 +113,7 @@ impl ShownPanel {
         let title = self.kind.title();
         match self.badge.as_ref().and_then(|badge| badge.text(cx)) {
             Some(badge) => format!("{title}, {badge}").into(),
-            None => title.clone(),
+            None => title,
         }
     }
 }
@@ -203,11 +204,7 @@ impl Sidebar {
             }
             Some(SidebarView {
                 id: kind.id().clone(),
-                title: if is_files {
-                    FILES.into()
-                } else {
-                    kind.title().clone()
-                },
+                title: if is_files { FILES.into() } else { kind.title() },
                 icon: kind.icon(),
                 badge: panel.badge.as_ref().and_then(|badge| badge.text(cx)),
                 action: Box::new(ShowPanel(kind.id().clone())),
@@ -494,7 +491,7 @@ impl Workspace {
             let id = format!("link-{}", link.id());
             let label = match badge.as_ref().and_then(|badge| badge.text(cx)) {
                 Some(badge) => format!("{}, {badge}", link.title()).into(),
-                None => link.title().clone(),
+                None => link.title(),
             };
             let name = gpui::ElementId::Name(id.clone().into());
             let button = Button::icon_only(name, link.icon(), label)
@@ -562,7 +559,7 @@ impl Workspace {
             if height == Some(Pixels::ZERO) {
                 return None;
             }
-            let title = Label::new(panel.kind.title().clone());
+            let title = Label::new(panel.kind.title());
             let title = div()
                 .flex_none()
                 .px(rems_from_px(10.))
@@ -604,11 +601,11 @@ impl Workspace {
                     .size(IconSize::Small)
                     .color(cx.theme().colors.text_muted),
             );
-        let button = Button::content("vault", format!("{name}, vault"), face);
+        let button = Button::content("vault", tr!("{name}, vault"), face);
         let menu = Popover::menu(button, move |menu, _, cx| {
             const PLACES: [&str; 2] = ["sync.open-deleted", "marketplace.open"];
             let menu = vaults_by_group(menu, &vault, &name, cx);
-            let all = MenuItem::new("All Vaults…", |_, cx| {
+            let all = MenuItem::new(tr!("All Vaults…"), |_, cx| {
                 cx.defer(|cx| open_settings(Some(settings::Page::Vaults.id()), cx));
             });
             let menu = menu
@@ -901,7 +898,7 @@ impl Workspace {
 
     fn render_panel_choice(&self, window: &Window, cx: &Context<Self>) -> Option<AnyElement> {
         const ID: &str = "right-panels";
-        const LABEL: &str = "Right Sidebar View";
+        const LABEL: Text = tr!("Right Sidebar View");
         let shown = self.right.shown_id()?;
         let selected = self.right.kinds().position(|kind| kind.id() == shown)?;
         let titles: Vec<_> = self.right.choices(cx).map(|(_, title)| title).collect();

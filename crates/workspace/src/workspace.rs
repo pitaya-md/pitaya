@@ -99,3 +99,5 @@ pub use tab_menu::{TabMenuExtension, TabMenuExtensions};
 pub use vault_search::{FoundNote, FoundPlace, TextDelegate, TextRow, VaultSearch};
 pub use window_layer::{WindowLayer, WindowLayers};
 pub use workspace_view::{FileMover, Workspace};
+
+language::translations!();

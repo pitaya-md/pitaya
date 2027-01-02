@@ -200,7 +200,7 @@ impl TemplatesPage {
         Some(self.form.as_ref()?.read(cx).template().clone())
     }
 
-    fn report(&self, title: &str, error: &TemplateError, cx: &mut Context<Self>) {
+    fn report(&self, title: Text, error: &TemplateError, cx: &mut Context<Self>) {
         self.workspace
             .update(cx, |workspace, cx| workspace.report(title, error, cx))
             .ok();
@@ -213,9 +213,7 @@ impl TemplatesPage {
             let read = read.await;
             this.update_in(cx, |this, window, cx| match read {
                 Ok(templates) => this.loaded(templates, window, cx),
-                Err(error) => {
-                    this.report(tr!("The templates could not be read").as_str(), &error, cx)
-                }
+                Err(error) => this.report(tr!("The templates could not be read"), &error, cx),
             })
             .ok();
         });
@@ -294,7 +292,7 @@ impl TemplatesPage {
                 Ok(body) => this.show_form(template, &body, window, cx),
                 Err(error) => {
                     this.wanted = None;
-                    this.report(tr!("The template could not be read").as_str(), &error, cx);
+                    this.report(tr!("The template could not be read"), &error, cx);
                 }
             })
             .ok();
@@ -427,7 +425,7 @@ impl TemplatesPage {
                         .update(cx, |store, cx| store.report(TemplatesEvent::Changed, cx));
                     this.reload(window, cx);
                 }
-                Err(error) => this.report(failure.as_str(), &error, cx),
+                Err(error) => this.report(failure, &error, cx),
             })
             .ok();
         })

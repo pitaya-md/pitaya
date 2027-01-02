@@ -5,6 +5,7 @@ use gpui::{
     ParentElement, Pixels, ResizeEdge, SharedString, Styled, Tiling, Window, WindowButton,
     WindowControlArea, div, prelude::FluentBuilder, px,
 };
+use language::tr;
 
 use crate::{Button, IconName, Label, ThemeContext, ThemeFont, Tone, rems_from_px};
 
@@ -61,15 +62,15 @@ pub fn window_buttons(
     let buttons = buttons.into_iter().map(|button| {
         let (area, element) = match button {
             WindowButton::Minimize => {
-                let button = Button::icon_only("window-minimize", IconName::Minus, "Minimize");
+                let button = Button::icon_only("window-minimize", IconName::Minus, tr!("Minimize"));
                 let button = button.on_click(|_, window, _| window.minimize_window());
                 (WindowControlArea::Min, button)
             }
             WindowButton::Maximize => {
                 let (label, icon) = if window.is_maximized() {
-                    ("Restore", IconName::Copy)
+                    (tr!("Restore", context: "window"), IconName::Copy)
                 } else {
-                    ("Maximize", IconName::Square)
+                    (tr!("Maximize"), IconName::Square)
                 };
                 let button = Button::icon_only("window-zoom", icon, label);
                 let button = button.on_click(|_, window, _| window.zoom_window());
@@ -77,7 +78,7 @@ pub fn window_buttons(
             }
             WindowButton::Close => {
                 let on_close = on_close.clone();
-                let button = Button::icon_only("window-close", IconName::Close, "Close");
+                let button = Button::icon_only("window-close", IconName::Close, tr!("Close"));
                 let button = button.on_click(move |_, window, cx| on_close(window, cx));
                 (WindowControlArea::Close, button)
             }

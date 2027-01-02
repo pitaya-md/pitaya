@@ -1,11 +1,8 @@
-use std::{
-    collections::HashSet,
-    fs::{self, File},
-    io,
-    path::Path,
-};
+use std::{collections::HashSet, fs, io, path::Path};
 
-use import::{Findings, Import, ImportError, LeftOutReason, Target, TreeFile, Written, keep_times};
+use import::{
+    Findings, Import, ImportError, LeftOutReason, Target, TreeFile, Written, copy, keep_times,
+};
 use markdown::{BlockKind, Document, Section};
 use notes_index::IncomingLinks;
 use vault::{VaultPath, decode, encode_like};
@@ -18,11 +15,11 @@ use crate::{Finding, Preferences, Source};
 pub fn import(source: &Source, target: &Target) -> Result<(Import, Preferences), ImportError> {
     let plan = target.plan(&source.tree.files)?;
     let templates: HashSet<_> = source.template_paths().into_iter().collect();
-    let copy = |file: &TreeFile, location: &Path| {
+    let bring = |file: &TreeFile, location: &Path| {
         copy_file(file, &plan.links, location, templates.contains(&file.path))
     };
     let (mut import, copied) =
-        target.bring(&plan, &source.tree.files, &source.tree.folders, copy)?;
+        target.bring(&plan, &source.tree.files, &source.tree.folders, bring)?;
 
     let mut findings = Findings::default();
     let mut templates = Vec::new();
@@ -76,13 +73,9 @@ fn copy_file(
     let is_drawing = name.ends_with(".excalidraw") || name.ends_with(".excalidraw.md");
     let is_canvas = name.ends_with(".canvas");
     if is_drawing || !(is_canvas || path.is_markdown()) {
-        if let Err(error) = fs::copy(&file.location, target) {
-            return match File::open(&file.location) {
-                Err(error) => unreadable(error),
-                Ok(_) => Err(ImportError::write(target, error)),
-            };
+        if let Err(reason) = copy(&file.location, target)? {
+            return Ok(Err(reason));
         }
-        keep_times(&file.location, target);
         let finding = is_drawing.then(|| (Finding::Excalidraw, path.clone()));
         return Ok(Ok((Copied::Attachment(finding), Vec::new())));
     }

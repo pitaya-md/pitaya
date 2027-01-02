@@ -6,6 +6,7 @@ use gpui::{
     Render, SharedString, StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window,
     div, px, white,
 };
+use language::tr;
 use ui::{Label, Tooltip};
 use workspace::{ActiveItem, NoteView, StatusItem, StatusItemKind, StatusPlace, Workspace};
 
@@ -65,9 +66,9 @@ impl People {
         let people: BTreeSet<_> = people.map(|person| person.peer.display_name).collect();
         let came = people.difference(&self.told);
         let went = self.told.difference(&people);
-        let came = came.map(|name| format!("{name} is in this note"));
+        let came = came.map(|name| tr!("{name} is in this note"));
         let words: Vec<_> = came
-            .chain(went.map(|name| format!("{name} left this note")))
+            .chain(went.map(|name| tr!("{name} left this note")))
             .collect();
         self.told = people;
         if words.is_empty() {
@@ -108,17 +109,19 @@ impl Render for People {
         let note = self.note.as_ref().map(|(note, _)| note.read(cx));
         let notice = match note.map(|note| note.standing(cx)) {
             Some(Standing::OutOfReach) => Some((
-                "No live editing",
-                "You do not see others write in this note. It syncs as usual.",
+                tr!("No live editing"),
+                tr!("You do not see others write in this note. It syncs as usual."),
             )),
             Some(Standing::TooMany) => Some((
-                "No live editing",
-                "You have too many notes open for live editing. Close one of them to see others write \
-                 here. Until then, this note syncs as usual.",
+                tr!("No live editing"),
+                tr!(
+                    "You have too many notes open for live editing. Close one of them to see \
+                     others write here. Until then, this note syncs as usual."
+                ),
             )),
             Some(Standing::Reconnecting) => Some((
-                "Reconnecting…",
-                "What you write goes to the others when the connection is back.",
+                tr!("Reconnecting…"),
+                tr!("What you write goes to the others when the connection is back."),
             )),
             _ => None,
         };
@@ -127,7 +130,7 @@ impl Render for People {
             let name = person.peer.display_name;
             let about = match person.peer.can_write {
                 true => name.clone(),
-                false => format!("{name} (can view)"),
+                false => tr!("{name} (can view)"),
             };
             div()
                 .id(("person", index))

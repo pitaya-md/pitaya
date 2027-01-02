@@ -19,6 +19,7 @@ editor.workspace = true
 futures.workspace = true
 gpui.workspace = true
 history_ui.workspace = true
+language = { workspace = true, features = ["gpui"] }
 log.workspace = true
 parking_lot.workspace = true
 rustc-hash.workspace = true
@@ -32,6 +33,7 @@ workspace.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 secrets.workspace = true
 sync_test_server.workspace = true

@@ -134,11 +134,7 @@ pub(crate) fn convert_folder(
             .update_in(cx, |workspace, window, cx| match written {
                 Ok(()) => open_folder(workspace, &folder, window, cx),
                 Err(error) => {
-                    workspace.report(
-                        tr!("The folder was not turned into a database").as_str(),
-                        &error,
-                        cx,
-                    );
+                    workspace.report(tr!("The folder was not turned into a database"), &error, cx);
                 }
             })
             .ok();
@@ -176,7 +172,7 @@ pub(crate) fn remove_views(folder: VaultPath, window: &mut Window, cx: &mut Cont
         };
         if let Err(error) = remove_settings(&vault, &folder, cx).await {
             let report = |workspace: &mut Workspace, cx: &mut Context<Workspace>| {
-                workspace.report(tr!("The views were not removed").as_str(), &error, cx);
+                workspace.report(tr!("The views were not removed"), &error, cx);
             };
             workspace.update(cx, report).ok();
         }

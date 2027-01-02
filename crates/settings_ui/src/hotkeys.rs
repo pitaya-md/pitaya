@@ -4,14 +4,15 @@ use gpui::{
     Action, App, BorrowAppContext, Global, KeyBinding, KeyBindingContextPredicate, Keystroke,
     SharedString,
 };
+use language::{Language, Name};
 use settings::{Assignment, Hotkey, Overrides, Scope, Shortcut};
 
 /// Something that the user can give a shortcut to.
 pub struct Command {
     hotkey: Hotkey,
-    pub label: SharedString,
+    label: Name,
     /// The title that the Hotkeys page lists it under.
-    pub group: SharedString,
+    group: Name,
     pub action: Box<dyn Action>,
     keys: Vec<SharedString>,
     context: Option<Rc<KeyBindingContextPredicate>>,
@@ -23,8 +24,8 @@ impl Command {
     /// `<plugin>:<command>`. No other command may have an equal `action`.
     pub fn new(
         id: &str,
-        label: impl Into<SharedString>,
-        group: impl Into<SharedString>,
+        label: impl Into<Name>,
+        group: impl Into<Name>,
         action: Box<dyn Action>,
     ) -> Self {
         Self {
@@ -54,6 +55,19 @@ impl Command {
         self.hotkey.scope = scope;
         self.context = Some(Rc::new(context));
         self
+    }
+
+    pub fn label(&self) -> SharedString {
+        self.label.text()
+    }
+
+    /// Guides use this name.
+    pub(crate) fn english_label(&self) -> SharedString {
+        self.label.in_language(Language::English).to_owned().into()
+    }
+
+    pub fn group(&self) -> SharedString {
+        self.group.text()
     }
 
     pub fn hotkey(&self) -> &Hotkey {

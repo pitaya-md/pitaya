@@ -174,6 +174,7 @@ impl Render for ImportDialog {
                 coming.notes,
                 coming.others,
                 Some(change),
+                cx,
             ))
             .child(labeled_folder(&self.folder))
             .child(muted(format!("{} {about}", coming.about), cx))

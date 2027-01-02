@@ -1,5 +1,6 @@
 //! The plugins that lie in the folder of a vault, and which of them are turned on.
 
+use language::tr;
 use std::collections::BTreeMap;
 
 use plugin_host::{Manifest, Permission, Permissions, PluginId, PluginKind};
@@ -146,16 +147,18 @@ impl InstalledPlugin {
     /// What the plugin may do once it is turned on, in plain words.
     pub fn permission_words(&self) -> String {
         if self.kind == PluginKind::Obsidian {
-            return "Obsidian plugins do not say what they use. This one could read, change and \
-                    delete everything in this vault, use the network and the clipboard, and open \
-                    other apps."
-                .to_owned();
+            return tr!(
+                "Obsidian plugins do not say what they use. This one could read, change and \
+                 delete everything in this vault, use the network and the clipboard, and open \
+                 other apps."
+            )
+            .to_string();
         }
         if self.manifest.permissions.is_empty() {
-            "It asks for no permissions.".to_owned()
+            tr!("It asks for no permissions.").to_string()
         } else {
             let list = list(self.manifest.permissions.iter().copied());
-            format!("It asks for these permissions:{list}")
+            tr!("It asks for these permissions:{list}")
         }
     }
 

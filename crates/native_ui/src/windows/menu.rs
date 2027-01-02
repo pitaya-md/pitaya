@@ -132,4 +132,4 @@ pub(crate) fn show_menu(menu: &Menu, place: MenuPlace, window: &Window) -> Recei
 }
 
 /// Windows draws no app menu bar here, so there is nothing to add icons to.
-pub(crate) fn set_menu_bar_icons(_: &[(SharedString, IconName)]) {}
+pub(crate) fn finish_menu_bar(_: &[(SharedString, IconName)], _: SharedString) {}

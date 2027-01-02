@@ -3,6 +3,7 @@ use gpui::{
     FocusHandle, Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
     SharedString, Styled, Subscription, Task, WeakEntity, Window, div,
 };
+use language::tr;
 use row_list::{Row, RowList, RowListEvent, RowPlace};
 use settings_ui::DialogHeader;
 use sync_engine::{ConflictVersions, Resolution};
@@ -88,9 +89,9 @@ fn compare(versions: ConflictVersions) -> Option<Changes> {
 /// Asks before the version of another device replaces the one from here.
 pub(crate) fn confirm_theirs(note: &VaultPath, window: &mut Window, cx: &mut App) -> Task<bool> {
     confirm(
-        format!("Use the other version of “{note}”?"),
-        "What you wrote on this computer in the parts that differ is removed.",
-        "Use the Other Version",
+        tr!("Use the other version of “{note}”?"),
+        tr!("What you wrote on this computer in the parts that differ is removed."),
+        tr!("Use the Other Version"),
         window,
         cx,
     )
@@ -106,7 +107,7 @@ impl ConflictView {
     ) {
         let sync = VaultSync::of(workspace.vault(), cx);
         if sync.read(cx).conflicts().is_empty() {
-            let toast = Toast::new(ToastKind::Info, "No note needs a decision");
+            let toast = Toast::new(ToastKind::Info, tr!("No note needs a decision"));
             workspace.show_toast(toast, cx);
             return;
         }
@@ -116,7 +117,7 @@ impl ConflictView {
             true => view.read(cx).list.focus_handle(cx),
             false => view.focus_handle(cx),
         };
-        workspace.open_modal(ModalKind::Dialog, "Sync conflicts", view, window, cx);
+        workspace.open_modal(ModalKind::Dialog, tr!("Sync conflicts"), view, window, cx);
         window.focus(&focus, cx);
     }
 
@@ -128,7 +129,7 @@ impl ConflictView {
         cx: &mut Context<Self>,
     ) -> Self {
         let list = cx.new(|cx| {
-            RowList::new("Notes with a conflict", cx)
+            RowList::new(tr!("Notes with a conflict"), cx)
                 .with_details()
                 .beside_content()
         });
@@ -213,7 +214,7 @@ impl ConflictView {
                     let changes = cx.background_spawn(async move { compare(versions) });
                     match changes.await {
                         Some(changes) => Content::Versions(Versions::new(&changes)),
-                        None => Content::Nothing("This file has no text to compare.".into()),
+                        None => Content::Nothing(tr!("This file has no text to compare.").into()),
                     }
                 }
                 Err(problem) => Content::Nothing(problem),
@@ -286,11 +287,13 @@ impl ConflictView {
     fn cards(&self, shown: &Shown, cx: &Context<Self>) -> impl IntoElement + use<> {
         let card = |side: Side| {
             let (id, title) = match side {
-                Side::Mine => ("conflict.mine", "On This Computer"),
-                Side::Theirs => ("conflict.theirs", "On the Other Device"),
+                Side::Mine => ("conflict.mine", tr!("On This Computer")),
+                Side::Theirs => ("conflict.theirs", tr!("On the Other Device")),
             };
             let body = match &shown.content {
-                Content::Loading => Spinner::new(id, "Reading both versions").into_any_element(),
+                Content::Loading => {
+                    Spinner::new(id, tr!("Reading both versions")).into_any_element()
+                }
                 Content::Versions(versions) => match side {
                     Side::Mine => versions.mine.view("conflict.my-text", cx),
                     Side::Theirs => versions.theirs.view("conflict.their-text", cx),
@@ -367,14 +370,14 @@ impl ConflictView {
             .child(div().flex_1().min_w_0().children(problem))
             .child(button(
                 "conflict.open",
-                "Open Note",
+                tr!("Open Note"),
                 false,
                 false,
                 press(Self::open_note),
             ))
             .child(button(
                 "conflict.use",
-                "Use This One",
+                tr!("Use This One"),
                 true,
                 self.is_deciding || !self.has_answer(),
                 press(Self::use_chosen),
@@ -402,11 +405,11 @@ impl Render for ConflictView {
             .flex_col()
             .gap(rems_from_px(18.))
             .children(self.shown.as_ref().map(|shown| {
-                let title = format!("“{}” changed in two places", name(&shown.note));
+                let title = tr!("“{note}” changed in two places", note = name(&shown.note));
                 DialogHeader::new(title, move |_, cx| {
                     this.update(cx, |_, cx| cx.emit(DismissEvent)).ok();
                 })
-                .detail("Nothing was lost. Choose the version that stays.")
+                .detail(tr!("Nothing was lost. Choose the version that stays."))
             }))
             .children(self.shown.as_ref().map(|shown| self.cards(shown, cx)))
             .child(self.footer(cx));

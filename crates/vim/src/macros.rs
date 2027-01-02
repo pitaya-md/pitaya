@@ -1,6 +1,7 @@
 //! Keys that nobody presses: those of macros, mappings and `:normal`.
 
 use gpui::{Context, Window};
+use language::tr;
 use std::time::Duration;
 
 use crate::{
@@ -113,10 +114,10 @@ impl Vim {
             name => Some(name.to_ascii_lowercase()),
         };
         let Some(name) = name else {
-            return self.show_message("There is no last macro", cx);
+            return self.show_message(tr!("There is no last macro"), cx);
         };
         if self.playing.contains(&name) {
-            return self.show_message(format!("The macro @{name} runs itself"), cx);
+            return self.show_message(tr!("The macro @{name} runs itself"), cx);
         }
         shared(cx).last_macro = Some(name);
         let steps = if name == ':' {
@@ -138,7 +139,7 @@ impl Vim {
             })
         };
         let Some(steps) = steps.filter(|steps| !steps.is_empty()) else {
-            return self.show_message(format!("Nothing is in the register {name}"), cx);
+            return self.show_message(tr!("Nothing is in the register {name}"), cx);
         };
         self.playing.push(name);
         let is_plain = std::mem::take(&mut self.is_plain);
@@ -256,7 +257,10 @@ impl Vim {
     pub(crate) fn end_feeding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.feeding == 1 && self.is_cut {
             self.go_back_to_normal(window, cx);
-            self.show_message("That took too long and was stopped. Undo takes it back", cx);
+            self.show_message(
+                tr!("That took too long and was stopped. Undo takes it back"),
+                cx,
+            );
         }
         self.buffer(cx).update(cx, |it, _| it.end_undo_group());
         self.feeding -= 1;

@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use gpui::{App, ClipboardItem, Context};
 use history_ui::NoteHistory;
+use language::tr;
 use rustc_hash::FxHashMap;
 use sync_ui::{TextSetAside, VaultSync};
 use ui::{Toast, ToastId, ToastKind};
@@ -31,11 +32,13 @@ pub(crate) fn init(cx: &mut App) {
 
 /// Stays until the person dismisses it, because it can come while they are away.
 fn kept(note: VaultPath, cx: &Context<Workspace>) -> Toast {
-    let title = format!("“{}” has another version", note_title(&note));
+    let title = tr!("“{note}” has another version", note = note_title(&note));
     let this = cx.weak_entity();
     Toast::new(ToastKind::Error, title)
-        .description("Others changed it while you were not connected. Your text is in the history.")
-        .action("Show History", move |window, cx| {
+        .description(tr!(
+            "Others changed it while you were not connected. Your text is in the history."
+        ))
+        .action(tr!("Show History"), move |window, cx| {
             this.update(cx, |workspace, cx| {
                 workspace.open_path(note.clone(), None, window, cx);
                 NoteHistory::show(note.clone(), workspace, window, cx);
@@ -45,11 +48,16 @@ fn kept(note: VaultPath, cx: &Context<Workspace>) -> Toast {
 }
 
 fn not_kept(aside: &TextSetAside) -> Toast {
-    let title = format!("Your text of “{}” is not saved", note_title(&aside.note));
+    let title = tr!(
+        "Your text of “{note}” is not saved",
+        note = note_title(&aside.note)
+    );
     let text = aside.text.to_string();
     Toast::new(ToastKind::Error, title)
-        .description("Others changed the note, and its history could not be written.")
-        .action("Copy Text", move |_, cx| {
+        .description(tr!(
+            "Others changed the note, and its history could not be written."
+        ))
+        .action(tr!("Copy Text"), move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
         })
 }

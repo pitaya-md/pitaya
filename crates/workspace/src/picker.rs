@@ -6,6 +6,7 @@ use gpui::{
     ParentElement, Pixels, Render, ScrollStrategy, SharedString, Styled, Subscription, Task,
     UniformListScrollHandle, Window, actions, div, list, prelude::FluentBuilder, px, uniform_list,
 };
+use language::tr;
 use ui::{
     Button, ButtonVariant, ControlSize, FindChips, IconName, KeybindingHint, Label, LabelSize,
     ListRow, ListRowKind, SelectNext, SelectPrevious, TextField, TextFieldEvent, ThemeContext,
@@ -53,7 +54,7 @@ pub trait PickerDelegate: Sized + 'static {
 
     /// What `enter` does with a row.
     fn verb(&self) -> SharedString {
-        "Choose".into()
+        tr!("Choose").into()
     }
 
     /// What [`choose_aside`](Self::choose_aside) does, for the footer.
@@ -602,9 +603,9 @@ fn preview_button<D: PickerDelegate>(
     cx: &Context<Picker<D>>,
 ) -> impl IntoElement + use<D> {
     let label = if is_shown {
-        "Hide Preview"
+        tr!("Hide Preview")
     } else {
-        "Show Preview"
+        tr!("Show Preview")
     };
     Button::icon_only("preview", IconName::PanelRight, label)
         .pressed(is_shown)

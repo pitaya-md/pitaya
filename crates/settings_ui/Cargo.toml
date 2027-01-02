@@ -16,6 +16,7 @@ path = "src/settings_ui.rs"
 css.workspace = true
 font_files.workspace = true
 icon_files.workspace = true
+language = { workspace = true, features = ["gpui"] }
 picture_files.workspace = true
 futures.workspace = true
 gpui.workspace = true
@@ -33,5 +34,6 @@ xxhash-rust.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 tempfile.workspace = true

@@ -1,6 +1,7 @@
 use std::{env, sync::Arc};
 
 use gpui::{App, Global, SharedString};
+use language::tr;
 use secrets::{Keychain, SecretStore, services};
 use sync_client::{Clock, DeviceInfo, HttpTransport, ServerUrl, SystemClock, Transport};
 use sync_engine::link::Server;
@@ -66,7 +67,7 @@ fn computer_name() -> String {
     #[cfg(not(unix))]
     let name = env::var("COMPUTERNAME").unwrap_or_default();
     match name.trim_end_matches(".local") {
-        "" => "Computer".to_owned(),
+        "" => tr!("Computer").to_string(),
         name => name.to_owned(),
     }
 }

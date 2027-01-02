@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{App, AppContext, Context, SharedString, Task, Window};
+use language::tr;
 use search::{CancelToken, Candidate, FuzzyMatch, FuzzySet};
 use ui::{IconName, ListRow};
 
@@ -57,14 +58,14 @@ impl PickerDelegate for VaultDelegate {
     type Match = VaultMatch;
 
     fn placeholder(&self) -> SharedString {
-        "Switch to a vault".into()
+        tr!("Switch to a vault").into()
     }
 
     fn empty_text(&self, _: &str, _: &App) -> SharedString {
         if self.vaults.is_empty() {
-            "No other vault was open yet".into()
+            tr!("No other vault was open yet").into()
         } else {
-            "No vault has this name".into()
+            tr!("No vault has this name").into()
         }
     }
 
@@ -76,7 +77,7 @@ impl PickerDelegate for VaultDelegate {
     fn row(&self, index: usize, found: &VaultMatch) -> ListRow {
         let folder = found.path.parent().unwrap_or(Path::new(""));
         let detail = if found.is_missing {
-            "The folder is not there".to_owned()
+            tr!("The folder is not there").to_string()
         } else {
             folder.display().to_string()
         };

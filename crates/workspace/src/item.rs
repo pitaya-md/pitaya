@@ -5,6 +5,7 @@ use gpui::{
     AnyView, App, Context, Entity, EntityId, EventEmitter, FocusHandle, Focusable, Render,
     SharedString, Subscription, Task, WeakEntity, Window,
 };
+use language::Name;
 use serde_json::Value;
 use ui::IconName;
 use vault::VaultPath;
@@ -144,7 +145,7 @@ pub type OnItemEvent = dyn FnMut(ItemEvent, &mut App);
 /// state.
 pub struct ItemKind {
     id: Arc<str>,
-    title: SharedString,
+    title: Name,
     icon: Option<IconName>,
     is_of_folder: bool,
     is_temporary: bool,
@@ -167,7 +168,7 @@ impl ItemKind {
     /// time. An item that is there at once comes as [`Task::ready`], and shows in the same update.
     pub fn new<I: Item>(
         id: impl Into<Arc<str>>,
-        title: impl Into<SharedString>,
+        title: impl Into<Name>,
         open: impl Fn(OpenItem, &mut Window, &mut App) -> Task<anyhow::Result<Entity<I>>> + 'static,
     ) -> Self {
         Self {
@@ -223,8 +224,8 @@ impl ItemKind {
         self
     }
 
-    pub(crate) fn title(&self) -> &SharedString {
-        &self.title
+    pub(crate) fn title(&self) -> SharedString {
+        self.title.text()
     }
 
     pub(crate) fn is_of_folder(&self) -> bool {

@@ -3,7 +3,7 @@
 use std::{path::PathBuf, sync::Arc};
 
 use evernote::{Source, import};
-use gpui::{AppContext, AsyncWindowContext, Context, PathPromptOptions, WeakEntity, Window};
+use gpui::{AsyncWindowContext, Context, PathPromptOptions, WeakEntity, Window};
 use ui::{Toast, ToastKind};
 use workspace::Workspace;
 
@@ -34,17 +34,9 @@ async fn open(files: Vec<PathBuf>, workspace: WeakEntity<Workspace>, mut cx: Asy
             })
             .ok();
     }
-    let read = cx.background_spawn(async move { Source::read(&files) });
-    let source = match read.await {
-        Ok(source) => Arc::new(source),
-        Err(error) => {
-            workspace
-                .update(&mut cx, |workspace, cx| {
-                    workspace.report(FAILURE, &error, cx);
-                })
-                .ok();
-            return;
-        }
+    let read = move || Source::read(&files);
+    let Some(source) = parts::read(FAILURE, read, &workspace, &mut cx).await else {
+        return;
     };
     let name = source.name().map(str::to_owned);
     let coming = Coming {
