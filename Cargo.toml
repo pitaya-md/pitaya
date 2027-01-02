@@ -161,7 +161,7 @@ imbl = "7.1.0"
 indexmap = { version = "2.15.0", features = ["serde"] }
 jiff = { version = "0.2.46", default-features = false, features = ["serde", "std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 jni = "0.22.5"
-keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native", "async-secret-service", "async-io", "crypto-rust"] }
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native"] }
 krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
 krilla-svg = "0.8.1"
 libc = "0.2.192"
@@ -176,6 +176,7 @@ objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSColor", "NSColorSpace", "objc2-core-foundation"] }
 objc2-foundation = { version = "0.3.2", default-features = false }
 objc2-user-notifications = { version = "0.3.2", default-features = false }
+oo7 = { version = "0.7.3", default-features = false, features = ["async-std", "native_crypto"] }
 parking_lot = "0.13.0"
 parley = "0.14.0"
 percent-encoding = "2.3.2"
@@ -378,7 +379,6 @@ ratex-parser = { opt-level = "s" }
 ratex-types = { opt-level = "s" }
 rustls = { opt-level = "s" }
 rustls-webpki = { opt-level = "s" }
-secret-service = { opt-level = "s" }
 subsetter = { opt-level = "s" }
 tiff = { opt-level = "s" }
 toml_edit = { opt-level = "s" }
