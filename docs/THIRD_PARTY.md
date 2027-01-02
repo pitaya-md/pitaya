@@ -505,4 +505,6 @@ file names was changed.
 
 - Obsidian: <https://obsidian.md/brand>.
 - Evernote: <https://evernote.com>. Evernote is a trademark of Bending Spoons US Inc.
+- Logseq: <https://logseq.com>, the mark as Simple Icons draws it under CC0 1.0, in the
+  colors of the icon of the app.
 - Notion: <https://www.notion.com>. Notion is a trademark of Notion Labs, Inc.

@@ -58,6 +58,8 @@ impl<R: BufRead> Read for Limited<R> {
 pub(crate) struct Xml<R> {
     reader: Reader<Limited<R>>,
     buffer: Vec<u8>,
+    /// Where `reader` began in the file.
+    start: u64,
 }
 
 /// What an element has in it.
@@ -68,12 +70,22 @@ pub(crate) enum Part<'a> {
 
 impl<R: BufRead> Xml<R> {
     pub(crate) fn new(reader: R) -> Self {
+        Self::starting_at(reader, 0)
+    }
+
+    /// `reader` goes on from `start` in its file, at the beginning of an element.
+    pub(crate) fn starting_at(reader: R, start: u64) -> Self {
         let mut reader = Reader::from_reader(Limited { reader, left: 0 });
         reader.config_mut().allow_dangling_amp = true;
         Self {
             reader,
             buffer: Vec::new(),
+            start,
         }
+    }
+
+    pub(crate) fn position(&self) -> u64 {
+        self.start + self.reader.buffer_position()
     }
 
     /// Gives what is in an element that just began to `read`, which goes to the end of each element
@@ -82,9 +94,9 @@ impl<R: BufRead> Xml<R> {
         &mut self,
         mut read: impl FnMut(&mut Self, Part<'_>) -> Result<(), XmlError>,
     ) -> Result<Range<u64>, XmlError> {
-        let start = self.reader.buffer_position();
+        let start = self.position();
         loop {
-            let end = self.reader.buffer_position();
+            let end = self.position();
             self.reader.get_mut().left = LARGEST_PIECE;
             let mut buffer = std::mem::take(&mut self.buffer);
             buffer.clear();

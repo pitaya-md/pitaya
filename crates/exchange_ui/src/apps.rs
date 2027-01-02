@@ -12,7 +12,7 @@ use ui::{Card, FocusNext, FocusPrevious, Label, ModalKind, rems_from_px};
 use workspace::Workspace;
 
 use crate::{
-    from_evernote, from_notion, from_obsidian,
+    from_evernote, from_logseq, from_notion, from_obsidian,
     parts::{frame, muted},
 };
 
@@ -24,16 +24,18 @@ pub(crate) enum OtherApp {
     Obsidian,
     Notion,
     Evernote,
+    Logseq,
 }
 
 impl OtherApp {
-    pub const ALL: [Self; 3] = [Self::Obsidian, Self::Notion, Self::Evernote];
+    pub const ALL: [Self; 4] = [Self::Obsidian, Self::Notion, Self::Evernote, Self::Logseq];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Obsidian => "Obsidian",
             Self::Notion => "Notion",
             Self::Evernote => "Evernote",
+            Self::Logseq => "Logseq",
         }
     }
 
@@ -42,6 +44,7 @@ impl OtherApp {
             Self::Obsidian => "Import from Obsidian",
             Self::Notion => "Import from Notion",
             Self::Evernote => "Import from Evernote",
+            Self::Logseq => "Import from Logseq",
         }
     }
 
@@ -51,6 +54,7 @@ impl OtherApp {
             Self::Obsidian => "import.obsidian",
             Self::Notion => "import.notion",
             Self::Evernote => "import.evernote",
+            Self::Logseq => "import.logseq",
         }
     }
 
@@ -60,6 +64,7 @@ impl OtherApp {
             Self::Obsidian => "The folder of a vault, with its themes, plugins and settings",
             Self::Notion => "An export file, or your account",
             Self::Evernote => "The .enex files of your notebooks, one or more at a time",
+            Self::Logseq => "The folder of a graph",
         }
     }
 
@@ -73,6 +78,7 @@ impl OtherApp {
             Self::Obsidian => from_obsidian::choose_vault(workspace, window, cx),
             Self::Notion => from_notion::start(workspace, window, cx),
             Self::Evernote => from_evernote::start(workspace, window, cx),
+            Self::Logseq => from_logseq::start(workspace, window, cx),
         }
     }
 
@@ -91,6 +97,7 @@ impl OtherApp {
             Self::Obsidian => icon!("obsidian.svg"),
             Self::Notion => icon!("notion.svg"),
             Self::Evernote => icon!("evernote.svg"),
+            Self::Logseq => icon!("logseq.svg"),
         };
         img(icon).flex_none().size(rems_from_px(ICON_SIZE))
     }

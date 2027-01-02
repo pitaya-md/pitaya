@@ -2,7 +2,7 @@ use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
     fs::{self, File},
-    io::{self, BufReader, Read, Seek, SeekFrom, Take},
+    io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Take},
     path::{Path, PathBuf},
     time::SystemTime,
 };
@@ -142,17 +142,17 @@ impl Source {
         };
         let count = self.notes;
         if let Err(error) = self.read_notes(&location, &folder, reading) {
-            self.left_out.push(LeftOut {
-                path: location.display().to_string(),
-                reason: LeftOutReason::Unreadable(format!(
-                    "{error}. The {} notes before that were read",
-                    self.notes - count
-                )),
-            });
+            let path = location.display().to_string();
+            self.leave_out(path, error);
         }
         if self.notes > count {
             self.folders.push(folder);
         }
+    }
+
+    fn leave_out(&mut self, path: String, error: impl ToString) {
+        let reason = LeftOutReason::Unreadable(error.to_string());
+        self.left_out.push(LeftOut { path, reason });
     }
 
     fn read_notes(
@@ -161,18 +161,41 @@ impl Source {
         folder: &VaultPath,
         reading: &mut Reading,
     ) -> Result<(), XmlError> {
-        let mut xml = Xml::new(BufReader::with_capacity(1 << 16, File::open(location)?));
-        while let Some(name) = xml.first()? {
-            match &*name {
-                "en-export" => {}
-                "note" => {
-                    let note = Note::read(&mut xml)?;
-                    self.add(note, folder, reading);
+        let mut start = 0;
+        loop {
+            let mut file = File::open(location)?;
+            file.seek(SeekFrom::Start(start))?;
+            let file = BufReader::with_capacity(1 << 16, file);
+            let mut xml = Xml::starting_at(file, start);
+            let broken = loop {
+                let Some(name) = xml.first()? else {
+                    return Ok(());
+                };
+                match &*name {
+                    "en-export" => {}
+                    "note" => {
+                        let start = xml.position();
+                        let mut note = Note::default();
+                        if let Err(error) = note.read(&mut xml) {
+                            let title = match &*note.title {
+                                "" => "a note without a title",
+                                title => title,
+                            };
+                            let path = format!("{}: {title}", folder.name());
+                            self.leave_out(path, error);
+                            break start;
+                        }
+                        self.add(note, folder, reading);
+                    }
+                    _ => xml.skip()?,
                 }
-                _ => xml.skip()?,
-            }
+            };
+            // One damaged note does not take those after it along.
+            let Some(next) = next_note(location, broken)? else {
+                return Ok(());
+            };
+            start = next;
         }
-        Ok(())
     }
 
     fn add(&mut self, mut note: Note, folder: &VaultPath, reading: &mut Reading) {
@@ -252,6 +275,34 @@ impl Source {
             file: self.files.len() - 1,
             content: Content::Attachment(resource.clone()),
         });
+    }
+}
+
+/// Where the first note after `start` begins.
+fn next_note(location: &Path, start: u64) -> io::Result<Option<u64>> {
+    const NOTE: &[u8] = b"<note>";
+    let mut file = File::open(location)?;
+    file.seek(SeekFrom::Start(start))?;
+    let mut file = BufReader::with_capacity(1 << 16, file);
+    let (mut at, mut matched) = (start, 0);
+    loop {
+        let bytes = file.fill_buf()?;
+        if bytes.is_empty() {
+            return Ok(None);
+        }
+        for byte in bytes {
+            at += 1;
+            matched = match *byte {
+                byte if byte == NOTE[matched] => matched + 1,
+                b'<' => 1,
+                _ => 0,
+            };
+            if matched == NOTE.len() {
+                return Ok(Some(at - NOTE.len() as u64));
+            }
+        }
+        let count = bytes.len();
+        file.consume(count);
     }
 }
 

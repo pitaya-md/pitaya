@@ -5,23 +5,24 @@ use std::{
     path::Path,
 };
 
-use import::{Findings, Import, ImportError, LeftOutReason, Target, Written, keep_times};
+use import::{Findings, Import, ImportError, LeftOutReason, Target, TreeFile, Written, keep_times};
 use markdown::{BlockKind, Document, Section};
 use notes_index::IncomingLinks;
 use vault::{VaultPath, decode, encode_like};
 
-use crate::{Finding, Preferences, Source, source::SourceFile};
+use crate::{Finding, Preferences, Source};
 
 /// Copies every file of `source` into the vault. What is there when it stops before the end stays.
 ///
 /// The [`Preferences`] are only right when it came to the end.
 pub fn import(source: &Source, target: &Target) -> Result<(Import, Preferences), ImportError> {
-    let plan = target.plan(&source.files)?;
+    let plan = target.plan(&source.tree.files)?;
     let templates: HashSet<_> = source.template_paths().into_iter().collect();
-    let copy = |file: &SourceFile, location: &Path| {
+    let copy = |file: &TreeFile, location: &Path| {
         copy_file(file, &plan.links, location, templates.contains(&file.path))
     };
-    let (mut import, copied) = target.bring(&plan, &source.files, &source.folders, copy)?;
+    let (mut import, copied) =
+        target.bring(&plan, &source.tree.files, &source.tree.folders, copy)?;
 
     let mut findings = Findings::default();
     let mut templates = Vec::new();
@@ -48,7 +49,7 @@ pub fn import(source: &Source, target: &Target) -> Result<(Import, Preferences),
     };
     let (preferences, others) = source.preferences_in(&target.folder, templates, place);
     findings.merge(others);
-    import.left_out.extend(source.left_out.iter().cloned());
+    import.left_out.extend(source.tree.left_out.iter().cloned());
     import.findings = findings.map(Finding::text);
     import.report("Obsidian", "", target);
     Ok((import, preferences))
@@ -64,7 +65,7 @@ enum Copied {
 }
 
 fn copy_file(
-    file: &SourceFile,
+    file: &TreeFile,
     links: &IncomingLinks,
     target: &Path,
     is_template: bool,

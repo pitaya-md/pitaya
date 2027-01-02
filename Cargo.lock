@@ -2407,6 +2407,7 @@ dependencies = [
  "link_rename",
  "live_index",
  "log",
+ "logseq",
  "note_edit",
  "notes_index",
  "notion",
@@ -4888,6 +4889,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 dependencies = [
  "serde_core",
+]
+
+[[package]]
+name = "logseq"
+version = "0.1.0"
+dependencies = [
+ "html_markdown",
+ "import",
+ "markdown",
+ "notes_index",
+ "percent-encoding",
+ "pretty_assertions",
+ "tempfile",
+ "thiserror 2.0.24",
+ "vault",
 ]
 
 [[package]]

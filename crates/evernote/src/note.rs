@@ -60,9 +60,9 @@ pub(crate) struct Resource {
 }
 
 impl Note {
-    /// Reads a note that just began.
-    pub(crate) fn read<R: BufRead>(xml: &mut Xml<R>) -> Result<Self, XmlError> {
-        let mut note = Self::default();
+    /// Reads a note that just began. What was read until an error stays.
+    pub(crate) fn read<R: BufRead>(&mut self, xml: &mut Xml<R>) -> Result<(), XmlError> {
+        let note = self;
         xml.content(|xml, part| {
             let Part::Element(name) = part else {
                 return Ok(());
@@ -90,7 +90,7 @@ impl Note {
             }
             Ok(())
         })?;
-        Ok(note)
+        Ok(())
     }
 
     fn read_attributes<R: BufRead>(&mut self, xml: &mut Xml<R>) -> Result<(), XmlError> {
