@@ -57,7 +57,7 @@ function useIsSettled(): boolean {
 			unsubscribers.push(
 				current.addListener("transitionStart", () => setIsSettled(false)),
 				current.addListener("transitionEnd", (event) => {
-					if (!event.data.closing) setIsSettled(true)
+					if (!event.data?.closing) setIsSettled(true)
 				}),
 			)
 		}
