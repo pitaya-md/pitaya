@@ -4,6 +4,7 @@ use crate::{
     distance::{Comparison, TypoMatcher, allowed_typos},
     document::Note,
     fold::fold,
+    letters::Letters,
     tokens::tokenize,
 };
 
@@ -278,6 +279,7 @@ pub(crate) struct TermPattern<'a> {
     pub term: &'a str,
     characters: usize,
     length: f32,
+    letters: Letters,
     accepts_prefix: bool,
     typos: Option<TypoMatcher>,
 }
@@ -305,6 +307,7 @@ impl<'a> TermPattern<'a> {
             term,
             characters,
             length: characters as f32,
+            letters: Letters::of(term),
             accepts_prefix: mode != TermMatch::Exact,
             typos: (mode == TermMatch::PrefixOrTypo && limit > 0)
                 .then(|| TypoMatcher::new(term, limit)),
@@ -341,9 +344,12 @@ impl<'a> TermPattern<'a> {
         if let Some(score) = self.score_prefix(candidate) {
             return Some(score);
         }
+        let edits = allowed_typos(self.characters);
         // Each edit changes the length by one at most.
         let difference = candidate.chars().count().abs_diff(self.characters);
-        if difference > usize::from(allowed_typos(self.characters)) {
+        if difference > usize::from(edits)
+            || !(self.letters).can_be_within(Letters::of(candidate), edits.into())
+        {
             return None;
         }
         match self.compare_typo(candidate, 0)? {

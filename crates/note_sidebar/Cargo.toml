@@ -17,7 +17,6 @@ editor.workspace = true
 gpui.workspace = true
 language = { workspace = true, features = ["gpui"] }
 live_index.workspace = true
-log.workspace = true
 markdown_ui.workspace = true
 notes_index.workspace = true
 row_list.workspace = true
