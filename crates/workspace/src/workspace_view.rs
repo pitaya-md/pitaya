@@ -323,7 +323,7 @@ impl Workspace {
     }
 
     /// Opens a dialog that `label` names to assistive technology. It closes with a
-    /// [`DismissEvent`](gpui::DismissEvent) of `view`.
+    /// [`DismissEvent`](gpui::DismissEvent) of `view`. A dialog that is already there stays as it is.
     pub fn open_modal<V: gpui::ManagedView>(
         &mut self,
         kind: ModalKind,
@@ -332,29 +332,57 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let label = label.into();
         self.modals.update(cx, |modals, cx| {
+            if kind == ModalKind::Dialog && modals.is_showing::<V>(&label) {
+                return;
+            }
             modals.open(kind, label, view, window, cx);
         });
     }
 
+    fn run_command(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(run) = Commands::handler(id, cx) else {
+            return;
+        };
+        let open = self.modals.read(cx).only_command();
+        run(self, window, cx);
+        self.modals.update(cx, |modals, cx| {
+            if open.is_some() && modals.only_command() == open {
+                modals.dismiss(window, cx);
+            }
+        });
+    }
+
     /// The dialogs. The tabs behind an open one stay as they are: closing a tab closes the dialog.
+    /// Commands run over a list such as the palette, which then goes, but not over other dialogs.
     fn dialogs(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         macro_rules! ignoring {
             ($($action:ident)*) => {
                 div().absolute().inset_0()$(.on_action(|_: &$action, _, _| {}))*
             };
         }
-        if !self.modals.read(cx).is_open() {
+        let modals = self.modals.read(cx);
+        if !modals.is_open() {
             return div().child(self.modals.clone());
         }
+        let layer = if modals.only_command().is_some() {
+            self.modals.clone().into_any_element()
+        } else {
+            ignoring! {
+                RunCommand OpenCommandPalette OpenQuickSwitcher SwitchVault ShowRecoveredTexts
+            }
+            .child(self.modals.clone())
+            .into_any_element()
+        };
         ignoring! {
             CloseOtherTabs CloseTabsToRight TogglePinnedTab ReopenTab
-            NextTab PreviousTab NextRecentTab PreviousRecentTab RunCommand
+            NextTab PreviousTab NextRecentTab PreviousRecentTab
             SplitRight SplitDown MoveTabToNextPane FocusNextPane FocusSidebar
-            GoBack GoForward OpenCommandPalette
+            GoBack GoForward
         }
         .on_action(|_: &CloseTab, window, cx| window.dispatch_action(Box::new(Cancel), cx))
-        .child(self.modals.clone())
+        .child(layer)
     }
 
     /// Shows menus at any point of the window, for something that has no element of its own.
@@ -1149,9 +1177,7 @@ impl Render for Workspace {
             }))
             .on_action(
                 cx.listener(|this, RunCommand(id): &RunCommand, window, cx| {
-                    if let Some(run) = Commands::handler(id, cx) {
-                        run(this, window, cx);
-                    }
+                    this.run_command(id, window, cx);
                 }),
             )
             // Notes do this on their own while the keyboard is in them.
