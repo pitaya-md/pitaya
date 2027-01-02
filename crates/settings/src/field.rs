@@ -487,8 +487,8 @@ fields! {
             ImportApps "import-export.apps" {
                 label: tr!("Another app"),
                 description: Some(tr!("Bring notes, attachments and links from apps such as Obsidian, \
-                                       Notion and Evernote, in the background.")),
-                keywords: [tr!("obsidian"), tr!("notion"), tr!("evernote"), tr!("enex"), tr!("migrate"), tr!("workspace"), tr!("zip"), tr!("html")],
+                                       Notion, Evernote and Logseq, in the background.")),
+                keywords: [tr!("obsidian"), tr!("notion"), tr!("evernote"), tr!("enex"), tr!("logseq"), tr!("migrate"), tr!("workspace"), tr!("zip"), tr!("html")],
                 keys: [],
             }
             ImportFiles "import-export.batch-import" {

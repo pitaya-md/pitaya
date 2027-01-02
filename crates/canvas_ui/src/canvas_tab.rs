@@ -3,6 +3,7 @@ mod edit;
 mod page;
 mod paint;
 mod pointer;
+mod style;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -31,7 +32,7 @@ use workspace::{
     note_title,
 };
 
-use self::{cards::Card, edit::Writing, pointer::Gesture};
+use self::{cards::Card, edit::Writing, pointer::Gesture, style::Naming};
 use crate::note_choice::NoteChoice;
 
 pub(crate) use edit::bind_keys;
@@ -73,6 +74,9 @@ pub struct CanvasTab {
     /// The ids of nodes and arrows.
     selected: HashSet<String>,
     writing: Option<Writing>,
+    naming: Option<Naming>,
+    /// The file after the last color from the picker, which tells every color on the way.
+    picked: Option<Version>,
 
     /// What the cards near the view show, by the id of the node.
     cards: HashMap<String, Card>,
@@ -138,6 +142,8 @@ impl CanvasTab {
             active: None,
             selected: HashSet::new(),
             writing: None,
+            naming: None,
+            picked: None,
             cards: HashMap::new(),
             now: 0,
             pictures,
@@ -207,6 +213,7 @@ impl CanvasTab {
         let edges = self.canvas.edges.iter().map(|edge| &edge.id);
         let ids: HashSet<_> = contents.keys().copied().chain(edges).collect();
         self.selected.retain(|id| ids.contains(id));
+        self.naming = self.naming.take().filter(|naming| ids.contains(&naming.id));
         cx.emit(ItemEvent::Changed);
         cx.notify();
     }
@@ -295,6 +302,9 @@ impl CanvasTab {
 
     /// Leaves what the person is in the middle of, one thing at a time.
     fn step_out(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.naming.take().is_some() {
+            return true;
+        }
         if self.writing.is_some() {
             self.finish_writing(cx);
             return true;
@@ -323,9 +333,10 @@ impl CanvasTab {
             "up" => self.nudge((0., -far), cx),
             "down" => self.nudge((0., far), cx),
             "backspace" | "delete" => self.remove_selected(cx),
-            "enter" => match self.chosen_node() {
-                Some(node) => self.open_or_write(node, false, window, cx),
-                None => return false,
+            "enter" => match (self.chosen_node(), self.chosen_edge()) {
+                (Some(node), _) => self.open_or_write(node, false, window, cx),
+                (None, Some(edge)) => self.name_edge(edge, window, cx),
+                (None, None) => return false,
             },
             _ => return false,
         }
@@ -402,6 +413,7 @@ impl CanvasTab {
             .gap(px(4.))
             .child(add)
             .child(add_note)
+            .children(self.style_tools(cx))
             .child(delete)
     }
 

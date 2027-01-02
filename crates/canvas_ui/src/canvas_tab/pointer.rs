@@ -11,6 +11,7 @@ use workspace::{OpenIn, Workspace};
 use super::{
     CanvasTab,
     cards::{file_of, label_size, subpath_of},
+    page::LABELS_FROM,
 };
 
 const LINE_HEIGHT: Pixels = px(20.);
@@ -168,12 +169,17 @@ impl CanvasTab {
         let near = NEAR / camera.zoom;
         let edges = self.canvas.edges.iter().enumerate().rev();
         let mut edges = edges.filter(|(_, edge)| !edge.id.is_empty());
+        let in_view = self.in_view(camera);
         let found = edges.find(|(_, edge)| {
             let arrow = self.canvas.arrow(edge);
             let [left, top, right, bottom] = arrow.bounds();
             let is_around = (left - near..=right + near).contains(&place.0)
                 && (top - near..=bottom + near).contains(&place.1);
             is_around && is_near(&arrow, place, near)
+                || edge.label.as_ref().is_some_and(|label| {
+                    let middle = self.label_place(&arrow, &in_view);
+                    middle.is_some_and(|middle| is_on_label(label, middle, place, camera.zoom))
+                })
         });
         found.map(|(index, _)| Hit::Edge(index))
     }
@@ -369,6 +375,12 @@ impl CanvasTab {
         }
         match hit {
             Hit::Name(node) => self.open(node, in_new_tab, window, cx),
+            Hit::Edge(edge) if gesture.clicks > 1 => self.name_edge(edge, window, cx),
+            Hit::Group(node) | Hit::Border(node, _)
+                if gesture.clicks > 1 && self.is_group(node) =>
+            {
+                self.name_group(node, window, cx);
+            }
             Hit::Card(node) if gesture.clicks > 1 || in_new_tab => {
                 self.open_or_write(node, in_new_tab, window, cx);
             }
@@ -436,6 +448,7 @@ impl CanvasTab {
     ) {
         match self.canvas.nodes[node].content {
             Content::Text(_) => self.write_in(node, window, cx),
+            Content::Group { .. } => self.name_group(node, window, cx),
             _ => self.open(node, in_new_tab, window, cx),
         }
     }
@@ -576,6 +589,16 @@ fn resized(before: Area, (across, down): Sides, [x, y]: [f64; 2]) -> Area {
         area.y = (before.bottom() - area.height).round();
     }
     area
+}
+
+/// Whether a place is on the text of an arrow, going by how wide letters usually are.
+fn is_on_label(label: &str, middle: Place, place: Place, zoom: f64) -> bool {
+    if zoom < LABELS_FROM {
+        return false;
+    }
+    let size = f64::from(label_size(zoom)) / zoom;
+    let letters = (label.chars().count() as f64 * 0.55 + 1.).min(20.);
+    (place.0 - middle.0).abs() <= size * letters / 2. && (place.1 - middle.1).abs() <= size * 0.9
 }
 
 fn is_near(arrow: &Arrow, (x, y): Place, near: f64) -> bool {

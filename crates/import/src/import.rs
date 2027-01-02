@@ -20,6 +20,7 @@ mod progress;
 mod record;
 mod report;
 mod times;
+mod tree;
 
 pub use bring::{Import, Written};
 pub use columns::{Added, Column, Content, Fitted, Table, fit};
@@ -33,3 +34,4 @@ pub use plan::{Incoming, Plan, Target};
 pub use progress::Progress;
 pub use record::{Record, record_move};
 pub use times::keep_times;
+pub use tree::{Tree, TreeError, TreeFile};
