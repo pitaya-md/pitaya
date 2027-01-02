@@ -23,7 +23,6 @@ markdown.workspace = true
 note_edit.workspace = true
 notes_index.workspace = true
 row_list.workspace = true
-serde.workspace = true
 serde_json.workspace = true
 tags.workspace = true
 theme.workspace = true
