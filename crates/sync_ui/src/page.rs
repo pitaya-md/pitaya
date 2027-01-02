@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, App, AppContext, ClipboardItem, Context, Entity, InteractiveElement, IntoElement,
     ParentElement, Render, SharedString, Styled, Subscription, Task, WeakEntity, Window, div,
 };
+use language::{Text, tr};
 use settings::Entry;
 use settings_ui::{
     PageGroup, SettingsPage, SettingsPages, SettingsRow, SettingsSection, SettingsSummary,
@@ -31,7 +32,8 @@ use crate::{
 pub(crate) const PAGE: &str = "sync";
 pub(crate) const CONTENT_PAGE: &str = "sync.content";
 const SERVER_PAGE: &str = "sync.server";
-const SERVER_NOTE: &str = "A server of your own works in the same way. Only the address changes.";
+const SERVER_NOTE: Text =
+    tr!("A server of your own works in the same way. Only the address changes.");
 const WAITING_FILES: usize = 20;
 
 /// Which of the pages about sync a [`SyncPage`] is.
@@ -50,67 +52,65 @@ pub(crate) fn register(cx: &mut App) {
             cx.new(|cx| SyncPage::new(part, &config, cx))
         })
     };
-    let entry =
-        |id: &str, section: &str, label: &str, description: &str, keywords: &[&str]| Entry {
-            id: id.into(),
-            section: section.into(),
-            label: label.into(),
-            description: description.into(),
-            keywords: keywords.iter().copied().map(Into::into).collect(),
-        };
-    let overview = page(PAGE, "Overview", IconName::Reload, SyncPart::Overview)
-        .heading("Sync")
+    let overview = page(PAGE, tr!("Overview"), IconName::Reload, SyncPart::Overview)
+        .heading(tr!("Sync"))
         .group(PageGroup::Sync, 0)
-        .entries(move |_| {
-            vec![entry(
+        .entries(|_| {
+            vec![Entry::new(
                 "sync.on",
-                "Overview",
-                "Sync This Vault",
-                "Keeps the notes of your devices the same",
+                tr!("Overview"),
+                tr!("Sync This Vault"),
+                Some(tr!("Keeps the notes of your devices the same")),
                 &[
-                    "account", "sign in", "conflict", "log", "space", "storage", "clean up",
+                    tr!("account"),
+                    tr!("sign in"),
+                    tr!("conflict"),
+                    tr!("log"),
+                    tr!("space"),
+                    tr!("storage"),
+                    tr!("clean up"),
                 ],
             )]
         });
     let content = page(
         CONTENT_PAGE,
-        "What Syncs",
+        tr!("What Syncs"),
         IconName::Sliders,
         SyncPart::Content,
     )
     .group(PageGroup::Sync, 1)
-    .entries(move |_| {
+    .entries(|_| {
         vec![
-            entry(
+            Entry::new(
                 "sync.images",
-                "Files",
-                "Images",
-                "",
-                &["pictures", "attachments"],
+                tr!("Files"),
+                tr!("Images"),
+                None,
+                &[tr!("pictures"), tr!("attachments")],
             ),
-            entry(
+            Entry::new(
                 "sync.excluded",
-                "Excluded from Sync",
-                "Exclude",
-                "",
-                &["ignore", "folder", "pattern"],
+                tr!("Excluded from Sync"),
+                tr!("Exclude"),
+                None,
+                &[tr!("ignore"), tr!("folder"), tr!("pattern")],
             ),
         ]
     });
     let server = page(
         SERVER_PAGE,
-        "Own Server",
+        tr!("Own Server"),
         IconName::Server,
         SyncPart::Server,
     )
     .group(PageGroup::Sync, 3)
-    .entries(move |_| {
-        vec![entry(
+    .entries(|_| {
+        vec![Entry::new(
             "sync.server",
-            "Server",
-            "Server",
-            "",
-            &["self-hosted", "address", "official"],
+            tr!("Server"),
+            tr!("Server"),
+            None,
+            &[tr!("self-hosted"), tr!("address"), tr!("official")],
         )]
     });
     SettingsPages::register([overview, content, server], cx);
@@ -217,9 +217,9 @@ impl SyncPage {
 
     fn unlink(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let answer = confirm(
-            "Stop syncing this vault?",
-            "Every file stays, here and on the server. You can connect them again later.",
-            "Disconnect",
+            tr!("Stop syncing this vault?"),
+            tr!("Every file stays, here and on the server. You can connect them again later."),
+            tr!("Disconnect"),
             window,
             cx,
         );
@@ -268,25 +268,25 @@ impl SyncPage {
             .filter(|_| link.server == Server::Official)?;
         let (title, description) = match block {
             SubscriptionBlock::Required => (
-                "Sync Needs a Plan",
-                "The account has no plan for this server. Your notes stay on this computer.",
+                tr!("Sync Needs a Plan"),
+                tr!("The account has no plan for this server. Your notes stay on this computer."),
             ),
             SubscriptionBlock::Expired => (
-                "Your Plan Has Expired",
-                "Nothing syncs until you renew it. Your notes stay on this computer.",
+                tr!("Your Plan Has Expired"),
+                tr!("Nothing syncs until you renew it. Your notes stay on this computer."),
             ),
         };
         let plans = cx.global::<SyncServices>().plans.clone().map(|page| {
             let open = move |_: &mut Window, cx: &mut App| cx.open_url(&page);
-            button("sync.plans", "See Plans", true, false, open)
+            button("sync.plans", tr!("See Plans"), true, false, open)
         });
         let row = SettingsRow::new("sync.plan", title)
             .description(description)
             .children(plans);
-        Some(SettingsSection::new("Plan").child(row).footer(
+        Some(SettingsSection::new(tr!("Plan")).child(row).footer(tr!(
             "After you choose a plan, press Sync Now or turn on sync again. A server of your own \
-             needs no plan.",
-        ))
+             needs no plan."
+        )))
     }
 
     /// What the person has to do for the vault to sync, or nothing but a look at once.
@@ -296,7 +296,7 @@ impl SyncPage {
             let sign_in = Self::press(cx, |this, window, cx| {
                 this.set_up(Goal::SignIn, window, cx);
             });
-            return button("sync.set-up", "Sign In…", true, false, sign_in);
+            return button("sync.set-up", tr!("Sign In…"), true, false, sign_in);
         }
         if sync.needs_password() {
             let unlock = Self::press(cx, |this, window, cx| {
@@ -304,7 +304,13 @@ impl SyncPage {
                     open_keys(&account, window, cx).detach();
                 }
             });
-            return button("sync.open-keys", "Enter Password…", true, false, unlock);
+            return button(
+                "sync.open-keys",
+                tr!("Enter Password…"),
+                true,
+                false,
+                unlock,
+            );
         }
         if sync.is_full() {
             return self.space_action(sync, cx);
@@ -312,19 +318,20 @@ impl SyncPage {
         let sync_now = Self::press(cx, |this, _, cx| {
             this.update_sync(cx, VaultSync::sync_now);
         });
-        button("sync.now", "Sync Now", false, !sync.is_on(), sync_now)
+        button("sync.now", tr!("Sync Now"), false, !sync.is_on(), sync_now)
     }
 
     /// What helps when the vault is full: more space, which only its owner can make.
     fn space_action(&self, sync: &VaultSync, cx: &Context<Self>) -> gpui::Div {
         if sync.owner_of_space().is_none() {
             let look = Self::press(cx, Self::show_space);
-            return button("sync.free-space", "Free Up Space…", true, false, look);
+            return button("sync.free-space", tr!("Free Up Space…"), true, false, look);
         }
-        let message = format!(
-            "The vault {} has no space left on the server, so new changes do not sync. Can you \
-             free up some space? In Pitaya, open Settings, then Sync, then What Takes Up Space.",
-            self.vault_name
+        let message = tr!(
+            "The vault {vault_name} has no space left on the server, so new changes do not sync. \
+             Can you free up some space? In Pitaya, open Settings, then Sync, then What Takes Up \
+             Space.",
+            vault_name = self.vault_name
         );
         let copy = Self::press(cx, move |this, _, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(message.clone()));
@@ -332,8 +339,8 @@ impl SyncPage {
             cx.notify();
         });
         let label = match self.has_copied {
-            true => "Message Copied",
-            false => "Copy Message",
+            true => tr!("Message Copied"),
+            false => tr!("Copy Message"),
         };
         button("sync.ask-for-space", label, false, false, copy)
     }
@@ -352,7 +359,7 @@ impl SyncPage {
 
     fn protection_row(sync: &VaultSync, cx: &Context<Self>) -> Option<SettingsRow> {
         let mode = sync.overview()?.encryption_mode?;
-        let row = SettingsRow::new("sync.protection-row", "Protection")
+        let row = SettingsRow::new("sync.protection-row", tr!("Protection"))
             .icon(IconName::Lock)
             .child(Label::new(mode_name(mode)).tone(Tone::Secondary));
         Some(match sync.can_change_protection() {
@@ -367,20 +374,24 @@ impl SyncPage {
         let open = |_: &mut Window, cx: &mut App| {
             cx.defer(|cx| open_settings(Some(settings::Page::Vaults.id()), cx));
         };
-        let row = SettingsRow::new("sync.replaced", format!("“{name}” is still on the server"))
+        let row = SettingsRow::new("sync.replaced", tr!("“{name}” is still on the server"))
             .icon(IconName::Cloud)
-            .description("What syncs from this computer is in the new vault now")
+            .description(tr!("What syncs from this computer is in the new vault now"))
             .child(button(
                 "sync.see-replaced",
-                "Open Vaults",
+                tr!("Open Vaults"),
                 false,
                 false,
                 open,
             ));
-        Some(SettingsSection::new("Earlier Vault").child(row).footer(
-            "Before you delete it, connect your other computers to the new vault. Its earlier \
-             versions, and files that are not on this computer, go with it.",
-        ))
+        Some(
+            SettingsSection::new(tr!("Earlier Vault"))
+                .child(row)
+                .footer(tr!(
+                    "Before you delete it, connect your other computers to the new vault. Its \
+                 earlier versions, and files that are not on this computer, go with it."
+                )),
+        )
     }
 
     fn off_summary(&self, cx: &Context<Self>) -> SettingsSummary {
@@ -388,16 +399,26 @@ impl SyncPage {
             this.set_up(Goal::TurnOn, window, cx);
         });
         SettingsSummary::new(
-            format!("{} Is Only on This Computer", self.vault_name),
-            "Turn on sync to open the same notes on your other devices.",
+            tr!(
+                "{vault_name} Is Only on This Computer",
+                vault_name = self.vault_name
+            ),
+            tr!("Turn on sync to open the same notes on your other devices."),
         )
         .icon(IconName::CloudOff)
-        .child(button("sync.set-up", "Turn On Sync…", true, false, turn_on))
+        .child(button(
+            "sync.set-up",
+            tr!("Turn On Sync…"),
+            true,
+            false,
+            turn_on,
+        ))
     }
 
     fn vault_section(&self, sync: &VaultSync, cx: &Context<Self>) -> gpui::Div {
         let this = cx.weak_entity();
-        let switch = Switch::new("sync.on-switch", "Sync This Vault", sync.is_on()).hide_label();
+        let switch =
+            Switch::new("sync.on-switch", tr!("Sync This Vault"), sync.is_on()).hide_label();
         let switch = switch.on_toggle(move |is_on, _, cx| {
             this.update(cx, |this, cx| {
                 this.update_sync(cx, |sync, cx| sync.set_on(is_on, cx));
@@ -411,7 +432,7 @@ impl SyncPage {
         let icon = summary.as_ref().and_then(|summary| summary.icon);
         let title = summary
             .as_ref()
-            .map_or_else(|| "Sync".into(), |summary| summary.text.clone());
+            .map_or_else(|| tr!("Sync").into(), |summary| summary.text.clone());
         let server = server_name(sync);
         let detail = summary.as_ref().and_then(|summary| summary.detail.clone());
         let hint = summary.as_ref().and_then(|summary| summary.hint.clone());
@@ -434,7 +455,7 @@ impl SyncPage {
             }))
             .child(self.vault_action(sync, cx));
         let switch = SettingsSection::untitled().child(
-            SettingsRow::new("sync.on", "Sync This Vault")
+            SettingsRow::new("sync.on", tr!("Sync This Vault"))
                 .problem(sync.other_folder_text())
                 .child(switch),
         );
@@ -446,7 +467,13 @@ impl SyncPage {
         let vault = SettingsRow::new("sync.unlink-row", self.vault_name.clone())
             .icon(IconName::Box)
             .problem(self.vault_problem.clone())
-            .child(button("sync.unlink", "Disconnect…", false, false, unlink));
+            .child(button(
+                "sync.unlink",
+                tr!("Disconnect…"),
+                false,
+                false,
+                unlink,
+            ));
         let account = sync.account().and_then(|account| {
             let account = account.read(cx).signed_in()?;
             Some(account.email.clone())
@@ -455,16 +482,16 @@ impl SyncPage {
             Some(email) => vault.description(email),
             None => vault,
         };
-        let server = SettingsRow::new("sync.server-row", "Server")
+        let server = SettingsRow::new("sync.server-row", tr!("Server"))
             .icon(IconName::Server)
             .child(Label::new(server_name(sync)).tone(Tone::Secondary))
             .on_open(|_, cx| cx.defer(|cx| open_settings(Some(SERVER_PAGE), cx)));
         let space = (sync.is_own() && sync.is_running()).then(|| {
-            SettingsRow::new("sync.space-row", "What Takes Up Space")
+            SettingsRow::new("sync.space-row", tr!("What Takes Up Space"))
                 .icon(IconName::Database)
                 .on_open(Self::press(cx, Self::show_space))
         });
-        SettingsSection::new("Vault on the Server")
+        SettingsSection::new(tr!("Vault on the Server"))
             .child(vault)
             .child(server)
             .children(Self::protection_row(sync, cx))
@@ -476,14 +503,14 @@ impl SyncPage {
             return None;
         }
         type Act = fn(&mut SyncPage, VaultPath, &mut Window, &mut Context<SyncPage>);
-        let actions: [(&str, &'static str, Act); 3] = [
-            ("compare", "Compare…", |this, note, _, cx| {
+        let actions: [(&str, Text, Act); 3] = [
+            ("compare", tr!("Compare…"), |this, note, _, cx| {
                 this.compare(note, cx)
             }),
-            ("keep-mine", "Keep Mine", |this, note, _, cx| {
+            ("keep-mine", tr!("Keep Mine"), |this, note, _, cx| {
                 this.decide(note, Resolution::KeepLocal, cx);
             }),
-            ("keep-theirs", "Keep Theirs…", Self::keep_theirs),
+            ("keep-theirs", tr!("Keep Theirs…"), Self::keep_theirs),
         ];
         let rows = notes.iter().map(|note| {
             let buttons = actions.map(|(id, label, act)| {
@@ -498,13 +525,13 @@ impl SyncPage {
             SettingsRow::new(id, note.as_str().to_owned()).children(buttons)
         });
         Some(
-            SettingsSection::new("Needs Your Decision")
+            SettingsSection::new(tr!("Needs Your Decision"))
                 .children(rows)
-                .footer(
+                .footer(tr!(
                     "These notes changed here and on another device in the same place. Both \
                      versions are in the note. You can also edit it until it is right and then \
-                     keep yours.",
-                ),
+                     keep yours."
+                )),
         )
     }
 
@@ -514,10 +541,10 @@ impl SyncPage {
         let rows = files
             .iter()
             .map(|path| SettingsRow::new(format!("sync.held-up-{path}"), file_label(path)));
-        let section = SettingsSection::new("Waiting to Sync").children(rows);
+        let section = SettingsSection::new(tr!("Waiting to Sync")).children(rows);
         (count > 0).then(|| match count - files.len() {
             0 => section,
-            more => section.footer(format!("And {more} more")),
+            more => section.footer(tr!("And {more} more")),
         })
     }
 
@@ -531,10 +558,10 @@ impl SyncPage {
             .description(sentence(&file.reason))
         });
         let more = files.len().saturating_sub(WAITING_FILES);
-        let section = SettingsSection::new("Cannot Sync").children(rows);
+        let section = SettingsSection::new(tr!("Cannot Sync")).children(rows);
         (!files.is_empty()).then(|| {
             if more > 0 {
-                section.footer(format!("And {more} more"))
+                section.footer(tr!("And {more} more"))
             } else {
                 section
             }
@@ -548,7 +575,7 @@ impl SyncPage {
         cx: &App,
     ) -> gpui::Div {
         type Change = fn(&mut SyncPreferences, bool);
-        let row = |id: &'static str, label: &'static str, icon, is_on, change: Change| {
+        let row = |id: &'static str, label: Text, icon, is_on, change: Change| {
             let sync = self.sync.clone();
             let preferences = preferences.clone();
             let switch =
@@ -561,40 +588,40 @@ impl SyncPage {
             });
             SettingsRow::new(id, label).icon(icon).child(switch)
         };
-        let files = SettingsSection::new("Files")
+        let files = SettingsSection::new(tr!("Files"))
             .child(row(
                 "sync.images",
-                "Images",
+                tr!("Images"),
                 IconName::Image,
                 !preferences.ignore_images,
                 |all, is_on| all.ignore_images = !is_on,
             ))
-            .footer("Notes sync unless you exclude them.");
-        let app = SettingsSection::new("App")
+            .footer(tr!("Notes sync unless you exclude them."));
+        let app = SettingsSection::new(tr!("App"))
             .child(row(
                 "sync.settings",
-                "Settings",
+                tr!("Settings"),
                 IconName::Settings,
                 preferences.sync_settings,
                 |all, is_on| all.sync_settings = is_on,
             ))
             .child(row(
                 "sync.hotkeys",
-                "Keyboard Shortcuts",
+                tr!("Keyboard Shortcuts"),
                 IconName::Keyboard,
                 preferences.sync_hotkeys,
                 |all, is_on| all.sync_hotkeys = is_on,
             ))
             .child(row(
                 "sync.workspace",
-                "Open Tabs and Layout",
+                tr!("Open Tabs and Layout"),
                 IconName::Window,
                 preferences.sync_workspace,
                 |all, is_on| all.sync_workspace = is_on,
             ))
             .child(row(
                 "sync.bookmarks",
-                "Bookmarks",
+                tr!("Bookmarks"),
                 IconName::Bookmark,
                 preferences.sync_bookmarks,
                 |all, is_on| all.sync_bookmarks = is_on,
@@ -607,17 +634,17 @@ impl SyncPage {
     }
 
     fn history_section(cx: &App) -> SettingsSection {
-        const PLACES: [(&str, &str, IconName); 3] = [
-            ("sync.log", "Sync Log", IconName::ListChecklist),
+        const PLACES: [(&str, Text, IconName); 3] = [
+            ("sync.log", tr!("Sync Log"), IconName::ListChecklist),
             (
                 "sync.show-version-history",
-                "Earlier Versions of the Open Note",
+                tr!("Earlier Versions of the Open Note"),
                 IconName::History,
             ),
-            ("sync.open-deleted", "Deleted Notes", IconName::Trash),
+            ("sync.open-deleted", tr!("Deleted Notes"), IconName::Trash),
         ];
         let places = PLACES.into_iter().filter(|(id, ..)| has_command(id, cx));
-        SettingsSection::new("History").children(places.map(|(id, label, icon)| {
+        SettingsSection::new(tr!("History")).children(places.map(|(id, label, icon)| {
             SettingsRow::new(id, label)
                 .icon(icon)
                 .on_open(move |_, cx| run_command(id, cx))
@@ -630,25 +657,29 @@ impl SyncPage {
             let change = Self::press(cx, Self::name_server);
             let row = SettingsRow::new("sync.server", server_name(sync))
                 .icon(IconName::Server)
-                .description("The server that this vault syncs with once you turn on sync")
+                .description(tr!(
+                    "The server that this vault syncs with once you turn on sync"
+                ))
                 .child(button(
                     "sync.change-server",
-                    "Change…",
+                    tr!("Change…"),
                     false,
                     false,
                     change,
                 ));
             return page.child(
-                SettingsSection::new("Server")
+                SettingsSection::new(tr!("Server"))
                     .child(row)
                     .footer(SERVER_NOTE),
             );
         }
         let row = SettingsRow::new("sync.server", server_name(sync))
             .icon(IconName::Server)
-            .description("To use another one, disconnect this vault in Sync first.");
+            .description(tr!(
+                "To use another one, disconnect this vault in Sync first."
+            ));
         page.child(
-            SettingsSection::new("Server")
+            SettingsSection::new(tr!("Server"))
                 .child(row)
                 .footer(SERVER_NOTE),
         )
@@ -675,7 +706,7 @@ impl SyncPage {
 fn file_label(path: &str) -> String {
     let note = path.strip_prefix(".pitaya/comments/");
     let note = note.and_then(|note| note.strip_suffix(".json"));
-    note.map_or_else(|| path.to_owned(), |note| format!("Comments on {note}"))
+    note.map_or_else(|| path.to_owned(), |note| tr!("Comments on {note}"))
 }
 
 fn group(sections: impl IntoIterator<Item = AnyElement>) -> gpui::Div {
@@ -696,7 +727,7 @@ impl Render for SyncPage {
         let Some(link) = sync.link() else {
             return page.children(sync.summary().map(|summary| {
                 SettingsSection::untitled()
-                    .child(SettingsRow::new("sync.state", "Sync").problem(Some(summary.text)))
+                    .child(SettingsRow::new("sync.state", tr!("Sync")).problem(Some(summary.text)))
             }));
         };
         match self.part {
@@ -710,10 +741,10 @@ impl Render for SyncPage {
                     cx.defer(|cx| open_settings(Some(PAGE), cx));
                 };
                 let summary = SettingsSummary::new(
-                    "This Vault Does Not Sync Yet",
-                    "Turn on sync to choose what goes to your other devices.",
+                    tr!("This Vault Does Not Sync Yet"),
+                    tr!("Turn on sync to choose what goes to your other devices."),
                 );
-                let open = button("sync.open", "Open Sync", false, false, open);
+                let open = button("sync.open", tr!("Open Sync"), false, false, open);
                 page.child(summary.icon(IconName::CloudOff).child(open))
             }
         }

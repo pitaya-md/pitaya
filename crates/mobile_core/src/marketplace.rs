@@ -260,7 +260,7 @@ pub fn permission_words(names: Vec<String>) -> Vec<String> {
     let words = |name: String| {
         let mut all = Permission::ALL.into_iter();
         let known = all.find(|permission| permission.name() == name);
-        known.map_or(name, |permission| permission.words().to_owned())
+        known.map_or(name, |permission| permission.words().to_string())
     };
     names.into_iter().map(words).collect()
 }
@@ -418,7 +418,7 @@ impl From<&::marketplace::Listing> for ItemListing {
             requires: listing.requires.clone(),
             is_supported: !is_newer(&listing.requires, APP_VERSION),
             permissions: words
-                .map(|permission| permission.words().to_owned())
+                .map(|permission| permission.words().to_string())
                 .collect(),
             published: listing.published_at.as_millisecond() as f64,
             downloads: listing.downloads as f64,

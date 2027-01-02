@@ -5,6 +5,7 @@ use std::sync::Arc;
 use dom_view::PluginDocument;
 use futures::{FutureExt, future::join_all};
 use gpui::{App, AppContext, Context, Entity, Task, Window};
+use language::tr;
 use plugin_host::{HostEvent, Leaf, OpenTarget, PluginId, dom::NodeId};
 use plugin_vault::plugin_path;
 use rustc_hash::FxHashSet;
@@ -281,10 +282,10 @@ impl Plugins {
     pub(crate) fn why_no_view(&self, id: &PluginId) -> String {
         let name = self.name(id);
         match self.state(id) {
-            Some(PluginState::Starting) => format!("{name} is starting…"),
+            Some(PluginState::Starting) => tr!("{name} is starting…"),
             Some(PluginState::Running) => String::new(),
-            Some(PluginState::Failed(_)) => format!("{name} stopped."),
-            None => format!("{name} is not turned on in this vault."),
+            Some(PluginState::Failed(_)) => tr!("{name} stopped."),
+            None => tr!("{name} is not turned on in this vault."),
         }
     }
 

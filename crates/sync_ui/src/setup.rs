@@ -5,6 +5,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     Task, WeakEntity, Window, div, px,
 };
+use language::tr;
 use onboarding::pieces::caution;
 use settings_ui::open_dialog;
 use sync_client::ServerUrl;
@@ -100,8 +101,8 @@ impl SyncSetup {
             this
         });
         let label = match goal {
-            Goal::SignIn => "Sign In",
-            Goal::TurnOn => "Turn On Sync",
+            Goal::SignIn => tr!("Sign In"),
+            Goal::TurnOn => tr!("Turn On Sync"),
         };
         open_dialog(label, dialog, window, cx);
     }
@@ -114,7 +115,8 @@ impl SyncSetup {
     ) -> Self {
         let weak = sync.downgrade();
         let address = cx.new(|cx| {
-            TextField::new("Server Address", window, cx).placeholder("https://sync.example.com")
+            TextField::new(tr!("Server Address"), window, cx)
+                .placeholder("https://sync.example.com")
         });
         let subscriptions = vec![
             cx.subscribe(&address, |this, _, event, cx| {
@@ -349,8 +351,8 @@ impl SyncSetup {
         let has_official = cx.global::<SyncServices>().official.is_some();
         let back = has_official.then(|| {
             let label = match is_official {
-                true => "Back",
-                false => "Use Pitaya Cloud",
+                true => tr!("Back"),
+                false => tr!("Use Pitaya Cloud"),
             };
             let back = Self::press(cx, |this, window, cx| {
                 this.choose_server(Server::Official, cx);
@@ -363,24 +365,24 @@ impl SyncSetup {
         let connect = button(
             "sync.use-server",
             if is_checking {
-                "Connecting…"
+                tr!("Connecting…")
             } else {
-                "Connect"
+                tr!("Connect")
             },
             true,
             is_checking || text.trim().is_empty(),
             Self::press(cx, |this, _, cx| this.use_server(cx)),
         );
         dialog::body(WIDTH)
-            .child(dialog::header("Which Server Do You Use?", cx))
+            .child(dialog::header(tr!("Which Server Do You Use?"), cx))
             .child(labelled(
                 "sync.server-address",
-                "Address",
+                tr!("Address"),
                 self.address.clone(),
             ))
             .children(is_open.then(|| {
                 caution(
-                    "Without https, use it only on a network that you trust.",
+                    tr!("Without https, use it only on a network that you trust."),
                     cx,
                 )
                 .max_w_full()
@@ -388,7 +390,7 @@ impl SyncSetup {
             }))
             .children(self.problem(cx))
             .child(dialog::note(
-                "You then sign in with your account on that server.",
+                tr!("You then sign in with your account on that server."),
                 cx,
             ))
             .child(dialog::buttons(back.into_iter().chain([connect])))
@@ -398,8 +400,8 @@ impl SyncSetup {
         dialog::body(WIDTH)
             .child(dialog::header(
                 match self.is_adding_account {
-                    true => "Add Account",
-                    false => "Sign In",
+                    true => tr!("Add Account"),
+                    false => tr!("Sign In"),
                 },
                 cx,
             ))
@@ -414,8 +416,8 @@ impl SyncSetup {
         let signed_in = signed_in_beside(account, cx);
         let other = signed_in.first()?.read(cx).email()?.to_owned();
         Some(match account.read(cx).email() {
-            Some(own) => format!("This vault syncs with {own}, not with {other}."),
-            None => format!("This vault syncs with another account than {other}."),
+            Some(own) => tr!("This vault syncs with {own}, not with {other}."),
+            None => tr!("This vault syncs with another account than {other}."),
         })
     }
 
@@ -430,7 +432,7 @@ impl SyncSetup {
         let accounts = signed_in_beside(account, cx);
         let choice = account_choice(
             "sync.with-account",
-            "Account",
+            tr!("Account"),
             accounts,
             account,
             choose,
@@ -452,7 +454,7 @@ impl SyncSetup {
             .gap(rems_from_px(8.))
             .child(Icon::new(IconName::User))
             .child(shown.flex_1().min_w_0())
-            .child(quiet_button("sync.other-account", "Other Account…", false, add).mr(inset));
+            .child(quiet_button("sync.other-account", tr!("Other Account…"), false, add).mr(inset));
         Some(row)
     }
 
@@ -464,7 +466,7 @@ impl SyncSetup {
         let change = (!sync.is_linked()).then(|| {
             let change = Self::press(cx, Self::name_server);
             let inset = -cx.theme().metrics.scaled(px(14.));
-            quiet_button("sync.change-server", "Change…", false, change).mr(inset)
+            quiet_button("sync.change-server", tr!("Change…"), false, change).mr(inset)
         });
         div()
             .flex()
@@ -482,7 +484,10 @@ impl SyncSetup {
 
     fn vault_step(&self, sync: &VaultSync, cx: &Context<Self>) -> Div {
         dialog::body(WIDTH)
-            .child(dialog::header(format!("Sync {}", sync.vault_name()), cx))
+            .child(dialog::header(
+                tr!("Sync {vault_name}", vault_name = sync.vault_name()),
+                cx,
+            ))
             .children(Self::account_row(sync, cx))
             .children(self.choice.as_ref().map(|(choice, _)| choice.clone()))
     }
@@ -504,21 +509,25 @@ impl SyncSetup {
         };
         if sync.has_every_file() {
             return dialog
-                .child(dialog::header("Everything Is Synced", cx))
+                .child(dialog::header(tr!("Everything Is Synced"), cx))
                 .child(dialog::note(
-                    format!(
-                        "Sign in with this account on your other devices to open {} there.",
-                        sync.vault_name()
+                    tr!(
+                        "Sign in with this account on your other devices to open {vault_name} \
+                         there.",
+                        vault_name = sync.vault_name()
                     ),
                     cx,
                 ))
-                .child(close("Done"));
+                .child(close(tr!("Done")));
         }
         if !summary.is_working {
             let detail = summary.detail.or(summary.hint);
             let detail = detail.unwrap_or_else(|| {
-                "Your notes are safe on this computer. Sync goes on by itself as soon as it can."
-                    .into()
+                tr!(
+                    "Your notes are safe on this computer. Sync goes on by itself as soon as it \
+                     can."
+                )
+                .into()
             });
             let again = Self::press(cx, |this, _, cx| {
                 if let Some(sync) = this.sync.upgrade() {
@@ -529,10 +538,10 @@ impl SyncSetup {
                 .child(dialog::header(summary.text, cx))
                 .child(dialog::note(detail, cx))
                 .child(dialog::buttons([
-                    quiet_button("sync.setup-again", "Try Now", false, again),
+                    quiet_button("sync.setup-again", tr!("Try Now"), false, again),
                     button(
                         "sync.setup-close",
-                        "Keep Writing",
+                        tr!("Keep Writing"),
                         true,
                         false,
                         Self::close(cx),
@@ -550,37 +559,36 @@ impl SyncSetup {
             })
             .child(Label::new(summary.text).tone(Tone::Secondary));
         dialog
-            .child(dialog::header(format!("Syncing {}", sync.vault_name()), cx))
-            .child(progress)
-            .child(dialog::note(
-                "You can go on writing. Sync goes on when you close this window.",
+            .child(dialog::header(
+                tr!("Syncing {vault_name}", vault_name = sync.vault_name()),
                 cx,
             ))
-            .child(close("Keep Writing"))
+            .child(progress)
+            .child(dialog::note(
+                tr!("You can go on writing. Sync goes on when you close this window."),
+                cx,
+            ))
+            .child(close(tr!("Keep Writing")))
     }
 
     /// While the keychain is asked, or when it does not answer.
     fn waiting(account: Option<&Entity<SyncAccount>>, cx: &Context<Self>) -> Div {
-        let dialog = dialog::body(WIDTH).child(dialog::header("Pitaya Account", cx));
+        let dialog = dialog::body(WIDTH).child(dialog::header(tr!("Pitaya Account"), cx));
         let failed = account.and_then(|account| match account.read(cx).state() {
             AccountState::Failed(problem) => Some((account.clone(), problem.clone())),
             _ => None,
         });
         let Some((account, problem)) = failed else {
-            return dialog.child(
-                div()
-                    .flex()
-                    .justify_center()
-                    .py(rems_from_px(16.))
-                    .child(Spinner::new("sync.account-wait", "Loading the account")),
-            );
+            return dialog.child(div().flex().justify_center().py(rems_from_px(16.)).child(
+                Spinner::new("sync.account-wait", tr!("Loading the account")),
+            ));
         };
         let again = move |_: &mut Window, cx: &mut App| account.update(cx, SyncAccount::reload);
         dialog
             .child(dialog::problem(problem, cx))
             .child(dialog::buttons([button(
                 "sync.account-again",
-                "Try Again",
+                tr!("Try Again"),
                 true,
                 false,
                 again,
@@ -603,7 +611,7 @@ pub(crate) fn name_of_server(server: &Server) -> SharedString {
 impl Render for SyncSetup {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(sync) = self.sync.upgrade() else {
-            return dialog::body(WIDTH).child(dialog::header("Sync", cx));
+            return dialog::body(WIDTH).child(dialog::header(tr!("Sync"), cx));
         };
         let sync = sync.read(cx);
         let account = sync.account();

@@ -38,6 +38,13 @@
 	"What’s New": "Novidades",
 	"What’s New in Pitaya {version}": "Novidades do Pitaya {version}",
 	"What’s New in {version}": "Novidades do {version}",
+	"changelog": "mudanças",
+	"check for updates": "procurar atualizações",
+	"release": "lançamento",
+	"restart": "reiniciar",
+	"update": "atualização",
+	"version": "versão",
+	"what's new": "novidades",
 	"{done} of {size}": "{done} de {size}",
 	"{obstacle}. Download it from its page": "{obstacle}. Baixe pela página dela"
 }

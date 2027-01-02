@@ -3,6 +3,7 @@ use std::time::SystemTime;
 use gpui::{App, Entity};
 use history_ui::{RemoteDeleted, RemoteVersion, RemoteVersions};
 use jiff::Timestamp;
+use language::tr;
 use sync::wire::FileVersion;
 use sync_engine::ServerHistory;
 use vault::{VaultPath, VersionHash};
@@ -64,7 +65,7 @@ fn remote_version(version: FileVersion) -> RemoteVersion {
         saved: version.created_at.as_deref().and_then(moment),
         hash: hash.and_then(|hash| VersionHash::parse(&hash)),
         author: match version.author_deleted {
-            true => Some("Deleted account".to_owned()),
+            true => Some(tr!("Deleted account").to_string()),
             false => version.author_name,
         },
         device: version.device_name,

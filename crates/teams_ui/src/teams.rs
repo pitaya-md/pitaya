@@ -334,14 +334,9 @@ fn join_page() -> SettingsPage {
         IconName::Plus,
         |window, cx| cx.new(|cx| JoinPage::new(window, cx)),
     );
-    let entry = |id: &str, label: &str, description: &str| Entry {
-        id: id.into(),
-        section: tr!("Teams").into(),
-        label: label.into(),
-        description: description.into(),
-        keywords: [tr!("team"), tr!("invitation"), tr!("people"), tr!("share")]
-            .map(Into::into)
-            .into(),
+    let entry = |id: &str, label: Text, description: Text| {
+        let keywords = [tr!("team"), tr!("invitation"), tr!("people"), tr!("share")];
+        Entry::new(id, tr!("Teams"), label, Some(description), &keywords)
     };
     page.group(PageGroup::Teams, None)
         .heading(tr!("Create or Join a Team"))
@@ -349,14 +344,10 @@ fn join_page() -> SettingsPage {
             vec![
                 entry(
                     "teams.name",
-                    tr!("New Team").as_str(),
-                    tr!("One place for vaults with the same people").as_str(),
+                    tr!("New Team"),
+                    tr!("One place for vaults with the same people"),
                 ),
-                entry(
-                    "teams.typed",
-                    tr!("Invitation Link").as_str(),
-                    tr!("Joins a team").as_str(),
-                ),
+                entry("teams.typed", tr!("Invitation Link"), tr!("Joins a team")),
             ]
         })
 }

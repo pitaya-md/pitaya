@@ -11,6 +11,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Styled, Subscription, Task, WeakEntity, Window,
     div,
 };
+use language::tr;
 use markdown_ui::{MenuSource, SuggestionSource};
 use plugin_host::{PluginId, SectionInfo, dom::NodeId};
 use plugin_vault::plugin_path;
@@ -421,14 +422,18 @@ impl PluginBlocks {
 /// Shows the source, which a click on the block does not, because the plugin gets that.
 fn edit_button(key: u64, context: &WidgetContext) -> impl IntoElement + use<> {
     let (editor, start) = (context.editor.clone(), context.range.start);
-    let button = Button::icon_only(("edit-plugin-block", key), IconName::Pencil, "Edit Block")
-        .size(ControlSize::Mini)
-        .on_click(move |_, window, cx| {
-            editor.focus_handle(cx).focus(window, cx);
-            editor.update(cx, |editor, cx| {
-                editor.set_selections(Selection::caret(start), cx);
-            });
+    let button = Button::icon_only(
+        ("edit-plugin-block", key),
+        IconName::Pencil,
+        tr!("Edit Block"),
+    )
+    .size(ControlSize::Mini)
+    .on_click(move |_, window, cx| {
+        editor.focus_handle(cx).focus(window, cx);
+        editor.update(cx, |editor, cx| {
+            editor.set_selections(Selection::caret(start), cx);
         });
+    });
     div()
         .absolute()
         .top_0()

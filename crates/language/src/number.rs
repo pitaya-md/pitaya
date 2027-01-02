@@ -5,6 +5,15 @@ pub fn number(number: usize) -> String {
     grouped(number, current())
 }
 
+/// A number with one digit after the point, which is a comma in Portuguese.
+pub fn decimal(number: f64) -> String {
+    let written = format!("{number:.1}");
+    match current() {
+        Language::English => written,
+        Language::Portuguese => written.replace('.', ","),
+    }
+}
+
 fn grouped(number: usize, language: Language) -> String {
     let separator = match language {
         Language::English => ',',

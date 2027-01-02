@@ -7,6 +7,7 @@ use gpui::{
 };
 use history_ui::{day_name, local};
 use jiff::Zoned;
+use language::{Text, tr};
 use row_list::{FilterChanged, FilteredList, RowList, RowListEvent};
 use settings_ui::DialogHeader;
 use sync_engine::{Activity, ActivityKind};
@@ -31,11 +32,11 @@ enum Filter {
     Only(Weight),
 }
 
-const FILTERS: [(&str, Filter); 4] = [
-    ("All", Filter::All),
-    ("Information", Filter::Only(Weight::Information)),
-    ("Warnings", Filter::Only(Weight::Warning)),
-    ("Errors", Filter::Only(Weight::Error)),
+const FILTERS: [(Text, Filter); 4] = [
+    (tr!("All"), Filter::All),
+    (tr!("Information"), Filter::Only(Weight::Information)),
+    (tr!("Warnings"), Filter::Only(Weight::Warning)),
+    (tr!("Errors"), Filter::Only(Weight::Error)),
 ];
 
 /// Everything that sync did in a vault and what stopped it, also while sync is off.
@@ -82,7 +83,7 @@ impl LogView {
         let this = cx.weak_entity();
         let view = cx.new(|cx| Self::new(&sync, this, window, cx));
         let list = view.read(cx).list(cx);
-        workspace.open_modal(ModalKind::Dialog, "Sync log", view, window, cx);
+        workspace.open_modal(ModalKind::Dialog, tr!("Sync log"), view, window, cx);
         window.focus(&list.focus_handle(cx), cx);
     }
 
@@ -92,10 +93,10 @@ impl LogView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let list = cx.new(|cx| RowList::new("Sync log", cx).with_details());
+        let list = cx.new(|cx| RowList::new(tr!("Sync log"), cx).with_details());
         let this = cx.weak_entity();
         let filtered = cx.new(|cx| {
-            FilteredList::new("Find in the Log", list.clone(), window, cx)
+            FilteredList::new(tr!("Find in the Log"), list.clone(), window, cx)
                 .beside_field(move |cx| Self::filter_control(&this, cx))
         });
         let mut this = Self {
@@ -195,8 +196,8 @@ impl LogView {
         }
         let empty_text = match (&self.problem, self.activities.is_empty()) {
             (Some(problem), _) => problem.clone(),
-            (None, true) => "Nothing was synced yet".into(),
-            (None, false) => "Nothing in the log matches".into(),
+            (None, true) => tr!("Nothing was synced yet").into(),
+            (None, false) => tr!("Nothing in the log matches").into(),
         };
         self.list(cx).update(cx, |list, cx| {
             list.set_rows(rows, empty_text, cx);
@@ -250,7 +251,7 @@ impl LogView {
         let this = this.clone();
         SegmentedControl::new(
             "log.filter",
-            "What to show",
+            tr!("What to show"),
             FILTERS.map(|(name, _)| name),
             selected.unwrap_or_default(),
         )
@@ -307,10 +308,13 @@ impl Render for LogView {
                     .py(rems_from_px(12.))
                     .border_b_1()
                     .border_color(cx.theme().colors.border)
-                    .child(
-                        DialogHeader::new("Sync Log", close)
-                            .child(button("log.copy", "Copy", false, is_empty, copy)),
-                    ),
+                    .child(DialogHeader::new(tr!("Sync Log"), close).child(button(
+                        "log.copy",
+                        tr!("Copy"),
+                        false,
+                        is_empty,
+                        copy,
+                    ))),
             )
             .child(
                 div()

@@ -18,3 +18,5 @@ pub use notes::{Notes, plugin_bookmarks};
 pub use secrets::Secrets;
 pub use storage::{DueSave, Storage};
 pub use web::Web;
+
+language::translations!();

@@ -68,21 +68,19 @@ pub(crate) fn register(cx: &mut App) {
         },
     );
     let page = page.group(PageGroup::Sync, 2).entries(|_| {
-        vec![Entry {
-            id: "members.invite".into(),
-            section: tr!("People").into(),
-            label: tr!("Invite People").into(),
-            description: tr!("Shares this vault with other people").into(),
-            keywords: [
+        vec![Entry::new(
+            "members.invite",
+            tr!("People"),
+            tr!("Invite People"),
+            Some(tr!("Shares this vault with other people")),
+            &[
                 tr!("share"),
                 tr!("group"),
                 tr!("guest"),
                 tr!("role"),
                 tr!("access"),
-            ]
-            .map(Into::into)
-            .into(),
-        }]
+            ],
+        )]
     });
     SettingsPages::register([page], cx);
 }

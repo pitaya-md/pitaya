@@ -37,7 +37,7 @@ pub use date::{
 pub use language_macros::tr;
 #[cfg(feature = "gpui")]
 pub use name::Name;
-pub use number::number;
+pub use number::{decimal, number};
 #[cfg(feature = "test-support")]
 pub use test_support::check_translations;
 pub use text::Text;

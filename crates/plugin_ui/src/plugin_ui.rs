@@ -50,6 +50,8 @@ pub use secrets::SecretKeeper;
 pub use settings_page::ask_to_turn_on;
 pub use texts::shown_texts;
 
+language::translations!();
+
 /// Runs the plugins that are turned on in every vault that opens, and adds their page to the
 /// settings. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
