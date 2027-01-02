@@ -1,7 +1,6 @@
-import { getErrorMessage } from "@pitaya/core"
-
 import { cleanErrorMessage } from "@/features/vault/vaultErrors"
 import { CoreProblem } from "@/platform/core"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 /** What to tell the person about a call that failed. */
 export function describeProblem(error: unknown): string {

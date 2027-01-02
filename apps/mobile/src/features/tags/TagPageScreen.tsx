@@ -1,21 +1,14 @@
-import {
-	formatRelativeTime,
-	getNoteTitle,
-	getParentPath,
-	toVaultRelativePath,
-	useTagsStore,
-	useVaultStore,
-} from "@pitaya/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
 import { ActivityIndicator, Platform, SectionList, StyleSheet, Text, View } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
-import type { MenuGroup } from "@/components/ui/menuTypes"
 import { HeaderActions } from "@/components/ui/HeaderActions"
+import type { MenuGroup } from "@/components/ui/menuTypes"
 import { NativeMenu } from "@/components/ui/NativeMenu"
 import { TextPromptDialog } from "@/components/ui/TextPromptDialog"
 import { openNote, openSearch } from "@/features/navigation/routes"
+import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { ListCell, ListSectionHeader } from "@/features/search/ListCell"
 import { useNoteExcerpt } from "@/features/search/noteExcerpts"
@@ -27,9 +20,12 @@ import {
 } from "@/features/tags/tagActions"
 import { getTagColorChoices, useCanChangeTagColors } from "@/features/tags/tagColors"
 import { type TagPageNote, useTagPage } from "@/features/tags/useTagPage"
-import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { useTagsStore } from "@/stores/tagsStore"
+import { useVaultStore } from "@/stores/vaultStore"
 import type { MobileColors } from "@/theme/themeLook"
+import { getNoteTitle, getParentPath, toVaultRelativePath } from "@/utils/paths"
+import { formatRelativeTime } from "@/utils/time"
 
 const IS_IOS = Platform.OS === "ios"
 

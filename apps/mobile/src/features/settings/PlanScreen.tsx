@@ -1,10 +1,9 @@
-import { getErrorMessage } from "@pitaya/core"
-
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
 import { usePlanLabel } from "@/features/billing/billingAdapter"
 import { DRAGON_PLAN as plan } from "@/features/billing/billingPlan"
 import { selectPurchaseProvider } from "@/features/billing/purchaseProvider"
 import { toast } from "@/features/feedback/useToast"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 async function upgrade(): Promise<void> {
 	try {

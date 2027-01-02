@@ -1,39 +1,34 @@
-import { commandRegistry } from "@pitaya/commands"
-import { useHotkeysStore } from "@pitaya/commands/hotkeys"
-import {
-	bootstrapApp,
-	flushPendingWrites,
-	getErrorMessage,
-	openLastVault,
-	startAppRuntime,
-	startSyncLifecycle,
-	useVaultStore,
-} from "@pitaya/core"
 import { useEffect, useState } from "react"
 import { AppState } from "react-native"
 
+import { commandRegistry } from "@/commands"
+import { useHotkeysStore } from "@/commands/hotkeysStore"
 import { startAccount } from "@/features/account/account"
 import { startAccountServerSync } from "@/features/account/accountServer"
 import { startBookmarks } from "@/features/bookmarks/bookmarksStore"
 import { refreshSharedItems } from "@/features/capture/sharedItems"
 import { startComments } from "@/features/comments/startComments"
+import { startDatabases } from "@/features/database/startDatabases"
+import { noteEditors } from "@/features/editor/noteEditors"
 import { startMobileExtensionSync } from "@/features/extensions/extensionSync"
 import { startBlockedPlugins } from "@/features/marketplace/blockedPlugins"
 import { startInstallationCleanUp } from "@/features/marketplace/marketplaceStore"
-import { loadRecentSearches } from "@/features/search/recentSearches"
 import { startPlugins } from "@/features/plugins/startPlugins"
+import { loadRecentSearches } from "@/features/search/recentSearches"
 import { startSettings } from "@/features/settings/startSettings"
 import { startSyncAlerts } from "@/features/sync/syncAlerts"
 import { startMobileThemeSync } from "@/features/themes/themeSync"
 import { startTaskReminders } from "@/features/today/taskReminders"
-import { startDatabases } from "@/features/database/startDatabases"
 import { startTasks } from "@/features/today/tasksStore"
 import { startExternalVaultRefresh } from "@/features/vault/externalVaultRefresh"
 import { cleanErrorMessage } from "@/features/vault/vaultErrors"
 import { savePlugins } from "@/platform/plugins"
 import { readVaultSettings } from "@/platform/settings"
 import { getMobileVaultAccess } from "@/platform/vaultAccess"
-import { noteEditors } from "@/features/editor/noteEditors"
+import { startAppRuntime, startSyncLifecycle } from "@/runtime/appRuntime"
+import { bootstrapApp, flushPendingWrites, openLastVault } from "@/runtime/appStartup"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 export interface MobileRuntimeState {
 	ready: boolean
@@ -69,12 +64,9 @@ export function useMobileRuntime(): MobileRuntimeState {
 
 	useEffect(() => {
 		let canceled = false
-		const stopAppRuntime = startAppRuntime({
-			persistWorkspace: false,
-			onVaultOpened: (vault) => {
-				void useHotkeysStore.getState().loadOverrides(vault.path)
-				void loadRecentSearches(vault.path)
-			},
+		const stopAppRuntime = startAppRuntime((vault) => {
+			void useHotkeysStore.getState().loadOverrides(vault.path)
+			void loadRecentSearches(vault.path)
 		})
 		const stopHotkeys = startHotkeys()
 		const stopSettings = startSettings()

@@ -1,3 +1,7 @@
+import * as Notifications from "expo-notifications"
+import { AndroidImportance } from "expo-notifications"
+import { Linking, Platform as ReactNativePlatform } from "react-native"
+
 import type {
 	NativeNotificationAction,
 	NativeNotificationPermissionState,
@@ -5,10 +9,7 @@ import type {
 	NotificationPayload,
 	Platform,
 	ScheduledNotificationRequest,
-} from "@pitaya/platform"
-import * as Notifications from "expo-notifications"
-import { AndroidImportance } from "expo-notifications"
-import { Linking, Platform as ReactNativePlatform } from "react-native"
+} from "./index"
 
 const MAX_PENDING = 60
 const SCOPE_KEY = "pitayaScope"

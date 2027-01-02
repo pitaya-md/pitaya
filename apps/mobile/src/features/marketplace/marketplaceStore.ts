@@ -1,4 +1,3 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
 
 import { followSavedBlocks } from "@/features/marketplace/blockedPlugins"
@@ -9,6 +8,9 @@ import { askCore, CoreProblem, hasCore } from "@/platform/core"
 import { askVault, type CorePath, toCorePath } from "@/platform/coreVaults"
 import * as plugins from "@/platform/plugins"
 import { changeSettings, getSettings } from "@/platform/settingsState"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
+
 import type {
 	InstalledItem,
 	MarketplaceItem,

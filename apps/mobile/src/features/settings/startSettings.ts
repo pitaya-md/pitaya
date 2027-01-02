@@ -1,8 +1,7 @@
-import { changesFileHere } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-import { VAULT_FILES } from "@pitaya/platform/utils"
-
+import { getPlatform } from "@/platform"
 import { refreshSettings } from "@/platform/settingsState"
+import { changesFileHere } from "@/sync/activity"
+import { VAULT_FILES } from "@/utils/paths"
 
 function refresh(): void {
 	refreshSettings().catch((error) => console.warn("[settings] not read again:", error))

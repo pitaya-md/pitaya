@@ -1,8 +1,10 @@
-import { noteCache, type Tab, useWorkspaceStore } from "@pitaya/core"
-import { replacePathPrefix } from "@pitaya/platform/utils"
 import { type Href, router, useFocusEffect } from "expo-router"
 import { navigationRef } from "expo-router/build/global-state/navigationRef"
 import { useCallback } from "react"
+
+import { noteCache } from "@/notes/noteCache"
+import { getActiveTab, type Tab, useWorkspaceStore } from "@/stores/workspaceStore"
+import { replacePathPrefix } from "@/utils/paths"
 
 export type SettingsPage =
 	| "account"
@@ -140,9 +142,7 @@ export function openNote(filePath: string, options?: OpenNoteOptions): void {
 }
 
 function activeTab(): Tab | null {
-	const { activePaneId, panes } = useWorkspaceStore.getState()
-	const pane = panes[activePaneId]
-	return pane?.tabs.find((tab) => tab.id === pane.activeTabId) ?? null
+	return getActiveTab(useWorkspaceStore.getState())
 }
 
 function isTabsFocused(): boolean {
@@ -166,11 +166,7 @@ export function showActiveNote(): string | null {
 
 export function showActiveTab(): void {
 	const tab = activeTab()
-	if (tab?.tabType === "view" && tab.viewId) {
-		openPluginViewRoute(tab.viewId)
-		return
-	}
-	if (tab?.filePath) {
+	if (tab) {
 		showNoteRoute(tab.filePath)
 		return
 	}
@@ -180,8 +176,7 @@ export function showActiveTab(): void {
 export function syncNoteWithActiveTab(): void {
 	const top = topNoteRoute()
 	if (!top || !isTabsFocused()) return
-	const tab = activeTab()
-	if (tab?.tabType === "file" && tab.filePath === routeFilePath(top)) return
+	if (activeTab()?.filePath === routeFilePath(top)) return
 	showActiveTab()
 }
 
@@ -189,13 +184,8 @@ export function useActiveNoteTab(filePath: string | null): void {
 	useFocusEffect(
 		useCallback(() => {
 			if (!filePath) return
-			const { activateTab, activePaneId, openTab, panes } = useWorkspaceStore.getState()
-			const pane = panes[activePaneId]
-			const tab = pane?.tabs.find(
-				(candidate) => candidate.tabType === "file" && candidate.filePath === filePath,
-			)
-			if (!tab) openTab(filePath)
-			else if (pane && pane.activeTabId !== tab.id) activateTab(tab.id, activePaneId)
+			const workspace = useWorkspaceStore.getState()
+			if (getActiveTab(workspace)?.filePath !== filePath) workspace.openTab(filePath)
 		}, [filePath]),
 	)
 }

@@ -1,9 +1,9 @@
-import type { NoteIndex } from "@pitaya/platform"
-import { joinPath } from "@pitaya/platform/utils"
+import { joinPath } from "@/utils/paths"
 
 import type { LinkEnd, NoteSuggestion, PitayaCoreModule } from "../../modules/pitaya-core"
 import type { TypedStart } from "../../modules/pitaya-core/noteField"
 import { askVault, toCorePath } from "./coreVaults"
+import type { NoteIndex } from "./index"
 
 async function ask<T>(
 	vaultPath: string,

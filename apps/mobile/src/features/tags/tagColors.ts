@@ -1,6 +1,6 @@
-import { canChangeTagColors, useAccessStore } from "@pitaya/core"
-
 import { askCoreNow } from "@/platform/core"
+import { useAccessStore } from "@/stores/accessStore"
+import { canChangeTagColors } from "@/stores/tagsStore"
 import type { MobileColors } from "@/theme/themeLook"
 
 export interface TagColorChoice {

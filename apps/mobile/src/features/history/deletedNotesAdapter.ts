@@ -1,10 +1,10 @@
-import { useRemoteVaultStore, useVaultStore } from "@pitaya/core"
-import type { DeletedFileInfo } from "@pitaya/platform"
-import { getPlatform } from "@pitaya/platform"
-import { getBaseName, getParentPath } from "@pitaya/platform/utils"
 import { useEffect, useState, useSyncExternalStore } from "react"
 
 import { dayLabel } from "@/features/history/dayLabel"
+import { type DeletedFileInfo, getPlatform } from "@/platform"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getBaseName, getParentPath } from "@/utils/paths"
 
 export interface DeletedNote {
 	id: string

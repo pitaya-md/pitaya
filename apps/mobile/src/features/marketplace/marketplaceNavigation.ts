@@ -1,6 +1,6 @@
-import { getPlatform } from "@pitaya/platform"
-
 import { openSettings } from "@/features/navigation/routes"
+import { getPlatform } from "@/platform"
+
 import type { MarketplaceKind } from "../../../modules/pitaya-core"
 
 export function openMarketplace(): void {

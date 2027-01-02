@@ -1,4 +1,3 @@
-import { useVaultStore, type VaultListItem } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { useMemo } from "react"
 import { Alert, Platform } from "react-native"
@@ -11,6 +10,8 @@ import type { ServerVault } from "@/features/vault/serverVaults"
 import { DEVICE_LABEL, useVaultListItems } from "@/features/vault/useVaultListItems"
 import { useVaultSwitcher } from "@/features/vault/useVaultSwitcher"
 import { accessLabel, useVaultAccess } from "@/features/vault/vaultAccess"
+import { useVaultStore } from "@/stores/vaultStore"
+import type { VaultListItem } from "@/vault/addVault"
 
 const IS_IOS = Platform.OS === "ios"
 

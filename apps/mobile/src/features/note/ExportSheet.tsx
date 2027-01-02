@@ -1,5 +1,3 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
-import { getNoteTitle, getParentPath, toVaultRelativePath } from "@pitaya/platform/utils"
 import { Stack } from "expo-router"
 import { useState } from "react"
 import { Platform } from "react-native"
@@ -15,6 +13,9 @@ import {
 	exportNote,
 } from "@/features/note/exportAdapter"
 import { useSheetFilePath } from "@/features/note/noteSheetParams"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getNoteTitle, getParentPath, toVaultRelativePath } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const IS_IOS = Platform.OS === "ios"
 const formats: ExportFormat[] = ["pdf", "html", "csv"]

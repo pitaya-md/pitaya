@@ -1,12 +1,12 @@
-import { getRegistryOpenOptions, openVaultSession } from "@pitaya/core"
-import type { VaultRegistryEntry } from "@pitaya/platform"
 import { useEffect, useState } from "react"
 
+import type { VaultRegistryEntry } from "@/platform"
 import {
 	getMobileVaultAccess,
 	type MobileVaultAccess,
 	reauthorizeMobileVault,
 } from "@/platform/vaultAccess"
+import { getRegistryOpenOptions, openVaultSession } from "@/vault/vaultSession"
 
 export type { MobileVaultAccess }
 

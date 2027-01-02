@@ -1,18 +1,12 @@
-import {
-	getNoteTitle,
-	getParentPath,
-	getRecentFilePaths,
-	joinPath,
-	toVaultRelativePath,
-	useVaultModifiedTimes,
-	useVaultStore,
-	useWorkspaceStore,
-} from "@pitaya/core"
 import { useMemo } from "react"
 
 import { type SearchFilter, toCoreQuery } from "@/features/search/searchQuery"
 import { useFoundNotes } from "@/features/search/useFoundNotes"
 import { searchNoteNames } from "@/platform/search"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getRecentFilePaths, useWorkspaceStore } from "@/stores/workspaceStore"
+import { getNoteTitle, getParentPath, joinPath, toVaultRelativePath } from "@/utils/paths"
+import { useVaultModifiedTimes } from "@/vault/vaultIndexHooks"
 
 export interface NoteMatch {
 	filePath: string
@@ -32,7 +26,7 @@ export function useNoteTitleMatches(
 ): { error: string | null; notes: NoteMatch[]; pending: boolean } {
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? "")
 	const modifiedTimes = useVaultModifiedTimes()
-	const panes = useWorkspaceStore((state) => state.panes)
+	const tabs = useWorkspaceStore((state) => state.tabs)
 	const recentlyClosed = useWorkspaceStore((state) => state.recentlyClosed)
 	const text = query.trim()
 	const named = useFoundNotes(searchNoteNames, text && toCoreQuery({ filters, text }), limit)
@@ -45,7 +39,7 @@ export function useNoteTitleMatches(
 					id: path,
 					title,
 				}))
-			: getRecentFilePaths(panes, recentlyClosed)
+			: getRecentFilePaths(tabs, recentlyClosed)
 					.filter((filePath) => modifiedTimes.has(filePath))
 					.slice(0, limit)
 					.map((filePath) => {
@@ -56,7 +50,7 @@ export function useNoteTitleMatches(
 			...note,
 			modifiedAt: modifiedTimes.get(note.filePath) ?? null,
 		}))
-	}, [limit, modifiedTimes, named.notes, panes, recentlyClosed, text, vaultPath])
+	}, [limit, modifiedTimes, named.notes, recentlyClosed, tabs, text, vaultPath])
 
 	return { error: named.error, notes, pending: named.pending }
 }

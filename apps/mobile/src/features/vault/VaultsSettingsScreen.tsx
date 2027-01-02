@@ -1,4 +1,3 @@
-import type { VaultListItem } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { useMemo } from "react"
 import { Platform, StyleSheet, View } from "react-native"
@@ -11,9 +10,10 @@ import { presentSheet } from "@/features/navigation/routes"
 import type { ServerVault } from "@/features/vault/serverVaults"
 import { impactCells, useVaultActions } from "@/features/vault/useVaultActions"
 import { DEVICE_LABEL, useVaultListItems } from "@/features/vault/useVaultListItems"
-import { VaultActionsMenu } from "@/features/vault/VaultActionsMenu"
 import { useVaultAccess } from "@/features/vault/vaultAccess"
+import { VaultActionsMenu } from "@/features/vault/VaultActionsMenu"
 import { localVaultStatus, remoteVaultStatus } from "@/features/vault/vaultStatus"
+import type { VaultListItem } from "@/vault/addVault"
 
 const IS_IOS = Platform.OS === "ios"
 

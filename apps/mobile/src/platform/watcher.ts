@@ -1,9 +1,10 @@
-import type { FileEntry, Platform, WatchEvent } from "@pitaya/platform"
-import { getBaseName, isPathOrDescendant, toVaultRelativePath } from "@pitaya/platform/utils"
-import { isHiddenVaultPath } from "@pitaya/platform/vault"
-import type { Directory, WatchEvent as ExpoFileSystemWatchEvent, File } from "expo-file-system"
+import type { Directory, File, WatchEvent as ExpoFileSystemWatchEvent } from "expo-file-system"
+
+import { getBaseName, isPathOrDescendant, toVaultRelativePath } from "@/utils/paths"
+import { isHiddenVaultPath } from "@/vault/vaultFiles"
 
 import { normalizeUri } from "./appStorage"
+import type { FileEntry, Platform, WatchEvent } from "./index"
 import { getMobileVaultPathParts } from "./mobile-vault-paths"
 import { resolveEntry } from "./pathResolver"
 import { mapActualUriToLogicalPath } from "./vaultRoots"

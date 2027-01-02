@@ -1,6 +1,3 @@
-import { getErrorMessage } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-
 import {
 	BUILTIN_THEME,
 	DEFAULT_THEME_FAMILY,
@@ -8,8 +5,10 @@ import {
 	type ThemeFamily,
 } from "@/features/themes/themeState"
 import type { ThemeStore } from "@/features/themes/themeStore"
-import { readThemeManifest, resolveTheme } from "@/platform/themes"
+import { getPlatform } from "@/platform"
 import type { AppearanceSettings } from "@/platform/settings"
+import { readThemeManifest, resolveTheme } from "@/platform/themes"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 interface InstalledTheme extends ThemeFamily {
 	manifest: string

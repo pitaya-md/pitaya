@@ -1,5 +1,3 @@
-import { useAuthStore, useMembersStore, useRemoteVaultStore } from "@pitaya/core"
-import type { VaultInvite, VaultMember } from "@pitaya/platform"
 import { useEffect } from "react"
 import { Share } from "react-native"
 
@@ -7,7 +5,11 @@ import { describeProblem } from "@/features/account/problems"
 import { toast } from "@/features/feedback/useToast"
 import type { MemberRecord, MemberRole, PendingInviteRecord } from "@/features/members/memberTypes"
 import { type InviteRole, inviteToVault } from "@/features/vault/serverVaults"
+import type { VaultInvite, VaultMember } from "@/platform"
 import { activeServerUrl } from "@/platform/activeServer"
+import { useAuthStore } from "@/stores/authStore"
+import { useMembersStore } from "@/stores/membersStore"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
 
 export interface GroupRecord {
 	id: string

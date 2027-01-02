@@ -13,24 +13,6 @@
 	"references": [
 		{
 			"path": "../../packages/plugin-api"
-		},
-		{
-			"path": "../../packages/commands"
-		},
-		{
-			"path": "../../packages/core"
-		},
-		{
-			"path": "../../packages/platform"
-		},
-		{
-			"path": "../../packages/properties"
-		},
-		{
-			"path": "../../packages/renderer"
-		},
-		{
-			"path": "../../packages/sync-api"
 		}
 	]
 }

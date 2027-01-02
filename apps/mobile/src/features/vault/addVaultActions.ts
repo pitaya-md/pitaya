@@ -1,11 +1,3 @@
-import {
-	createDefaultSyncPreferences,
-	createVaultFolder,
-	linkVaultFolder,
-	registerVaultFolder,
-	resolvePickedFolder,
-} from "@pitaya/core"
-import { getPlatform, type VaultRegistryEntry } from "@pitaya/platform"
 import { Alert } from "react-native"
 
 import { getAccountServer } from "@/features/account/accountServer"
@@ -22,7 +14,11 @@ import {
 	type ServerVault,
 } from "@/features/vault/serverVaults"
 import { showVaultError } from "@/features/vault/vaultErrors"
+import { getPlatform, type VaultRegistryEntry } from "@/platform"
 import { getMobileVaultFolderName } from "@/platform/vaultAccess"
+import { createDefaultSyncPreferences } from "@/sync/syncRules"
+import { createVaultFolder, linkVaultFolder, registerVaultFolder } from "@/vault/addVault"
+import { resolvePickedFolder } from "@/vault/vaultSession"
 
 export type AddVaultPatch = (patch: Partial<AddVaultState>) => void
 

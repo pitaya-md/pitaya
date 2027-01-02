@@ -1,5 +1,6 @@
-import type { CommandEntry } from "@pitaya/commands"
-import { type HotkeyBinding, parseHotkey } from "@pitaya/commands/hotkeys"
+import { parseHotkey } from "@/commands/hotkeyParser"
+import type { HotkeyBinding } from "@/commands/hotkeyTypes"
+import type { CommandEntry } from "@/commands/types"
 
 import type { NoteShortcut } from "../../../modules/pitaya-core/noteField"
 

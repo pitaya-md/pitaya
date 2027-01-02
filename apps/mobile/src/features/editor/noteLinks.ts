@@ -1,17 +1,19 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
+import { Alert, Linking } from "react-native"
+
+import { toast } from "@/features/feedback/useToast"
+import { openNote, openPdf, openTagPage } from "@/features/navigation/routes"
+import { getPlatform } from "@/platform"
+import { findLinkEnd } from "@/platform/noteIndex"
+import { useVaultStore } from "@/stores/vaultStore"
 import {
 	getBaseName,
 	getParentPath,
 	isMarkdownPath,
 	isPdfPath,
 	stripMarkdownExtension,
-} from "@pitaya/platform/utils"
-import { Alert, Linking } from "react-native"
+} from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
-import { toast } from "@/features/feedback/useToast"
-import { openNote, openPdf, openTagPage } from "@/features/navigation/routes"
-import { findLinkEnd } from "@/platform/noteIndex"
 import type { NoteLink } from "../../../modules/pitaya-core/noteField"
 
 function ask(title: string, message: string, agree: string): Promise<boolean> {

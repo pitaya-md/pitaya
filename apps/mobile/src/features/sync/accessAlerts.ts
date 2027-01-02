@@ -1,10 +1,10 @@
-import { getNoteTitle, noteCache, useVaultStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-import { joinPath, VAULT_CONFIG_DIR } from "@pitaya/platform/utils"
-
 import { showToast } from "@/features/feedback/toastStore"
 import { openVersionHistory } from "@/features/navigation/routes"
 import { canEditNote } from "@/features/note/noteAccess"
+import { noteCache } from "@/notes/noteCache"
+import { getPlatform } from "@/platform"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getNoteTitle, joinPath, VAULT_CONFIG_DIR } from "@/utils/paths"
 
 /** Long enough for somebody who just came back to the app. */
 const SHOWN_MS = 15_000

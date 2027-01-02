@@ -1,4 +1,3 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { useDeferredValue, useEffect, useState } from "react"
 
 import { changeDatabaseSettings, createRow } from "@/features/database/databaseActions"
@@ -12,6 +11,8 @@ import {
 	type DatabaseViewKind,
 	readDatabasePage,
 } from "@/platform/databases"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 function nextSort(current: DatabaseSort | null, key: string): DatabaseSort | null {
 	if (current?.key !== key) return { isDescending: false, key }

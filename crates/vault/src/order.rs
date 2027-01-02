@@ -4,7 +4,7 @@ use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 const LONGEST_RANKED_DIGIT_RUN: usize = 74;
 
-/// The Rust side of `getFileNameSortKey` in `packages/platform/src/utils.ts`. Mobile and desktop
+/// The Rust side of `getFileNameSortKey` in `apps/mobile/src/utils/paths.ts`. Mobile and desktop
 /// show the same order only while both produce the same keys.
 pub(crate) fn sort_key(name: &str) -> Box<str> {
     if name.is_ascii() {

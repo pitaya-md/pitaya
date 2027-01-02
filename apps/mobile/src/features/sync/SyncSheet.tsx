@@ -1,12 +1,3 @@
-import {
-	formatLastSyncedAt,
-	getSyncServerLabel,
-	useEditorStore,
-	useRemoteVaultStore,
-	useSyncStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { getBaseName } from "@pitaya/platform/utils"
 import { Stack } from "expo-router"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
@@ -19,6 +10,13 @@ import {
 } from "@/features/navigation/routes"
 import { syncNow } from "@/features/sync/syncAdapter"
 import { useSyncConflicts, useSyncStatusPresentation } from "@/features/sync/syncStatus"
+import { useEditorStore } from "@/stores/editorStore"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useSyncStore } from "@/stores/syncStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { formatLastSyncedAt } from "@/sync/presentation"
+import { getSyncServerLabel } from "@/sync/serverConfig"
+import { getBaseName } from "@/utils/paths"
 
 function after(action: () => void): () => void {
 	return () => {

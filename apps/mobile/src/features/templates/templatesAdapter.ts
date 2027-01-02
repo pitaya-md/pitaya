@@ -1,9 +1,8 @@
-import { assertVaultPathWritable, useVaultStore, VAULT_FILES } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
 import { useMemo } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
 import { createDatabase } from "@/features/database/databaseActions"
+import { useSettings } from "@/features/settings/useSettings"
 import { trackNewNote } from "@/features/templates/dailyNote"
 import { getOpenedTemplate } from "@/features/templates/publicTemplates"
 import {
@@ -13,6 +12,7 @@ import {
 	useTemplates,
 } from "@/features/templates/templatesStore"
 import type { DatabaseTemplate, TeamTemplateMeta } from "@/features/templates/templateTypes"
+import { getPlatform } from "@/platform"
 import {
 	addPublicTemplate,
 	type ListedTemplate,
@@ -20,7 +20,9 @@ import {
 	type Template,
 	type TemplateSource,
 } from "@/platform/templates"
-import { useSettings } from "@/features/settings/useSettings"
+import { assertVaultPathWritable } from "@/stores/accessStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { VAULT_FILES } from "@/utils/paths"
 
 export type { DatabaseTemplate, TeamTemplateMeta }
 

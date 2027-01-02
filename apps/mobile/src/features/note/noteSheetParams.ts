@@ -1,5 +1,6 @@
-import { useEditorStore } from "@pitaya/core"
 import { useLocalSearchParams } from "expo-router"
+
+import { useEditorStore } from "@/stores/editorStore"
 
 export function useSheetFilePath(): string | null {
 	const params = useLocalSearchParams<{ filePath?: string | string[] }>()

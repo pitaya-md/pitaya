@@ -1,9 +1,9 @@
-import { startNativeNotifications, useVaultStore } from "@pitaya/core"
-import { joinPath } from "@pitaya/platform/utils"
-
 import { openConflict } from "@/features/navigation/routes"
 import { startAccessAlerts } from "@/features/sync/accessAlerts"
 import { subscribeNotificationOpen } from "@/platform/notifications"
+import { useVaultStore } from "@/stores/vaultStore"
+import { startNativeNotifications } from "@/sync/syncNotifications"
+import { joinPath } from "@/utils/paths"
 
 const CONFLICT_PREFIX = "sync-conflict:"
 

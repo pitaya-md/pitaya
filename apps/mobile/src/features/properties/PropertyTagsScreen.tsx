@@ -1,4 +1,3 @@
-import { selectUsedTags, useNoteIndexStore, useTagsStore } from "@pitaya/core"
 import { useState } from "react"
 
 import { FormRow, FormSection } from "@/components/ui/Form"
@@ -8,7 +7,9 @@ import { PropertyTextField } from "@/features/properties/PropertyControls"
 import { PropertyScreen } from "@/features/properties/PropertyScreen"
 import { PropertyFooterSection } from "@/features/properties/PropertyValueScreens"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
+import { useNoteIndexStore } from "@/notes/noteIndex"
 import type { NoteProperty } from "@/platform/properties"
+import { selectUsedTags, useTagsStore } from "@/stores/tagsStore"
 
 const SELECTED_ICON: SymbolName = { name: "circle-check", sf: "checkmark.circle.fill" }
 const UNSELECTED_ICON: SymbolName = { name: "circle", sf: "circle" }

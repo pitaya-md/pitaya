@@ -1,7 +1,6 @@
-import { getErrorMessage } from "@pitaya/core"
-
 import { toggleBookmark } from "@/features/bookmarks/bookmarksStore"
 import { toast } from "@/features/feedback/useToast"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 export async function toggleNoteBookmark(filePath: string): Promise<void> {
 	try {

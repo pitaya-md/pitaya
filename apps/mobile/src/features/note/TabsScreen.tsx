@@ -1,5 +1,3 @@
-import { type Tab, useVaultStore, useWorkspaceStore } from "@pitaya/core"
-import { getParentPath, toVaultRelativePath } from "@pitaya/platform/utils"
 import { type Href, Stack } from "expo-router"
 import { useEffect, useState } from "react"
 import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native"
@@ -20,10 +18,11 @@ import {
 import { NOTE_MENU_ICON, NOTE_MENU_LABEL } from "@/features/note/noteMenu"
 import { RowContextMenu, type RowMenuEntry } from "@/features/search/RowContextMenu"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { useVaultStore } from "@/stores/vaultStore"
+import { type Tab, useWorkspaceStore } from "@/stores/workspaceStore"
+import { getParentPath, toVaultRelativePath } from "@/utils/paths"
 
 const IS_IOS = Platform.OS === "ios"
-const EMPTY_TABS: Tab[] = []
-const EMPTY_ORDER: string[] = []
 
 type TabOrder = "tabs" | "recent"
 
@@ -98,7 +97,7 @@ function toRowEntries(groups: MenuGroup[]): RowMenuEntry[] {
 }
 
 function tabFolder(tab: Tab, vaultPath: string | null): string | undefined {
-	if (tab.tabType === "view" || !vaultPath) return undefined
+	if (!vaultPath) return undefined
 	const folder = toVaultRelativePath(getParentPath(tab.filePath), vaultPath)
 	return folder || undefined
 }
@@ -120,11 +119,7 @@ function TabRow({
 	const [pressed, setPressed] = useState(false)
 	const subtitle = tab.isDirty ? (folder ? `${folder} · Unsaved` : "Unsaved") : folder
 	const groups = tabMenuGroups(tab, actions)
-	const href = (
-		tab.tabType === "file"
-			? { params: { filePath: tab.filePath }, pathname: "/note" }
-			: { params: { viewKey: tab.viewId }, pathname: "/plugin-view" }
-	) as Href
+	const href = { params: { filePath: tab.filePath }, pathname: "/note" } as Href
 	return (
 		<View style={[styles.row, { backgroundColor: colors.cell }]}>
 			<RowContextMenu entries={toRowEntries(groups)} href={href} onPress={onOpen}>
@@ -143,11 +138,7 @@ function TabRow({
 					>
 						<SymbolIcon
 							color={active ? colors.tint : colors.secondaryLabel}
-							name={
-								tab.tabType === "view"
-									? "grid"
-									: "file-text"
-							}
+							name="file-text"
 							size={20}
 						/>
 						<View style={styles.rowText}>
@@ -206,19 +197,18 @@ function TabRow({
 
 export function TabsScreen() {
 	const { colors } = useMobileColors()
-	const activePaneId = useWorkspaceStore((state) => state.activePaneId)
-	const pane = useWorkspaceStore((state) => state.panes[state.activePaneId])
+	const tabs = useWorkspaceStore((state) => state.tabs)
+	const activeTabId = useWorkspaceStore((state) => state.activeTabId)
 	const closeTab = useWorkspaceStore((state) => state.closeTab)
 	const closeOtherTabs = useWorkspaceStore((state) => state.closeOtherTabs)
 	const activateTab = useWorkspaceStore((state) => state.activateTab)
 	const pinTab = useWorkspaceStore((state) => state.pinTab)
 	const reopenLastClosed = useWorkspaceStore((state) => state.reopenLastClosed)
 	const hasClosedTabs = useWorkspaceStore((state) => state.recentlyClosed.length > 0)
-	const mruOrder = useWorkspaceStore((state) => state.mruOrder ?? EMPTY_ORDER)
+	const mruOrder = useWorkspaceStore((state) => state.mruOrder)
 	const [order, setOrder] = useState<TabOrder>("tabs")
 	const vaultPath = useVaultStore((state) => state.vault?.path ?? null)
 	const [query, setQuery] = useState("")
-	const tabs = pane?.tabs ?? EMPTY_TABS
 	const normalizedQuery = query.trim().toLocaleLowerCase()
 	const orderedTabs = orderTabs(tabs, order, mruOrder)
 	const visibleTabs = normalizedQuery
@@ -231,9 +221,9 @@ export function TabsScreen() {
 				key: "close-others",
 				label: "Close other tabs",
 				icon: { name: "close", sf: "xmark.square" },
-				disabled: !pane?.activeTabId || tabs.length < 2,
+				disabled: !activeTabId || tabs.length < 2,
 				onPress: () => {
-					if (pane?.activeTabId) closeOtherTabs(pane.activeTabId, activePaneId)
+					if (activeTabId) closeOtherTabs(activeTabId)
 				},
 			},
 			{
@@ -259,17 +249,17 @@ export function TabsScreen() {
 
 	function actionsFor(tab: Tab): TabActions {
 		return {
-			close: () => closeTab(tab.id, activePaneId),
-			closeOthers: () => closeOtherTabs(tab.id, activePaneId),
-			closeRight: () => closeOtherTabs(tab.id, activePaneId, "right"),
-			togglePin: () => pinTab(tab.id, activePaneId),
+			close: () => closeTab(tab.id),
+			closeOthers: () => closeOtherTabs(tab.id),
+			closeRight: () => closeOtherTabs(tab.id, "right"),
+			togglePin: () => pinTab(tab.id),
 		}
 	}
 
 	useEffect(() => syncNoteWithActiveTab, [])
 
 	function openTab(tab: Tab) {
-		activateTab(tab.id, activePaneId)
+		activateTab(tab.id)
 		dismissSheet()
 		showActiveTab()
 	}
@@ -370,7 +360,7 @@ export function TabsScreen() {
 						) : null}
 						<TabRow
 							actions={actionsFor(item)}
-							active={item.id === pane?.activeTabId}
+							active={item.id === activeTabId}
 							folder={tabFolder(item, vaultPath)}
 							onOpen={() => openTab(item)}
 							tab={item}

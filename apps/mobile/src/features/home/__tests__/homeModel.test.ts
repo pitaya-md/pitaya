@@ -1,7 +1,7 @@
-import type { FileEntry } from "@pitaya/platform"
 import { describe, expect, it } from "vitest"
 
 import { noteFolderName, selectBookmarkedNotes, selectRecentNotes } from "@/features/home/homeModel"
+import type { FileEntry } from "@/platform"
 
 const VAULT = "/mobile-vaults/one"
 

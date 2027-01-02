@@ -1,4 +1,3 @@
-import { getErrorMessage } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { useEffect, useState } from "react"
 
@@ -14,12 +13,13 @@ import { openDatabase, openNote } from "@/features/navigation/routes"
 import {
 	BLANK_TEMPLATE_FOLDER,
 	type CreatedFromTemplate,
-	type CreateFromTemplateInput,
 	createFromTemplateEntry,
+	type CreateFromTemplateInput,
 	type TemplateEntry,
 	type TemplateVault,
 } from "@/features/templates/templatesAdapter"
 import { type NotePreview, previewTemplate } from "@/platform/templates"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const BODY_PREVIEW_LIMIT = 600
 

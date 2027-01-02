@@ -1,12 +1,15 @@
-import { flushPendingWrites, noteCache, useEditorStore, useVaultStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-import { joinPath, toVaultRelativePath } from "@pitaya/platform/utils"
-import { extractFrontmatterBody } from "@pitaya/properties"
-
 import { openMobileNote } from "@/bootstrap/appCommands"
 import { noteEditors } from "@/features/editor/noteEditors"
 import { addModal } from "@/features/plugins/pluginsStore"
+import { extractFrontmatterBody } from "@/notes/frontmatter"
+import { noteCache } from "@/notes/noteCache"
+import { getPlatform } from "@/platform"
 import { answerPlugin } from "@/platform/plugins"
+import { flushPendingWrites } from "@/runtime/appStartup"
+import { useEditorStore } from "@/stores/editorStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { joinPath, toVaultRelativePath } from "@/utils/paths"
+
 import type { PluginEvent, PluginQuestions } from "../../../modules/pitaya-core"
 
 type Answers = {

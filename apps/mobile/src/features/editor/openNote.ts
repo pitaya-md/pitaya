@@ -1,17 +1,17 @@
+import type { NoteCursor } from "@/features/editor/noteEditors"
+import { createNoteFieldText } from "@/features/editor/noteFieldText"
+import { canEditNote } from "@/features/note/noteAccess"
+import { keepText } from "@/features/sync/keepText"
+import { noteCache } from "@/notes/noteCache"
 import {
 	type NoteDocumentSession,
 	type NoteDocumentSnapshot,
 	type NoteTextUpdate,
-	noteCache,
 	openNoteDocumentSession,
-	useAuthStore,
-} from "@pitaya/core"
-
-import { createNoteFieldText } from "@/features/editor/noteFieldText"
-import type { NoteCursor } from "@/features/editor/noteEditors"
-import { canEditNote } from "@/features/note/noteAccess"
-import { keepText } from "@/features/sync/keepText"
+} from "@/notes/noteDocumentSession"
 import { toCorePath } from "@/platform/coreVaults"
+import { useAuthStore } from "@/stores/authStore"
+
 import { createFieldNote, type FieldNote } from "../../../modules/pitaya-core/noteField"
 
 const STALE_COMMIT_ERROR = "The note changed before this edit could be applied."

@@ -1,4 +1,3 @@
-import { getPlatform } from "@pitaya/platform"
 import { Stack } from "expo-router"
 import { useState } from "react"
 
@@ -6,6 +5,7 @@ import { StepCode, StepField, StepNote, StepScreen, StepToggle } from "@/compone
 import { openAccountPage, unlockKeys, useAccount } from "@/features/account/account"
 import { describeProblem } from "@/features/account/problems"
 import { toast } from "@/features/feedback/useToast"
+import { getPlatform } from "@/platform"
 
 /** Asks for the password or the recovery key, which opens the private vaults on this device. */
 export function KeysForm({ onDone }: { onDone: () => void | Promise<void> }) {

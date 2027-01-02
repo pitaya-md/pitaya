@@ -1,4 +1,3 @@
-import { getBaseName } from "@pitaya/core"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useState } from "react"
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from "react-native"
@@ -29,6 +28,7 @@ import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { DatabaseFilter } from "@/platform/databases"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { getBaseName } from "@/utils/paths"
 
 const IS_IOS = Platform.OS === "ios"
 

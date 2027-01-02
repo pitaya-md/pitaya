@@ -1,0 +1,102 @@
+import { create } from "zustand"
+import { devtools } from "zustand/middleware"
+import { immer } from "zustand/middleware/immer"
+
+import { getPlatform, type NoteShareInfo, type SharedNoteBundle } from "@/platform"
+
+export interface NoteSharesState {
+	vaultId: string | null
+	sharesByPath: Record<string, NoteShareInfo>
+	loading: boolean
+	error: string | null
+
+	fetchShares: (vaultId: string) => Promise<void>
+	publish: (vaultId: string, filePath: string, bundle: SharedNoteBundle) => Promise<NoteShareInfo>
+	publishAgain: (share: NoteShareInfo, bundle: SharedNoteBundle) => Promise<void>
+	revoke: (vaultId: string, shareId: string) => Promise<void>
+	clear: () => void
+}
+
+function messageOf(error: unknown): string {
+	return error instanceof Error ? error.message : String(error)
+}
+
+export const useNoteSharesStore = create<NoteSharesState>()(
+	devtools(
+		immer((set) => {
+			const store = (share: NoteShareInfo) =>
+				set((state) => {
+					if (state.vaultId === share.vaultId) state.sharesByPath[share.filePath] = share
+				})
+
+			const run = async <T>(task: () => Promise<T>): Promise<T> => {
+				set((state) => {
+					state.error = null
+				})
+				try {
+					return await task()
+				} catch (error) {
+					set((state) => {
+						state.error = messageOf(error)
+					})
+					throw error
+				}
+			}
+
+			return {
+				vaultId: null,
+				sharesByPath: {},
+				loading: false,
+				error: null,
+
+				fetchShares: async (vaultId) => {
+					set((state) => {
+						if (state.vaultId !== vaultId) state.sharesByPath = {}
+						state.vaultId = vaultId
+						state.loading = true
+					})
+					try {
+						const shares = await run(() => getPlatform().shares.list(vaultId))
+						set((state) => {
+							if (state.vaultId !== vaultId) return
+							state.sharesByPath = Object.fromEntries(
+								shares.map((share) => [share.filePath, share]),
+							)
+						})
+					} finally {
+						set((state) => {
+							state.loading = false
+						})
+					}
+				},
+
+				publish: async (vaultId, filePath, bundle) => {
+					const share = await run(() => getPlatform().shares.publish(vaultId, filePath, bundle))
+					store(share)
+					return share
+				},
+
+				publishAgain: async (share, bundle) => {
+					store(await run(() => getPlatform().shares.publishAgain(share, bundle)))
+				},
+
+				revoke: async (vaultId, shareId) => {
+					await run(() => getPlatform().shares.revoke(vaultId, shareId))
+					set((state) => {
+						for (const [path, share] of Object.entries(state.sharesByPath)) {
+							if (share.id === shareId) delete state.sharesByPath[path]
+						}
+					})
+				},
+
+				clear: () =>
+					set((state) => {
+						state.vaultId = null
+						state.sharesByPath = {}
+						state.error = null
+					}),
+			}
+		}),
+		{ name: "noteSharesStore" },
+	),
+)

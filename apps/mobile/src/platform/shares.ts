@@ -1,8 +1,7 @@
-import type { NoteShareInfo, SharedNoteBundle, Shares } from "@pitaya/platform"
-
 import type { PublicNote } from "../../modules/pitaya-core"
 import { activeServerUrl } from "./activeServer"
 import { askCore } from "./core"
+import type { NoteShareInfo, SharedNoteBundle, Shares } from "./index"
 
 function toInfo(vaultId: string, note: PublicNote): NoteShareInfo {
 	return { id: note.id, vaultId, filePath: note.path, link: note.link }

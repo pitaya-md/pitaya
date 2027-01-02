@@ -1,10 +1,18 @@
-import { useSyncStore, useVaultStore } from "@pitaya/core"
-
 import type { ExtensionSyncKind } from "@/features/extensions/extensionPlan"
-import { type ExtensionSyncPluginSnapshot, startExtensionSync } from "@/features/extensions/extensionSyncRuntime"
-import { findPlugin, getPlugins, refreshPlugins, subscribePlugins } from "@/features/plugins/pluginsStore"
+import {
+	type ExtensionSyncPluginSnapshot,
+	startExtensionSync,
+} from "@/features/extensions/extensionSyncRuntime"
+import {
+	findPlugin,
+	getPlugins,
+	refreshPlugins,
+	subscribePlugins,
+} from "@/features/plugins/pluginsStore"
 import { turnPluginOff, turnPluginOn } from "@/platform/plugins"
 import { getSettings, subscribeSettings } from "@/platform/settingsState"
+import { useSyncStore } from "@/stores/syncStore"
+import { useVaultStore } from "@/stores/vaultStore"
 
 const SYNC_FLAGS = {
 	plugins: "syncPluginMetadata",

@@ -1,6 +1,7 @@
-import { joinPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/utils"
-import { isHiddenVaultPath } from "@pitaya/platform/vault"
 import { describe, expect, it } from "vitest"
+
+import { joinPath, normalizePath, toVaultRelativePath } from "@/utils/paths"
+import { isHiddenVaultPath } from "@/vault/vaultFiles"
 
 import {
 	createMobileVaultLogicalPath,

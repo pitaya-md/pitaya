@@ -1,15 +1,4 @@
 import {
-	canWriteVaultPath,
-	getBaseName,
-	getParentPath,
-	getRelativePath,
-	mutateNote,
-	noteCache,
-	useVaultStore,
-} from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-
-import {
 	asNoteName,
 	bringsNotes,
 	fileLink,
@@ -18,12 +7,18 @@ import {
 	withShared,
 } from "@/features/capture/sharedContent"
 import { forgetSharedItem, type SharedItem } from "@/features/capture/sharedItems"
-import { attachmentDirectory } from "@/features/note/noteImageFiles"
 import { canEditNote } from "@/features/note/noteAccess"
+import { attachmentDirectory } from "@/features/note/noteImageFiles"
 import { getDailyNote, trackNewNote } from "@/features/templates/dailyNote"
+import { mutateNote } from "@/notes/mutateNote"
+import { noteCache } from "@/notes/noteCache"
+import { getPlatform } from "@/platform"
 import { addFile, portableName } from "@/platform/imports"
 import { getSettings } from "@/platform/settingsState"
 import { findDailyNote } from "@/platform/templates"
+import { canWriteVaultPath } from "@/stores/accessStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getBaseName, getParentPath, getRelativePath } from "@/utils/paths"
 
 export type SharedPlace = "new-note" | "daily-note"
 

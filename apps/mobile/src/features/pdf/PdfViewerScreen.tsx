@@ -1,4 +1,3 @@
-import { getBaseName } from "@pitaya/platform/utils"
 import { Stack, useLocalSearchParams } from "expo-router"
 import * as Sharing from "expo-sharing"
 import { useEffect, useState } from "react"
@@ -11,6 +10,7 @@ import { toast } from "@/features/feedback/useToast"
 import { readParam } from "@/features/history/useVersionHistory"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { resolveActualFileUri } from "@/platform/fileUri"
+import { getBaseName } from "@/utils/paths"
 
 const IS_IOS = Platform.OS === "ios"
 const PDF_MIME_TYPE = "application/pdf"

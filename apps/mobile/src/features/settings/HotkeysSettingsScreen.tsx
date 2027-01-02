@@ -1,7 +1,9 @@
-import { type HotkeyBinding, parseHotkey, useHotkeysStore } from "@pitaya/commands/hotkeys"
 import { useMemo } from "react"
 import { Platform } from "react-native"
 
+import { parseHotkey } from "@/commands/hotkeyParser"
+import { useHotkeysStore } from "@/commands/hotkeysStore"
+import type { HotkeyBinding } from "@/commands/hotkeyTypes"
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
 
 const IS_IOS = Platform.OS === "ios"

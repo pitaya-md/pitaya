@@ -1,5 +1,3 @@
-import type { FolderNoteCount } from "@pitaya/core"
-import type { VaultTag } from "@pitaya/platform"
 import { Platform, ScrollView } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
@@ -8,6 +6,8 @@ import { SymbolIcon } from "@/components/ui/Symbol"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import type { SearchFilter, SearchMode } from "@/features/search/searchQuery"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { VaultTag } from "@/platform"
+import type { FolderNoteCount } from "@/vault/folders"
 
 const ICON_SIZE = Platform.OS === "ios" ? 18 : 22
 

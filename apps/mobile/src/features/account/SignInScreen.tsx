@@ -1,4 +1,3 @@
-import { CLOUD_SERVER_LABEL, DEFAULT_CLOUD_SYNC_SERVER_URL } from "@pitaya/core"
 import { router, Stack } from "expo-router"
 import { useState } from "react"
 import { Alert } from "react-native"
@@ -15,6 +14,7 @@ import { describeProblem } from "@/features/account/problems"
 import { toast } from "@/features/feedback/useToast"
 import { FormHeader, FormPicker } from "@/features/onboarding/FormControls"
 import { FormTextField } from "@/features/sync/FormControls"
+import { CLOUD_SERVER_LABEL, DEFAULT_CLOUD_SYNC_SERVER_URL } from "@/sync/serverConfig"
 
 type ServerKind = "cloud" | "self-hosted"
 

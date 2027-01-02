@@ -1,15 +1,9 @@
-import { type CommandEntry, commandRegistry } from "@pitaya/commands"
-import {
-	oneAtATime,
-	useEditorStore,
-	useVaultStore,
-	useWorkspaceStore,
-} from "@pitaya/core"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
 import Constants from "expo-constants"
 import { deviceType, DeviceType } from "expo-device"
 import { Dimensions, PixelRatio, Platform } from "react-native"
 
+import { commandRegistry } from "@/commands"
+import type { CommandEntry } from "@/commands/types"
 import { refreshBookmarks } from "@/features/bookmarks/bookmarksStore"
 import { refreshDatabases } from "@/features/database/databasesStore"
 import { toast } from "@/features/feedback/useToast"
@@ -36,6 +30,12 @@ import {
 	setPluginScreen,
 } from "@/platform/plugins"
 import { getSettings, subscribeSettings } from "@/platform/settingsState"
+import { useEditorStore } from "@/stores/editorStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { useWorkspaceStore } from "@/stores/workspaceStore"
+import { oneAtATime } from "@/utils/oneAtATime"
+import { toVaultRelativePath } from "@/utils/paths"
+
 import type {
 	PluginEvent,
 	PluginPhone,
@@ -67,10 +67,7 @@ function readPhone(): PluginPhone {
 	}
 }
 
-const readOpenFiles = (): string[] =>
-	Object.values(useWorkspaceStore.getState().panes).flatMap(({ tabs }) =>
-		tabs.flatMap((tab) => (tab.tabType === "file" ? [tab.filePath] : [])),
-	)
+const readOpenFiles = (): string[] => useWorkspaceStore.getState().tabs.map((tab) => tab.filePath)
 
 /** No plugin starts before the blocked ones are known. */
 function readWanted(): Wanted | null {
@@ -217,7 +214,7 @@ export function startPlugins(): () => void {
 			if (state.vault !== previous.vault) follow()
 		}),
 		useWorkspaceStore.subscribe((state, previous) => {
-			if (state.panes !== previous.panes) follow()
+			if (state.tabs !== previous.tabs) follow()
 		}),
 		useEditorStore.subscribe((state, previous) => {
 			if (state.activeFilePath !== previous.activeFilePath) follow()

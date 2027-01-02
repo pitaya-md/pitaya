@@ -1,4 +1,3 @@
-import { getErrorMessage } from "@pitaya/core"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from "react-native"
@@ -10,6 +9,7 @@ import { findMarketplaceItem } from "@/features/marketplace/marketplaceStore"
 import { useThemeSheet } from "@/features/themes/themeSheet"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { askCore } from "@/platform/core"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 interface Readme {
 	name: string

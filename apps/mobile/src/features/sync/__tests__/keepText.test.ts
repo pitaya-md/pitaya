@@ -4,11 +4,8 @@ const fs = vi.hoisted(() => ({ keepNoteVersion: vi.fn() }))
 const clipboard = vi.hoisted(() => ({ writeText: vi.fn(async () => {}) }))
 const tellTextSetAside = vi.hoisted(() => vi.fn())
 
-vi.mock("@pitaya/platform", () => ({ getPlatform: () => ({ clipboard, fs }) }))
-vi.mock("@pitaya/core", () => ({
-	getNoteTitle: () => "Plan",
-	noteCache: { tellTextSetAside },
-}))
+vi.mock("@/platform", () => ({ getPlatform: () => ({ clipboard, fs }) }))
+vi.mock("@/notes/noteCache", () => ({ noteCache: { tellTextSetAside } }))
 
 import { dismissToast, getToast, showToast } from "@/features/feedback/toastStore"
 import { keepText } from "@/features/sync/keepText"

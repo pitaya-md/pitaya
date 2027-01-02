@@ -1,4 +1,4 @@
-import { joinPath } from "@pitaya/platform/utils"
+import { joinPath } from "@/utils/paths"
 
 import type { CoreFileChange } from "../../modules/pitaya-core"
 import { type CorePath, toCoreFileEntry } from "./coreVaults"

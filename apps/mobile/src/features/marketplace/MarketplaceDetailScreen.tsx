@@ -1,8 +1,7 @@
-import { useVaultStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect } from "react"
 import { ActivityIndicator } from "react-native"
+
 import { EmptyState } from "@/components/ui/EmptyState"
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
 import {
@@ -28,14 +27,13 @@ import {
 	useMarketplace,
 	useMarketplaceAnswer,
 } from "@/features/marketplace/marketplaceStore"
-import {
-	setPluginOn,
-	setPluginsAllowed,
-	usePluginsAllowed,
-} from "@/features/plugins/pluginAccess"
+import { setPluginOn, setPluginsAllowed, usePluginsAllowed } from "@/features/plugins/pluginAccess"
 import { usePlugin } from "@/features/plugins/pluginsStore"
-import type { MarketplaceItem, MarketplaceKind } from "../../../modules/pitaya-core"
 import { useSettings } from "@/features/settings/useSettings"
+import { getPlatform } from "@/platform"
+import { useVaultStore } from "@/stores/vaultStore"
+
+import type { MarketplaceItem, MarketplaceKind } from "../../../modules/pitaya-core"
 
 const UNINSTALL_WARNINGS: Record<MarketplaceKind, string> = {
 	plugin:

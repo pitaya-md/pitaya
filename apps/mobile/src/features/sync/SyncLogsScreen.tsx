@@ -1,13 +1,3 @@
-import {
-	buildSyncLogItems,
-	formatSyncLogPaths,
-	groupSyncLogItems,
-	type SyncLogItem,
-	type SyncLogLevel,
-	useSyncLogStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { getVaultFilePath } from "@pitaya/platform/utils"
 import { Stack } from "expo-router"
 import { useState } from "react"
 import { Alert, Platform, SectionList, StyleSheet, Text } from "react-native"
@@ -27,6 +17,15 @@ import {
 	getSyncLogEntries,
 } from "@/features/sync/syncAdapter"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { type SyncLogLevel, useSyncLogStore } from "@/stores/syncLogStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import {
+	buildSyncLogItems,
+	formatSyncLogPaths,
+	groupSyncLogItems,
+	type SyncLogItem,
+} from "@/sync/logPresentation"
+import { getVaultFilePath } from "@/utils/paths"
 
 const IS_IOS = Platform.OS === "ios"
 

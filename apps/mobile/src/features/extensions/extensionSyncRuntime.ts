@@ -1,7 +1,3 @@
-import { getPlatform } from "@pitaya/platform"
-import { getStateFile, type StateFile } from "@pitaya/platform/state-file"
-import { getVaultFilePath, VAULT_FILES } from "@pitaya/platform/utils"
-import { type ExtensionSyncMemory, getLocalVaultState } from "@pitaya/platform/vault-state"
 import {
 	findMarketplaceItem,
 	installItem,
@@ -10,6 +6,11 @@ import {
 	subscribeInstalledItems,
 	uninstallItem,
 } from "@/features/marketplace/marketplaceStore"
+import { getPlatform } from "@/platform"
+import { getVaultFilePath, VAULT_FILES } from "@/utils/paths"
+import { getStateFile, type StateFile } from "@/vault/stateFile"
+import { type ExtensionSyncMemory, getLocalVaultState } from "@/vault/vaultState"
+
 import type { MarketplaceKind } from "../../../modules/pitaya-core"
 import {
 	deriveManifest,
@@ -19,9 +20,9 @@ import {
 	type LocalExtensionView,
 	parseManifestItems,
 	planReconcile,
-	type SyncedExtension,
 	serializeManifest,
 	summarizeSync,
+	type SyncedExtension,
 } from "./extensionPlan"
 import { resetExtensionSyncStatus, setExtensionSyncStatus } from "./extensionSyncStore"
 

@@ -1,7 +1,7 @@
-import { useVaultStore } from "@pitaya/core"
 import { useEffect, useState } from "react"
 
 import { type DatabasePage, readGalleryPictures } from "@/platform/databases"
+import { useVaultStore } from "@/stores/vaultStore"
 
 const NO_PICTURES: ReadonlyMap<string, string> = new Map()
 

@@ -1,15 +1,13 @@
-import {
-	resolveSyncIndicatorStatus,
-	useRemoteVaultStore,
-	useSyncStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { getBaseName, joinPath } from "@pitaya/platform/utils"
 import { useMemo } from "react"
 
 import type { SymbolName } from "@/components/ui/Symbol"
 import { useAccount, whySignedOut } from "@/features/account/account"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useSyncStore } from "@/stores/syncStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { resolveSyncIndicatorStatus } from "@/sync/presentation"
 import type { MobileColors } from "@/theme/themeLook"
+import { getBaseName, joinPath } from "@/utils/paths"
 
 const SYNCED_ICON: SymbolName = { name: "cloud-check", sf: "checkmark.icloud" }
 

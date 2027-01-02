@@ -1,7 +1,6 @@
-import { executeCommand } from "@pitaya/commands"
-import { formatLastSyncedAt, useRemoteVaultStore, useSyncStore } from "@pitaya/core"
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native"
 
+import { executeCommand } from "@/commands"
 import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import { useSharedItems } from "@/features/capture/sharedItems"
 import { useVaultDisplayName } from "@/features/file-explorer/vaultDisplayName"
@@ -9,6 +8,9 @@ import { presentSheet } from "@/features/navigation/routes"
 import { useTodayBadge } from "@/features/navigation/useTodayBadge"
 import { useSyncConflictCount, useSyncStatusPresentation } from "@/features/sync/syncStatus"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useSyncStore } from "@/stores/syncStore"
+import { formatLastSyncedAt } from "@/sync/presentation"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"

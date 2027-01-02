@@ -1,7 +1,6 @@
-import { useAppStore } from "@pitaya/core"
-
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
 import { updateSetting, useSettings } from "@/features/settings/useSettings"
+import { useAppStore } from "@/stores/appStore"
 
 export function GeneralSettingsScreen() {
 	const version = useAppStore((state) => state.version)

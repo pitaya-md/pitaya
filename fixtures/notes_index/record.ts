@@ -1,6 +1,6 @@
 // Records what the TypeScript of the phone does with each input. The Rust crate and Vitest both
 // compare themselves with the recorded files. The other files here are only for the crate.
-import { extractHeadings, findActiveHeadingIndex } from "../../packages/core/src/notes/outline"
+import { extractHeadings, findActiveHeadingIndex } from "../../apps/mobile/src/notes/outline"
 import type { Inputs } from "./inputs"
 
 const VAULT = "/vault"

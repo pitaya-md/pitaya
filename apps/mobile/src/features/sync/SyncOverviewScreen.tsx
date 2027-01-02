@@ -1,12 +1,3 @@
-import {
-	formatLastSyncedAt,
-	getSyncServerLabel,
-	useDevicesStore,
-	useEditorStore,
-	useRemoteVaultStore,
-	useSyncStore,
-	useVaultStore,
-} from "@pitaya/core"
 import { useEffect, useState } from "react"
 
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
@@ -15,6 +6,13 @@ import { listSyncDevices, resolveLinkedRemoteVault, syncNow } from "@/features/s
 import { useSyncStatusPresentation, useSyncSummary } from "@/features/sync/syncStatus"
 import { DEVICE_LABEL } from "@/features/sync/syncTypes"
 import { useLinkedServerVaults } from "@/features/vault/serverVaults"
+import { useDevicesStore } from "@/stores/devicesStore"
+import { useEditorStore } from "@/stores/editorStore"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useSyncStore } from "@/stores/syncStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { formatLastSyncedAt } from "@/sync/presentation"
+import { getSyncServerLabel } from "@/sync/serverConfig"
 
 const SYNC_NOW_FEEDBACK_MS = 1400
 

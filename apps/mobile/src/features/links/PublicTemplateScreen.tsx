@@ -1,4 +1,3 @@
-import { getErrorMessage } from "@pitaya/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import { StyleSheet, View } from "react-native"
@@ -7,6 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState"
 import { readParam } from "@/features/history/useVersionHistory"
 import { fetchPublicTemplate } from "@/features/templates/publicTemplates"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 export function PublicTemplateScreen() {
 	const { colors } = useMobileColors()

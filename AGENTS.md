@@ -8,20 +8,14 @@ read the nearest one before editing files there.
 ## Project
 
 Pitaya is a local-first Markdown workspace: a Rust and GPUI desktop app
-(the main target), an Expo mobile app, and reusable TypeScript packages. Notes
+(the main target), and an Expo mobile app over the same Rust crates. Notes
 are plain Markdown files in a user-owned vault folder; app state lives in `<vault>/.pitaya/`.
 
 ```
 crates/           Rust desktop app and its libraries (docs/development/architecture.md)
 apps/mobile       Expo React Native app (outside the default CI gate)
-packages/core     platform-neutral stores, NoteCache, vault index, indexing, runtimes, sync state
-packages/platform platform interfaces + pure path/vault/sync rules shared by every adapter
-packages/renderer sanitized Markdown → HTML pipeline (reading, export, callouts, math)
-packages/commands command registry, hotkeys, Vim names
-packages/properties  frontmatter and inline tags of a note on the phone
 packages/plugin-api  public `@pitaya.md/api` contract for community plugins
-packages/sync-api     fetch-only server client of mobile
-tools/benchmarks  micro benchmarks of the TypeScript packages
+packages/plugin-guest  what runs inside the engine of each plugin
 docs/             contributor and community (plugin/theme author) docs
 ```
 
@@ -74,15 +68,15 @@ desktop gate) and `Mobile and Web` by hand.
 ## Golden Rules
 
 - **Boundaries.** Respect package ownership and the layers enforced by `check:boundaries`. Shared
-  logic goes in packages, not apps. Packages are consumed as source (`workspace:*`).
-- **Platform.** UI and stores reach the OS only through `getPlatform()` from `@pitaya/platform`;
+  logic goes in a crate. `packages` has only the plugin API and what runs beside plugins.
+- **Platform.** UI and stores reach the OS only through `getPlatform()` from `@/platform` of the mobile app;
   never call IPC, `window.pitaya`, Node, or Expo APIs from shared code.
-- **Commands.** Every app and plugin action is a `CommandEntry` in `@pitaya/commands`; the palette,
-  hotkeys, native menus, context menus, slash menu, toolbar, and Vim execute the same ids. Never
-  keep a separate command list for one surface.
+- **Commands.** Every app and plugin action of the phone is a `CommandEntry` in `src/commands`; the
+  palette, hotkeys and menus execute the same ids. Never keep a separate command list for one
+  surface.
 - **Editor.** Both apps edit and read notes in Rust. A phone shows them in the text view of the
   system, which applies what `mobile_core` answers. The crate `properties` owns structured metadata.
-- **Notes.** UI reads and writes notes only through `noteCache` (`@pitaya/core`); out-of-editor
+- **Notes.** UI reads and writes notes only through `noteCache` (`src/notes`); out-of-editor
   edits use `mutateNote`. Renames and moves go through `vaultStore`.
 - **Notifications** go through `getPlatform().notifications`, never DOM toasts or browser APIs.
   Plugins must declare the `notifications` permission.
@@ -134,8 +128,8 @@ desktop gate) and `Mobile and Web` by hand.
 | `cache/` | rebuildable caches (search index, notes index, database rows), and `rename.json` while a rename changes notes | never |
 | `trash/`, `recovered/` | deleted notes, versions saved from an interrupted write | never |
 
-Paths come from `VAULT_FILES` (`@pitaya/platform/utils`); sync policy from
-`@pitaya/platform/sync-rules`, shared by the sync engine and the UI. There is no legacy layout
+Paths come from `VAULT_FILES` (`apps/mobile/src/utils/paths.ts`); sync policy from
+`apps/mobile/src/sync/syncRules.ts`, shared by the sync engine and the UI. There is no legacy layout
 support; state files are written through the platform state-file engine (atomic, serialized).
 
 ## Sync Invariants
@@ -167,10 +161,10 @@ support; state files are written through the platform state-file engine (atomic,
 ## Performance
 
 - Measure before and after any performance change: `cargo run --release -p app_benchmarks` for the
-  whole app and the relevant `cargo bench -p <crate>` or `bun run bench*` for a part of it. Keep only
+  whole app and the relevant `cargo bench -p <crate>` for a part of it. Keep only
   changes with a measured gain. Never edit sources while a build is running.
 - Code that measures lives in `crates/app_benchmarks`, in `crates/pitaya/src/measure.rs`, which every
-  installed app has, in the `benches/` of a crate, and in `tools/benchmarks/` for TypeScript.
+  installed app hasand in the `benches/` of a crate.
 
 ## Tests and Docs
 
