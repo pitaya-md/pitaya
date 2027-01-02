@@ -78,7 +78,7 @@ pub fn usual_place(cx: &App) -> PathBuf {
     let beside = latest.and_then(|vault| vault.path.parent());
     beside.map(Path::to_owned).unwrap_or_else(|| {
         let home = env::home_dir().unwrap_or_default();
-        let documents = home.join(tr!("Documents").as_str());
+        let documents = home.join("Documents");
         if documents.is_dir() { documents } else { home }
     })
 }
