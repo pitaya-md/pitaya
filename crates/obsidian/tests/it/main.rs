@@ -212,7 +212,6 @@ fn settings_of_obsidian_find_their_counterparts() {
             "# {{title}}\n{{date}} {{time:HH[h]}} {{ other }} [[Note]]",
         ),
         ("Board.canvas", BOARD),
-        ("Damaged.canvas", "{\"nodes\": ["),
         (
             ".obsidian/app.json",
             r#"{"attachmentFolderPath": "Files", "userIgnoreFilters": ["Old [1]/", "draft", "/x+/"]}"#,
@@ -259,6 +258,14 @@ fn settings_of_obsidian_find_their_counterparts() {
     ]);
     let mine = folder(&[("Note.md", "mine")]);
     let (vault, _events) = Vault::open(mine.path()).unwrap();
+    let unreadable = [
+        ("Empty.canvas", &b""[..]),
+        ("Damaged.canvas", b"{\"nodes\": ["),
+        ("Latin.canvas", b"{\"nodes\": [], \"own\": \"caf\xe9\"}"),
+    ];
+    for (name, bytes) in unreadable {
+        fs::write(theirs.path().join(name), bytes).unwrap();
+    }
     let source = Source::read(theirs.path()).unwrap();
     assert!(source.has_config());
 
@@ -271,7 +278,9 @@ fn settings_of_obsidian_find_their_counterparts() {
         .replace("Note.md", "In/Note.md")
         .replace("[[Note]]", "[[In/Note]]");
     assert_eq!(text("Board.canvas"), board);
-    assert_eq!(text("Damaged.canvas"), "{\"nodes\": [");
+    for (name, bytes) in unreadable {
+        assert_eq!(fs::read(mine.path().join("In").join(name)).unwrap(), bytes);
+    }
     let hotkeys = preferences.hotkeys.iter();
     let hotkeys: Vec<_> = hotkeys
         .map(|hotkey| (hotkey.command, hotkey.keys.to_string()))
