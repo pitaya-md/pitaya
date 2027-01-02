@@ -317,6 +317,14 @@ pub(crate) fn parse(path: &str) -> Result<VaultPath, CoreError> {
     Ok(VaultPath::parse(path)?)
 }
 
+/// Nothing is the folder of the vault itself.
+pub(crate) fn parse_folder(path: &str) -> Result<VaultPath, CoreError> {
+    if path.is_empty() {
+        return Ok(VaultPath::root());
+    }
+    parse(path)
+}
+
 pub(crate) fn milliseconds(time: SystemTime) -> f64 {
     let since_1970 = time.duration_since(UNIX_EPOCH).unwrap_or_default();
     since_1970.as_secs_f64() * 1000.
