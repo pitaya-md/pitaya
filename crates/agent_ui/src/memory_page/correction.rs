@@ -1,4 +1,5 @@
 use gpui::{App, AppContext, Context, Entity, SharedString, Subscription, Window};
+use language::tr;
 use markdown_ui::{MessageField, MessageFieldEvent};
 use memory::{
     MemoryId,
@@ -41,7 +42,7 @@ impl Correction {
         cx: &mut Context<MemoryPage>,
     ) -> Self {
         let (properties, start) = split(note);
-        let field = cx.new(|cx| MessageField::for_text("Corrected Text", start, window, cx));
+        let field = cx.new(|cx| MessageField::for_text(tr!("Corrected Text"), start, window, cx));
         let events = cx.subscribe_in(&field, window, |this, field, event, window, cx| {
             if matches!(event, MessageFieldEvent::Cancelled) {
                 this.leave_correction(field, window, cx);

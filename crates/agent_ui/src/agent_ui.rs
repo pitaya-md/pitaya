@@ -20,6 +20,7 @@ mod turn_off_dialog;
 mod undo;
 
 use gpui::App;
+use language::tr;
 use ui::IconName;
 use workspace::{Command, Commands, IdTaken, ItemKinds};
 
@@ -27,6 +28,8 @@ pub use agent_memory::{AgentMemory, Inbox};
 pub use connection::AgentProgram;
 pub use folder_choice::FolderChoice;
 pub use memory_page::{MemoryPage, Section};
+
+language::translations!();
 
 /// Adds the pages, the command and the item in the status bar. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
@@ -36,11 +39,11 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     ItemKinds::add(MemoryPage::kind(), cx)?;
     let review = Command::in_workspace(
         memory_page::COMMAND,
-        "Review What Agents Wrote",
+        tr!("Review What Agents Wrote"),
         MemoryPage::open,
     )
     .also_called(&["agent suggestions", "memories"])
     .icon(IconName::ListChecklist)
     .offered_when(|workspace, cx| AgentMemory::of(workspace.vault(), cx).read(cx).is_on());
-    Commands::register("Agents", [review], cx)
+    Commands::register(tr!("Agents"), [review], cx)
 }

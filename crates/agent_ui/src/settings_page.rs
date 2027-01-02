@@ -3,6 +3,7 @@ use gpui::{
     App, AppContext, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, Render,
     SharedString, Styled, Subscription, WeakEntity, Window, div,
 };
+use language::{Text, tr};
 use memory::{AgentId, Grant, Mode, Reach};
 use settings::Entry;
 use settings_ui::{
@@ -33,7 +34,7 @@ use crate::{
 pub(crate) const PAGE: &str = "agents";
 const PIP: &str = "pip";
 const SYNC_PAGE: &str = "sync";
-const SWITCH: &str = "Use AI in This Vault";
+const SWITCH: Text = tr!("Use AI in This Vault");
 const FIELD_WIDTH: f32 = 200.;
 
 /// What agents may do in the active vault, and how one connects.
@@ -63,18 +64,19 @@ pub(crate) fn register(cx: &mut App) {
         description: "".into(),
         keywords: keywords.iter().copied().map(Into::into).collect(),
     };
-    let page = SettingsPage::for_vault(PAGE, "AI", IconName::Sparkles, |config, window, cx| {
-        let config = config.clone();
-        cx.new(|cx| AgentsPage::new(&config, window, cx))
-    })
-    .entries(move |_| {
-        vec![entry(
-            "agents.on",
-            "AI",
-            SWITCH,
-            &["memory", "agents", "MCP", "assistant", "Claude", "Codex"],
-        )]
-    });
+    let page =
+        SettingsPage::for_vault(PAGE, tr!("AI"), IconName::Sparkles, |config, window, cx| {
+            let config = config.clone();
+            cx.new(|cx| AgentsPage::new(&config, window, cx))
+        })
+        .entries(move |_| {
+            vec![entry(
+                "agents.on",
+                tr!("AI").as_str(),
+                SWITCH.as_str(),
+                &["memory", "agents", "MCP", "assistant", "Claude", "Codex"],
+            )]
+        });
     SettingsPages::register([page], cx);
 }
 
@@ -84,10 +86,20 @@ pub(crate) fn selected(id: &'static str, child: impl IntoElement) -> Div {
 
 fn folder(text: &str) -> Result<VaultPath, SharedString> {
     let folder = VaultPath::parse(text.trim().trim_matches('/'));
-    let folder = folder.map_err(|_| SharedString::from("This is not the name of a folder."))?;
+    let folder =
+        folder.map_err(|_| SharedString::from(tr!("This is not the name of a folder.")))?;
     match folder.is_root() || folder.is_config() {
-        true => Err("Choose a folder in the vault, not all of it.".into()),
+        true => Err(tr!("Choose a folder in the vault, not all of it.").into()),
         false => Ok(folder),
+    }
+}
+
+/// What a person calls an agent that Pitaya can set up.
+pub(crate) fn label(agent: &Agent) -> &'static str {
+    match agent.id {
+        "vs-code" => tr!("VS Code with Copilot").as_str(),
+        "other" => tr!("Another Agent").as_str(),
+        _ => agent.name,
     }
 }
 
@@ -106,22 +118,25 @@ pub(crate) fn icon(agent: &Agent) -> IconName {
 fn state(grant: &Grant) -> String {
     let reach = grant.reach();
     if reach.is_empty() {
-        return "Only the memories".to_owned();
+        return tr!("Only the memories").to_string();
     }
-    let verb = match grant.mode {
-        Mode::Suggest => "Reads and suggests in",
-        Mode::Read => "Reads",
-    };
-    match reach {
-        Reach::All => format!("{verb} all folders"),
-        Reach::These(folders) => format!("{verb} {}", names(&folders)),
+    match (grant.mode, reach) {
+        (Mode::Read, Reach::All) => tr!("Reads all folders").to_string(),
+        (Mode::Suggest, Reach::All) => tr!("Reads and suggests in all folders").to_string(),
+        (mode, Reach::These(folders)) => {
+            let folders = names(&folders);
+            match mode {
+                Mode::Read => tr!("Reads {folders}"),
+                Mode::Suggest => tr!("Reads and suggests in {folders}"),
+            }
+        }
     }
 }
 
 impl AgentsPage {
     fn new(config: &Entity<VaultConfig>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let memory = AgentMemory::of_config(config, cx);
-        let folder = cx.new(|cx| TextField::new("Folder for memories", window, cx));
+        let folder = cx.new(|cx| TextField::new(tr!("Folder for memories"), window, cx));
         let mut subscriptions = vec![cx.subscribe(&folder, |this, _, event, cx| match event {
             TextFieldEvent::Submitted | TextFieldEvent::Blurred => this.move_memories(cx),
             TextFieldEvent::Cancelled => this.show_folder(cx),
@@ -176,8 +191,9 @@ impl AgentsPage {
                     Ok(known) => {
                         let has_agents = known.is_some();
                         this.cloud = known;
-                        this.cloud_problem = (!has_agents)
-                            .then(|| "This server does not offer access for agents".to_owned());
+                        this.cloud_problem = (!has_agents).then(|| {
+                            tr!("This server does not offer access for agents").to_string()
+                        });
                         this.cloud_failure = None;
                     }
                     Err(problem) => {
@@ -234,7 +250,7 @@ impl AgentsPage {
             let may_leave = asked.update(cx, |dialog, cx| dialog.may_leave(cx));
             may_leave.unwrap_or(true)
         };
-        open_asking_dialog("Cloud Agent", dialog, may_leave, window, cx);
+        open_asking_dialog(tr!("Cloud Agent"), dialog, may_leave, window, cx);
     }
 
     fn open_changes(&mut self, access: AgentAccess, window: &mut Window, cx: &mut Context<Self>) {
@@ -251,7 +267,7 @@ impl AgentsPage {
         self.waits = vec![cx.subscribe(&dialog, |this, _, _: &AccessesChanged, cx| {
             this.load_cloud(cx);
         })];
-        open_dialog("Changes", dialog, window, cx);
+        open_dialog(tr!("Changes"), dialog, window, cx);
     }
 
     fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -280,7 +296,7 @@ impl AgentsPage {
                 });
             }),
         ];
-        open_dialog("Add Agent", dialog, window, cx);
+        open_dialog(tr!("Add Agent"), dialog, window, cx);
     }
 
     fn open_agent(&self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -292,7 +308,7 @@ impl AgentsPage {
             return;
         };
         let dialog = cx.new(|cx| AgentDialog::new(agent, id, &memory, files, window, cx));
-        open_dialog(agent.name, dialog, window, cx);
+        open_dialog(label(agent), dialog, window, cx);
     }
 
     fn open_pip(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -379,9 +395,11 @@ impl AgentsPage {
             SettingsRow::new("agents.on", SWITCH)
                 .description(match has_cloud {
                     true => {
-                        "Only on this computer. Cloud agents keep their access until you end it"
+                        tr!(
+                            "Only on this computer. Cloud agents keep their access until you end it"
+                        )
                     }
-                    false => "Only on this computer",
+                    false => tr!("Only on this computer"),
                 })
                 .problem(state.problem().or(state.left()).cloned())
                 .child(selected("agents.on-switch", switch)),
@@ -391,18 +409,18 @@ impl AgentsPage {
                 Some(lost) => section.footer(lost),
                 None => section,
             },
-            false => section.footer(
-                "Connect the agents that you already use, such as Claude Code and Codex. They share \
-                 one memory, and you review what each one changes. Pitaya has no model of its own \
-                 and charges nothing for this.",
-            ),
+            false => section.footer(tr!(
+                "Connect the agents that you already use, such as Claude Code and Codex. They \
+                 share one memory, and you review what each one changes. Pitaya has no model of \
+                 its own and charges nothing for this."
+            )),
         }
     }
 
     fn agents(&self, memory: &Entity<AgentMemory>, cx: &Context<Self>) -> SettingsSection {
         let grants = memory.read(cx).settings().agents();
         let add = press(cx, Self::add);
-        let add = Button::new("agents.add", "Add Agent…")
+        let add = Button::new("agents.add", tr!("Add Agent…"))
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Small)
             .on_click(move |_, window, cx| add(window, cx));
@@ -412,7 +430,7 @@ impl AgentsPage {
                 this.open_agent(agent.id, window, cx);
             });
             Some(
-                SettingsRow::new(format!("agents.{}", agent.id), agent.name)
+                SettingsRow::new(format!("agents.{}", agent.id), label(agent))
                     .icon(icon(agent))
                     .description(state(grant))
                     .on_open(open),
@@ -423,23 +441,23 @@ impl AgentsPage {
         let pip = grants.iter().find(|(id, _)| id.as_str() == PIP);
         let pip = SettingsRow::new("agents.pip", "Pip")
             .icon(IconName::Pip)
-            .description(pip.map_or_else(|| "Off".to_owned(), |(_, grant)| state(grant)))
+            .description(pip.map_or_else(|| tr!("Off").to_string(), |(_, grant)| state(grant)))
             .on_open(press(cx, Self::open_pip));
-        SettingsSection::new("Agents")
+        SettingsSection::new(tr!("Agents"))
             .action(div().debug_selector(|| "agents.add".to_owned()).child(add))
             .child(pip)
             .children(here)
             .children(cloud)
-            .footer(
+            .footer(tr!(
                 "What an agent reads goes to the company that runs its model. A program that can \
-                 open the files of your vault is not held back by this.",
-            )
+                 open the files of your vault is not held back by this."
+            ))
     }
 
     fn cloud_agents(&self, memory: &Entity<AgentMemory>, cx: &Context<Self>) -> Vec<SettingsRow> {
         let files = memory.read(cx).files(cx);
         let failure = self.cloud_failure.clone().map(|problem| {
-            SettingsRow::new("agents.cloud-failure", "Cloud Agents")
+            SettingsRow::new("agents.cloud-failure", tr!("Cloud Agents"))
                 .icon(IconName::Cloud)
                 .problem(Some(problem))
         });
@@ -453,7 +471,7 @@ impl AgentsPage {
             });
             let state = cloud::state(access);
             let state = match known.other_creator(access) {
-                Some(creator) => format!("{state} · Made by {creator}"),
+                Some(creator) => tr!("{state} · Made by {creator}"),
                 None => state,
             };
             let missing = files
@@ -474,21 +492,23 @@ impl AgentsPage {
     fn memories(&self, memory: &Entity<AgentMemory>, cx: &App) -> SettingsSection {
         let waiting = match memory.read(cx).inbox().count() {
             0 => None,
-            1 => Some("1 waits for you".to_owned()),
-            count => Some(format!("{count} wait for you")),
+            1 => Some(tr!("1 waits for you").to_string()),
+            count => Some(tr!("{count} wait for you")),
         };
-        SettingsSection::new("Memory")
+        SettingsSection::new(tr!("Memory"))
             .child(
-                SettingsRow::new("agents.review", "Memories and Suggestions")
+                SettingsRow::new("agents.review", tr!("Memories and Suggestions"))
                     .icon(IconName::Bulb)
-                    .description("What agents remember and suggest, and what they changed")
+                    .description(tr!(
+                        "What agents remember and suggest, and what they changed"
+                    ))
                     .children(waiting.map(|waiting| Label::new(waiting).tone(Tone::Secondary)))
                     .on_open(|_, cx| run_command(memory_page::COMMAND, cx)),
             )
             .child(
-                SettingsRow::new("agents.folder", "Folder")
+                SettingsRow::new("agents.folder", tr!("Folder"))
                     .icon(IconName::Folder)
-                    .description("Every connected agent reads and writes here")
+                    .description(tr!("Every connected agent reads and writes here"))
                     .problem(self.folder_problem.clone())
                     .child(
                         div()
@@ -496,7 +516,9 @@ impl AgentsPage {
                             .child(self.folder.clone()),
                     ),
             )
-            .footer("Another folder does not move the notes that are there.")
+            .footer(tr!(
+                "Another folder does not move the notes that are there."
+            ))
     }
 }
 
@@ -511,9 +533,9 @@ impl Render for AgentsPage {
             // The switch does not reach them, so the person can still see and end them.
             let cloud = self.cloud_agents(&memory, cx);
             return page.children((!cloud.is_empty()).then(|| {
-                SettingsSection::new("Cloud Agents")
+                SettingsSection::new(tr!("Cloud Agents"))
                     .children(cloud)
-                    .footer("These still have access. End each one to stop it.")
+                    .footer(tr!("These still have access. End each one to stop it."))
             }));
         }
         page.child(self.agents(&memory, cx))

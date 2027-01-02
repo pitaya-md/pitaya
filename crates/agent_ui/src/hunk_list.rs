@@ -5,6 +5,7 @@ use gpui::{
     ParentElement, Styled, Window, div, list, prelude::FluentBuilder, px,
 };
 use history_ui::change_row;
+use language::tr;
 use memory::store::{DifferenceKind, DifferenceLine, SuggestionReview};
 use text_changes::{ChangeRow, Changes, LineKind};
 use ui::{Checkbox, rems_from_px};
@@ -128,7 +129,11 @@ impl HunkList {
 }
 
 fn choice(hunk: usize, accepted: &[bool], set_accepted: &SetAccepted) -> AnyElement {
-    let label = format!("Change {} of {}", hunk + 1, accepted.len());
+    let label = tr!(
+        "Change {number} of {all}",
+        number = hunk + 1,
+        all = accepted.len()
+    );
     let set_accepted = Rc::clone(set_accepted);
     div()
         .debug_selector(|| format!("agents.hunk-{hunk}"))

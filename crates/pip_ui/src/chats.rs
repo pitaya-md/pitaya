@@ -2,7 +2,8 @@ use std::collections::HashMap;
 
 use agent::{Conversation, Summary, ThreadId, Threads};
 use gpui::{
-    App, AppContext, BorrowAppContext, Context, Entity, EntityId, Global, SharedString, WeakEntity,
+    App, AppContext, BorrowAppContext, Context, Entity, EntityId, Global, SharedString, Task,
+    WeakEntity,
 };
 use rustc_hash::FxHashMap;
 use vault::Vault;
@@ -15,6 +16,7 @@ pub struct Chats {
     vault: Vault,
     threads: Threads,
     list: Vec<Summary>,
+    listing: Task<()>,
     open: FxHashMap<ThreadId, WeakEntity<Chat>>,
     problem: Option<SharedString>,
 }
@@ -49,6 +51,7 @@ impl Chats {
                 threads: Threads::new(vault.clone()),
                 vault,
                 list: Vec::new(),
+                listing: Task::ready(()),
                 open: FxHashMap::default(),
                 problem: None,
             };
@@ -75,7 +78,7 @@ impl Chats {
     pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
         let threads = self.threads.clone();
         let list = cx.background_spawn(async move { threads.list() });
-        cx.spawn(async move |this, cx| {
+        self.listing = cx.spawn(async move |this, cx| {
             let list = list.await;
             this.update(cx, |this, cx| {
                 match list {
@@ -85,8 +88,7 @@ impl Chats {
                 cx.notify();
             })
             .ok();
-        })
-        .detach();
+        });
     }
 
     pub fn begin(&mut self, cx: &mut Context<Self>) -> Option<Entity<Chat>> {
@@ -146,13 +148,14 @@ impl Chats {
         let threads = self.threads.clone();
         let deleted = cx.background_spawn(async move { threads.delete(id) });
         cx.spawn(async move |this, cx| {
-            if let Err(error) = deleted.await {
-                this.update(cx, |this, cx| {
+            let deleted = deleted.await;
+            this.update(cx, |this, cx| {
+                if let Err(error) = deleted {
                     this.problem = Some(sentence(&error));
-                    this.refresh(cx);
-                })
-                .ok();
-            }
+                }
+                this.refresh(cx);
+            })
+            .ok();
         })
         .detach();
     }

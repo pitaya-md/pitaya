@@ -649,11 +649,6 @@ impl<'a> Piece<'a> {
         &self.slot.content.blocks
     }
 
-    /// Whether the piece is a further item of the list in the piece before it.
-    pub fn continues_list(self) -> bool {
-        self.slot.continuation.is_some()
-    }
-
     pub fn range(self) -> Range<usize> {
         self.slot.start..self.slot.start + self.slot.content.end()
     }

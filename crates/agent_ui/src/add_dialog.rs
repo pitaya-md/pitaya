@@ -3,10 +3,11 @@ use gpui::{
     AnyElement, App, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
     InteractiveElement, IntoElement, ParentElement, Render, Styled, Window, div,
 };
+use language::tr;
 use sync_ui::dialog;
 use ui::{Icon, IconName, ThemeContext, rems_from_px};
 
-use crate::settings_page::icon;
+use crate::settings_page::{icon, label};
 
 pub(crate) enum Added {
     /// The agent with this id, on this computer.
@@ -76,22 +77,22 @@ impl Render for AddDialog {
         agents.sort_by_key(|agent| !self.present.contains(&agent.id));
         let here = agents.into_iter().map(|agent| {
             let detail = match (self.present.contains(&agent.id), agent.id) {
-                (true, _) => "Found on this computer",
-                (false, "other") => "Any program that speaks MCP",
-                (false, _) => "Not found on this computer",
+                (true, _) => tr!("Found on this computer"),
+                (false, "other") => tr!("Any program that speaks MCP"),
+                (false, _) => tr!("Not found on this computer"),
             };
             let id = agent.id;
             let added = move || Added::Here(id);
-            Self::way(id, icon(agent), agent.name, detail.to_owned(), added, cx)
+            Self::way(id, icon(agent), label(agent), detail.to_string(), added, cx)
         });
         let detail = self
             .cloud_problem
             .clone()
-            .unwrap_or_else(|| "Such as Claude Code on the web".to_owned());
+            .unwrap_or_else(|| tr!("Such as Claude Code on the web").to_string());
         let cloud = Self::way(
             "cloud",
             IconName::Cloud,
-            "Cloud Agent",
+            tr!("Cloud Agent").as_str(),
             detail,
             || Added::Cloud,
             cx,
@@ -99,7 +100,7 @@ impl Render for AddDialog {
         let here: Vec<_> = here.collect();
         dialog::body(dialog::WIDTH)
             .track_focus(&self.focus)
-            .child(dialog::header("Add Agent", cx))
+            .child(dialog::header(tr!("Add Agent"), cx))
             .child(
                 div()
                     .flex()

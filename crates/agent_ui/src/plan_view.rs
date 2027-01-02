@@ -5,6 +5,7 @@ use gpui::{
     App, Div, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, div, relative,
 };
 use history_ui::change_row;
+use language::tr;
 use text_changes::Changes;
 use ui::{Label, LabelSize, ThemeContext, ThemeFont, Tone, rems_from_px};
 
@@ -23,7 +24,7 @@ pub(crate) fn plan_view(plan: &Plan, home: &Path, cx: &App) -> Option<Div> {
                 .map(|command| lines(&command.text()))
                 .collect();
             return Some(
-                code("Runs this for you".to_owned(), cx)
+                code(tr!("Runs this for you").to_string(), cx)
                     .child(text(commands.trim_end().to_owned(), cx)),
             );
         }
@@ -39,7 +40,8 @@ pub(crate) fn plan_view(plan: &Plan, home: &Path, cx: &App) -> Option<Div> {
         }
         Plan::Remove(path) => {
             return Some(
-                code(shown_path(path, home), cx).child(text("Remove this file.".to_owned(), cx)),
+                code(shown_path(path, home), cx)
+                    .child(text(tr!("Remove this file.").to_string(), cx)),
             );
         }
     };

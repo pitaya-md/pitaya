@@ -1,4 +1,5 @@
 use gpui::{App, AppContext, Entity, SharedString, WeakEntity, Window};
+use language::tr;
 use property_ui::{Choice, ChoiceList};
 use ui::{Button, IconName, Popover};
 use vault::VaultPath;
@@ -46,7 +47,9 @@ impl FolderChoice {
             };
             let choose = move |folder: &VaultPath, _: &mut Window, cx: &mut App| choose(folder, cx);
             let title = title.clone();
-            cx.new(|cx| ChoiceList::new("Find a folder", find, choose, window, cx).title(title))
+            cx.new(|cx| {
+                ChoiceList::new(tr!("Find a folder"), find, choose, window, cx).title(title)
+            })
         })
         .compact()
     }

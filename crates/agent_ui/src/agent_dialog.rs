@@ -6,6 +6,7 @@ use gpui::{
     Focusable, InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Task,
     WeakEntity, Window, div, relative,
 };
+use language::{Text, tr};
 use memory::{AgentId, Grant, Mode, Reach};
 use settings_ui::{DialogHeader, Disclosure};
 use sync_ui::dialog;
@@ -18,6 +19,7 @@ use crate::{
     connection::AgentProgram,
     plan_view::{plan_view, scrolled, text},
     reach::{ReachChanged, ReachTree, line},
+    settings_page::label,
 };
 
 pub(crate) const WIDTH: f32 = 540.;
@@ -75,22 +77,23 @@ pub(crate) fn mode_line(
     let selected = MODES.iter().position(|other| *other == mode);
     let modes = SegmentedControl::new(
         "agents.mode",
-        "What It Can Do",
-        ["Read", "Read and Suggest"],
+        tr!("What It Can Do"),
+        [tr!("Read"), tr!("Read and Suggest")],
         selected.unwrap_or_default(),
     )
     .on_select(move |index, _, cx| choose(MODES.get(index).copied().unwrap_or_default(), cx));
     let meaning = match mode {
-        Mode::Read => format!(
-            "It reads the folders below, and writes only in “{memories}”, which you review afterwards."
+        Mode::Read => tr!(
+            "It reads the folders below, and writes only in “{memories}”, which you review \
+             afterwards."
         ),
-        Mode::Suggest => format!(
+        Mode::Suggest => tr!(
             "It also suggests changes in the folders below, and you accept each one. In \
              “{memories}” it writes on its own, and you review it afterwards."
         ),
     };
     let part = div().flex().flex_col().gap(rems_from_px(8.));
-    part.child(line("What It Can Do", div().child(modes)))
+    part.child(line(tr!("What It Can Do"), div().child(modes)))
         .child(dialog::note(meaning, cx))
 }
 
@@ -102,12 +105,12 @@ pub(crate) fn names(folders: &[VaultPath]) -> String {
     };
     let mut names: Vec<String> = named.iter().map(ToString::to_string).collect();
     if !rest.is_empty() {
-        names.push(format!("{} more", rest.len()));
+        names.push(tr!("{others} more", others = rest.len()));
     }
     let last = names.pop().unwrap_or_default();
     match names.is_empty() {
         true => last,
-        false => format!("{} and {last}", names.join(", ")),
+        false => tr!("{names} and {last}", names = names.join(", ")),
     }
 }
 
@@ -356,7 +359,7 @@ impl AgentDialog {
         // The agent lost its settings, or the app or the vault is in another place now.
         let is_old = self.is_connected && self.changes_agent();
         let old = is_old.then(|| {
-            onboarding::pieces::caution("Its connection is out of date. See Setup.", cx).mt_0()
+            onboarding::pieces::caution(tr!("Its connection is out of date. See Setup."), cx).mt_0()
         });
         let mut parts = vec![mode, ReachTree::part(&self.tree, cx)];
         parts.extend(old);
@@ -370,12 +373,12 @@ impl AgentDialog {
     fn setup(&self, cx: &Context<Self>) -> Vec<Div> {
         let is_done = matches!(&self.plan, Some(Ok(Plan::Nothing)));
         let done = is_done.then(|| {
-            let name = self.agent.name;
-            paragraph(format!("{name} already has all that it needs."), cx)
+            let name = label(self.agent);
+            paragraph(tr!("{name} already has all that it needs."), cx)
         });
         let reader = self.agent.company;
-        let reader = reader.unwrap_or("the company that runs its model");
-        let mut parts = vec![paragraph(format!("What it reads goes to {reader}."), cx)];
+        let reader = reader.unwrap_or(tr!("the company that runs its model").as_str());
+        let mut parts = vec![paragraph(tr!("What it reads goes to {reader}."), cx)];
         parts.extend(done);
         if self.agent.id == "claude-code" {
             parts.push(self.lock_row(cx));
@@ -390,9 +393,9 @@ impl AgentDialog {
         let button = Button::new(
             "agents.lock",
             if on {
-                "Direct Reading Blocked"
+                tr!("Direct Reading Blocked")
             } else {
-                "Block Direct Reading"
+                tr!("Block Direct Reading")
             },
         )
         .variant(ButtonVariant::Secondary)
@@ -411,19 +414,21 @@ impl AgentDialog {
 
     /// What the agent gets or loses. It starts open, because the person agrees to exactly this.
     fn change(&self, cx: &Context<Self>) -> Option<Div> {
-        let name = self.agent.name;
+        let name = label(self.agent);
         let plan = match self.plan.as_ref()? {
             Ok(plan) => plan,
             Err(SetupError::ByHand) => return None,
             Err(SetupError::NoCli) => {
                 return Some(paragraph(
-                    "Install the pitaya command first. Connect uses that command, not the app.",
+                    tr!(
+                        "Install the pitaya command first. Connect uses that command, not the app."
+                    ),
                     cx,
                 ));
             }
             Err(error) => {
                 let what = sentence(error);
-                let text = format!("{what}. The next step has the lines to add yourself.");
+                let text = tr!("{what}. The next step has the lines to add yourself.");
                 return Some(paragraph(text, cx));
             }
         };
@@ -433,7 +438,7 @@ impl AgentDialog {
             return Some(content);
         }
         let this = cx.weak_entity();
-        let label = format!("What changes in {name}");
+        let label = tr!("What changes in {name}");
         let toggle = move |_: &mut Window, cx: &mut App| {
             this.update(cx, |this, cx| {
                 this.shows_plan = !this.shows_plan;
@@ -452,7 +457,7 @@ impl AgentDialog {
     fn by_hand(&self, cx: &Context<Self>) -> Vec<Div> {
         let Some((server, _)) = &self.setup else {
             let reason =
-                "The place of the app or of the vault has no name that a command can hold.";
+                tr!("The place of the app or of the vault has no name that a command can hold.");
             return vec![paragraph(reason, cx).text_color(cx.theme().colors.error_text)];
         };
         if self.agent.uses_cli() {
@@ -465,16 +470,16 @@ impl AgentDialog {
             let vault = self.vault.to_str().unwrap_or("");
             let skill = agent_setup::skill_text_for(&command, self.id.as_str(), vault);
             let label = if self.is_copied {
-                "Copied"
+                tr!("Copied")
             } else {
-                "Copy Skill"
+                tr!("Copy Skill")
             };
             let copied = skill.clone();
             let copy = button("agents.copy", label, ButtonVariant::Secondary, cx, {
                 move |this, cx| this.copy(copied.clone(), cx)
             });
             return vec![
-                paragraph("Save this skill where the agent reads skills.", cx),
+                paragraph(tr!("Save this skill where the agent reads skills."), cx),
                 scrolled(text(skill, cx)),
                 div().flex().child(copy),
                 self.next(cx),
@@ -482,17 +487,17 @@ impl AgentDialog {
         }
         let (what, label, code) = match self.agent.by_hand(server) {
             (Some(command), _) => (
-                "Run this command once in a terminal.",
-                "Copy Command",
+                tr!("Run this command once in a terminal."),
+                tr!("Copy Command"),
                 command,
             ),
             (None, lines) => (
-                "Add these lines to its settings for MCP servers.",
-                "Copy Settings",
+                tr!("Add these lines to its settings for MCP servers."),
+                tr!("Copy Settings"),
                 lines,
             ),
         };
-        let label = if self.is_copied { "Copied" } else { label };
+        let label = if self.is_copied { tr!("Copied") } else { label };
         let copied = code.clone();
         let copy = button("agents.copy", label, ButtonVariant::Secondary, cx, {
             move |this, cx| this.copy(copied.clone(), cx)
@@ -506,21 +511,21 @@ impl AgentDialog {
     }
 
     fn next(&self, cx: &App) -> Div {
-        let name = self.agent.name;
+        let name = label(self.agent);
         paragraph(
-            format!("Open a new conversation in {name}, so that it finds your vault."),
+            tr!("Open a new conversation in {name}, so that it finds your vault."),
             cx,
         )
     }
 
     fn farewell(&self, cx: &Context<Self>) -> Vec<Div> {
-        let access = "It loses its access now. The memories that it wrote stay in your vault.";
+        let access = tr!("It loses its access now. The memories that it wrote stay in your vault.");
         let mut parts = vec![paragraph(access, cx)];
         if let (Some(Err(_)), Some((server, _))) = (&self.plan, &self.setup) {
-            let (server, name) = (&server.name, self.agent.name);
-            let rest = format!(
-                "The server “{server}” stays in the settings of {name} until you remove it there. It \
-                 does nothing anymore."
+            let (server, name) = (&server.name, label(self.agent));
+            let rest = tr!(
+                "The server “{server}” stays in the settings of {name} until you remove it \
+                 there. It does nothing anymore."
             );
             parts.push(paragraph(rest, cx));
         }
@@ -535,9 +540,9 @@ impl AgentDialog {
             .items_center()
             .justify_end()
             .gap(rems_from_px(8.));
-        let cancel = |label: &'static str| button("agents.cancel", label, Ghost, cx, close);
+        let cancel = |label: Text| button("agents.cancel", label, Ghost, cx, close);
         type Press = fn(&mut AgentDialog, &mut Context<AgentDialog>);
-        let answer = |id: &'static str, label: &'static str, variant, waits, press: Press| {
+        let answer = |id: &'static str, label: Text, variant, waits, press: Press| {
             let button = Button::new(id, label)
                 .variant(variant)
                 .disabled(waits)
@@ -549,20 +554,30 @@ impl AgentDialog {
             Step::Access if self.is_connected => row
                 .child(button(
                     "agents.disconnect",
-                    "Disconnect…",
+                    tr!("Disconnect…"),
                     Destructive,
                     cx,
                     |this, cx| this.show(Step::Disconnect, cx),
                 ))
-                .child(button("agents.setup", "Setup…", Ghost, cx, |this, cx| {
-                    this.show(Step::Setup, cx)
-                }))
+                .child(button(
+                    "agents.setup",
+                    tr!("Setup…"),
+                    Ghost,
+                    cx,
+                    |this, cx| this.show(Step::Setup, cx),
+                ))
                 .child(div().flex_1())
-                .child(cancel("Cancel"))
-                .child(answer("agents.save", "Save", Primary, false, Self::save)),
-            Step::Access => row.child(cancel("Cancel")).child(answer(
+                .child(cancel(tr!("Cancel")))
+                .child(answer(
+                    "agents.save",
+                    tr!("Save"),
+                    Primary,
+                    false,
+                    Self::save,
+                )),
+            Step::Access => row.child(cancel(tr!("Cancel"))).child(answer(
                 "agents.continue",
-                "Continue",
+                tr!("Continue"),
                 Primary,
                 false,
                 |this, cx| this.show(Step::Setup, cx),
@@ -572,7 +587,7 @@ impl AgentDialog {
                 let by_hand = can_choose.then(|| {
                     button(
                         "agents.by-hand",
-                        "Set It Up Myself",
+                        tr!("Set It Up Myself"),
                         Ghost,
                         cx,
                         Self::connect_by_hand,
@@ -581,14 +596,14 @@ impl AgentDialog {
                 let (label, is_off) = match self.is_connected {
                     true => {
                         let is_done = matches!(&self.plan, Some(Ok(Plan::Nothing)));
-                        ("Update Connection", is_done)
+                        (tr!("Update Connection"), is_done)
                     }
-                    false => ("Connect", false),
+                    false => (tr!("Connect"), false),
                 };
                 let is_off = is_off || self.is_busy || missing_cli;
                 row.children(by_hand)
                     .child(div().flex_1())
-                    .child(button("agents.back", "Back", Ghost, cx, |this, cx| {
+                    .child(button("agents.back", tr!("Back"), Ghost, cx, |this, cx| {
                         this.show(Step::Access, cx);
                     }))
                     .child(answer(
@@ -599,13 +614,17 @@ impl AgentDialog {
                         Self::connect,
                     ))
             }
-            Step::ByHand | Step::Connected => {
-                row.child(answer("agents.done", "Done", Primary, self.is_busy, close))
-            }
+            Step::ByHand | Step::Connected => row.child(answer(
+                "agents.done",
+                tr!("Done"),
+                Primary,
+                self.is_busy,
+                close,
+            )),
             // Without the plan, the settings of the agent would keep Pitaya and nobody would know.
-            Step::Disconnect => row.child(cancel("Cancel")).child(answer(
+            Step::Disconnect => row.child(cancel(tr!("Cancel"))).child(answer(
                 "agents.disconnect-now",
-                "Disconnect",
+                tr!("Disconnect"),
                 Destructive,
                 self.is_busy || self.plan.is_none(),
                 Self::disconnect,
@@ -630,14 +649,14 @@ impl Render for AgentDialog {
             .and_then(AgentMemory::problem)
             .or(self.problem.as_ref())
             .cloned();
-        let name = self.agent.name;
+        let name = label(self.agent);
         let (title, content) = match self.step {
             Step::Access if self.is_connected => (name.to_owned(), self.access(cx)),
-            Step::Access => (format!("Connect {name}"), self.access(cx)),
-            Step::Setup => (format!("Set Up {name}"), self.setup(cx)),
-            Step::ByHand => (format!("Add Pitaya to {name}"), self.by_hand(cx)),
-            Step::Connected => (format!("{name} Connected"), vec![self.next(cx)]),
-            Step::Disconnect => (format!("Disconnect {name}?"), self.farewell(cx)),
+            Step::Access => (tr!("Connect {name}"), self.access(cx)),
+            Step::Setup => (tr!("Set Up {name}"), self.setup(cx)),
+            Step::ByHand => (tr!("Add Pitaya to {name}"), self.by_hand(cx)),
+            Step::Connected => (tr!("{name} Connected"), vec![self.next(cx)]),
+            Step::Disconnect => (tr!("Disconnect {name}?"), self.farewell(cx)),
         };
         let this = cx.weak_entity();
         let header = DialogHeader::new(title, move |_, cx| {
