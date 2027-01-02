@@ -1,4 +1,5 @@
 use gpui::{App, AsyncApp, Context, Entity, Task, Window};
+use language::tr;
 use live_index::LiveIndex;
 use markdown::{Frontmatter, Patch, PatchError, PropertyChange, patch_frontmatter};
 use note_edit::edit_note;
@@ -18,20 +19,22 @@ use crate::{
 
 pub(crate) fn init(cx: &mut App) -> Result<(), IdTaken> {
     let commands = [
-        Command::in_workspace("database.new", "New Database…", new_database::ask)
+        Command::in_workspace("database.new", tr!("New Database…"), new_database::ask)
             .icon(IconName::Table)
             .menu(MenuName::File, 0)
             .place_menu(0),
-        Command::in_workspace("database.open", "Open Database", |workspace, window, cx| {
-            match target_folder(workspace, window, cx) {
+        Command::in_workspace(
+            "database.open",
+            tr!("Open Database"),
+            |workspace, window, cx| match target_folder(workspace, window, cx) {
                 Some(folder) => open_folder(workspace, &folder, window, cx),
                 None => ask_for_folder(workspace, cx),
-            }
-        })
+            },
+        )
         .icon(IconName::Table),
         Command::in_workspace(
             "database.convert-folder",
-            "Turn Folder into Database",
+            tr!("Turn Folder into Database"),
             |workspace, window, cx| match target_folder(workspace, window, cx) {
                 Some(folder) => convert_folder(workspace, folder, window, cx),
                 None => ask_for_folder(workspace, cx),
@@ -41,7 +44,7 @@ pub(crate) fn init(cx: &mut App) -> Result<(), IdTaken> {
         .folder_menu(1),
         Command::in_workspace(
             "database.remove",
-            "Remove Database Views…",
+            tr!("Remove Database Views…"),
             |workspace, window, cx| match target_folder(workspace, window, cx) {
                 Some(folder) => remove_views(folder, window, cx),
                 None => ask_for_folder(workspace, cx),
@@ -50,7 +53,7 @@ pub(crate) fn init(cx: &mut App) -> Result<(), IdTaken> {
         .icon(IconName::Folder)
         .folder_page_menu(1),
     ];
-    Commands::register("Databases", commands, cx)
+    Commands::register(tr!("Databases"), commands, cx)
 }
 
 /// The folder that the user means: the one that is selected, or the one of an open database.
@@ -65,7 +68,7 @@ fn target_folder(workspace: &Workspace, window: &Window, cx: &App) -> Option<Vau
 }
 
 fn ask_for_folder(workspace: &mut Workspace, cx: &mut Context<Workspace>) {
-    let toast = Toast::new(ToastKind::Info, "Select a folder in the files first");
+    let toast = Toast::new(ToastKind::Info, tr!("Select a folder in the files first"));
     workspace.show_toast(toast, cx);
 }
 
@@ -131,7 +134,11 @@ pub(crate) fn convert_folder(
             .update_in(cx, |workspace, window, cx| match written {
                 Ok(()) => open_folder(workspace, &folder, window, cx),
                 Err(error) => {
-                    workspace.report("The folder was not turned into a database", &error, cx);
+                    workspace.report(
+                        tr!("The folder was not turned into a database").as_str(),
+                        &error,
+                        cx,
+                    );
                 }
             })
             .ok();
@@ -142,19 +149,19 @@ pub(crate) fn convert_folder(
 /// Asks first. The folder note goes too when nothing is left in it.
 pub(crate) fn remove_views(folder: VaultPath, window: &mut Window, cx: &mut Context<Workspace>) {
     let alert = Alert {
-        title: "Turn back into a folder?".into(),
-        message: format!(
-            "Views for “{}” will be removed. Its notes stay where they are.",
-            folder.name()
+        title: tr!("Turn back into a folder?").into(),
+        message: tr!(
+            "Views for “{name}” will be removed. Its notes stay where they are.",
+            name = folder.name()
         )
         .into(),
         buttons: vec![
             AlertButton {
-                label: "Remove Views".into(),
+                label: tr!("Remove Views").into(),
                 role: ButtonRole::Destructive,
             },
             AlertButton {
-                label: "Cancel".into(),
+                label: tr!("Cancel").into(),
                 role: ButtonRole::Cancel,
             },
         ],
@@ -169,7 +176,7 @@ pub(crate) fn remove_views(folder: VaultPath, window: &mut Window, cx: &mut Cont
         };
         if let Err(error) = remove_settings(&vault, &folder, cx).await {
             let report = |workspace: &mut Workspace, cx: &mut Context<Workspace>| {
-                workspace.report("The views were not removed", &error, cx);
+                workspace.report(tr!("The views were not removed").as_str(), &error, cx);
             };
             workspace.update(cx, report).ok();
         }

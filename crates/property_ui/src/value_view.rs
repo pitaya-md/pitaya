@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, App, IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder,
 };
 use jiff::{Timestamp, tz::TimeZone};
+use language::{Text, tr};
 use markdown::Date;
 use markdown_ui::WholeLink;
 use properties::{
@@ -24,7 +25,7 @@ fn text(text: impl Into<SharedString>) -> AnyElement {
         .into_any_element()
 }
 
-fn muted(words: &'static str) -> AnyElement {
+fn muted(words: Text) -> AnyElement {
     Label::new(words).tone(Tone::Muted).into_any_element()
 }
 
@@ -143,12 +144,12 @@ pub fn value_view(
             .flex()
             .gap(rems_from_px(6.))
             .child(text(value.unwrap_or_default()))
-            .child(muted("Type unavailable"))
+            .child(muted(tr!("Type unavailable")))
             .into_any_element();
     };
     let Some(value) = value.filter(|value| !is_empty(value)) else {
         return match room {
-            ValueRoom::Free => nothing("Empty", cx),
+            ValueRoom::Free => nothing(tr!("Empty"), cx),
             ValueRoom::Line => div().into_any_element(),
         };
     };
@@ -194,7 +195,7 @@ pub fn value_view(
             match is_on {
                 true => icon.color(cx.theme().colors.accent).into_any_element(),
                 false if room == ValueRoom::Line => div().into_any_element(),
-                false => muted("Unchecked"),
+                false => muted(tr!("Unchecked")),
             }
         }
         BaseType::Date => text(date_text(&property.kind(), &value.to_text(), room)),
@@ -226,10 +227,10 @@ fn author_name(value: &str, context: &ValueContext, cx: &App) -> String {
         Actor::Person { person, .. } => person.label.clone(),
         Actor::Device {
             is_current: true, ..
-        } => "This device".to_owned(),
-        Actor::Device { label, .. } => label.unwrap_or("Another device").to_owned(),
+        } => tr!("This device").to_string(),
+        Actor::Device { label, .. } => label.unwrap_or(tr!("Another device").as_str()).to_owned(),
         // The members are not known without a connection. Anything else is a name that someone wrote.
-        Actor::Unknown if Uuid::try_parse(value).is_ok() => "Unknown member".to_owned(),
+        Actor::Unknown if Uuid::try_parse(value).is_ok() => tr!("Unknown member").to_string(),
         Actor::Unknown => value.to_owned(),
     }
 }

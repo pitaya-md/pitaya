@@ -1,6 +1,7 @@
 use gpui::{
     Context, Entity, IntoElement, ParentElement, Render, Subscription, WeakEntity, Window, div,
 };
+use language::tr;
 use live_index::LiveIndex;
 use ui::{Button, ButtonVariant, ControlSize, IconName};
 use workspace::{Document, HeadedNote, Workspace};
@@ -40,7 +41,7 @@ impl Render for HeaderButton {
             .filter(|_| settings.is_some_and(|note| is_database(note)));
         let button = folder.map(|folder| {
             let workspace = self.workspace.clone();
-            Button::new("open-database", "Open Database")
+            Button::new("open-database", tr!("Open Database"))
                 .icon(IconName::Table)
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Small)

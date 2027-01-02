@@ -6,6 +6,7 @@ use gpui::{
     Subscription, WeakEntity, Window, div, prelude::FluentBuilder,
 };
 use jiff::Timestamp;
+use language::{Text, tr};
 use markdown::patch_frontmatter;
 use properties::{
     VaultSchema,
@@ -28,7 +29,7 @@ use crate::folders::open_folder;
 
 const WIDTH: f32 = 420.;
 const TALLEST_LIST: f32 = 240.;
-const UNTITLED: &str = "Untitled Database";
+const UNTITLED: Text = tr!("Untitled Database");
 
 /// What the user chose for a new database.
 struct Choice {
@@ -91,7 +92,7 @@ fn ask_with(
 ) {
     let presets = match Preset::built_in() {
         Ok(presets) => presets,
-        Err(error) => return workspace.report("No database can be made", &error, cx),
+        Err(error) => return workspace.report(tr!("No database can be made").as_str(), &error, cx),
     };
     let parent = parent_folder(workspace, window, cx);
     let store = VaultTemplates::of(workspace.vault(), cx);
@@ -106,7 +107,7 @@ fn ask_with(
         }
         dialog
     });
-    workspace.open_modal(ModalKind::Dialog, "New database", dialog, window, cx);
+    workspace.open_modal(ModalKind::Dialog, tr!("New database"), dialog, window, cx);
 }
 
 /// The selected folder, or the one of the selected file.
@@ -232,9 +233,10 @@ impl NewDatabase {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let name = cx.new(|cx| TextField::new("Name", window, cx).placeholder(UNTITLED));
+        let name = cx.new(|cx| TextField::new(tr!("Name"), window, cx).placeholder(UNTITLED));
         let folder = cx.new(|cx| {
-            let mut field = TextField::new("Folder", window, cx).placeholder("Vault folder");
+            let mut field =
+                TextField::new(tr!("Folder"), window, cx).placeholder(tr!("Vault folder"));
             field.set_text(parent.as_str(), cx);
             field
         });
@@ -275,7 +277,7 @@ impl NewDatabase {
         let name = self.name.read(cx).text(cx);
         let name = Some(name.trim()).filter(|name| !name.is_empty());
         Ok(Some(Choice {
-            name: FileName::parse(name.unwrap_or(UNTITLED))?,
+            name: FileName::parse(name.unwrap_or(UNTITLED.as_str()))?,
             parent: VaultPath::root().resolve(self.parent.read(cx).text(cx).trim())?,
             preset,
             has_samples: self.has_samples,
@@ -377,7 +379,7 @@ impl NewDatabase {
             })
             .collect::<Vec<_>>();
         let page = cx.weak_entity();
-        let pills = ChoicePills::new("presets", "Start With", pills, chosen).on_select(
+        let pills = ChoicePills::new("presets", tr!("Start With"), pills, chosen).on_select(
             move |index, _, cx| {
                 let start = starts[index].0.clone();
                 page.update(cx, |page, cx| page.choose(start, cx)).ok();
@@ -414,7 +416,9 @@ fn start(
         workspace
             .update_in(cx, |workspace, window, cx| match created {
                 Ok(folder) => open_folder(workspace, &folder, window, cx),
-                Err(error) => workspace.report("The database was not made", &error, cx),
+                Err(error) => {
+                    workspace.report(tr!("The database was not made").as_str(), &error, cx)
+                }
             })
             .ok();
     })
@@ -423,7 +427,7 @@ fn start(
 
 fn origin(remote: &Remote) -> String {
     match &remote.shared_by {
-        Some(owner) => format!("Shared by {owner}"),
+        Some(owner) => tr!("Shared by {owner}"),
         None => String::new(),
     }
 }
@@ -432,7 +436,7 @@ fn small(text: impl Into<gpui::SharedString>) -> Label {
     Label::new(text).size(LabelSize::Small).tone(Tone::Muted)
 }
 
-fn labelled(label: &'static str, control: impl IntoElement) -> impl IntoElement {
+fn labelled(label: Text, control: impl IntoElement) -> impl IntoElement {
     div()
         .flex()
         .flex_col()
@@ -456,15 +460,14 @@ impl Render for NewDatabase {
         let has_no_samples = chosen
             .as_ref()
             .is_none_or(|preset| preset.samples.is_empty());
-        let samples = Checkbox::new("samples", "Add example notes", self.has_samples).on_toggle(
-            move |has_samples, _, cx| {
+        let samples = Checkbox::new("samples", tr!("Add example notes"), self.has_samples)
+            .on_toggle(move |has_samples, _, cx| {
                 page.update(cx, |page, cx| {
                     page.has_samples = has_samples;
                     cx.notify();
                 })
                 .ok();
-            },
-        );
+            });
         // Its line stays, so that the dialog keeps its size.
         let samples = div()
             .when(has_no_samples, |line| line.invisible())
@@ -472,13 +475,13 @@ impl Render for NewDatabase {
         let problem = self.problem.clone();
         let problem =
             problem.map(|problem| Label::new(problem).size(LabelSize::Small).tone(Tone::Error));
-        let cancel = Button::new("cancel", "Cancel")
+        let cancel = Button::new("cancel", tr!("Cancel"))
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
         let sharing = match &self.chosen {
             Start::Team(id) => {
                 let id = id.clone();
-                let manage = Button::new("sharing", "Sharing…")
+                let manage = Button::new("sharing", tr!("Sharing…"))
                     .variant(ButtonVariant::Secondary)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.emit(DismissEvent);
@@ -489,7 +492,7 @@ impl Render for NewDatabase {
             }
             Start::Offered | Start::BuiltIn(_) => None,
         };
-        let create = Button::new("create", "Create Database")
+        let create = Button::new("create", tr!("Create Database"))
             .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx)));
         div()
             .w(rems_from_px(WIDTH))
@@ -498,10 +501,10 @@ impl Render for NewDatabase {
             .flex()
             .flex_col()
             .gap(rems_from_px(14.))
-            .child(Label::new("New Database").size(LabelSize::Large))
-            .child(labelled("Name", self.name.clone()))
-            .child(labelled("Folder", self.parent.clone()))
-            .child(labelled("Start With", self.preset_list(cx)))
+            .child(Label::new(tr!("New Database")).size(LabelSize::Large))
+            .child(labelled(tr!("Name"), self.name.clone()))
+            .child(labelled(tr!("Folder"), self.parent.clone()))
+            .child(labelled(tr!("Start With"), self.preset_list(cx)))
             .child(samples)
             .children(problem)
             .child(

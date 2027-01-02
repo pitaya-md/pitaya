@@ -6,6 +6,7 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, WeakEntity, Window,
     div, prelude::FluentBuilder, px,
 };
+use language::{Text, tr};
 use live_index::{IndexQuery, LiveIndex, title};
 use markdown_ui::LivePreview;
 use notes_index::Snapshot;
@@ -48,7 +49,7 @@ struct Heading {
 pub enum NoteRow {
     /// Parts what is above it from the next title.
     Divider,
-    Title(&'static str),
+    Title(Text),
     Heading(HeadingRow),
     /// A note that links to the open one.
     Source(VaultPath),
@@ -127,11 +128,11 @@ impl Outline {
         let open = |request, window: &mut Window, cx: &mut App| {
             cx.new(|cx| Self::new(request, window, cx))
         };
-        PanelKind::new(Self::ID, "Note", IconName::FileText, Side::Right, open)
+        PanelKind::new(Self::ID, tr!("Note"), IconName::FileText, Side::Right, open)
     }
 
     fn new(request: OpenPanel, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let list = cx.new(|cx| RowList::new("Note", cx));
+        let list = cx.new(|cx| RowList::new(tr!("Note"), cx));
         let index = LiveIndex::of(&request.vault, cx);
         let sources = cx.new(|cx| IndexQuery::new(&index, |_| Vec::new(), cx));
         Self {
@@ -188,17 +189,18 @@ impl Outline {
                 let sources = self.sources.read(cx).latest();
                 let sources = sources.into_iter().flatten().cloned();
                 let headings = note.rows().into_iter().map(NoteRow::Heading);
-                let headings = titled("Outline", headings);
-                let mut sources = titled("Linked from", sources.map(NoteRow::Source)).peekable();
+                let headings = titled(tr!("Outline"), headings);
+                let mut sources =
+                    titled(tr!("Linked from"), sources.map(NoteRow::Source)).peekable();
                 let divider = (sources.peek().is_some() && !note.headings.is_empty())
                     .then_some(NoteRow::Divider);
                 let rows = headings.chain(divider).chain(sources);
                 (
                     rows.collect(),
-                    "This note has no headings and no links to it",
+                    tr!("This note has no headings and no links to it"),
                 )
             }
-            None => (Vec::new(), "Open a note to see its headings"),
+            None => (Vec::new(), tr!("Open a note to see its headings")),
         };
         let current = rows.iter().find_map(|row| match row {
             NoteRow::Heading(heading) if heading.is_current => row.key(),
@@ -215,10 +217,7 @@ impl Outline {
 }
 
 /// The rows below their title, or nothing when there are none.
-fn titled(
-    title: &'static str,
-    rows: impl Iterator<Item = NoteRow>,
-) -> impl Iterator<Item = NoteRow> {
+fn titled(title: Text, rows: impl Iterator<Item = NoteRow>) -> impl Iterator<Item = NoteRow> {
     let mut rows = rows.peekable();
     let title = rows.peek().map(|_| NoteRow::Title(title));
     title.into_iter().chain(rows)

@@ -5,6 +5,7 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task, WeakEntity,
     Window, div, prelude::FluentBuilder,
 };
+use language::tr;
 use live_index::{Answered, IndexQuery, LiveIndex, title};
 use notes_index::{Link, SearchText, Snapshot};
 use row_list::{Row, RowList, RowListEvent, RowPlace, RowTitle};
@@ -109,7 +110,7 @@ impl Row for LinkRow {
             Self::Missing { note } => place
                 .list_row(title(note).to_owned())
                 .icon(IconName::FilePlus)
-                .detail("Create this note", Vec::new())
+                .detail(tr!("Create this note"), Vec::new())
                 .into_any_element(),
         }
     }
@@ -154,13 +155,13 @@ fn linked_rows(notes: &Snapshot, note: &VaultPath) -> Vec<LinkRow> {
     rows.extend(mentions);
     let missing = notes.missing_links(note);
     if !rows.is_empty() {
-        let title = "Linked mentions".into();
+        let title = tr!("Linked mentions").into();
         let count = Some(rows.len());
         rows.insert(0, LinkRow::Title { title, count });
     }
     if !missing.is_empty() {
         rows.push(LinkRow::Title {
-            title: "Links to missing notes".into(),
+            title: tr!("Links to missing notes").into(),
             count: Some(missing.len()),
         });
         let missing = missing.into_iter();
@@ -207,7 +208,13 @@ impl Backlinks {
         let open = |request, window: &mut Window, cx: &mut App| {
             cx.new(|cx| Self::new(request, window, cx))
         };
-        PanelKind::new(Self::ID, "Backlinks", IconName::Link, Side::Right, open)
+        PanelKind::new(
+            Self::ID,
+            tr!("Backlinks"),
+            IconName::Link,
+            Side::Right,
+            open,
+        )
     }
 
     fn new(request: OpenPanel, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -216,7 +223,7 @@ impl Backlinks {
         } = request;
         let index = LiveIndex::of(&vault, cx);
         let linked = cx.new(|cx| IndexQuery::new(&index, |_| Vec::new(), cx));
-        let list = cx.new(|cx| RowList::new("Backlinks", cx).with_details());
+        let list = cx.new(|cx| RowList::new(tr!("Backlinks"), cx).with_details());
         Self {
             _subscriptions: [
                 cx.observe(&linked, |_, _, cx| cx.notify()),
@@ -262,16 +269,16 @@ impl Backlinks {
         if let Unlinked::Found(found) = &self.unlinked {
             rows.push(LinkRow::Title {
                 title: match found.len() {
-                    0 => "No unlinked mentions".into(),
-                    _ => "Unlinked mentions".into(),
+                    0 => tr!("No unlinked mentions").into(),
+                    _ => tr!("Unlinked mentions").into(),
                 },
                 count: Some(found.len()).filter(|count| *count > 0),
             });
             rows.extend(found.iter().cloned());
         }
         let empty_text = match self.note {
-            Some(_) => "No other note links here",
-            None => "Open a note to see what links to it",
+            Some(_) => tr!("No other note links here"),
+            None => tr!("Open a note to see what links to it"),
         };
         self.list
             .update(cx, |list, cx| list.set_rows(rows, empty_text, cx));
@@ -357,7 +364,9 @@ impl Backlinks {
                 workspace
                     .update_in(cx, |workspace, window, cx| match created {
                         Ok(path) => workspace.open_path(path, None, window, cx),
-                        Err(error) => workspace.report("The note was not created", &error, cx),
+                        Err(error) => {
+                            workspace.report(tr!("The note was not created").as_str(), &error, cx)
+                        }
                     })
                     .ok();
             })
@@ -409,7 +418,7 @@ impl Render for Backlinks {
             .when(can_search, |panel| {
                 panel.child(
                     div().pt(rems_from_px(8.)).flex().child(
-                        Button::new("find-unlinked", "Find Unlinked Mentions")
+                        Button::new("find-unlinked", tr!("Find Unlinked Mentions"))
                             .variant(ButtonVariant::Ghost)
                             .size(ControlSize::Small)
                             .disabled(is_searching)

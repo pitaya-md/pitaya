@@ -6,6 +6,7 @@ use gpui::{
     Pixels, Render, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Subscription,
     Window, div, prelude::FluentBuilder, px,
 };
+use language::{Language, Text, tr};
 use search::Filter;
 use ui::{
     Button, ButtonVariant, ColorWell, ControlSize, Icon, IconName, Label, MenuItem, Popover,
@@ -19,10 +20,14 @@ use crate::options::{DEPTH, DISTANCE, Group, LocalLinks, Options, PART, REPEL, S
 const WIDTH: f32 = 280.;
 /// So that the arrow of a section is above its first option.
 const HEADER_PADDING: Pixels = px(12.);
-const WHY_CLOSED: &str = "Parts of this vault are closed to you. A link to a file that is not \
-    here could show the name of one of them, so those links stay hidden.";
-const WHY_UNKNOWN: &str = "Sync did not tell yet if parts of this vault are closed to you. Links \
-    to files that are not here stay hidden until then.";
+const WHY_CLOSED: Text = tr!(
+    "Parts of this vault are closed to you. A link to a file that is not here could show the \
+     name of one of them, so those links stay hidden."
+);
+const WHY_UNKNOWN: Text = tr!(
+    "Sync did not tell yet if parts of this vault are closed to you. Links to files that are not \
+     here stay hidden until then."
+);
 /// What new groups get, in turn.
 const COLORS: [Color; 8] = [
     Color::rgb(0xe5484d),
@@ -46,12 +51,12 @@ enum Section {
 impl Section {
     const ALL: [Self; 4] = [Self::Filters, Self::Groups, Self::Display, Self::Forces];
 
-    fn label(self) -> &'static str {
+    fn label(self) -> Text {
         match self {
-            Self::Filters => "Filters",
-            Self::Groups => "Groups",
-            Self::Display => "Display",
-            Self::Forces => "Forces",
+            Self::Filters => tr!("Filters"),
+            Self::Groups => tr!("Groups"),
+            Self::Display => tr!("Display"),
+            Self::Forces => tr!("Forces"),
         }
     }
 }
@@ -81,8 +86,8 @@ struct DraggedGroup {
 impl Panel {
     pub fn new(options: &Options, window: &mut Window, cx: &mut Context<GraphTab>) -> Self {
         let search = cx.new(|cx| {
-            let mut field =
-                TextField::search("Search files", window, cx).placeholder("Search files…");
+            let mut field = TextField::search(tr!("Search files"), window, cx)
+                .placeholder(tr!("Search files…"));
             field.set_text(&options.search, cx);
             field
         });
@@ -103,8 +108,8 @@ impl Panel {
 impl GroupField {
     fn new(index: usize, window: &mut Window, cx: &mut Context<GraphTab>) -> Self {
         let field = cx.new(|cx| {
-            TextField::new("Files of this group", window, cx)
-                .placeholder("Enter a search…")
+            TextField::new(tr!("Files of this group"), window, cx)
+                .placeholder(tr!("Enter a search…"))
                 .size(ControlSize::Small)
         });
         let changes = cx.subscribe(&field, move |this, field, event, cx| {
@@ -161,7 +166,7 @@ impl GraphTab {
 
     /// The button over the graph, and the options that it shows.
     pub(super) fn render_panel(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let button = Button::icon_only("graph-options", IconName::Sliders, "Graph Options")
+        let button = Button::icon_only("graph-options", IconName::Sliders, tr!("Graph Options"))
             .discloses(self.panel.is_open)
             .on_click(cx.listener(|this, _, window, cx| {
                 this.panel.is_open = !this.panel.is_open;
@@ -186,10 +191,10 @@ impl GraphTab {
 
     fn options_list(&self, cx: &mut Context<Self>) -> AnyElement {
         let sections = Section::ALL.map(|section| self.section(section, cx));
-        let restore = Button::new("graph-restore", "Restore Defaults")
+        let restore = Button::new("graph-restore", tr!("Restore Defaults"))
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Small)
-            .tooltip(Tooltip::new("Groups stay as they are"))
+            .tooltip(Tooltip::new(tr!("Groups stay as they are")))
             .disabled(
                 self.options == self.options.restored()
                     && self
@@ -233,18 +238,21 @@ impl GraphTab {
             true => IconName::ChevronDown,
             false => IconName::ChevronRight,
         };
-        let header = Button::new(section.label(), section.label())
-            .icon(icon)
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Small)
-            .discloses(is_open)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                match is_open {
-                    true => this.panel.sections.retain(|open| *open != section),
-                    false => this.panel.sections.push(section),
-                }
-                cx.notify();
-            }));
+        let header = Button::new(
+            section.label().in_language(Language::English),
+            section.label(),
+        )
+        .icon(icon)
+        .variant(ButtonVariant::Ghost)
+        .size(ControlSize::Small)
+        .discloses(is_open)
+        .on_click(cx.listener(move |this, _, _, cx| {
+            match is_open {
+                true => this.panel.sections.retain(|open| *open != section),
+                false => this.panel.sections.push(section),
+            }
+            cx.notify();
+        }));
         let content = is_open.then(|| match section {
             Section::Filters => self.filters(cx),
             Section::Groups => self.groups_list(cx),
@@ -275,7 +283,7 @@ impl GraphTab {
         };
         let is_fixed = why.is_some();
         let existing_only = self.switch(
-            "Existing files only",
+            tr!("Existing files only"),
             options.existing_only || is_fixed,
             is_fixed,
             |options, is_on| options.existing_only = is_on,
@@ -289,14 +297,14 @@ impl GraphTab {
         }
         list.extend([
             self.switch(
-                "Tags",
+                tr!("Tags"),
                 options.tags,
                 false,
                 |options, is_on| options.tags = is_on,
                 cx,
             ),
             self.switch(
-                "Attachments",
+                tr!("Attachments"),
                 options.attachments,
                 false,
                 |options, is_on| options.attachments = is_on,
@@ -308,7 +316,7 @@ impl GraphTab {
         // Everything near a note has a link.
         if self.local.is_none() {
             list.push(self.switch(
-                "Orphans",
+                tr!("Orphans"),
                 options.orphans,
                 false,
                 |options, is_on| options.orphans = is_on,
@@ -337,27 +345,30 @@ impl GraphTab {
     fn local_filters(&self, links: &LocalLinks, cx: &mut Context<Self>) -> [AnyElement; 4] {
         let range = f64::from(*DEPTH.start())..=f64::from(*DEPTH.end());
         let on_change = Self::on_links(|links, depth: f64| links.depth = depth as u8, cx);
-        let depth = Slider::new("Depth", "Depth", links.depth.into(), range)
+        let depth = Slider::new("depth", tr!("Depth"), links.depth.into(), range)
             .step(1.)
             .on_change(on_change);
         let depth = div().w(rems_from_px(110.)).child(depth);
-        let switch = |label: &'static str, is_on, assign| {
+        let switch = |label: Text, is_on, assign| {
             let on_toggle = Self::on_links(assign, cx);
-            let control = Switch::new(label, label, is_on)
+            let control = Switch::new(label.in_language(Language::English), label, is_on)
                 .size(ControlSize::Small)
                 .hide_label()
                 .on_toggle(on_toggle);
             row(Label::new(label), control)
         };
         [
-            row(Label::new(format!("Depth: {}", links.depth)), depth),
-            switch("Incoming links", links.incoming, |links, is_on| {
+            row(
+                Label::new(tr!("Depth: {depth}", depth = links.depth)),
+                depth,
+            ),
+            switch(tr!("Incoming links"), links.incoming, |links, is_on| {
                 links.incoming = is_on;
             }),
-            switch("Outgoing links", links.outgoing, |links, is_on| {
+            switch(tr!("Outgoing links"), links.outgoing, |links, is_on| {
                 links.outgoing = is_on;
             }),
-            switch("Neighbor links", links.neighbors, |links, is_on| {
+            switch(tr!("Neighbor links"), links.neighbors, |links, is_on| {
                 links.neighbors = is_on;
             }),
         ]
@@ -369,7 +380,7 @@ impl GraphTab {
         let mut list: Vec<_> = rows
             .map(|((index, field), group)| self.group_row(index, field, group, cx))
             .collect();
-        let add = Button::new("graph-new-group", "New Group")
+        let add = Button::new("graph-new-group", tr!("New Group"))
             .icon(IconName::Plus)
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Small)
@@ -394,7 +405,7 @@ impl GraphTab {
         let tab = cx.weak_entity();
         let color = ColorWell::new(
             ("graph-group-color", index),
-            "Color of this group",
+            tr!("Color of this group"),
             Some(group.color),
         )
         .size(ControlSize::Small)
@@ -426,16 +437,16 @@ impl GraphTab {
         let more = Button::icon_only(
             ("graph-group-more", index),
             IconName::MoreHorizontal,
-            "Group Actions",
+            tr!("Group Actions"),
         );
         let more = Popover::menu(more.size(ControlSize::Small), move |menu, _, _| {
             let up = change(|groups, index| move_group(groups, index, index.saturating_sub(1)));
             let down = change(|groups, index| move_group(groups, index, index + 1));
             let remove = change(|groups, index| _ = groups.remove(index));
-            menu.item(MenuItem::new("Move Up", up).disabled(index == 0))
-                .item(MenuItem::new("Move Down", down).disabled(index >= last))
+            menu.item(MenuItem::new(tr!("Move Up"), up).disabled(index == 0))
+                .item(MenuItem::new(tr!("Move Down"), down).disabled(index >= last))
                 .separator()
-                .item(MenuItem::new("Remove Group", remove).destructive())
+                .item(MenuItem::new(tr!("Remove Group"), remove).destructive())
         })
         .without_arrow();
         let dragged = DraggedGroup {
@@ -481,37 +492,37 @@ impl GraphTab {
     }
 
     fn display(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let animate = Button::new("graph-animate", "Animate")
+        let animate = Button::new("graph-animate", tr!("Animate"))
             .icon(IconName::Play)
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Small)
-            .tooltip(Tooltip::new("Show how the graph grew"))
+            .tooltip(Tooltip::new(tr!("Show how the graph grew")))
             .on_click(cx.listener(|this, _, _, cx| this.animate(cx)));
         let options = &self.options;
         vec![
             self.switch(
-                "Arrows",
+                tr!("Arrows"),
                 options.arrows,
                 false,
                 |options, is_on| options.arrows = is_on,
                 cx,
             ),
             self.slider(
-                "Text fade threshold",
+                tr!("Text fade threshold"),
                 options.text_fade,
                 TEXT_FADE,
                 |options, value| options.text_fade = value,
                 cx,
             ),
             self.slider(
-                "Node size",
+                tr!("Node size"),
                 options.node_size,
                 SIZE,
                 |options, value| options.node_size = value,
                 cx,
             ),
             self.slider(
-                "Link thickness",
+                tr!("Link thickness"),
                 options.link_thickness,
                 SIZE,
                 |options, value| options.link_thickness = value,
@@ -525,28 +536,28 @@ impl GraphTab {
         let options = &self.options;
         vec![
             self.slider(
-                "Center force",
+                tr!("Center force"),
                 options.center_force,
                 PART,
                 |options, value| options.center_force = value,
                 cx,
             ),
             self.slider(
-                "Repel force",
+                tr!("Repel force"),
                 options.repel_force,
                 REPEL,
                 |options, value| options.repel_force = value,
                 cx,
             ),
             self.slider(
-                "Link force",
+                tr!("Link force"),
                 options.link_force,
                 PART,
                 |options, value| options.link_force = value,
                 cx,
             ),
             self.slider(
-                "Link distance",
+                tr!("Link distance"),
                 options.link_distance,
                 DISTANCE,
                 |options, value| options.link_distance = value,
@@ -557,7 +568,7 @@ impl GraphTab {
 
     fn switch(
         &self,
-        label: &'static str,
+        label: Text,
         is_on: bool,
         is_disabled: bool,
         assign: fn(&mut Options, bool),
@@ -566,7 +577,7 @@ impl GraphTab {
         let on_toggle = cx.listener(move |this, is_on: &bool, _, cx| {
             this.change(cx, |options| assign(options, *is_on));
         });
-        let control = Switch::new(label, label, is_on)
+        let control = Switch::new(label.in_language(Language::English), label, is_on)
             .size(ControlSize::Small)
             .disabled(is_disabled)
             .hide_label()
@@ -577,7 +588,7 @@ impl GraphTab {
 
     fn slider(
         &self,
-        label: &'static str,
+        label: Text,
         value: f64,
         range: RangeInclusive<f64>,
         assign: fn(&mut Options, f64),
@@ -587,7 +598,7 @@ impl GraphTab {
             let rounded = (value * 100.).round() / 100.;
             this.change(cx, |options| assign(options, rounded));
         });
-        let slider = Slider::new(label, label, value, range)
+        let slider = Slider::new(label.in_language(Language::English), label, value, range)
             .on_change(move |value, window, cx| on_change(&value, window, cx));
         row(Label::new(label), div().w(rems_from_px(110.)).child(slider))
     }

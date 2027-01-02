@@ -1,0 +1,334 @@
+[
+	{
+		"id": "empty",
+		"name": "Vazio",
+		"hint": "",
+		"properties": [],
+		"views": [
+			{
+				"type": "table",
+				"name": "Tabela"
+			}
+		],
+		"samples": []
+	},
+	{
+		"id": "projects",
+		"name": "Projetos",
+		"hint": "status · responsável · prazo",
+		"properties": [
+			{
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"options": [
+					{
+						"label": "A fazer",
+						"color": "gray"
+					},
+					{
+						"label": "Em andamento",
+						"color": "pink"
+					},
+					{
+						"label": "Em revisão",
+						"color": "amber"
+					},
+					{
+						"label": "Concluído",
+						"color": "green"
+					}
+				]
+			},
+			{
+				"key": "owner",
+				"name": "Responsável",
+				"type": "person"
+			},
+			{
+				"key": "due",
+				"name": "Prazo",
+				"type": "date"
+			}
+		],
+		"views": [
+			{
+				"type": "table",
+				"name": "Tabela",
+				"group": "status",
+				"columns": [
+					"status",
+					"owner",
+					"due"
+				],
+				"sort": [
+					{
+						"key": "due",
+						"dir": "asc"
+					}
+				]
+			},
+			{
+				"type": "board",
+				"name": "Quadro",
+				"group": "status"
+			},
+			{
+				"type": "calendar",
+				"name": "Calendário",
+				"date": "due"
+			}
+		],
+		"samples": [
+			{
+				"title": "Renovação do site",
+				"values": {
+					"status": "Em andamento"
+				},
+				"body": "## Próximos passos\n\n- [ ] Rever as páginas atuais\n- [ ] Rascunhar a nova estrutura\n"
+			},
+			{
+				"title": "Planejamento do 4º trimestre",
+				"values": {
+					"status": "A fazer"
+				}
+			},
+			{
+				"title": "Guia de boas-vindas",
+				"values": {
+					"status": "Em revisão"
+				}
+			}
+		]
+	},
+	{
+		"id": "meetings",
+		"name": "Reuniões",
+		"hint": "data · participantes",
+		"properties": [
+			{
+				"key": "date",
+				"name": "Data",
+				"type": "date"
+			},
+			{
+				"key": "attendees",
+				"name": "Participantes",
+				"type": "person",
+				"multiple": true
+			},
+			{
+				"key": "type",
+				"name": "Tipo",
+				"type": "select",
+				"options": [
+					{
+						"label": "Semanal",
+						"color": "blue"
+					},
+					{
+						"label": "Revisão",
+						"color": "purple"
+					},
+					{
+						"label": "Projeto",
+						"color": "teal"
+					}
+				]
+			}
+		],
+		"views": [
+			{
+				"type": "table",
+				"name": "Tabela",
+				"columns": [
+					"date",
+					"attendees",
+					"type"
+				],
+				"sort": [
+					{
+						"key": "date",
+						"dir": "desc"
+					}
+				]
+			},
+			{
+				"type": "calendar",
+				"name": "Calendário",
+				"date": "date"
+			}
+		],
+		"samples": [
+			{
+				"title": "Reunião semanal",
+				"values": {
+					"type": "Semanal"
+				},
+				"body": "## Pauta\n\n- \n\n## Notas\n\n"
+			},
+			{
+				"title": "Revisão de design",
+				"values": {
+					"type": "Revisão"
+				}
+			},
+			{
+				"title": "Início do projeto",
+				"values": {
+					"type": "Projeto"
+				}
+			}
+		]
+	},
+	{
+		"id": "reading",
+		"name": "Lista de leitura",
+		"hint": "autor · nota",
+		"properties": [
+			{
+				"key": "author",
+				"name": "Autor",
+				"type": "text"
+			},
+			{
+				"key": "status",
+				"name": "Status",
+				"type": "select",
+				"options": [
+					{
+						"label": "Para ler",
+						"color": "gray"
+					},
+					{
+						"label": "Lendo",
+						"color": "pink"
+					},
+					{
+						"label": "Concluído",
+						"color": "green"
+					}
+				]
+			},
+			{
+				"key": "rating",
+				"name": "Nota",
+				"type": "number"
+			}
+		],
+		"views": [
+			{
+				"type": "gallery",
+				"name": "Galeria"
+			},
+			{
+				"type": "table",
+				"name": "Tabela",
+				"columns": [
+					"author",
+					"status",
+					"rating"
+				]
+			}
+		],
+		"samples": [
+			{
+				"title": "Título do livro",
+				"values": {
+					"author": "Autor",
+					"status": "Lendo"
+				}
+			},
+			{
+				"title": "Título do artigo",
+				"values": {
+					"author": "Autor",
+					"status": "Para ler"
+				}
+			},
+			{
+				"title": "Título do estudo",
+				"values": {
+					"author": "Autor",
+					"status": "Concluído",
+					"rating": 4
+				}
+			}
+		]
+	},
+	{
+		"id": "contacts",
+		"name": "Contatos",
+		"hint": "empresa · etapa",
+		"properties": [
+			{
+				"key": "company",
+				"name": "Empresa",
+				"type": "text"
+			},
+			{
+				"key": "stage",
+				"name": "Etapa",
+				"type": "select",
+				"options": [
+					{
+						"label": "Contato inicial",
+						"color": "gray"
+					},
+					{
+						"label": "Em conversa",
+						"color": "amber"
+					},
+					{
+						"label": "Cliente",
+						"color": "green"
+					}
+				]
+			},
+			{
+				"key": "follow-up",
+				"name": "Retomar em",
+				"type": "date"
+			}
+		],
+		"views": [
+			{
+				"type": "board",
+				"name": "Quadro",
+				"group": "stage"
+			},
+			{
+				"type": "table",
+				"name": "Tabela",
+				"columns": [
+					"company",
+					"stage",
+					"follow-up"
+				]
+			}
+		],
+		"samples": [
+			{
+				"title": "Pessoa A",
+				"values": {
+					"company": "Empresa",
+					"stage": "Contato inicial"
+				}
+			},
+			{
+				"title": "Pessoa B",
+				"values": {
+					"company": "Empresa",
+					"stage": "Em conversa"
+				}
+			},
+			{
+				"title": "Pessoa C",
+				"values": {
+					"company": "Empresa",
+					"stage": "Cliente"
+				}
+			}
+		]
+	}
+]

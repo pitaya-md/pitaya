@@ -4,6 +4,7 @@ use gpui::{
     App, AppContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     IntoElement, ParentElement, Render, Styled, Subscription, Window, div, prelude::FluentBuilder,
 };
+use language::tr;
 use markdown::Date;
 use ui::{Button, ButtonVariant, ControlSize, rems_from_px};
 
@@ -54,7 +55,7 @@ impl Focusable for DateEditor {
 
 impl Render for DateEditor {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let clear = Button::new("clear", "Clear Date")
+        let clear = Button::new("clear", tr!("Clear Date"))
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small)
             .on_click(cx.listener(|this, _, _, cx| this.finish(None, cx)));

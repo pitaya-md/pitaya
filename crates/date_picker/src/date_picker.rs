@@ -8,6 +8,7 @@ use gpui::{
     IntoElement, KeyBinding, ParentElement, Render, Role, StatefulInteractiveElement, Styled,
     Window, actions, div, prelude::FluentBuilder,
 };
+use language::tr;
 use markdown::Date;
 use ui::{
     Button, ButtonVariant, Confirm, ControlSize, IconName, Label, LabelSize, SelectNext,
@@ -15,8 +16,9 @@ use ui::{
 };
 
 pub use date_editor::DateEditor;
-use month::DAYS_OF_WEEK;
 pub use month::{Month, day_title, long_date, today};
+
+language::translations!();
 
 actions!(
     date_picker,
@@ -33,7 +35,6 @@ actions!(
 );
 
 const CONTEXT: &str = "DatePicker";
-const WEEKDAYS: [&str; DAYS_OF_WEEK] = ["M", "T", "W", "T", "F", "S", "S"];
 const DAY_SIZE: f32 = 28.;
 const DAY_RADIUS: f32 = 8.;
 const BLOCK_RADIUS: f32 = 14.;
@@ -145,11 +146,16 @@ impl DatePicker {
             }))
             .child(step(
                 "previous-month",
-                "Previous Month",
+                tr!("Previous Month"),
                 IconName::ChevronLeft,
                 -1,
             ))
-            .child(step("next-month", "Next Month", IconName::ChevronRight, 1))
+            .child(step(
+                "next-month",
+                tr!("Next Month"),
+                IconName::ChevronRight,
+                1,
+            ))
     }
 
     fn render_day(
@@ -207,8 +213,11 @@ impl Focusable for DatePicker {
 impl Render for DatePicker {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let row = || div().flex();
-        let weekdays = row().gap(rems_from_px(2.)).children(WEEKDAYS.map(|name| {
-            let name = Label::new(name).size(LabelSize::Small).tone(Tone::Muted);
+        let weekdays = row().gap(rems_from_px(2.)).children((1..=7).map(|day| {
+            let name = language::weekday(day).as_str();
+            let name = Label::new(name.chars().take(1).collect::<String>())
+                .size(LabelSize::Small)
+                .tone(Tone::Muted);
             div()
                 .flex()
                 .justify_center()

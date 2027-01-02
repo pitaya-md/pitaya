@@ -990,6 +990,7 @@ name = "bookmarks_ui"
 version = "0.1.0"
 dependencies = [
  "gpui",
+ "language",
  "live_index",
  "notes_index",
  "pretty_assertions",
@@ -1151,6 +1152,7 @@ dependencies = [
  "editor",
  "gpui",
  "json_canvas",
+ "language",
  "live_index",
  "log",
  "markdown",
@@ -1916,6 +1918,7 @@ dependencies = [
  "date_picker",
  "gpui",
  "jiff",
+ "language",
  "link_rename",
  "live_index",
  "log",
@@ -1944,6 +1947,7 @@ version = "0.1.0"
 dependencies = [
  "gpui",
  "jiff",
+ "language",
  "markdown",
  "ui",
 ]
@@ -3620,6 +3624,7 @@ dependencies = [
  "graph",
  "history_ui",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown_ui",
@@ -6002,6 +6007,7 @@ version = "0.1.0"
 dependencies = [
  "editor",
  "gpui",
+ "language",
  "live_index",
  "log",
  "markdown_ui",
@@ -7704,6 +7710,7 @@ dependencies = [
  "icu_locale_core",
  "indexmap",
  "jiff",
+ "language",
  "markdown",
  "pretty_assertions",
  "proptest",
@@ -7723,6 +7730,7 @@ dependencies = [
  "editor",
  "gpui",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown_ui",
@@ -7747,6 +7755,7 @@ dependencies = [
  "editor",
  "gpui",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown",
@@ -9616,6 +9625,7 @@ dependencies = [
 name = "tags"
 version = "0.1.0"
 dependencies = [
+ "language",
  "merge",
  "pretty_assertions",
  "properties",
@@ -9632,6 +9642,7 @@ dependencies = [
  "anyhow",
  "gpui",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown",
@@ -9667,6 +9678,7 @@ name = "tasks"
 version = "0.1.0"
 dependencies = [
  "jiff",
+ "language",
  "markdown",
  "notes_index",
  "pretty_assertions",
@@ -9684,6 +9696,7 @@ dependencies = [
  "date_picker",
  "gpui",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown",

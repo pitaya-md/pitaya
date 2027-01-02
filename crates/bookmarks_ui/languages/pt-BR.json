@@ -1,0 +1,20 @@
+{
+	"Bookmarks": "Notas fixadas",
+	"Cancel": "Cancelar",
+	"Find Note…": "Buscar nota…",
+	"Find note": "Buscar nota",
+	"It was moved or deleted while Pitaya did not look.": "Ela foi movida ou apagada enquanto o Pitaya não estava olhando.",
+	"No note has this name": "Nenhuma nota tem este nome",
+	"No pinned notes": "Nenhuma nota fixada",
+	"Pin": "Fixar",
+	"Pin Note": "Fixar nota",
+	"Pin or Unpin Note": "Fixar ou soltar nota",
+	"Pinned": "Fixadas",
+	"The pinned notes were not changed": "As notas fixadas não mudaram",
+	"Unpin": "Soltar",
+	"Unpin Note": "Soltar nota",
+	"Where is “{lost}” now?": "Onde está “{lost}” agora?",
+	"“{name}” is not pinned any more": "“{name}” não está mais fixada",
+	"“{name}” is pinned": "“{name}” está fixada",
+	"“{note}” is not there anymore": "“{note}” não está mais lá"
+}
