@@ -2,6 +2,7 @@ use gpui::{
     App, AppContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement, IntoElement, ParentElement, Render, Subscription, WeakEntity, Window,
 };
+use language::tr;
 use memory::{AgentId, Grant, Mode};
 use settings_ui::DialogHeader;
 use sync_ui::{
@@ -93,12 +94,12 @@ impl Render for PipDialog {
                 let is_same =
                     given.mode == self.mode && given.reach() == *self.tree.read(cx).reach();
                 let off = press(cx, Self::turn_off);
-                let off = quiet_button("agents.pip-off", "Turn Off Pip", false, off);
-                ("Save", is_same, Some(off))
+                let off = quiet_button("agents.pip-off", tr!("Turn Off Pip"), false, off);
+                (tr!("Save"), is_same, Some(off))
             }
-            None => ("Use Pip", false, None),
+            None => (tr!("Use Pip"), false, None),
         };
-        let cancel = quiet_button("agents.cancel", "Cancel", false, leave());
+        let cancel = quiet_button("agents.cancel", tr!("Cancel"), false, leave());
         let save = button("agents.save", action, true, is_same, press(cx, Self::save));
         let this = cx.weak_entity();
         let mode = mode_line(
@@ -113,9 +114,11 @@ impl Render for PipDialog {
                 .ok();
             },
         );
-        let about = "Pip answers in the right sidebar, with your memories and the notes that you \
-                     attach. What it reads goes to the company that runs its model. A folder that \
-                     you give in a conversation is not here, and ends with the conversation.";
+        let about = tr!(
+            "Pip answers in the right sidebar, with your memories and the notes that you attach. \
+             What it reads goes to the company that runs its model. A folder that you give in a \
+             conversation is not here, and ends with the conversation."
+        );
         dialog::body(WIDTH)
             .track_focus(&self.focus)
             .debug_selector(|| "pip-dialog".to_owned())

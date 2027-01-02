@@ -6,6 +6,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString,
     StatefulInteractiveElement, Styled, WeakEntity, Window, div,
 };
+use language::{Text, tr};
 use memory::AgentId;
 use settings_ui::{DialogHeader, open_dialog};
 use ui::{Button, ButtonVariant, Label, ThemeContext, rems_from_px};
@@ -16,9 +17,10 @@ use crate::{
     agent_memory::sentence,
     connection::AgentProgram,
     plan_view::plan_view,
+    settings_page::label,
 };
 
-const TITLE: &str = "Turn Off AI in This Vault?";
+const TITLE: Text = tr!("Turn Off AI in This Vault?");
 
 /// What Pitaya wrote for one agent, or why it cannot take that back.
 #[derive(Clone)]
@@ -54,11 +56,11 @@ fn take_out(traces: &mut Vec<Trace>) -> Vec<AgentId> {
 
 /// For the page, which stays when the dialog is closed.
 fn left_after(traces: &[Trace]) -> Option<SharedString> {
-    let names: Vec<_> = traces.iter().map(|trace| trace.agent.name).collect();
+    let names: Vec<_> = traces.iter().map(|trace| label(trace.agent)).collect();
     (!names.is_empty()).then(|| {
-        format!(
-            "Take Pitaya out of these settings yourself: {}.",
-            names.join(", "),
+        tr!(
+            "Take Pitaya out of these settings yourself: {names}.",
+            names = names.join(", ")
         )
         .into()
     })
@@ -216,7 +218,7 @@ impl TurnOffDialog {
         let changes = traces.filter_map(|trace| {
             let plan = trace.plan.as_ref().ok()?;
             let change = plan_view(plan, &self.places.home, cx)?;
-            let title = Label::new(trace.agent.name);
+            let title = Label::new(label(trace.agent));
             Some(
                 div()
                     .flex()
@@ -233,13 +235,13 @@ impl TurnOffDialog {
         let traces = self.traces.iter();
         let left = traces.filter_map(|trace| {
             let error = trace.plan.as_ref().err()?;
-            let name = trace.agent.name;
+            let name = label(trace.agent);
             let what = match &trace.server {
-                Some(server) => format!("Take the server “{server}” out of its settings yourself."),
-                None => "Take Pitaya out of its settings yourself.".to_owned(),
+                Some(server) => tr!("Take the server “{server}” out of its settings yourself."),
+                None => tr!("Take Pitaya out of its settings yourself.").to_string(),
             };
             let text = match &**error {
-                SetupError::ByHand => format!("{name}: Pitaya cannot change its settings. {what}"),
+                SetupError::ByHand => tr!("{name}: Pitaya cannot change its settings. {what}"),
                 error => format!("{name}: {}. {what}", sentence(error)),
             };
             Some(paragraph(text, cx))
@@ -250,7 +252,7 @@ impl TurnOffDialog {
     fn answers(&self, cx: &Context<Self>) -> Div {
         type Press = fn(&mut TurnOffDialog, &mut Context<TurnOffDialog>);
         let waits = self.step == Step::Works;
-        let answer = |id: &'static str, label: &'static str, variant, press: Press| {
+        let answer = |id: &'static str, label: Text, variant, press: Press| {
             let button = Button::new(id, label)
                 .variant(variant)
                 .disabled(waits)
@@ -265,14 +267,14 @@ impl TurnOffDialog {
         if self.step == Step::Left {
             return row.child(answer(
                 "agents.off-done",
-                "Done",
+                tr!("Done"),
                 ButtonVariant::Default,
                 |_, cx| cx.emit(DismissEvent),
             ));
         }
         let cancel = answer(
             "agents.off-cancel",
-            "Cancel",
+            tr!("Cancel"),
             ButtonVariant::Ghost,
             |_, cx| {
                 cx.emit(DismissEvent);
@@ -282,20 +284,20 @@ impl TurnOffDialog {
         if self.traces.iter().all(|trace| trace.plan.is_err()) {
             return row.child(answer(
                 "agents.off-only",
-                "Turn Off",
+                tr!("Turn Off"),
                 ButtonVariant::Default,
                 Self::only_turn_off,
             ));
         }
         row.child(answer(
             "agents.off-only",
-            "Only Turn Off",
+            tr!("Only Turn Off"),
             ButtonVariant::Secondary,
             Self::only_turn_off,
         ))
         .child(answer(
             "agents.off-remove",
-            "Turn Off and Remove",
+            tr!("Turn Off and Remove"),
             ButtonVariant::Default,
             Self::turn_off_and_remove,
         ))
@@ -315,20 +317,27 @@ impl Render for TurnOffDialog {
         let (left, changes) = (self.left(cx), self.changes(cx));
         let (title, text) = match self.step {
             Step::Left => (
-                "AI Is Off",
-                "No agent on this computer can read or write in this vault. This is still in their settings, and does \
-                 nothing while AI is off:",
+                tr!("AI Is Off"),
+                tr!(
+                    "No agent on this computer can read or write in this vault. This is still in \
+                     their settings, and does nothing while AI is off:"
+                ),
             ),
             Step::Asks | Step::Works => (
                 TITLE,
-                "Pip and every agent on this computer lose their access at once. Cloud agents keep theirs \
-                 until you end it. The memories and what waits for your review stay in the vault.",
+                tr!(
+                    "Pip and every agent on this computer lose their access at once. Cloud \
+                     agents keep theirs until you end it. The memories and what waits for your \
+                     review stay in the vault."
+                ),
             ),
         };
         let removes = (!changes.is_empty()).then(|| {
             paragraph(
-                "Pitaya can also take out what it wrote in the settings of these agents. Nothing else \
-                 there changes, and you would connect them again to use them:",
+                tr!(
+                    "Pitaya can also take out what it wrote in the settings of these agents. \
+                     Nothing else there changes, and you would connect them again to use them:"
+                ),
                 cx,
             )
         });
@@ -343,7 +352,7 @@ impl Render for TurnOffDialog {
                 .children(changes)
         });
         let stays = (self.step != Step::Left && !left.is_empty())
-            .then(|| paragraph("This stays, because only you can take it out:", cx));
+            .then(|| paragraph(tr!("This stays, because only you can take it out:"), cx));
         let this = cx.weak_entity();
         let header = DialogHeader::new(title, move |_, cx| {
             this.update(cx, |_, cx| cx.emit(DismissEvent)).ok();

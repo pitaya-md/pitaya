@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, App, FontWeight, InteractiveElement, IntoElement, ParentElement, Role,
     SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder,
 };
+use language::tr;
 use memory::{
     Kind, Status,
     store::{ChangeId, Doubt, OpenSuggestion, RunId, Stored, SuggestionId, Unreviewed},
@@ -13,7 +14,7 @@ use vault::VaultPath;
 
 use super::{
     history::{PastChange, Run},
-    words::{a_kind, agent_name, author, body, first_line, kind_name, name, title, when},
+    words::{agent_name, author, body, first_line, kind_name, name, title, when},
 };
 
 /// What a row stands for. Memories go by their place, because a person can copy the note of one.
@@ -80,14 +81,14 @@ impl PageRow {
         Self::item(
             Key::from(doubt),
             title(&new.memory, &new.path),
-            format!("Disagrees with “{other}”"),
+            tr!("Disagrees with “{other}”"),
         )
     }
 
     /// For a text that the person typed about something that no longer waits: it has its answer, or its
     /// note is gone.
     pub fn correction(key: Key, title: SharedString) -> Self {
-        let detail = "No longer waits. Your text is still here";
+        let detail = tr!("No longer waits. Your text is still here");
         Self::item(key, title, detail)
     }
 
@@ -98,7 +99,7 @@ impl PageRow {
         let line = first_line(&text);
         let kind = kind_name(memory.kind);
         let detail = match line.is_empty() {
-            true => kind.to_owned(),
+            true => kind.to_string(),
             false => format!("{kind} · {line}"),
         };
         Self::Item {
@@ -150,9 +151,9 @@ impl PageRow {
 pub(super) fn suggested(open: &OpenSuggestion) -> String {
     let agent = agent_name(Some(&open.suggestion.agent));
     match (&open.divergence, &open.suggestion.before) {
-        (Some(_), _) => format!("{agent} suggested it, and the note changed since"),
-        (None, None) => format!("{agent} suggests a new note"),
-        (None, Some(_)) => format!("{agent} suggests a change"),
+        (Some(_), _) => tr!("{agent} suggested it, and the note changed since"),
+        (None, None) => tr!("{agent} suggests a new note"),
+        (None, Some(_)) => tr!("{agent} suggests a change"),
     }
 }
 
@@ -161,9 +162,19 @@ pub(super) fn said(unreviewed: &Unreviewed) -> String {
     let memory = &unreviewed.memory;
     let agent = agent_name(agent_of(unreviewed));
     match (memory.status, is_new(unreviewed)) {
-        (Status::Superseded, _) => format!("{agent} says it is no longer true"),
-        (Status::Active, true) => format!("{agent} wrote {}", a_kind(memory.kind)),
-        (Status::Active, false) => format!("{agent} changed {}", a_kind(memory.kind)),
+        (Status::Superseded, _) => tr!("{agent} says it is no longer true"),
+        (Status::Active, true) => match memory.kind {
+            Kind::Decision => tr!("{agent} wrote a decision"),
+            Kind::Preference => tr!("{agent} wrote a preference"),
+            Kind::Fact => tr!("{agent} wrote a fact"),
+            Kind::Procedure => tr!("{agent} wrote steps"),
+        },
+        (Status::Active, false) => match memory.kind {
+            Kind::Decision => tr!("{agent} changed a decision"),
+            Kind::Preference => tr!("{agent} changed a preference"),
+            Kind::Fact => tr!("{agent} changed a fact"),
+            Kind::Procedure => tr!("{agent} changed steps"),
+        },
     }
 }
 
@@ -207,7 +218,7 @@ impl Row for PageRow {
                 ..
             } => {
                 let undo = can_be_undone.then(|| {
-                    let undo = Button::new(("undo-all", index), "Undo All")
+                    let undo = Button::new(("undo-all", index), tr!("Undo All"))
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Small)
                         .on_click(move |_, _, cx| place.emit(RowListEvent::Removed, cx));
@@ -272,7 +283,10 @@ impl Row for PageRow {
                     .min_w_0()
                     .child(label)
                     .children((!detail.is_empty()).then_some(detail_label));
-                let state = if *is_new { ", not reviewed" } else { "" };
+                let state = match is_new {
+                    true => tr!(", not reviewed").as_str(),
+                    false => "",
+                };
                 div()
                     .id("item")
                     .debug_selector(|| format!("memory.row-{index}"))

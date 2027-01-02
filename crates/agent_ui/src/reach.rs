@@ -7,6 +7,7 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Toggled, Window, div,
     uniform_list,
 };
+use language::{Text, tr};
 use memory::Reach;
 use rustc_hash::{FxHashMap, FxHashSet};
 use sync_ui::{TreeRow, dialog};
@@ -38,11 +39,8 @@ fn count_notes(
     count
 }
 
-fn plural(count: usize, one: &str) -> String {
-    match count {
-        1 => format!("1 {one}"),
-        _ => format!("{count} {one}s"),
-    }
+fn note_count(count: usize) -> String {
+    tr!(count, one: "{count} note", other: "{count} notes")
 }
 
 #[derive(Clone)]
@@ -85,8 +83,9 @@ impl ReachTree {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let query = cx
-            .new(|cx| TextField::search("Find a folder", window, cx).placeholder("Find a folder"));
+        let query = cx.new(|cx| {
+            TextField::search(tr!("Find a folder"), window, cx).placeholder(tr!("Find a folder"))
+        });
         let events = cx.subscribe(&query, |this, _, event, cx| {
             if *event == TextFieldEvent::Changed {
                 this.arrange(cx);
@@ -131,7 +130,7 @@ impl ReachTree {
             .flex()
             .flex_col()
             .gap(rems_from_px(6.))
-            .child(Label::new("Folders"))
+            .child(Label::new(tr!("Folders")))
             .child(tree.clone())
             .child(summary)
     }
@@ -200,31 +199,36 @@ impl ReachTree {
     fn summary(&self) -> (SharedString, bool) {
         let memories = &self.memories;
         let Reach::These(folders) = &self.reach else {
-            let count = plural(self.count(self.files.root().path()), "note");
-            return (
-                format!("All {count}, and what you add later.").into(),
-                false,
+            let count = self.count(self.files.root().path());
+            let text = tr!(
+                count,
+                one: "All {count} note, and what you add later.",
+                other: "All {count} notes, and what you add later."
             );
+            return (text.into(), false);
         };
         if folders.is_empty() {
-            return (format!("No notes. It gets only “{memories}”.").into(), true);
+            return (tr!("No notes. It gets only “{memories}”.").into(), true);
         }
         let here = folders
             .iter()
             .filter(|path| self.files.entry(path).is_some());
-        let count = plural(here.clone().count(), "folder");
-        let notes = plural(here.map(|path| self.count(path)).sum(), "note");
+        let count = here.clone().count();
+        let notes = note_count(here.map(|path| self.count(path)).sum());
         let all = self.top.iter().all(|path| self.reach.covers(path));
-        match all {
-            true => (
-                format!(
-                    "{notes} in {count}. Not notes outside folders, nor folders you add later."
-                )
-                .into(),
-                false,
+        let text = match all {
+            true => tr!(
+                count,
+                one: "{notes} in {count} folder. Not notes outside folders, nor folders you add \
+                      later.",
+                other: "{notes} in {count} folders. Not notes outside folders, nor folders you \
+                        add later."
             ),
-            false => (format!("{notes} in {count}.").into(), false),
-        }
+            false => {
+                tr!(count, one: "{notes} in {count} folder.", other: "{notes} in {count} folders.")
+            }
+        };
+        (text.into(), false)
     }
 
     fn row(&self, row: &Row, cx: &Context<Self>) -> AnyElement {
@@ -233,7 +237,7 @@ impl ReachTree {
                 let is_all = self.reach == Reach::All;
                 TreeRow {
                     id: "agents.all-folders".to_owned(),
-                    label: "All Folders".into(),
+                    label: tr!("All Folders").into(),
                     icon: IconName::Book,
                     state: match &self.reach {
                         Reach::All => Toggled::True,
@@ -243,7 +247,7 @@ impl ReachTree {
                     is_locked: false,
                     depth: 0,
                     arrow: None,
-                    end: Some(plural(self.count(self.files.root().path()), "note").into()),
+                    end: Some(note_count(self.count(self.files.root().path())).into()),
                 }
                 .draw(
                     dialog::press(cx, move |this: &mut Self, _, cx| {
@@ -264,7 +268,7 @@ impl ReachTree {
                 is_locked: true,
                 depth: usize::from(self.offers_all),
                 arrow: Some(div().w(rems_from_px(TreeRow::ARROW)).flex_none()),
-                end: Some("Always included".into()),
+                end: Some(tr!("Always included").into()),
             }
             .draw(|_, _| {}, cx),
             Row::Gone(path) => {
@@ -277,7 +281,7 @@ impl ReachTree {
                     is_locked: false,
                     depth: usize::from(self.offers_all),
                     arrow: Some(div().w(rems_from_px(TreeRow::ARROW)).flex_none()),
-                    end: Some("Not in the vault".into()),
+                    end: Some(tr!("Not in the vault").into()),
                 }
                 .draw(
                     dialog::press(cx, move |this: &mut Self, _, cx| {
@@ -299,17 +303,15 @@ impl ReachTree {
         };
         let is_deep = path.components().count() > 1;
         let holder = match &self.reach {
-            Reach::All => is_deep.then(|| "In All Folders".into()),
-            these => these
-                .holder(path)
-                .map(|holder| format!("In {holder}").into()),
+            Reach::All => is_deep.then(|| tr!("In All Folders").into()),
+            these => these.holder(path).map(|holder| tr!("In {holder}").into()),
         };
         let place = path.as_str().rsplit_once('/');
         let place = place.filter(|_| depth.is_none());
         let end = holder.clone().or_else(|| {
             Some(match place {
-                Some((place, _)) => format!("In {place}").into(),
-                None => plural(self.count(path), "note").into(),
+                Some((place, _)) => tr!("In {place}").into(),
+                None => note_count(self.count(path)).into(),
             })
         });
         let arrow = depth.is_some().then(|| {
@@ -317,14 +319,15 @@ impl ReachTree {
             if self.folders_in(entry).next().is_none() {
                 return place;
             }
+            let folder = entry.name();
             let (icon, does) = match self.open_folders.contains(path) {
-                true => (IconName::DisclosureDown, "Close"),
-                false => (IconName::DisclosureRight, "Open"),
+                true => (IconName::DisclosureDown, tr!("Close {folder}")),
+                false => (IconName::DisclosureRight, tr!("Open {folder}")),
             };
             let opened = path.clone();
             let id = format!("agents.open-{path}");
             place.child(
-                Button::icon_only(id, icon, format!("{does} {}", entry.name()))
+                Button::icon_only(id, icon, does)
                     .size(ControlSize::Small)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if !this.open_folders.remove(&opened) {
@@ -370,7 +373,7 @@ impl Render for ReachTree {
         let colors = &cx.theme().colors;
         let height = rems_from_px(TreeRow::HEIGHT * MOST_ROWS as f32 + PADDING * 2.);
         let list = match self.rows.is_empty() {
-            true => dialog::note("No folder has this name.", cx)
+            true => dialog::note(tr!("No folder has this name."), cx)
                 .h(height)
                 .p(rems_from_px(10.))
                 .into_any_element(),
@@ -405,7 +408,7 @@ impl Render for ReachTree {
 }
 
 /// A name and the control that sets it.
-pub(crate) fn line(title: &'static str, control: Div) -> Div {
+pub(crate) fn line(title: Text, control: Div) -> Div {
     let line = div().flex().items_center().gap(rems_from_px(12.));
     line.child(div().flex_1().child(Label::new(title)))
         .child(control.flex_none())
