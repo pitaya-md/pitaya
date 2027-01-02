@@ -9,7 +9,7 @@ use markdown_ui::{
 };
 use theme::Hook;
 use ui::{
-    ActiveTabPlace, Button, ButtonVariant, HookRefinement, IconName, Popover, TabBar, ThemeContext,
+    Button, ButtonVariant, HookRefinement, IconName, Popover, RaisedTabs, TabBar, ThemeContext,
     WindowSide, has_picture, rems_from_px, title_bar_area, traffic_lights, window_buttons,
     window_buttons_width,
 };
@@ -62,10 +62,10 @@ pub(crate) struct Ends {
     pub end: Vec<AnyElement>,
 }
 
-/// The tabs of a row, and where the active one is when the page takes its shape.
+/// The tabs of a row, and those that the page rises into when it takes their shape.
 pub(crate) struct Tabs {
     pub element: AnyElement,
-    pub place: Option<ActiveTabPlace>,
+    pub raised: Option<RaisedTabs>,
 }
 
 /// The row at the top of a pane, and what it leaves to the page. It moves the window where it is at
@@ -93,9 +93,9 @@ fn row(
     cx: &App,
 ) -> (Div, PageTop) {
     let (notch, radius) = (ends.has_notch.then_some(ends.start), ends.radius);
-    let place = tabs.as_ref().and_then(|tabs| tabs.place.clone());
+    let raised = tabs.as_ref().and_then(|tabs| tabs.raised.clone());
     let tabs = tabs.map(|tabs| tabs.element);
-    let Some(tab) = place else {
+    let Some(tabs_of_page) = raised else {
         let top = PageTop {
             notch: notch.map(|width| size(width, TOP_BAR_HEIGHT)),
             strip: None,
@@ -115,7 +115,7 @@ fn row(
     let own = style.background.take().map(|Fill::Color(color)| color);
     let strip = Strip {
         fill: own.or_else(|| behind_tabs(cx)),
-        tab,
+        tabs: tabs_of_page,
     };
     let strip = Some(strip);
     (bar, PageTop { notch: None, strip })
@@ -165,6 +165,16 @@ fn bar(ends: Ends, tabs: Option<AnyElement>, is_window_top: bool, cx: &App) -> D
         .when(has_tabs, |bar| bar.bg(cx.theme().colors.tab_bar))
 }
 
+/// What is left of a row, which moves the window at its top edge.
+pub(crate) fn free_area(is_window_top: bool) -> Div {
+    let free = if is_window_top {
+        title_bar_area()
+    } else {
+        div()
+    };
+    free.flex_1().min_w(LEAST_FREE).h_full()
+}
+
 fn bar_with(
     room: Pixels,
     padding: Pixels,
@@ -172,11 +182,7 @@ fn bar_with(
     end: Vec<AnyElement>,
     is_window_top: bool,
 ) -> Div {
-    let free = if is_window_top {
-        title_bar_area()
-    } else {
-        div()
-    };
+    let free = tabs.is_none().then(|| free_area(is_window_top));
     div()
         .flex()
         .items_center()
@@ -189,8 +195,14 @@ fn bar_with(
         .when(room > Pixels::ZERO, |bar| {
             bar.child(title_bar_area().flex_none().h_full().w(room))
         })
-        .children(tabs.map(|tabs| div().debug_selector(|| "tabs".into()).min_w_0().child(tabs)))
-        .child(free.flex_1().min_w(LEAST_FREE).h_full())
+        .children(tabs.map(|tabs| {
+            div()
+                .debug_selector(|| "tabs".into())
+                .flex_1()
+                .min_w_0()
+                .child(tabs)
+        }))
+        .children(free)
         .children(end)
 }
 

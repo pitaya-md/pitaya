@@ -1,12 +1,15 @@
-use std::sync::Arc;
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use gpui::{
     AnyElement, App, AppContext, Bounds, Context, CursorStyle, DragMoveEvent, Entity, Focusable,
-    InteractiveElement, IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement,
-    Styled, Window, div, prelude::FluentBuilder, px, relative,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, SpringConfig,
+    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px, relative,
 };
 use language::tr;
-use ui::{Separator, Toast, ToastKind, rems_from_px};
+use ui::{Separator, Spring, Toast, ToastKind, rems_from_px, spring};
 
 use super::{
     Workspace,
@@ -20,6 +23,43 @@ use crate::{
 
 const NARROWEST_PANE: Pixels = px(160.);
 const LOWEST_PANE: Pixels = px(120.);
+const ARRIVE: SpringConfig = spring(0.42, 0.06);
+const LONGEST_STEP: Duration = Duration::from_millis(34);
+
+/// A new pane on its way in from the edge where something was dropped.
+pub(super) struct Arriving {
+    pane: PaneId,
+    beside: PaneId,
+    side: SplitSide,
+    /// In hundredths of its size.
+    shown: Spring,
+    last: Instant,
+}
+
+impl Arriving {
+    /// How much of its size it has. It is never nothing, because its content is laid out from it.
+    fn part(&self) -> f32 {
+        (self.shown.value() / 100.).max(0.01)
+    }
+
+    /// Lays out the content as in the whole pane, so that its lines do not break again on the way.
+    fn render(&self, content: AnyElement, is_row: bool) -> AnyElement {
+        let whole = relative(1. / self.part());
+        let content = div().absolute().child(content);
+        let content = if is_row {
+            content.top_0().h_full().w(whole)
+        } else {
+            content.left_0().w_full().h(whole)
+        };
+        let content = match (is_row, self.side) {
+            (true, SplitSide::Before) => content.right_0(),
+            (true, SplitSide::After) => content.left_0(),
+            (false, SplitSide::Before) => content.bottom_0(),
+            (false, SplitSide::After) => content.top_0(),
+        };
+        content.into_any_element()
+    }
+}
 
 impl Workspace {
     pub(crate) fn is_split(&self) -> bool {
@@ -74,6 +114,47 @@ impl Workspace {
         pane
     }
 
+    /// Makes an empty pane at an edge of the active one, out of which it grows.
+    pub(super) fn split_at(&mut self, edge: Edge, window: &mut Window, cx: &mut Context<Self>) {
+        let beside = self.active_pane.clone();
+        let (direction, side) = edge.split();
+        self.add_split(direction, side, window, cx);
+        let mut shown = Spring::at(0., ARRIVE);
+        shown.go_to(100.);
+        self.arriving = Some(Arriving {
+            pane: self.active_pane.clone(),
+            beside,
+            side,
+            shown,
+            last: cx.background_executor().now(),
+        });
+    }
+
+    /// Goes on by one frame. Answers whether another one is needed.
+    pub(super) fn advance_arriving(&mut self, cx: &App) -> bool {
+        let Some(arriving) = &mut self.arriving else {
+            return false;
+        };
+        let now = cx.background_executor().now();
+        let step = now.duration_since(arriving.last).min(LONGEST_STEP);
+        arriving.last = now;
+        arriving.shown.advance(step, cx);
+        if arriving.shown.is_still() {
+            self.arriving = None;
+        }
+        self.arriving.is_some()
+    }
+
+    /// The place of the arriving pane among `children`, and of the one that gives it its room.
+    fn arriving_in(&self, children: &[PaneTree]) -> Option<(&Arriving, usize, usize)> {
+        let arriving = self.arriving.as_ref()?;
+        let find = |pane: &PaneId| {
+            let mut children = children.iter();
+            children.position(|child| matches!(child, PaneTree::Leaf { id } if id == pane))
+        };
+        Some((arriving, find(&arriving.pane)?, find(&arriving.beside)?))
+    }
+
     pub(super) fn next_pane(&self) -> Option<PaneId> {
         let panes = self.layout.panes();
         let index = panes.iter().position(|pane| **pane == self.active_pane)?;
@@ -99,8 +180,7 @@ impl Workspace {
             return;
         }
         self.active_pane = beside.clone();
-        let (direction, side) = edge.split();
-        self.add_split(direction, side, window, cx);
+        self.split_at(edge, window, cx);
         let to = self.active_pane.clone();
         self.move_tab(from, tab, &to, None, window, cx);
     }
@@ -170,9 +250,23 @@ impl Workspace {
                 } else {
                     Pixels::ZERO
                 };
+                let arriving = self.arriving_in(children);
                 let cells = children.iter().zip(sizes).enumerate();
                 let cells = cells.map(|(index, (child, size))| {
+                    let (arrives, size) = match arriving {
+                        Some((new, from, _)) if from == index => (Some(new), size * new.part()),
+                        Some((new, from, beside)) if beside == index => {
+                            (None, size + sizes[from] * (1. - new.part()))
+                        }
+                        _ => (None, *size),
+                    };
+                    let content = self.render_layout(child, cx);
+                    let content = match arrives {
+                        Some(new) => new.render(content, is_row),
+                        None => content,
+                    };
                     let cell = div()
+                        .when(arrives.is_some(), |cell| cell.overflow_hidden())
                         .relative()
                         .flex_none()
                         .map(|cell| {
@@ -182,7 +276,7 @@ impl Workspace {
                                 cell.w_full().h(relative(size / 100.))
                             }
                         })
-                        .child(self.render_layout(child, cx));
+                        .child(content);
                     if index == last {
                         return cell;
                     }
@@ -202,8 +296,9 @@ impl Workspace {
                             .w_full()
                             .child(Separator::horizontal())
                     };
-                    cell.child(line)
-                        .child(border(("pane-border", index), *direction, dragged))
+                    cell.child(line).when(arriving.is_none(), |cell| {
+                        cell.child(border(("pane-border", index), *direction, dragged))
+                    })
                 });
                 div()
                     .id(gpui::ElementId::Name(id.to_string().into()))

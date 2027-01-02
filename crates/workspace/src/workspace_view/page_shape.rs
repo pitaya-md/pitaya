@@ -4,7 +4,7 @@ use gpui::{
     App, Background, Bounds, Div, Fill, Hsla, IntoElement, ParentElement, Path, PathBuilder,
     Pixels, Point, Size, Styled, Window, canvas, fill, point, prelude::FluentBuilder, px, size,
 };
-use ui::{ActiveTabPlace, TabBar};
+use ui::{RaisedTab, RaisedTabs, TabBar};
 
 /// The most that the inner corner of the notch is round.
 const INNER_RADIUS: Pixels = px(12.);
@@ -26,7 +26,7 @@ pub(crate) struct PageTop {
 pub(crate) struct Strip {
     /// What the theme puts behind the tabs, in place of what is behind the window's pages.
     pub fill: Option<Background>,
-    pub tab: ActiveTabPlace,
+    pub tabs: RaisedTabs,
 }
 
 /// The pages of a window, each where it was laid out in this frame.
@@ -39,8 +39,11 @@ impl Pages {
     /// Makes the element around it a page.
     pub fn place(&self, top: PageTop) -> impl IntoElement + use<> {
         let pages = self.clone();
-        let add = move |bounds, _: &mut Window, _: &mut App| {
-            pages.0.borrow_mut().push((bounds, top));
+        let add = move |bounds: Bounds<Pixels>, window: &mut Window, _: &mut App| {
+            let shown = bounds.intersect(&window.content_mask().bounds);
+            if shown.size.width >= px(1.) && shown.size.height >= px(1.) {
+                pages.0.borrow_mut().push((shown, top));
+            }
         };
         canvas(add, |_, (), _, _| {}).absolute().inset_0()
     }
@@ -150,12 +153,23 @@ impl PagePaint {
                     ));
                 }
                 let floor = strip_top + TabBar::HEIGHT - half;
-                let tab = strip.tab.get().map(|tab| {
-                    let (start, end) = (tab.left() + half, tab.right() - half);
-                    let top = strip_top + TabBar::ABOVE_ACTIVE + half;
-                    Bounds::from_corners(point(start, top), point(end, floor))
+                let height = TabBar::HEIGHT - TabBar::ABOVE_ACTIVE - self.border_width;
+                let tabs = strip.tabs.get().into_iter().map(|tab| RaisedTab {
+                    left: tab.left + half,
+                    right: tab.right - half,
+                    ..tab
                 });
-                edge.along_strip(floor, corner, tab);
+                let tabs: Vec<_> = tabs.collect();
+                match &tabs[..] {
+                    [] => edge.along_strip(floor, corner, None),
+                    [tab] if (tab.rise - 1.).abs() < 0.002 => {
+                        let (start, end) = (tab.left, tab.right);
+                        let tab =
+                            Bounds::from_corners(point(start, floor - height), point(end, floor));
+                        edge.along_strip(floor, corner, Some(tab));
+                    }
+                    _ => edge.over_moving(floor, height, corner, &tabs),
+                }
             }
             (None, Some(notch)) => edge.around_notch(notch, self.radius, corner),
             (None, None) => edge.along_top(corner),
@@ -314,6 +328,38 @@ impl Edge {
         self.line_to(right, floor);
     }
 
+    /// Goes over tabs that rise, go down or pass each other, by the highest one at each point.
+    fn over_moving(&mut self, floor: Pixels, height: Pixels, corner: Pixels, tabs: &[RaisedTab]) {
+        const STEP: f32 = 0.5;
+        const BESIDE: f32 = 0.01;
+        let (left, right) = (f32::from(self.page.left()), f32::from(self.page.right()));
+        let corner = f32::from(corner);
+        let around = f32::from(TAB_RADIUS.max(px(corner))) + 1.;
+        let steps = (around * 2. / STEP) as i32;
+        let near = |x: f32| (0..=steps).map(move |step| x - around + step as f32 * STEP);
+        let edges = tabs.iter().flat_map(|tab| [tab.left, tab.right]);
+        let mut points: Vec<f32> = edges
+            .map(f32::from)
+            .flat_map(|x| near(x).chain([x - BESIDE, x + BESIDE]))
+            .chain(near(left))
+            .chain([left, right])
+            .filter(|x| (left..=right).contains(x))
+            .collect();
+        points.sort_by(f32::total_cmp);
+        points.dedup();
+        for x in points {
+            let heights = tabs
+                .iter()
+                .map(|tab| height_at(x, tab, f32::from(height), left, corner));
+            let highest = heights.fold(0., f32::max);
+            let below = match highest > 0.3 {
+                true => -highest,
+                false => corner - arc(corner, x - left),
+            };
+            self.line_to(px(x), floor + px(below));
+        }
+    }
+
     fn filled(&self) -> anyhow::Result<Path> {
         let mut path = PathBuilder::fill();
         path.move_to(self.page.bottom_right());
@@ -360,5 +406,40 @@ impl Edge {
             }
             at = *to;
         }
+    }
+}
+
+/// The height of a round corner with this radius, `x` after its start.
+fn arc(radius: f32, x: f32) -> f32 {
+    let rest = (radius - x).clamp(0., radius);
+    (radius * radius - rest * rest).sqrt()
+}
+
+/// How far over the bottom of the row `tab` reaches at `x`.
+fn height_at(x: f32, tab: &RaisedTab, height: f32, page_left: f32, corner: f32) -> f32 {
+    let height = height * tab.rise;
+    let (start, end) = (f32::from(tab.left), f32::from(tab.right));
+    if height < 0.3 || end <= start {
+        return 0.;
+    }
+    let most = f32::from(TAB_RADIUS);
+    let half = (end - start) / 2.;
+    let closing = most.min(height / 2.);
+    let opening = closing.min((start - page_left).max(0.));
+    if x < start {
+        return opening - arc(opening, start - x);
+    }
+    if x > end {
+        return closing - arc(closing, x - end);
+    }
+    let first = most + (corner.max(most) - most) * (1. - opening / closing);
+    let first = first.min(height - opening).min(half);
+    let last = most.min(height - closing).min(half);
+    if x - start < first {
+        height - first + arc(first, x - start)
+    } else if end - x < last {
+        height - last + arc(last, end - x)
+    } else {
+        height
     }
 }
