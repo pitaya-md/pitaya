@@ -19,6 +19,8 @@ use crate::{
     names::{People, Tags},
 };
 
+language::translations!();
+
 const ID: &str = "suggestions";
 
 /// Adds the suggestions to every note. Call it after `workspace::init`.

@@ -8,6 +8,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Subscription, Window, canvas, div, prelude::FluentBuilder,
     px, relative,
 };
+use language::{Text, tr};
 use pdf::{LinkTarget, OutlineEntry, PageSize, PixelSize};
 use row_list::{Row, RowList, RowListEvent, RowPlace};
 use rustc_hash::FxHashSet;
@@ -41,10 +42,10 @@ pub enum Contents {
 impl Contents {
     const ALL: [Self; 2] = [Self::Pages, Self::Outline];
 
-    fn label(self) -> &'static str {
+    fn label(self) -> Text {
         match self {
-            Self::Pages => "Pages",
-            Self::Outline => "Outline",
+            Self::Pages => tr!("Pages"),
+            Self::Outline => tr!("Outline"),
         }
     }
 }
@@ -128,7 +129,7 @@ impl Row for PageRow {
             .id(("small-page", self.index))
             .debug_selector(move || format!("pdf-small-page-{number}"))
             .role(Role::ListItem)
-            .aria_label(format!("Page {number}"))
+            .aria_label(tr!("Page {number}"))
             .aria_selected(self.is_current)
             .size_full()
             .flex()
@@ -187,8 +188,8 @@ impl Row for EntryRow {
 impl Sidebar {
     pub(crate) fn new(document: Entity<PdfDocument>, cx: &mut Context<Self>) -> Self {
         let pages =
-            cx.new(|cx| RowList::<PageRow>::new("Pages", cx).with_row_height(PAGE_ROW_HEIGHT));
-        let outline = cx.new(|cx| RowList::new("Outline", cx));
+            cx.new(|cx| RowList::<PageRow>::new(tr!("Pages"), cx).with_row_height(PAGE_ROW_HEIGHT));
+        let outline = cx.new(|cx| RowList::new(tr!("Outline"), cx));
         let subscriptions = [
             cx.subscribe(&pages, |_, _, event, cx| match event {
                 RowListEvent::Opened(row) => {
@@ -296,7 +297,7 @@ impl Sidebar {
             hidden_below = (holds_others && !is_open).then_some(entry.depth);
             rows.push(EntryRow {
                 title: match entry.title.as_str() {
-                    "" => "Untitled".into(),
+                    "" => tr!("Untitled").into(),
                     title => title.to_owned().into(),
                 },
                 depth: entry.depth,
@@ -357,9 +358,9 @@ impl Sidebar {
                             self.entries = entries;
                             self.toggled.clear();
                         }
-                        "This PDF has no outline"
+                        tr!("This PDF has no outline").as_str()
                     }
-                    Outline::Broken => "The outline of this PDF cannot be read",
+                    Outline::Broken => tr!("The outline of this PDF cannot be read").as_str(),
                 };
                 let rows = self.entry_rows(cx);
                 let current = |rows: &[EntryRow]| {
@@ -420,7 +421,7 @@ impl Render for Sidebar {
         let selected = Contents::ALL.iter().position(|one| *one == self.contents);
         let choice = SegmentedControl::new(
             "pdf-sidebar-contents",
-            "Sidebar",
+            tr!("Sidebar"),
             labels,
             selected.unwrap_or_default(),
         )

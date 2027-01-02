@@ -1950,6 +1950,7 @@ dependencies = [
  "editor",
  "gpui",
  "jiff",
+ "language",
  "large_stack",
  "log",
  "markdown",
@@ -2213,6 +2214,7 @@ version = "0.1.0"
 dependencies = [
  "emoji",
  "gpui",
+ "language",
  "rand 0.9.5",
  "ui",
 ]
@@ -2372,11 +2374,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "evernote"
+version = "0.1.0"
+dependencies = [
+ "base64ct",
+ "html_markdown",
+ "import",
+ "jiff",
+ "log",
+ "markdown",
+ "md-5",
+ "notes_index",
+ "pretty_assertions",
+ "quick-xml 0.42.0",
+ "tempfile",
+ "thiserror 2.0.24",
+ "vault",
+]
+
+[[package]]
 name = "exchange_ui"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "database_ui",
+ "evernote",
  "export",
  "gpui",
  "graph_ui",
@@ -2424,6 +2446,7 @@ dependencies = [
  "jiff",
  "krilla",
  "krilla-svg",
+ "language",
  "large_stack",
  "log",
  "markdown",
@@ -4199,6 +4222,7 @@ name = "image_viewer"
 version = "0.1.0"
 dependencies = [
  "gpui",
+ "language",
  "markdown",
  "picture_limits",
  "thiserror 2.0.24",
@@ -4253,6 +4277,7 @@ dependencies = [
  "log",
  "notes_index",
  "parking_lot 0.13.0",
+ "percent-encoding",
  "pretty_assertions",
  "properties",
  "serde",
@@ -4780,6 +4805,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "gpui",
+ "language",
  "live_index",
  "log",
  "note_edit",
@@ -4958,6 +4984,7 @@ dependencies = [
  "futures",
  "gpui",
  "gpui_platform",
+ "language",
  "log",
  "markdown",
  "native_ui",
@@ -4981,6 +5008,7 @@ dependencies = [
  "font_files",
  "icon_files",
  "jiff",
+ "language",
  "log",
  "picture_files",
  "plugin_manifest",
@@ -5007,6 +5035,7 @@ dependencies = [
  "gpui",
  "history_ui",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown_ui",
@@ -5118,8 +5147,8 @@ dependencies = [
  "search",
  "serde",
  "serde_json",
- "similar",
  "tempfile",
+ "text_changes",
  "thiserror 2.0.24",
  "uuid",
  "vault",
@@ -5912,6 +5941,7 @@ name = "note_suggestions"
 version = "0.1.0"
 dependencies = [
  "gpui",
+ "language",
  "live_index",
  "log",
  "markdown_ui",
@@ -6530,6 +6560,7 @@ dependencies = [
  "gpui",
  "ignore",
  "jiff",
+ "language",
  "log",
  "pretty_assertions",
  "rustc-hash 2.1.5",
@@ -6846,6 +6877,7 @@ dependencies = [
  "editor",
  "gpui",
  "image",
+ "language",
  "log",
  "markdown",
  "markdown_ui",
@@ -7309,8 +7341,8 @@ dependencies = [
  "properties",
  "serde",
  "serde_json",
- "similar",
  "text",
+ "text_changes",
  "theme",
 ]
 
@@ -9623,6 +9655,7 @@ version = "0.1.0"
 dependencies = [
  "indexmap",
  "jiff",
+ "language",
  "log",
  "markdown",
  "pretty_assertions",
@@ -9644,6 +9677,7 @@ dependencies = [
  "gpui",
  "indexmap",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown",
@@ -10368,6 +10402,7 @@ dependencies = [
  "base64ct",
  "dunce",
  "jiff",
+ "language",
  "log",
  "pretty_assertions",
  "rustix",
@@ -10389,6 +10424,7 @@ dependencies = [
  "base64ct",
  "gpui",
  "jiff",
+ "language",
  "log",
  "markdown_ui",
  "pretty_assertions",

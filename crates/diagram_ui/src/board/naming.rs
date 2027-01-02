@@ -4,6 +4,7 @@ use gpui::{
     AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement, ParentElement, Pixels,
     Rgba, SharedString, Styled, Subscription, Window, div, px,
 };
+use language::tr;
 use ui::{TextField, TextFieldEvent};
 
 use super::{DrawingBoard, writing::measure};
@@ -50,7 +51,7 @@ impl DrawingBoard {
             return;
         }
         let field = cx.new(|cx| {
-            let mut field = TextField::new("Frame Name", window, cx);
+            let mut field = TextField::new(tr!("Frame Name"), window, cx);
             field.set_text(&name, cx);
             field.select(0..name.len(), cx);
             field

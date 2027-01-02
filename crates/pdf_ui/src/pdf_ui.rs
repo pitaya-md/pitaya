@@ -25,6 +25,8 @@ pub use layout::{PageLayout, Place, Zoom};
 pub use sidebar::{Contents, Sidebar, SidebarEvent};
 pub use view::PdfView;
 
+language::translations!();
+
 const KEY_CONTEXT: &str = "PdfView";
 
 /// How the process that reads files starts. Without it no file shows, because only the program knows

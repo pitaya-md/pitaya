@@ -1,0 +1,6 @@
+[
+	"Daily",
+	"HH",
+	"MM",
+	"now | date({})"
+]

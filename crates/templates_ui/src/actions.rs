@@ -1,5 +1,6 @@
 use gpui::{App, AppContext, Context, Task, Window};
 use jiff::Zoned;
+use language::{Text, tr};
 use live_index::title;
 use properties::{PropertyTypes, VaultSchema};
 use property_ui::read_schema;
@@ -40,7 +41,7 @@ pub fn library(workspace: &Workspace, cx: &mut App) -> Library {
 /// Goes on in the workspace with the result, or shows why there is none.
 pub fn then<R: 'static>(
     task: Task<Result<R, TemplateError>>,
-    failure: &'static str,
+    failure: Text,
     window: &Window,
     cx: &mut Context<Workspace>,
     next: impl FnOnce(R, &mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
@@ -50,7 +51,7 @@ pub fn then<R: 'static>(
         workspace
             .update_in(cx, |workspace, window, cx| match result {
                 Ok(result) => next(result, workspace, window, cx),
-                Err(error) => workspace.report(failure, &error, cx),
+                Err(error) => workspace.report(failure.as_str(), &error, cx),
             })
             .ok();
     })
@@ -85,7 +86,7 @@ pub fn open_daily_note(
         move |library| library.daily_note(&settings, &schema(&files), &Zoned::now()),
         cx,
     );
-    let failure = "The daily note could not be opened";
+    let failure = tr!("The daily note could not be opened");
     then(
         note,
         failure,
@@ -116,7 +117,7 @@ pub fn new_note(
         move |library| library.preview(&shown, &NoteRequest::default(), &Zoned::now()),
         cx,
     );
-    let failure = "The template could not be used";
+    let failure = tr!("The template could not be used");
     then(
         preview,
         failure,
@@ -127,8 +128,8 @@ pub fn new_note(
             let handle = cx.weak_entity();
             let name = template.name.clone();
             let dialog = cx.new(|cx| {
-                let heading = format!("New “{name}” Note");
-                let dialog = NameDialog::new(heading, "Create Note", name, window, cx);
+                let heading = tr!("New “{name}” Note");
+                let dialog = NameDialog::new(heading, tr!("Create Note"), name, window, cx);
                 let dialog = dialog.folder(folder.as_str(), cx);
                 dialog.on_confirm(move |names: Names, window, cx| {
                     let request = NoteRequest {
@@ -143,7 +144,7 @@ pub fn new_note(
                         .ok();
                 })
             });
-            workspace.open_modal(ModalKind::Dialog, "New note", dialog, window, cx);
+            workspace.open_modal(ModalKind::Dialog, tr!("New note"), dialog, window, cx);
         },
     );
 }
@@ -161,7 +162,7 @@ fn create_note(
         move |library| library.create_note(&template, &request, &schema(&files), &Zoned::now()),
         cx,
     );
-    then(note, "The note was not made", window, cx, open_at_end);
+    then(note, tr!("The note was not made"), window, cx, open_at_end);
 }
 
 /// Puts the text of a template at the cursor of the open note, and adds the properties that the
@@ -181,7 +182,7 @@ pub fn insert_template(
         move |library| library.insertion(&template, &name, &Zoned::now()),
         cx,
     );
-    let failure = "The template was not inserted";
+    let failure = tr!("The template was not inserted");
     then(
         insertion,
         failure,
@@ -193,7 +194,7 @@ pub fn insert_template(
             let text = buffer.read(cx).snapshot().to_string();
             let patch = match insertion.patch(&text, selection.range().start) {
                 Ok(patch) => patch,
-                Err(error) => return workspace.report(failure, &error, cx),
+                Err(error) => return workspace.report(failure.as_str(), &error, cx),
             };
             let replacements = patch.replacements().iter();
             let edits: Vec<_> = replacements
@@ -201,7 +202,7 @@ pub fn insert_template(
                 .collect();
             let edited = buffer.update(cx, |buffer, cx| buffer.edit(edits, cx));
             if let Err(error) = edited {
-                workspace.report(failure, &error, cx);
+                workspace.report(failure.as_str(), &error, cx);
             }
         },
     );
@@ -247,7 +248,9 @@ pub fn save_as_template(
                     let name = note.name.clone();
                     ask_for_template(&name, Some(note), workspace, window, cx);
                 }
-                Err(error) => workspace.report("The note could not be read", &error, cx),
+                Err(error) => {
+                    workspace.report(tr!("The note could not be read").as_str(), &error, cx)
+                }
             })
             .ok();
     })
@@ -270,7 +273,7 @@ fn ask_for_template(
         },
         cx,
     );
-    let failure = "The templates could not be read";
+    let failure = tr!("The templates could not be read");
     then(
         latest,
         failure,
@@ -280,7 +283,7 @@ fn ask_for_template(
             let handle = cx.weak_entity();
             let dialog =
                 cx.new(|cx| NewTemplateDialog::new(&name, note, latest, handle, window, cx));
-            workspace.open_modal(ModalKind::Dialog, "New template", dialog, window, cx);
+            workspace.open_modal(ModalKind::Dialog, tr!("New template"), dialog, window, cx);
         },
     );
 }

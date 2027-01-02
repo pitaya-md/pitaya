@@ -275,7 +275,7 @@ impl Widgets<'_> {
         Widget::new(key, move |_, _, _| {
             blocks::callout_icon(&kind, Some(title.into()), &style).into_any_element()
         })
-        .read_as(move |_| title.to_owned())
+        .read_as(move |_| title.to_string())
         .estimated_size(estimate)
     }
 

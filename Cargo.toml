@@ -28,6 +28,7 @@ drawing = { path = "crates/drawing" }
 editor = { path = "crates/editor" }
 emoji = { path = "crates/emoji" }
 emoji_picker = { path = "crates/emoji_picker" }
+evernote = { path = "crates/evernote" }
 exchange_ui = { path = "crates/exchange_ui" }
 file_lock = { path = "crates/file_lock" }
 font_files = { path = "crates/font_files" }
@@ -184,6 +185,7 @@ pbkdf2 = "0.13.0"
 pretty_assertions = "1.4.1"
 proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
 proptest = "1.12.0"
+quick-xml = "0.42.0"
 quote = "1.0.45"
 rand = "0.9.5"
 ratex-font = "=0.1.16"
@@ -320,6 +322,7 @@ date_picker = { opt-level = "s" }
 diagram_ui = { opt-level = "s" }
 emoji = { opt-level = "s" }
 emoji_picker = { opt-level = "s" }
+evernote = { opt-level = "s" }
 exchange_ui = { opt-level = "s" }
 export = { opt-level = "s" }
 formula_ui = { opt-level = "s" }

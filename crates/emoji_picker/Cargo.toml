@@ -15,5 +15,9 @@ path = "src/emoji_picker.rs"
 [dependencies]
 emoji.workspace = true
 gpui.workspace = true
+language = { workspace = true, features = ["gpui"] }
 rand.workspace = true
 ui.workspace = true
+
+[dev-dependencies]
+language = { workspace = true, features = ["test-support"] }

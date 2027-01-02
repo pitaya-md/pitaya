@@ -1,0 +1,5 @@
+[
+	"\"liga\" 0, \"clig\" 0, \"calt\" 0",
+	"Pitaya",
+	"default-src 'none'; img-src data:; style-src 'unsafe-inline'"
+]

@@ -20,6 +20,7 @@ path = "tests/it/main.rs"
 css.workspace = true
 font_files.workspace = true
 icon_files.workspace = true
+language.workspace = true
 picture_files.workspace = true
 jiff = { workspace = true, features = ["serde"] }
 log.workspace = true
@@ -36,5 +37,6 @@ url.workspace = true
 vault.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 tempfile.workspace = true

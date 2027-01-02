@@ -1,8 +1,11 @@
 //! The way of notes out of Pitaya, and into it from other apps.
 
+mod apps;
 mod export_file;
+mod from_evernote;
 mod from_notion;
 mod from_obsidian;
+mod import_dialog;
 mod job;
 mod outcome;
 mod parts;
@@ -12,6 +15,7 @@ mod write_file;
 use gpui::App;
 use workspace::{Command, Commands, IdTaken, MenuName};
 
+use apps::{OtherApp, choose_app};
 use export_file::{Format, export};
 pub use from_notion::NotionServices;
 use job::VaultImport;
@@ -33,12 +37,6 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
             .note_menu(2)
             .more_menu(2)
     };
-    let obsidian = Command::in_workspace(
-        "import.obsidian",
-        "Import from Obsidian…",
-        from_obsidian::choose_vault,
-    );
-    let notion = Command::in_workspace("import.notion", "Import from Notion…", from_notion::start);
     let cancel = Command::in_workspace("import.cancel", "Cancel Import", |workspace, _, cx| {
         VaultImport::of(workspace.vault(), cx).update(cx, VaultImport::cancel);
     });
@@ -60,8 +58,8 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
         command("export.active-html", "Export as HTML…", Format::Html),
         command("export.active-pdf", "Export as PDF…", Format::Pdf),
         command("export.active-csv", "Export as CSV…", Format::Csv),
-        obsidian.menu(MenuName::File, 4),
-        notion.menu(MenuName::File, 4),
+        Command::in_workspace("import.app", "Import from Another App…", choose_app)
+            .menu(MenuName::File, 4),
         Command::in_workspace(
             "import.obsidian-settings",
             "Use Obsidian Settings of This Vault…",
@@ -70,5 +68,11 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
         cancel,
         result,
     ];
-    Commands::register("Import and Export", commands, cx)
+    let apps = OtherApp::ALL.map(|app| {
+        let label = format!("Import from {}…", app.name());
+        Command::in_workspace(app.command(), label, move |workspace, window, cx| {
+            app.start(workspace, window, cx);
+        })
+    });
+    Commands::register("Import and Export", commands.into_iter().chain(apps), cx)
 }

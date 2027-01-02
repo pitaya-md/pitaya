@@ -10,6 +10,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Pixels, Point, Render, Role,
     StatefulInteractiveElement, Styled, Window, anchored, deferred, div, point, px,
 };
+use language::{Language, Text, tr};
 use ui::{
     Button, ButtonVariant, ControlSize, IconName, Menu, MenuItem, Popover, Separator, ThemeContext,
     menu_surface, rems_from_px,
@@ -20,43 +21,43 @@ const HEIGHT: Pixels = px(36.);
 const GAP: Pixels = px(8.);
 
 /// A command of the bar: its name, its icon and what it does.
-type Entry = (&'static str, IconName, fn() -> Box<dyn Action>);
+type Entry = (Text, IconName, fn() -> Box<dyn Action>);
 
 macro_rules! entries {
-    ($($label:literal $icon:ident $action:ident,)*) => {
+    ($($label:expr, $icon:ident, $action:ident;)*) => {
         &[$(($label, IconName::$icon, || Box::new($action)),)*]
     };
 }
 
 const TURN_INTO: &[Entry] = entries! {
-    "Text" Text TurnIntoText,
-    "Heading 1" Heading ToggleHeading1,
-    "Heading 2" Heading ToggleHeading2,
-    "Heading 3" Heading ToggleHeading3,
-    "Bulleted List" ListUnordered ToggleBulletedList,
-    "Numbered List" ListOrdered ToggleNumberedList,
-    "Task List" ListChecklist ToggleTask,
-    "Quote" Blockquote ToggleQuote,
+    tr!("Text"), Text, TurnIntoText;
+    tr!("Heading 1"), Heading, ToggleHeading1;
+    tr!("Heading 2"), Heading, ToggleHeading2;
+    tr!("Heading 3"), Heading, ToggleHeading3;
+    tr!("Bulleted List"), ListUnordered, ToggleBulletedList;
+    tr!("Numbered List"), ListOrdered, ToggleNumberedList;
+    tr!("Task List"), ListChecklist, ToggleTask;
+    tr!("Quote"), Blockquote, ToggleQuote;
 };
 const INLINE: &[Entry] = entries! {
-    "Bold" Bold ToggleStrong,
-    "Italic" Italic ToggleEmphasis,
-    "Inline Formula" Function ToggleMath,
-    "Link" Link ToggleLink,
+    tr!("Bold"), Bold, ToggleStrong;
+    tr!("Italic"), Italic, ToggleEmphasis;
+    tr!("Inline Formula"), Function, ToggleMath;
+    tr!("Link"), Link, ToggleLink;
 };
 const BLOCK: &[Entry] = entries! {
-    "Task List" ListChecklist ToggleTask,
-    "Quote" Blockquote ToggleQuote,
+    tr!("Task List"), ListChecklist, ToggleTask;
+    tr!("Quote"), Blockquote, ToggleQuote;
 };
 const MORE: &[Entry] = entries! {
-    "Strikethrough" Strikethrough ToggleStrikethrough,
-    "Highlight" Highlighter ToggleHighlight,
-    "Inline Code" Code ToggleCode,
-    "Code Block" CodeBlock InsertCodeBlock,
-    "Formula Block" Variable InsertMathBlock,
-    "Callout" ChatQuote InsertCallout,
-    "Image" Image InsertImage,
-    "Table" Table InsertTable,
+    tr!("Strikethrough"), Strikethrough, ToggleStrikethrough;
+    tr!("Highlight"), Highlighter, ToggleHighlight;
+    tr!("Inline Code"), Code, ToggleCode;
+    tr!("Code Block"), CodeBlock, InsertCodeBlock;
+    tr!("Formula Block"), Variable, InsertMathBlock;
+    tr!("Callout"), ChatQuote, InsertCallout;
+    tr!("Image"), Image, InsertImage;
+    tr!("Table"), Table, InsertTable;
 };
 
 pub(crate) struct SelectionBar {
@@ -168,9 +169,9 @@ fn place_beside(
 
 fn button((label, icon, action): &Entry) -> impl IntoElement {
     let selector = format!("format {label}");
-    div()
-        .debug_selector(move || selector)
-        .child(Button::icon_only(*label, *icon, *label).action(action()))
+    div().debug_selector(move || selector).child(
+        Button::icon_only(label.in_language(Language::English), *icon, *label).action(action()),
+    )
 }
 
 fn menu(trigger: Button, entries: &'static [Entry]) -> Popover {
@@ -189,15 +190,15 @@ fn separator() -> Div {
 
 impl Render for SelectionBar {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let turn_into = Button::new("turn-into", "Text")
+        let turn_into = Button::new("turn-into", tr!("Text"))
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small);
-        let more = Button::icon_only("more", IconName::MoreHorizontal, "More");
+        let more = Button::icon_only("more", IconName::MoreHorizontal, tr!("More"));
         menu_surface(div().id("selection-bar"), cx)
             .debug_selector(|| "selection-bar".to_owned())
             .track_focus(&self.focus)
             .role(Role::Toolbar)
-            .aria_label("Format selection")
+            .aria_label(tr!("Format selection"))
             .occlude()
             // The focus stays in the text, which the commands are for.
             .capture_any_mouse_down(|_, window, _| window.prevent_default())

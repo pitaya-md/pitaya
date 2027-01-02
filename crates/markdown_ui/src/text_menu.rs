@@ -6,6 +6,7 @@ use gpui::{
     Action, App, Context, InteractiveElement, IntoElement, MouseButton, ParentElement,
     SharedString, Styled, Task, Window, div,
 };
+use language::{Text, tr};
 use note_text::CalloutKind;
 use std::rc::{Rc, Weak};
 use theme::CalloutTypes;
@@ -14,102 +15,108 @@ use ui::{AddItems, ContextMenu, IconName, LateItems, Menu, MenuItem};
 /// The longest text that the dictionary looks up.
 const MAX_LOOK_UP: usize = 60;
 
-type Entry = (&'static str, IconName, fn() -> Box<dyn Action>);
+type Entry = (Text, IconName, fn() -> Box<dyn Action>);
 
 const FORMAT: &[Entry] = &[
-    ("Bold", IconName::Bold, || Box::new(ToggleStrong)),
-    ("Italic", IconName::Italic, || Box::new(ToggleEmphasis)),
-    ("Strikethrough", IconName::Strikethrough, || {
+    (tr!("Bold"), IconName::Bold, || Box::new(ToggleStrong)),
+    (tr!("Italic"), IconName::Italic, || Box::new(ToggleEmphasis)),
+    (tr!("Strikethrough"), IconName::Strikethrough, || {
         Box::new(ToggleStrikethrough)
     }),
-    ("Highlight", IconName::Highlighter, || {
+    (tr!("Highlight"), IconName::Highlighter, || {
         Box::new(ToggleHighlight)
     }),
-    ("Inline Code", IconName::Code, || Box::new(ToggleCode)),
-    ("Link", IconName::Link, || Box::new(ToggleLink)),
+    (tr!("Inline Code"), IconName::Code, || Box::new(ToggleCode)),
+    (tr!("Link"), IconName::Link, || Box::new(ToggleLink)),
 ];
 
 const TURN_INTO: &[Entry] = &[
-    ("Text", IconName::Text, || Box::new(TurnIntoText)),
-    ("Heading 1", IconName::Heading, || Box::new(ToggleHeading1)),
-    ("Heading 2", IconName::Heading, || Box::new(ToggleHeading2)),
-    ("Heading 3", IconName::Heading, || Box::new(ToggleHeading3)),
-    ("Quote", IconName::Blockquote, || Box::new(ToggleQuote)),
-    ("Code Block", IconName::CodeBlock, || {
+    (tr!("Text"), IconName::Text, || Box::new(TurnIntoText)),
+    (tr!("Heading 1"), IconName::Heading, || {
+        Box::new(ToggleHeading1)
+    }),
+    (tr!("Heading 2"), IconName::Heading, || {
+        Box::new(ToggleHeading2)
+    }),
+    (tr!("Heading 3"), IconName::Heading, || {
+        Box::new(ToggleHeading3)
+    }),
+    (tr!("Quote"), IconName::Blockquote, || Box::new(ToggleQuote)),
+    (tr!("Code Block"), IconName::CodeBlock, || {
         Box::new(InsertCodeBlock)
     }),
-    ("Task List", IconName::ListChecklist, || {
+    (tr!("Task List"), IconName::ListChecklist, || {
         Box::new(ToggleTask)
     }),
-    ("Bulleted List", IconName::ListUnordered, || {
+    (tr!("Bulleted List"), IconName::ListUnordered, || {
         Box::new(ToggleBulletedList)
     }),
-    ("Numbered List", IconName::ListOrdered, || {
+    (tr!("Numbered List"), IconName::ListOrdered, || {
         Box::new(ToggleNumberedList)
     }),
 ];
 
 const INSERT: &[Entry] = &[
-    ("Link", IconName::Link, || Box::new(ToggleLink)),
-    ("Image", IconName::Image, || Box::new(InsertImage)),
-    ("Inline Formula", IconName::Function, || {
+    (tr!("Link"), IconName::Link, || Box::new(ToggleLink)),
+    (tr!("Image"), IconName::Image, || Box::new(InsertImage)),
+    (tr!("Inline Formula"), IconName::Function, || {
         Box::new(ToggleMath)
     }),
-    ("Formula Block", IconName::Variable, || {
+    (tr!("Formula Block"), IconName::Variable, || {
         Box::new(InsertMathBlock)
     }),
-    ("Table", IconName::Grid, || Box::new(InsertTable)),
+    (tr!("Table"), IconName::Grid, || Box::new(InsertTable)),
 ];
 
-type TableEntry = (&'static str, fn() -> Box<dyn Action>);
+type TableEntry = (Text, fn() -> Box<dyn Action>);
 
 const TABLE_ADD: &[TableEntry] = &[
-    ("Row Above", || Box::new(AddTableRowAbove)),
-    ("Row Below", || Box::new(AddTableRowBelow)),
-    ("Row at End", || Box::new(AddTableRowAtEnd)),
-    ("Column Left", || Box::new(AddTableColumnLeft)),
-    ("Column Right", || Box::new(AddTableColumnRight)),
-    ("Column at End", || Box::new(AddTableColumnAtEnd)),
+    (tr!("Row Above"), || Box::new(AddTableRowAbove)),
+    (tr!("Row Below"), || Box::new(AddTableRowBelow)),
+    (tr!("Row at End"), || Box::new(AddTableRowAtEnd)),
+    (tr!("Column Left"), || Box::new(AddTableColumnLeft)),
+    (tr!("Column Right"), || Box::new(AddTableColumnRight)),
+    (tr!("Column at End"), || Box::new(AddTableColumnAtEnd)),
 ];
 
 const TABLE_DUPLICATE: &[TableEntry] = &[
-    ("Row", || Box::new(DuplicateTableRow)),
-    ("Column", || Box::new(DuplicateTableColumn)),
+    (tr!("Row"), || Box::new(DuplicateTableRow)),
+    (tr!("Column"), || Box::new(DuplicateTableColumn)),
 ];
 
 const TABLE_MOVE: &[TableEntry] = &[
-    ("Row Up", || Box::new(MoveTableRowUp)),
-    ("Row Down", || Box::new(MoveTableRowDown)),
-    ("Column Left", || Box::new(MoveTableColumnLeft)),
-    ("Column Right", || Box::new(MoveTableColumnRight)),
+    (tr!("Row Up"), || Box::new(MoveTableRowUp)),
+    (tr!("Row Down"), || Box::new(MoveTableRowDown)),
+    (tr!("Column Left"), || Box::new(MoveTableColumnLeft)),
+    (tr!("Column Right"), || Box::new(MoveTableColumnRight)),
 ];
 
 const TABLE_ALIGN: &[TableEntry] = &[
-    ("Left", || Box::new(AlignTableColumnLeft)),
-    ("Center", || Box::new(AlignTableColumnCenter)),
-    ("Right", || Box::new(AlignTableColumnRight)),
+    (tr!("Left"), || Box::new(AlignTableColumnLeft)),
+    (tr!("Center"), || Box::new(AlignTableColumnCenter)),
+    (tr!("Right"), || Box::new(AlignTableColumnRight)),
 ];
 
 const TABLE_COPY: &[TableEntry] = &[
-    ("Row", || Box::new(CopyTableRow)),
-    ("Column", || Box::new(CopyTableColumn)),
-    ("Table", || Box::new(CopyTable)),
-    ("Table as Markdown", || Box::new(CopyTableAsMarkdown)),
+    (tr!("Row"), || Box::new(CopyTableRow)),
+    (tr!("Column"), || Box::new(CopyTableColumn)),
+    (tr!("Table"), || Box::new(CopyTable)),
+    (tr!("Table as Markdown"), || Box::new(CopyTableAsMarkdown)),
 ];
 
-const TABLE_SUBMENUS: &[(&str, &[TableEntry])] = &[
-    ("Add", TABLE_ADD),
-    ("Duplicate", TABLE_DUPLICATE),
-    ("Move", TABLE_MOVE),
-    ("Align Column", TABLE_ALIGN),
-    ("Copy", TABLE_COPY),
+const TABLE_SUBMENUS: &[(Text, &[TableEntry])] = &[
+    (tr!("Add"), TABLE_ADD),
+    (tr!("Duplicate"), TABLE_DUPLICATE),
+    (tr!("Move"), TABLE_MOVE),
+    (tr!("Align Column"), TABLE_ALIGN),
+    (tr!("Copy"), TABLE_COPY),
 ];
 
 const TABLE_DELETE: &[TableEntry] = &[
-    ("Clear Cell", || Box::new(ClearTableCell)),
-    ("Delete Row", || Box::new(DeleteTableRow)),
-    ("Delete Column", || Box::new(DeleteTableColumn)),
-    ("Delete Table", || Box::new(DeleteTable)),
+    (tr!("Clear Cell"), || Box::new(ClearTableCell)),
+    (tr!("Delete Row"), || Box::new(DeleteTableRow)),
+    (tr!("Delete Column"), || Box::new(DeleteTableColumn)),
+    (tr!("Delete Table"), || Box::new(DeleteTable)),
 ];
 
 fn add_entries(menu: Menu, entries: &[Entry]) -> Menu {
@@ -216,7 +223,7 @@ impl NoteEditor {
             });
             menu.item(item.icon(insertion.icon))
         });
-        menu.submenu("Callout", Some(IconName::ChatQuote), add_callouts)
+        menu.submenu(tr!("Callout"), Some(IconName::ChatQuote), add_callouts)
     }
 
     fn build_text_menu(&self, menu: Menu, cx: &App) -> Menu {
@@ -229,45 +236,48 @@ impl NoteEditor {
         let mut menu = menu;
         if let Some(phrase) = phrase(&selected).filter(|_| cfg!(target_os = "macos")) {
             let address = dictionary_address(phrase);
-            let label = format!("Look Up “{phrase}”");
+            let label = tr!("Look Up “{phrase}”");
             menu = menu
                 .item(MenuItem::new(label, move |_, cx| cx.open_url(&address)))
                 .separator();
         }
         if accepts_typing {
-            menu = menu.item(MenuItem::action("Cut", Box::new(Cut)).disabled(is_empty));
+            menu = menu.item(MenuItem::action(tr!("Cut"), Box::new(Cut)).disabled(is_empty));
         }
-        menu = menu.item(MenuItem::action("Copy", Box::new(Copy)).disabled(is_empty));
+        menu = menu.item(MenuItem::action(tr!("Copy"), Box::new(Copy)).disabled(is_empty));
         if accepts_typing {
             menu = menu
-                .item(MenuItem::action("Paste", Box::new(Paste)))
+                .item(MenuItem::action(tr!("Paste"), Box::new(Paste)))
                 .item(MenuItem::action(
-                    "Paste as Plain Text",
+                    tr!("Paste as Plain Text"),
                     Box::new(PasteAsPlainText),
                 ));
         }
-        menu = menu.item(MenuItem::action("Select All", Box::new(SelectAll)));
+        menu = menu.item(MenuItem::action(tr!("Select All"), Box::new(SelectAll)));
         menu = menu
             .separator()
-            .item(MenuItem::action("Copy Line", Box::new(CopyLine)));
+            .item(MenuItem::action(tr!("Copy Line"), Box::new(CopyLine)));
         if accepts_typing {
-            menu = menu.item(MenuItem::action("Duplicate Line", Box::new(DuplicateLine)));
+            menu = menu.item(MenuItem::action(
+                tr!("Duplicate Line"),
+                Box::new(DuplicateLine),
+            ));
         }
         if accepts_typing && self.preview().is_some() {
             let is_in_cell = editor.is_in_cell();
             menu = menu.separator();
             if !is_in_cell {
-                menu = menu.submenu("Turn Into", Some(IconName::Text), |menu| {
+                menu = menu.submenu(tr!("Turn Into"), Some(IconName::Text), |menu| {
                     add_entries(menu, TURN_INTO)
                 });
             }
-            menu = menu.submenu("Insert", Some(IconName::Plus), |menu| {
+            menu = menu.submenu(tr!("Insert"), Some(IconName::Plus), |menu| {
                 self.add_insertions(menu)
             });
             if is_in_cell {
-                menu = add_table(menu.separator().heading("Table"));
+                menu = add_table(menu.separator().heading(tr!("Table")));
             }
-            menu = add_entries(menu.separator().heading("Format"), FORMAT);
+            menu = add_entries(menu.separator().heading(tr!("Format")), FORMAT);
         }
         self.text_menu.items.add_to(menu)
     }

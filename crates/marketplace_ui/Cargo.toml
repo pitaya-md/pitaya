@@ -15,6 +15,7 @@ path = "src/marketplace_ui.rs"
 [dependencies]
 futures.workspace = true
 gpui.workspace = true
+language = { workspace = true, features = ["gpui"] }
 log.workspace = true
 markdown_ui.workspace = true
 jiff.workspace = true
@@ -39,6 +40,7 @@ workspace.workspace = true
 database_ui.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
 history_ui.workspace = true
+language = { workspace = true, features = ["test-support"] }
 live_index.workspace = true
 pretty_assertions.workspace = true
 secrets.workspace = true

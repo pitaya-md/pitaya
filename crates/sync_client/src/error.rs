@@ -57,6 +57,8 @@ pub enum Error {
     TooManyDevices,
     #[error("the server is too old for this version of the app")]
     ServerTooOld,
+    #[error("this version of the app is too old for the server. Update Pitaya first")]
+    AppTooOld,
     #[error("this server does not offer access for agents")]
     NoAgentAccess,
     #[error("the file changed on the server")]
@@ -69,6 +71,8 @@ pub enum Error {
     TooLarge,
     #[error("the vault has no space left on the server")]
     VaultFull,
+    #[error("the disk of the server is full. Whoever runs the server has to make room")]
+    ServerFull,
     #[error("the server sent more than this can be")]
     AnswerTooLong,
     #[error("a photo has to be a PNG, JPEG, GIF or WebP picture")]
@@ -118,6 +122,7 @@ impl Error {
             403 => Self::NoAccess(error),
             404 => Self::NotFound,
             413 => Self::TooLarge,
+            507 if error.code.as_deref() == Some("storage_full") => Self::ServerFull,
             507 => Self::VaultFull,
             _ if is_busy => Self::Busy {
                 retry_after: retry_after.unwrap_or(DEFAULT_WAIT),

@@ -1,18 +1,18 @@
-use std::{io::Read, sync::Arc, time::Duration};
+use std::{cell::RefCell, io::Read, rc::Rc, sync::Arc, time::Duration};
 
 use flate2::read::GzDecoder;
 use gpui::{
-    Entity, InputEvent as _, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext,
-    VisualTestContext, px, size,
+    Entity, InputEvent as _, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point,
+    TestAppContext, VisualTestContext, px, size,
 };
 use plugin_host::PluginKind;
 use plugin_ui::{PluginPackage, Plugins};
 use pretty_assertions::assert_eq;
 use secrets::{MemorySecrets, Password};
 use serde_json::Value;
-use sharing_ui::{PublicLinks, PublishView};
+use sharing_ui::{NotChanged, PublicLinks, PublishView};
 use sync::{ShareKey, SyncPath};
-use sync_client::{PublicLink, SystemClock, VaultFiles, VaultKeyAccess};
+use sync_client::{PublicLink, SettingsChange, SystemClock, VaultFiles, VaultKeyAccess};
 use sync_test_server::{TestClock, TestServer};
 use test_window::vault_path;
 
@@ -126,25 +126,7 @@ fn a_published_note_follows_its_changes_until_it_is_stopped(cx: &mut TestAppCont
     until("the stop", view_cx, |_| opened(&server, &link).is_none());
 }
 
-#[gpui::test]
-fn a_note_is_published_when_the_dialog_closes_at_once(cx: &mut TestAppContext) {
-    let server = TestServer::new(Arc::new(SystemClock));
-    let owner = Owner::new(&server, cx);
-    let open = owner.window.vault(cx);
-    until("the note on the server", cx, |_| {
-        server.files(&owner.vault).len() == 1
-    });
-    let links = cx.update(|cx| PublicLinks::of(&open, cx));
-    let sync = owner.sync.clone();
-    let (view, view_cx) =
-        cx.add_window_view(|_, cx| PublishView::new(links.clone(), &sync, vault_path(NOTE), cx));
-    view_cx.simulate_resize(size(px(700.), px(700.)));
-    until("the answer of the server", view_cx, |cx| {
-        links.read_with(cx, |links, _| links.is_offered())
-    });
-    view_cx.update(|window, _| window.refresh());
-    let position = view_cx.debug_bounds("publish.switch").unwrap().center();
-
+fn press_and_close(position: Point<Pixels>, view_cx: &mut VisualTestContext) {
     view_cx.update(|window, cx| {
         let (button, modifiers) = (MouseButton::Left, Modifiers::none());
         let down = MouseDownEvent {
@@ -164,8 +146,69 @@ fn a_note_is_published_when_the_dialog_closes_at_once(cx: &mut TestAppContext) {
         window.dispatch_event(up.to_platform_input(), cx);
         window.remove_window();
     });
+}
+
+#[gpui::test]
+fn a_person_hears_that_a_note_was_not_published_after_the_dialog_closed(cx: &mut TestAppContext) {
+    let server = TestServer::new(Arc::new(SystemClock));
+    let owner = Owner::new(&server, cx);
+    let open = owner.window.vault(cx);
+    until("the note on the server", cx, |_| {
+        server.files(&owner.vault).len() == 1
+    });
+    let links = cx.update(|cx| PublicLinks::of(&open, cx));
+    let problems = Rc::new(RefCell::new(Vec::new()));
+    let heard = problems.clone();
+    cx.update(|cx| {
+        cx.subscribe(&links, move |_, NotChanged(problem), _| {
+            heard.borrow_mut().push(problem.clone());
+        })
+        .detach();
+    });
+    let sync = owner.sync.clone();
+    let (view, view_cx) =
+        cx.add_window_view(|_, cx| PublishView::new(links.clone(), &sync, vault_path(NOTE), cx));
+    view_cx.simulate_resize(size(px(700.), px(700.)));
+    until("the answer of the server", view_cx, |cx| {
+        links.read_with(cx, |links, _| links.is_offered())
+    });
+    view_cx.update(|window, _| window.refresh());
+    let position = view_cx.debug_bounds("publish.switch").unwrap().center();
+    let files = sync.read_with(view_cx, |sync, _| sync.files().unwrap());
+    let change = SettingsChange {
+        allow_public_links: Some(false),
+        ..SettingsChange::default()
+    };
+    files.client().change_vault(files.vault(), &change).unwrap();
+    drop(view);
+    press_and_close(position, view_cx);
+
+    until("the problem", cx, |_| problems.borrow().len() == 1);
+    assert!(links.read_with(cx, |links, _| links.link(&vault_path(NOTE)).is_none()));
+}
+
+#[gpui::test]
+fn a_note_is_published_when_the_dialog_closes_at_once(cx: &mut TestAppContext) {
+    let server = TestServer::new(Arc::new(SystemClock));
+    let owner = Owner::new(&server, cx);
+    let open = owner.window.vault(cx);
+    until("the note on the server", cx, |_| {
+        server.files(&owner.vault).len() == 1
+    });
+    let links = cx.update(|cx| PublicLinks::of(&open, cx));
+    let sync = owner.sync.clone();
+    let (view, view_cx) =
+        cx.add_window_view(|_, cx| PublishView::new(links.clone(), &sync, vault_path(NOTE), cx));
+    view_cx.simulate_resize(size(px(700.), px(700.)));
+    until("the answer of the server", view_cx, |cx| {
+        links.read_with(cx, |links, _| links.is_offered())
+    });
+    view_cx.update(|window, _| window.refresh());
+    let position = view_cx.debug_bounds("publish.switch").unwrap().center();
+
     let closed = view.downgrade();
     drop(view);
+    press_and_close(position, view_cx);
 
     until("the link", cx, |cx| {
         links.read_with(cx, |links, _| links.link(&vault_path(NOTE)).is_some())
