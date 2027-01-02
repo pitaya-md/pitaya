@@ -18,6 +18,7 @@ mod locks;
 mod lookup;
 mod note;
 mod order;
+mod outside_file;
 mod path;
 mod recovered;
 #[cfg(test)]
@@ -50,6 +51,7 @@ pub use history::{NoteVersion, VersionHash, VersionId, VersionReason};
 pub use info::VaultInfo;
 pub use note::{Blob, Note, Revision, Saved, decode, encode_like};
 pub use order::compare_names;
+pub use outside_file::{OutsideFile, OutsideWatcher};
 pub use path::{FileName, NameError, PathError, VaultPath, without_paths};
 pub use recovered::{RecoveredId, RecoveredItem};
 use scan::HiddenNames;

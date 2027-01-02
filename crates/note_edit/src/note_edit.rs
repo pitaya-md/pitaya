@@ -177,7 +177,7 @@ pub async fn save_open_notes(
             return Ok(());
         };
         let has_problem = workspace.update(cx, |workspace, cx| {
-            let mut unsaved = workspace.vault().read(cx).unsaved_documents();
+            let mut unsaved = workspace.vault().read(cx).unsaved_documents(cx);
             unsaved.any(|document| document.read(cx).problem().is_some())
         })?;
         if has_problem || tries == MOST_TRIES {

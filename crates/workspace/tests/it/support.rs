@@ -193,6 +193,11 @@ impl TestWindow {
             .unwrap()
     }
 
+    pub fn vault(&self, cx: &TestAppContext) -> Entity<OpenVault> {
+        self.workspace(cx)
+            .read_with(cx, |workspace, _| workspace.vault().clone())
+    }
+
     pub fn update<R>(
         &self,
         cx: &mut TestAppContext,

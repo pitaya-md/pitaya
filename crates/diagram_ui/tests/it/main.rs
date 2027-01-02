@@ -178,7 +178,7 @@ fn a_new_drawing_is_drawn_and_kept_in_the_note(cx: &mut TestAppContext) {
     assert_eq!(elements(cx), 2);
     let text = window.vault(cx);
     let text = text.read_with(cx, |vault, cx| {
-        let mut documents = vault.unsaved_documents();
+        let mut documents = vault.unsaved_documents(cx);
         let document = documents.next().map(|document| document.read(cx));
         document.map(|it| it.buffer().read(cx).snapshot().to_string())
     });

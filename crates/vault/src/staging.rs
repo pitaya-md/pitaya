@@ -96,15 +96,7 @@ impl Staging {
     }
 
     pub fn new_version(&self, original: &Path, bytes: &[u8]) -> io::Result<Staged> {
-        self.stage(bytes, |location| {
-            lookup(|| fs::copy(original, location))?;
-            let file = OpenOptions::new()
-                .write(true)
-                .truncate(true)
-                .open(location)?;
-            copy_creation_time(original, &file)?;
-            Ok(file)
-        })
+        self.stage(bytes, |location| copy_to_fill(original, location))
     }
 
     fn stage(
@@ -128,14 +120,41 @@ impl Staging {
             _presence: presence,
         };
         create_config_folder(&self.folder)?;
-        let mut file = create(&staged.location)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
+        fill(create(&staged.location)?, bytes)?;
         Ok(staged)
     }
 }
 
+fn copy_to_fill(original: &Path, location: &Path) -> io::Result<File> {
+    lookup(|| fs::copy(original, location))?;
+    let file = OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(location)?;
+    copy_creation_time(original, &file)?;
+    Ok(file)
+}
+
+fn fill(mut file: File, bytes: &[u8]) -> io::Result<()> {
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
 impl Staged {
+    /// A new version of a file that is in no vault, as a hidden file next to it. It has no lock that
+    /// other processes know, so use only [`Self::swap`].
+    pub fn beside(original: &Path, bytes: &[u8]) -> io::Result<Self> {
+        let name = format!(".pitaya-{}", Uuid::new_v4().simple());
+        let staged = Self {
+            location: original.with_file_name(name),
+            revision: Revision::of(bytes),
+            writes: PathBuf::new(),
+            _presence: None,
+        };
+        fill(copy_to_fill(original, &staged.location)?, bytes)?;
+        Ok(staged)
+    }
+
     pub fn revision(&self) -> Revision {
         self.revision
     }
@@ -175,7 +194,7 @@ impl Staged {
 
     /// The files trade places in one step, so a write by a program that does not use the lock is
     /// found after the swap and put back.
-    fn swap(mut self, target: &Path, expected: Revision) -> io::Result<Replaced> {
+    pub fn swap(mut self, target: &Path, expected: Revision) -> io::Result<Replaced> {
         if !exchange(&self.location, target)? {
             when_free(|| fs::rename(&self.location, target))?;
             self.location = PathBuf::new();
