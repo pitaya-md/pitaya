@@ -264,15 +264,21 @@ impl Transport for Gate {
             0 => self.server.send(request),
             status => Ok(Response {
                 status,
-                headers: Vec::new(),
-                body: Box::new(Cursor::new("<html>Sign in to this network</html>")),
+                headers: vec![(
+                    "content-type".to_owned(),
+                    "text/html; charset=utf-8".to_owned(),
+                )],
+                body: Box::new(Cursor::new(match status {
+                    404 => r#"{"error":"no such route","code":"route_not_found"}"#,
+                    _ => "<html>Sign in to this network</html>",
+                })),
             }),
         }
     }
 }
 
 #[test]
-fn a_refusal_that_is_not_from_the_server_keeps_the_session() {
+fn an_answer_that_is_not_from_the_server_keeps_the_session() {
     let setup = Setup::new();
     let gate = Arc::new(Gate {
         server: setup.server.clone(),
@@ -282,7 +288,7 @@ fn a_refusal_that_is_not_from_the_server_keeps_the_session() {
     let device = client(gate.clone(), secrets, setup.clock.clone());
     device.register(EMAIL, &password(PASSWORD), "Ada").unwrap();
     setup.server.expire_access_tokens();
-    for status in [401, 403, 404] {
+    for status in [200, 401, 403, 404] {
         gate.status.store(status, Ordering::SeqCst);
         assert!(matches!(
             device.vaults(),

@@ -6,7 +6,7 @@
 mod computers;
 mod start;
 
-use std::{fs, time::Duration};
+use std::{fs, sync::atomic::Ordering, time::Duration};
 
 use gpui::{Entity, TestAppContext};
 use pretty_assertions::assert_eq;
@@ -18,8 +18,8 @@ use test_window::vault_path;
 use workspace::AppStore;
 
 use computers::{
-    EMAIL, NO_SERVER, OtherComputer, PASSWORD, PLANS, ThisComputer, address, register, server,
-    wait_for_file,
+    EMAIL, NO_SERVER, Network, OtherComputer, PASSWORD, PLANS, ThisComputer, address, register,
+    server, wait_for_file,
 };
 
 const PLAN: &str = "# Plan\n\nCall Ada.\n";
@@ -1170,4 +1170,34 @@ fn the_app_starts_with_the_account_of_each_vault(cx: &mut TestAppContext) {
     computer.wait_for_summary("Synced", cx);
     assert_eq!(computer.window.on_disk("Plan.md").as_deref(), Some(PLAN));
     computer.account_page(cx).wait_for("sync.choose-account");
+}
+
+#[gpui::test]
+fn an_engine_that_failed_starts_again_until_it_keeps_failing(cx: &mut TestAppContext) {
+    let server = server();
+    let other = OtherComputer::create(&server, &[("Plan.md", PLAN)]);
+    let network = Network::new(&server);
+    let computer = ThisComputer::over(network.clone(), &[], cx);
+    let mut page = computer.page(cx);
+    page.sign_in();
+    page.join_the_vault_on_the_server();
+    computer.wait_for_summary("Synced", cx);
+
+    network.defects.store(1, Ordering::SeqCst);
+    other.write("New.md", "New\n", 1);
+    computer.run("sync.now", cx);
+    computer.wait_until(
+        "the new note",
+        |computer, _| computer.window.on_disk("New.md").is_some(),
+        cx,
+    );
+    assert_eq!(network.defects.load(Ordering::SeqCst), 0);
+    computer.wait_for_summary("Synced", cx);
+
+    network.defects.store(usize::MAX, Ordering::SeqCst);
+    computer.run("sync.now", cx);
+    computer.wait_for_summary("Sync stopped", cx);
+    network.defects.store(0, Ordering::SeqCst);
+    computer.run("sync.now", cx);
+    computer.wait_for_summary("Synced", cx);
 }

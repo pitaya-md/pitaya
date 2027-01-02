@@ -56,6 +56,15 @@ impl Response {
             .map(|(_, value)| value.as_str())
             .filter(|value| !value.is_empty())
     }
+
+    /// The server sends pages only to browsers, so this is the sign-in page of a network or the
+    /// notice of a proxy.
+    pub(crate) fn is_web_page(&self) -> bool {
+        self.header("Content-Type").is_some_and(|value| {
+            let kind = value.split(';').next().unwrap_or_default();
+            kind.trim().eq_ignore_ascii_case("text/html")
+        })
+    }
 }
 
 /// The request may or may not have reached the server.
