@@ -2,6 +2,7 @@ use std::{collections::BTreeMap, env::consts, io::Read};
 
 use base64ct::{Base64, Encoding};
 use jiff::Timestamp;
+use language::tr;
 use rustls::{SignatureScheme, crypto::aws_lc_rs};
 use serde::Deserialize;
 use settings::UpdateChannel;
@@ -185,7 +186,7 @@ impl Source {
             .map_err(|error: crate::NotAVersion| wrong(error.to_string()))?;
         let is_beta = manifest.channel != "stable" || version.is_beta();
         if channel == UpdateChannel::Stable && is_beta {
-            return Err(wrong(format!("{version} is a beta version")));
+            return Err(wrong(tr!("{version} is a beta version")));
         }
         let mut platforms = manifest.platforms;
         let package = platforms.remove(&platform());
@@ -203,11 +204,11 @@ impl Source {
         let sha256 = entry.sha256.to_ascii_lowercase();
         let is_digest = sha256.len() == 64 && sha256.bytes().all(|it| it.is_ascii_hexdigit());
         let problem = if entry.r#type != package_type() {
-            "its package is of another kind"
+            tr!("its package is of another kind")
         } else if !self.has(&entry.url) {
-            "its package is somewhere else"
+            tr!("its package is somewhere else")
         } else if !is_digest || entry.size == 0 {
-            "its package cannot be checked"
+            tr!("its package cannot be checked")
         } else {
             return Ok(Package {
                 address: entry.url,
@@ -215,7 +216,7 @@ impl Source {
                 size: entry.size,
             });
         };
-        Err(UpdateError::Manifest(problem.to_owned()))
+        Err(UpdateError::Manifest(problem.to_string()))
     }
 }
 
@@ -249,7 +250,7 @@ fn read(address: &Url, web: &dyn Web) -> Result<Vec<u8>, UpdateError> {
     body.read_to_end(&mut bytes)
         .map_err(|error| failed(error.to_string()))?;
     if bytes.len() as u64 > MOST_BYTES {
-        return Err(failed("the answer is too large".to_owned()).into());
+        return Err(failed(tr!("the answer is too large").to_string()).into());
     }
     Ok(bytes)
 }

@@ -19,6 +19,8 @@ pub use folder::{CreateError, create as create_folder, place};
 use page::Page;
 pub use page::usual_place;
 
+language::translations!();
+
 /// Gives windows without a vault their page. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     after_opening::init(cx);

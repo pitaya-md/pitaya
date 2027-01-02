@@ -10,6 +10,7 @@ mod updater;
 use std::{env, sync::Arc};
 
 use gpui::{App, AppContext, Context, Window, actions};
+use language::{Text, tr};
 use settings::{Entry, Field, Page};
 use settings_ui::{
     DeviceConfig, PagePart, PartPlace, SettingsPage, SettingsPages, active_vault, open_settings,
@@ -23,6 +24,8 @@ use release_notes::ReleaseNotes;
 use unavailable::Unavailable;
 pub use updater::{State, Updater};
 
+language::translations!();
+
 actions!(
     updates_ui,
     [
@@ -31,7 +34,7 @@ actions!(
     ]
 );
 
-const SECTION: &str = "Updates";
+const SECTION: Text = tr!("Updates");
 const PAGE: &str = "updates";
 const STATUS_ROW: &str = "updates.status";
 
@@ -71,8 +74,12 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
 
 /// [`init`] with a source of the caller.
 pub fn follow(updates: Updates, cx: &mut App) -> Result<(), IdTaken> {
-    let command = Command::new("app.check-updates", "Check for Updates…", CheckForUpdates);
-    Commands::register("App", [command], cx)?;
+    let command = Command::new(
+        "app.check-updates",
+        tr!("Check for Updates…"),
+        CheckForUpdates,
+    );
+    Commands::register(tr!("App"), [command], cx)?;
     status_item::register(cx)?;
     ItemKinds::add(ReleaseNotes::kind(), cx)?;
     Updater::start(updates, cx);
@@ -87,8 +94,8 @@ pub fn follow(updates: Updates, cx: &mut App) -> Result<(), IdTaken> {
         vec![Entry {
             id: STATUS_ROW.into(),
             section: SECTION.into(),
-            label: "Check for updates".into(),
-            description: "Looks for a new version of Pitaya.".into(),
+            label: tr!("Check for updates").into(),
+            description: tr!("Looks for a new version of Pitaya.").into(),
             keywords: ["version", "release", "what's new", "changelog", "restart"]
                 .map(Into::into)
                 .into(),
@@ -116,7 +123,7 @@ pub fn say_unavailable(cx: &mut App) {
         vec![Entry {
             id: STATUS_ROW.into(),
             section: SECTION.into(),
-            label: "Version".into(),
+            label: tr!("Version").into(),
             description: unavailable::REASON.into(),
             keywords: ["update", "release", "check for updates"]
                 .map(Into::into)
@@ -168,21 +175,21 @@ fn offer(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Worksp
         return;
     }
     let toast = |update: &Update| {
-        let title = format!("Pitaya {} is available", update.version);
+        let title = tr!("Pitaya {version} is available", version = update.version);
         Toast::new(ToastKind::Info, title).until_dismissed()
     };
     let toast = match updater.read(cx).state() {
         State::Ready(update, _) => {
-            let toast = toast(update).description("It is downloaded and ready.");
+            let toast = toast(update).description(tr!("It is downloaded and ready."));
             let updater = updater.clone();
-            toast.action("Install and Restart", move |_, cx| {
+            toast.action(tr!("Install and Restart"), move |_, cx| {
                 updater.update(cx, Updater::restart);
             })
         }
         State::Available(update, obstacle) => {
             let page = update.page.to_string();
             let toast = toast(update).description(format!("{obstacle}."));
-            toast.action("Open Download Page", move |_, cx| cx.open_url(&page))
+            toast.action(tr!("Open Download Page"), move |_, cx| cx.open_url(&page))
         }
         _ => return,
     };
@@ -200,6 +207,6 @@ fn announce(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Wor
         workspace.open(ReleaseNotes::location(), window, cx);
         return;
     }
-    let title = format!("Pitaya is now {}", updater.current());
+    let title = tr!("Pitaya is now {version}", version = updater.current());
     workspace.show_toast(Toast::new(ToastKind::Success, title), cx);
 }

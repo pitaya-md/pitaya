@@ -20,6 +20,7 @@ path = "tests/it/main.rs"
 base64ct.workspace = true
 dunce.workspace = true
 jiff = { workspace = true, features = ["serde"] }
+language.workspace = true
 log.workspace = true
 rustls.workspace = true
 serde.workspace = true
@@ -34,5 +35,6 @@ url = { workspace = true, features = ["serde"] }
 rustix.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 tempfile.workspace = true

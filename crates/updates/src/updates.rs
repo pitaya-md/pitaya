@@ -18,6 +18,7 @@ use std::{
     sync::Arc,
 };
 
+use language::tr;
 use settings::UpdateChannel;
 use thiserror::Error;
 
@@ -28,6 +29,8 @@ pub use web::{Answer, HttpWeb, Web, WebError};
 
 use installation::Replaced;
 use staging::{Staging, Turn};
+
+language::translations!();
 
 #[derive(Debug, Error)]
 pub enum UpdateError {
@@ -218,7 +221,8 @@ impl Ready {
             Ok(Replaced::Now) => {}
             // The new version removes this. The old one finds it when the installer did not finish.
             Ok(Replaced::Later) => {
-                staging.keep_failure(&self.version, "The installer did not finish")?;
+                staging
+                    .keep_failure(&self.version, tr!("The installer did not finish").as_str())?;
                 return Ok(());
             }
             Err(error) => staging.keep_failure(&self.version, &error.to_string())?,

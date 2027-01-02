@@ -3,6 +3,7 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Task,
     Window, div,
 };
+use language::tr;
 use markdown_ui::ReadingText;
 use serde_json::Value;
 use ui::{IconName, rems_from_px};
@@ -25,7 +26,7 @@ impl ReleaseNotes {
         let open = |_, window: &mut Window, cx: &mut App| {
             Task::ready(Ok(cx.new(|cx| Self::new(window, cx))))
         };
-        ItemKind::new(Self::ID, "What’s New", open)
+        ItemKind::new(Self::ID, tr!("What’s New"), open)
             .icon(IconName::History)
             .temporary()
     }
@@ -37,7 +38,13 @@ impl ReleaseNotes {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let updater = Updater::of(cx).read(cx);
         let notes = updater.own_notes().map_or("", |notes| notes);
-        let text = format!("# What’s New in Pitaya {}\n\n{notes}", updater.current());
+        let text = {
+            let title = tr!(
+                "What’s New in Pitaya {version}",
+                version = updater.current()
+            );
+            format!("# {title}\n\n{notes}")
+        };
         Self {
             notes: cx.new(|cx| ReadingText::new(text.into(), window, cx)),
             focus: cx.focus_handle(),
@@ -55,7 +62,7 @@ impl Focusable for ReleaseNotes {
 
 impl Item for ReleaseNotes {
     fn title(&self, _: &App) -> SharedString {
-        "What’s New".into()
+        tr!("What’s New").into()
     }
 }
 

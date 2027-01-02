@@ -5,6 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use language::tr;
 use sha2::{Digest, Sha256};
 
 use crate::{UpdateError, Web, WebError, source::Package};
@@ -67,7 +68,7 @@ pub(crate) fn download(
             progress(size.min(package.size));
         }
         if size < package.size {
-            let problem = "the answer ended too early".to_owned();
+            let problem = tr!("the answer ended too early").to_string();
             return Err(WebError::Failed(package.address.clone(), problem).into());
         }
     }

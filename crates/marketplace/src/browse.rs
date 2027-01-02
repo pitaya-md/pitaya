@@ -1,5 +1,7 @@
 use std::cmp::Reverse;
 
+use language::{Text, tr};
+
 use crate::{Catalog, Entry, EntryId, Kind};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -13,11 +15,11 @@ pub enum Sort {
 impl Sort {
     pub const ALL: [Self; 3] = [Self::Downloads, Self::Recent, Self::Name];
 
-    pub const fn label(self) -> &'static str {
+    pub const fn label(self) -> Text {
         match self {
-            Self::Downloads => "Most Downloaded",
-            Self::Recent => "Recently Updated",
-            Self::Name => "Name",
+            Self::Downloads => tr!("Most Downloaded"),
+            Self::Recent => tr!("Recently Updated"),
+            Self::Name => tr!("Name"),
         }
     }
 }

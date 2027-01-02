@@ -9,6 +9,7 @@ use gpui::{
     IntoElement, KeyBinding, ParentElement, Styled, Subscription, Window, div, px,
 };
 use json_canvas::{Area, Change, Content, Edit, Side};
+use language::tr;
 use ui::{Camera, ThemeContext};
 use uuid::Uuid;
 use vault::VaultPath;
