@@ -12,7 +12,7 @@ use parking_lot::Mutex;
 use serde::Serialize;
 use sync::{
     DeviceId, UserId,
-    wire::{Capabilities, ServerError},
+    wire::{Capabilities, ServerError, WireError},
 };
 use url::form_urlencoded;
 use zeroize::Zeroizing;
@@ -210,10 +210,10 @@ impl Client {
 
     pub fn capabilities(&self) -> Result<Capabilities> {
         let call = Call::new(Method::Get, "/meta/v1/capabilities").without_session();
-        match self.read(call) {
-            Ok(json) => Ok(Capabilities::parse(&json)?),
-            Err(error) if error.is_unknown_request() => Err(Error::ServerTooOld),
-            Err(error) => Err(error),
+        match Capabilities::parse(&self.read(call)?) {
+            Err(WireError::ServerTooOld) => Err(Error::ServerTooOld),
+            Err(WireError::AppTooOld) => Err(Error::AppTooOld),
+            parsed => Ok(parsed?),
         }
     }
 
