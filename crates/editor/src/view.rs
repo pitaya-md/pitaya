@@ -914,13 +914,6 @@ impl Editor {
         Some(lines.first()?.span.range.start..lines.last()?.span.range.end)
     }
 
-    /// The numbers beside the lines that were on the screen in the last frame.
-    pub fn visible_line_numbers(&self) -> Vec<usize> {
-        let numbered = self.frame.iter().filter(|_| self.has_line_numbers());
-        let lines = numbered.flat_map(|frame| &frame.lines);
-        lines.map(VisibleLine::number).collect()
-    }
-
     pub(crate) fn has_line_numbers(&self) -> bool {
         self.display.style.line_numbers.is_some() && !self.is_single_line()
     }
