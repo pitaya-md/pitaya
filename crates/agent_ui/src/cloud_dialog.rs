@@ -3,7 +3,7 @@
 use gpui::{
     App, AppContext, ClipboardItem, Context, DismissEvent, Div, Entity, EventEmitter, FocusHandle,
     Focusable, InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled,
-    Subscription, Window, div,
+    Subscription, WeakEntity, Window, div,
 };
 use language::tr;
 use memory::Reach;
@@ -21,6 +21,7 @@ use vault::{Snapshot, VaultPath};
 use zeroize::Zeroizing;
 
 use crate::{
+    AgentMemory,
     agent_dialog::names,
     cloud::{self, Known, Remote},
     reach::{ReachChanged, ReachTree, line},
@@ -33,6 +34,9 @@ const MODES: [AgentMode; 2] = [AgentMode::Read, AgentMode::Edit];
 
 /// Tells the page to read the accesses again.
 pub(crate) struct AccessesChanged;
+
+/// Why a change did not work whose dialog has closed.
+pub(crate) struct NotChanged(pub SharedString);
 
 /// Asks the page to show what the agent did in the notes.
 pub(crate) struct ChangesAsked;
@@ -50,6 +54,7 @@ enum Step {
 
 pub(crate) struct CloudDialog {
     remote: Remote,
+    memory: WeakEntity<AgentMemory>,
     known: Option<AgentAccess>,
     memories: VaultPath,
     can_edit: bool,
@@ -67,7 +72,8 @@ pub(crate) struct CloudDialog {
 }
 
 impl EventEmitter<DismissEvent> for CloudDialog {}
-impl EventEmitter<AccessesChanged> for CloudDialog {}
+impl EventEmitter<AccessesChanged> for AgentMemory {}
+impl EventEmitter<NotChanged> for AgentMemory {}
 impl EventEmitter<ChangesAsked> for CloudDialog {}
 
 impl Focusable for CloudDialog {
@@ -85,7 +91,7 @@ impl CloudDialog {
         server: &Known,
         known: Option<AgentAccess>,
         files: Snapshot,
-        memories: VaultPath,
+        memory: &Entity<AgentMemory>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -97,7 +103,7 @@ impl CloudDialog {
         // The settings of this computer may name another folder than those of who made the access.
         let memories = grant
             .and_then(|grant| cloud::parse(&grant.memory_folder))
-            .unwrap_or(memories);
+            .unwrap_or_else(|| memory.read(cx).settings().memory_folder().clone());
         let reach = grant.map_or(Reach::These(Vec::new()), cloud::reach_of);
         let mode = grant.map(|grant| grant.mode).unwrap_or_default();
         let title = grant.map_or_else(
@@ -113,6 +119,7 @@ impl CloudDialog {
         let changes = cx.subscribe(&tree, |_, _, _: &ReachChanged, cx| cx.notify());
         Self {
             remote,
+            memory: memory.downgrade(),
             known,
             memories,
             can_edit,
@@ -157,21 +164,27 @@ impl CloudDialog {
         cx.notify();
         let remote = self.remote.clone();
         let answer = cx.background_spawn(async move { ask(remote) });
-        // The page that lists the accesses hears of the change also when the dialog has closed.
-        let this = cx.entity();
-        cx.spawn(async move |_, cx| {
+        let memory = self.memory.clone();
+        cx.spawn(async move |this, cx| {
             let answer = answer.await;
-            this.update(cx, |this, cx| {
+            let failure = answer.as_ref().err().cloned();
+            let shown = this.update(cx, |this, cx| {
                 this.is_busy = false;
                 match answer {
                     Ok(answer) => {
-                        cx.emit(AccessesChanged);
                         then(this, answer, cx);
                     }
                     Err(problem) => this.problem = Some(problem.into()),
                 }
                 cx.notify();
             });
+            memory
+                .update(cx, |_, cx| match failure {
+                    None => cx.emit(AccessesChanged),
+                    Some(problem) if shown.is_err() => cx.emit(NotChanged(problem.into())),
+                    Some(_) => {}
+                })
+                .ok();
         })
         .detach();
     }

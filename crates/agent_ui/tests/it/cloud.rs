@@ -1,7 +1,10 @@
 use std::{fs, sync::Arc, time::Duration};
 
 use agent_ui::AgentMemory;
-use gpui::{App, TestAppContext, VisualTestContext};
+use gpui::{
+    App, InputEvent as _, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext,
+    VisualTestContext,
+};
 use memory::store::{set_memory_folder, turn_on};
 use pretty_assertions::assert_eq;
 use secrets::{MemorySecrets, Password};
@@ -170,6 +173,62 @@ fn a_cloud_agent_is_let_in_changed_and_ended(cx: &mut TestAppContext) {
     until("the shorter list", cx, |cx| {
         cx.debug_bounds(row(&made)).is_none()
     });
+}
+
+#[gpui::test]
+fn a_person_hears_that_an_access_did_not_change_after_the_settings_closed(cx: &mut TestAppContext) {
+    let synced = Synced::new(&[("Work/Plan.md", "# Plan\n")], cx);
+    let Synced {
+        window, client, id, ..
+    } = &synced;
+    let grant = AgentGrant {
+        name: "Helper".to_owned(),
+        mode: AgentMode::Read,
+        memory_folder: "Memory/".to_owned(),
+        folders: AgentFolders::These(vec!["Work/".to_owned()]),
+    };
+    let VaultKeyAccess::Open(key) = client.vault_key(id).unwrap() else {
+        panic!("the vault is closed");
+    };
+    client.create_agent_access(id, &grant, &key).unwrap();
+    let [access] = client.agent_accesses(id).unwrap().try_into().unwrap();
+    let row: &'static str = format!("agents.cloud-{}", access.id).leak();
+    cx.update(|cx| open_settings(Some("agents"), cx));
+    cx.run_until_parked();
+    let settings = &mut settings_window(cx);
+    shown(row, settings);
+    click(row, settings);
+    click("agents.all-folders", settings);
+    client.delete_agent_access(id, &access.id).unwrap();
+    let position = settings.debug_bounds("agents.save").unwrap().center();
+    settings.update(|window, cx| {
+        let (button, modifiers) = (MouseButton::Left, Modifiers::none());
+        let down = MouseDownEvent {
+            button,
+            modifiers,
+            position,
+            click_count: 1,
+            first_mouse: false,
+        };
+        let up = MouseUpEvent {
+            button,
+            modifiers,
+            position,
+            click_count: 1,
+        };
+        window.dispatch_event(down.to_platform_input(), cx);
+        window.dispatch_event(up.to_platform_input(), cx);
+        window.remove_window();
+    });
+
+    for _ in 0..500 {
+        cx.run_until_parked();
+        if window.shows("toast", cx) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    panic!("nobody was told");
 }
 
 #[gpui::test]
