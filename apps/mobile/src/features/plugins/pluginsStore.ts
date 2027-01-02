@@ -3,7 +3,11 @@ import type { PluginViewLocation } from "@pitaya.md/api"
 import { useSyncExternalStore } from "react"
 
 import { readPlugins } from "@/platform/plugins"
-import type { PluginViewContent, VaultPlugin } from "../../../modules/pitaya-core"
+import type {
+	PluginPropertyType,
+	PluginViewContent,
+	VaultPlugin,
+} from "../../../modules/pitaya-core"
 
 /** A sheet that a plugin opened. */
 export type PluginModal = { id: string; title: string } & (
@@ -26,12 +30,20 @@ interface PluginsStore {
 	vaultPath: string | null
 	plugins: VaultPlugin[]
 	broken: { id: string; reason: string }[]
+	propertyTypes: readonly PluginPropertyType[]
 	modals: PluginModal[]
 	/** What the views on the screen show, by the id of their place. */
 	shown: Readonly<Record<string, PluginViewContent>>
 }
 
-const empty: PluginsStore = { vaultPath: null, plugins: [], broken: [], modals: [], shown: {} }
+const empty: PluginsStore = {
+	vaultPath: null,
+	plugins: [],
+	broken: [],
+	propertyTypes: [],
+	modals: [],
+	shown: {},
+}
 const listeners = new Set<() => void>()
 let state = empty
 let lastRead = ""
@@ -91,11 +103,17 @@ let readingVault: string | null = null
 const read = oneAtATime(async () => {
 	const vaultPath = readingVault
 	if (!vaultPath) return
-	const { broken, plugins } = await readPlugins()
-	const found = JSON.stringify([vaultPath, plugins, broken])
+	const { broken, plugins, propertyTypes } = await readPlugins()
+	const found = JSON.stringify([vaultPath, plugins, broken, propertyTypes])
 	if (vaultPath !== readingVault || found === lastRead) return
 	lastRead = found
-	setState({ broken, plugins, vaultPath })
+	const isSame = JSON.stringify(propertyTypes) === JSON.stringify(state.propertyTypes)
+	setState({
+		broken,
+		plugins,
+		propertyTypes: isSame ? state.propertyTypes : propertyTypes,
+		vaultPath,
+	})
 })
 
 /** Reads the plugins of the vault again. */

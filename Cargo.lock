@@ -7345,6 +7345,7 @@ dependencies = [
  "markdown",
  "plugin_host",
  "pretty_assertions",
+ "properties",
  "serde",
  "serde_json",
  "similar",

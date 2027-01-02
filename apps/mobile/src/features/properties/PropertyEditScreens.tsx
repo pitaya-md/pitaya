@@ -3,8 +3,8 @@ import { useRouteProperty } from "@/features/properties/PropertiesContext"
 import { PropertyPicker, PropertyTextField } from "@/features/properties/PropertyControls"
 import {
 	COLOR_OPTIONS,
-	CREATABLE_TYPES,
 	propertyIcon,
+	useCreatableTypes,
 } from "@/features/properties/propertyPresentation"
 import { popPropertyRoute, pushPropertyRoute } from "@/features/properties/propertyRoutes"
 import { PropertyScreen } from "@/features/properties/PropertyScreen"
@@ -17,9 +17,10 @@ function usageLabel(count: number): string {
 
 export function PropertyEditScreen() {
 	const { properties, property } = useRouteProperty()
+	const types = useCreatableTypes()
 	if (!property) return <PropertyScreen title="Property" />
 	const usage = properties.usageFor(property.key).notes
-	const typeOptions: { label: string; value: string }[] = CREATABLE_TYPES.map((item) => ({
+	const typeOptions: { label: string; value: string }[] = types.map((item) => ({
 		label: item.label,
 		value: item.type,
 	}))

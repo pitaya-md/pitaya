@@ -1,6 +1,6 @@
 [package]
 name = "plugin_looks"
-description = "What plugins change in how a note looks, without a screen: other texts, classes, callouts and folds."
+description = "What plugins change in a note, without a screen: other texts, classes, callouts, folds and types of properties."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -20,6 +20,7 @@ indexmap.workspace = true
 log.workspace = true
 markdown.workspace = true
 plugin_host.workspace = true
+properties.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 similar.workspace = true
