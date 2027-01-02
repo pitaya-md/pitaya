@@ -155,6 +155,10 @@ impl Showcase<'_> {
         let tasks = actor.find("Tasks", cx, is_tasks).await?;
         actor.click(&tasks, cx).await?;
         actor.wait(1_800, cx).await?;
+        let is_box = |thing: &Thing| thing.role == Role::CheckBox;
+        let books = actor.find("task", cx, is_box).await?;
+        actor.click(&books, cx).await?;
+        actor.wait(1_300, cx).await?;
 
         self.open_row("Assignments", cx).await?;
         actor.wait(1_300, cx).await?;

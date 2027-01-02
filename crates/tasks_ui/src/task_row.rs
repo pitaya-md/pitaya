@@ -83,7 +83,10 @@ fn task_view(task: &TaskItem, today: Date, place: RowPlace<TaskRow>, cx: &App) -
     let checkbox = Checkbox::new(("done", index), label, task.is_done)
         .round()
         .hide_label()
-        .on_toggle(move |_, _, cx| place.emit(RowListEvent::Toggled, cx));
+        .on_toggle(move |_, _, cx| {
+            cx.stop_propagation();
+            place.emit(RowListEvent::Toggled, cx);
+        });
     let title = div()
         .min_w_0()
         .truncate()
