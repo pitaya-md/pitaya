@@ -1,5 +1,5 @@
 import type { NativeStackNavigationOptions } from "expo-router"
-import { Stack, useNavigation } from "expo-router"
+import { Stack, useCanGoBack } from "expo-router"
 import { Platform, StyleSheet, View } from "react-native"
 
 import { HeaderActions } from "@/components/ui/HeaderActions"
@@ -54,7 +54,7 @@ function AndroidActions({ state }: { state: NoteHeaderState }) {
 
 /** The buttons of Android float over the note, which scrolls behind them. */
 export function NoteTopBar({ isShown, state }: { isShown: boolean; state: NoteHeaderState }) {
-	const navigation = useNavigation()
+	const canGoBack = useCanGoBack()
 	if (state.find.open) {
 		return (
 			<View style={[styles.bar, { backgroundColor: state.colors.background }]}>
@@ -64,7 +64,7 @@ export function NoteTopBar({ isShown, state }: { isShown: boolean; state: NoteHe
 	}
 	return (
 		<QuietControl edge="top" isShown={isShown} style={styles.bar}>
-			{navigation.canGoBack() ? <HeaderBackButton /> : <View />}
+			{canGoBack ? <HeaderBackButton /> : <View />}
 			<AndroidActions state={state} />
 		</QuietControl>
 	)
