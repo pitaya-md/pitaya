@@ -1,5 +1,4 @@
 use std::{
-    io::Cursor,
     path::Path,
     sync::{Arc, Mutex},
 };
@@ -98,7 +97,7 @@ fn take(picture: &ImageKind, left: &mut u64) -> Result<(), Refused> {
         still: *left,
         ..PictureLimits::OWN
     };
-    match measure(Cursor::new(bytes.as_slice()), limits) {
+    match measure(bytes, limits) {
         Ok((_, pixels)) => {
             *left = left.saturating_sub(pixels);
             Ok(())
