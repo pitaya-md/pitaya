@@ -248,6 +248,11 @@ impl TestServer {
         self.0.lock().drop_old_events(vault);
     }
 
+    /// Removes every event and does not tell, as while a cleanup runs.
+    pub fn lose_events(&self, vault: &VaultId) {
+        self.0.lock().lose_events(vault);
+    }
+
     /// Loses the text of a file, but still lists it.
     pub fn lose_content(&self, vault: &VaultId, path: &str) {
         self.0.lock().lose_content(vault, path);
