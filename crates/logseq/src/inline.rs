@@ -3,14 +3,11 @@
 use std::collections::BTreeSet;
 
 use html_markdown::inline::code;
-use import::Links;
+use import::{InlineLink, Links, between, code_at, end_of, rewrite, tag_name};
 use percent_encoding::percent_decode_str;
 use vault::VaultPath;
 
 use crate::{Finding, source::Source};
-
-/// The longest part of a line that can be one link, macro or code. It keeps long lines fast.
-const LONGEST: usize = 1 << 14;
 
 pub(crate) struct Writer<'a> {
     pub source: &'a Source,
@@ -23,35 +20,17 @@ pub(crate) struct Writer<'a> {
 impl Writer<'_> {
     /// Writes a line as Pitaya reads it. Code stays as it is.
     pub(crate) fn line(&mut self, line: &str) -> String {
-        let mut text = String::with_capacity(line.len());
-        let mut rest = line;
-        while !rest.is_empty() {
-            let next = rest.find(['`', '(', '[', '{', '#', '^', '!']);
-            let Some(next) = next else {
-                break;
-            };
-            text.push_str(&rest[..next]);
-            rest = &rest[next..];
-            let near = &rest[..rest.floor_char_boundary(LONGEST)];
-            let written = self.piece(near, &text);
-            let (new, length) = written.unwrap_or_else(|| {
-                let first = rest.chars().next().map_or(0, char::len_utf8);
-                (rest[..first].to_owned(), first)
-            });
-            text.push_str(&new);
-            rest = &rest[length..];
-        }
-        text.push_str(rest);
-        text
+        rewrite(
+            line,
+            &['`', '(', '[', '{', '#', '^', '!'],
+            |rest, before| self.piece(rest, before),
+        )
     }
 
     /// What `rest` begins with, when Pitaya writes it in another way, and how long it is.
     fn piece(&mut self, rest: &str, before: &str) -> Option<(String, usize)> {
         if rest.starts_with('`') {
-            let marks = rest.len() - rest.trim_start_matches('`').len();
-            let end = rest[marks..].find(&rest[..marks])?;
-            let length = marks + end + marks;
-            return Some((rest[..length].to_owned(), length));
+            return code_at(rest).map(|code| (code.to_owned(), code.len()));
         }
         if let Some((inner, length)) = between(rest, "((", "))") {
             return self.block(inner, None, false).map(|text| (text, length));
@@ -161,17 +140,9 @@ impl Writer<'_> {
 
     /// A link of Markdown whose address is a page, a block or a file of the graph.
     fn link(&mut self, rest: &str) -> Option<(String, usize)> {
-        let is_shown = rest.starts_with('!');
-        let start = usize::from(is_shown);
-        let close = start + end_of(&rest[start..], '[', ']')?;
-        let label = &rest[start + 1..close - 1];
-        let after = &rest[close..];
-        if !after.starts_with('(') {
-            return None;
-        }
-        let end = end_of(after, '(', ')')?;
-        let address = after[1..end - 1].trim();
-        let mut length = close + end;
+        let link = InlineLink::at(rest)?;
+        let InlineLink { label, address, .. } = link;
+        let mut length = link.length;
         // The size of a picture follows it, as `{:height 200, :width 300}`.
         let size = rest[length..]
             .strip_prefix("{:")
@@ -188,15 +159,13 @@ impl Writer<'_> {
         } else if let Some((page, _)) = between(address, "[[", "]]") {
             self.page_link(page, Some(label), false)
         } else {
-            let address = address.trim_matches(['<', '>']);
-            let address = address.split(" \"").next().unwrap_or(address);
             let file = self.file(address);
-            file.map(|file| match is_shown {
+            file.map(|file| match link.is_shown {
                 true => self.links.picture(file, width.map(|width| width as u32)),
                 false => self.links.to(file, label),
             })
         };
-        let own = own.or_else(|| size.map(|_| rest[..close + end].to_owned()));
+        let own = own.or_else(|| size.map(|_| rest[..link.length].to_owned()));
         Some((own?, length))
     }
 
@@ -215,38 +184,8 @@ impl Writer<'_> {
     }
 }
 
-/// A tag as Pitaya reads it: letters, digits, `_`, `-` and `/`.
-pub(crate) fn tag_name(tag: &str) -> String {
-    let words = tag.split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '-' | '/')));
-    let words: Vec<_> = words.filter(|word| !word.is_empty()).collect();
-    words.join("-").trim_matches('/').to_owned()
-}
-
-/// What is between two marks at the start of `text`, and how long it is with them.
-pub(crate) fn between<'t>(text: &'t str, start: &str, end: &str) -> Option<(&'t str, usize)> {
-    let inner = text.strip_prefix(start)?;
-    let length = inner.find(end)?;
-    Some((&inner[..length], start.len() + length + end.len()))
-}
-
 /// Where the link at the start of `text` ends. A page can have a link in its name.
 fn end_of_brackets(text: &str) -> Option<usize> {
     let end = end_of(text, '[', ']')?;
     text[..end].ends_with("]]").then_some(end)
-}
-
-/// Where the part ends that `open` begins at the start of `text`.
-fn end_of(text: &str, open: char, close: char) -> Option<usize> {
-    let mut depth = 0_usize;
-    for (index, character) in text.char_indices() {
-        if character == open {
-            depth += 1;
-        } else if character == close {
-            depth = depth.checked_sub(1)?;
-            if depth == 0 {
-                return Some(index + close.len_utf8());
-            }
-        }
-    }
-    None
 }

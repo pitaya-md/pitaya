@@ -504,6 +504,7 @@ meant. They belong to their owners, who neither made nor endorse Pitaya. Nothing
 file names was changed.
 
 - Obsidian: <https://obsidian.md/brand>.
+- Bear: <https://bear.app>, by Shiny Frog.
 - Evernote: <https://evernote.com>. Evernote is a trademark of Bending Spoons US Inc.
 - Logseq: <https://logseq.com>, the mark as Simple Icons draws it under CC0 1.0, in the
   colors of the icon of the app.

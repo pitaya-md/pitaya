@@ -2,7 +2,7 @@
 
 use std::{path::PathBuf, sync::Arc};
 
-use gpui::{AppContext, AsyncWindowContext, Context, PathPromptOptions, WeakEntity, Window};
+use gpui::{AsyncWindowContext, Context, PathPromptOptions, WeakEntity, Window};
 use logseq::{Source, import};
 use workspace::Workspace;
 
@@ -28,17 +28,9 @@ async fn open(folder: PathBuf, workspace: WeakEntity<Workspace>, mut cx: AsyncWi
     let Ok(vault) = vault else {
         return;
     };
-    let read = cx.background_spawn(async move { Source::read(&folder, &vault) });
-    let source = match read.await {
-        Ok(source) => Arc::new(source),
-        Err(error) => {
-            workspace
-                .update(&mut cx, |workspace, cx| {
-                    workspace.report(FAILURE, &error, cx);
-                })
-                .ok();
-            return;
-        }
+    let read = move || Source::read(&folder, &vault);
+    let Some(source) = parts::read(FAILURE, read, &workspace, &mut cx).await else {
+        return;
     };
     let coming = Coming {
         app: OtherApp::Logseq,
