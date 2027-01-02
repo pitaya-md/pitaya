@@ -27,6 +27,7 @@ mod note_status;
 mod note_view;
 mod open_vault;
 mod outside;
+mod outside_view;
 mod pane;
 mod pane_tree;
 mod panel;
@@ -80,7 +81,7 @@ pub use open_vault::{
     ChangeWait, FolderPage, FolderPages, HeldError, LoadedVault, NoteIcons, OpenVault,
     OpenVaultEvent, OpenedDocument, RunningChange, moved_path,
 };
-pub use outside::open_from_outside;
+pub use outside::{file_of_address, open_from_outside};
 pub use pane::{DraggedTab, OpenIn, Pane, PaneEvent, TabId};
 pub use pane_tree::{PaneId, PaneTree, SplitDirection, SplitSide};
 pub use panel::{

@@ -278,8 +278,8 @@ async fn ask_to_leave(names: &[(String, Flushed)], cx: &mut AsyncWindowContext) 
     let (message, close, role) = if is_kept && is_held {
         (
             tr!(
-                "The vault folder is gone or cannot be written. Pitaya keeps the text and puts \
-                 it back when you open the vault again."
+                "Its folder may be gone, or another program changed the file. Pitaya keeps the \
+                 text and puts it back when you open it again."
             ),
             tr!("Close and Keep Text"),
             ButtonRole::Normal,

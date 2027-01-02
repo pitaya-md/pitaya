@@ -1,4 +1,4 @@
-use std::{any::TypeId, ops::Range, rc::Rc, sync::Arc};
+use std::{any::TypeId, ops::Range, path::Path, rc::Rc, sync::Arc};
 
 use futures::FutureExt;
 use gpui::{
@@ -104,6 +104,8 @@ pub struct Location {
     pub kind: Arc<str>,
     /// The file or folder that the item is about. It follows the file when that moves.
     pub path: Option<VaultPath>,
+    /// The file that the item is about when that is in no vault.
+    pub outside: Option<Arc<Path>>,
     pub state: Value,
 }
 
@@ -112,13 +114,34 @@ impl Location {
         Self {
             kind: kind.into(),
             path,
+            outside: None,
             state,
         }
     }
 
+    /// Whether both are about the same file, perhaps in items of other kinds.
+    pub(crate) fn is_about_same(&self, other: &Self) -> bool {
+        self.path == other.path && self.outside == other.outside
+    }
+
+    /// The folder of the file, except the one of the vault itself.
+    pub(crate) fn folder_name(&self) -> Option<String> {
+        if let Some(outside) = &self.outside {
+            return Some(
+                outside
+                    .parent()?
+                    .file_name()?
+                    .to_string_lossy()
+                    .into_owned(),
+            );
+        }
+        let folder = self.path.as_ref()?.parent()?;
+        (!folder.is_root()).then(|| folder.name().to_owned())
+    }
+
     /// Whether both are the same item, perhaps at other places in it.
     pub fn is_same_item(&self, other: &Self) -> bool {
-        self.kind == other.kind && self.path == other.path
+        self.kind == other.kind && self.is_about_same(other)
     }
 }
 

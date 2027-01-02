@@ -1,4 +1,8 @@
-use std::rc::Rc;
+use std::{
+    path::{Path, PathBuf},
+    rc::Rc,
+    sync::Arc,
+};
 
 use futures::FutureExt;
 use gpui::{App, AppContext, ClipboardItem, Context, Global, Task, Window};
@@ -12,6 +16,7 @@ use crate::{
     file_tree::FileTree,
     item::Reveal,
     note_view::title,
+    outside_view::OutsideView,
     pane::OpenIn,
     panel::PanelTarget,
     recovered_texts::{RecoveredText, RecoveredTexts},
@@ -51,6 +56,50 @@ impl Workspace {
             }
             PanelTarget::Selection(path) => path,
         }
+    }
+
+    /// Where that file is, also when it is in no vault.
+    pub(super) fn target_on_disk(&self, window: &Window, cx: &App) -> Option<PathBuf> {
+        if let Some(path) = self.target(window, cx) {
+            return Some(self.vault.read(cx).vault().location_of(&path));
+        }
+        let panel = self.focused_panel(window, cx);
+        if panel.is_some_and(|panel| panel.target(cx) != PanelTarget::ActiveItem) {
+            return None;
+        }
+        let location = self.pane().read(cx).active(cx)?.location;
+        location.outside.map(|outside| outside.to_path_buf())
+    }
+
+    /// Shows a text that is in no vault, in a tab that the next window does not have. `file` has no
+    /// symbolic links.
+    pub(crate) fn open_outside(
+        &mut self,
+        file: Arc<Path>,
+        reveal: Option<Reveal>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let location = OutsideView::location(file);
+        self.open_in(OpenIn::NewTab, location, reveal, window, cx);
+    }
+
+    /// Copies the open file into the vault and shows the copy. The file stays where it is.
+    pub(super) fn add_to_vault(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let pane = self.pane().read(cx);
+        let view = pane.active_item().and_then(|item| item.downcast());
+        let Some(view) = view else { return };
+        let (path, text) = OutsideView::as_note(&view, cx);
+        let added = self.vault.update(cx, |vault, cx| {
+            vault.create_file(path, text.into_bytes(), cx)
+        });
+        self.then(
+            added,
+            tr!("The file was not added to the vault"),
+            window,
+            cx,
+            |this, path, window, cx| this.open_path(path, None, window, cx),
+        );
     }
 
     /// The same, but the note of a folder that shows as one item, such as a database.

@@ -493,7 +493,7 @@ impl DiagramView {
 
     /// Follows a link of a diagram as if it were in the text of the note.
     pub(crate) fn follow(&self, address: String, window: &mut Window, cx: &mut Context<Self>) {
-        let from = self.home.document.read(cx).path().clone();
+        let document = self.home.document.clone();
         let workspace = self.home.workspace.clone();
         window.defer(cx, move |window, cx| {
             workspace
@@ -502,7 +502,7 @@ impl DiagramView {
                         target: LinkTarget::Destination(address),
                         in_new_tab: true,
                     };
-                    workspace.open_link(from, link, window, cx);
+                    workspace.open_link_of(&document, link, window, cx);
                 })
                 .ok();
         });
@@ -524,7 +524,8 @@ impl DiagramView {
                 .size(ControlSize::Mini)
                 .on_click(cx.listener(|this, _, window, cx| this.enlarge(window, cx)))
         });
-        let tab = (has_board || is_diagram).then(|| {
+        let is_in_vault = self.home.document.read(cx).outside().is_none();
+        let tab = (is_in_vault && (has_board || is_diagram)).then(|| {
             let label = if is_diagram {
                 tr!("Open in Tab")
             } else {

@@ -1,6 +1,6 @@
 //! Where a link in a note leads, and what opens it.
 
-use std::{cmp::Reverse, rc::Rc};
+use std::{cmp::Reverse, path::Path, rc::Rc, sync::Arc};
 
 use gpui::{App, AppContext, Context, Entity, Global, Task, Window};
 use language::tr;
@@ -10,9 +10,11 @@ use ui::{Alert, AlertButton, ButtonRole, Toast, ToastKind, show_alert};
 use vault::{Snapshot, VaultPath};
 
 use crate::{
-    item::ItemKinds,
+    document::Document,
+    item::{ItemKinds, Reveal},
     note_view::title,
     open_vault::OpenVault,
+    outside::{self, Place},
     pane::{OpenIn, Pane},
     vault_search::VaultSearch,
     workspace_view::Workspace,
@@ -152,6 +154,60 @@ impl Workspace {
     ) {
         self.enter_pane_of(&from, window, cx);
         self.open_link_here(from, link, window, cx);
+    }
+
+    /// Follows a link in an open file, which can be in no vault.
+    pub fn open_link_of(
+        &mut self,
+        document: &Entity<Document>,
+        link: OpenLink,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let document = document.read(cx);
+        let from = document.path().clone();
+        let place = LinkedPlace::read(&link.target);
+        match (document.outside().map(Arc::from), place) {
+            (Some(file), Some(place)) => self.follow_outside(file, place, window, cx),
+            _ => self.open_link(from, link, window, cx),
+        }
+    }
+
+    /// Nothing in the vault of the window has to do with the file, so the link only leads to others
+    /// near it, and makes no note.
+    fn follow_outside(
+        &mut self,
+        from: Arc<Path>,
+        LinkedPlace { file, subpath }: LinkedPlace,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let reveal = subpath.map(|subpath| {
+            Reveal::Subpath(match subpath {
+                Subpath::Heading(heading) => heading,
+                Subpath::Block(block) => format!("^{block}"),
+            })
+        });
+        let Some(link) = file else {
+            return self.open_outside(from, reveal, window, cx);
+        };
+        let (FileLink::Name(name) | FileLink::Path(name)) = link.clone();
+        let found = cx.background_spawn(async move { outside::find_linked(&from, &link) });
+        cx.spawn_in(window, async move |this, cx| {
+            let found = found.await;
+            this.update_in(cx, |this, window, cx| match found {
+                Some(Place::Outside(file)) => this.open_outside(file, reveal, window, cx),
+                // The system could run it.
+                Some(Place::Alone(file)) => cx.reveal_path(&file),
+                Some(place) => cx.defer(|cx| outside::open(vec![place], cx)),
+                None => {
+                    let toast = Toast::new(ToastKind::Info, tr!("“{name}” was not found"));
+                    this.show_toast(toast, cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Follows a link in the note `from`, from the active pane.

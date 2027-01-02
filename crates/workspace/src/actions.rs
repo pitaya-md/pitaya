@@ -100,6 +100,8 @@ actions!(
         MoveToTrash,
         /// Shows the open or selected file in Finder.
         RevealInFinder,
+        /// Copies the open file into the vault, when it is in none.
+        AddToVault,
         /// Copies the path of the open or selected file in the vault.
         CopyPath,
         /// Copies the full path of the open or selected file.
@@ -204,6 +206,9 @@ pub(crate) fn register(cx: &mut App) -> Result<(), IdTaken> {
         .keys("cmd-alt-c")
         .menu(File, 4)
         .file_menu(1),
+        Command::new("file.add-to-vault", tr!("Add to Vault"), AddToVault)
+            .offered_when(|workspace, cx| workspace.pane().read(cx).shows_outside_file())
+            .icon(IconName::FolderPlus),
         Command::new("file-explorer.delete", tr!("Move to Trash"), MoveToTrash)
             .scope(KeyScope::FileTree)
             .keys("cmd-backspace")
