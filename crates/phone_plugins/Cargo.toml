@@ -13,10 +13,12 @@ workspace = true
 path = "src/phone_plugins.rs"
 
 [dependencies]
+css.workspace = true
 log.workspace = true
 notes_index.workspace = true
 parking_lot.workspace = true
 plugin_host.workspace = true
+plugin_looks.workspace = true
 plugin_vault.workspace = true
 thiserror.workspace = true
 vault.workspace = true

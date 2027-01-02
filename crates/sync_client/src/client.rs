@@ -208,7 +208,7 @@ impl Client {
         let call = Call::new(Method::Get, "/meta/v1/capabilities").without_session();
         match self.read(call) {
             Ok(json) => Ok(Capabilities::parse(&json)?),
-            Err(Error::NotFound) => Err(Error::ServerTooOld),
+            Err(error) if error.is_unknown_request() => Err(Error::ServerTooOld),
             Err(error) => Err(error),
         }
     }

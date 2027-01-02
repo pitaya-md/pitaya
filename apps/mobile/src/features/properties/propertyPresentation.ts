@@ -1,4 +1,5 @@
 import type { SymbolName } from "@/components/ui/Symbol"
+import { usePlugins } from "@/features/plugins/pluginsStore"
 import type { NoteProperty, PropertyBase } from "@/platform/properties"
 
 export type PropertyRouteName =
@@ -12,30 +13,36 @@ export type PropertyRouteName =
 	| "date"
 
 export interface CreatableType {
-	type: PropertyBase
+	type: string
+	/** The type whose controls show it. */
+	base: PropertyBase
 	label: string
 	icon: SymbolName
 }
 
-export const CREATABLE_TYPES: CreatableType[] = [
-	{ type: "text", label: "Text", icon: { name: "text", sf: "textformat" } },
-	{ type: "number", label: "Number", icon: { name: "hash", sf: "number" } },
+const BUILT_IN_TYPES: CreatableType[] = [
+	{ type: "text", base: "text", label: "Text", icon: { name: "text", sf: "textformat" } },
+	{ type: "number", base: "number", label: "Number", icon: { name: "hash", sf: "number" } },
 	{
 		type: "select",
+		base: "select",
 		label: "Select",
 		icon: { name: "circle-chevron-down", sf: "list.bullet.circle" },
 	},
-	{ type: "person", label: "Person", icon: { name: "user", sf: "person" } },
-	{ type: "date", label: "Date", icon: { name: "calendar", sf: "calendar" } },
-	{ type: "checkbox", label: "Checkbox", icon: { name: "square-check", sf: "checkmark.square" } },
-	{ type: "url", label: "URL", icon: { name: "link", sf: "link" } },
-	{ type: "email", label: "Email", icon: { name: "mail", sf: "envelope" } },
-	{ type: "phone", label: "Phone", icon: { name: "phone", sf: "phone" } },
+	{ type: "person", base: "person", label: "Person", icon: { name: "user", sf: "person" } },
+	{ type: "date", base: "date", label: "Date", icon: { name: "calendar", sf: "calendar" } },
+	{
+		type: "checkbox",
+		base: "checkbox",
+		label: "Checkbox",
+		icon: { name: "square-check", sf: "checkmark.square" },
+	},
+	{ type: "url", base: "url", label: "URL", icon: { name: "link", sf: "link" } },
+	{ type: "email", base: "email", label: "Email", icon: { name: "mail", sf: "envelope" } },
+	{ type: "phone", base: "phone", label: "Phone", icon: { name: "phone", sf: "phone" } },
 ]
 
-export interface AutomaticType extends Omit<CreatableType, "type"> {
-	type: string
-}
+export type AutomaticType = Omit<CreatableType, "base">
 
 export const AUTOMATIC_CREATABLE: AutomaticType[] = [
 	{ type: "created_time", label: "Created time", icon: { name: "clock", sf: "clock" } },
@@ -70,7 +77,25 @@ export function propertyIcon({ base, kind }: NoteProperty): SymbolName {
 	if (automatic) return automatic.icon
 	if (kind === "last_edited_by" || kind === "id") return LOCK_ICON
 	if (base === "tags") return TAGS_ICON
-	return CREATABLE_TYPES.find((item) => item.type === base)?.icon ?? CREATABLE_TYPES[0].icon
+	return iconOfBase(base)
+}
+
+function iconOfBase(base: string): SymbolName {
+	return BUILT_IN_TYPES.find((item) => item.type === base)?.icon ?? BUILT_IN_TYPES[0].icon
+}
+
+/** The types that a person can choose, with those of the running plugins. */
+export function useCreatableTypes(): CreatableType[] {
+	const added = usePlugins((plugins) => plugins.propertyTypes)
+	return [
+		...BUILT_IN_TYPES,
+		...added.map(({ base, kind, name }) => ({
+			base: base as PropertyBase,
+			icon: iconOfBase(base),
+			label: name,
+			type: kind,
+		})),
+	]
 }
 
 /** The screen that edits a value. A checkbox needs none. */

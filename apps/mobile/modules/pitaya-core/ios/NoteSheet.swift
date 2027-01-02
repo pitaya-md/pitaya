@@ -13,6 +13,7 @@ final class NoteSheet {
 	private var boxes: [UInt32: NoteBoxes] = [:]
 	private var buttons: [UInt32: NoteButtonLook] = [:]
 	private var titles: [NoteCalloutTitle] = []
+	private var added: [NoteAddedText] = []
 	private var embeds: [NoteEmbedLook] = []
 	private var known: [Look: [NSAttributedString.Key: Any]] = [:]
 	private var nextLook = 0
@@ -110,7 +111,7 @@ final class NoteSheet {
 				switch look.content {
 				case .bullet, .checkbox:
 					attributes[.kern] = CGFloat(line.indent - line.firstIndent) * scale
-				case .calloutTitle:
+				case .calloutTitle, .added:
 					attributes[.kern] = element.width
 				case .text, .hidden, .rule, .embed:
 					break
@@ -138,6 +139,23 @@ final class NoteSheet {
 	func title(_ number: UInt32) -> NoteCalloutTitle {
 		if number >= titles.count { titles += look.calloutTitles(first: UInt32(titles.count)) }
 		return titles[Int(number)]
+	}
+
+	/// The text of a plugin, in one row.
+	func added(_ number: UInt32) -> NSAttributedString {
+		if number >= added.count { added += look.addedTexts(first: UInt32(added.count)) }
+		let text = NSMutableAttributedString()
+		for run in added[Int(number)].runs {
+			let style = textStyle(run.style)
+			var attributes: [NSAttributedString.Key: Any] = [
+				.font: font(run.style), .foregroundColor: UIColor(argb: style.color),
+			]
+			if let background = style.background { attributes[.backgroundColor] = UIColor(argb: background) }
+			add(style.underline, as: .underlineStyle, .underlineColor, to: &attributes)
+			add(style.strikethrough, as: .strikethroughStyle, .strikethroughColor, to: &attributes)
+			text.append(NSAttributedString(string: run.text, attributes: attributes))
+		}
+		return text
 	}
 
 	func embed(_ number: UInt32) -> NoteEmbedLook {

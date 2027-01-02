@@ -1,7 +1,10 @@
-use export::{Canceller, Page, csv, html, plain_text, read_page};
+use css::ColorScheme;
+use export::{Canceller, Page, Replacement, csv, html, plain_text, read_page};
+use futures::executor::block_on;
 use markdown::{Frontmatter, Value};
 use notes_index::find_picture;
-use theme::CalloutTypes;
+use plugin_looks::{callout_types, shown_texts};
+use theme::Theme;
 use vault::VaultPath;
 
 use crate::{CoreError, OpenVault, error::failed, open_vault::parse};
@@ -55,6 +58,14 @@ impl OpenVault {
             let path = find_picture(&self.vault, &note, destination)?;
             self.vault.read_bytes(&path).ok().map(|file| file.bytes)
         };
-        read_page(title, text, &[], &CalloutTypes::default(), &mut picture).map_err(failed)
+        let added = block_on(shown_texts(self.plugins.text_writers(), text.into()));
+        let added = added.into_iter().map(|(range, part)| Replacement {
+            range,
+            shown: part.into(),
+        });
+        let theme = Theme::builtin(ColorScheme::Light);
+        let callouts = callout_types(&self.plugins.callouts(), theme);
+        let added: Vec<_> = added.collect();
+        read_page(title, text, &added, &callouts, &mut picture).map_err(failed)
     }
 }
