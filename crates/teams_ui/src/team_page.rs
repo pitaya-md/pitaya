@@ -235,7 +235,7 @@ impl TeamPage {
                 "Its vaults stay. Each becomes a personal vault of its owner, and whoever has \
                  access keeps it."
             ),
-            tr!("Delete Team").as_str(),
+            tr!("Delete Team"),
             window,
             cx,
         );
@@ -261,11 +261,14 @@ impl TeamPage {
         let lists = self.lists.read(cx);
         let place = lists.place_of(account, &vault.id, cx);
         let obstacle = match place {
-            Some(VaultPlace::Waiting) => Some(WAITING.to_owned()),
-            Some(VaultPlace::Lost) => Some(LOST.to_owned()),
+            Some(VaultPlace::Waiting) => Some(WAITING),
+            Some(VaultPlace::Lost) => Some(LOST),
             _ => None,
         };
-        let facts = people.into_iter().chain(private).chain(obstacle);
+        let facts = people
+            .into_iter()
+            .chain(private)
+            .chain(obstacle.map(|text| text.to_string()));
         let facts: Vec<_> = facts.collect();
         let name = vault_name(&vault.name);
         let row = SettingsRow::new(format!("team.vault-{}", vault.id), name.clone())

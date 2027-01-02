@@ -830,6 +830,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "bear"
+version = "0.1.0"
+dependencies = [
+ "import",
+ "jiff",
+ "markdown",
+ "notes_index",
+ "percent-encoding",
+ "pretty_assertions",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "vault",
+ "zip",
+]
+
+[[package]]
 name = "bit-set"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1371,6 +1388,7 @@ dependencies = [
  "futures",
  "gpui",
  "history_ui",
+ "language",
  "log",
  "parking_lot 0.13.0",
  "pretty_assertions",
@@ -2074,7 +2092,6 @@ dependencies = [
  "smallvec",
  "taffy",
  "theme",
- "thiserror 2.0.24",
  "ui",
 ]
 
@@ -2399,6 +2416,7 @@ name = "exchange_ui"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bear",
  "database_ui",
  "evernote",
  "export",
@@ -4277,6 +4295,8 @@ checksum = "6e44b0a4eaa4c82f441d50a963f2d5f05a787240aeee097597033e72accfd22f"
 name = "import"
 version = "0.1.0"
 dependencies = [
+ "flate2",
+ "jiff",
  "log",
  "notes_index",
  "parking_lot 0.13.0",
@@ -4288,6 +4308,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.24",
  "vault",
+ "zip",
 ]
 
 [[package]]
@@ -5933,7 +5954,6 @@ dependencies = [
  "gpui",
  "language",
  "live_index",
- "log",
  "markdown_ui",
  "notes_index",
  "pretty_assertions",
@@ -6064,7 +6084,6 @@ dependencies = [
 name = "notion"
 version = "0.1.0"
 dependencies = [
- "flate2",
  "html_markdown",
  "import",
  "jiff",
@@ -7369,6 +7388,7 @@ dependencies = [
 name = "plugin_manifest"
 version = "0.1.0"
 dependencies = [
+ "language",
  "pretty_assertions",
  "serde",
  "serde_json",
@@ -7401,6 +7421,7 @@ dependencies = [
  "gpui_platform",
  "indexmap",
  "jiff",
+ "language",
  "link_rename",
  "live_index",
  "log",
@@ -7437,6 +7458,7 @@ dependencies = [
 name = "plugin_vault"
 version = "0.1.0"
 dependencies = [
+ "language",
  "log",
  "notes_index",
  "parking_lot 0.13.0",
@@ -7659,7 +7681,6 @@ dependencies = [
  "gpui",
  "jiff",
  "language",
- "live_index",
  "log",
  "markdown_ui",
  "pretty_assertions",
@@ -9434,6 +9455,7 @@ dependencies = [
  "gpui",
  "history_ui",
  "jiff",
+ "language",
  "log",
  "onboarding",
  "parking_lot 0.13.0",
@@ -9552,7 +9574,6 @@ dependencies = [
  "notes_index",
  "pretty_assertions",
  "row_list",
- "serde",
  "serde_json",
  "tags",
  "test_window",
@@ -11791,7 +11812,6 @@ dependencies = [
  "picture_limits",
  "pretty_assertions",
  "properties",
- "proptest",
  "rand 0.9.5",
  "rustc-hash 2.1.5",
  "search",
@@ -11803,7 +11823,6 @@ dependencies = [
  "theme",
  "thiserror 2.0.24",
  "ui",
- "unicode-segmentation",
  "url",
  "uuid",
  "vault",

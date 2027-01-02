@@ -9,6 +9,8 @@ use serde_json::{Map, Value};
 pub use permission::{Permission, Permissions};
 pub use plugin_id::{InvalidPluginId, PluginId};
 
+language::translations!();
+
 /// What a plugin says about itself: `pitaya.json`, or the `manifest.json` of one for Obsidian. What
 /// only Obsidian knows stays in `other`, so that the plugin finds it there.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

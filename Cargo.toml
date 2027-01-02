@@ -13,6 +13,7 @@ agent = { path = "crates/agent" }
 agent_setup = { path = "crates/agent_setup" }
 agent_tools = { path = "crates/agent_tools" }
 agent_ui = { path = "crates/agent_ui" }
+bear = { path = "crates/bear" }
 bookmarks_ui = { path = "crates/bookmarks_ui" }
 collab = { path = "crates/collab" }
 collab_ui = { path = "crates/collab_ui" }
@@ -172,7 +173,7 @@ log = "0.4.35"
 md-5 = { version = "0.11.0", default-features = false }
 memchr = "2.8.4"
 memory-stats = { version = "=1.2.0", features = ["always_use_statm"] }
-merman = { version = "=0.13.1", features = ["parity-svg"] }
+merman = { version = "=0.13.1", default-features = false, features = ["all-diagrams", "layout-shoal", "parity-svg"] }
 notify = "9.0.1"
 nucleo-matcher = "0.3.1"
 objc2 = "0.6.5"
@@ -316,6 +317,7 @@ agent = { opt-level = "s" }
 agent_setup = { opt-level = "s" }
 agent_tools = { opt-level = "s" }
 agent_ui = { opt-level = "s" }
+bear = { opt-level = "s" }
 bookmarks_ui = { opt-level = "s" }
 collab_ui = { opt-level = "s" }
 comments = { opt-level = "s" }

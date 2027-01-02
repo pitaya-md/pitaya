@@ -1,0 +1,5 @@
+{
+	"It asks for no permissions.": "Ele não pede permissões.",
+	"It asks for these permissions:{list}": "Ele pede estas permissões:{list}",
+	"Obsidian plugins do not say what they use. This one could read, change and delete everything in this vault, use the network and the clipboard, and open other apps.": "Os plugins do Obsidian não dizem o que usam. Este poderia ler, mudar e apagar tudo neste cofre, usar a rede e a área de transferência e abrir outros apps."
+}

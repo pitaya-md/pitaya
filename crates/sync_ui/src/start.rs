@@ -11,6 +11,7 @@ use gpui::{
     App, AppContext, Context, Entity, Focusable, PathPromptOptions, SharedString, Subscription,
     Task, Window,
 };
+use language::tr;
 use onboarding::{AccountScreens, Accounts, Door, Start, motion::Step, usual_place};
 use secrets::Secret;
 use sync::{
@@ -189,23 +190,25 @@ fn way_with(key: &VaultKeyAccess) -> Way {
 /// What a person reads when an address is not that of a server they can use.
 pub(crate) fn server_problem(server: &ServerUrl, error: &Error) -> SharedString {
     match error {
-        Error::Offline(TransportError::Untrusted(reason)) => format!(
-            "{server} has a certificate that this computer does not trust. Check the address, the \
-             certificate, and the date of this computer. Reason: {reason}."
+        Error::Offline(TransportError::Untrusted(reason)) => tr!(
+            "{server} has a certificate that this computer does not trust. Check the address, \
+             the certificate, and the date of this computer. Reason: {reason}."
         )
         .into(),
-        Error::Offline(TransportError::Failed(_)) => format!(
-            "{server} did not answer. Check the address, and whether the server is running."
-        )
-        .into(),
+        Error::Offline(TransportError::Failed(_)) => {
+            tr!("{server} did not answer. Check the address, and whether the server is running.")
+                .into()
+        }
         Error::Unexpected(WireError::OtherServer)
         | Error::NotFound
         | Error::NotFromServer { .. } => {
-            "Something answered at this address, but it is not a Pitaya server.".into()
+            tr!("Something answered at this address, but it is not a Pitaya server.").into()
         }
-        Error::ServerTooOld => "This server is too old for this version of the app. Ask whoever \
-                                runs it for an update."
-            .into(),
+        Error::ServerTooOld => tr!(
+            "This server is too old for this version of the app. Ask whoever runs it for an \
+             update."
+        )
+        .into(),
         error => sentence(error),
     }
 }
@@ -213,12 +216,12 @@ pub(crate) fn server_problem(server: &ServerUrl, error: &Error) -> SharedString 
 impl AccountStart {
     fn new(door: Door, start: Start, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let address = cx.new(|cx| {
-            TextField::new("Address", window, cx).placeholder("https://sync.example.com")
+            TextField::new(tr!("Address"), window, cx).placeholder("https://sync.example.com")
         });
-        let code = cx.new(|cx| TextField::new("Code from the Page", window, cx));
+        let code = cx.new(|cx| TextField::new(tr!("Code from the Page"), window, cx));
         let password = cx.new(|cx| PasswordField::new(KEY_FIELD, window, cx));
         let invite_link = cx.new(|cx| {
-            TextField::new("Invitation Link", window, cx)
+            TextField::new(tr!("Invitation Link"), window, cx)
                 .placeholder("https://sync.example.com/invite/…")
         });
         let submits = [
@@ -859,7 +862,7 @@ impl AccountStart {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Choose".into()),
+            prompt: Some(tr!("Choose").into()),
         });
         self.choosing = cx.spawn_in(window, async move |this, cx| {
             let chosen = chosen.await;

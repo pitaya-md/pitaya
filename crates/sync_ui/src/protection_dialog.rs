@@ -6,6 +6,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     Task, WeakEntity, Window, div,
 };
+use language::{Text, tr};
 use onboarding::pieces::caution;
 use settings_ui::open_dialog;
 use sync::{
@@ -27,14 +28,16 @@ use crate::{
 };
 
 const NAMES: usize = 3;
-const CHANGED: &str = "The vault changed. Look at what stays behind again.";
-const NOT_SYNCED: &str = "This vault is not in sync now. Wait until it is, and decide what needs a \
-                          decision, so that nothing is left out.";
+const CHANGED: Text = tr!("The vault changed. Look at what stays behind again.");
+const NOT_SYNCED: Text = tr!(
+    "This vault is not in sync now. Wait until it is, and decide what needs a decision, so that \
+     nothing is left out."
+);
 
-pub(crate) fn mode_name(mode: EncryptionMode) -> &'static str {
+pub(crate) fn mode_name(mode: EncryptionMode) -> Text {
     match mode {
-        EncryptionMode::Managed => "Standard",
-        EncryptionMode::EndToEnd => "Private",
+        EncryptionMode::Managed => tr!("Standard"),
+        EncryptionMode::EndToEnd => tr!("Private"),
     }
 }
 
@@ -74,10 +77,10 @@ impl Known {
             return Some(words);
         }
         let left = room.left().filter(|_| room.lacks_space())?;
-        Some(format!(
-            "The account has {} left, and a second copy of this vault takes {}.",
-            space(left),
-            space(room.folder)
+        Some(tr!(
+            "The account has {left} left, and a second copy of this vault takes {space}.",
+            left = space(left),
+            space = space(room.folder)
         ))
     }
 }
@@ -161,9 +164,9 @@ impl ProtectionDialog {
             name => name.to_owned().into(),
         };
         let sync = sync.downgrade();
-        let title = format!("Change to {}", mode_name(mode));
+        let title = tr!("Change to {mode}", mode = mode_name(mode));
         let dialog = cx.new(|cx| {
-            let name = cx.new(|cx| TextField::new("Vault Name", window, cx));
+            let name = cx.new(|cx| TextField::new(tr!("Vault Name"), window, cx));
             name.update(cx, |field, cx| field.set_text(&old_name, cx));
             let submits = cx.subscribe_in(
                 &name,
@@ -312,70 +315,79 @@ impl ProtectionDialog {
         let old = &self.old_name;
         let readers = match self.mode {
             EncryptionMode::EndToEnd => {
-                "Only you and the people you invite can open the new vault. Without the password \
-                 and the recovery key, nobody can."
+                tr!(
+                    "Only you and the people you invite can open the new vault. Without the \
+                     password and the recovery key, nobody can."
+                )
             }
             EncryptionMode::Managed => {
-                "Whoever runs the server can read the new vault. A forgotten password does not \
-                 cost you the vault."
+                tr!(
+                    "Whoever runs the server can read the new vault. A forgotten password does \
+                     not cost you the vault."
+                )
             }
         };
         let mut points = vec![
-            (IconName::Lock, readers.to_owned()),
+            (IconName::Lock, readers.to_string()),
             (
                 IconName::Laptop,
-                "Files and comments on this computer stay as they are.".to_owned(),
+                tr!("Files and comments on this computer stay as they are.").to_string(),
             ),
             (
                 IconName::History,
-                format!("Earlier versions, deleted notes and public links stay in “{old}”."),
+                tr!("Earlier versions, deleted notes and public links stay in “{old}”."),
             ),
         ];
         let people = match self.people {
             0 => None,
-            1 => Some("1 other person stays there too.".to_owned()),
-            people => Some(format!("{people} other people stay there too.")),
+            1 => Some(tr!("1 other person stays there too.").to_string()),
+            people => Some(tr!("{people} other people stay there too.")),
         };
         let has_people = people.is_some() || self.invites > 0;
-        let again = has_people.then(|| "Invite people again.".to_owned());
+        let again = has_people.then(|| tr!("Invite people again.").to_string());
         let rules = self
             .has_rules
-            .then(|| "First restrict folders and notes again.".to_owned());
+            .then(|| tr!("First restrict folders and notes again.").to_string());
         let shared: Vec<_> = [people, rules, again].into_iter().flatten().collect();
         if !shared.is_empty() {
             points.push((IconName::Users, shared.join(" ")));
         }
         points.push((
             IconName::Monitor,
-            format!("Your other computers use “{old}” until you connect them to the new vault."),
+            tr!("Your other computers use “{old}” until you connect them to the new vault."),
         ));
-        let read = match self.mode {
-            EncryptionMode::EndToEnd => ", and the server can read it,",
-            EncryptionMode::Managed => "",
+        let space = match self.mode {
+            EncryptionMode::EndToEnd => {
+                tr!(
+                    "“{old}” takes space, and the server can read it, until you delete it in \
+                     Settings, Vaults."
+                )
+            }
+            EncryptionMode::Managed => {
+                tr!("“{old}” takes space until you delete it in Settings, Vaults.")
+            }
         };
-        points.push((
-            IconName::Server,
-            format!("“{old}” takes space{read} until you delete it in Settings, Vaults."),
-        ));
+        points.push((IconName::Server, space));
         points
     }
 
     fn behind(&self) -> Option<String> {
         let behind = &self.known.as_ref()?.behind;
         let names: Vec<_> = behind.iter().take(NAMES).map(String::as_str).collect();
-        let more = match behind.len().saturating_sub(NAMES) {
-            0 => String::new(),
-            more => format!(" and {more} more"),
+        let (count, more) = (behind.len(), behind.len().saturating_sub(NAMES));
+        let names = match more {
+            0 => names.join(", "),
+            _ => tr!("{names} and {more} more", names = names.join(", ")),
         };
-        let (files, they) = match behind.len() {
-            0 => return None,
-            1 => ("1 file does".to_owned(), "it is"),
-            count => (format!("{count} files do"), "they are"),
-        };
-        Some(format!(
-            "{files} not go along, because {they} excluded or not on this computer: {}{more}.",
-            names.join(", ")
-        ))
+        (count > 0).then(|| {
+            tr!(
+                count,
+                one: "{count} file does not go along, because it is excluded or not on this \
+                      computer: {names}.",
+                other: "{count} files do not go along, because they are excluded or not on this \
+                        computer: {names}.",
+            )
+        })
     }
 }
 
@@ -391,9 +403,11 @@ fn point((icon, text): (IconName, String), cx: &App) -> Div {
 
 impl Render for ProtectionDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let title = format!("Change to {}?", mode_name(self.mode));
-        let intro = "A vault keeps the protection it was made with, so Pitaya makes a new one \
-                     and sends the files of this computer there.";
+        let title = tr!("Change to {mode}?", mode = mode_name(self.mode));
+        let intro = tr!(
+            "A vault keeps the protection it was made with, so Pitaya makes a new one and sends \
+             the files of this computer there."
+        );
         let points = self.points().into_iter().map(|line| point(line, cx));
         let points = div()
             .flex()
@@ -410,24 +424,39 @@ impl Render for ProtectionDialog {
         let obstacle = self.known.as_ref().and_then(Known::obstacle);
         let obstacle = obstacle.map(|words| warning("sync.no-room", words));
         let waits = (self.known.is_none() && self.problem.is_none())
-            .then(|| Spinner::new("sync.protection-wait", "Asking the server"));
+            .then(|| Spinner::new("sync.protection-wait", tr!("Asking the server")));
         let cancel = press(cx, |_, _, cx| cx.emit(DismissEvent));
-        let cancel = quiet_button("sync.protection-cancel", "Cancel", self.is_busy, cancel);
+        let cancel = quiet_button(
+            "sync.protection-cancel",
+            tr!("Cancel"),
+            self.is_busy,
+            cancel,
+        );
         let go_on = match self.known.is_none() && self.problem.is_some() {
             true => {
                 let again = press(cx, |this, _, cx| this.look(cx));
-                button("sync.protection-again", "Try Again", true, false, again)
+                button(
+                    "sync.protection-again",
+                    tr!("Try Again"),
+                    true,
+                    false,
+                    again,
+                )
             }
             false => {
                 let label = match self.is_busy {
-                    true => "Creating",
-                    false => "Create and Send",
+                    true => tr!("Creating"),
+                    false => tr!("Create and Send"),
                 };
                 let create = press(cx, Self::create);
                 button("sync.recreate", label, true, !self.is_ready(cx), create)
             }
         };
-        let name = labelled("sync.new-name", "Name of the New Vault", self.name.clone());
+        let name = labelled(
+            "sync.new-name",
+            tr!("Name of the New Vault"),
+            self.name.clone(),
+        );
         dialog::body(dialog::WIDTH)
             .debug_selector(|| "sync.protection-dialog".to_owned())
             .child(dialog::header(title, cx))

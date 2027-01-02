@@ -6,6 +6,7 @@ use gpui::{
     App, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
     StatefulInteractiveElement, Styled, Subscription, Window, div,
 };
+use language::{Text, tr};
 use plugin_host::{Permissions, PluginId};
 use ui::{Label, LabelSize, Switch, ThemeContext, Tone, rems_from_px};
 
@@ -15,11 +16,12 @@ use crate::{
     settings_page::allow,
 };
 
-const WARNING: &str = "Plugins are code written by other people, and Pitaya did not review it. A \
-                       plugin that is on could read, change and delete everything in this vault, \
-                       use the network and the clipboard, and open other apps. Only turn on \
-                       plugins that you trust.";
-const NOT_ALLOWED_YET: &str = "This also allows plugins from other people on this device.";
+const WARNING: Text = tr!(
+    "Plugins are code written by other people, and Pitaya did not review it. A plugin that is on \
+     could read, change and delete everything in this vault, use the network and the clipboard, \
+     and open other apps. Only turn on plugins that you trust."
+);
+const NOT_ALLOWED_YET: Text = tr!("This also allows plugins from other people on this device.");
 
 pub struct PluginOffer {
     pub id: PluginId,
@@ -130,7 +132,7 @@ impl PluginOffers {
 
     fn question(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let muted = cx.theme().colors.text_muted;
-        let mut warning = WARNING.to_owned();
+        let mut warning = WARNING.to_string();
         if !are_allowed(cx) {
             warning = format!("{warning} {NOT_ALLOWED_YET}");
         }
@@ -164,23 +166,19 @@ impl PluginOffers {
         let failed: Vec<_> = chosen
             .filter_map(|offer| match plugins.state(&offer.id) {
                 Some(PluginState::Failed(reason)) => {
-                    Some(format!("{} did not start: {reason}", offer.name))
+                    Some(tr!("{name} did not start: {reason}", name = offer.name))
                 }
                 _ => None,
             })
             .collect();
         let count = turned_on.len() - failed.len();
-        let text = match count {
-            1 => "1 plugin is on.".to_owned(),
-            _ => format!("{count} plugins are on."),
-        };
+        let text = tr!(count, one: "{count} plugin is on.", other: "{count} plugins are on.");
+        let hint = tr!("The Plugins page of the settings turns them off.");
         div()
             .flex()
             .flex_col()
             .gap(rems_from_px(6.))
-            .child(format!(
-                "{text} The Plugins page of the settings turns them off."
-            ))
+            .child(format!("{text} {hint}"))
             .child(
                 div()
                     .id("failed")

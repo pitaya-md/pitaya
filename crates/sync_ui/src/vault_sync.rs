@@ -12,6 +12,7 @@ use gpui::{
     SharedString, Subscription, Task, WeakEntity, Window,
 };
 use jiff::Zoned;
+use language::{Text, long_date, tr};
 use parking_lot::Mutex;
 use rustc_hash::{FxHashMap, FxHashSet};
 use settings_ui::VaultConfig;
@@ -273,7 +274,7 @@ pub enum RemoteChoice {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Summary {
     pub text: SharedString,
-    remedy: Option<&'static str>,
+    remedy: Option<Text>,
     /// What a person can report when it goes on.
     pub detail: Option<SharedString>,
     /// What it means for the person, when nothing is wrong.
@@ -286,8 +287,8 @@ pub struct Summary {
 
 impl Summary {
     /// The label of what opens the page of sync, which has the whole explanation and what helps.
-    pub(crate) fn remedy(&self) -> Option<&'static str> {
-        let more = self.detail.as_ref().map(|_| "See What Is Wrong…");
+    pub(crate) fn remedy(&self) -> Option<Text> {
+        let more = self.detail.as_ref().map(|_| tr!("See What Is Wrong…"));
         self.remedy.or(more)
     }
 
@@ -337,65 +338,79 @@ impl StartProblem {
     fn summary(&self) -> Summary {
         match self {
             Self::SignedOut => Summary {
-                remedy: Some("Sign In…"),
-                ..Summary::new("Sign in to sync", IconName::TriangleWarning)
+                remedy: Some(tr!("Sign In…")),
+                ..Summary::new(tr!("Sign in to sync"), IconName::TriangleWarning)
             },
             Self::AccountDeleted => Summary {
-                detail: Some("Your notes stay on this computer.".into()),
-                ..Summary::new("This account was deleted", IconName::TriangleWarning)
+                detail: Some(tr!("Your notes stay on this computer.").into()),
+                ..Summary::new(tr!("This account was deleted"), IconName::TriangleWarning)
             },
             Self::KeysLocked => Summary {
-                remedy: Some("Enter Password…"),
-                ..Summary::new("Enter your password to sync", IconName::TriangleWarning)
+                remedy: Some(tr!("Enter Password…")),
+                ..Summary::new(
+                    tr!("Enter your password to sync"),
+                    IconName::TriangleWarning,
+                )
             },
             Self::NoAccess => Summary::new(
-                "No access to the vault on the server",
+                tr!("No access to the vault on the server"),
                 IconName::CircleWarning,
             ),
-            Self::WaitingForKey => Summary::new("Waiting for access", IconName::TriangleWarning),
+            Self::WaitingForKey => {
+                Summary::new(tr!("Waiting for access"), IconName::TriangleWarning)
+            }
             Self::KeyLost => Summary {
                 detail: Some(
-                    "Nobody can open its notes on the server any more. The notes on this computer \
-                     are safe. To sync them, disconnect this vault and turn on sync with a new \
-                     vault."
-                        .into(),
-                ),
-                ..Summary::new("The key of this vault is lost", IconName::CircleWarning)
-            },
-            Self::NoOfficialServer => Summary::new("No sync server", IconName::TriangleWarning),
-            Self::Offline => Summary {
-                hint: Some("Your notes are safe on this computer.".into()),
-                ..Summary::new("Offline", IconName::CircleClose)
-            },
-            Self::Untrusted(reason) => Summary {
-                detail: Some(
-                    format!(
-                        "Your notes wait on this computer until the server proves who it is. Check \
-                         the date and time of this computer and, if the server is your own, its \
-                         certificate. Reason: {reason}."
+                    tr!(
+                        "Nobody can open its notes on the server any more. The notes on this \
+                         computer are safe. To sync them, disconnect this vault and turn on sync \
+                         with a new vault."
                     )
                     .into(),
                 ),
-                ..Summary::new("The server is not trusted", IconName::CircleWarning)
+                ..Summary::new(
+                    tr!("The key of this vault is lost"),
+                    IconName::CircleWarning,
+                )
+            },
+            Self::NoOfficialServer => {
+                Summary::new(tr!("No sync server"), IconName::TriangleWarning)
+            }
+            Self::Offline => Summary {
+                hint: Some(tr!("Your notes are safe on this computer.").into()),
+                ..Summary::new(tr!("Offline"), IconName::CircleClose)
+            },
+            Self::Untrusted(reason) => Summary {
+                detail: Some(
+                    tr!(
+                        "Your notes wait on this computer until the server proves who it is. \
+                         Check the date and time of this computer and, if the server is your \
+                         own, its certificate. Reason: {reason}."
+                    )
+                    .into(),
+                ),
+                ..Summary::new(tr!("The server is not trusted"), IconName::CircleWarning)
             },
             Self::Plan(block) => {
                 let text = match block {
-                    SubscriptionBlock::Required => "Sync needs a plan",
-                    SubscriptionBlock::Expired => "Your plan has expired",
+                    SubscriptionBlock::Required => tr!("Sync needs a plan"),
+                    SubscriptionBlock::Expired => tr!("Your plan has expired"),
                 };
                 Summary::new(text, IconName::CircleWarning)
             }
             Self::KeepsFailing => Summary {
                 detail: Some(
-                    "It failed several times in a row and does not start again by itself. Your \
-                     notes are safe on this computer. Press Sync Now to try again."
-                        .into(),
+                    tr!(
+                        "It failed several times in a row and does not start again by itself. \
+                         Your notes are safe on this computer. Press Sync Now to try again."
+                    )
+                    .into(),
                 ),
-                ..Summary::new("Sync stopped", IconName::CircleWarning)
+                ..Summary::new(tr!("Sync stopped"), IconName::CircleWarning)
             },
             Self::Keychain(problem) | Self::Other(problem) => Summary {
                 detail: Some(problem.clone()),
-                ..Summary::new("Sync does not work", IconName::CircleWarning)
+                ..Summary::new(tr!("Sync does not work"), IconName::CircleWarning)
             },
         }
     }
@@ -407,13 +422,15 @@ pub fn sharing_problem(error: &ServerError) -> SharedString {
         return sentence(error);
     };
     match refused.code.as_deref() {
-        Some("insufficient_role") => "Only the owner and admins can do this".into(),
-        Some("domain_not_allowed") => "This vault takes only certain email domains".into(),
-        Some("group_name_taken") => "Another group has this name".into(),
-        Some("already_exists") => "This person is a member or has an invitation already".into(),
-        Some("public_links_disabled") => "This vault does not allow public links".into(),
-        Some("limit_reached") => "This vault has as many as the server allows".into(),
-        Some("feature_disabled") => "The server does not offer this".into(),
+        Some("insufficient_role") => tr!("Only the owner and admins can do this").into(),
+        Some("domain_not_allowed") => tr!("This vault takes only certain email domains").into(),
+        Some("group_name_taken") => tr!("Another group has this name").into(),
+        Some("already_exists") => {
+            tr!("This person is a member or has an invitation already").into()
+        }
+        Some("public_links_disabled") => tr!("This vault does not allow public links").into(),
+        Some("limit_reached") => tr!("This vault has as many as the server allows").into(),
+        Some("feature_disabled") => tr!("The server does not offer this").into(),
         _ => sentence(error),
     }
 }
@@ -893,7 +910,7 @@ impl VaultSync {
         change: impl FnOnce(&VaultFiles) -> Result<R, ServerError> + Send + 'static,
         cx: &mut Context<Self>,
     ) -> Task<Result<R, SharedString>> {
-        const OFF: &str = "Sync is off";
+        const OFF: Text = tr!("Sync is off");
         let Run::On { sync, .. } = &self.run else {
             return Task::ready(Err(OFF.into()));
         };
@@ -901,11 +918,11 @@ impl VaultSync {
         cx.spawn(async move |this, cx| {
             let is_renaming = is_renaming.recv().await.map_err(|_| OFF)?;
             if is_renaming {
-                return Err(
-                    "Something has a new name and the server does not know yet. Try again \
-                            when sync is done."
-                        .into(),
-                );
+                return Err(tr!(
+                    "Something has a new name and the server does not know yet. Try again when \
+                     sync is done."
+                )
+                .into());
             }
             let changed = this.update(cx, |this, cx| this.change_sharing(change, cx));
             changed.map_err(|_| OFF)?.await
@@ -919,7 +936,7 @@ impl VaultSync {
         cx: &mut Context<Self>,
     ) -> Task<Result<R, SharedString>> {
         let Some(files) = self.files() else {
-            return Task::ready(Err("Sync is off".into()));
+            return Task::ready(Err(tr!("Sync is off").into()));
         };
         let vault = files.vault().clone();
         let work = cx.background_spawn(async move {
@@ -985,7 +1002,7 @@ impl VaultSync {
         name: &'static str,
         cx: &App,
     ) -> Task<Result<Option<String>, SharedString>> {
-        const OFF: &str = "Sync is off";
+        const OFF: Text = tr!("Sync is off");
         let Run::On { sync, .. } = &self.run else {
             return Task::ready(Err(OFF.into()));
         };
@@ -1082,14 +1099,14 @@ impl VaultSync {
             Run::Stopped(problem) => Some(problem.summary()),
             Run::Off if self.is_linked() && self.other_folder.is_some() => Some(Summary {
                 detail: self.other_folder_text().map(Into::into),
-                ..Summary::new("Not syncing in this folder", IconName::TriangleWarning)
+                ..Summary::new(tr!("Not syncing in this folder"), IconName::TriangleWarning)
             }),
             Run::Off => self
                 .is_linked()
-                .then(|| Summary::new("Sync is off", IconName::Minus)),
+                .then(|| Summary::new(tr!("Sync is off"), IconName::Minus)),
             Run::Starting { problem, .. } => Some(match problem {
                 Some(problem) => problem.summary(),
-                None => Summary::working("Connecting…"),
+                None => Summary::working(tr!("Connecting…")),
             }),
             Run::On { .. } => Some(self.running_summary()),
         }
@@ -1101,11 +1118,11 @@ impl VaultSync {
         if !self.is_running() {
             return Vec::new();
         }
-        let missing = match self.status.pending {
-            0 => None,
-            1 => Some("1 file waits to sync".into()),
-            count => Some(format!("{count} files wait to sync").into()),
-        };
+        let count = self.status.pending;
+        let missing = (count > 0).then(|| {
+            tr!(count, one: "{count} file waits to sync", other: "{count} files wait to sync")
+                .into()
+        });
         missing.into_iter().chain(self.last_synced()).collect()
     }
 
@@ -1118,10 +1135,13 @@ impl VaultSync {
             .last_synced
             .filter(|_| is_whole && self.is_running())?;
         let at = Zoned::try_from(at).ok()?;
-        let (day, time) = (at.strftime("%B %-d"), at.strftime("%H:%M"));
+        let time = at.strftime("%H:%M");
         let text = match at.date() == Zoned::now().date() {
-            true => format!("Last in sync today at {time}"),
-            false => format!("Last in sync on {day} at {time}"),
+            true => tr!("Last in sync today at {time}"),
+            false => {
+                let day = long_date(at.month().unsigned_abs(), at.day().unsigned_abs());
+                tr!("Last in sync on {day} at {time}")
+            }
         };
         Some(text.into())
     }
@@ -1142,57 +1162,72 @@ impl VaultSync {
 
     fn running_summary(&self) -> Summary {
         let Status { pending, done, .. } = self.status;
-        let count = |count: usize, one: &str, many: &str| match count {
-            1 => format!("1 {one}"),
-            count => format!("{count} {many}"),
-        };
         match &self.status.phase {
             Phase::Interrupted {
                 problem: Problem::Busy,
                 until,
             } => Summary {
-                hint: Some("Your changes are safe on this computer and go up then.".into()),
+                hint: Some(tr!("Your changes are safe on this computer and go up then.").into()),
                 ..Summary::new(
-                    format!("The server asks to wait until {}", clock_time(*until)),
+                    tr!(
+                        "The server asks to wait until {until}",
+                        until = clock_time(*until)
+                    ),
                     IconName::CircleInfo,
                 )
             },
             Phase::Interrupted { problem, .. } => problem_summary(problem),
-            Phase::Paused => Summary::new("Sync is paused", IconName::Minus),
-            Phase::Starting => Summary::working("Connecting…"),
+            Phase::Paused => Summary::new(tr!("Sync is paused"), IconName::Minus),
+            Phase::Starting => Summary::working(tr!("Connecting…")),
             Phase::Syncing if pending > 0 => Summary {
                 progress: Some(done as f32 / (done + pending) as f32),
-                ..Summary::working(format!("Syncing {} of {}", done + 1, done + pending))
+                ..Summary::working(tr!(
+                    "Syncing {number} of {all}",
+                    number = done + 1,
+                    all = done + pending
+                ))
             },
-            Phase::Syncing => Summary::working("Syncing…"),
+            Phase::Syncing => Summary::working(tr!("Syncing…")),
             Phase::UpToDate if self.status.conflicts > 0 => {
                 let conflicts = self.status.conflicts;
-                let text = count(conflicts, "note needs a decision", "notes need a decision");
+                let text = tr!(
+                    conflicts,
+                    one: "{conflicts} note needs a decision",
+                    other: "{conflicts} notes need a decision",
+                );
                 Summary::new(text, IconName::TriangleWarning)
             }
             Phase::UpToDate if self.status.is_full => Summary {
                 detail: Some(match self.owner_of_space() {
-                    Some(owner) => format!(
-                        "What you write waits on this computer until {} frees up space.",
-                        member_name(owner)
+                    Some(owner) => tr!(
+                        "What you write waits on this computer until {owner} frees up space.",
+                        owner = member_name(owner)
                     )
                     .into(),
                     None => {
-                        "What does not fit waits on this computer. The rest still arrives.".into()
+                        tr!("What does not fit waits on this computer. The rest still arrives.")
+                            .into()
                     }
                 }),
-                remedy: Some("See What Waits…"),
-                ..Summary::new("The vault is full on the server", IconName::TriangleWarning)
+                remedy: Some(tr!("See What Waits…")),
+                ..Summary::new(
+                    tr!("The vault is full on the server"),
+                    IconName::TriangleWarning,
+                )
             },
             Phase::UpToDate if !self.status.waiting.is_empty() => {
                 let waiting = self.status.waiting.len();
-                let text = count(waiting, "file cannot sync", "files cannot sync");
+                let text = tr!(
+                    waiting,
+                    one: "{waiting} file cannot sync",
+                    other: "{waiting} files cannot sync",
+                );
                 Summary {
-                    remedy: Some("See Why…"),
+                    remedy: Some(tr!("See Why…")),
                     ..Summary::new(text, IconName::TriangleWarning)
                 }
             }
-            Phase::UpToDate => Summary::new("Synced", IconName::CircleCheck),
+            Phase::UpToDate => Summary::new(tr!("Synced"), IconName::CircleCheck),
         }
     }
 
@@ -1203,7 +1238,7 @@ impl VaultSync {
         cx: &mut Context<Self>,
     ) -> Task<Result<(), SharedString>> {
         let Some((link, account)) = self.link.as_ref().zip(self.account.as_ref()) else {
-            return Task::ready(Err("There is no sync server".into()));
+            return Task::ready(Err(tr!("There is no sync server").into()));
         };
         let server = link.server.clone();
         let client = account.read(cx).client().clone();
@@ -1238,7 +1273,7 @@ impl VaultSync {
         cx: &mut Context<Self>,
     ) -> Task<Result<(), SharedString>> {
         let Some(account) = &self.account else {
-            return Task::ready(Err("There is no sync server".into()));
+            return Task::ready(Err(tr!("There is no sync server").into()));
         };
         let client = account.read(cx).client().clone();
         let replaced = self.change_link(
@@ -1300,7 +1335,7 @@ impl VaultSync {
     /// Why sync is off here, and what helps.
     pub(crate) fn other_folder_text(&self) -> Option<String> {
         let folder = self.other_folder()?.display();
-        Some(format!(
+        Some(tr!(
             "Already syncs with another folder here: {folder}. Turn sync off there first."
         ))
     }
@@ -1465,7 +1500,7 @@ impl VaultSync {
             .update(cx, |open, cx| open.flush_all(cx))
             .unwrap_or_else(|_| Task::ready(Vec::new()));
         cx.spawn(async move |this, cx| {
-            let off = || Err("Sync is off".into());
+            let off = || Err(tr!("Sync is off").into());
             saved.await;
             let answer = this.update(cx, |this, cx| {
                 if let Some(open) = this.open.upgrade() {
@@ -2136,22 +2171,27 @@ pub(crate) fn problem_summary(problem: &Problem) -> Summary {
         Problem::Plan(block) => return StartProblem::Plan(*block).summary(),
         Problem::KeysLocked => return StartProblem::KeysLocked.summary(),
         Problem::NoAccess => return StartProblem::NoAccess.summary(),
-        Problem::ServerTooOld => "The server is too old for this app",
+        Problem::ServerTooOld => tr!("The server is too old for this app"),
         Problem::AppTooOld => {
             return Summary {
                 detail: Some(
-                    "The server needs a newer version. Update Pitaya to sync again. Your notes \
-                     are safe on this computer."
-                        .into(),
+                    tr!(
+                        "The server needs a newer version. Update Pitaya to sync again. Your \
+                         notes are safe on this computer."
+                    )
+                    .into(),
                 ),
-                ..Summary::new("Pitaya is too old for the server", IconName::CircleWarning)
+                ..Summary::new(
+                    tr!("Pitaya is too old for the server"),
+                    IconName::CircleWarning,
+                )
             };
         }
-        Problem::WrongKey => "The key does not open this vault",
-        Problem::VaultLost => "The vault folder is gone",
-        Problem::Server(_) => "The server has a problem",
-        Problem::Busy => "The server asks to wait",
-        Problem::Device(_) => "Sync cannot keep its state",
+        Problem::WrongKey => tr!("The key does not open this vault"),
+        Problem::VaultLost => tr!("The vault folder is gone"),
+        Problem::Server(_) => tr!("The server has a problem"),
+        Problem::Busy => tr!("The server asks to wait"),
+        Problem::Device(_) => tr!("Sync cannot keep its state"),
     };
     let detail = match problem {
         Problem::Server(detail) | Problem::Device(detail) => Some(sentence(detail)),

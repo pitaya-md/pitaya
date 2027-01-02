@@ -8,6 +8,7 @@ use gpui::{
     AnyElement, App, AppContext, Context, Entity, EntityId, IntoElement, ParentElement, Point,
     Render, SharedString, Styled, Subscription, Task, WeakEntity, Window, anchored, deferred, div,
 };
+use language::{Text, tr};
 use plugin_host::{Plugin, PluginId, Settings};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -24,7 +25,7 @@ use crate::{
     plugins::{PluginState, Plugins},
 };
 
-const COLOR_HINT: &str = "Write a color such as #0a84ff";
+const COLOR_HINT: Text = tr!("Write a color such as #0a84ff");
 const ANY_NUMBER: RangeInclusive<f64> = f64::MIN..=f64::MAX;
 
 pub(crate) fn page_id(plugin: &PluginId) -> String {
@@ -34,7 +35,7 @@ pub(crate) fn page_id(plugin: &PluginId) -> String {
 pub(crate) fn page(plugin: &PluginId, name: &str) -> SettingsPage {
     let entry = Entry {
         id: page_id(plugin).into(),
-        section: "Plugin".into(),
+        section: tr!("Plugin").into(),
         label: name.into(),
         description: "".into(),
         keywords: vec!["plugin".into()],
@@ -234,10 +235,10 @@ impl PluginSettings {
             self.opening = Task::ready(());
             self.content = match state {
                 Some(PluginState::Failed(reason)) => {
-                    Content::Message(format!("The plugin stopped: {reason}"))
+                    Content::Message(tr!("The plugin stopped: {reason}"))
                 }
                 Some(_) => Content::Waiting,
-                None => Content::Message("This plugin is off in this vault.".to_owned()),
+                None => Content::Message(tr!("This plugin is off in this vault.").to_string()),
             };
             return;
         };
@@ -255,8 +256,8 @@ impl PluginSettings {
             this.update_in(cx, |this, window, cx| {
                 this.content = match opened {
                     Ok(Some(settings)) => this.show(settings, window, cx),
-                    Ok(None) => Content::Message("This plugin has no settings.".to_owned()),
-                    Err(error) => Content::Message(format!("The settings did not open: {error}")),
+                    Ok(None) => Content::Message(tr!("This plugin has no settings.").to_string()),
+                    Err(error) => Content::Message(tr!("The settings did not open: {error}")),
                 };
                 cx.notify();
             })
@@ -431,7 +432,7 @@ impl PluginSettings {
         let definition = match &field.definition {
             Ok(definition) => definition,
             Err(error) => {
-                let problem = format!("This setting cannot be shown: {error}");
+                let problem = tr!("This setting cannot be shown: {error}");
                 return SettingsRow::new(id.clone(), id).problem(Some(problem));
             }
         };

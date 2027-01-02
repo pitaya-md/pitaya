@@ -106,16 +106,35 @@ pub struct Entry {
     pub keywords: Vec<Arc<str>>,
 }
 
+impl Entry {
+    /// Something that the app itself has, which search finds by its name and by the keywords.
+    pub fn new(
+        id: &str,
+        section: Text,
+        label: Text,
+        description: Option<Text>,
+        keywords: &[Text],
+    ) -> Self {
+        Self {
+            id: id.into(),
+            section: section.into(),
+            label: label.into(),
+            description: description.map(Arc::from).unwrap_or_default(),
+            keywords: in_every_language([label].iter().chain(keywords)),
+        }
+    }
+}
+
 impl From<Field> for Entry {
     fn from(field: Field) -> Self {
         let info = field.info();
-        Self {
-            id: info.id.into(),
-            section: info.section.into(),
-            label: info.label.into(),
-            description: info.description.map(Arc::from).unwrap_or_default(),
-            keywords: in_every_language([info.label].iter().chain(info.keywords)),
-        }
+        Self::new(
+            info.id,
+            info.section,
+            info.label,
+            info.description,
+            info.keywords,
+        )
     }
 }
 
@@ -467,9 +486,9 @@ fields! {
         [tr!("Import")] {
             ImportApps "import-export.apps" {
                 label: tr!("Another app"),
-                description: Some(tr!("Bring notes, attachments and links from apps such as Obsidian, \
-                                       Notion, Evernote and Logseq, in the background.")),
-                keywords: [tr!("obsidian"), tr!("notion"), tr!("evernote"), tr!("enex"), tr!("logseq"), tr!("migrate"), tr!("workspace"), tr!("zip"), tr!("html")],
+                description: Some(tr!("Bring notes, attachments and links from Obsidian, Notion, \
+                                       Evernote and other apps, in the background.")),
+                keywords: [tr!("obsidian"), tr!("notion"), tr!("evernote"), tr!("enex"), tr!("logseq"), tr!("bear"), tr!("apple notes"), tr!("markdown"), tr!("migrate"), tr!("workspace"), tr!("zip"), tr!("html")],
                 keys: [],
             }
             ImportFiles "import-export.batch-import" {

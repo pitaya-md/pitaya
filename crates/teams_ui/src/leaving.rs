@@ -57,7 +57,7 @@ pub(crate) fn confirm_removal(
         true => (tr!("Leave “{team}”?"), tr!("Leave Team")),
         false => (tr!("Remove {name} from “{team}”?"), tr!("Remove from Team")),
     };
-    confirm(title, message, action.as_str(), window, cx)
+    confirm(title, message, action, window, cx)
 }
 
 fn message(member: &TeamMember, own: &UserId, details: &Details) -> String {

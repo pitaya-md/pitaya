@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, App, HighlightStyle, InteractiveElement, IntoElement, ListAlignment, ListState,
     ParentElement, StatefulInteractiveElement, Styled, StyledText, div, list, px,
 };
+use language::tr;
 use text_changes::{ChangeRow, Changes, LineKind};
 use ui::{Label, LabelSize, ThemeContext, Tone, rems_from_px};
 
@@ -59,7 +60,7 @@ impl Version {
     /// As tall as its text, up to a height from which it scrolls. `id` tells the versions apart.
     pub(crate) fn view(&self, id: &'static str, cx: &App) -> AnyElement {
         if self.rows.is_empty() {
-            return Label::new("Both versions have the same text.")
+            return Label::new(tr!("Both versions have the same text."))
                 .tone(Tone::Muted)
                 .into_any_element();
         }
@@ -86,8 +87,8 @@ fn line(row: &ChangeRow, side: Side, cx: &App) -> AnyElement {
     let (kind, text, changed) = match row {
         ChangeRow::Hidden(lines) => {
             let text = match lines {
-                1 => "1 line without a change".to_owned(),
-                lines => format!("{lines} lines without a change"),
+                1 => tr!("1 line without a change").to_string(),
+                lines => tr!("{lines} lines without a change"),
             };
             return div()
                 .py(rems_from_px(4.))

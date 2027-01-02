@@ -7,6 +7,7 @@ use gpui::{
     App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
     SharedString, Styled, Subscription, Task, Window, div,
 };
+use language::{Text, tr};
 use rustc_hash::{FxHashMap, FxHashSet};
 use settings::Field;
 use settings_ui::{
@@ -56,18 +57,18 @@ fn state(folder: &Path) -> Option<SharedString> {
     let link = link.inspect_err(|error| log::warn!("{}: {error}", folder.display()));
     let link = link.ok().filter(|link| link.vault.is_some())?;
     Some(match link.server {
-        _ if !link.is_enabled => "Sync is off".into(),
-        Server::Official => "Sync is on".into(),
-        Server::SelfHosted(url) => format!("Syncs with {url}").into(),
+        _ if !link.is_enabled => tr!("Sync is off").into(),
+        Server::Official => tr!("Sync is on").into(),
+        Server::SelfHosted(url) => tr!("Syncs with {url}").into(),
     })
 }
 
 /// Asks, and ends the link of a vault that may be open or not.
 fn stop(folder: PathBuf, window: &mut Window, cx: &mut App) {
     let answer = confirm(
-        "Stop syncing this vault?",
-        "Every file stays, here and on the server. You can connect them again later.",
-        "Stop Syncing",
+        tr!("Stop syncing this vault?"),
+        tr!("Every file stays, here and on the server. You can connect them again later."),
+        tr!("Stop Syncing"),
         window,
         cx,
     );
@@ -156,10 +157,10 @@ impl From<vault::Error> for DownloadError {
 }
 
 /// Why a vault cannot be downloaded.
-pub const WAITING: &str = "Waits until a member gives you access";
-pub const LOST: &str = "Nobody has the key that opens it";
+pub const WAITING: Text = tr!("Waits until a member gives you access");
+pub const LOST: Text = tr!("Nobody has the key that opens it");
 
-const UNTITLED: &str = "Untitled Vault";
+const UNTITLED: Text = tr!("Untitled Vault");
 
 pub(crate) fn name_of(vault: &RemoteVault) -> SharedString {
     match vault.name.trim() {
@@ -181,7 +182,7 @@ pub(crate) fn folder_name(vault: &RemoteVault) -> String {
         .take(LONGEST)
         .collect();
     let name = FileName::parse(name.trim_end_matches(['.', ' ']));
-    name.map_or_else(|_| UNTITLED.to_owned(), |name| name.as_str().to_owned())
+    name.map_or_else(|_| UNTITLED.to_string(), |name| name.as_str().to_owned())
 }
 
 /// A folder of this computer that belongs to a vault of a server.
@@ -379,17 +380,19 @@ impl AccountVaults {
             return;
         }
         let alert = Alert {
-            title: format!("You joined “{}”", name_of(&joined.vault)).into(),
-            message: "Its notes can come to a new folder on this computer. You can also do that \
-                      later, from this page."
-                .into(),
+            title: tr!("You joined “{vault}”", vault = name_of(&joined.vault)).into(),
+            message: tr!(
+                "Its notes can come to a new folder on this computer. You can also do that \
+                 later, from this page."
+            )
+            .into(),
             buttons: vec![
                 AlertButton {
-                    label: "Download…".into(),
+                    label: tr!("Download…").into(),
                     role: ButtonRole::Default,
                 },
                 AlertButton {
-                    label: "Later".into(),
+                    label: tr!("Later").into(),
                     role: ButtonRole::Cancel,
                 },
             ],
@@ -426,9 +429,9 @@ impl AccountVaults {
         cx: &mut Context<Self>,
     ) {
         let answer = confirm(
-            format!("Leave “{}”?", name_of(remote)),
-            "It stays there for the other members. You need a new invitation to come back.",
-            "Leave Vault",
+            tr!("Leave “{remote}”?", remote = name_of(remote)),
+            tr!("It stays there for the other members. You need a new invitation to come back."),
+            tr!("Leave Vault"),
             window,
             cx,
         );
@@ -439,7 +442,7 @@ impl AccountVaults {
                 return;
             }
             let left = this.update(cx, |this, cx| {
-                this.set_busy(&id, "Leaving", cx);
+                this.set_busy(&id, tr!("Leaving"), cx);
                 account.read(cx).leave_vault(id.clone(), cx)
             });
             let Ok(left) = left else {
@@ -462,7 +465,7 @@ impl AccountVaults {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let typed = cx.new(|cx| TextField::new("Name of the Vault", window, cx));
+        let typed = cx.new(|cx| TextField::new(tr!("Name of the Vault"), window, cx));
         let typing = cx.subscribe(&typed, |this, _, event, cx| match event {
             TextFieldEvent::Changed => cx.notify(),
             TextFieldEvent::Submitted => this.delete(cx),
@@ -490,7 +493,7 @@ impl AccountVaults {
         };
         let account = deleting.account;
         let id = deleting.vault;
-        self.set_busy(&id, "Deleting", cx);
+        self.set_busy(&id, tr!("Deleting"), cx);
         let deleted = account.read(cx).delete_vault(id.clone(), cx);
         self.task = cx.spawn(async move |this, cx| {
             let deleted = deleted.await;
@@ -502,7 +505,7 @@ impl AccountVaults {
         });
     }
 
-    fn set_busy(&self, vault: &VaultId, what: &'static str, cx: &mut Context<Self>) {
+    fn set_busy(&self, vault: &VaultId, what: Text, cx: &mut Context<Self>) {
         self.lists
             .update(cx, |lists, cx| lists.set_busy(vault, what, cx));
     }
@@ -528,11 +531,13 @@ impl AccountVaults {
             Some(Way::Lost) => Some(LOST),
             Some(Way::Download) | None => None,
         };
-        let state = obstacle.unwrap_or("Not on this computer yet").to_owned();
+        let state = obstacle
+            .unwrap_or(tr!("Not on this computer yet"))
+            .to_string();
         let facts = [state]
             .into_iter()
             .chain(facts_of(remote))
-            .chain(is_empty(remote).then(|| "Nothing in it yet".to_owned()))
+            .chain(is_empty(remote).then(|| tr!("Nothing in it yet").to_string()))
             .chain((!is_official).then(|| server.to_string()))
             .chain(whose);
         let facts: Vec<_> = facts.collect();
@@ -558,7 +563,7 @@ impl AccountVaults {
         let more = Button::icon_only(
             format!("vaults.more-{id}"),
             IconName::MoreHorizontal,
-            format!("More for {name}"),
+            tr!("More for {name}"),
         )
         .disabled(is_busy);
         let (account, remote) = (account.clone(), remote.clone());
@@ -567,21 +572,21 @@ impl AccountVaults {
             let this = this.clone();
             let (account, remote) = (account.clone(), remote.clone());
             menu.item(if is_owner {
-                MenuItem::new("Delete from Server…", move |window, cx| {
+                MenuItem::new(tr!("Delete from Server…"), move |window, cx| {
                     this.update(cx, |this, cx| {
                         this.ask_for_name(&account, &remote, window, cx);
                     })
                     .ok();
                 })
             } else {
-                MenuItem::new("Leave Vault…", move |window, cx| {
+                MenuItem::new(tr!("Leave Vault…"), move |window, cx| {
                     this.update(cx, |this, cx| this.leave(&account, &remote, window, cx))
                         .ok();
                 })
             })
         });
         let download = format!("vaults.download-{name}");
-        let download = button(download, "Download…", false, is_busy, start);
+        let download = button(download, tr!("Download…"), false, is_busy, start);
         row.children(obstacle.is_none().then_some(download)).child(
             div()
                 .debug_selector(|| format!("vaults.more-{name}"))
@@ -607,15 +612,15 @@ impl AccountVaults {
                 this.update(cx, act).ok();
             }
         };
-        let what = format!(
-            "This deletes “{}” and its history on the server for everyone. It cannot be undone. \
-             Folders on computers stay. Write the name of the vault to go on.",
-            deleting.name
+        let what = tr!(
+            "This deletes “{name}” and its history on the server for everyone. It cannot be \
+             undone. Folders on computers stay. Write the name of the vault to go on.",
+            name = deleting.name
         );
         vec![
             field(
                 "vaults.delete-name",
-                "Delete from Server",
+                tr!("Delete from Server"),
                 deleting.typed.clone(),
             )
             .description(what),
@@ -623,10 +628,16 @@ impl AccountVaults {
                 "vaults.delete-row",
                 None,
                 [
-                    button("vaults.keep", "Cancel", false, false, press(Self::keep)),
+                    button(
+                        "vaults.keep",
+                        tr!("Cancel"),
+                        false,
+                        false,
+                        press(Self::keep),
+                    ),
                     button(
                         "vaults.delete",
-                        "Delete for Everyone",
+                        tr!("Delete for Everyone"),
                         true,
                         !deleting.is_named(cx),
                         press(Self::delete),
@@ -641,10 +652,10 @@ impl AccountVaults {
         let account = listed.account.read(cx);
         let server = account.server();
         let key = account.key();
-        let state = |text: &'static str| SettingsRow::new(format!("vaults.at-{key}"), text);
+        let state = |text: Text| SettingsRow::new(format!("vaults.at-{key}"), text);
         match (account.state(), &listed.vaults) {
             (AccountState::Failed(problem), _) => {
-                Some(state("The account cannot be read").problem(Some(problem.clone())))
+                Some(state(tr!("The account cannot be read")).problem(Some(problem.clone())))
             }
             (AccountState::SignedOut, _) => {
                 let mut folders = self.lists.read(cx).here.iter().flatten();
@@ -655,12 +666,12 @@ impl AccountVaults {
                     return None;
                 }
                 let whose = account.email().map_or(server.to_string(), str::to_owned);
-                let row = state("Signed out").description(whose);
+                let row = state(tr!("Signed out")).description(whose);
                 let has_page = active_vault(cx).is_some();
                 Some(if has_page {
                     row.child(button(
                         "vaults.sign-in",
-                        "Sign In…",
+                        tr!("Sign In…"),
                         false,
                         false,
                         |_, cx| {
@@ -668,7 +679,7 @@ impl AccountVaults {
                         },
                     ))
                 } else {
-                    row.description("Open a vault and sign in from its Sync settings")
+                    row.description(tr!("Open a vault and sign in from its Sync settings"))
                 })
             }
             (_, Answer::Failed(problem)) => {
@@ -681,13 +692,19 @@ impl AccountVaults {
                     })
                     .ok();
                 };
-                let row = state("The vaults did not load").problem(Some(problem.clone()));
-                Some(row.child(button("vaults.retry", "Try Again", false, false, retry)))
+                let row = state(tr!("The vaults did not load")).problem(Some(problem.clone()));
+                Some(row.child(button(
+                    "vaults.retry",
+                    tr!("Try Again"),
+                    false,
+                    false,
+                    retry,
+                )))
             }
             (_, Answer::Known(_)) => None,
-            _ => Some(state("Vaults on the server").child(Spinner::new(
+            _ => Some(state(tr!("Vaults on the server")).child(Spinner::new(
                 format!("vaults.wait-{key}"),
-                "Loading the vaults",
+                tr!("Loading the vaults"),
             ))),
         }
     }
@@ -725,8 +742,8 @@ impl AccountVaults {
         let own_elsewhere: Vec<_> = own.iter().flat_map(elsewhere).collect();
         let is_plain = own_elsewhere.is_empty() && others.is_empty();
         let title = match is_plain {
-            true => Field::LocalVaults.info().section.as_str(),
-            false => "Yours",
+            true => Field::LocalVaults.info().section,
+            false => tr!("Yours"),
         };
         let own = SettingsSection::new(title)
             .action(LocalVaults::ways(cx))
@@ -749,7 +766,7 @@ impl AccountVaults {
             let page = group.team.as_ref().map(team_page_id);
             match page.filter(|page| SettingsPages::has(page, cx)) {
                 Some(page) => section.action(
-                    Button::new(SharedString::from(format!("see {page}")), "See Team")
+                    Button::new(SharedString::from(format!("see {page}")), tr!("See Team"))
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Small)
                         .on_click(move |_, _, cx| {
@@ -764,9 +781,9 @@ impl AccountVaults {
     }
 
     fn first_row(cx: &Context<Self>) -> SettingsRow {
-        let row = SettingsRow::new(Field::RemoteVaults.info().id, "Vaults in your account");
+        let row = SettingsRow::new(Field::RemoteVaults.info().id, tr!("Vaults in your account"));
         let Some(official) = cx.global::<SyncServices>().official.clone() else {
-            return row.description("Sign in from the Sync settings of a vault to see them");
+            return row.description(tr!("Sign in from the Sync settings of a vault to see them"));
         };
         let this = cx.weak_entity();
         let show = move |_: &mut Window, cx: &mut App| {
@@ -776,8 +793,14 @@ impl AccountVaults {
             })
             .ok();
         };
-        row.description("Asks the server which vaults you can download")
-            .child(button("vaults.show", "Show Vaults", false, false, show))
+        row.description(tr!("Asks the server which vaults you can download"))
+            .child(button(
+                "vaults.show",
+                tr!("Show Vaults"),
+                false,
+                false,
+                show,
+            ))
     }
 }
 
@@ -791,10 +814,10 @@ fn email_beside_others(account: &SyncAccount, cx: &App) -> Option<String> {
 /// What sets a vault of an account apart from the others.
 fn facts_of(remote: &RemoteVault) -> impl Iterator<Item = String> + use<> {
     let is_private = remote.encryption_mode == EncryptionMode::EndToEnd;
-    let role = (remote.role != Role::Owner).then(|| role_name(remote.role).to_owned());
+    let role = (remote.role != Role::Owner).then(|| role_name(remote.role).to_string());
     let people = remote.member_count.filter(|count| *count > 1);
-    let people = people.map(|count| format!("{count} members"));
-    let private = is_private.then(|| "Private".to_owned());
+    let people = people.map(|count| tr!("{count} members"));
+    let private = is_private.then(|| tr!("Private").to_string());
     [private, role, people].into_iter().flatten()
 }
 
@@ -834,10 +857,10 @@ mod tests {
     fn a_vault_of_someone_else_never_names_a_folder_that_a_system_refuses() {
         for (name, folder) in [
             ("Notes", "Notes"),
-            ("..", UNTITLED),
-            ("  ", UNTITLED),
+            ("..", UNTITLED.as_str()),
+            ("  ", UNTITLED.as_str()),
             ("../../etc", "-..-etc"),
-            ("con", UNTITLED),
+            ("con", UNTITLED.as_str()),
             ("Ideas: what now?", "Ideas- what now-"),
             ("Ends. ", "Ends"),
         ] {
