@@ -173,7 +173,7 @@ log = "0.4.35"
 md-5 = { version = "0.11.0", default-features = false }
 memchr = "2.8.4"
 memory-stats = { version = "=1.2.0", features = ["always_use_statm"] }
-merman = { version = "=0.13.1", features = ["parity-svg"] }
+merman = { version = "=0.13.1", default-features = false, features = ["all-diagrams", "layout-shoal", "parity-svg"] }
 notify = "9.0.1"
 nucleo-matcher = "0.3.1"
 objc2 = "0.6.5"
