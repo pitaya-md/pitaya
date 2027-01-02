@@ -72,7 +72,9 @@ pub(crate) fn register(cx: &mut App) {
                     tr!("memory"),
                     tr!("agents"),
                     tr!("assistant"),
-                    tr!("MCP Claude Codex"),
+                    tr!("MCP"),
+                    tr!("Claude"),
+                    tr!("Codex"),
                 ],
             )]
         });
