@@ -1,0 +1,152 @@
+{
+	"nodes": [
+		{
+			"id": "g1",
+			"type": "group",
+			"x": -40,
+			"y": -60,
+			"width": 1040,
+			"height": 560,
+			"label": "Calculus",
+			"color": "5"
+		},
+		{
+			"id": "g2",
+			"type": "group",
+			"x": -40,
+			"y": 560,
+			"width": 1040,
+			"height": 320,
+			"label": "Where it came from",
+			"color": "3"
+		},
+		{
+			"id": "limits",
+			"type": "file",
+			"x": 0,
+			"y": 0,
+			"width": 280,
+			"height": 200,
+			"file": "Mathematics/Limits.md"
+		},
+		{
+			"id": "deriv",
+			"type": "file",
+			"x": 360,
+			"y": 0,
+			"width": 280,
+			"height": 440,
+			"file": "Mathematics/Derivatives.md",
+			"color": "4"
+		},
+		{
+			"id": "integ",
+			"type": "file",
+			"x": 720,
+			"y": 0,
+			"width": 260,
+			"height": 200,
+			"file": "Mathematics/Integrals.md"
+		},
+		{
+			"id": "ask",
+			"type": "text",
+			"x": 0,
+			"y": 280,
+			"width": 280,
+			"height": 160,
+			"text": "**Ask in class**\n\nWhy does the chain rule multiply?",
+			"color": "6"
+		},
+		{
+			"id": "taylor",
+			"type": "text",
+			"x": 720,
+			"y": 280,
+			"width": 260,
+			"height": 160,
+			"text": "Next week: [[Taylor series]]\n\n$e^x = 1 + x + \\frac{x^2}{2} + \\cdots$"
+		},
+		{
+			"id": "newton",
+			"type": "file",
+			"x": 360,
+			"y": 620,
+			"width": 280,
+			"height": 200,
+			"file": "People/Isaac Newton.md"
+		},
+		{
+			"id": "arch",
+			"type": "file",
+			"x": 720,
+			"y": 620,
+			"width": 260,
+			"height": 200,
+			"file": "People/Archimedes.md"
+		},
+		{
+			"id": "greece",
+			"type": "text",
+			"x": 0,
+			"y": 620,
+			"width": 280,
+			"height": 200,
+			"text": "**Before calculus**\n\nArchimedes cut shapes into slices."
+		}
+	],
+	"edges": [
+		{
+			"id": "limits-deriv",
+			"fromNode": "limits",
+			"toNode": "deriv",
+			"fromSide": "right",
+			"toSide": "left",
+			"label": "slope"
+		},
+		{
+			"id": "deriv-integ",
+			"fromNode": "deriv",
+			"toNode": "integ",
+			"fromSide": "right",
+			"toSide": "left",
+			"label": "undo"
+		},
+		{
+			"id": "ask-deriv",
+			"fromNode": "ask",
+			"toNode": "deriv",
+			"fromSide": "right",
+			"toSide": "left"
+		},
+		{
+			"id": "integ-taylor",
+			"fromNode": "integ",
+			"toNode": "taylor",
+			"fromSide": "bottom",
+			"toSide": "top"
+		},
+		{
+			"id": "newton-deriv",
+			"fromNode": "newton",
+			"toNode": "deriv",
+			"fromSide": "top",
+			"toSide": "bottom",
+			"label": "1660s"
+		},
+		{
+			"id": "greece-newton",
+			"fromNode": "greece",
+			"toNode": "newton",
+			"fromSide": "right",
+			"toSide": "left"
+		},
+		{
+			"id": "arch-newton",
+			"fromNode": "arch",
+			"toNode": "newton",
+			"fromSide": "left",
+			"toSide": "right"
+		}
+	]
+}

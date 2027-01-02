@@ -1,0 +1,25 @@
+{
+	"version": 1,
+	"threads": {
+		"t1": {
+			"id": "t1",
+			"anchor": {
+				"quote": "Integrals undo",
+				"prefix": "",
+				"suffix": "",
+				"from": 0,
+				"to": 0
+			},
+			"createdAt": 1798800000000,
+			"createdBy": "local",
+			"messages": {
+				"m1": {
+					"id": "m1",
+					"authorId": "local",
+					"body": "Ask for a picture of this in class.",
+					"createdAt": 1798800000000
+				}
+			}
+		}
+	}
+}

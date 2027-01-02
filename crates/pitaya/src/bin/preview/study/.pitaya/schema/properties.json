@@ -1,0 +1,99 @@
+{
+	"version": 1,
+	"properties": [
+		{
+			"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000001",
+			"key": "status",
+			"name": "Status",
+			"type": "select",
+			"createdAt": "2027-01-01T09:00:00.000Z",
+			"options": [
+				{
+					"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000008",
+					"label": "To do",
+					"color": "gray"
+				},
+				{
+					"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000009",
+					"label": "In progress",
+					"color": "pink"
+				},
+				{
+					"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000011",
+					"label": "Done",
+					"color": "green"
+				}
+			],
+			"optionSort": "manual"
+		},
+		{
+			"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000002",
+			"key": "due",
+			"name": "Due",
+			"type": "date",
+			"createdAt": "2027-01-01T09:00:00.000Z"
+		},
+		{
+			"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000003",
+			"key": "subject",
+			"name": "Subject",
+			"type": "select",
+			"createdAt": "2027-01-01T09:00:00.000Z",
+			"options": [
+				{
+					"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000012",
+					"label": "Mathematics",
+					"color": "blue"
+				},
+				{
+					"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000013",
+					"label": "History",
+					"color": "amber"
+				}
+			],
+			"optionSort": "manual"
+		},
+		{
+			"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000005",
+			"key": "field",
+			"name": "Field",
+			"type": "select",
+			"createdAt": "2027-01-01T09:00:00.000Z",
+			"options": [
+				{
+					"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000014",
+					"label": "Calculus",
+					"color": "pink"
+				},
+				{
+					"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000015",
+					"label": "Algebra",
+					"color": "purple"
+				},
+				{
+					"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000016",
+					"label": "Geometry",
+					"color": "teal"
+				},
+				{
+					"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000017",
+					"label": "Computing",
+					"color": "blue"
+				}
+			],
+			"optionSort": "manual"
+		},
+		{
+			"id": "5b0c1f6e-7a1d-4c2e-9f10-000000000004",
+			"key": "years",
+			"name": "Years",
+			"type": "text",
+			"createdAt": "2027-01-01T09:00:00.000Z"
+		}
+	],
+	"tagColors": {
+		"math": "blue",
+		"history": "amber",
+		"exam": "pink"
+	}
+}

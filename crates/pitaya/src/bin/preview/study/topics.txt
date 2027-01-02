@@ -1,0 +1,258 @@
+# math/algebra | Quadratic equations
+Absolute value | The distance of a number from zero, so it is never negative. | |x| = \sqrt{x^2}
+Binomial theorem | Expands a power of a sum without multiplying it out. | (a + b)^n = \sum_{k=0}^{n} \binom{n}{k} a^{n-k} b^k
+Completing the square | Turns a quadratic into a square plus a number, which shows its vertex at once. | x^2 + bx = \left(x + \frac{b}{2}\right)^2 - \frac{b^2}{4}
+Cubic equations | Tartaglia found how to solve them, and Cardano published it in 1545. | x^3 + px + q = 0
+Discriminant | Tells how many real roots a quadratic has before it is solved. | \Delta = b^2 - 4ac
+Exponents | Repeated multiplication, extended to zero, negative numbers and fractions. | a^m \cdot a^n = a^{m+n}
+Factoring | Writing an expression as a product, which makes its roots easy to read. | x^2 - y^2 = (x - y)(x + y)
+Geometric series | Each term is the one before times the same number. | \sum_{k=0}^{\infty} r^k = \frac{1}{1 - r}
+Inequalities | They work like equations until you multiply by a negative number, which turns them around. | a < b \implies -a > -b
+Linear equations | Their graph is a straight line with one slope everywhere. | y = mx + b
+Logarithms | The question that an exponent answers: which power gives this number? | \log(ab) = \log a + \log b
+Partial fractions | Splits one hard fraction into several easy ones, often before an integral. | \frac{1}{x(x+1)} = \frac{1}{x} - \frac{1}{x+1}
+Polynomials | Sums of powers of a variable. The highest power is the degree. | p(x) = a_n x^n + \dots + a_1 x + a_0
+Rational numbers | Every number that is a fraction of two integers. Their decimals end or repeat. | \mathbb{Q} = \{ p/q : q \neq 0 \}
+Systems of equations | Two lines cross once, never, or are the same line. | A \mathbf{x} = \mathbf{b}
+Vieta's formulas | The coefficients of a polynomial tell the sum and the product of its roots. | x_1 + x_2 = -\frac{b}{a}
+# math/calculus | Derivatives
+Chain rule | The derivative of a function inside another is a product of two slopes. | (f \circ g)'(x) = f'(g(x))\, g'(x)
+Concavity | The second derivative says whether a curve bends up or down. | f''(x) > 0
+Continuity | A function is continuous when its limit at a point is its value there. | \lim_{x \to a} f(x) = f(a)
+Convergence tests | Ways to know whether an infinite sum has a value, without finding it. | \lim_{n \to \infty} \left| \frac{a_{n+1}}{a_n} \right| < 1
+Critical points | Where the slope is zero or missing, and so where a maximum can be. | f'(x) = 0
+Differential equations | Equations whose unknown is a function, known by how it changes. | y' = ky
+Exponential growth | What grows in proportion to its size doubles in equal times. | N(t) = N_0 e^{kt}
+Implicit differentiation | Finds a slope even when the curve is not written as a function. | \frac{dy}{dx} = -\frac{x}{y}
+Integration by parts | The product rule read backwards. | \int u \, dv = uv - \int v \, du
+L'Hôpital's rule | For a limit of zero over zero, compare the slopes instead. | \lim \frac{f}{g} = \lim \frac{f'}{g'}
+Mean value theorem | Somewhere on the way, the speed of the moment equals the average speed. | f'(c) = \frac{f(b) - f(a)}{b - a}
+Newton's method | Follows the tangent to the axis, again and again, until it meets the root. | x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)}
+Optimization | Finding the best value, such as the can that needs the least metal. | f'(x) = 0, \quad f''(x) > 0
+Partial derivatives | The slope in one direction while the other variables stay still. | \frac{\partial f}{\partial x}
+Related rates | When two quantities are tied, so are the speeds at which they change. | \frac{dV}{dt} = 4 \pi r^2 \frac{dr}{dt}
+Riemann sums | Thin rectangles under a curve, whose total area becomes the integral. | \sum_{i=1}^{n} f(x_i)\, \Delta x
+# math/geometry | Pythagorean theorem
+Angles in a polygon | A polygon splits into triangles, which gives the sum of its angles. | S = (n - 2) \cdot \pi
+Archimedean solids | Thirteen solids made of regular polygons of more than one kind. |
+Area of a circle | Cut it into thin slices and lay them side by side: they become a rectangle. | A = \pi r^2
+Centroid | The point where a triangle of cardboard balances on a pin. | G = \frac{A + B + C}{3}
+Compass and straightedge | The two tools of Greek geometry. They cannot square a circle. |
+Cross sections | What a plane leaves when it cuts a solid. A cone gives four curves. |
+Euclid's postulates | Five statements from which the rest of plane geometry follows. |
+Euler's formula for polyhedra | Corners, edges and faces of a convex solid always add up the same way. | V - E + F = 2
+Golden rectangle | Take away a square and the piece that is left has the same shape. | \frac{a + b}{a} = \frac{a}{b}
+Hyperbolic geometry | Through one point go many lines that never meet another one. |
+Parallel lines | They keep their distance, and a line that crosses both makes equal angles. |
+Platonic solids | There are only five: tetrahedron, cube, octahedron, dodecahedron, icosahedron. |
+Similar triangles | Same angles, other size. Thales used them to measure a pyramid by its shadow. | \frac{a}{a'} = \frac{b}{b'}
+Symmetry | What can be done to a shape that leaves it looking the same. |
+Tessellations | Shapes that cover a plane without gaps. Of the regular ones only three work. |
+Volume of a sphere | Two thirds of the cylinder around it, the result Archimedes wanted on his tomb. | V = \frac{4}{3} \pi r^3
+# math/trigonometry | Unit circle
+Amplitude and period | How high a wave goes and how long it takes to repeat. | y = A \sin(\omega t)
+Cosine rule | The theorem of Pythagoras for triangles without a right angle. | c^2 = a^2 + b^2 - 2ab \cos \gamma
+Double angle formulas | They turn a function of twice an angle into functions of the angle. | \sin 2\theta = 2 \sin \theta \cos \theta
+Fourier series | Any sound that repeats is a sum of simple waves. | f(x) = \sum_{n} c_n e^{inx}
+Inverse trigonometric functions | They take a ratio and give the angle back. | \theta = \arctan \frac{y}{x}
+Polar coordinates | A point by its distance and direction instead of two distances. | x = r \cos \theta, \quad y = r \sin \theta
+Radians | An angle measured by the length of its arc. A whole turn is two pi. | s = r \theta
+Sine rule | Each side of a triangle is in proportion to the sine of the angle across. | \frac{a}{\sin \alpha} = \frac{b}{\sin \beta}
+Spherical trigonometry | Triangles on a globe, whose angles add up to more than half a turn. |
+Triangulation | One known side and two angles are enough to find a far point. Maps were made this way. |
+Trigonometric identities | The first one is the theorem of Pythagoras on the unit circle. | \sin^2 \theta + \cos^2 \theta = 1
+# math/numbers | Prime numbers
+Algebraic numbers | Roots of polynomials with integer coefficients, such as the square root of two. | x^2 - 2 = 0
+Base sixty | The Babylonian way to count, still alive in minutes and seconds. |
+Binary numbers | Two digits are enough to write every number, and to run a computer. | 13 = 1101_2
+Chinese remainder theorem | Remainders by several numbers together point to a single one. | x \equiv a \pmod{m}
+Continued fractions | Fractions within fractions that come close to a number very fast. | \sqrt{2} = 1 + \cfrac{1}{2 + \cfrac{1}{2 + \dots}}
+Diophantine equations | Equations that only take whole numbers as an answer. | ax + by = c
+Euclidean algorithm | Finds the greatest common divisor by taking remainders, and is over 2,000 years old. | \gcd(a, b) = \gcd(b, a \bmod b)
+Fermat's last theorem | Fermat had no room for the proof. Andrew Wiles gave one in 1994. | a^n + b^n = c^n
+Fundamental theorem of arithmetic | Every whole number above one is a product of primes in exactly one way. | n = p_1^{a_1} \cdots p_k^{a_k}
+Goldbach's conjecture | Every even number above two seems to be a sum of two primes. Nobody has a proof. |
+Irrational numbers | Their decimals never end and never repeat. | \sqrt{2} \neq \frac{p}{q}
+Modular arithmetic | Counting on a clock, where thirteen is one again. | a \equiv b \pmod{n}
+Number e | The base of natural growth, and the only base whose slope is itself. | e = \lim_{n \to \infty} \left(1 + \frac{1}{n}\right)^n
+Number pi | The same for every circle: the way around divided by the way across. | \pi = \frac{C}{d}
+Perfect numbers | Equal to the sum of their smaller divisors, as 6 and 28 are. | 6 = 1 + 2 + 3
+Riemann hypothesis | A guess of 1859 about where a function is zero, and so about how the primes lie. | \zeta(s) = \sum_{n=1}^{\infty} \frac{1}{n^s}
+Sieve of Eratosthenes | Cross out the multiples of each prime, and only primes are left. |
+Transcendental numbers | No polynomial with integer coefficients has them as a root. Pi and e are two. |
+Triangular numbers | Dots in a triangle. Gauss is said to have added them up as a child. | T_n = \frac{n(n + 1)}{2}
+Zero | In India it became a number of its own, with rules by Brahmagupta in 628. | a + 0 = a
+# math/linear | Matrices
+Basis | The fewest vectors from which every other one can be built. | \mathbf{v} = c_1 \mathbf{b}_1 + \dots + c_n \mathbf{b}_n
+Cross product | Gives a vector at a right angle to two others. | \mathbf{a} \times \mathbf{b}
+Determinant | How much a matrix stretches an area. At zero, it cannot be undone. | \det A = ad - bc
+Dot product | Zero when two vectors meet at a right angle. | \mathbf{a} \cdot \mathbf{b} = |\mathbf{a}| |\mathbf{b}| \cos \theta
+Eigenvalues | Some directions only get longer or shorter. These numbers say by how much. | A \mathbf{v} = \lambda \mathbf{v}
+Gaussian elimination | Clears a system of equations row by row until the answer can be read. |
+Inverse matrix | Undoes what a matrix did. | A A^{-1} = I
+Least squares | The line that misses all the points by as little as possible. | \min \sum (y_i - \hat{y}_i)^2
+Linear transformations | They keep lines straight and the origin where it is. | T(\mathbf{u} + \mathbf{v}) = T(\mathbf{u}) + T(\mathbf{v})
+Orthogonality | The right angle, in any number of dimensions. | \mathbf{u} \cdot \mathbf{v} = 0
+Rank | How many rows of a matrix say something new. |
+Rotation matrices | Turn a point around the origin by an angle. | \begin{pmatrix} \cos \theta & -\sin \theta \\ \sin \theta & \cos \theta \end{pmatrix}
+Vectors | Arrows with a length and a direction, such as a speed or a force. | |\mathbf{v}| = \sqrt{x^2 + y^2}
+# math/probability | Fibonacci and the golden ratio
+Bayes' theorem | How much a new fact should change your mind. | P(A \mid B) = \frac{P(B \mid A)\, P(A)}{P(B)}
+Birthday problem | Among 23 people, two share a birthday more often than not. | P \approx 0.507
+Central limit theorem | Averages of many things form a bell, whatever the things look like. |
+Combinations | How many ways to choose when the order does not matter. | \binom{n}{k} = \frac{n!}{k!\,(n-k)!}
+Correlation | Two things that move together. It does not say that one causes the other. | -1 \leq r \leq 1
+Expected value | The average result if you could play forever. | E[X] = \sum x_i \, p_i
+Law of large numbers | The more often you toss a coin, the closer you get to one half. |
+Monty Hall problem | Change the door: it wins two times out of three. | P = \frac{2}{3}
+Normal distribution | The bell curve. About 68% lies within one standard deviation. | f(x) = \frac{1}{\sigma \sqrt{2\pi}} e^{-\frac{(x - \mu)^2}{2\sigma^2}}
+Pascal's triangle | Each number is the sum of the two above it. | \binom{n}{k} = \binom{n-1}{k-1} + \binom{n-1}{k}
+Permutations | How many ways to put things in order. | n! = n (n-1) \cdots 1
+Random walk | A step left or right by chance. It strays as the square root of the time. | \sigma = \sqrt{n}
+Standard deviation | How far the values usually are from their average. | \sigma = \sqrt{\frac{1}{n} \sum (x_i - \mu)^2}
+# math/discrete | Proof by induction
+Algorithms | Steps that always end with the answer. The word comes from the name of Al-Khwarizmi. |
+Boolean algebra | The algebra of true and false, by George Boole in 1847. | \neg (p \land q) = \neg p \lor \neg q
+Cantor's diagonal argument | There are more real numbers than whole ones, although both never end. | |\mathbb{R}| > |\mathbb{N}|
+Cellular automata | Simple rules for cells in a grid that lead to surprising patterns. |
+Chaos theory | A tiny change at the start can make a huge one later. | x_{n+1} = r x_n (1 - x_n)
+Four color theorem | Four colors are enough for any map. In 1976 a computer helped to prove it. |
+Fractals | Shapes that look alike at every scale, with a dimension that need not be whole. |
+Graph theory | Dots and the lines between them. It began with the bridges of Königsberg. | \sum \deg(v) = 2|E|
+Gödel's incompleteness theorems | Any system rich enough for arithmetic has true statements that it cannot prove. |
+Logic | The rules for getting from what is true to what else must be. | p \to q
+Pigeonhole principle | Ten pigeons in nine holes: one hole has two. |
+Proof by contradiction | Suppose the opposite, and follow it until it breaks. |
+Recursion | A rule that uses itself on something smaller. | n! = n \cdot (n - 1)!
+Sets | Collections where only belonging counts, not order. | A \cup B
+Tower of Hanoi | Every extra disk doubles the moves, plus one. | 2^n - 1
+Travelling salesman problem | The shortest round trip through many cities. No fast way is known for all cases. |
+Turing machine | A tape, a head and a few rules, and it can compute whatever a computer can. |
+# history/ancient | Ancient Greece
+Achaemenid Empire | Cyrus the Great founded it, and the Royal Road tied it together. | c. 550 to 330 BC
+Alexander the Great | In thirteen years he led an army from Macedon to the Indus. | 356 to 323 BC
+Assyria | Known for its army, and for the library of Ashurbanipal in Nineveh. | until 609 BC
+Athenian democracy | Citizens voted in person, but women, slaves and foreigners could not. | from 508 BC
+Battle of Marathon | Athens beat a larger Persian army on the beach. | 490 BC
+Bronze Age collapse | Within a few decades, palaces around the eastern Mediterranean burned down. | c. 1200 BC
+Carthage | A trading city in what is Tunisia today, and the great rival of Rome. | until 146 BC
+Code of Hammurabi | 282 laws carved into a stone taller than a person. | c. 1750 BC
+Cuneiform | Wedges pressed into wet clay, first to count grain and later to tell stories. | from c. 3200 BC
+Epic of Gilgamesh | A king looks for a way not to die. One of the oldest stories in writing. | c. 2100 BC
+Great Library of Alexandria | It wanted a copy of every book, and copied those of the ships in the harbor. | 3rd century BC
+Great Pyramid of Giza | For about 3,800 years nothing that people built was higher. | c. 2560 BC
+Indus Valley civilization | Cities with straight streets and drains, and a script that nobody can read yet. | c. 2600 to 1900 BC
+Minoan civilization | Palaces on Crete with bulls and dolphins on the walls. | c. 2000 to 1450 BC
+Olympic Games | Held every four years in Olympia, with a truce for those who traveled. | from 776 BC
+Peloponnesian War | Athens against Sparta. Sparta won, and both were weaker after it. | 431 to 404 BC
+Persian Wars | The Greek cities stood together for once, and kept their freedom. | 499 to 449 BC
+Phoenician alphabet | 22 letters for consonants, the ancestor of the Greek and the Latin ones. | c. 1050 BC
+Rosetta Stone | The same text in three scripts, with which Champollion read hieroglyphs in 1822. | 196 BC
+Socrates | He wrote nothing down. What we know comes from his students, above all Plato. | c. 470 to 399 BC
+Sparta | Boys began their training as soldiers at seven. |
+Stonehenge | Its stones line up with the sun on the longest and the shortest day. | c. 2500 BC
+Trojan War | Homer sang of it. Whether it took place, and how, is still argued about. |
+# history/rome | Roman Empire
+Aqueducts | They brought water over many kilometers with a slope you can hardly see. | from 312 BC
+Augustus | The first emperor, who said that he had restored the republic. | 63 BC to 14 AD
+Byzantine Empire | The eastern half of Rome, which lived a thousand years longer. | until 1453
+Colosseum | Room for about 50,000 people, who could leave within minutes. | 80 AD
+Constantine the Great | He made Christianity legal and gave the empire a new capital. | c. 272 to 337
+Crossing the Rubicon | With one small river, Caesar began a civil war. | 49 BC
+Hadrian's Wall | 117 kilometers across the north of Britain. | from 122 AD
+Hannibal | He took elephants over the Alps and won for years, but never took Rome. | 247 to c. 183 BC
+Julius Caesar | General, writer and dictator, killed by senators on the Ides of March. | 100 to 44 BC
+Justinian's Code | The Roman laws in one work, which much of Europe learned from later. | 529 to 534
+Pax Romana | Two centuries with trade, roads and few large wars inside the empire. | 27 BC to 180 AD
+Pompeii | Ash buried the town and kept its bread, its walls and its graffiti. | 79 AD
+Punic Wars | Three wars with Carthage that made Rome the power of the Mediterranean. | 264 to 146 BC
+Roman concrete | It hardens even under water, and some harbors still stand. |
+Roman law | Ideas such as the burden of proof come from it. |
+Roman Republic | Two consuls for one year each, so that nobody would be king. | 509 to 27 BC
+Roman roads | About 80,000 kilometers with stone on top, and miles marked at the side. |
+Spartacus | A gladiator who led the largest slave revolt against Rome. | 73 to 71 BC
+# history/medieval | Silk Road
+Abbasid Caliphate | Under it, Baghdad became a center of science and translation. | from 750
+Battle of Hastings | William of Normandy won, and the English language was never the same. | 1066
+Black Death | It killed perhaps a third of the people of Europe in a few years. | 1346 to 1353
+Charlemagne | King of the Franks, crowned emperor in Rome on Christmas Day. | 748 to 814
+Crusades | A row of wars over the Holy Land, which also moved goods and ideas. | from 1095
+Fall of Constantinople | Ottoman cannons broke walls that had held for a thousand years. | 1453
+Feudalism | Land in exchange for service, from the king down to the farmer. |
+Genghis Khan | He united the Mongols and began the largest empire on connected land. | c. 1162 to 1227
+Gothic cathedrals | Pointed arches and flying buttresses left room for walls of glass. | from c. 1140
+Great Zimbabwe | A city of stone without mortar, rich from trade in gold. | 11th to 15th century
+Hanseatic League | Trading towns of the North and the Baltic Sea that stood together. | 13th to 17th century
+House of Wisdom | In Baghdad, scholars translated Greek, Persian and Indian works. | 9th century
+Hundred Years' War | England and France fought, with pauses, for 116 years. | 1337 to 1453
+Joan of Arc | At seventeen she led soldiers to free Orléans. | c. 1412 to 1431
+Magna Carta | The king, too, is under the law. | 1215
+Mali Empire | Mansa Musa spent so much gold in Cairo that its price fell. | c. 1235 to 1670
+Marco Polo | He told of 24 years in Asia while he was in a prison in Genoa. | 1254 to 1324
+Medieval universities | Bologna was the first in Europe, and its students hired the teachers. | from 1088
+Ming dynasty | It rebuilt the Great Wall and sent fleets as far as Africa. | 1368 to 1644
+Vikings | Traders, raiders and settlers, who reached America around the year 1000. | 793 to 1066
+# history/modern | Renaissance
+Age of Discovery | Ships from Portugal and Spain tied the continents together, at a terrible price for many. | 15th to 17th century
+American Revolution | Thirteen colonies became a country. | 1775 to 1783
+Aztec Empire | Its capital stood on an island in a lake, where Mexico City is now. | 1428 to 1521
+Columbian Exchange | Potatoes and tomatoes went one way, horses and diseases the other. | from 1492
+Copernican Revolution | The Earth goes around the Sun, and not the other way. | 1543
+Dutch Golden Age | Trade, tulips and Rembrandt. | 17th century
+Edict of Nantes | It gave the Protestants of France the right to their faith. | 1598
+Encyclopédie | Diderot and his friends wanted all knowledge in one work. | 1751 to 1772
+Enlightenment | Dare to know: reason before tradition. | 18th century
+Galileo Galilei | He saw moons around Jupiter, so not everything turned around the Earth. | 1564 to 1642
+Glorious Revolution | Parliament chose the king, and wrote down what a king may not do. | 1688
+Haitian Revolution | The only slave revolt that founded a state. | 1791 to 1804
+Inca Empire | Roads over the Andes, and knots in strings to keep the accounts. | 1438 to 1533
+Leonardo da Vinci | He left thousands of pages of notes, written from right to left. | 1452 to 1519
+Magellan's voyage | Five ships left and one came back, the first around the world. | 1519 to 1522
+Ottoman Empire | For six centuries it joined Europe, Asia and Africa. | c. 1299 to 1922
+Reformation | Luther's theses split the church of western Europe. | from 1517
+Scientific Revolution | Measure, test and publish, from Copernicus to Newton. | 16th and 17th century
+Shakespeare | 39 plays or so, and many words that we still use. | 1564 to 1616
+Thirty Years' War | It began over faith and ended with the Peace of Westphalia. | 1618 to 1648
+Treaty of Tordesillas | Portugal and Spain drew a line across the Atlantic and shared the world. | 1494
+# history/industry | Industrial Revolution
+Abolition of slavery | Brazil was the last country of the Americas to end it. | 1888
+Congress of Vienna | After Napoleon, the powers drew the map of Europe again. | 1814 to 1815
+Crystal Palace | A hall of iron and glass for the first world's fair. | 1851
+Electric telegraph | News became faster than any horse. | 1837
+Industrial cities | Manchester grew from a town into a city of smoke within a lifetime. |
+Irish Famine | The potatoes rotted, a million people died, and a million left. | 1845 to 1852
+Meiji Restoration | Within a few decades Japan went from samurai to railways. | 1868
+Napoleon Bonaparte | Officer at 16, emperor at 35, and twice sent to an island. | 1769 to 1821
+Railways | With them, towns had to agree on what time it is. | from 1825
+Simón Bolívar | He led the north of South America to independence from Spain. | 1783 to 1830
+Spinning jenny | One worker, eight threads at once, and later many more. | 1764
+Steam engine | James Watt did not invent it, but made it worth its coal. | 1769
+Suez Canal | It saved ships the long way around Africa. | 1869
+Trade unions | Workers found that together they could ask for more. |
+Unification of Italy | Garibaldi sailed with about a thousand volunteers. | 1861
+Victorian era | The long reign of one queen, from stagecoaches to the first cars. | 1837 to 1901
+Women's suffrage | New Zealand was the first country where women could vote. | 1893
+# history/twentieth | Space Race
+Apollo 11 | 600 million people watched the first steps on the Moon. | 1969
+Apartheid | It ended when Nelson Mandela became president in the first free election. | 1948 to 1994
+Battle of Stalingrad | One of the longest and deadliest battles, and a turning point of the war. | 1942 to 1943
+Berlin Wall | It went up in one night and fell in another. | 1961 to 1989
+Cold War | Two powers with enough weapons to end everything, which never fought each other directly. | 1947 to 1991
+Cuban Missile Crisis | Thirteen days in which a nuclear war was close. | 1962
+D-Day | The largest landing from the sea, on five beaches of Normandy. | 1944
+Decolonization | In 1960 alone, 17 countries of Africa became independent. |
+Enigma machine | Polish and British mathematicians read what it was meant to hide. |
+European Union | It began with coal and steel, so that neighbors could not prepare a war alone. | from 1951
+Great Depression | It began with a crash in New York and left one American in four without work. | from 1929
+Independence of India | Gandhi showed how much can be won without weapons. | 1947
+League of Nations | The first try at a parliament of countries. It had no way to stop a war. | 1920 to 1946
+Marshall Plan | American money to build Europe up again after the war. | 1948
+Moon landing | Armstrong had about half a minute of fuel left when he touched the ground. | 1969
+October Revolution | The Bolsheviks took the Winter Palace, and Russia left the First World War. | 1917
+Spanish flu | It killed more people than the war before it. | 1918 to 1920
+Sputnik | A ball of metal that said beep from orbit, and began a race. | 1957
+Treaty of Versailles | It ended one world war, and some of it led to the next. | 1919
+United Nations | 51 countries signed its charter in San Francisco. | 1945
+Wall Street crash | In a few days of October the market lost a quarter of its value. | 1929
+World Wide Web | Tim Berners-Lee proposed it at CERN to keep track of documents. | 1989
+Wright brothers | The first flight took twelve seconds. | 1903
