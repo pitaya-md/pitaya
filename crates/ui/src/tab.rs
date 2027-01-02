@@ -1,10 +1,10 @@
-use std::rc::Rc;
+use std::{cell::Cell, rc::Rc};
 
 use gpui::{
-    AnyElement, App, AppContext, Div, ElementId, Entity, FocusHandle, FontWeight,
+    AnyElement, App, AppContext, Bounds, Div, ElementId, Entity, FocusHandle, FontWeight,
     InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Point, RenderOnce, Role,
     ScrollHandle, SharedString, Stateful, StatefulInteractiveElement, StyleRefinement, Styled,
-    Window, div, prelude::FluentBuilder, px,
+    TextRun, Window, canvas, div, font, prelude::FluentBuilder, px,
 };
 use language::tr;
 use theme::Hook;
@@ -13,7 +13,7 @@ use crate::active_theme::StylesContext;
 use crate::drag_preview::DragPreview;
 use crate::{
     ActiveTheme, ContextMenu, ControlStyle, Icon, IconName, IconSize, Label, Menu, SelectFirst,
-    SelectLast, SelectNext, SelectPrevious, ThemeContext, actions, rems_from_px,
+    SelectLast, SelectNext, SelectPrevious, ThemeContext, actions, readable_on, rems_from_px,
 };
 
 pub(crate) struct Styles {
@@ -28,29 +28,38 @@ impl Styles {
         let style = StyleRefinement::default;
         let rest = ControlStyle::new(
             style()
-                .rounded_full()
-                .border_1()
-                .border_color(gpui::transparent_black())
+                .rounded(rems_from_px(8.0))
                 .text_color(colors.text_muted),
         )
         .hover(style().bg(colors.fill_quiet).text_color(colors.text))
         .hook(Hook::TabTrigger, theme)
         .focus_ring(theme);
+        let themed =
+            ControlStyle::new(style().text_color(colors.text)).hook(Hook::ActiveTabTrigger, theme);
+        let text = themed.rest().text.color.unwrap_or(colors.text);
+        let active = ControlStyle::new(
+            style()
+                .rounded(rems_from_px(8.0))
+                .text_color(readable_on(text, colors.background))
+                .font_weight(themed.rest().text.font_weight.unwrap_or(FontWeight::MEDIUM)),
+        )
+        .focus_ring(theme);
         Self {
             bar: ControlStyle::new(style()).hook(Hook::TabBar, theme),
-            active: ControlStyle::new(
-                style()
-                    .rounded_full()
-                    .bg(colors.tab_active)
-                    .border_1()
-                    .border_color(colors.border_strong.opacity(0.5))
-                    .text_color(colors.text)
-                    .font_weight(FontWeight::MEDIUM),
-            )
-            .selected_hook(Hook::ActiveTabTrigger, &rest, theme)
-            .focus_ring(theme),
+            active,
             rest,
         }
+    }
+}
+
+/// Where the active tab of a [`TabBar`] is in the window, as far as it is in sight. It is known once
+/// the bar is laid out, so what is painted in the same frame can already use it.
+#[derive(Clone, Default)]
+pub struct ActiveTabPlace(Rc<Cell<Option<Bounds<Pixels>>>>);
+
+impl ActiveTabPlace {
+    pub fn get(&self) -> Option<Bounds<Pixels>> {
+        self.0.get()
     }
 }
 
@@ -135,18 +144,32 @@ impl TabBarState {
     fn mark_left(&self) -> Option<Pixels> {
         let gap = self.gap?;
         let x = match self.scroll.bounds_for_item(gap) {
-            Some(next) if gap < self.count => next.left() - GAP,
-            _ => self
-                .scroll
-                .bounds_for_item(self.count.checked_sub(1)?)?
-                .right(),
+            Some(next) if gap < self.count => next.left() - MARK / 2.,
+            _ => {
+                self.scroll
+                    .bounds_for_item(self.count.checked_sub(1)?)?
+                    .right()
+                    - MARK / 2.
+            }
         };
         Some(x - self.scroll.bounds().left())
     }
 }
 
-/// The space between two tabs, and the width of the mark that shows where a drop goes.
-const GAP: Pixels = px(2.0);
+/// The width of the mark that shows where a drop goes.
+const MARK: Pixels = px(2.0);
+/// The space above the active tab.
+const ABOVE: Pixels = px(4.0);
+/// The least width of a tab with a long title, in a bar that has no room for all of them.
+const LEAST_WIDTH: Pixels = px(124.0);
+const MOST_WIDTH: Pixels = px(220.0);
+/// The space between the edge of a tab and what lights up under the pointer.
+const INSET: Pixels = px(3.0);
+const TEXT_LEFT: Pixels = px(11.0);
+const TEXT_RIGHT: Pixels = px(5.0);
+const INNER_GAP: Pixels = px(4.0);
+/// The room for the close button, the pin or the mark of what is not saved.
+const SIGN: Pixels = px(20.0);
 
 /// A row of tabs. It is one stop for `tab`, and the arrow keys switch between its tabs.
 #[derive(IntoElement)]
@@ -156,6 +179,8 @@ pub struct TabBar {
     tabs: Vec<Tab>,
     active: Option<usize>,
     end: Option<AnyElement>,
+    place: Option<ActiveTabPlace>,
+    is_current: bool,
     on_select: Option<TabHandler>,
     on_close: Option<TabHandler>,
     accept_drops: Vec<AcceptDrops>,
@@ -163,6 +188,10 @@ pub struct TabBar {
 }
 
 impl TabBar {
+    /// A bar with a smaller font has the same height, as the row at the top of a window does.
+    pub const HEIGHT: Pixels = px(38.0);
+    pub const ABOVE_ACTIVE: Pixels = ABOVE;
+
     /// `label` names the bar to assistive technology.
     pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
@@ -171,6 +200,8 @@ impl TabBar {
             tabs: Vec::new(),
             active: None,
             end: None,
+            place: None,
+            is_current: true,
             on_select: None,
             on_close: None,
             accept_drops: Vec::new(),
@@ -191,6 +222,18 @@ impl TabBar {
     /// Shows something after the tabs, such as a button that opens a new one.
     pub fn end(mut self, end: impl IntoElement) -> Self {
         self.end = Some(end.into_any_element());
+        self
+    }
+
+    /// Leaves the shape of the active tab to what is behind the bar, which finds it at `place`.
+    pub fn active_place(mut self, place: ActiveTabPlace) -> Self {
+        self.place = Some(place);
+        self
+    }
+
+    /// Whether the keyboard is in what the bar shows, and not beside another bar.
+    pub fn current(mut self, is_current: bool) -> Self {
+        self.is_current = is_current;
         self
     }
 
@@ -291,16 +334,17 @@ impl RenderOnce for TabBar {
                 let on_select = self.on_select.clone();
                 let on_close = self.on_close.clone().filter(|_| !tab.is_pinned);
                 let on_middle_click = on_close.clone();
+                let has_sign = on_close.is_some() || tab.is_pinned || tab.is_modified;
                 let close = on_close.map(|on_close| {
                     div()
                         .id("close")
                         .role(Role::Button)
                         .aria_label(tr!("Close {label}", label = tab.label))
+                        .absolute()
+                        .inset_0()
                         .flex()
-                        .flex_none()
                         .items_center()
                         .justify_center()
-                        .size(rems_from_px(20.0))
                         .rounded(rems_from_px(5.0))
                         .text_color(theme.colors.text_muted)
                         .hover(|style| {
@@ -312,20 +356,103 @@ impl RenderOnce for TabBar {
                             cx.stop_propagation();
                             on_close(index, window, cx);
                         })
-                        .when(!is_active, |close| {
+                        .when(!is_active || tab.is_modified, |close| {
                             close
                                 .opacity(0.0)
                                 .group_hover("tab", |close| close.opacity(1.0))
                         })
                         .child(Icon::new(IconName::Close).size(IconSize::Small))
                 });
+                let gives_way = close.is_some();
+                let sign = has_sign.then(|| {
+                    div()
+                        .relative()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .justify_center()
+                        .size(rems_from_px(f32::from(SIGN)))
+                        .when(tab.is_pinned, |sign| {
+                            sign.child(Icon::new(IconName::Pin).size(IconSize::Small))
+                        })
+                        .when(tab.is_modified, |sign| {
+                            sign.child(
+                                div()
+                                    .when(tab.is_pinned, |dot| dot.absolute().top_0().right_0())
+                                    .size(rems_from_px(6.0))
+                                    .rounded_full()
+                                    .bg(theme.colors.tab_accent)
+                                    .when(gives_way, |dot| {
+                                        dot.group_hover("tab", |dot| dot.opacity(0.0))
+                                    }),
+                            )
+                        })
+                        .children(close)
+                });
+                let least = least_width(&tab.label, has_sign, window, cx);
+                let most = theme.metrics.scaled(MOST_WIDTH);
                 let menu_id = ElementId::from((tab.id.clone(), "menu"));
                 let preview = DragPreview {
                     label: tab.label.clone(),
                     icon: tab.icon.map(Icon::new),
                 };
-                let element = style
-                    .apply(div().id(tab.id), window)
+                let shown = style
+                    .apply_rest(div())
+                    .when(!is_active, |shown| {
+                        shown.group_hover("tab", |_| style.hovered().clone())
+                    })
+                    .when(is_active && !self.is_current, |shown| {
+                        shown
+                            .text_color(theme.colors.text_secondary)
+                            .font_weight(FontWeight::NORMAL)
+                    })
+                    .map(|shown| {
+                        if is_active && is_focus_visible {
+                            style.apply_focus_ring(shown)
+                        } else {
+                            shown
+                        }
+                    })
+                    .relative()
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .items_center()
+                    .gap(rems_from_px(f32::from(INNER_GAP)))
+                    .h(rems_from_px(26.0))
+                    .pl(rems_from_px(f32::from(TEXT_LEFT)))
+                    .pr(rems_from_px(f32::from(TEXT_RIGHT)))
+                    .children(tab.icon.map(|icon| Icon::new(icon).size(IconSize::Small)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(Label::new(tab.label.clone())),
+                    )
+                    .children(sign);
+                let own_shape = (is_active && self.place.is_none()).then(|| {
+                    div()
+                        .absolute()
+                        .top(ABOVE)
+                        .bottom_0()
+                        .left_0()
+                        .right_0()
+                        .rounded_t(px(12.0))
+                        .bg(theme.colors.background)
+                });
+                let place = self.place.clone().filter(|_| is_active).map(|place| {
+                    let measure =
+                        move |bounds: Bounds<Pixels>, window: &mut Window, _: &mut App| {
+                            let shown = bounds.intersect(&window.content_mask().bounds);
+                            place
+                                .0
+                                .set((shown.size.width > Pixels::ZERO).then_some(shown));
+                        };
+                    canvas(measure, |_, (), _, _| {}).absolute().inset_0()
+                });
+                let is_beside_plain = !is_active && index + 1 < count && active != Some(index + 1);
+                let element = div()
+                    .id(tab.id)
                     .group("tab")
                     .role(Role::Tab)
                     .aria_label(match (tab.is_pinned, tab.is_modified) {
@@ -341,22 +468,13 @@ impl RenderOnce for TabBar {
                     .when_some(tab.make_draggable, |element, make_draggable| {
                         make_draggable(element, preview)
                     })
-                    .map(|element| {
-                        if is_active && is_focus_visible {
-                            style.apply_focus_ring(element)
-                        } else {
-                            element
-                        }
-                    })
+                    .relative()
                     .flex()
-                    .flex_none()
+                    .flex_grow_1()
+                    .min_w_0()
                     .items_center()
-                    .gap(rems_from_px(6.0))
-                    .h(theme.metrics.control_height)
-                    .min_w(rems_from_px(80.0))
-                    .max_w(rems_from_px(220.0))
-                    .pl(rems_from_px(10.0))
-                    .pr(rems_from_px(if close.is_some() { 5.0 } else { 10.0 }))
+                    .h(Self::HEIGHT)
+                    .px(INSET)
                     .when_some(on_select, |element, on_select| {
                         element.on_click(move |_, window, cx| on_select(index, window, cx))
                     })
@@ -365,30 +483,31 @@ impl RenderOnce for TabBar {
                             on_close(index, window, cx);
                         })
                     })
-                    .children(tab.icon.map(|icon| Icon::new(icon).size(IconSize::Small)))
-                    .child(div().flex_1().min_w_0().child(Label::new(tab.label)))
-                    .when(tab.is_modified, |element| {
+                    .children(own_shape)
+                    .children(place)
+                    .child(shown)
+                    .when(is_beside_plain, |element| {
                         element.child(
                             div()
-                                .flex_none()
-                                .size(rems_from_px(6.0))
-                                .rounded_full()
-                                .bg(theme.colors.tab_accent),
+                                .absolute()
+                                .top(px(12.0))
+                                .bottom(px(12.0))
+                                .right_0()
+                                .w(px(1.0))
+                                .bg(theme.colors.border)
+                                .group_hover("tab", |line| line.opacity(0.0)),
                         )
-                    })
-                    .when(tab.is_pinned, |element| {
-                        let pin = Icon::new(IconName::Pin).size(IconSize::Small);
-                        element.child(div().flex_none().child(pin))
-                    })
-                    .children(close);
+                    });
                 match self.build_menu.clone() {
                     Some(build) => ContextMenu::new(menu_id, move |menu, window, cx| {
                         build(index, menu, window, cx)
                     })
-                    .flex_none()
+                    .flex()
+                    .min_w(least)
+                    .max_w(most)
                     .child(element)
                     .into_any_element(),
-                    None => element.into_any_element(),
+                    None => element.min_w(least).max_w(most).into_any_element(),
                 }
             })
             .collect();
@@ -420,18 +539,16 @@ impl RenderOnce for TabBar {
             .flex_1()
             .min_w_0()
             .items_center()
-            .gap(GAP)
-            .p(rems_from_px(4.0))
             .overflow_x_scroll()
             .track_scroll(&scroll)
             .children(tabs)
             .children(mark_left.map(|left| {
                 div()
                     .absolute()
-                    .top(rems_from_px(4.0))
-                    .bottom(rems_from_px(4.0))
+                    .top(px(8.0))
+                    .bottom(px(8.0))
                     .left(left)
-                    .w(GAP)
+                    .w(MARK)
                     .rounded_full()
                     .bg(theme.colors.accent)
             }));
@@ -439,9 +556,12 @@ impl RenderOnce for TabBar {
             .accept_drops
             .into_iter()
             .fold(bar, |bar, accept| accept(bar, &state));
-        styles
-            .tab
-            .bar
+        let mut bar_style = styles.tab.bar.rest().clone();
+        if self.place.is_some() {
+            bar_style.background = None;
+            bar_style.border_widths = Default::default();
+        }
+        ControlStyle::new(bar_style)
             .apply_rest(div())
             .flex()
             .flex_none()
@@ -450,4 +570,30 @@ impl RenderOnce for TabBar {
             .child(bar)
             .children(self.end)
     }
+}
+
+/// The width that a tab keeps while the others push it: that of its title, or a part of a long one.
+fn least_width(label: &SharedString, has_sign: bool, window: &Window, cx: &App) -> Pixels {
+    let theme = cx.theme();
+    let mut font = font(theme.fonts.ui.family.clone());
+    font.weight = FontWeight::MEDIUM;
+    let run = TextRun {
+        len: label.len(),
+        font,
+        color: theme.colors.text,
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let size = theme.metrics.font_size;
+    let text = window
+        .text_system()
+        .shape_line(label.clone(), size, &[run], None);
+    let sign = if has_sign {
+        INNER_GAP + SIGN
+    } else {
+        Pixels::ZERO
+    };
+    let around = theme.metrics.scaled(TEXT_LEFT + TEXT_RIGHT + sign) + INSET * 2.;
+    (text.width() + around).min(theme.metrics.scaled(LEAST_WIDTH))
 }

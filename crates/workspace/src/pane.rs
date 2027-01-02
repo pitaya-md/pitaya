@@ -1,16 +1,16 @@
-use std::{mem, path::Path, rc::Rc, sync::Arc};
+use std::{mem, path::Path, rc::Rc, sync::Arc, time::Duration};
 
 use futures::FutureExt;
 use gpui::{
-    AnyElement, App, Context, DragMoveEvent, Entity, EventEmitter, FocusHandle, Focusable,
-    FontWeight, InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled,
-    Subscription, Task, WeakEntity, Window, div, prelude::FluentBuilder,
+    AnyView, App, Context, DragMoveEvent, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString, Styled,
+    Subscription, Task, WeakEntity, Window, div, prelude::FluentBuilder, px,
 };
 use jiff::Zoned;
 use language::{Text, tr};
 use ui::{
-    Button, ButtonVariant, DraggedNode, IconName, KeybindingHint, Label, LabelSize, ListRow,
-    TabBar, ThemeContext, Tone, rems_from_px,
+    ActiveTabPlace, Button, ButtonVariant, DraggedNode, IconName, KeybindingHint, Label, LabelSize,
+    ListRow, TabBar, ThemeContext, Tone, rems_from_px,
 };
 use vault::VaultPath;
 
@@ -32,8 +32,14 @@ use crate::{
     session::{NotePosition, PaneState, TabState, TabType},
     tab_menu,
     workspace_view::Workspace,
-    workspace_view::top_bar::top_bar,
+    workspace_view::top_bar::{Tabs, has_plain_page, top_bar},
 };
+
+/// How long a tab can show what it had before, while the next item loads.
+const LONGEST_LEAVING: Duration = Duration::from_millis(200);
+
+/// The space after the last tab, for the curve at the foot of the active one.
+const AFTER_TABS: Pixels = px(8.);
 
 /// A group of tabs, of which one shows.
 pub struct Pane {
@@ -83,6 +89,14 @@ pub(crate) struct Tab {
     /// What to show once the item is there.
     reveal: Option<Reveal>,
     content: Content,
+    leaving: Option<Leaving>,
+}
+
+/// What a tab showed before. It stays in view while the next item loads, so that the tab is not empty
+/// for a moment, and takes no keys and no clicks.
+struct Leaving {
+    view: AnyView,
+    _end: Task<()>,
 }
 
 enum Content {
@@ -357,6 +371,7 @@ impl Pane {
     ) -> Option<Location> {
         let index = self.index_of(id)?;
         let left = self.tabs[index].location(cx);
+        let leaving = self.leaving(index, cx);
         self.tabs[index] = Tab {
             id: id.clone(),
             location,
@@ -366,10 +381,29 @@ impl Pane {
             },
             reveal,
             content: Content::Asleep,
+            leaving,
         };
         self.activate(index, window, cx);
         window.focus(&self.focus_handle(cx), cx);
         Some(left)
+    }
+
+    fn leaving(&self, index: usize, cx: &mut Context<Self>) -> Option<Leaving> {
+        let tab = &self.tabs[index];
+        let before = || Some(tab.leaving.as_ref()?.view.clone());
+        let view = tab.item().map(ItemHandle::view).or_else(before)?;
+        let id = tab.id.clone();
+        let end = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(LONGEST_LEAVING).await;
+            this.update(cx, |this, cx| {
+                if let Some(index) = this.index_of(&id) {
+                    this.tabs[index].leaving = None;
+                    cx.notify();
+                }
+            })
+            .ok();
+        });
+        Some(Leaving { view, _end: end })
     }
 
     /// Puts a tab after the active one.
@@ -494,6 +528,7 @@ impl Pane {
         let had_focus = self.focus.is_focused(window);
         let is_shown = index == self.active;
         let tab = &mut self.tabs[index];
+        tab.leaving = None;
         tab.content = match opened {
             Ok(item) => {
                 // Nobody waits for the name of a note that they left before it was there.
@@ -646,7 +681,12 @@ impl Pane {
         within.map(|tab| tab.id.clone()).collect()
     }
 
-    fn tab_bar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn tab_bar(
+        &self,
+        place: Option<ActiveTabPlace>,
+        is_current: bool,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
         let tabs = self.tabs.iter().map(|tab| {
             let has_problem = tab.item().is_some_and(|item| item.has_problem(cx));
             let id = gpui::ElementId::Name(tab.id.0.to_string().into());
@@ -664,6 +704,8 @@ impl Pane {
         let (selecting, closing) = (cx.weak_entity(), cx.weak_entity());
         let (dropping, showing) = (cx.weak_entity(), cx.weak_entity());
         TabBar::new("tabs", tr!("Tabs"))
+            .when_some(place, TabBar::active_place)
+            .current(is_current)
             .tabs(tabs)
             .active(self.active)
             .on_select(move |index, window, cx| {
@@ -730,22 +772,24 @@ impl Pane {
     pub(crate) fn tabs_with_button(
         &self,
         is_hidden: bool,
+        is_current: bool,
         cx: &Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> Option<Tabs> {
         if self.tabs.is_empty() || is_hidden {
             return None;
         }
         let another = Button::icon_only("another-tab", IconName::Plus, tr!("Open Another Note"));
         let another = another.action(Box::new(OpenQuickSwitcher));
-        Some(
-            div()
-                .flex()
-                .items_center()
-                .min_w_0()
-                .child(div().min_w_0().child(self.tab_bar(cx)))
-                .child(div().flex_none().child(another))
-                .into_any_element(),
-        )
+        let place = has_plain_page(cx).then(ActiveTabPlace::default);
+        let tabs = self.tab_bar(place.clone(), is_current, cx);
+        let element = div()
+            .flex()
+            .items_center()
+            .min_w_0()
+            .child(div().min_w_0().child(tabs))
+            .child(div().flex_none().pl(AFTER_TABS).child(another))
+            .into_any_element();
+        Some(Tabs { element, place })
     }
 
     fn drag_over<T: 'static>(
@@ -935,6 +979,7 @@ impl Tab {
             stored,
             reveal: None,
             content: Content::Asleep,
+            leaving: None,
         }
     }
 
@@ -1045,17 +1090,26 @@ impl Render for Pane {
             let workspace = workspace.read(cx);
             workspace.is_split().then(|| {
                 let ends = workspace.ends_of(&self.id, window, cx);
-                let tabs = self.tabs_with_button(false, cx);
-                top_bar(ends, tabs, workspace.is_at_top(&self.id), cx)
+                let tabs = self.tabs_with_button(false, workspace.is_active(&self.id), cx);
+                let (bar, top) = top_bar(ends, tabs, workspace.is_at_top(&self.id), cx);
+                (bar, has_plain_page(cx).then(|| workspace.place_page(top)))
             })
         });
+        let (bar, page) = bar.unzip();
         let content = match self.active_tab() {
             None => self.empty(window, cx).into_any_element(),
             Some(tab) => match &tab.content {
                 Content::Loaded { item, .. } => item.view().into_any_element(),
                 Content::Failed { error, .. } => self.failure(tab, error, cx).into_any_element(),
                 Content::Missing => Self::missing(tab, cx).into_any_element(),
-                Content::Asleep | Content::Loading { .. } => div().size_full().into_any_element(),
+                Content::Asleep | Content::Loading { .. } => div()
+                    .size_full()
+                    .when_some(tab.leaving.as_ref(), |content, leaving| {
+                        content
+                            .child(leaving.view.clone())
+                            .child(div().absolute().inset_0().occlude())
+                    })
+                    .into_any_element(),
             },
         };
         if !cx.has_active_drag() {
@@ -1065,10 +1119,12 @@ impl Render for Pane {
         div()
             .key_context("Pane")
             .track_focus(&self.focus)
+            .relative()
             .size_full()
             .flex()
             .flex_col()
             .when(look::has_own_page(cx), |pane| pane.bg(look::page_color(cx)))
+            .children(page.flatten())
             .children(bar)
             .child(
                 div()

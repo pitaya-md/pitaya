@@ -1,10 +1,50 @@
+use std::{cell::RefCell, rc::Rc};
+
 use gpui::{
     App, Background, Bounds, Div, Fill, Hsla, IntoElement, ParentElement, Path, PathBuilder,
-    Pixels, Size, Styled, Window, canvas, point, prelude::FluentBuilder, px,
+    Pixels, Point, Size, Styled, Window, canvas, fill, point, prelude::FluentBuilder, px, size,
 };
+use ui::{ActiveTabPlace, TabBar};
 
 /// The most that the inner corner of the notch is round.
 const INNER_RADIUS: Pixels = px(12.);
+/// How round the active tab is, at its top and where it opens into the page.
+const TAB_RADIUS: Pixels = px(12.);
+/// A tab that is closer to the edge of its page lies on it.
+const AT_EDGE: Pixels = px(2.);
+
+/// What is at the top of a page.
+#[derive(Clone, Default)]
+pub(crate) struct PageTop {
+    /// The corner that the page leaves to the buttons of the window.
+    pub notch: Option<Size<Pixels>>,
+    /// The row of tabs, which is no part of the page but for the active tab.
+    pub strip: Option<Strip>,
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct Strip {
+    /// What the theme puts behind the tabs, in place of what is behind the window's pages.
+    pub fill: Option<Background>,
+    pub tab: ActiveTabPlace,
+}
+
+/// The pages of a window, each where it was laid out in this frame.
+#[derive(Clone, Default)]
+pub(crate) struct Pages(Rc<RefCell<Vec<Placed>>>);
+
+type Placed = (Bounds<Pixels>, PageTop);
+
+impl Pages {
+    /// Makes the element around it a page.
+    pub fn place(&self, top: PageTop) -> impl IntoElement + use<> {
+        let pages = self.clone();
+        let add = move |bounds, _: &mut Window, _: &mut App| {
+            pages.0.borrow_mut().push((bounds, top));
+        };
+        canvas(add, |_, (), _, _| {}).absolute().inset_0()
+    }
+}
 
 /// What a page is painted with. It reaches the edges of the window, which has its corners and its
 /// border from the system. Only the side to the sidebar has some of its own.
@@ -42,34 +82,95 @@ impl PagePaint {
             })
     }
 
-    /// Paints a page that is `left` away from the edge of the window, without the corner where the
-    /// buttons of the window are on what is behind.
-    pub fn shape_of(self, page: Div, left: Pixels, notch: Option<Size<Pixels>>) -> Div {
+    /// Paints `pages`, which share an area that is `left` away from the edge of the window.
+    pub fn shapes_of(self, area: Div, left: Pixels, pages: Pages) -> Div {
         let border_width = self.border_width;
+        let laid_out = pages.clone();
+        let forget = move |_, _: &mut Window, _: &mut App| laid_out.0.borrow_mut().clear();
         let paint = move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
-            let half = border_width / 2.;
-            let mut page = bounds.dilate(half);
-            if left > Pixels::ZERO {
-                page.origin.x += border_width;
-                page.size.width -= border_width;
-            }
-            let radii = Radii {
-                notch: self.radius,
-                left: self.radius.min(left),
+            let pages = pages.0.take();
+            let rights = pages.iter().map(|(page, _)| page.right());
+            let bottoms = pages.iter().map(|(page, _)| page.bottom());
+            let (Some(right), Some(bottom)) =
+                (rights.reduce(Pixels::max), bottoms.reduce(Pixels::max))
+            else {
+                return;
             };
-            if let Some(fill) = self.fill
-                && let Ok(path) = outline(PathBuilder::fill(), page, notch, radii)
-            {
-                window.paint_path(path, fill);
-            }
-            if border_width > Pixels::ZERO
-                && let Ok(path) = outline(PathBuilder::stroke(border_width), page, notch, radii)
-            {
-                window.paint_path(path, self.border);
+            for (page, top) in pages {
+                let sides = Sides {
+                    is_left: page.left() <= bounds.left() + border_width + px(0.5),
+                    is_top: page.top() <= bounds.top() + px(0.5),
+                    is_right: page.right() >= right - px(0.5),
+                    is_bottom: page.bottom() >= bottom - px(0.5),
+                };
+                self.paint(page, bounds, sides, top, left, window);
             }
         };
-        page.when(left > Pixels::ZERO, |page| page.pl(border_width))
-            .child(canvas(|_, _, _| (), paint).absolute().inset_0())
+        area.when(left > Pixels::ZERO, |area| area.pl(border_width))
+            .child(canvas(forget, paint).absolute().inset_0())
+    }
+
+    fn paint(
+        &self,
+        page: Bounds<Pixels>,
+        area: Bounds<Pixels>,
+        sides: Sides,
+        top: PageTop,
+        left: Pixels,
+        window: &mut Window,
+    ) {
+        let half = self.border_width / 2.;
+        let outer = |is_outer: bool, edge: Pixels, own: Pixels| if is_outer { edge } else { own };
+        let inset = if left > Pixels::ZERO { half } else { -half };
+        let strip_top = page.top();
+        let bounds = Bounds::from_corners(
+            point(
+                outer(sides.is_left, area.left() + inset, page.left()),
+                outer(sides.is_top, area.top() - half, page.top()),
+            ),
+            point(
+                outer(sides.is_right, area.right() + half, page.right()),
+                outer(sides.is_bottom, area.bottom() + half, page.bottom()),
+            ),
+        );
+        let corner = if sides.is_left {
+            self.radius.min(left)
+        } else {
+            Pixels::ZERO
+        };
+        let mut edge = Edge::from_bottom(bounds, if sides.is_bottom { corner } else { px(0.) });
+        let has_strip = top.strip.is_some();
+        match (top.strip, top.notch) {
+            (Some(strip), _) => {
+                if let Some(color) = strip.fill {
+                    let row = size(bounds.size.width, TabBar::HEIGHT);
+                    window.paint_quad(fill(
+                        Bounds::new(point(bounds.left(), strip_top), row),
+                        color,
+                    ));
+                }
+                let floor = strip_top + TabBar::HEIGHT - half;
+                let tab = strip.tab.get().map(|tab| {
+                    let (start, end) = (tab.left() + half, tab.right() - half);
+                    let top = strip_top + TabBar::ABOVE_ACTIVE + half;
+                    Bounds::from_corners(point(start, top), point(end, floor))
+                });
+                edge.along_strip(floor, corner, tab);
+            }
+            (None, Some(notch)) => edge.around_notch(notch, self.radius, corner),
+            (None, None) => edge.along_top(corner),
+        }
+        if let Some(color) = self.fill
+            && let Ok(path) = edge.filled()
+        {
+            window.paint_path(path, color);
+        }
+        if self.border_width > Pixels::ZERO
+            && (sides.is_left || has_strip)
+            && let Ok(path) = edge.line(self.border_width, sides.is_left)
+        {
+            window.paint_path(path, self.border);
+        }
     }
 }
 
@@ -110,56 +211,154 @@ fn inner_radius(notch: Size<Pixels>, radius: Pixels) -> Pixels {
         .min(notch.height - radius)
 }
 
+/// The sides of a page that are at the end of the area of all pages.
 #[derive(Clone, Copy)]
-struct Radii {
-    notch: Pixels,
-    left: Pixels,
+struct Sides {
+    is_left: bool,
+    is_top: bool,
+    is_right: bool,
+    is_bottom: bool,
 }
 
-fn outline(
-    mut path: PathBuilder,
+/// The left and the top edge of a page, from its bottom left corner to its top right one.
+struct Edge {
     page: Bounds<Pixels>,
-    notch: Option<Size<Pixels>>,
-    radii: Radii,
-) -> anyhow::Result<Path> {
-    let side = radii.left.min(page.size.height / 2.);
-    let (left, top) = (page.left(), page.top());
-    let (right, bottom) = (page.right(), page.bottom());
-    let mut corners = vec![(point(left + side, bottom), point(left, bottom - side), true)];
-    let start = match notch {
-        Some(notch) => {
-            let radius = radii.notch.min(notch.height);
-            let inner = inner_radius(notch, radius);
-            let below = side.min(notch.width - inner);
-            let (edge, floor) = (left + notch.width, top + notch.height);
-            let start = point(edge + radius, top);
-            corners.extend([
-                (point(left, floor + below), point(left + below, floor), true),
-                (
-                    point(edge - inner, floor),
-                    point(edge, floor - inner),
-                    false,
-                ),
-                (point(edge, top + radius), start, true),
-            ]);
-            start
-        }
-        None => {
-            let start = point(left + side, top);
-            corners.push((point(left, top + side), start, true));
-            start
-        }
-    };
-    path.move_to(start);
-    path.line_to(point(right, top));
-    path.line_to(point(right, bottom));
-    for (from, to, is_outer) in corners {
-        path.line_to(from);
-        let size = (to.x - from.x).abs();
-        if size > Pixels::ZERO {
-            path.arc_to(point(size, size), px(0.), false, is_outer, to);
+    start: Point<Pixels>,
+    steps: Vec<(Point<Pixels>, Turn)>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Turn {
+    Straight,
+    /// Round, with the page inside.
+    Outer,
+    /// Round, with the page outside.
+    Inner,
+}
+
+impl Edge {
+    fn from_bottom(page: Bounds<Pixels>, corner: Pixels) -> Self {
+        let corner = corner.min(page.size.height / 2.);
+        let (left, bottom) = (page.left(), page.bottom());
+        Self {
+            page,
+            start: point(left + corner, bottom),
+            steps: vec![(point(left, bottom - corner), Turn::Outer)],
         }
     }
-    path.close();
-    path.build()
+
+    fn line_to(&mut self, x: Pixels, y: Pixels) {
+        self.steps.push((point(x, y), Turn::Straight));
+    }
+
+    fn turn_to(&mut self, x: Pixels, y: Pixels, turn: Turn) {
+        self.steps.push((point(x, y), turn));
+    }
+
+    fn along_top(&mut self, corner: Pixels) {
+        let corner = corner.min(self.page.size.height / 2.);
+        let (left, top) = (self.page.left(), self.page.top());
+        self.line_to(left, top + corner);
+        self.turn_to(left + corner, top, Turn::Outer);
+        self.line_to(self.page.right(), top);
+    }
+
+    fn around_notch(&mut self, notch: Size<Pixels>, radius: Pixels, corner: Pixels) {
+        let radius = radius.min(notch.height);
+        let inner = inner_radius(notch, radius);
+        let below = corner.min(notch.width - inner);
+        let (left, top) = (self.page.left(), self.page.top());
+        let (edge, floor) = (left + notch.width, top + notch.height);
+        self.line_to(left, floor + below);
+        self.turn_to(left + below, floor, Turn::Outer);
+        self.line_to(edge - inner, floor);
+        self.turn_to(edge, floor - inner, Turn::Inner);
+        self.line_to(edge, top + radius);
+        self.turn_to(edge + radius, top, Turn::Outer);
+        self.line_to(self.page.right(), top);
+    }
+
+    /// Goes along the bottom of the row of tabs, and around the active one.
+    fn along_strip(&mut self, floor: Pixels, corner: Pixels, tab: Option<Bounds<Pixels>>) {
+        let (left, right) = (self.page.left(), self.page.right());
+        let Some(tab) = tab else {
+            self.line_to(left, floor + corner);
+            self.turn_to(left + corner, floor, Turn::Outer);
+            self.line_to(right, floor);
+            return;
+        };
+        let before = tab.left() - left;
+        let before = if before < AT_EDGE { px(0.) } else { before };
+        let start = left + before;
+        let end = tab.right().min(right);
+        let most = ((end - start) / 2.).max(px(0.)).min(tab.size.height / 2.);
+        let opening = TAB_RADIUS.min(before).min(most);
+        let closing = TAB_RADIUS.min(right - end).min(most);
+        // The first tab takes the place of the corner of the page, and is as round.
+        let first = corner.max(TAB_RADIUS);
+        let first = TAB_RADIUS + (first - TAB_RADIUS) * (1. - opening / TAB_RADIUS);
+        let (first, last) = (first.min(most), TAB_RADIUS.min(most));
+        if before > px(0.) {
+            let corner = corner.min(before - opening);
+            self.line_to(left, floor + corner);
+            self.turn_to(left + corner, floor, Turn::Outer);
+            self.line_to(start - opening, floor);
+            self.turn_to(start, floor - opening, Turn::Inner);
+        }
+        self.line_to(start, tab.top() + first);
+        self.turn_to(start + first, tab.top(), Turn::Outer);
+        self.line_to(end - last, tab.top());
+        self.turn_to(end, tab.top() + last, Turn::Outer);
+        self.line_to(end, floor - closing);
+        self.turn_to(end + closing, floor, Turn::Inner);
+        self.line_to(right, floor);
+    }
+
+    fn filled(&self) -> anyhow::Result<Path> {
+        let mut path = PathBuilder::fill();
+        path.move_to(self.page.bottom_right());
+        path.line_to(self.start);
+        self.follow(&mut path, self.start, &self.steps);
+        path.close();
+        path.build()
+    }
+
+    /// The line on the edge. Beside another page, that page has the line of the left side.
+    fn line(&self, width: Pixels, has_left: bool) -> anyhow::Result<Path> {
+        let mut path = PathBuilder::stroke(width);
+        let steps = if has_left {
+            &self.steps[..]
+        } else {
+            &self.steps[1..]
+        };
+        let (start, steps) = match steps {
+            [(first, _), rest @ ..] if !has_left => (*first, rest),
+            _ => (self.start, steps),
+        };
+        path.move_to(start);
+        self.follow(&mut path, start, steps);
+        path.build()
+    }
+
+    fn follow(&self, path: &mut PathBuilder, from: Point<Pixels>, steps: &[(Point<Pixels>, Turn)]) {
+        let mut at = from;
+        for (to, turn) in steps {
+            let radius = (to.x - at.x).abs();
+            if *to == at {
+                continue;
+            }
+            if *turn == Turn::Straight || radius == Pixels::ZERO {
+                path.line_to(*to);
+            } else {
+                path.arc_to(
+                    point(radius, radius),
+                    px(0.),
+                    false,
+                    *turn == Turn::Outer,
+                    *to,
+                );
+            }
+            at = *to;
+        }
+    }
 }
