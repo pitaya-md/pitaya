@@ -41,7 +41,10 @@ mod tests {
 
         assert_eq!(add("In", "Photo.png").unwrap(), "In/Photo 2.png");
         assert_eq!(add("New", "../../a.png").unwrap(), "New/-..-a.png");
-        assert_eq!(fs::read(mine.path().join("In/Photo 2.png")).unwrap(), [0, 159, 146]);
+        assert_eq!(
+            fs::read(mine.path().join("In/Photo 2.png")).unwrap(),
+            [0, 159, 146]
+        );
         assert_eq!(fs::read(mine.path().join("In/Photo.png")).unwrap(), b"mine");
     }
 }
