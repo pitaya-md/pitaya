@@ -95,7 +95,7 @@ impl PublicTemplatesView {
         let answer = confirm(
             tr!("Stop sharing “{name}”?"),
             tr!("Nobody else can get it any more. Copies that people made stay."),
-            tr!("Stop Sharing").as_str(),
+            tr!("Stop Sharing"),
             window,
             cx,
         );

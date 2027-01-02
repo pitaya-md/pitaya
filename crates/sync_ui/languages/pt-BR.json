@@ -364,7 +364,6 @@
 	"Signed out": "Desconectada",
 	"Signing out also stops the sync of the vaults of this account on this computer. Their files stay.": "Sair da conta também para a sincronização dos cofres dela neste computador. Os arquivos ficam.",
 	"Some new names did not sync": "Alguns nomes novos não sincronizaram",
-	"Someone": "Alguém",
 	"Someone ended its access to {email}. Your notes are still here, and you can write. Only the sync stopped.": "Alguém encerrou o acesso dele a {email}. As suas notas continuam aqui, e você pode escrever. Só a sincronização parou.",
 	"Someone has to give you access": "Alguém precisa dar acesso a você",
 	"Someone invited you": "Alguém convidou você",

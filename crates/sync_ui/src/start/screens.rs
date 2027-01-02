@@ -140,7 +140,9 @@ impl AccountStart {
         };
         let hint = match written.trim_start().starts_with("http://") {
             true => tr!("Without https, use it only in a network that you trust."),
-            false => tr!("At home, use the address and the port, such as http://192.168.0.10:8080."),
+            false => {
+                tr!("At home, use the address and the port, such as http://192.168.0.10:8080.")
+            }
         };
         let is_ready = !self.is_busy && !written.trim().is_empty();
         let talk = match (self.is_busy, has_failed && self.problem.is_some()) {

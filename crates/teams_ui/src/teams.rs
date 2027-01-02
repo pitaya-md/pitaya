@@ -1,5 +1,5 @@
 use gpui::{App, AppContext, Context, Entity, Global, Subscription, Task};
-use language::tr;
+use language::{Text, tr};
 use rustc_hash::{FxHashMap, FxHashSet};
 use settings::Entry;
 use settings_ui::{PageGroup, SettingsPage, SettingsPages, SettingsWindow, open_settings};
