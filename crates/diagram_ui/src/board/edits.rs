@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, App, ClipboardItem, Context, Div, InteractiveElement, IntoElement, KeyBinding,
     ParentElement, Stateful, Styled, actions,
 };
+use language::{Text, tr};
 use ui::{Cancel, ContextMenu, Menu, MenuItem};
 use uuid::Uuid;
 
@@ -340,71 +341,83 @@ impl DrawingBoard {
                 state.unwrap_or_default();
             let [has_picture, has_cropped] = pictures;
             let [is_locked, has_locked, has_corner, has_frame, may_edit] = flags;
-            let edits = |label: &'static str, action, is_enabled: bool| {
+            let edits = |label: Text, action, is_enabled: bool| {
                 MenuItem::action(label, action).disabled(!is_enabled || !may_edit)
             };
-            let item = |label: &'static str, action, is_enabled: bool| {
+            let item = |label: Text, action, is_enabled: bool| {
                 MenuItem::action(label, action).disabled(!is_enabled)
             };
-            menu.item(edits("Cut", Box::new(Cut), has_one))
-                .item(item("Copy", Box::new(Copy), has_one))
-                .item(edits("Paste", Box::new(Paste), true))
-                .item(edits("Duplicate", Box::new(Duplicate), has_one))
-                .item(item("Select All", Box::new(SelectAll), true))
+            menu.item(edits(tr!("Cut"), Box::new(Cut), has_one))
+                .item(item(tr!("Copy"), Box::new(Copy), has_one))
+                .item(edits(tr!("Paste"), Box::new(Paste), true))
+                .item(edits(tr!("Duplicate"), Box::new(Duplicate), has_one))
+                .item(item(tr!("Select All"), Box::new(SelectAll), true))
                 .separator()
-                .item(edits("Bring to Front", Box::new(BringToFront), has_one))
-                .item(edits("Bring Forward", Box::new(BringForward), has_one))
-                .item(edits("Send Backward", Box::new(SendBackward), has_one))
-                .item(edits("Send to Back", Box::new(SendToBack), has_one))
-                .separator()
-                .item(edits("Group", Box::new(Group), has_more))
-                .item(edits("Ungroup", Box::new(Ungroup), has_group))
-                .submenu("Align", None, |menu| {
-                    menu.item(edits("Left", Box::new(AlignLeft), units > 1))
-                        .item(edits("Center", Box::new(AlignCenter), units > 1))
-                        .item(edits("Right", Box::new(AlignRight), units > 1))
-                        .separator()
-                        .item(edits("Top", Box::new(AlignTop), units > 1))
-                        .item(edits("Middle", Box::new(AlignMiddle), units > 1))
-                        .item(edits("Bottom", Box::new(AlignBottom), units > 1))
-                })
-                .submenu("Distribute", None, |menu| {
-                    let (across, down) = (DistributeHorizontally, DistributeVertically);
-                    menu.item(edits("Horizontally", Box::new(across), units > 2))
-                        .item(edits("Vertically", Box::new(down), units > 2))
-                })
-                .separator()
-                .item(edits("Remove Corner", Box::new(RemoveCorner), has_corner))
-                .item(edits("Rename Frame", Box::new(RenameFrame), has_frame))
-                .item(edits("Crop Picture", Box::new(CropPicture), has_picture))
                 .item(edits(
-                    "Show Whole Picture",
+                    tr!("Bring to Front"),
+                    Box::new(BringToFront),
+                    has_one,
+                ))
+                .item(edits(tr!("Bring Forward"), Box::new(BringForward), has_one))
+                .item(edits(tr!("Send Backward"), Box::new(SendBackward), has_one))
+                .item(edits(tr!("Send to Back"), Box::new(SendToBack), has_one))
+                .separator()
+                .item(edits(tr!("Group"), Box::new(Group), has_more))
+                .item(edits(tr!("Ungroup"), Box::new(Ungroup), has_group))
+                .submenu(tr!("Align"), None, |menu| {
+                    menu.item(edits(tr!("Left"), Box::new(AlignLeft), units > 1))
+                        .item(edits(tr!("Center"), Box::new(AlignCenter), units > 1))
+                        .item(edits(tr!("Right"), Box::new(AlignRight), units > 1))
+                        .separator()
+                        .item(edits(tr!("Top"), Box::new(AlignTop), units > 1))
+                        .item(edits(tr!("Middle"), Box::new(AlignMiddle), units > 1))
+                        .item(edits(tr!("Bottom"), Box::new(AlignBottom), units > 1))
+                })
+                .submenu(tr!("Distribute"), None, |menu| {
+                    let (across, down) = (DistributeHorizontally, DistributeVertically);
+                    menu.item(edits(tr!("Horizontally"), Box::new(across), units > 2))
+                        .item(edits(tr!("Vertically"), Box::new(down), units > 2))
+                })
+                .separator()
+                .item(edits(
+                    tr!("Remove Corner"),
+                    Box::new(RemoveCorner),
+                    has_corner,
+                ))
+                .item(edits(tr!("Rename Frame"), Box::new(RenameFrame), has_frame))
+                .item(edits(
+                    tr!("Crop Picture"),
+                    Box::new(CropPicture),
+                    has_picture,
+                ))
+                .item(edits(
+                    tr!("Show Whole Picture"),
                     Box::new(ShowWholePicture),
                     has_cropped,
                 ))
                 .separator()
                 .item(edits(
                     if link == Some(true) {
-                        "Edit Link"
+                        tr!("Edit Link")
                     } else {
-                        "Add Link"
+                        tr!("Add Link")
                     },
                     Box::new(EditLink),
                     link.is_some(),
                 ))
                 .item(item(
-                    "Open Link",
+                    tr!("Open Link"),
                     Box::new(OpenElementLink),
                     link == Some(true),
                 ))
                 .separator()
-                .item(edits("Lock", Box::new(Lock), has_one))
-                .item(edits("Unlock", Box::new(Unlock), is_locked))
-                .item(edits("Unlock All", Box::new(UnlockAll), has_locked))
+                .item(edits(tr!("Lock"), Box::new(Lock), has_one))
+                .item(edits(tr!("Unlock"), Box::new(Unlock), is_locked))
+                .item(edits(tr!("Unlock All"), Box::new(UnlockAll), has_locked))
                 .separator()
-                .item(edits("Rename Drawing", Box::new(RenameDrawing), true))
+                .item(edits(tr!("Rename Drawing"), Box::new(RenameDrawing), true))
                 .separator()
-                .item(edits("Delete", Box::new(DeleteSelected), has_one).destructive())
+                .item(edits(tr!("Delete"), Box::new(DeleteSelected), has_one).destructive())
         };
         ContextMenu::new("drawing-menu", menu)
             .flex()

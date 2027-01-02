@@ -8,6 +8,7 @@ use gpui::{
     Point, Render, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
     Subscription, Task, Window, canvas, div, fill, point, prelude::FluentBuilder, px, size,
 };
+use language::{Text, tr};
 use markdown_ui::actions::{Find, FindNext, FindPrevious};
 use pdf::{LinkTarget, PageText, Rect};
 use serde::{Deserialize, Serialize};
@@ -164,9 +165,10 @@ impl PdfView {
         cx: &mut Context<Self>,
     ) -> Self {
         let stored: Stored = serde_json::from_value(state.clone()).unwrap_or_default();
-        let page_field = cx.new(|cx| TextField::new("Page", window, cx));
-        let password = cx.new(|cx| PasswordField::new("Password", window, cx));
-        let find_field = cx.new(|cx| TextField::search("Find", window, cx).placeholder("Find"));
+        let page_field = cx.new(|cx| TextField::new(tr!("Page"), window, cx));
+        let password = cx.new(|cx| PasswordField::new(tr!("Password"), window, cx));
+        let find_field =
+            cx.new(|cx| TextField::search(tr!("Find"), window, cx).placeholder(tr!("Find")));
         let sidebar = cx.new(|cx| Sidebar::new(document.clone(), cx));
         let view = cx.entity_id();
         let subscriptions = vec![
@@ -692,7 +694,7 @@ impl PdfView {
             let target = link.target.clone();
             let label: SharedString = match &target {
                 LinkTarget::Web(address) => address.as_str().to_owned().into(),
-                LinkTarget::Page { index, .. } => format!("Page {}", index + 1).into(),
+                LinkTarget::Page { index, .. } => tr!("Page {number}", number = index + 1).into(),
             };
             div()
                 .id(("link", number))
@@ -722,12 +724,12 @@ impl PdfView {
             .bg(gpui::white())
             .shadow_sm()
             .role(Role::Group)
-            .aria_label(format!("Page {}", index + 1))
+            .aria_label(tr!("Page {number}", number = index + 1))
             .child(drawn.size_full())
             .children(lines)
             .children(links)
             .when(document.is_broken(index), |page| {
-                let label = Label::new("This page cannot be shown").tone(Tone::Error);
+                let label = Label::new(tr!("This page cannot be shown")).tone(Tone::Error);
                 page.flex()
                     .justify_center()
                     .child(div().absolute().top(px(24.)).child(label))
@@ -833,8 +835,8 @@ impl PdfView {
                     .children(pages),
             );
         let menu = move |menu: ui::Menu, _: &mut Window, _: &mut App| {
-            menu.item(MenuItem::action("Copy", Box::new(Copy)).disabled(!has_selection))
-                .item(MenuItem::action("Select All", Box::new(SelectAll)))
+            menu.item(MenuItem::action(tr!("Copy"), Box::new(Copy)).disabled(!has_selection))
+                .item(MenuItem::action(tr!("Select All"), Box::new(SelectAll)))
         };
         ContextMenu::new("pdf-menu", menu)
             .relative()
@@ -890,7 +892,7 @@ impl PdfView {
         let page = self.place.page.min(count.saturating_sub(1));
         let has_missing = document.text(page).is_some_and(|text| text.has_missing);
         self.show_page_number(page, window, cx);
-        let button = |id: &'static str, icon, label: &'static str| {
+        let button = |id: &'static str, icon, label: Text| {
             Button::icon_only(id, icon, label).size(ControlSize::Small)
         };
         let view = cx.weak_entity();
@@ -908,7 +910,7 @@ impl PdfView {
                 })
                 .checked(zoom == choice)
             };
-            let menu = menu.item(choice("Fit Width".into(), Zoom::FitWidth));
+            let menu = menu.item(choice(tr!("Fit Width").into(), Zoom::FitWidth));
             let scales = [0.5, 0.75, 1., 1.25, 1.5, 2., 3., 4.];
             scales.into_iter().fold(menu.separator(), |menu, scale| {
                 menu.item(choice(round_zoom(scale), Zoom::Scale(scale)))
@@ -917,52 +919,54 @@ impl PdfView {
         row(cx)
             .child(
                 div().debug_selector(|| "pdf-sidebar-button".into()).child(
-                    button("pdf-sidebar", IconName::ListUnordered, "Pages and Outline")
-                        .pressed(self.shows_sidebar)
-                        .on_click(
-                            cx.listener(|this, _, window, cx| this.toggle_sidebar(window, cx)),
-                        ),
+                    button(
+                        "pdf-sidebar",
+                        IconName::ListUnordered,
+                        tr!("Pages and Outline"),
+                    )
+                    .pressed(self.shows_sidebar)
+                    .on_click(cx.listener(|this, _, window, cx| this.toggle_sidebar(window, cx))),
                 ),
             )
             .child(
-                button("pdf-previous", IconName::ChevronUp, "Previous Page")
+                button("pdf-previous", IconName::ChevronUp, tr!("Previous Page"))
                     .disabled(page == 0 && self.place.top <= 1.)
                     .on_click(cx.listener(|this, _, _, cx| this.step_page(false, cx))),
             )
             .child(
-                button("pdf-next", IconName::ChevronDown, "Next Page")
+                button("pdf-next", IconName::ChevronDown, tr!("Next Page"))
                     .disabled(page + 1 >= count)
                     .on_click(cx.listener(|this, _, _, cx| this.step_page(true, cx))),
             )
             .child(div().w(px(52.)).child(self.page_field.clone()))
-            .child(Label::new(format!("of {count}")).tone(Tone::Muted))
+            .child(Label::new(tr!("of {count}")).tone(Tone::Muted))
             .child(div().flex_1())
             .when(has_missing, |bar| {
                 bar.child(
                     div()
                         .id("pdf-missing")
                         .debug_selector(|| "pdf-missing".into())
-                        .child(Label::new("Some text is missing").tone(Tone::Muted))
+                        .child(Label::new(tr!("Some text is missing")).tone(Tone::Muted))
                         .tooltip(
-                            Tooltip::new(
+                            Tooltip::new(tr!(
                                 "This page has characters in a font that is neither in the file \
-                                 nor on this computer.",
-                            )
+                                 nor on this computer."
+                            ))
                             .build(),
                         ),
                 )
             })
             .child(
-                button("pdf-zoom-out", IconName::Minus, "Zoom Out")
+                button("pdf-zoom-out", IconName::Minus, tr!("Zoom Out"))
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_by(1. / ZOOM_STEP, cx))),
             )
             .child(zoom_menu)
             .child(
-                button("pdf-zoom-in", IconName::Plus, "Zoom In")
+                button("pdf-zoom-in", IconName::Plus, tr!("Zoom In"))
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_by(ZOOM_STEP, cx))),
             )
             .child(
-                button("pdf-find", IconName::Search, "Find")
+                button("pdf-find", IconName::Search, tr!("Find"))
                     .pressed(self.shows_find)
                     .on_click(cx.listener(|this, _, window, cx| match this.shows_find {
                         true => this.close_find(window, cx),
@@ -973,7 +977,7 @@ impl PdfView {
 
     fn find_bar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let has_match = self.search.as_ref().and_then(Search::current).is_some();
-        let step = |id: &'static str, icon, label: &'static str, forward| {
+        let step = |id: &'static str, icon, label: Text, forward| {
             Button::icon_only(id, icon, label)
                 .size(ControlSize::Small)
                 .disabled(!has_match)
@@ -997,17 +1001,17 @@ impl PdfView {
             .child(step(
                 "pdf-find-previous",
                 IconName::ChevronLeft,
-                "Previous Match",
+                tr!("Previous Match"),
                 false,
             ))
             .child(step(
                 "pdf-find-next",
                 IconName::ChevronRight,
-                "Next Match",
+                tr!("Next Match"),
                 true,
             ))
             .child(
-                Button::new("pdf-find-done", "Done")
+                Button::new("pdf-find-done", tr!("Done"))
                     .variant(ButtonVariant::Secondary)
                     .size(ControlSize::Small)
                     .on_click(cx.listener(|this, _, window, cx| this.close_find(window, cx))),
@@ -1018,7 +1022,7 @@ impl PdfView {
         let document = self.document.read(cx);
         let vault = document.vault().read(cx).vault();
         let location = vault.location_of(document.path());
-        Button::new("pdf-open-elsewhere", "Open in Default App")
+        Button::new("pdf-open-elsewhere", tr!("Open in Default App"))
             .variant(ButtonVariant::Outline)
             .icon(IconName::ExternalLink)
             .on_click(move |_, _, cx| cx.open_with_system(&location))
@@ -1028,7 +1032,7 @@ impl PdfView {
         let document = self.document.clone();
         centered()
             .debug_selector(|| "pdf-failure".into())
-            .child(Label::new("This PDF cannot be shown").size(LabelSize::Large))
+            .child(Label::new(tr!("This PDF cannot be shown")).size(LabelSize::Large))
             .child(Label::new(error).tone(Tone::Muted))
             .child(
                 div()
@@ -1036,7 +1040,7 @@ impl PdfView {
                     .gap(px(8.))
                     .child(
                         div().debug_selector(|| "pdf-try-again".into()).child(
-                            Button::new("pdf-try-again", "Try Again")
+                            Button::new("pdf-try-again", tr!("Try Again"))
                                 .variant(ButtonVariant::Outline)
                                 .on_click(move |_, _, cx| {
                                     document.update(cx, PdfDocument::start_over);
@@ -1049,17 +1053,19 @@ impl PdfView {
 
     fn password_form(&self, is_wrong: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
         let hint = match is_wrong {
-            true => Label::new("The password is not right. Try another one.").tone(Tone::Error),
-            false => Label::new("Pitaya does not keep the password.").tone(Tone::Muted),
+            true => {
+                Label::new(tr!("The password is not right. Try another one.")).tone(Tone::Error)
+            }
+            false => Label::new(tr!("Pitaya does not keep the password.")).tone(Tone::Muted),
         };
         let open =
-            Button::new("pdf-unlock", "Open").on_click(cx.listener(|this, _, window, cx| {
+            Button::new("pdf-unlock", tr!("Open")).on_click(cx.listener(|this, _, window, cx| {
                 let field = this.password.clone();
                 this.enter_password(&field, window, cx);
             }));
         centered()
             .debug_selector(|| "pdf-password".into())
-            .child(Label::new("This PDF needs a password").size(LabelSize::Large))
+            .child(Label::new(tr!("This PDF needs a password")).size(LabelSize::Large))
             .child(
                 div()
                     .flex()
@@ -1102,7 +1108,7 @@ impl Render for PdfView {
         let count = self.document.read(cx).pages().len();
         let page = match count {
             0 => "PDF".to_owned(),
-            _ => format!("Page {} of {count}", self.place.page + 1),
+            _ => tr!("Page {page} of {count}", page = self.place.page + 1),
         };
         let tells_page = count > 0 && self.focus.is_focused(window);
         let view = div()
@@ -1131,7 +1137,7 @@ impl Render for PdfView {
         let view = match state {
             State::Opening => {
                 self.want(Wants::default(), cx);
-                view.child(centered().child(Spinner::new("pdf-opening", "Opening PDF")))
+                view.child(centered().child(Spinner::new("pdf-opening", tr!("Opening PDF"))))
             }
             State::NeedsPassword { is_wrong } => view.child(self.password_form(is_wrong, cx)),
             State::Failed(error) => view.child(self.failure(error, cx)),

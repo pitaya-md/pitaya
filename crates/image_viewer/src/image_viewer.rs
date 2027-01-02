@@ -9,6 +9,7 @@ use gpui::{
     ScrollEvent, SharedString, Size, StatefulInteractiveElement, Styled, StyledImage, Subscription,
     Task, Window, canvas, div, img, px,
 };
+use language::tr;
 use picture_limits::{PictureLoader, SMOOTHING, Unshown};
 use ui::{Button, ButtonVariant, Camera, IconName, Label, Spinner, ThemeContext, Tone, ZOOM_STEP};
 use vault::VaultPath;
@@ -17,6 +18,8 @@ use workspace::{
     actions::{DecreaseFontSize, IncreaseFontSize, ResetFontSize},
     moved_path,
 };
+
+language::translations!();
 
 const KIND: &str = "image";
 const LARGEST_AT_FIRST: f64 = 1.;
@@ -28,7 +31,7 @@ struct NoFile;
 
 /// Adds the kind of tab. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
-    let kind = ItemKind::new(KIND, "Image", |request, _, cx| {
+    let kind = ItemKind::new(KIND, tr!("Image"), |request, _, cx| {
         let view = request.location.path.clone().map(|path| {
             let vault = request.vault.clone();
             cx.new(|cx| ImageView::new(vault, path, cx))
@@ -254,7 +257,7 @@ impl ImageView {
             .border_color(cx.theme().colors.border_subtle)
             .child(div().flex_1().min_w_0().children(size))
             .child(
-                Button::icon_only("image-smaller", IconName::Minus, "Zoom Out")
+                Button::icon_only("image-smaller", IconName::Minus, tr!("Zoom Out"))
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_by(1. / ZOOM_STEP, None, cx))),
             )
             .child(
@@ -263,15 +266,15 @@ impl ImageView {
                     .on_click(cx.listener(|this, _, _, cx| this.show_all(cx))),
             )
             .child(
-                Button::icon_only("image-larger", IconName::Plus, "Zoom In")
+                Button::icon_only("image-larger", IconName::Plus, tr!("Zoom In"))
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_by(ZOOM_STEP, None, cx))),
             )
     }
 
     fn unshown(&self, problem: &Unshown, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let reason = match problem {
-            Unshown::TooLarge => "This picture is too large to show here",
-            Unshown::Other(_) => "This picture cannot be shown",
+            Unshown::TooLarge => tr!("This picture is too large to show here"),
+            Unshown::Other(_) => tr!("This picture cannot be shown"),
         };
         div()
             .flex()
@@ -280,7 +283,7 @@ impl ImageView {
             .gap(px(12.))
             .child(Label::new(reason).tone(Tone::Muted))
             .child(
-                Button::new("image-elsewhere", "Open in Default App")
+                Button::new("image-elsewhere", tr!("Open in Default App"))
                     .variant(ButtonVariant::Secondary)
                     .on_click(cx.listener(|this, _, _, cx| {
                         cx.open_with_system(&this.file(cx));
@@ -305,7 +308,7 @@ impl Render for ImageView {
                 .justify_center()
                 .child(match &read {
                     Some(Err(problem)) => self.unshown(problem, cx).into_any_element(),
-                    _ => Spinner::new("image-reading", "Opening Picture").into_any_element(),
+                    _ => Spinner::new("image-reading", tr!("Opening Picture")).into_any_element(),
                 })
                 .into_any_element(),
         };

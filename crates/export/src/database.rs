@@ -1,3 +1,4 @@
+use language::tr;
 use properties::{
     Actor, Authors, BaseType, BuiltInType, NoteSource, PropertyType, ResolvedProperty, Value,
     database::{Database, Evaluation},
@@ -14,7 +15,9 @@ use crate::CsvRow;
 pub fn view_rows(database: &Database, evaluation: &Evaluation, authors: &Authors) -> Vec<CsvRow> {
     let columns = database.columns(evaluation.view());
     let names = columns.iter().map(|column| column.name().to_owned());
-    let header = std::iter::once("Name".to_owned()).chain(names).collect();
+    let header = std::iter::once(tr!("Name").to_string())
+        .chain(names)
+        .collect();
     let rows = evaluation.rows().iter().filter_map(|id| database.row(*id));
     let rows = rows.map(|row| {
         let cells = columns.iter().map(|column| {

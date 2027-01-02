@@ -24,3 +24,5 @@ pub use pdf::{PdfError, pdf};
 pub use plain_markdown::plain_markdown;
 pub use read::{ReadError, Replacement, Run, Shown, read_page};
 pub use theme::CalloutTypes;
+
+language::translations!();

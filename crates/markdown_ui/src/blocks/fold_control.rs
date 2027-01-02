@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, App, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Role,
     StatefulInteractiveElement, Styled, div,
 };
+use language::tr;
 use ui::{Icon, IconName};
 
 /// How large the arrow is, relative to the text.
@@ -16,9 +17,9 @@ pub(crate) fn fold_control(
     toggle: impl Fn(&mut App) + 'static,
 ) -> AnyElement {
     let (icon, label) = if is_folded {
-        (IconName::DisclosureRight, "Unfold")
+        (IconName::DisclosureRight, tr!("Unfold"))
     } else {
-        (IconName::DisclosureDown, "Fold")
+        (IconName::DisclosureDown, tr!("Fold"))
     };
     div()
         .id(("fold-control", line))

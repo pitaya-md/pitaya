@@ -5,6 +5,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     Task, WeakEntity, Window, div,
 };
+use language::{Text, tr};
 use serde_json::{Value, json};
 use ui::{IconName, Label, Tone};
 use vault::VaultPath;
@@ -22,7 +23,7 @@ use crate::{
 const KIND: &str = "mermaid-diagram";
 /// Where the state of a tab, and a link into it, say which diagram of the note it is.
 const NTH: &str = "nth";
-const GONE: &str = "This diagram is not in the note any more";
+const GONE: Text = tr!("This diagram is not in the note any more");
 /// How long the text of the note has to stay the same before the tab follows it.
 const PAUSE: Duration = Duration::from_millis(150);
 

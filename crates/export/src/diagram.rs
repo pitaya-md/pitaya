@@ -2,6 +2,7 @@ use std::time::{Duration, Instant};
 
 use css::{Color, ColorScheme};
 use drawing::Drawing;
+use language::{Text, tr};
 use large_stack::with_large_stack;
 use mermaid::{Canceller, Look};
 use system_fonts::system_fonts;
@@ -115,7 +116,7 @@ impl Artist {
         Some(Drawn {
             markup: svg.markup,
             size: [svg.width, svg.height],
-            alt: "Mermaid diagram".to_owned(),
+            alt: tr!("Mermaid diagram").to_string(),
             links: svg
                 .links
                 .into_iter()
@@ -156,17 +157,17 @@ pub(crate) fn instead(diagram: &Diagram) -> Block {
         DiagramKind::Drawing => {
             let drawing =
                 with_large_stack("export", || Drawing::parse(&diagram.source).ok()).flatten();
-            let name = drawing.map_or_else(|| NAMELESS.to_owned(), |drawing| name(&drawing));
+            let name = drawing.map_or_else(|| NAMELESS.to_string(), |drawing| name(&drawing));
             Block::Paragraph(vec![Inline::Embed(name)])
         }
     }
 }
 
-const NAMELESS: &str = "Drawing";
+const NAMELESS: Text = tr!("Drawing");
 
 fn name(drawing: &Drawing) -> String {
     match drawing.title.trim() {
-        "" => NAMELESS.to_owned(),
+        "" => NAMELESS.to_string(),
         title => title.to_owned(),
     }
 }
