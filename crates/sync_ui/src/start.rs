@@ -193,7 +193,9 @@ pub(crate) fn server_problem(server: &ServerUrl, error: &Error) -> SharedString 
             "{server} did not answer. Check the address, and whether the server is running."
         )
         .into(),
-        Error::Unexpected(WireError::OtherServer) | Error::NotFound => {
+        Error::Unexpected(WireError::OtherServer)
+        | Error::NotFound
+        | Error::NotFromServer { .. } => {
             "Something answered at this address, but it is not a Pitaya server.".into()
         }
         Error::ServerTooOld => "This server is too old for this version of the app. Ask whoever \

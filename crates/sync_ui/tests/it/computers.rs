@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Condvar, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -67,6 +67,8 @@ pub fn until(what: &str, mut is_done: impl FnMut() -> bool) {
 /// A network in which one answer can take long.
 pub struct Network {
     server: TestServer,
+    /// How many more times the engine panics when it asks the server.
+    pub defects: AtomicUsize,
     /// Whether the next answer waits.
     is_slow: AtomicBool,
     waiting: Mutex<bool>,
@@ -74,9 +76,10 @@ pub struct Network {
 }
 
 impl Network {
-    fn new(server: &TestServer) -> Arc<Self> {
+    pub fn new(server: &TestServer) -> Arc<Self> {
         Arc::new(Self {
             server: server.clone(),
+            defects: AtomicUsize::new(0),
             is_slow: AtomicBool::new(false),
             waiting: Mutex::new(false),
             moves: Condvar::new(),
@@ -88,6 +91,14 @@ impl Transport for Network {
     fn send(&self, request: Request) -> Result<Response, TransportError> {
         if request.url.starts_with(NO_SERVER) {
             return Err(TransportError("nothing answers".to_owned()));
+        }
+        if thread::current().name() == Some("sync") {
+            let left = |defects: usize| defects.checked_sub(1);
+            let is_broken = self
+                .defects
+                .try_update(Ordering::SeqCst, Ordering::SeqCst, left)
+                .is_ok();
+            assert!(!is_broken, "a defect in the engine");
         }
         let listens = request.url.contains("/events");
         let response = self.server.send(request);
@@ -101,15 +112,15 @@ impl Transport for Network {
 }
 
 pub fn services(server: &TestServer) -> SyncServices {
-    services_with(server, Arc::default())
+    services_over(Network::new(server), Arc::default())
 }
 
-fn services_with(server: &TestServer, secrets: Arc<MemorySecrets>) -> SyncServices {
+fn services_over(transport: Arc<Network>, secrets: Arc<MemorySecrets>) -> SyncServices {
     SyncServices {
         official: Some(address()),
         plans: Some(PLANS.into()),
         device: device("This Computer"),
-        transport: Network::new(server),
+        transport,
         secrets,
         clock: Arc::new(SystemClock),
     }
@@ -124,6 +135,10 @@ pub struct ThisComputer {
 impl ThisComputer {
     pub fn new(server: &TestServer, files: &[(&str, &str)], cx: &mut TestAppContext) -> Self {
         Self::with_secrets(server, files, Arc::default(), cx)
+    }
+
+    pub fn over(network: Arc<Network>, files: &[(&str, &str)], cx: &mut TestAppContext) -> Self {
+        Self::with_network(network, files, Arc::default(), cx)
     }
 
     /// The app on a computer where people signed in before.
@@ -159,14 +174,24 @@ impl ThisComputer {
         secrets: Arc<MemorySecrets>,
         cx: &mut TestAppContext,
     ) -> Self {
-        let services = services_with(server, secrets);
+        Self::with_network(Network::new(server), files, secrets, cx)
+    }
+
+    fn with_network(
+        network: Arc<Network>,
+        files: &[(&str, &str)],
+        secrets: Arc<MemorySecrets>,
+        cx: &mut TestAppContext,
+    ) -> Self {
+        let server = network.server.clone();
+        let services = services_over(network, secrets);
         let init = |cx: &mut gpui::App| {
             cx.set_global(services);
             history_ui::init(cx).unwrap();
             sync_ui::init(cx).unwrap();
         };
         Self {
-            server: server.clone(),
+            server,
             window: TestWindow::new(files, init, cx),
         }
     }

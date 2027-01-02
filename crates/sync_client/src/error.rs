@@ -19,8 +19,8 @@ pub enum Error {
     #[error("the server had a problem and answered {status}")]
     Unavailable { status: u16 },
     /// The server names every refusal, so this came from something else, such as a proxy in front of
-    /// a server that restarts. It says nothing about the account or its files. Only a server that is
-    /// too old to know the request answers 404 in the same way.
+    /// a server that restarts, or the sign-in page of a network. It says nothing about the account
+    /// or its files. Only a server that is too old to know the request is the same with 404.
     #[error("something in front of the server answered {status}")]
     NotFromServer { status: u16 },
     /// The server refused the request before it did anything.
@@ -110,9 +110,10 @@ impl Error {
             Some("invite_wrong_account") => return Self::InviteForAnother,
             _ => {}
         }
+        let is_named = !matches!(error.code.as_deref(), None | Some("route_not_found"));
         let is_busy = error.status == 429 || error.code.as_deref() == Some("server_busy");
         match error.status {
-            status @ (401 | 403 | 404) if error.code.is_none() => Self::NotFromServer { status },
+            status @ (401 | 403 | 404) if !is_named => Self::NotFromServer { status },
             401 => Self::SignedOut,
             403 => Self::NoAccess(error),
             404 => Self::NotFound,
