@@ -8,6 +8,7 @@ use gpui::{
     prelude::FluentBuilder, px, relative,
 };
 use jiff::Zoned;
+use language::tr;
 use markdown_ui::{LivePreview, MarkdownStyle};
 use settings_ui::Disclosure;
 use templates::{
@@ -35,14 +36,14 @@ pub fn unknown_values_note<'a>(
     let names: Vec<_> = names.iter().map(|name| format!("“{name}”")).collect();
     let text = match names.as_slice() {
         [] => return None,
-        [name] => format!(
+        [name] => tr!(
             "The value {name} does not exist. In the text of a note it stays as written, \
              elsewhere it is left out."
         ),
-        names => format!(
-            "These values do not exist: {}. In the text of a note they stay as written, \
+        names => tr!(
+            "These values do not exist: {names}. In the text of a note they stay as written, \
              elsewhere they are left out.",
-            names.join(", ")
+            names = names.join(", ")
         ),
     };
     Some(text.into())
@@ -138,21 +139,33 @@ impl TemplateForm {
             });
             field
         };
-        let name = field("Template name", "Name", &template.name);
+        let name = field(
+            tr!("Template name").as_str(),
+            tr!("Name").as_str(),
+            &template.name,
+        );
         let description = template.description.as_deref().unwrap_or_default();
-        let description = field("Description", "What it is for", description);
+        let description = field(
+            tr!("Description").as_str(),
+            tr!("What it is for").as_str(),
+            description,
+        );
         let folder = field(
-            "Folder",
-            "The vault folder",
+            tr!("Folder").as_str(),
+            tr!("The vault folder").as_str(),
             &template.target_folder_pattern,
         );
-        let file_name = field("File name", "Note name", &template.file_name_pattern);
+        let file_name = field(
+            tr!("File name").as_str(),
+            tr!("Note name").as_str(),
+            &template.file_name_pattern,
+        );
         let body = cx.new(|_| Buffer::new(text));
         let theme = cx.theme().source().clone();
         let style = Arc::new(MarkdownStyle::new(&theme, cx));
         let editor =
             cx.new(|cx| Editor::new(body.clone(), style.editor_style().clone(), window, cx));
-        editor.update(cx, |editor, cx| editor.set_name("Template text", cx));
+        editor.update(cx, |editor, cx| editor.set_name(tr!("Template text"), cx));
         let preview = cx.new(|cx| LivePreview::new(editor.clone(), style, |_| None, cx));
         let on_field =
             |this: &mut Self, _, event: &TextFieldEvent, cx: &mut Context<Self>| match event {
@@ -309,7 +322,7 @@ impl TemplateForm {
             Err(error) => {
                 self.workspace
                     .update(cx, |workspace, cx| {
-                        workspace.report("The template was not saved", &error, cx);
+                        workspace.report(tr!("The template was not saved").as_str(), &error, cx);
                     })
                     .ok();
             }
@@ -333,7 +346,7 @@ impl TemplateForm {
     fn show_example(&mut self, cx: &mut Context<Self>) {
         let (library, template) = (self.library.clone(), self.edited(cx));
         let request = NoteRequest {
-            title: Some("New note".to_owned()),
+            title: Some(tr!("New note").to_string()),
             ..NoteRequest::default()
         };
         let body = self.body(cx);
@@ -354,8 +367,8 @@ impl TemplateForm {
             this.update(cx, |this, cx| {
                 this.unknown = unknown;
                 this.example = match preview {
-                    Ok(preview) => format!("The first note: {}", preview.path),
-                    Err(error) => format!("No note can be made: {error}"),
+                    Ok(preview) => tr!("The first note: {path}", path = preview.path),
+                    Err(error) => tr!("No note can be made: {error}"),
                 }
                 .into();
                 cx.notify();
@@ -383,7 +396,7 @@ impl TemplateForm {
 
     fn values_menu(&self, cx: &Context<Self>) -> Popover {
         let form = cx.weak_entity();
-        let button = Button::new("values", "Insert Field")
+        let button = Button::new("values", tr!("Insert Field"))
             .variant(ButtonVariant::Outline)
             .icon(IconName::Braces)
             .size(ControlSize::Small);
@@ -398,7 +411,7 @@ impl TemplateForm {
                 vault_name: "",
                 vault_path: "",
                 template_name: &template.name,
-                note_title: "New note",
+                note_title: tr!("New note").as_str(),
                 note_file_name: "",
                 note_folder: &template.target_folder_pattern,
                 custom: template.custom_placeholders.as_ref(),
@@ -415,7 +428,7 @@ impl TemplateForm {
             });
             let form = form.clone();
             menu.separator()
-                .item(MenuItem::new("New Field…", move |window, cx| {
+                .item(MenuItem::new(tr!("New Field…"), move |window, cx| {
                     form.update(cx, |form, cx| form.ask_for_value(None, window, cx))
                         .ok();
                 }))
@@ -444,7 +457,13 @@ impl TemplateForm {
                 let dialog = cx.new(|cx| {
                     CustomValueDialog::new(name.as_deref(), values, example, save, window, cx)
                 });
-                workspace.open_modal(ModalKind::Dialog, "Field of a template", dialog, window, cx);
+                workspace.open_modal(
+                    ModalKind::Dialog,
+                    tr!("Field of a template"),
+                    dialog,
+                    window,
+                    cx,
+                );
             });
             asked.ok();
         });
@@ -493,14 +512,19 @@ impl TemplateForm {
                         .ok();
                 })
             };
-            menu.item(item("Insert", |form, name, window, cx| {
+            menu.item(item(tr!("Insert").as_str(), |form, name, window, cx| {
                 form.insert(name, window, cx);
             }))
-            .item(item("Edit…", |form, name, window, cx| {
+            .item(item(tr!("Edit…").as_str(), |form, name, window, cx| {
                 form.ask_for_value(Some(name.to_owned()), window, cx);
             }))
             .separator()
-            .item(item("Remove", |form, name, _, cx| form.remove_value(name, cx)).destructive())
+            .item(
+                item(tr!("Remove").as_str(), |form, name, _, cx| {
+                    form.remove_value(name, cx)
+                })
+                .destructive(),
+            )
         });
         div().debug_selector(move || selector).child(menu)
     }
@@ -514,7 +538,7 @@ impl TemplateForm {
         let values: Vec<_> = names
             .map(|(index, name)| self.own_value(index, name, cx))
             .collect();
-        let label = Label::new("Fields of this template")
+        let label = Label::new(tr!("Fields of this template"))
             .size(LabelSize::Small)
             .tone(Tone::Muted);
         let row = div()
@@ -543,14 +567,14 @@ fn labelled(label: &'static str, field: &Entity<TextField>) -> impl IntoElement 
 
 impl TemplateForm {
     fn render_bar(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let back = Button::new("template-back", "Templates")
+        let back = Button::new("template-back", tr!("Templates"))
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small)
             .icon(IconName::ChevronLeft)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(TemplateLeft)));
         let share = Commands::get(SHARE_TEMPLATE, cx).map(|command| {
             let action = command.action().boxed_clone();
-            Button::icon_only("template-share", IconName::Users, "Share…")
+            Button::icon_only("template-share", IconName::Users, tr!("Share…"))
                 .size(ControlSize::Small)
                 .on_click(move |_, window, cx| {
                     window.dispatch_action(action.boxed_clone(), cx);
@@ -573,19 +597,23 @@ impl TemplateForm {
     fn render_more(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let form = cx.weak_entity();
         let more = self.shows_more.then(|| {
-            let asks = Checkbox::new("asks-name", "Ask for the name of the note", self.asks_name)
-                .on_toggle(move |asks_name, _, cx| {
-                    form.update(cx, |form, cx| {
-                        form.asks_name = asks_name;
-                        form.changed(cx);
-                    })
-                    .ok();
-                });
+            let asks = Checkbox::new(
+                "asks-name",
+                tr!("Ask for the name of the note"),
+                self.asks_name,
+            )
+            .on_toggle(move |asks_name, _, cx| {
+                form.update(cx, |form, cx| {
+                    form.asks_name = asks_name;
+                    form.changed(cx);
+                })
+                .ok();
+            });
             div()
                 .flex()
                 .flex_col()
                 .gap(rems_from_px(16.))
-                .child(labelled("Description", &self.description))
+                .child(labelled(tr!("Description").as_str(), &self.description))
                 .child(asks)
                 .children(self.own_values(cx))
         });
@@ -597,7 +625,13 @@ impl TemplateForm {
             })
             .ok();
         };
-        Disclosure::new("template-more", "More options", self.shows_more, toggle).children(more)
+        Disclosure::new(
+            "template-more",
+            tr!("More options"),
+            self.shows_more,
+            toggle,
+        )
+        .children(more)
     }
 
     /// What happens when somebody makes a note from the template.
@@ -612,7 +646,7 @@ impl TemplateForm {
             .flex()
             .flex_col()
             .gap(rems_from_px(6.))
-            .child(labelled("Note name", &self.file_name))
+            .child(labelled(tr!("Note name").as_str(), &self.file_name))
             .child(small(self.example.clone(), Tone::Secondary));
         let unknown = self.unknown.clone();
         div()
@@ -620,11 +654,11 @@ impl TemplateForm {
             .flex_col()
             .gap(rems_from_px(18.))
             .child(
-                Label::new("When someone uses it")
+                Label::new(tr!("When someone uses it"))
                     .size(LabelSize::Small)
                     .tone(Tone::Secondary),
             )
-            .child(labelled("Folder", &self.folder))
+            .child(labelled(tr!("Folder").as_str(), &self.folder))
             .child(file_name)
             .children(unknown.map(|unknown| small(unknown, Tone::Warning)))
             .child(self.render_more(cx))

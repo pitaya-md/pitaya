@@ -554,6 +554,7 @@ impl Engine {
             }
             ServerError::TooLarge
             | ServerError::VaultFull
+            | ServerError::ServerFull
             | ServerError::Rejected(_)
             | ServerError::Unexpected(_)
             | ServerError::Crypto(_) => Outcome::Later(error.to_string()),

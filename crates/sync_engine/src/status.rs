@@ -73,6 +73,7 @@ pub enum Problem {
     NoAccess,
     Plan(SubscriptionBlock),
     ServerTooOld,
+    AppTooOld,
     WrongKey,
     VaultLost,
     /// The state on this device cannot be read or written.
@@ -102,6 +103,7 @@ impl Problem {
                 ServerError::NoAccess(_) => Self::NoAccess,
                 ServerError::PlanLimit(block) => Self::Plan(*block),
                 ServerError::ServerTooOld => Self::ServerTooOld,
+                ServerError::AppTooOld => Self::AppTooOld,
                 ServerError::Secrets(error) => Self::Device(error.to_string()),
                 error => Self::Server(error.to_string()),
             },

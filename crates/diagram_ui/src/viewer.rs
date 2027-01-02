@@ -7,6 +7,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window, canvas, div, prelude::FluentBuilder,
     px,
 };
+use language::tr;
 use mermaid::Svg;
 use ui::{
     Button, ButtonVariant, Camera, IconName, Label, ModalKind, Spinner, ThemeContext, Tone,
@@ -319,7 +320,7 @@ impl DiagramViewer {
             .border_color(cx.theme().colors.border_subtle)
             .child(div().flex_1().min_w_0().child(Label::new(DIAGRAM)))
             .child(
-                Button::icon_only("diagram-smaller", IconName::Minus, "Zoom Out")
+                Button::icon_only("diagram-smaller", IconName::Minus, tr!("Zoom Out"))
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_by(1. / ZOOM_STEP, None, cx))),
             )
             .child(
@@ -328,19 +329,23 @@ impl DiagramViewer {
                     .on_click(cx.listener(|this, _, _, cx| this.show_all(cx))),
             )
             .child(
-                Button::icon_only("diagram-larger", IconName::Plus, "Zoom In")
+                Button::icon_only("diagram-larger", IconName::Plus, tr!("Zoom In"))
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_by(ZOOM_STEP, None, cx))),
             )
             .when(self.is_in_dialog, |bar| {
                 bar.child(
-                    Button::icon_only("diagram-viewer-tab", IconName::ExternalLink, "Open in Tab")
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            cx.emit(DismissEvent);
-                            this.view.update(cx, |view, cx| view.open_tab(window, cx));
-                        })),
+                    Button::icon_only(
+                        "diagram-viewer-tab",
+                        IconName::ExternalLink,
+                        tr!("Open in Tab"),
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        cx.emit(DismissEvent);
+                        this.view.update(cx, |view, cx| view.open_tab(window, cx));
+                    })),
                 )
                 .child(
-                    Button::icon_only("diagram-close", IconName::Close, "Close")
+                    Button::icon_only("diagram-close", IconName::Close, tr!("Close"))
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                 )
             })
@@ -359,7 +364,7 @@ impl Render for DiagramViewer {
                 .justify_center()
                 .child(match self.view.read(cx).state() {
                     State::Waiting => {
-                        Spinner::new("diagram-reading", "Opening Picture").into_any_element()
+                        Spinner::new("diagram-reading", tr!("Opening Picture")).into_any_element()
                     }
                     State::Broken(reason) => Label::new(reason.clone())
                         .tone(Tone::Muted)

@@ -14,9 +14,13 @@ path = "src/image_viewer.rs"
 
 [dependencies]
 gpui.workspace = true
+language = { workspace = true, features = ["gpui"] }
 markdown.workspace = true
 picture_limits.workspace = true
 thiserror.workspace = true
 ui.workspace = true
 vault.workspace = true
 workspace.workspace = true
+
+[dev-dependencies]
+language = { workspace = true, features = ["test-support"] }

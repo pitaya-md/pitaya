@@ -294,6 +294,10 @@ fn an_answer_that_is_not_from_the_server_keeps_the_session() {
             device.vaults(),
             Err(Error::NotFromServer { status: answered }) if answered == status
         ));
+        assert!(matches!(
+            device.capabilities(),
+            Err(Error::NotFromServer { .. })
+        ));
     }
     gate.status.store(0, Ordering::SeqCst);
     device.vaults().unwrap();

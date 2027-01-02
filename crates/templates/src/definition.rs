@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use indexmap::IndexMap;
+use language::tr;
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::{Number, Value};
 
@@ -125,7 +126,7 @@ fn note_title() -> String {
 fn filled<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
     let text = String::deserialize(deserializer)?;
     if text.trim().is_empty() {
-        return Err(D::Error::custom("a field of a template is empty"));
+        return Err(D::Error::custom(tr!("a field of a template is empty")));
     }
     Ok(text)
 }
@@ -141,7 +142,9 @@ fn body_path<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Er
     let has_drive =
         matches!(path.as_bytes(), [drive, b':', b'/', ..] if drive.is_ascii_alphabetic());
     if parts.is_empty() || parts.contains(&"..") || path.starts_with('/') || has_drive {
-        return Err(D::Error::custom("the path of a template leaves its folder"));
+        return Err(D::Error::custom(tr!(
+            "the path of a template leaves its folder"
+        )));
     }
     Ok(parts.join("/"))
 }
@@ -155,7 +158,7 @@ fn custom_values<'de, D: Deserializer<'de>>(
         .flat_map(|values| values.keys())
         .any(|name| name.trim().is_empty())
     {
-        return Err(D::Error::custom("a custom value has no name"));
+        return Err(D::Error::custom(tr!("a custom value has no name")));
     }
     Ok(values)
 }

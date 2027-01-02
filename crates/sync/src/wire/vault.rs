@@ -316,9 +316,17 @@ pub struct Capabilities {
 #[derive(Deserialize)]
 struct RawCapabilities {
     product: Option<String>,
+    protocol: Option<RawProtocols>,
     features: Option<RawFeatures>,
     #[serde(default, deserialize_with = "null_as_default")]
     limits: RawLimits,
+}
+
+/// The versions of the protocol that the server speaks.
+#[derive(Deserialize)]
+struct RawProtocols {
+    min: u64,
+    max: u64,
 }
 
 #[derive(Default, Deserialize)]
@@ -365,6 +373,7 @@ struct RawLimits {
 impl Capabilities {
     pub fn parse(json: &[u8]) -> Result<Self, WireError> {
         const PRODUCT: &str = "pitaya-sync";
+        const PROTOCOL: u64 = 1;
         let raw: RawCapabilities = serde_json::from_slice(json)?;
         let (Some(features), limits) = (raw.features, raw.limits) else {
             return Err(WireError::OtherServer);
@@ -372,6 +381,14 @@ impl Capabilities {
         // Older servers do not say what they are.
         if raw.product.is_some_and(|product| product != PRODUCT) {
             return Err(WireError::OtherServer);
+        }
+        if let Some(protocols) = raw.protocol {
+            if protocols.min > PROTOCOL {
+                return Err(WireError::AppTooOld);
+            }
+            if protocols.max < PROTOCOL {
+                return Err(WireError::ServerTooOld);
+            }
         }
         let is_closed = features.registration_mode.as_deref() == Some("closed");
         let announced = |limit: Option<u64>| limit.filter(|&limit| limit > 0);

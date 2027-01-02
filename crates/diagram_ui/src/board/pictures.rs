@@ -6,6 +6,7 @@ use gpui::{
     Window,
 };
 use jiff::Timestamp;
+use language::tr;
 use uuid::Uuid;
 use workspace::copied_files;
 
@@ -88,7 +89,7 @@ impl DrawingBoard {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Add".into()),
+            prompt: Some(tr!("Add").into()),
         });
         cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(paths))) = chosen.await {
@@ -140,15 +141,17 @@ impl DrawingBoard {
                 for picture in read {
                     match picture {
                         Ok(picture) => pictures.push(picture),
-                        Err(error) => this.report("The picture was not added", &error, cx),
+                        Err(error) => {
+                            this.report(tr!("The picture was not added").as_str(), &error, cx)
+                        }
                     }
                 }
                 // Another drawing can show by now.
                 if this.problem.is_none() && this.copy == copy {
                     this.place_pictures(&pictures, at, cx);
                 } else if !pictures.is_empty() {
-                    let reason = "the drawing is gone, or another one shows now";
-                    this.report("The picture was not added", &reason, cx);
+                    let reason = tr!("the drawing is gone, or another one shows now");
+                    this.report(tr!("The picture was not added").as_str(), &reason, cx);
                 }
             })
             .ok();

@@ -72,6 +72,10 @@ pub enum WireError {
     Truncated,
     #[error("the address answered, but it is not a Pitaya server")]
     OtherServer,
+    #[error("the server is too old for this version of the app")]
+    ServerTooOld,
+    #[error("this version of the app is too old for the server")]
+    AppTooOld,
 }
 
 #[derive(Debug, PartialEq)]

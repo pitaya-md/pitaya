@@ -1,3 +1,5 @@
+use language::tr;
+
 use crate::{Origin, Template};
 
 const MOST_RECENT: usize = 2;
@@ -53,16 +55,19 @@ pub fn group_templates<'a>(
         .and_then(|template| template.remote.as_ref()?.group.as_deref())
         .filter(|group| !group.is_empty());
     let vault_label = if with_recent {
-        "Your templates"
+        tr!("Your templates")
     } else {
-        "In this vault"
+        tr!("In this vault")
     };
     let groups = [
-        (GroupKind::Recent, "Recent".to_owned(), recent),
-        (GroupKind::Vault, vault_label.to_owned(), vault),
+        (GroupKind::Recent, tr!("Recent").to_string(), recent),
+        (GroupKind::Vault, vault_label.to_string(), vault),
         (
             GroupKind::Team,
-            format!("From {}", team_name.unwrap_or("your team")),
+            team_name.map_or_else(
+                || tr!("From your team").to_string(),
+                |team| tr!("From {team}"),
+            ),
             team,
         ),
     ];
