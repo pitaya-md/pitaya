@@ -4706,6 +4706,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "language"
+version = "0.1.0"
+dependencies = [
+ "gpui_shared_string",
+ "language",
+ "language_macros",
+ "pretty_assertions",
+ "proc-macro2",
+ "serde_json",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "language_macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde_json",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "language_model"
 version = "0.1.0"
 dependencies = [
@@ -11794,6 +11817,7 @@ dependencies = [
  "drawing",
  "editor",
  "gpui",
+ "language",
  "markdown",
  "search",
  "ui",

@@ -171,11 +171,6 @@ impl LivePreview {
         self.layer
     }
 
-    /// The decoration layer with the colors of code.
-    pub fn code_layer(&self) -> LayerId {
-        self.colors.layer
-    }
-
     /// The parsed note. `None` while a large note is being parsed.
     pub fn document(&self) -> Option<&Document> {
         match &self.state {

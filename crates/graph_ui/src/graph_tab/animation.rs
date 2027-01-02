@@ -89,10 +89,6 @@ impl GraphTab {
         self.moment_changed(cx);
     }
 
-    pub fn is_animated(&self) -> bool {
-        self.animation.is_some()
-    }
-
     fn end_animation(&mut self, cx: &mut Context<Self>) {
         self.animation = None;
         self.moment_changed(cx);

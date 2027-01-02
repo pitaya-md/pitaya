@@ -1,0 +1,21 @@
+[package]
+name = "language_macros"
+description = "The macro that finds the translation of a text while the app compiles."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/language_macros.rs"
+proc-macro = true
+test = false
+
+[dependencies]
+proc-macro2.workspace = true
+quote.workspace = true
+serde_json.workspace = true
+syn.workspace = true
