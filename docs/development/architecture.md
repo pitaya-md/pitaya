@@ -25,6 +25,8 @@ the library root. The binary crate is `pitaya`.
 | `updates` | new versions of the app: the signed manifest, channels, the download, and the way into the place of the version that runs | `settings` |
 | `updates_ui` | the updates on the General page of the settings, the item in the status bar while something happens, the tab with what is new after an update, and the command that looks for a version | GPUI, `markdown_ui`, `settings_ui`, `updates`, `workspace` |
 | `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk | `file_lock` |
+| `language` | the language in use, the texts of the app in each language, dates and numbers. No file is read at run time | `language_macros` |
+| `language_macros` | `tr!`, which finds the translation of a text while the app compiles | none |
 | `comments` | comment threads on parts of a note: anchors, mentions, files | `vault` |
 | `collab` | one note that several people edit at once: the shared text, who is there, and the protocol between them, without network or threads | `merge`, `sync` |
 | `agent_tools` | what an agent can do in a vault: the tools, their schemas and whether they read, write memories or only suggest. It knows no protocol and no model | `memory`, `vault` |
@@ -102,6 +104,8 @@ the library root. The binary crate is `pitaya`.
 | `pdf` | reads PDF files in a process of their own: pages as pictures, text, links, outline | `hayro`, `sandbox` |
 | `pdf_ui` | PDF files in a tab, and their pages in notes | GPUI, `editor`, `markdown_ui`, `pdf`, `row_list`, `workspace` |
 | `image_viewer` | the pictures of the vault in tabs, with zoom | GPUI, `markdown`, `picture_limits`, `workspace` |
+| `json_canvas` | reads `.canvas` files (JSON Canvas 1.0), and says where their arrows go. What it does not know it leaves out, and one card with an error does not lose the others | |
+| `canvas_ui` | a canvas in a tab, which shows its cards, groups and arrows. It lays out only what is in view, and the text of a few cards in each frame. Links to the web are never loaded | GPUI, `json_canvas`, `markdown_ui`, `tags`, `thumbnails`, `workspace` |
 | `system_fonts` | the fonts of the device, read once, for the SVG that is drawn without GPUI | |
 | `drawing` | reads and changes the drawings that notes keep in code blocks, and turns them into SVG | `system_fonts` |
 | `mermaid` | turns Mermaid diagrams into SVG in the colors of the app, and tells where their links are | `formula`, `merman`, `usvg` |
@@ -828,6 +832,31 @@ Compatibility is a measured number, not a claim. The corpus runner loads the 100
 community plugins on a sample vault and reports three numbers apart: how many start and stop, how
 many do what they are for in a functional check with an expected result, and how many touch no
 missing API. It also opens their views, runs their commands, and ranks what is missing.
+
+## Languages of the app
+
+The English of a text stays where it is shown, inside of `tr!`, and is the key of its translation in
+`crates/<crate>/languages/pt-BR.json`:
+
+```rust
+Button::new("add", tr!("Add View"))
+tr!("Moved to {folder}", folder = path.parent())
+tr!("Open", context: "state of a task")          // the key is "Open (state of a task)"
+tr!(count, one: "{count} note", other: "{count} notes")
+```
+
+- A text without a translation does not compile, nor a translation that lost a value. Values have
+  names, because the order changes between languages.
+- A text without values is a `Text`: two static strings, chosen when it is shown. Keep a `Text`, not its
+  string, in whatever outlives a change of the language. With values it is a `String`.
+- A crate with translations has `language::translations!();` in its root, and the feature
+  `test-support` of `language` in its dev-dependencies. Its tests then fail on a text that should be in
+  `tr!` and on a translation that nothing uses. What is the same in every language, such as a name, is in
+  `languages/same.json`.
+- Write whole sentences. One that is put together from pieces cannot be translated.
+- The error log, `Display` of errors, commands for a terminal, what agents read, and what the app writes
+  into files of a vault stay in English. An error that a person sees gets its text from `tr!`.
+- Nothing changes the language yet: the setting comes when every crate has its translations.
 
 ## Language models
 

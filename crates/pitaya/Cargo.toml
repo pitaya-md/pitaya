@@ -29,6 +29,7 @@ comments_ui.workspace = true
 database_ui.workspace = true
 diagram_ui.workspace = true
 formula_ui.workspace = true
+canvas_ui.workspace = true
 graph_ui.workspace = true
 editor.workspace = true
 env_logger.workspace = true

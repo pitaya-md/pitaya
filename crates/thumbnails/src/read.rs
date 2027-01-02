@@ -1,11 +1,13 @@
 use std::{fs, io, path::Path, sync::Arc};
 
-use gpui::{DevicePixels, RenderImage, Size, SvgRenderer, SvgSize, size};
+use gpui::{DevicePixels, RenderImage, SvgRenderer, SvgSize, size};
 use image::{
     DynamicImage, Frame, ImageDecoder, ImageError, ImageReader, RgbaImage, imageops,
     metadata::Orientation,
 };
 use picture_limits::check_svg;
+
+use crate::{Fit, Place};
 
 const MOST_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MOST_SVG_BYTES: u64 = 8 * 1024 * 1024;
@@ -26,11 +28,11 @@ pub enum PictureError {
     Svg(String),
 }
 
-/// Reads a picture and makes it just large enough to cover `room`. What does not fit is cut off on
-/// both sides. The size in the header is checked before anything is decoded.
+/// Reads a picture and makes it as large as its place needs. The size in the header is checked
+/// before anything is decoded.
 pub(crate) fn read(
     location: &Path,
-    room: Size<DevicePixels>,
+    place: Place,
     svg: &SvgRenderer,
 ) -> Result<Arc<RenderImage>, PictureError> {
     let file = fs::metadata(location)?;
@@ -40,7 +42,7 @@ pub(crate) fn read(
     if file.len() > MOST_FILE_BYTES {
         return Err(PictureError::TooLarge);
     }
-    let room = Room::new(room);
+    let room = Room::new(place);
     let reader = ImageReader::open(location)?.with_guessed_format()?;
     let pixels = match reader.format() {
         Some(_) => read_pixels(reader.into_decoder()?, room)?,
@@ -54,14 +56,16 @@ pub(crate) fn read(
 struct Room {
     width: u32,
     height: u32,
+    fit: Fit,
 }
 
 impl Room {
-    fn new(room: Size<DevicePixels>) -> Self {
+    fn new(Place { size, fit }: Place) -> Self {
         let side = |side: DevicePixels| u32::try_from(side.0).unwrap_or(0).max(1);
         Self {
-            width: side(room.width),
-            height: side(room.height),
+            width: side(size.width),
+            height: side(size.height),
+            fit,
         }
     }
 
@@ -69,13 +73,18 @@ impl Room {
         Self {
             width: self.height,
             height: self.width,
+            ..self
         }
     }
 
-    /// How much a picture has to grow to cover the room.
+    /// How much a picture has to grow to fit the room.
     fn scale(self, width: u32, height: u32) -> f64 {
         let across = f64::from(self.width) / f64::from(width.max(1));
-        across.max(f64::from(self.height) / f64::from(height.max(1)))
+        let down = f64::from(self.height) / f64::from(height.max(1));
+        match self.fit {
+            Fit::Cover => across.max(down),
+            Fit::Whole => across.min(down),
+        }
     }
 }
 
@@ -128,14 +137,17 @@ fn read_svg(bytes: &[u8], room: Room, svg: &SvgRenderer) -> Result<RgbaImage, Pi
     };
     let mut drawn = draw(room.width)?;
     let scale = room.scale(drawn.width(), drawn.height());
-    if scale > 1. {
+    if scale > 1. || scale < 1. && room.fit == Fit::Whole {
         drawn = draw(scaled(drawn.width(), scale))?;
     }
     Ok(cut(&drawn, room))
 }
 
-/// The middle of a picture, in the proportions of the room.
+/// The middle of a picture, in the proportions of a room that it covers.
 fn cut(picture: &RgbaImage, room: Room) -> RgbaImage {
+    if room.fit == Fit::Whole {
+        return picture.clone();
+    }
     let (width, height) = picture.dimensions();
     let scale = room.scale(width, height).max(1.);
     let kept_width = scaled(room.width, 1. / scale).min(width);

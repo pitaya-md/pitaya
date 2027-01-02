@@ -1,6 +1,6 @@
 use gpui::{App, AppContext, Entity, Task};
 use markdown::Frontmatter;
-use note_text::{LinkedPlace, find_place};
+use note_text::{LinkedPlace, Subpath, find_place, find_section};
 use vault::VaultPath;
 
 use super::HoveredNote;
@@ -12,8 +12,8 @@ use crate::{
 /// How much of a note its preview has, in bytes. It is laid out before the next frame.
 const LONGEST: usize = 32 * 1024;
 
-/// The part of a note that its preview shows.
-pub(super) struct NoteText {
+/// The part of a note that a preview or a card shows.
+pub struct NoteText {
     pub path: VaultPath,
     pub text: String,
 }
@@ -21,7 +21,11 @@ pub(super) struct NoteText {
 impl NoteText {
     /// Reads the note in the background, with the text that is not saved yet when it is open.
     /// `None` when there is no such note.
-    pub fn load(note: HoveredNote, vault: &Entity<OpenVault>, cx: &mut App) -> Task<Option<Self>> {
+    pub(super) fn load(
+        note: HoveredNote,
+        vault: &Entity<OpenVault>,
+        cx: &mut App,
+    ) -> Task<Option<Self>> {
         let (file, subpath, place) = match note {
             HoveredNote::File { path, place } => (Task::ready(Some(path)), None, place),
             HoveredNote::Link { from, target } => {
@@ -43,6 +47,41 @@ impl NoteText {
                 (file, subpath, 0)
             }
         };
+        Self::read(file, vault, cx, move |text| {
+            let found = subpath.and_then(|subpath| find_place(text, &subpath));
+            let place = found.map_or(place, |found| found.start);
+            Some(part(text, place))
+        })
+    }
+
+    /// Reads a note in the background, or only what `subpath` names in it. `None` when one of them
+    /// is not there.
+    pub fn load_section(
+        path: VaultPath,
+        subpath: Option<Subpath>,
+        vault: &Entity<OpenVault>,
+        cx: &mut App,
+    ) -> Task<Option<Self>> {
+        Self::read(
+            Task::ready(Some(path)),
+            vault,
+            cx,
+            move |text| match subpath {
+                None => Some(part(text, 0)),
+                Some(subpath) => {
+                    let section = find_section(text, &subpath)?;
+                    Some(part(&text[..section.end], section.start))
+                }
+            },
+        )
+    }
+
+    fn read(
+        file: Task<Option<VaultPath>>,
+        vault: &Entity<OpenVault>,
+        cx: &mut App,
+        choose: impl FnOnce(&str) -> Option<&str> + Send + 'static,
+    ) -> Task<Option<Self>> {
         let vault = vault.downgrade();
         cx.spawn(async move |cx| {
             let path = file.await.filter(VaultPath::is_markdown)?;
@@ -63,9 +102,7 @@ impl NoteText {
                         note.ok()?.text
                     }
                 };
-                let found = subpath.and_then(|subpath| find_place(&text, &subpath));
-                let place = found.map_or(place, |found| found.start);
-                let text = part(&text, place).to_owned();
+                let text = choose(&text)?.to_owned();
                 Some(Self { path, text })
             })
             .await
