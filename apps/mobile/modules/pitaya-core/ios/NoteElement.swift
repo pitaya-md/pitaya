@@ -6,6 +6,7 @@ final class NoteElement: NSObject {
 	private let page: NotePage
 	private let scale: CGFloat
 	private let title: CalloutTitle?
+	private let added: NSAttributedString?
 	let embed: NoteEmbedLook?
 
 	init(_ content: SpanContent, sheet: NoteSheet) {
@@ -17,17 +18,18 @@ final class NoteElement: NSObject {
 		} else {
 			title = nil
 		}
+		if case .added(let number) = content { added = sheet.added(number) } else { added = nil }
 		if case .embed(let number) = content { embed = sheet.embed(number) } else { embed = nil }
 	}
 
-	/// What a title takes of its row.
-	var width: CGFloat { title?.width ?? 0 }
+	/// What a title, or the text of a plugin, takes of its row.
+	var width: CGFloat { title?.width ?? added?.size().width ?? 0 }
 
 	/// What a finger can tap. `nil` for what is no button.
 	func buttonWidth(in row: CGRect) -> CGFloat? {
 		if case .checkbox = content { return CGFloat(page.checkboxSize) * scale }
 		if let embed { return embed.isBlock ? row.width : embed.size(room: row.width).width }
-		return title?.width
+		return title?.width ?? added?.size().width
 	}
 
 	/// `row` begins where the element does and ends with the room for text. `baseline` is where a text
@@ -48,6 +50,8 @@ final class NoteElement: NSObject {
 			context.fill(line)
 		case .calloutTitle:
 			title?.draw(in: row, context)
+		case .added:
+			added?.draw(at: row.minX, middle: row.midY, context)
 		case .embed:
 			embed?.draw(in: row, baseline: baseline, context)
 		case .text, .hidden:

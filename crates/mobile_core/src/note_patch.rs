@@ -3,6 +3,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     iter,
     ops::Range,
+    sync::Arc,
 };
 
 use formula::Display;
@@ -12,8 +13,8 @@ use note_text::{
     code::{Code, Colored, Uncolored},
     visit_parts,
 };
+use plugin_looks::{Classes, Run};
 use text::Snapshot;
-use theme::CalloutTypes;
 
 use crate::{
     CellAlignment, NoteCell, NoteTable, NoteTableRow,
@@ -61,6 +62,11 @@ pub enum SpanContent {
     /// The icon of a callout, and its name when it has no title.
     CalloutTitle {
         /// For [`NoteLook::callout_titles`].
+        number: u32,
+    },
+    /// A text of a plugin.
+    Added {
+        /// For [`NoteLook::added_texts`].
         number: u32,
     },
     /// A picture, a formula, a table, or a card with the name of an embedded note.
@@ -148,6 +154,8 @@ pub(crate) struct Painter<'a> {
     /// Where the callouts start that are not folded as their source says.
     pub toggled: &'a [usize],
     pub folds: &'a Folds,
+    /// What plugins show, in order.
+    pub added: &'a [(Range<usize>, Added)],
     /// Where the cursor or the selection is. Syntax shows only there.
     pub cursor: Option<Range<usize>>,
     /// A match of a search, which shows the source of what is drawn there.
@@ -157,8 +165,17 @@ pub(crate) struct Painter<'a> {
 /// Something in place of a part of the source.
 struct Cover {
     range: Range<usize>,
+    /// The number of [`SpanContent::Added`] is from [`NoteLook::added_number`] until the text around it
+    /// is known.
     content: SpanContent,
     reveal: Option<Reveal>,
+}
+
+/// What a plugin does with a part of the source.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Added {
+    Class(Classes),
+    Text(Arc<[Run]>),
 }
 
 /// What shows in place of a source.
@@ -189,6 +206,8 @@ struct Parts {
     /// Lines that are left out, until a selection is all in the second range.
     gaps: Vec<(Range<usize>, Range<usize>)>,
     tables: Vec<Table>,
+    /// The classes of plugins, which are also the last marks.
+    added: Vec<(Range<usize>, TextLayer)>,
     /// Where the callouts start that can be folded.
     foldable: Vec<usize>,
     /// The first line of each fold.
@@ -441,6 +460,14 @@ impl Cover {
     }
 }
 
+/// Whether it stands for its source as a whole, so that no part of the source shows it again.
+fn is_drawn_once(content: SpanContent) -> bool {
+    matches!(
+        content,
+        SpanContent::Embed { .. } | SpanContent::Added { .. }
+    )
+}
+
 fn touches(one: &Range<usize>, other: &Range<usize>) -> bool {
     one.start <= other.end && other.start <= one.end
 }
@@ -483,16 +510,20 @@ impl Painter<'_> {
         let mut parts = Parts::default();
         let context = Context {
             toggled: self.toggled,
-            callout_types: &CalloutTypes::default(),
+            callout_types: &self.look.callout_types,
             is_missing: &|_| false,
         };
-        visit_parts(self.source, self.document, range, &context, &mut |part| {
-            parts.add(part, self.look)
-        });
+        visit_parts(
+            self.source,
+            self.document,
+            range.clone(),
+            &context,
+            &mut |part| parts.add(part, self.look),
+        );
+        self.add(&range, &mut parts);
         // Both systems draw what stands for a text once in each line of the text.
         parts.covers.retain(|cover| {
-            !matches!(cover.content, SpanContent::Embed { .. })
-                || !self.source[cover.range.clone()].contains('\n')
+            !is_drawn_once(cover.content) || !self.source[cover.range.clone()].contains('\n')
         });
         if let Some(cursor) = &self.cursor {
             parts.reveal(cursor);
@@ -511,6 +542,32 @@ impl Painter<'_> {
             }
         }
         parts
+    }
+
+    /// Adds what plugins show in `range`.
+    fn add(&self, range: &Range<usize>, parts: &mut Parts) {
+        if self.look.is_source {
+            return;
+        }
+        let first = self
+            .added
+            .partition_point(|(added, _)| added.end <= range.start);
+        let added = self.added[first..].iter();
+        for (added, part) in added.take_while(|(added, _)| added.start < range.end) {
+            match part {
+                Added::Class(classes) => {
+                    (parts.added).push((added.clone(), self.look.class_layer(classes)));
+                }
+                Added::Text(runs) => parts.covers.push(Cover {
+                    range: added.clone(),
+                    content: SpanContent::Added {
+                        number: self.look.added_number(runs),
+                    },
+                    reveal: Some(Reveal::By(added.clone())),
+                }),
+            }
+        }
+        parts.marks.extend(parts.added.iter().cloned());
     }
 
     /// The same with those drawn, where the cursor does not touch them.
@@ -630,7 +687,7 @@ impl Painter<'_> {
     fn table(&self, table: &Table, parts: &Parts) -> NoteTable {
         let start = self.text.range_to_utf16(&table.range).start;
         let ends = table.cells.iter().skip(1).map(|(_, mark)| *mark);
-        let ends = ends.chain([parts.marks.len()]);
+        let ends = ends.chain([parts.marks.len() - parts.added.len()]);
         let cells = table.cells.iter().zip(ends);
         let cells = cells.map(|((range, first), end)| (range, &parts.marks[*first..end]));
         let cells: Vec<_> = cells.collect();
@@ -654,7 +711,8 @@ impl Painter<'_> {
                         let covers = &parts.covers;
                         let first = covers.partition_point(|cover| cover.range.start < range.start);
                         let end = covers.partition_point(|cover| cover.range.start < range.end);
-                        self.spans(&range, marks, &covers[first..end], &parts.lines)
+                        let marks = [*marks, &parts.added].concat();
+                        self.spans(&range, &marks, &covers[first..end], &parts.lines)
                     }
                 };
                 let is_embed = |span: &NoteSpan| matches!(span.content, SpanContent::Embed { .. });
@@ -963,22 +1021,29 @@ impl Painter<'_> {
                 true => SpanContent::Hidden,
                 false => contents.next().unwrap_or(SpanContent::Text),
             };
-            let is_embed = matches!(content, SpanContent::Embed { .. });
-            let style = match is_embed {
+            let is_drawn_once = is_drawn_once(content);
+            let key = || TextKey {
+                lines: line.1.to_vec(),
+                marks: active_marks.iter().map(|(_, (_, layer))| *layer).collect(),
+            };
+            let style = match is_drawn_once {
                 true => 0,
-                false => self.look.text_number(TextKey {
-                    lines: line.1.to_vec(),
-                    marks: active_marks.iter().map(|(_, (_, layer))| *layer).collect(),
-                }),
+                false => self.look.text_number(key()),
             };
             // Two pictures that are the same can stand next to each other.
-            let starts_embed = is_embed
+            let starts_drawn = is_drawn_once
                 && (active_covers.iter())
                     .any(|cover| cover.content == content && cover.range.start == start);
+            let content = match content {
+                SpanContent::Added { number } => SpanContent::Added {
+                    number: self.look.added_text_number(number, key()),
+                },
+                content => content,
+            };
             let units = self.source[start..end].chars().map(char::len_utf16);
             let length = units.sum::<usize>() as u32;
             match spans.last_mut() {
-                Some(last) if last.style == style && last.content == content && !starts_embed => {
+                Some(last) if last.style == style && last.content == content && !starts_drawn => {
                     last.length += length;
                 }
                 _ => spans.push(NoteSpan {
