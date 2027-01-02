@@ -23,6 +23,7 @@ use plugin_host::{
     Processor, Reply, SectionInfo, StatusSide, VaultPath, Viewport, WorkspaceState, WriteMode,
     dom::NodeId,
 };
+use plugin_looks::{DeclaredCallout, TextWriter, read_styles, shown_name, shown_reason};
 use plugin_vault::{
     PluginPackage, are_among_own, failure, granted, plugin_bookmarks, plugin_path, vault_change,
 };
@@ -36,11 +37,9 @@ use workspace::{HeldError, OpenVault, OpenVaultEvent, Workspace};
 use crate::{
     app_host::{AppHost, Look, Message, Shared},
     blocks::PluginBlocks,
-    callouts::DeclaredCallout,
     contributions::{Contributions, List, view_id},
     installed::{BlockedPlugins, Installed},
     leaves::{LeafId, OpenLeaf, edge},
-    marks::read_styles,
     menu::DeclaredItem,
     page::PagePlace,
     plugin_settings,
@@ -48,7 +47,6 @@ use crate::{
     resources::PluginResources,
     secrets::SecretKeeper,
     shown_text::{self, ShownText},
-    wording::{shown_name, shown_reason},
 };
 
 /// The version of Obsidian's API that plugins compare against.
@@ -61,15 +59,6 @@ pub enum PluginState {
     Running,
     /// It does not run any more. The text says why.
     Failed(String),
-}
-
-/// A plugin that shows texts of notes in its own way.
-#[derive(Clone)]
-pub(crate) struct TextWriter {
-    /// Names the rules that it has now.
-    pub rules: u32,
-    pub plugin: Arc<Plugin>,
-    pub styles: Option<Arc<Stylesheet>>,
 }
 
 /// How often a plugin may wait for a frame. One that measures in a long loop goes on without.

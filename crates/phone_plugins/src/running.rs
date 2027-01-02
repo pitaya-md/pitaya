@@ -3,6 +3,7 @@ use std::{
     sync::Arc,
 };
 
+use css::Stylesheet;
 use parking_lot::Mutex;
 use plugin_host::{HostEvent, Plugin, PluginEvent, PluginId};
 
@@ -13,15 +14,17 @@ pub(crate) struct Running(Mutex<HashMap<PluginId, RunningPlugin>>);
 struct RunningPlugin {
     run: u32,
     plugin: Arc<Plugin>,
+    styles: Option<Arc<Stylesheet>>,
     /// The ids of its views and dialogs that are on the screen.
     shown: HashSet<String>,
 }
 
 impl Running {
-    pub(crate) fn add(&self, run: u32, plugin: Arc<Plugin>) {
+    pub(crate) fn add(&self, run: u32, plugin: Arc<Plugin>, styles: Option<Arc<Stylesheet>>) {
         let running = RunningPlugin {
             run,
             plugin: plugin.clone(),
+            styles,
             shown: HashSet::new(),
         };
         self.0.lock().insert(plugin.id().clone(), running);
@@ -35,6 +38,10 @@ impl Running {
     pub(crate) fn plugin(&self, id: &PluginId) -> Option<Arc<Plugin>> {
         let running = self.0.lock();
         running.get(id).map(|running| running.plugin.clone())
+    }
+
+    pub(crate) fn styles(&self, id: &PluginId) -> Option<Arc<Stylesheet>> {
+        self.0.lock().get(id)?.styles.clone()
     }
 
     pub(crate) fn ids(&self) -> Vec<PluginId> {

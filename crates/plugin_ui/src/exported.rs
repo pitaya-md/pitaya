@@ -2,17 +2,13 @@
 
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
-use export::{Replacement, Run, Shown};
+use export::Replacement;
 use gpui::{App, Entity, Task};
 use markdown::Document;
 use theme::CalloutTypes;
 use workspace::OpenVault;
 
-use crate::{
-    callouts::exported_callouts,
-    plugins::Plugins,
-    texts::{ShownPart, ShownRun, shown_texts},
-};
+use crate::{callouts::exported_callouts, plugins::Plugins, texts::shown_texts};
 
 /// How often it looks whether plugins are still starting, and how many times at most. A plugin that
 /// waits for something as it starts has no limit of its own.
@@ -54,28 +50,11 @@ pub fn exported(vault: &Entity<OpenVault>, note: Arc<str>, cx: &mut App) -> Task
         let texts = cx.update(|cx| shown_texts(&vault, note, cx)).await;
         let replacements = texts.into_iter().map(|(range, part)| Replacement {
             range,
-            shown: shown(part),
+            shown: part.into(),
         });
         Exported {
             replacements: replacements.collect(),
             callouts: cx.update(|cx| exported_callouts(&vault, cx)),
         }
     })
-}
-
-fn shown(part: ShownPart) -> Shown {
-    match part {
-        ShownPart::Text(text) => Shown::Text(text.into()),
-        ShownPart::Look(look) => Shown::Look(look),
-        ShownPart::Runs(runs) => Shown::Runs(runs.into_iter().map(run).collect()),
-    }
-}
-
-fn run(run: ShownRun) -> Run {
-    Run {
-        text: run.text.into(),
-        look: run.look,
-        href: run.href.map(Into::into),
-        is_code: run.is_code,
-    }
 }

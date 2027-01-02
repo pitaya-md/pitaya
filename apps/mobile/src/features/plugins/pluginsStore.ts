@@ -72,6 +72,10 @@ export function pluginViews(plugins: readonly VaultPlugin[]): OfferedView[] {
 	)
 }
 
+/** As JSON, so that equal ones are the same. */
+export const declaredCallouts = ({ plugins }: PluginsStore): string =>
+	JSON.stringify(plugins.flatMap(({ contributed }) => contributed?.callouts ?? []))
+
 /** Whether a command is of a plugin that may write in the open note. */
 export const mayWriteInNote = (commandId: string): boolean =>
 	state.plugins.some(

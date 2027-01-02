@@ -10,7 +10,7 @@ use properties::{
 use serde::Deserialize;
 use serde_json::Value as Json;
 
-use crate::wording::{shown_name, shown_reason};
+use plugin_looks::{shown_name, shown_reason};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
