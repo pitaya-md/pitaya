@@ -25,6 +25,7 @@ use crate::{
     local::moved_entries,
     local::{Local, Place},
     room_text::RoomText,
+    status::NAMED_FILES,
     store::{FileRecord, Mark, PlannedWrite, Store, Todo, milliseconds, time},
     trades::{Closed, Held},
     written_again::Absences,
@@ -513,7 +514,10 @@ impl Engine {
             self.forget_access();
         }
         // What was known of the server may not be true any more once it is back.
-        if matches!(problem, Some(Problem::Offline | Problem::Server(_))) {
+        if matches!(
+            problem,
+            Some(Problem::Offline | Problem::Untrusted(_) | Problem::Server(_))
+        ) {
             self.server_due = self.now();
         }
         let known = self.interrupted.as_ref().map(|(known, _)| known);
@@ -821,7 +825,12 @@ impl Engine {
         let is_back = matches!(
             self.interrupted,
             Some((
-                Some(Problem::Offline | Problem::Server(_) | Problem::NoAccess),
+                Some(
+                    Problem::Offline
+                        | Problem::Untrusted(_)
+                        | Problem::Server(_)
+                        | Problem::NoAccess
+                ),
                 _
             ))
         );
@@ -917,9 +926,11 @@ impl Engine {
     pub fn status(&self) -> Status {
         let now = self.now();
         let is_syncing = self.pending().next().is_some();
-        let pending = self
+        let pending: Vec<_> = self
             .pending()
-            .filter(|(path, _)| !self.done.contains(*path));
+            .map(|(path, _)| path)
+            .filter(|path| !self.done.contains(*path))
+            .collect();
         let phase = if self.is_paused {
             Phase::Paused
         } else if let Some((Some(problem), until)) = &self.interrupted {
@@ -948,7 +959,12 @@ impl Engine {
         });
         Status {
             phase,
-            pending: pending.count(),
+            pending: pending.len(),
+            next: pending
+                .iter()
+                .take(NAMED_FILES)
+                .map(ToString::to_string)
+                .collect(),
             done: self.done.len(),
             is_full: self.is_full(),
             conflicts: self.conflicts().len(),

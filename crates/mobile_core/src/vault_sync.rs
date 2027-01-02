@@ -454,6 +454,7 @@ impl From<&sync_engine::Problem> for ProblemLine {
         use sync_engine::Problem;
         let (kind, reason) = match problem {
             Problem::Offline => ("offline", "The server does not answer."),
+            Problem::Untrusted(_) => ("offline", "The certificate of the server is not trusted."),
             Problem::Server(reason) => ("server", reason.as_str()),
             Problem::Busy => ("busy", "The server asks to wait."),
             Problem::SignedOut => ("signedOut", "Nobody is signed in."),

@@ -48,7 +48,7 @@ impl Transport for HttpTransport {
         let uri: Uri = request
             .url
             .parse()
-            .map_err(|_| TransportError("the address is not valid".to_owned()))?;
+            .map_err(|_| TransportError::Failed("the address is not valid".to_owned()))?;
         let asks_first = request
             .body
             .as_ref()
@@ -113,10 +113,23 @@ impl HttpTransport {
             .build();
         self.0
             .run(request)
-            .map_err(|error| TransportError(error.to_string()))
+            .map_err(|error| match refused_certificate(&error) {
+                Some(reason) => TransportError::Untrusted(reason),
+                None => TransportError::Failed(error.to_string()),
+            })
     }
 }
 
+/// Why the certificate of the server was refused, if that is what went wrong.
+fn refused_certificate(error: &ureq::Error) -> Option<String> {
+    let error: &rustls::Error = match error {
+        ureq::Error::Rustls(error) => error,
+        ureq::Error::Io(error) => error.get_ref()?.downcast_ref()?,
+        _ => return None,
+    };
+    matches!(error, rustls::Error::InvalidCertificate(_)).then(|| error.to_string())
+}
+
 fn invalid_header() -> TransportError {
-    TransportError("a header is not valid".to_owned())
+    TransportError::Failed("a header is not valid".to_owned())
 }

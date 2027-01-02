@@ -497,10 +497,10 @@ pub(crate) fn parse_json<T: serde::de::DeserializeOwned>(json: &[u8]) -> Result<
 /// Reads a body to its end. A body that is cut short or too long is an error.
 pub(crate) fn read_up_to(body: Box<dyn Read + Send>, max: u64) -> Result<Vec<u8>, TransportError> {
     let mut bytes = Vec::new();
-    let failed = |error: io::Error| TransportError(error.to_string());
+    let failed = |error: io::Error| TransportError::Failed(error.to_string());
     let read = body.take(max + 1).read_to_end(&mut bytes).map_err(failed)?;
     if read as u64 > max {
-        return Err(TransportError("the answer is too long".to_owned()));
+        return Err(TransportError::Failed("the answer is too long".to_owned()));
     }
     Ok(bytes)
 }
