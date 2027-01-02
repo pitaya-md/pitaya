@@ -16,8 +16,8 @@ use ui::{
 };
 
 use crate::{
-    CloseSettings, FindSetting, Hotkeys, SettingsPage, SettingsPages, SettingsRow, SettingsSection,
-    VaultConfig, active_vault, active_vault::observe_active_vault, form::Scrolled,
+    CloseSettings, FindSetting, Hotkeys, LanguageInUse, SettingsPage, SettingsPages, SettingsRow,
+    SettingsSection, VaultConfig, active_vault, active_vault::observe_active_vault, form::Scrolled,
     known_vaults::KnownVaults,
 };
 
@@ -170,7 +170,7 @@ pub struct SettingsWindow {
     scroll: ScrollHandle,
     focus: FocusHandle,
     dialogs: Entity<ModalLayer>,
-    _subscriptions: [Subscription; 7],
+    _subscriptions: [Subscription; 8],
 }
 
 struct Shown {
@@ -251,6 +251,9 @@ impl SettingsWindow {
             vault_changes,
             cx.observe_global_in::<SettingsPages>(window, Self::refresh),
             cx.observe_global_in::<Hotkeys>(window, Self::refresh),
+            cx.observe_global_in::<LanguageInUse>(window, |_, window, _| {
+                window.set_window_title(tr!("Settings").as_str());
+            }),
             cx.subscribe_in(&search, window, |this, _, event, window, cx| match event {
                 TextFieldEvent::Changed => this.search(window, cx),
                 TextFieldEvent::Submitted => window.focus_next(cx),

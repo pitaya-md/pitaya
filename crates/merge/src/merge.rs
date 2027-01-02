@@ -20,6 +20,8 @@ pub use text_edits::text_edits;
 
 use std::{borrow::Cow, str};
 
+language::translations!();
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Merge<'a> {
     Clean(Cow<'a, [u8]>),

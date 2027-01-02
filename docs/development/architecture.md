@@ -864,7 +864,8 @@ tr!(count, one: "{count} note", other: "{count} notes")
 - The error log, commands for a terminal, what agents and plugins get, and what the app writes into files
   of a vault stay in English. Whoever passes an error there makes its text inside of
   `language::in_english`, as the log does. Log an error before it is a text for the person.
-- Nothing changes the language yet: the setting comes when every crate has its translations.
+- `settings_ui::follow_language` chooses the language when the app starts and changes it while it runs,
+  which draws every window again. What is not a view, such as the menu bar, observes `LanguageInUse`.
 
 ## Language models
 

@@ -60,7 +60,7 @@ impl Page {
 
     pub fn description(self) -> Text {
         match self {
-            Self::General => tr!("Startup, files and updates."),
+            Self::General => tr!("Language, startup, files and updates."),
             Self::Vaults => tr!("Vaults on this computer."),
             Self::Appearance => tr!("Theme, accent color, and interface typography."),
             Self::Editor => tr!("Editing behavior, indentation, and attachment storage."),
@@ -195,6 +195,15 @@ macro_rules! fields {
 
 fields! {
     General {
+        [tr!("Language")] {
+            Language "general.language" {
+                label: tr!("Language of the app"),
+                description: Some(tr!("System follows the language of this computer. Plugins \
+                                       change when Pitaya opens again.")),
+                keywords: [tr!("translation"), tr!("locale"), tr!("English"), tr!("Portuguese")],
+                keys: ["general.language"],
+            }
+        }
         [tr!("At Launch")] {
             OpenLastVault "general.auto-open-vault" {
                 label: tr!("Open last vault on startup"),

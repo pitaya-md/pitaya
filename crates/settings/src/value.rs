@@ -229,6 +229,15 @@ macro_rules! choices {
 }
 
 choices! {
+    /// The language of the app.
+    AppLanguage {
+        /// That of the computer, or English when the app does not have it.
+        #[default]
+        System "system" tr!("System"),
+        English "en" tr!("English"),
+        Portuguese "pt-BR" tr!("Português (Brasil)"),
+    }
+
     ColorScheme {
         Light "light" tr!("Light"),
         Dark "dark" tr!("Dark"),

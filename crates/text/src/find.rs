@@ -5,6 +5,7 @@ use crate::{
     change::{ChangeSet, EditError},
     snapshot::Snapshot,
 };
+use language::tr;
 use regex::{Captures, Regex, RegexBuilder};
 use std::{ops::Range, sync::Arc};
 use unicode_segmentation::GraphemeCursor;
@@ -21,7 +22,7 @@ pub struct FindOptions {
 pub enum FindError {
     #[error("{0}")]
     Invalid(String),
-    #[error("the expression is too large")]
+    #[error("{}", tr!("the expression is too large"))]
     TooLarge,
 }
 

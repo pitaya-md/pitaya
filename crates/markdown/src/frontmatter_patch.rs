@@ -1,3 +1,4 @@
+use language::tr;
 use std::ops::Range;
 
 use saphyr_parser::ScalarStyle;
@@ -29,14 +30,14 @@ pub enum PropertyChange {
 
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum PatchError {
-    #[error("the frontmatter cannot be read: {0}")]
+    #[error("{}", tr!("the frontmatter cannot be read: {error}", error = .0))]
     Unreadable(#[from] FrontmatterError),
-    #[error("the note has no property \"{0}\"")]
+    #[error("{}", tr!("the note has no property \"{name}\"", name = .0))]
     MissingProperty(String),
-    #[error("the note already has a property \"{0}\"")]
+    #[error("{}", tr!("the note already has a property \"{name}\"", name = .0))]
     PropertyExists(String),
     /// The property shares an anchor with others, or uses a syntax that has no safe edit.
-    #[error("the property \"{0}\" cannot be changed without damage to the rest of the frontmatter")]
+    #[error("{}", tr!("the property \"{name}\" cannot be changed without damage to the rest of the frontmatter", name = .0))]
     Entangled(String),
 }
 

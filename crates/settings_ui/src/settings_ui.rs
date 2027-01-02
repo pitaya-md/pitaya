@@ -1,6 +1,7 @@
 //! The settings window, and what applies settings to the running app: its theme and its shortcuts.
 
 mod active_vault;
+mod app_language;
 mod appearance;
 mod choice_card;
 mod config;
@@ -26,6 +27,7 @@ use ui::{SelectNext, SelectPrevious};
 pub use active_vault::{
     active_vault, has_command, run_command, run_in_vault_window, set_active_vault,
 };
+pub use app_language::{LanguageInUse, follow_language};
 pub use appearance::{is_dark, theme_for};
 pub use choice_card::ChoiceCard;
 pub use config::{DeviceConfig, LoadedConfig, VaultConfig};

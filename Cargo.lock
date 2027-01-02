@@ -5016,6 +5016,7 @@ name = "markdown"
 version = "0.1.0"
 dependencies = [
  "html-escape",
+ "language",
  "memchr",
  "pretty_assertions",
  "proptest",
@@ -5241,6 +5242,7 @@ version = "0.1.0"
 dependencies = [
  "base64ct",
  "indexmap",
+ "language",
  "pretty_assertions",
  "proptest",
  "ryu-js",
@@ -6021,6 +6023,7 @@ version = "0.1.0"
 dependencies = [
  "css",
  "icons",
+ "language",
  "markdown",
  "note_style",
  "percent-encoding",
@@ -8917,6 +8920,7 @@ dependencies = [
  "pretty_assertions",
  "serde_json",
  "settings",
+ "sys-locale",
  "tempfile",
  "theme",
  "theme_settings",
@@ -9806,6 +9810,7 @@ dependencies = [
 name = "text"
 version = "0.1.0"
 dependencies = [
+ "language",
  "regex",
  "ropey",
  "smallvec",

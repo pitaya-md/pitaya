@@ -323,6 +323,7 @@ fn start(store: AppStore, arguments: Arguments, started: Instant, cx: &mut App) 
     ui::init(cx);
     settings_ui::init(cx);
     DeviceConfig::init(&arguments.data_dir, cx);
+    settings_ui::follow_language(cx);
     workspace::init(store, cx);
     live_index::init(cx);
     if let Some(sync) = arguments.sync {

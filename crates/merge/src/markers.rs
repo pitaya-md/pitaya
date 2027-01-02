@@ -1,3 +1,4 @@
+use language::tr;
 use thiserror::Error;
 
 use super::lines::Lines;
@@ -15,7 +16,7 @@ pub enum ConflictSide {
 /// A side of the conflict contains a line that looks like a marker, such as the `=======` underline
 /// of a Markdown heading, so nobody can tell where that side ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
-#[error("the text inside the conflict looks like a conflict marker")]
+#[error("{}", tr!("the text inside the conflict looks like a conflict marker"))]
 pub struct AmbiguousMarkers;
 
 pub fn conflict_markers(local: &[u8], remote: &[u8]) -> Vec<u8> {

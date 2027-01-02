@@ -27,3 +27,5 @@ pub use places::{FileLink, LinkedPlace, find_place, find_section};
 pub use text_command::TextCommand;
 pub use typed::{OpenWikiLink, Typed};
 pub use verbatim::{is_in_code_block, is_verbatim};
+
+language::translations!();

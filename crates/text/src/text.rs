@@ -18,3 +18,5 @@ pub use pairs::{Closers, PairTarget, Pairs, TypedPair, empty_pair_around};
 pub use selection::{Selection, Selections};
 pub use snapshot::{Snapshot, Version};
 pub use table::{CellEdit, TableChange, TableEdit};
+
+language::translations!();

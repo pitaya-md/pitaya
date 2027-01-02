@@ -53,3 +53,5 @@ pub use span::Span;
 pub use table::{is_table_cell, split_table_row};
 pub use task::{Reminder, Repeat, RepeatUnit, TaskFields};
 pub use task_patch::{ToggledTask, patch_task, toggle_task};
+
+language::translations!();

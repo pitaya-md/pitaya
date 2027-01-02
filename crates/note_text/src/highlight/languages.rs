@@ -52,7 +52,7 @@ pub fn language_label(name: &str) -> &str {
         "sql" => "SQL",
         "lua" => "Lua",
         "diff" | "patch" => "Changes",
-        "" => "Text",
+        "" => language::tr!("Text").as_str(),
         _ => name,
     }
 }

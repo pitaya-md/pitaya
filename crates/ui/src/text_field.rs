@@ -10,7 +10,7 @@ use gpui::{
     Render, Role, SharedString, Stateful, StatefulInteractiveElement, StyleRefinement, Styled,
     Subscription, TextStyle, Window, div, prelude::FluentBuilder, px,
 };
-use language::tr;
+use language::{Name, tr};
 use std::{ops::Range, sync::Arc};
 use theme::Hook;
 
@@ -146,8 +146,8 @@ impl Kind {
 /// It has the editor's input methods, selection, undo and keys. Giving it the focus other than by
 /// a click selects its text, unless [`select`](Self::select) chose a part of it.
 pub struct TextField {
-    label: SharedString,
-    placeholder: SharedString,
+    label: Name,
+    placeholder: Name,
     kind: Kind,
     is_disabled: bool,
     is_bare: bool,
@@ -169,35 +169,23 @@ struct Chips {
 
 impl TextField {
     /// `label` names the field to assistive technology.
-    pub fn new(
-        label: impl Into<SharedString>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub fn new(label: impl Into<Name>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self::with_kind(Kind::Text, label, window, cx)
     }
 
     /// A field with a magnifying glass and a button that clears it.
-    pub fn search(
-        label: impl Into<SharedString>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub fn search(label: impl Into<Name>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self::with_kind(Kind::Search, label, window, cx)
     }
 
     /// The field at the top of a palette, in larger letters and without a surface of its own.
-    pub fn command(
-        label: impl Into<SharedString>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub fn command(label: impl Into<Name>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self::with_kind(Kind::Command, label, window, cx)
     }
 
     fn with_kind(
         kind: Kind,
-        label: impl Into<SharedString>,
+        label: impl Into<Name>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -221,7 +209,7 @@ impl TextField {
         ];
         Self {
             label: label.into(),
-            placeholder: SharedString::default(),
+            placeholder: Name::default(),
             kind,
             is_disabled: false,
             is_bare: false,
@@ -234,7 +222,7 @@ impl TextField {
     }
 
     /// What the field shows while it is empty.
-    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+    pub fn placeholder(mut self, placeholder: impl Into<Name>) -> Self {
         self.placeholder = placeholder.into();
         self
     }
@@ -418,7 +406,7 @@ impl Render for TextField {
                 .child(text)
         };
         let still_text = if is_empty {
-            Some(line(self.placeholder.clone(), colors.text_placeholder))
+            Some(line(self.placeholder.text(), colors.text_placeholder))
         } else if self.is_disabled {
             Some(line(self.text(cx).into(), colors.text_disabled))
         } else {
@@ -436,10 +424,10 @@ impl Render for TextField {
         };
         field
             .role(role)
-            .aria_label(self.label.clone())
+            .aria_label(self.label.text())
             .aria_value(self.text(cx))
-            .when(!self.placeholder.is_empty(), |field| {
-                field.aria_placeholder(self.placeholder.clone())
+            .when(!self.placeholder.text().is_empty(), |field| {
+                field.aria_placeholder(self.placeholder.text())
             })
             .when(!self.is_disabled, |field| {
                 field

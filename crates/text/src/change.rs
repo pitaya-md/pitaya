@@ -1,4 +1,5 @@
 use crate::snapshot::Snapshot;
+use language::tr;
 use std::{ops::Range, sync::Arc};
 
 /// Which neighbour a position belongs to when text is inserted exactly there, or when the position
@@ -33,7 +34,7 @@ pub enum EditError {
     Overlap(Range<usize>, Range<usize>),
     #[error("the change was made for a text of {expected} bytes, but the text has {actual}")]
     WrongBase { expected: usize, actual: usize },
-    #[error("the text is read-only")]
+    #[error("{}", tr!("the text is read-only"))]
     ReadOnly,
 }
 

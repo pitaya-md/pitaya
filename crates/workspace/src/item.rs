@@ -5,7 +5,7 @@ use gpui::{
     AnyView, App, Context, Entity, EntityId, EventEmitter, FocusHandle, Focusable, Render,
     SharedString, Subscription, Task, WeakEntity, Window,
 };
-use language::Name;
+use language::{Language, Name};
 use serde_json::Value;
 use ui::IconName;
 use vault::VaultPath;
@@ -226,6 +226,12 @@ impl ItemKind {
 
     pub(crate) fn title(&self) -> SharedString {
         self.title.text()
+    }
+
+    /// Whether a title that was kept is the name of the kind, maybe in another language.
+    pub(crate) fn was_called(&self, title: &str) -> bool {
+        let mut languages = Language::ALL.into_iter();
+        languages.any(|language| self.title.in_language(language) == title)
     }
 
     pub(crate) fn is_of_folder(&self) -> bool {

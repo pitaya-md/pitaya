@@ -78,6 +78,7 @@ pub(crate) fn is_shown(field: Field, cx: &App) -> bool {
         Field::CheckForUpdates | Field::UpdateChannel => {
             has_command(CHECK_FOR_UPDATES) && cx.has_global::<DeviceConfig>()
         }
+        Field::Language => cx.has_global::<DeviceConfig>(),
         Field::NativeWindowEffects | Field::WorkspaceMode => {
             is_provided() && cx.has_global::<DeviceConfig>()
         }
@@ -438,6 +439,15 @@ impl FieldsPage {
             Field::CheckForUpdates => {
                 let is_on = DeviceConfig::get(cx).updates.auto_check;
                 device_switch(field, is_on, |all, is_on| all.updates.auto_check = is_on)
+            }
+            Field::Language => {
+                let language = DeviceConfig::get(cx).general.language;
+                choice(field, language, |language, _, cx| {
+                    let device = DeviceConfig::store(cx).clone();
+                    device.update(cx, |device, cx| {
+                        device.update(move |all| all.general.language = language, cx);
+                    });
+                })
             }
             Field::UpdateChannel => {
                 let channel = DeviceConfig::get(cx).updates.channel;

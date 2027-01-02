@@ -7,8 +7,8 @@ use crate::{
     Error, Result,
     file::{SettingsFile, VaultFile, read_key, write_key},
     value::{
-        ColorScheme, DatePattern, DefaultReminder, FontFamily, FontSize, ImageStorage, LineHeight,
-        SaveInterval, Stored, TabSize, TextWidth, UpdateChannel, WorkspaceMode,
+        AppLanguage, ColorScheme, DatePattern, DefaultReminder, FontFamily, FontSize, ImageStorage,
+        LineHeight, SaveInterval, Stored, TabSize, TextWidth, UpdateChannel, WorkspaceMode,
     },
 };
 
@@ -172,6 +172,9 @@ settings_file! {
 settings_file! {
     /// `settings.json` in the app's own folder: what belongs to this device, whatever vault is open.
     DeviceSettings {
+        general "general" DeviceGeneral {
+            language "language": AppLanguage = AppLanguage::default();
+        }
         appearance "appearance" DeviceAppearance {
             native_window_effects "nativeWindowEffects": bool = true;
             workspace_mode "workspaceMode": WorkspaceMode = WorkspaceMode::default();

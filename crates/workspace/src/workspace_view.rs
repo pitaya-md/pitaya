@@ -24,7 +24,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 use serde_json::Value;
 use settings::{ColorScheme, FontSize, SettingsFile, VaultSettings};
-use settings_ui::{DeviceConfig, SettingsStore};
+use settings_ui::{DeviceConfig, LanguageInUse, SettingsStore};
 use theme::Hook;
 use ui::{
     Cancel, FloatingMenu, ModalKind, ModalLayer, ThemeContext, Toast, ToastId, ToastKind,
@@ -129,6 +129,9 @@ impl Workspace {
             cx.observe_global_in::<PanelKinds>(window, Self::follow_panels),
             cx.observe_global_in::<SidebarLinks>(window, |this, _, cx| this.follow_links(cx)),
             cx.observe_global_in::<StatusItemKinds>(window, Self::follow_status_items),
+            cx.observe_global_in::<LanguageInUse>(window, |this, window, cx| {
+                this.tell_active(window, cx);
+            }),
             // What had the focus can be gone, and without a focus no shortcut works.
             cx.on_focus_lost(window, |this, window, cx| {
                 let nearest = window.focus_lost_restore_target(cx);

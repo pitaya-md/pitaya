@@ -90,7 +90,7 @@ impl OpenVault {
 fn commands(query: &str) -> Vec<NoteSuggestion> {
     let found = TextCommand::search(query).into_iter();
     let found = found.map(|(command, highlight)| NoteSuggestion {
-        parts: parts(command.label(), highlight.as_slice()),
+        parts: parts(command.label().as_str(), highlight.as_slice()),
         detail: None,
         icon: Some(command.icon().name().to_owned()),
         choice: SuggestionChoice::Command {
