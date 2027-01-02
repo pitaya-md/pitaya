@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use language::{Text, tr};
 use markdown::ClockTime;
 use serde_json::{Map, Value};
 
@@ -132,7 +133,9 @@ impl FontFamily {
     }
 
     pub fn label(&self) -> &str {
-        self.0.as_deref().unwrap_or(Self::SYSTEM)
+        self.0
+            .as_deref()
+            .unwrap_or_else(|| tr!("System Default").as_str())
     }
 }
 
@@ -142,7 +145,7 @@ impl Stored for FontFamily {
     }
 
     fn write(&self) -> Value {
-        Value::from(self.label())
+        Value::from(self.0.as_deref().unwrap_or(Self::SYSTEM))
     }
 }
 
@@ -185,11 +188,11 @@ pub trait Choice: Copy + PartialEq + 'static {
     fn id(self) -> &'static str;
 
     /// The name that the user sees.
-    fn label(self) -> &'static str;
+    fn label(self) -> Text;
 }
 
 macro_rules! choices {
-    ($($(#[$meta:meta])* $name:ident { $($(#[$variant_meta:meta])* $variant:ident $id:literal $label:literal,)* })*) => {$(
+    ($($(#[$meta:meta])* $name:ident { $($(#[$variant_meta:meta])* $variant:ident $id:literal $label:expr,)* })*) => {$(
         $(#[$meta])*
         #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
         pub enum $name {
@@ -205,7 +208,7 @@ macro_rules! choices {
                 }
             }
 
-            fn label(self) -> &'static str {
+            fn label(self) -> Text {
                 match self {
                     $(Self::$variant => $label,)*
                 }
@@ -227,48 +230,48 @@ macro_rules! choices {
 
 choices! {
     ColorScheme {
-        Light "light" "Light",
-        Dark "dark" "Dark",
+        Light "light" tr!("Light"),
+        Dark "dark" tr!("Dark"),
         #[default]
-        System "system" "System",
+        System "system" tr!("System"),
     }
 
     WorkspaceMode {
         #[default]
-        Full "full" "Full workspace",
+        Full "full" tr!("Full workspace"),
         /// Only the note, without anything around it.
-        Writing "writing" "Writing",
+        Writing "writing" tr!("Writing"),
     }
 
     /// How wide the text of a note gets.
     TextWidth {
         /// What the theme sets.
         #[default]
-        Comfortable "comfortable" "Comfortable",
-        Wide "wide" "Wide",
-        Full "full" "Whole window",
+        Comfortable "comfortable" tr!("Comfortable"),
+        Wide "wide" tr!("Wide"),
+        Full "full" tr!("Whole window"),
     }
 
     /// Where images go that are pasted or dropped into a note.
     ImageStorage {
         #[default]
-        NextToNote "same" "Same folder as note",
-        VaultRoot "root" "Vault root",
-        Folder "custom" "Custom folder",
+        NextToNote "same" tr!("Same folder as note"),
+        VaultRoot "root" tr!("Vault root"),
+        Folder "custom" tr!("Custom folder"),
     }
 
     UpdateChannel {
         #[default]
-        Stable "stable" "Stable",
-        Beta "beta" "Beta",
+        Stable "stable" tr!("Stable"),
+        Beta "beta" tr!("Beta"),
     }
 
     /// How long before a task with a time its reminder comes.
     DefaultReminder {
         #[default]
-        AtTime "at" "At time",
-        FiveMinutes "5" "5 min",
-        FifteenMinutes "15" "15 min",
-        OneHour "60" "1 hour",
+        AtTime "at" tr!("At time"),
+        FiveMinutes "5" tr!("5 min"),
+        FifteenMinutes "15" tr!("15 min"),
+        OneHour "60" tr!("1 hour"),
     }
 }

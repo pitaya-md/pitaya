@@ -2,6 +2,7 @@ use gpui::{
     Action, AnyElement, App, Div, Fill, InteractiveElement, IntoElement, ParentElement, Pixels,
     SharedString, Size, Styled, Window, div, prelude::FluentBuilder, px, size,
 };
+use language::{Text, tr};
 use markdown_ui::{
     NoteMode,
     actions::{ToggleReading, ToggleSource},
@@ -42,7 +43,7 @@ const AFTER_LEAD: Pixels = px(8.);
 const BEFORE_TABS: Pixels = px(8.);
 /// What the pointer can always take to move the window.
 const LEAST_FREE: Pixels = px(32.);
-const MORE_LABEL: &str = "More Actions";
+const MORE_LABEL: Text = tr!("More Actions");
 
 /// What stands before and after the tabs.
 #[derive(Default)]
@@ -237,7 +238,7 @@ impl Workspace {
             return None;
         }
         let views: Vec<SidebarView> = self.sidebar_views(cx);
-        let button = Button::icon_only(ID, IconName::ListTree, "Sidebar View");
+        let button = Button::icon_only(ID, IconName::ListTree, tr!("Sidebar View"));
         let menu = Popover::menu(button, move |menu, _, _| {
             views.iter().fold(menu, |menu, view| {
                 let title = match &view.badge {
@@ -324,7 +325,7 @@ impl Workspace {
     fn bar_end(&self, window: &Window, cx: &App) -> Vec<AnyElement> {
         let mut end = Vec::new();
         if self.is_writing {
-            let label = "Leave Writing Mode";
+            let label = tr!("Leave Writing Mode");
             let leave = Button::new("leave-writing", label).variant(ButtonVariant::Ghost);
             let leave = leave.action(Box::new(ToggleWritingMode));
             let color = cx.theme().colors.text_secondary;
@@ -392,7 +393,7 @@ pub(super) fn has_plain_page(cx: &App) -> bool {
 enum MoreEntry {
     Action(Box<dyn Action>),
     /// A way to show the note, and whether it shows that way.
-    Mode(&'static str, Box<dyn Action>, bool),
+    Mode(Text, Box<dyn Action>, bool),
     Submenu(SharedString, Vec<Box<dyn Action>>),
     Separator,
 }
@@ -412,12 +413,12 @@ fn more(has_file: bool, mode: Option<NoteMode>, cx: &App) -> Vec<MoreEntry> {
     if let Some(mode) = mode {
         groups.push(vec![
             MoreEntry::Mode(
-                "Reading View",
+                tr!("Reading View"),
                 Box::new(ToggleReading),
                 mode == NoteMode::Reading,
             ),
             MoreEntry::Mode(
-                "Source Mode",
+                tr!("Source Mode"),
                 Box::new(ToggleSource),
                 mode == NoteMode::Source,
             ),
@@ -451,10 +452,10 @@ fn of_note(cx: &App) -> Vec<MoreEntry> {
         for command in commands {
             let action = command.action().boxed_clone();
             match (command.submenu_title(), entries.last_mut()) {
-                (Some(title), Some(MoreEntry::Submenu(last, actions))) if last == title => {
+                (Some(title), Some(MoreEntry::Submenu(last, actions))) if *last == title => {
                     actions.push(action);
                 }
-                (Some(title), _) => entries.push(MoreEntry::Submenu(title.clone(), vec![action])),
+                (Some(title), _) => entries.push(MoreEntry::Submenu(title, vec![action])),
                 (None, _) => entries.push(MoreEntry::Action(action)),
             }
         }

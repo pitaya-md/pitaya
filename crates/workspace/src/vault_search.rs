@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, App, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement, Pixels,
     Point, SharedString, Styled, Task, WeakEntity, Window, div, point, px,
 };
+use language::{Text, tr};
 use markdown::Frontmatter;
 use notes_index::SearchText;
 use rustc_hash::FxHashSet;
@@ -125,7 +126,7 @@ impl VaultSearch {
             let delegate = TextDelegate::new(vault, index, workspace);
             cx.new(|cx| Self::in_sidebar(delegate, window, cx))
         };
-        PanelKind::new(Self::ID, "Search", IconName::Search, Side::Left, open)
+        PanelKind::new(Self::ID, tr!("Search"), IconName::Search, Side::Left, open)
     }
 
     /// Opens the menu of the filters and the orders, also when the search was not shown before.
@@ -381,11 +382,11 @@ fn split_open_filter(query: &str) -> (&str, Option<FilterKey>) {
     (if key.is_some() { before } else { query }, key)
 }
 
-fn icon_and_label(key: FilterKey) -> (IconName, &'static str) {
+fn icon_and_label(key: FilterKey) -> (IconName, Text) {
     match key {
-        FilterKey::Path => (IconName::Folder, "Folder"),
-        FilterKey::File => (IconName::File, "Note Name"),
-        FilterKey::Tag => (IconName::Tag, "Tag"),
+        FilterKey::Path => (IconName::Folder, tr!("Folder")),
+        FilterKey::File => (IconName::File, tr!("Note Name")),
+        FilterKey::Tag => (IconName::Tag, tr!("Tag")),
     }
 }
 
@@ -394,7 +395,7 @@ fn icon_and_label(key: FilterKey) -> (IconName, &'static str) {
 fn options_menu(menu: Menu, shown: SearchOrder, workspace: &WeakEntity<Workspace>) -> Menu {
     let menu = FilterKey::ALL
         .into_iter()
-        .fold(menu.heading("Filter By"), |menu, key| {
+        .fold(menu.heading(tr!("Filter By")), |menu, key| {
             let (icon, label) = icon_and_label(key);
             let start = move |search: &mut VaultSearch,
                               window: &mut Window,
@@ -403,7 +404,7 @@ fn options_menu(menu: Menu, shown: SearchOrder, workspace: &WeakEntity<Workspace
             };
             menu.item(search_item(label, workspace, start).icon(icon))
         });
-    let menu = menu.separator().heading("Sort By");
+    let menu = menu.separator().heading(tr!("Sort By"));
     SearchOrder::ALL.into_iter().fold(menu, |menu, order| {
         let sort =
             move |search: &mut VaultSearch, window: &mut Window, cx: &mut Context<VaultSearch>| {
@@ -414,7 +415,7 @@ fn options_menu(menu: Menu, shown: SearchOrder, workspace: &WeakEntity<Workspace
 }
 
 fn search_item(
-    label: &'static str,
+    label: Text,
     workspace: &WeakEntity<Workspace>,
     change: impl Fn(&mut VaultSearch, &mut Window, &mut Context<VaultSearch>) + Copy + 'static,
 ) -> MenuItem {
@@ -504,10 +505,6 @@ fn suggest(query: &str, index: &search::Snapshot) -> Vec<TextRow> {
     rows.collect()
 }
 
-fn count_of(count: usize, one: &str, many: &str) -> String {
-    format!("{count} {}", if count == 1 { one } else { many })
-}
-
 fn quiet(text: impl Into<SharedString>) -> Label {
     Label::new(text).size(LabelSize::Small).tone(Tone::Muted)
 }
@@ -516,23 +513,28 @@ impl PickerDelegate for TextDelegate {
     type Match = TextRow;
 
     fn placeholder(&self) -> SharedString {
-        "Search in all notes".into()
+        tr!("Search in all notes").into()
     }
 
     fn empty_text(&self, query: &str, cx: &App) -> SharedString {
         let waiting = self.index.read(cx).waiting();
         if waiting > 0 {
-            return format!("{waiting} notes are not indexed yet").into();
+            return tr!(
+                waiting,
+                one: "{waiting} note is not indexed yet",
+                other: "{waiting} notes are not indexed yet"
+            )
+            .into();
         }
         if query.trim().is_empty() {
-            return "Your last searches will be here".into();
+            return tr!("Your last searches will be here").into();
         }
         match split_open_filter(query) {
-            (_, Some(FilterKey::Path)) => "There are no folders",
-            (_, Some(FilterKey::File)) => "Type a part of the name",
-            (_, Some(FilterKey::Tag)) => "No note has a tag",
+            (_, Some(FilterKey::Path)) => tr!("There are no folders"),
+            (_, Some(FilterKey::File)) => tr!("Type a part of the name"),
+            (_, Some(FilterKey::Tag)) => tr!("No note has a tag"),
             (_, None) => match TextSearch::parse(query) {
-                Ok(_) => "No note has this text",
+                Ok(_) => tr!("No note has this text"),
                 Err(error) => return error.to_string().into(),
             },
         }
@@ -604,7 +606,7 @@ impl PickerDelegate for TextDelegate {
 
     fn heading(&self, row: &TextRow) -> Option<SharedString> {
         match row {
-            TextRow::Recent { is_first: true, .. } => Some("Recent".into()),
+            TextRow::Recent { is_first: true, .. } => Some(tr!("Recent").into()),
             _ => None,
         }
     }
@@ -664,12 +666,16 @@ impl PickerDelegate for TextDelegate {
         }
         let found = rows.iter().filter_map(TextRow::note);
         let matches: usize = found.map(|note| note.count).sum();
-        let mut text = count_of(notes, "note", "notes");
+        let mut text = tr!(notes, one: "{notes} note", other: "{notes} notes");
         if notes == MOST_NOTES {
-            text = format!("the first {text}");
+            text = tr!("the first {text}");
         }
         if matches > 0 {
-            text = format!("{} in {text}", count_of(matches, "match", "matches"));
+            text = tr!(
+                matches,
+                one: "{matches} match in {text}",
+                other: "{matches} matches in {text}"
+            );
         }
         Some(text)
     }
@@ -677,7 +683,7 @@ impl PickerDelegate for TextDelegate {
     /// The button with the filters and the orders.
     fn beside_field(&self, cx: &App) -> Option<AnyElement> {
         let order = AppStore::state(cx).search_order;
-        let label = "Filter and Sort";
+        let label = tr!("Filter and Sort");
         let button = Button::icon_only("search-options", IconName::ListFilter, label)
             .tooltip(Tooltip::new(label).action(Box::new(FilterSearch)))
             .pressed(!order.is_default());
@@ -715,9 +721,9 @@ impl PickerDelegate for TextDelegate {
             .any(|note| note.count > 0);
         let has_places = rows.iter().any(|row| matches!(row, TextRow::Place { .. }));
         let label = if has_places {
-            "Collapse All"
+            tr!("Collapse All")
         } else {
-            "Expand All"
+            tr!("Expand All")
         };
         let workspace = self.workspace.clone();
         let toggle = Button::icon_only("toggle-places", IconName::ListTree, label)
@@ -772,9 +778,9 @@ impl TextDelegate {
         is_collapsed: bool,
     ) -> impl IntoElement + use<> {
         let (icon, label) = if is_collapsed {
-            (IconName::ChevronRight, "Show Matches")
+            (IconName::ChevronRight, tr!("Show Matches"))
         } else {
-            (IconName::ChevronDown, "Hide Matches")
+            (IconName::ChevronDown, tr!("Hide Matches"))
         };
         let (workspace, path) = (self.workspace.clone(), note.path.clone());
         Button::icon_only(("places", index), icon, label)

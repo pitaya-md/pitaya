@@ -436,7 +436,7 @@ impl DrawingBoard {
         }
     }
 
-    fn report(&self, title: &str, error: &dyn std::fmt::Display, cx: &mut Context<Self>) {
+    fn report(&self, title: Text, error: &dyn std::fmt::Display, cx: &mut Context<Self>) {
         self.workspace
             .update(cx, |workspace, cx| workspace.report(title, error, cx))
             .ok();

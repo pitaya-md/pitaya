@@ -5,6 +5,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement,
     Styled, Window, div, prelude::FluentBuilder, px, relative,
 };
+use language::tr;
 use ui::{Separator, Toast, ToastKind, rems_from_px};
 
 use super::Workspace;
@@ -32,7 +33,7 @@ impl Workspace {
             return;
         };
         if !self.has_room(direction) {
-            let toast = Toast::new(ToastKind::Info, "There is no room for another pane");
+            let toast = Toast::new(ToastKind::Info, tr!("There is no room for another pane"));
             return self.show_toast(toast, cx);
         }
         let pane = self.add_split(direction, SplitSide::After, window, cx);

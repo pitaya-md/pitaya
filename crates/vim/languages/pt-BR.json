@@ -1,0 +1,20 @@
+{
+	"Command": "Comando",
+	"No such mapping: {from}": "Não existe esse mapeamento: {from}",
+	"Not a command: {name}": "Não é um comando: {name}",
+	"Not an order: {line}": "Não é uma ordem: {line}",
+	"Not found: {pattern}": "Não encontrado: {pattern}",
+	"Nothing is in the register {name}": "Não há nada no registrador {name}",
+	"Recording @{register}": "Gravando @{register}",
+	"Search": "Buscar",
+	"That took too long and was stopped. Undo takes it back": "Demorou demais e foi interrompido. Desfazer volta atrás",
+	"The macro @{name} runs itself": "A macro @{name} chama a si mesma",
+	"There is no last macro": "Não há uma última macro",
+	"There is no last search": "Não há uma última busca",
+	"Type the keys and what they stand for": "Digite as teclas e o que elas representam",
+	"Type the keys to press, as in `:normal dw`": "Digite as teclas, como em `:normal dw`",
+	"Type what the lines have, as in `:g/word/d`": "Digite o que as linhas têm, como em `:g/palavra/d`",
+	"`:g` cannot run in another `:g`": "`:g` não pode rodar dentro de outro `:g`",
+	"`:g` cannot run {name}": "`:g` não pode rodar {name}",
+	"`:{name}` runs itself": "`:{name}` chama a si mesmo"
+}

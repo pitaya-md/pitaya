@@ -251,7 +251,7 @@ fn delete_for_good(
         if let Some(error) = error {
             workspace
                 .update(cx, |workspace, cx| {
-                    workspace.report(tr!("Not everything was deleted").as_str(), &error, cx);
+                    workspace.report(tr!("Not everything was deleted"), &error, cx);
                 })
                 .ok();
         }
@@ -281,11 +281,7 @@ impl DeletedNotes {
                         window.focus(&list.focus_handle(cx), cx);
                     }
                     Err(error) => {
-                        workspace.report(
-                            tr!("The deleted notes could not be read").as_str(),
-                            &error,
-                            cx,
-                        );
+                        workspace.report(tr!("The deleted notes could not be read"), &error, cx);
                     }
                 })
                 .ok();
@@ -551,7 +547,7 @@ impl DeletedNotes {
                         });
                     }
                     Err(error) => workspace.update(cx, |workspace, cx| {
-                        workspace.report(tr!("The file was not restored").as_str(), &error, cx);
+                        workspace.report(tr!("The file was not restored"), &error, cx);
                     }),
                 }
                 cx.notify();
@@ -602,7 +598,7 @@ impl DeletedNotes {
                     }
                     Err(error) => {
                         let report = this.workspace.update(cx, |workspace, cx| {
-                            workspace.report(tr!("The file was not deleted").as_str(), &error, cx);
+                            workspace.report(tr!("The file was not deleted"), &error, cx);
                         });
                         if let Err(error) = report {
                             log::warn!("the vault was closed meanwhile: {error}");
@@ -624,11 +620,7 @@ impl DeletedNotes {
             let gone = workspace.update_in(cx, |workspace, window, cx| match items {
                 Ok(items) => delete_for_good(items, workspace, window, cx),
                 Err(error) => {
-                    workspace.report(
-                        tr!("The deleted notes could not be read").as_str(),
-                        &error,
-                        cx,
-                    );
+                    workspace.report(tr!("The deleted notes could not be read"), &error, cx);
                     Task::ready(Vec::new())
                 }
             });

@@ -92,7 +92,7 @@ fn ask_with(
 ) {
     let presets = match Preset::built_in() {
         Ok(presets) => presets,
-        Err(error) => return workspace.report(tr!("No database can be made").as_str(), &error, cx),
+        Err(error) => return workspace.report(tr!("No database can be made"), &error, cx),
     };
     let parent = parent_folder(workspace, window, cx);
     let store = VaultTemplates::of(workspace.vault(), cx);
@@ -416,9 +416,7 @@ fn start(
         workspace
             .update_in(cx, |workspace, window, cx| match created {
                 Ok(folder) => open_folder(workspace, &folder, window, cx),
-                Err(error) => {
-                    workspace.report(tr!("The database was not made").as_str(), &error, cx)
-                }
+                Err(error) => workspace.report(tr!("The database was not made"), &error, cx),
             })
             .ok();
     })

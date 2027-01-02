@@ -8,5 +8,5 @@ pub(crate) use crate::absent::{
     open_notification_settings, show_about_panel, show_alert, show_color_panel, show_popover,
 };
 pub(crate) use material::{style_window, surface};
-pub(crate) use menu::{has_menus, set_menu_bar_icons, show_menu};
+pub(crate) use menu::{finish_menu_bar, has_menus, show_menu};
 pub(crate) use settings::{observe, settings};

@@ -364,9 +364,7 @@ impl Backlinks {
                 workspace
                     .update_in(cx, |workspace, window, cx| match created {
                         Ok(path) => workspace.open_path(path, None, window, cx),
-                        Err(error) => {
-                            workspace.report(tr!("The note was not created").as_str(), &error, cx)
-                        }
+                        Err(error) => workspace.report(tr!("The note was not created"), &error, cx),
                     })
                     .ok();
             })

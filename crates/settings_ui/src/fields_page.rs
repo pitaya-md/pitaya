@@ -11,6 +11,7 @@ use gpui::{
     IntoElement, ParentElement, Rems, Render, SharedString, Styled, Subscription, WeakEntity,
     Window, div,
 };
+use language::tr;
 use markdown::ClockTime;
 use settings::{
     AppearanceSettings, Choice, DatePattern, DeviceSettings, Exclusions, Field, FontFamily,
@@ -137,9 +138,11 @@ enum Text {
     QuietHoursEnd,
 }
 
-const MISSING_THEME: &str = "This theme is not on this computer, so the default look is in use. Install \
-                             or import the theme here, or choose another one";
-const TIME_HINT: &str = "Write a time such as 08:30";
+const MISSING_THEME: language::Text = tr!(
+    "This theme is not on this computer, so the default look is in use. Install or import the \
+     theme here, or choose another one"
+);
+const TIME_HINT: language::Text = tr!("Write a time such as 08:30");
 
 impl Text {
     const ALL: [(Self, Page); 9] = [
@@ -154,17 +157,17 @@ impl Text {
         (Self::QuietHoursEnd, Page::Notifications),
     ];
 
-    fn label(self) -> &'static str {
+    fn label(self) -> language::Text {
         match self {
             Self::ExcludedFiles => Field::ExcludedFiles.info().label,
-            Self::AccentColor => "Accent color as a hex code",
+            Self::AccentColor => tr!("Accent color as a hex code"),
             Self::ImageFolder => Field::ImageFolder.info().label,
             Self::DailyNotesFolder => Field::DailyNotesFolder.info().label,
             Self::DailyNotesFormat => Field::DailyNotesFormat.info().label,
             Self::UntimedReminder => Field::UntimedReminder.info().label,
-            Self::DigestTime => "Digest time",
-            Self::QuietHoursStart => "Start of quiet hours",
-            Self::QuietHoursEnd => "End of quiet hours",
+            Self::DigestTime => tr!("Digest time"),
+            Self::QuietHoursStart => tr!("Start of quiet hours"),
+            Self::QuietHoursEnd => tr!("End of quiet hours"),
         }
     }
 
@@ -194,7 +197,7 @@ impl Text {
             Self::ExcludedFiles => TextForm {
                 show: |settings| settings.files.exclude_patterns.join(", ").into(),
                 set: |settings, text| assign(&mut settings.files.exclude_patterns, patterns(text)),
-                hint: "Write folders and patterns such as drafts, *.tmp",
+                hint: tr!("Write folders and patterns such as drafts, *.tmp"),
                 placeholder: "drafts, *.tmp",
             },
             Self::AccentColor => TextForm {
@@ -214,7 +217,7 @@ impl Text {
                     };
                     assign(&mut settings.appearance.accent_color, color)
                 },
-                hint: "Write a color such as #0a84ff",
+                hint: tr!("Write a color such as #0a84ff"),
                 placeholder: "#0a84ff",
             },
             Self::ImageFolder => TextForm {
@@ -234,7 +237,7 @@ impl Text {
                 set: |settings, text| {
                     assign(&mut settings.daily_notes.format, DatePattern::new(text))
                 },
-                hint: "Write a pattern such as yyyy-MM-dd",
+                hint: tr!("Write a pattern such as yyyy-MM-dd"),
                 placeholder: "",
             },
             Self::UntimedReminder => time!(untimed_reminder),
@@ -245,7 +248,7 @@ impl Text {
     }
 }
 
-const FOLDER_HINT: &str = "Write a folder inside the vault, such as Notes/Daily";
+const FOLDER_HINT: language::Text = tr!("Write a folder inside the vault, such as Notes/Daily");
 
 fn assign<T>(setting: &mut T, value: Option<T>) -> bool {
     let is_valid = value.is_some();
@@ -287,11 +290,11 @@ fn opaque_color(text: &str) -> Option<Color> {
     color.filter(|color| color.alpha >= 1.)
 }
 
-const ACCENTS: [(&str, &str); 4] = [
-    ("Pink", "#ef476f"),
-    ("Amber", "#dda23b"),
-    ("Blue", "#6f98bc"),
-    ("Lilac", "#a98bc4"),
+const ACCENTS: [(language::Text, &str); 4] = [
+    (tr!("Pink"), "#ef476f"),
+    (tr!("Amber"), "#dda23b"),
+    (tr!("Blue"), "#6f98bc"),
+    (tr!("Lilac"), "#a98bc4"),
 ];
 /// Stands for the accent of the theme while the user has another one.
 const THEME_ACCENT: &str = "#87a878";
@@ -465,7 +468,7 @@ impl FieldsPage {
             }),
             Field::Theme => {
                 let browse = has_command(BROWSE_THEMES, cx)
-                    .then(|| command_button(BROWSE_THEMES, "Browse Themes"));
+                    .then(|| command_button(BROWSE_THEMES, tr!("Browse Themes")));
                 return browse
                     .into_iter()
                     .chain([self.theme(appearance, cx)])
@@ -556,14 +559,14 @@ impl FieldsPage {
                 });
                 return vec![
                     self.text(Text::QuietHoursStart),
-                    Label::new("to").tone(Tone::Muted).into_any_element(),
+                    Label::new(tr!("to")).tone(Tone::Muted).into_any_element(),
                     self.text(Text::QuietHoursEnd),
                     is_on,
                 ];
             }
             Field::NotificationSound => switch(tasks.sound, |all, value| all.tasks.sound = value),
-            Field::ImportFiles => command_button(IMPORT_FILES, "Choose…"),
-            Field::ImportApps => command_button(IMPORT_APP, "Import…"),
+            Field::ImportFiles => command_button(IMPORT_FILES, tr!("Choose…")),
+            Field::ImportApps => command_button(IMPORT_APP, tr!("Import…")),
             Field::ExportNote => return self.export(cx),
             Field::LocalVaults
             | Field::RemoteVaults
@@ -579,19 +582,18 @@ impl FieldsPage {
     fn export(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let this = cx.weak_entity();
         let formats = EXPORTS.map(|(_, format)| format);
-        let formats = PopUpButton::new("export-format", "Format", formats, self.export).on_select(
-            move |index, _, cx| {
+        let formats = PopUpButton::new("export-format", tr!("Format"), formats, self.export)
+            .on_select(move |index, _, cx| {
                 this.update(cx, |this, cx| {
                     this.export = index;
                     cx.notify();
                 })
                 .ok();
-            },
-        );
+            });
         let (command, _) = EXPORTS[self.export];
         vec![
             formats.into_any_element(),
-            command_button(command, "Export…"),
+            command_button(command, tr!("Export…")),
         ]
     }
 
@@ -606,7 +608,7 @@ impl FieldsPage {
     fn theme(&self, appearance: &AppearanceSettings, cx: &App) -> AnyElement {
         let default = AppearanceSettings::default().theme;
         let mut names = vec![default];
-        let mut labels = vec![SharedString::from("Default")];
+        let mut labels = vec![SharedString::from(tr!("Default"))];
         if let Some(config) = self.config.upgrade() {
             for theme in config.read(cx).themes() {
                 names.push(theme.manifest.name.clone());
@@ -615,7 +617,7 @@ impl FieldsPage {
         }
         if !names.contains(&appearance.theme) {
             names.push(appearance.theme.clone());
-            labels.push(format!("{} (not installed)", appearance.theme).into());
+            labels.push(tr!("{theme} (not installed)", theme = appearance.theme).into());
         }
         let selected = names.iter().position(|name| *name == appearance.theme);
         let set = self.set(|all, name| all.appearance.theme = name);
@@ -638,7 +640,7 @@ impl FieldsPage {
         } else {
             swatch_color(THEME_ACCENT).unwrap_or(theme.colors.accent)
         };
-        let mut colors = vec![("Accent of the theme", default, own)];
+        let mut colors = vec![(tr!("Accent of the theme"), default, own)];
         colors.extend(
             ACCENTS.iter().filter_map(|(label, color)| {
                 Some((*label, Arc::from(*color), swatch_color(color)?))
@@ -657,23 +659,26 @@ impl FieldsPage {
                 .border_color(if is_chosen { ring } else { ring.alpha(0.) })
                 .child(div().size_full().rounded_full().bg(color))
         };
-        let swatches = colors.into_iter().map(|(label, value, color)| {
-            let is_chosen = value.eq_ignore_ascii_case(current);
-            let set = self.set(|all, color| all.appearance.accent_color = color);
-            let circle = circle(color, is_chosen);
-            let button = Button::content(label, label, circle)
-                .variant(ButtonVariant::Ghost)
-                .tooltip(Tooltip::new(label))
-                .on_click(move |_, window, cx| set(value.clone(), window, cx));
-            div().flex_none().child(button)
-        });
+        let swatches = colors
+            .into_iter()
+            .enumerate()
+            .map(|(index, (label, value, color))| {
+                let is_chosen = value.eq_ignore_ascii_case(current);
+                let set = self.set(|all, color| all.appearance.accent_color = color);
+                let circle = circle(color, is_chosen);
+                let button = Button::content(("accent", index), label, circle)
+                    .variant(ButtonVariant::Ghost)
+                    .tooltip(Tooltip::new(label))
+                    .on_click(move |_, window, cx| set(value.clone(), window, cx));
+                div().flex_none().child(button)
+            });
         let custom = opaque_color(current).filter(|_| !is_known);
         let settings = self.settings.downgrade();
         let start = Color {
             alpha: 1.,
             ..custom.unwrap_or(theme.source().tokens.semantic.accent.default)
         };
-        let well = ColorWell::new("custom-accent", "Custom color", Some(start))
+        let well = ColorWell::new("custom-accent", tr!("Custom color"), Some(start))
             .face(match custom {
                 Some(color) => circle(ui::hsla(color), true).into_any_element(),
                 None => Icon::new(IconName::Palette)
@@ -710,7 +715,7 @@ impl FieldsPage {
         let labels: Vec<_> = fonts
             .iter()
             .map(|font| match font.name() {
-                None if field == Field::HeadingFont => "Same as the text".into(),
+                None if field == Field::HeadingFont => tr!("Same as the text").into(),
                 _ => SharedString::from(font.label().to_owned()),
             })
             .collect();
@@ -797,7 +802,7 @@ fn choice<C: Choice>(
 }
 
 /// Runs a command of the app, in the window of the vault and not in this one.
-fn command_button(id: &'static str, label: &'static str) -> AnyElement {
+fn command_button(id: &'static str, label: language::Text) -> AnyElement {
     Button::new(id, label)
         .variant(ButtonVariant::Secondary)
         .on_click(move |_, _, cx| run_command(id, cx))
@@ -806,7 +811,7 @@ fn command_button(id: &'static str, label: &'static str) -> AnyElement {
 
 impl Render for FieldsPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut sections: Vec<(&str, Vec<SettingsRow>)> = Vec::new();
+        let mut sections: Vec<(language::Text, Vec<SettingsRow>)> = Vec::new();
         for field in self.page.fields().filter(|field| is_shown(*field, cx)) {
             let row = SettingsRow::field(field)
                 .problem(self.problem(field, cx))

@@ -3,6 +3,7 @@ use gpui::{
     IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled, Task, WeakEntity,
     Window, div,
 };
+use language::{Text, tr};
 use ui::{Button, ButtonVariant, ControlSize, Label, LabelSize, ThemeContext, Tone, rems_from_px};
 use vault::{RecoveredId, RecoveredItem};
 
@@ -94,8 +95,12 @@ impl RecoveredTexts {
     fn row(&self, index: usize, text: &RecoveredText, cx: &Context<Self>) -> impl IntoElement {
         let id = text.item.id.clone();
         let (other, copied) = (id.clone(), id.clone());
-        let name = text.item.name.as_deref().unwrap_or("Left by a crash");
-        let button = |id: &'static str, label: &'static str| {
+        let name = text
+            .item
+            .name
+            .as_deref()
+            .unwrap_or(tr!("Left by a crash").as_str());
+        let button = |id: &'static str, label: Text| {
             Button::new((id, index), label)
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Mini)
@@ -116,21 +121,23 @@ impl RecoveredTexts {
                     ),
             )
             .child(
-                button("copy", "Copy").on_click(cx.listener(move |this, _, _, cx| {
+                button("copy", tr!("Copy")).on_click(cx.listener(move |this, _, _, cx| {
                     this.copy(&copied, cx);
                 })),
             )
             .child(div().debug_selector(|| format!("restore-{index}")).child(
-                button("restore", "Restore as Note").on_click(cx.listener(
+                button("restore", tr!("Restore as Note")).on_click(cx.listener(
                     move |this, _, window, cx| {
                         this.act(&id, Workspace::restore_recovered, window, cx);
                     },
                 )),
             ))
             .child(div().debug_selector(|| format!("delete-{index}")).child(
-                button("delete", "Delete…").on_click(cx.listener(move |this, _, window, cx| {
-                    this.act(&other, Workspace::discard_recovered, window, cx);
-                })),
+                button("delete", tr!("Delete…")).on_click(cx.listener(
+                    move |this, _, window, cx| {
+                        this.act(&other, Workspace::discard_recovered, window, cx);
+                    },
+                )),
             ))
     }
 }
@@ -150,9 +157,9 @@ impl Render for RecoveredTexts {
             .map(|(index, text)| self.row(index, text, cx).into_any_element())
             .collect();
         let text = if rows.is_empty() {
-            "Every text is in its note."
+            tr!("Every text is in its note.")
         } else {
-            "These texts could not go into their notes. Nothing here is deleted by itself."
+            tr!("These texts could not go into their notes. Nothing here is deleted by itself.")
         };
         div()
             .track_focus(&self.focus)
@@ -162,11 +169,11 @@ impl Render for RecoveredTexts {
             .flex()
             .flex_col()
             .gap(rems_from_px(14.))
-            .child(Label::new("Recovered Texts").size(LabelSize::Large))
+            .child(Label::new(tr!("Recovered Texts")).size(LabelSize::Large))
             .child(
                 div()
                     .text_color(cx.theme().colors.text_secondary)
-                    .child(text),
+                    .child(text.as_str()),
             )
             .child(
                 div()
@@ -180,7 +187,7 @@ impl Render for RecoveredTexts {
             )
             .child(
                 div().flex().justify_end().child(
-                    Button::new("done", "Done")
+                    Button::new("done", tr!("Done"))
                         .variant(ButtonVariant::Secondary)
                         .size(ControlSize::Small)
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),

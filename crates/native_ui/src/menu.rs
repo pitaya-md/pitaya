@@ -91,9 +91,14 @@ pub fn bring_all_to_front() {
 }
 
 /// Sets the app's menu bar. `icons` pairs the title of an item with its icon, which GPUI's own
-/// menus have no place for.
-pub fn set_menu_bar(menus: Vec<gpui::Menu>, icons: &[(SharedString, IconName)], cx: &App) {
+/// menus have no place for. macOS lists the open windows in the menu with the title `windows`.
+pub fn set_menu_bar(
+    menus: Vec<gpui::Menu>,
+    icons: &[(SharedString, IconName)],
+    windows: SharedString,
+    cx: &App,
+) {
     platform::keep_full_screen_item();
     cx.set_menus(menus);
-    platform::set_menu_bar_icons(icons);
+    platform::finish_menu_bar(icons, windows);
 }

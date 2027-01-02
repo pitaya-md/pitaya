@@ -6,6 +6,7 @@ use gpui::{
     ScrollHandle, SharedString, Stateful, StatefulInteractiveElement, StyleRefinement, Styled,
     Window, div, prelude::FluentBuilder, px,
 };
+use language::tr;
 use theme::Hook;
 
 use crate::active_theme::StylesContext;
@@ -294,7 +295,7 @@ impl RenderOnce for TabBar {
                     div()
                         .id("close")
                         .role(Role::Button)
-                        .aria_label(format!("Close {}", tab.label))
+                        .aria_label(tr!("Close {label}", label = tab.label))
                         .flex()
                         .flex_none()
                         .items_center()
@@ -329,9 +330,9 @@ impl RenderOnce for TabBar {
                     .role(Role::Tab)
                     .aria_label(match (tab.is_pinned, tab.is_modified) {
                         (false, false) => tab.label.clone(),
-                        (true, false) => format!("{}, pinned", tab.label).into(),
-                        (false, true) => format!("{}, not saved", tab.label).into(),
-                        (true, true) => format!("{}, pinned, not saved", tab.label).into(),
+                        (true, false) => tr!("{label}, pinned", label = tab.label).into(),
+                        (false, true) => tr!("{label}, not saved", label = tab.label).into(),
+                        (true, true) => tr!("{label}, pinned, not saved", label = tab.label).into(),
                     })
                     .aria_selected(is_active)
                     .aria_position_in_set(index + 1)

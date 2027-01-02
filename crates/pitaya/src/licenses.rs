@@ -7,6 +7,7 @@ use std::{
 };
 
 use gpui::{App, actions};
+use language::tr;
 use workspace::{Command, Commands, IdTaken, MenuName};
 
 /// From the folder of the program, in a bundle of macOS, in a package of Linux and on Windows.
@@ -37,8 +38,9 @@ pub(crate) fn init(cx: &mut App) -> Result<(), IdTaken> {
         return Ok(());
     };
     cx.on_action(move |_: &ShowLicenses, cx| cx.open_with_system(&file));
-    let command = Command::new("help.licenses", "Licenses", ShowLicenses).menu(MenuName::Help, 1);
-    Commands::register("Help", [command], cx)
+    let command =
+        Command::new("help.licenses", tr!("Licenses"), ShowLicenses).menu(MenuName::Help, 1);
+    Commands::register(tr!("Help"), [command], cx)
 }
 
 fn find(folder: &Path) -> Option<PathBuf> {

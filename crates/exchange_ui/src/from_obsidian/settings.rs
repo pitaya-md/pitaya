@@ -478,7 +478,7 @@ fn add_hotkeys(
             continue;
         }
         if mine.get(&hotkey.id).is_some() {
-            kept.push(&*command.label);
+            kept.push(command.label());
             continue;
         }
         new.assign(hotkey, Some(keys.clone()));
@@ -494,7 +494,7 @@ fn add_hotkeys(
         let is_chosen = taken.iter().any(|id| mine.get(id).is_some());
         if is_chosen {
             new.reset(&command.hotkey().id);
-            kept.push(&*command.label);
+            kept.push(command.label());
         }
         !is_chosen
     });
@@ -521,7 +521,7 @@ fn add_hotkeys(
         .iter()
         .filter(|(command, keys)| !taken_by(&new, command, keys).is_empty());
     applied.shared_keys = shared
-        .map(|(command, _)| command.label.to_string())
+        .map(|(command, _)| command.label().to_string())
         .collect();
     store.update(cx, |store, cx| {
         store.update(move |overrides| *overrides = new.clone(), cx);

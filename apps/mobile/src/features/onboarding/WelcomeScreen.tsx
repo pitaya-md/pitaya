@@ -1,11 +1,12 @@
 import { useVaultStore } from "@pitaya/core"
 import type { VaultRegistryEntry } from "@pitaya/platform"
 import { router } from "expo-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated"
 
 import { StepChoice, StepNote, StepScreen } from "@/components/ui/StepScreen"
 import { useAccount } from "@/features/account/account"
+import { stayInApp, useSharedItems } from "@/features/capture/sharedItems"
 import { pickVaultFolder } from "@/features/vault/addVaultActions"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
@@ -16,6 +17,10 @@ import { triggerSelectionHaptic } from "@/utils/haptics"
 export function WelcomeScreen({ startupError }: { startupError?: string | null }) {
 	const recentVaults = useVaultStore((state) => state.recentVaults)
 	const removeRecentVault = useVaultStore((state) => state.removeRecentVault)
+	const waiting = useSharedItems((state) => state.items.length)
+	useEffect(() => {
+		if (waiting > 0) stayInApp()
+	}, [waiting])
 	const signedIn = useAccount().account !== null
 	const flow = useAddVault()
 	const still = useReducedMotion()
@@ -63,6 +68,11 @@ export function WelcomeScreen({ startupError }: { startupError?: string | null }
 			title={resume ? "Pick up where you left off" : "Welcome to Pitaya"}
 		>
 			{startupError ? <StepNote>{startupError}</StepNote> : null}
+			{waiting > 0 ? (
+				<StepNote>
+					{`What you shared is waiting (${waiting}). Open a vault to choose where it goes.`}
+				</StepNote>
+			) : null}
 			{resume
 				? recentVaults.slice(0, 8).map((entry) => (
 						<StepChoice

@@ -21,6 +21,8 @@ macro_rules! translations {
 }
 
 mod date;
+#[cfg(feature = "gpui")]
+mod name;
 mod number;
 #[cfg(feature = "test-support")]
 mod test_support;
@@ -33,6 +35,8 @@ pub use date::{
     short_month, short_weekday, weekday,
 };
 pub use language_macros::tr;
+#[cfg(feature = "gpui")]
+pub use name::Name;
 pub use number::number;
 #[cfg(feature = "test-support")]
 pub use test_support::check_translations;

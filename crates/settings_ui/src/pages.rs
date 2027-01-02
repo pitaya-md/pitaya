@@ -3,6 +3,7 @@ use std::rc::Rc;
 use gpui::{
     AnyView, App, AppContext, BorrowAppContext, Entity, Global, Render, SharedString, Window,
 };
+use language::{Name, tr};
 use settings::{Entry, Page};
 use ui::IconName;
 
@@ -25,12 +26,12 @@ pub enum PageGroup {
 }
 
 impl PageGroup {
-    pub(crate) fn title(self) -> &'static str {
+    pub(crate) fn title(self) -> SharedString {
         match self {
-            Self::App => "Pitaya",
-            Self::Teams => "Teams",
-            Self::Sync => "Sync",
-            Self::Extensions => "Extensions",
+            Self::App => "Pitaya".into(),
+            Self::Teams => tr!("Teams").into(),
+            Self::Sync => tr!("Sync").into(),
+            Self::Extensions => tr!("Extensions").into(),
         }
     }
 }
@@ -46,9 +47,9 @@ type BuildForVault = Rc<dyn Fn(&Entity<VaultConfig>, &mut Window, &mut App) -> A
 #[derive(Clone)]
 pub struct SettingsPage {
     id: SharedString,
-    title: SharedString,
+    title: Name,
     /// The title above the page, where the list has a shorter one below that of the group.
-    heading: Option<SharedString>,
+    heading: Option<Name>,
     icon: IconName,
     group: PageGroup,
     /// Where the page is among those of its group.
@@ -73,7 +74,7 @@ impl SettingsPage {
     /// page comes up. The window gives it its title, scrolls it and puts space around it.
     pub fn new<V: Render>(
         id: impl Into<SharedString>,
-        title: impl Into<SharedString>,
+        title: impl Into<Name>,
         icon: IconName,
         build: impl Fn(&mut Window, &mut App) -> Entity<V> + 'static,
     ) -> Self {
@@ -86,7 +87,7 @@ impl SettingsPage {
     /// would keep the vault open.
     pub fn for_vault<V: Render>(
         id: impl Into<SharedString>,
-        title: impl Into<SharedString>,
+        title: impl Into<Name>,
         icon: IconName,
         build: impl Fn(&Entity<VaultConfig>, &mut Window, &mut App) -> Entity<V> + 'static,
     ) -> Self {
@@ -98,7 +99,7 @@ impl SettingsPage {
 
     fn with_content(
         id: impl Into<SharedString>,
-        title: impl Into<SharedString>,
+        title: impl Into<Name>,
         icon: IconName,
         content: Content,
     ) -> Self {
@@ -131,13 +132,13 @@ impl SettingsPage {
         self
     }
 
-    pub fn heading(mut self, heading: impl Into<SharedString>) -> Self {
+    pub fn heading(mut self, heading: impl Into<Name>) -> Self {
         self.heading = Some(heading.into());
         self
     }
 
     /// The same page with another title. Registering it does not build its content again.
-    pub fn renamed(mut self, title: impl Into<SharedString>) -> Self {
+    pub fn renamed(mut self, title: impl Into<Name>) -> Self {
         self.title = title.into();
         self
     }
@@ -152,12 +153,12 @@ impl SettingsPage {
         &self.id
     }
 
-    pub fn title(&self) -> &SharedString {
-        &self.title
+    pub fn title(&self) -> SharedString {
+        self.title.text()
     }
 
-    pub(crate) fn heading_text(&self) -> &SharedString {
-        self.heading.as_ref().unwrap_or(&self.title)
+    pub(crate) fn heading_text(&self) -> SharedString {
+        self.heading.as_ref().unwrap_or(&self.title).text()
     }
 
     pub(crate) fn icon(&self) -> IconName {
@@ -300,12 +301,16 @@ fn hotkey_entries(cx: &App) -> Vec<Entry> {
     let commands = Hotkeys::commands(cx).iter();
     let entries = commands.map(|command| Entry {
         id: command.hotkey().id.clone(),
-        section: format!("Shortcut · {}", command.group).into(),
-        label: command.label.as_ref().into(),
+        section: tr!("Shortcut · {group}", group = command.group()).into(),
+        label: command.label().as_ref().into(),
         description: "".into(),
-        keywords: ["shortcut", "hotkey", "keyboard", "key binding"]
-            .map(Into::into)
-            .into(),
+        keywords: vec![
+            tr!("shortcut").into(),
+            tr!("hotkey").into(),
+            tr!("keyboard").into(),
+            tr!("key binding").into(),
+            command.english_label().as_ref().into(),
+        ],
     });
     entries.collect()
 }

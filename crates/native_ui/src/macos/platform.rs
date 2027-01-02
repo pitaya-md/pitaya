@@ -12,7 +12,7 @@ pub(crate) use alert::{show_alert, show_popover};
 pub(crate) use color_panel::{ColorPanel, show_color_panel};
 pub(crate) use material::{style_window, surface};
 pub(crate) use menu::{
-    bring_all_to_front, has_menus, keep_full_screen_item, set_menu_bar_icons, show_about_panel,
+    bring_all_to_front, finish_menu_bar, has_menus, keep_full_screen_item, show_about_panel,
     show_menu,
 };
 pub(crate) use notifications::{

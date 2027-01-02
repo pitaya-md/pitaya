@@ -34,3 +34,5 @@ pub use value::{
     Choice, ColorScheme, DatePattern, DefaultReminder, FontFamily, FontSize, ImageStorage,
     LineHeight, Number, SaveInterval, Stored, TabSize, TextWidth, UpdateChannel, WorkspaceMode,
 };
+
+language::translations!();

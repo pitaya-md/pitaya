@@ -6,6 +6,7 @@ use gpui::{
     Pixels, Rems, Render, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled,
     Task, Window, canvas, div, prelude::FluentBuilder, px, relative,
 };
+use language::tr;
 use theme::Hook;
 
 use crate::active_theme::StylesContext;
@@ -391,7 +392,7 @@ impl ToastLayer {
             )
             .children(action_beside)
             .child(
-                Button::icon_only("dismiss", IconName::Close, "Dismiss")
+                Button::icon_only("dismiss", IconName::Close, tr!("Dismiss"))
                     .size(ControlSize::Mini)
                     .when(is_live, |button| {
                         button.on_click(cx.listener(move |this, _, _, cx| this.dismiss(id, cx)))

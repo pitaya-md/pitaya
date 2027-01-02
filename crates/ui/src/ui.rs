@@ -47,6 +47,8 @@ mod tree_motion;
 mod visible;
 mod window_frame;
 
+language::translations!();
+
 /// Who the app is to the system. A package for Linux names its desktop entry after it, so that windows
 /// get the icon of the app.
 pub const APP_ID: &str = "app.pitaya.desktop";
