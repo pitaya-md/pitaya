@@ -2,6 +2,7 @@ use std::ops::Range;
 
 use icons::IconName;
 use language::{Language, Text, tr};
+use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 /// A command for the text of a note, as the list after `/` shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,7 +137,8 @@ impl TextCommand {
     fn is_also_called(self, query: &str) -> bool {
         let names = self.aliases().iter().copied().chain([self.label()]);
         let mut names = names.flat_map(|name| Language::ALL.map(|own| name.in_language(own)));
-        names.any(|name| name.to_ascii_lowercase().starts_with(query))
+        let query = without_accents(query);
+        names.any(|name| without_accents(name).starts_with(&query))
     }
 
     /// How well a query in lower case finds the command, the best first, with the part of the label
@@ -163,4 +165,11 @@ impl TextCommand {
         }
         label.find(query).map(|start| (3, found(start)))
     }
+}
+
+fn without_accents(text: &str) -> String {
+    text.nfd()
+        .filter(|character| !is_combining_mark(*character))
+        .flat_map(char::to_lowercase)
+        .collect()
 }

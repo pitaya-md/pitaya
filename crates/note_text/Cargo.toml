@@ -23,6 +23,7 @@ rustc-hash.workspace = true
 text.workspace = true
 theme.workspace = true
 thiserror.workspace = true
+unicode-normalization.workspace = true
 
 [dev-dependencies]
 language = { workspace = true, features = ["test-support"] }
