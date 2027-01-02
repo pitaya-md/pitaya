@@ -3,7 +3,7 @@ use std::{fmt, time::Duration};
 use jiff::{SignedDuration, Timestamp};
 use merge::{Merge, merge_markdown};
 use serde::{Deserialize, Serialize};
-use similar::{ChangeTag, TextDiff};
+use text_changes::LineKind;
 use uuid::Uuid;
 use vault::VaultPath;
 
@@ -141,17 +141,15 @@ impl NoteChange {
 
 /// Every line of both texts, in order.
 pub fn difference(before: &str, after: &str) -> Vec<DifferenceLine> {
-    TextDiff::configure()
-        .timeout(DIFFERENCE_TIME)
-        .diff_lines(before, after)
-        .iter_all_changes()
-        .map(|line| DifferenceLine {
-            kind: match line.tag() {
-                ChangeTag::Equal => DifferenceKind::Same,
-                ChangeTag::Delete => DifferenceKind::Removed,
-                ChangeTag::Insert => DifferenceKind::Added,
+    text_changes::lines(before, after, DIFFERENCE_TIME)
+        .into_iter()
+        .map(|(kind, text)| DifferenceLine {
+            kind: match kind {
+                LineKind::Same => DifferenceKind::Same,
+                LineKind::Removed => DifferenceKind::Removed,
+                LineKind::Added => DifferenceKind::Added,
             },
-            text: line.value().to_owned(),
+            text,
         })
         .collect()
 }

@@ -6,7 +6,7 @@ mod svg;
 use std::{
     collections::HashSet,
     fs,
-    io::{BufRead, Cursor, Error as IoError, ErrorKind, Seek},
+    io::{Cursor, Error as IoError, ErrorKind},
     path::Path,
     sync::Arc,
 };
@@ -56,19 +56,17 @@ pub enum Refused {
     NamesFile,
 }
 
-/// The kind of a picture and the pixels that it takes in memory.
-pub fn measure(
-    mut file: impl BufRead + Seek,
-    limits: PictureLimits,
-) -> Result<(ImageFormat, u64), Refused> {
-    let reader = ImageReader::new(&mut file).with_guessed_format()?;
+/// The kind of a picture and the pixels that it takes in memory. It takes bytes and not any reader,
+/// because each kind of reader adds its own copy of every picture format to the app.
+pub fn measure(file: &[u8], limits: PictureLimits) -> Result<(ImageFormat, u64), Refused> {
+    let file = Cursor::new(file);
+    let reader = ImageReader::new(file.clone()).with_guessed_format()?;
     let format = reader.format();
     let (width, height) = reader.into_dimensions()?;
     let pixels = u64::from(width) * u64::from(height);
     if pixels > limits.still {
         return Err(Refused::TooLarge);
     }
-    file.rewind()?;
     let pixels = match format {
         Some(ImageFormat::Gif) => of_frames(GifDecoder::new(file)?.into_frames(), pixels, limits)?,
         Some(ImageFormat::WebP) => {
@@ -176,7 +174,7 @@ fn check_file(path: &Path) -> Result<Option<Vec<u8>>, Refused> {
     }
     let bytes = fs::read(path)?;
     match image::guess_format(&bytes) {
-        Ok(_) => measure(Cursor::new(&bytes), PictureLimits::OWN).map(|_| None),
+        Ok(_) => measure(&bytes, PictureLimits::OWN).map(|_| None),
         Err(_) => Ok(Some(bytes)),
     }
 }
@@ -197,9 +195,9 @@ mod tests {
             still: u64::MAX,
             animated: u64::MAX,
         };
-        let (_, pixels) = measure(Cursor::new(HUGE), any).unwrap();
+        let (_, pixels) = measure(HUGE, any).unwrap();
         assert_eq!(pixels, 900_000_000);
-        let refused = measure(Cursor::new(HUGE), PictureLimits::OWN);
+        let refused = measure(HUGE, PictureLimits::OWN);
         assert!(matches!(refused, Err(Refused::TooLarge)));
 
         let huge = Base64::encode_string(HUGE);
@@ -232,7 +230,7 @@ mod tests {
                 still: 100,
                 animated,
             };
-            measure(Cursor::new(&animation), limits)
+            measure(&animation, limits)
         };
         assert!(matches!(measured(299), Err(Refused::TooLarge)));
         assert!(matches!(measured(300), Ok((ImageFormat::Gif, 300))));
