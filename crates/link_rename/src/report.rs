@@ -9,7 +9,7 @@ use language::tr;
 use live_index::title;
 use notes_index::RenameReport;
 use row_list::{Row, RowList, RowListEvent, RowPlace};
-use ui::{Button, ButtonVariant, Label, LabelSize, Tone, rems_from_px};
+use ui::{Button, ButtonVariant, Label, LabelSize, Tone, dialog_buttons, rems_from_px};
 use vault::VaultPath;
 use workspace::Workspace;
 
@@ -150,10 +150,7 @@ impl Render for RenameReportView {
             )
             .child(div().h(height).child(self.list.clone()))
             .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(rems_from_px(8.))
+                dialog_buttons()
                     .children(self.undo.clone().map(|undo| {
                         Button::new("undo", tr!("Undo Rename"))
                             .variant(ButtonVariant::Secondary)

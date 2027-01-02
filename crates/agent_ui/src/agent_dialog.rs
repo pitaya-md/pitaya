@@ -10,7 +10,10 @@ use language::{Text, tr};
 use memory::{AgentId, Grant, Mode, Reach};
 use settings_ui::{DialogHeader, Disclosure};
 use sync_ui::dialog;
-use ui::{Button, ButtonVariant, SegmentedControl, ThemeContext, rems_from_px};
+use ui::{
+    Button, ButtonVariant, SegmentedControl, ThemeContext, dialog_buttons, dialog_footer,
+    rems_from_px,
+};
 use vault::{Snapshot, VaultPath};
 
 use crate::{
@@ -535,11 +538,7 @@ impl AgentDialog {
 
     fn answers(&self, cx: &Context<Self>) -> Div {
         use ButtonVariant::{Default as Primary, Destructive, Ghost};
-        let row = div()
-            .flex()
-            .items_center()
-            .justify_end()
-            .gap(rems_from_px(8.));
+        let row = dialog_buttons();
         let cancel = |label: Text| button("agents.cancel", label, Ghost, cx, close);
         type Press = fn(&mut AgentDialog, &mut Context<AgentDialog>);
         let answer = |id: &'static str, label: Text, variant, waits, press: Press| {
@@ -551,30 +550,21 @@ impl AgentDialog {
         };
         let missing_cli = matches!(self.plan, Some(Err(SetupError::NoCli)));
         match self.step {
-            Step::Access if self.is_connected => row
-                .child(button(
+            Step::Access if self.is_connected => {
+                let disconnect = button(
                     "agents.disconnect",
                     tr!("Disconnect…"),
                     Destructive,
                     cx,
                     |this, cx| this.show(Step::Disconnect, cx),
-                ))
-                .child(button(
-                    "agents.setup",
-                    tr!("Setup…"),
-                    Ghost,
-                    cx,
-                    |this, cx| this.show(Step::Setup, cx),
-                ))
-                .child(div().flex_1())
-                .child(cancel(tr!("Cancel")))
-                .child(answer(
-                    "agents.save",
-                    tr!("Save"),
-                    Primary,
-                    false,
-                    Self::save,
-                )),
+                );
+                let setup = button("agents.setup", tr!("Setup…"), Ghost, cx, |this, cx| {
+                    this.show(Step::Setup, cx);
+                });
+                let start = dialog_buttons().child(disconnect).child(setup);
+                let save = answer("agents.save", tr!("Save"), Primary, false, Self::save);
+                dialog_footer(Some(start), row.child(cancel(tr!("Cancel"))).child(save))
+            }
             Step::Access => row.child(cancel(tr!("Cancel"))).child(answer(
                 "agents.continue",
                 tr!("Continue"),
@@ -601,8 +591,7 @@ impl AgentDialog {
                     false => (tr!("Connect"), false),
                 };
                 let is_off = is_off || self.is_busy || missing_cli;
-                row.children(by_hand)
-                    .child(div().flex_1())
+                let row = row
                     .child(button("agents.back", tr!("Back"), Ghost, cx, |this, cx| {
                         this.show(Step::Access, cx);
                     }))
@@ -612,7 +601,8 @@ impl AgentDialog {
                         Primary,
                         is_off,
                         Self::connect,
-                    ))
+                    ));
+                dialog_footer(by_hand, row)
             }
             Step::ByHand | Step::Connected => row.child(answer(
                 "agents.done",

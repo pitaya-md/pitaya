@@ -11,11 +11,11 @@ use gpui::{
 use import::{Import, ImportError};
 use plugin_ui::PluginOffers;
 use settings_ui::DialogHeader;
-use ui::{Button, ButtonVariant, Label, rems_from_px};
+use ui::{Button, ButtonVariant, Label, dialog_buttons, rems_from_px};
 use vault::VaultPath;
 use workspace::Workspace;
 
-use crate::parts::{buttons, files, frame, heading, left_out_lines, muted, story_part};
+use crate::parts::{files, frame, heading, left_out_lines, muted, story_part};
 
 type Line = (String, Option<String>);
 
@@ -263,8 +263,7 @@ impl Render for ResultDialog {
             .debug_selector(|| "import.done".into())
             .child(story.child(self.story(cx)))
             .child(
-                buttons()
-                    .flex_none()
+                dialog_buttons()
                     .children(report)
                     .child(done)
                     .children(turn_on),

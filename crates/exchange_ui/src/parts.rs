@@ -266,10 +266,6 @@ pub(crate) fn muted(text: impl Into<SharedString>, cx: &App) -> Div {
         .child(text.into())
 }
 
-pub(crate) fn buttons() -> Div {
-    div().flex().justify_end().gap(rems_from_px(8.))
-}
-
 pub(crate) fn notes(count: usize) -> String {
     tr!(count, one: "{count} note", other: "{count} notes")
 }

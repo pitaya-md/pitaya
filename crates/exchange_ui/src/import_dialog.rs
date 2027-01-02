@@ -10,7 +10,9 @@ use gpui::{
 };
 use import::{Import, ImportError, Progress, Target};
 use settings_ui::DialogHeader;
-use ui::{Button, ButtonVariant, ModalKind, TextField, TextFieldEvent, rems_from_px};
+use ui::{
+    Button, ButtonVariant, ModalKind, TextField, TextFieldEvent, dialog_buttons, rems_from_px,
+};
 use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
 
@@ -18,10 +20,7 @@ use crate::{
     apps::OtherApp,
     job::{Job, Origin, Phase},
     outcome::Outcome,
-    parts::{
-        buttons, folder_field, frame, labeled_folder, muted, problem_line, source_title,
-        typed_folder,
-    },
+    parts::{folder_field, frame, labeled_folder, muted, problem_line, source_title, typed_folder},
 };
 
 type Bring = Arc<dyn Fn(&Target) -> Result<Import, ImportError> + Send + Sync>;
@@ -181,7 +180,7 @@ impl Render for ImportDialog {
             .child(muted(format!("{} {about}", coming.about), cx))
             .children(problem.map(|problem| problem_line(problem, cx)))
             .child(
-                buttons()
+                dialog_buttons()
                     .child(cancel)
                     .child(div().debug_selector(|| "import.start".into()).child(start)),
             );

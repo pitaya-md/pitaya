@@ -5,7 +5,10 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window, div,
 };
 use language::{Text, tr};
-use ui::{Button, ButtonVariant, Label, LabelSize, TextField, TextFieldEvent, Tone, rems_from_px};
+use ui::{
+    Button, ButtonVariant, Label, LabelSize, TextField, TextFieldEvent, Tone, dialog_buttons,
+    rems_from_px,
+};
 
 const WIDTH: f32 = 380.;
 
@@ -132,7 +135,7 @@ impl Render for NameDialog {
         let folder = self
             .has_folder
             .then(|| labelled(tr!("Folder"), self.folder.clone()));
-        let buttons = div().flex().justify_end().gap(rems_from_px(8.));
+        let buttons = dialog_buttons();
         div()
             .w(rems_from_px(WIDTH))
             .max_w_full()

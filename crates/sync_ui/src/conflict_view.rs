@@ -365,6 +365,7 @@ impl ConflictView {
             .map(|problem| Label::new(problem).size(LabelSize::Small).tone(Tone::Error));
         div()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(rems_from_px(8.))
             .child(div().flex_1().min_w_0().children(problem))

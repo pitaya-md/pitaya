@@ -16,7 +16,7 @@ use sync_ui::{SyncAccount, SyncServices, form::button, sentence};
 use tempfile::TempDir;
 use ui::{
     Alert, AlertButton, ButtonRole, Label, ModalKind, Spinner, TextField, TextFieldEvent,
-    ThemeContext, Tone, rems_from_px, show_alert,
+    ThemeContext, Tone, dialog_buttons, rems_from_px, show_alert,
 };
 use workspace::{AppLink, AppLinkKind, AppLinkKinds, IdTaken, Shell, Workspace};
 
@@ -412,11 +412,7 @@ impl Render for SharedNoteView {
                     })
                     .child(content)
                     .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_end()
-                            .gap(rems_from_px(8.))
+                        dialog_buttons()
                             .children(spinner)
                             .child(dialog::quiet_button(
                                 "public-note.close",

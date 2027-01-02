@@ -9,7 +9,7 @@ use gpui::{
 use language::{Text, tr};
 use memory::AgentId;
 use settings_ui::{DialogHeader, open_dialog};
-use ui::{Button, ButtonVariant, Label, ThemeContext, rems_from_px};
+use ui::{Button, ButtonVariant, Label, ThemeContext, dialog_buttons, rems_from_px};
 
 use crate::{
     AgentMemory,
@@ -259,11 +259,7 @@ impl TurnOffDialog {
                 .on_click(cx.listener(move |this, _, _, cx| press(this, cx)));
             div().debug_selector(|| id.to_owned()).child(button)
         };
-        let row = div()
-            .flex()
-            .justify_end()
-            .items_center()
-            .gap(rems_from_px(8.));
+        let row = dialog_buttons();
         if self.step == Step::Left {
             return row.child(answer(
                 "agents.off-done",
