@@ -59,10 +59,6 @@ export function updateSyncConfig(vaultPath: string, changes: Partial<SyncConfig>
 	return mutateSyncConfig(vaultPath, (config) => Object.assign(config, changes))
 }
 
-export function linkRemoteVault(vaultPath: string, remoteVaultId: string): Promise<void> {
-	return updateSyncConfig(vaultPath, { remoteVaultId })
-}
-
 export function unlinkRemoteVault(vaultPath: string): Promise<void> {
 	return mutateSyncConfig(vaultPath, (config) => {
 		delete config.remoteVaultId

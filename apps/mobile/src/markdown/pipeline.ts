@@ -25,12 +25,10 @@ import remarkRehype from "remark-rehype"
 import type { Plugin } from "unified"
 import { unified } from "unified"
 
-import { getCalloutRegistryVersion } from "@/markdown/callouts/registry"
 import { rehypeCallouts } from "@/markdown/plugins/callouts"
 import { rehypeCodeChrome } from "@/markdown/plugins/codeChrome"
 import { remarkStripFrontmatter } from "@/markdown/plugins/frontmatter"
 import { rehypeInlineMarks } from "@/markdown/plugins/inlineMarks"
-import { createRehypeSemanticRegistrations } from "@/markdown/plugins/semanticRegistrations"
 import { remarkFastTables } from "@/markdown/plugins/tables"
 import { rehypeTaskList } from "@/markdown/plugins/taskList"
 import { rehypeMarkdownUrlPolicy } from "@/markdown/plugins/urlPolicy"
@@ -40,40 +38,15 @@ import {
 	createRendererFeatureData,
 	detectRendererFeatureFlags,
 	getRendererFeatureFlags,
+	type RendererFeatureFlags,
 } from "./features"
 import { normalizeMathDelimiters } from "./mathSyntax"
-import {
-	getMarkdownPreprocessorEntries,
-	getMarkdownProcessorEntries,
-	getMarkdownRegistryVersion,
-	hasMarkdownTextRegistrations,
-	type MarkdownPreprocessorRegistration,
-	type MarkdownProcessorRegistration,
-	type MarkdownSurface,
-	type RegisteredMarkdownPreprocessor,
-	type RegisteredMarkdownProcessor,
-	reportMarkdownDiagnostic,
-	validateMarkdownPreprocessorRegistration,
-	validateMarkdownProcessorRegistration,
-} from "./registry"
-import type { Renderer, RendererOptions, SanitizedMarkdownHtml } from "./types"
-
-interface ProcessorHealth {
-	failures: number
-	slowRuns: number
-	disabled: boolean
-}
 
 interface MathPipelinePlugins {
 	remarkMath: (options?: { singleDollarTextMath?: boolean } | null) => undefined
 	remarkPitayaInlineMath: Plugin
 	rehypePitayaMath: Plugin
 }
-
-const processorHealth = new WeakMap<MarkdownProcessorRegistration, ProcessorHealth>()
-const preprocessorHealth = new WeakMap<MarkdownPreprocessorRegistration, ProcessorHealth>()
-const slowProcessorThresholdMs = 100
-const disableThreshold = 3
 
 const markdownSanitizeSchema = {
 	...defaultSchema,
@@ -173,83 +146,6 @@ const markdownSanitizeSchema = {
 	},
 }
 
-function getProcessorHealth(registration: MarkdownProcessorRegistration): ProcessorHealth {
-	const existing = processorHealth.get(registration)
-	if (existing) return existing
-	const created = { failures: 0, slowRuns: 0, disabled: false }
-	processorHealth.set(registration, created)
-	return created
-}
-
-function getPreprocessorHealth(registration: MarkdownPreprocessorRegistration): ProcessorHealth {
-	const existing = preprocessorHealth.get(registration)
-	if (existing) return existing
-	const created = { failures: 0, slowRuns: 0, disabled: false }
-	preprocessorHealth.set(registration, created)
-	return created
-}
-
-function isMarkdownUnifiedNode(value: unknown): value is { type: string } {
-	return (
-		typeof value === "object" && value !== null && "type" in value && typeof value.type === "string"
-	)
-}
-
-function createIsolatedProcessor(entry: RegisteredMarkdownProcessor): Plugin {
-	return function isolatedProcessor() {
-		const registration = entry.registration
-		const health = getProcessorHealth(registration)
-		const transformer = registration.processor.call(this)
-		if (typeof transformer !== "function") return
-
-		return async (tree, file) => {
-			if (health.disabled) return tree
-			const startedAt = performance.now()
-			try {
-				const workingTree = structuredClone(tree)
-				const transformed = await transformer.call(this, workingTree as never, file as never)
-				const durationMs = performance.now() - startedAt
-				health.failures = 0
-				if (durationMs >= slowProcessorThresholdMs) {
-					health.slowRuns++
-					reportMarkdownDiagnostic({
-						registrationId: registration.id,
-						namespace: entry.namespace,
-						severity: "warning",
-						message: `Markdown processor took ${Math.round(durationMs)}ms`,
-						durationMs,
-					})
-					if (health.slowRuns >= disableThreshold) health.disabled = true
-				} else {
-					health.slowRuns = 0
-				}
-				if (transformed === undefined) return workingTree
-				if (!isMarkdownUnifiedNode(transformed)) {
-					throw new Error("Markdown processor returned an invalid syntax tree")
-				}
-				return transformed
-			} catch (error) {
-				health.failures++
-				if (health.failures >= disableThreshold) health.disabled = true
-				reportMarkdownDiagnostic({
-					registrationId: registration.id,
-					namespace: entry.namespace,
-					severity: "error",
-					message: `${error instanceof Error ? error.message : String(error)}${
-						health.disabled ? "; disabled for this session" : ""
-					}`,
-				})
-				return tree
-			}
-		}
-	}
-}
-
-function applyProcessors(pipeline: unknown, entries: RegisteredMarkdownProcessor[]): void {
-	const processor = pipeline as { use(plugin: Plugin): void }
-	for (const entry of entries) processor.use(createIsolatedProcessor(entry))
-}
-
 type RehypeHighlightTransformer = (tree: unknown, file: unknown) => unknown
 type RehypeHighlightPlugin = (
 	this: unknown,
@@ -342,103 +238,7 @@ function rehypeLimitMathStyles(): Plugin {
 	return plugin
 }
 
-async function applyPreprocessors(
-	markdown: string,
-	surface: MarkdownSurface,
-	entries: RegisteredMarkdownPreprocessor[],
-): Promise<string> {
-	let current = markdown
-	for (const entry of entries) {
-		const registration = entry.registration
-		const health = getPreprocessorHealth(registration)
-		if (health.disabled) continue
-		const startedAt = performance.now()
-		try {
-			const nextMarkdown = await registration.preprocess(current, { surface })
-			const durationMs = performance.now() - startedAt
-			health.failures = 0
-			if (durationMs >= slowProcessorThresholdMs) {
-				health.slowRuns++
-				reportMarkdownDiagnostic({
-					registrationId: registration.id,
-					namespace: entry.namespace,
-					severity: "warning",
-					message: `Markdown preprocessor took ${Math.round(durationMs)}ms`,
-					durationMs,
-				})
-				if (health.slowRuns >= disableThreshold) health.disabled = true
-			} else {
-				health.slowRuns = 0
-			}
-			if (typeof nextMarkdown !== "string") {
-				throw new Error("Markdown preprocessor returned a non-string value")
-			}
-			current = nextMarkdown
-		} catch (error) {
-			health.failures++
-			if (health.failures >= disableThreshold) health.disabled = true
-			reportMarkdownDiagnostic({
-				registrationId: registration.id,
-				namespace: entry.namespace,
-				severity: "error",
-				message: `${error instanceof Error ? error.message : String(error)}${
-					health.disabled ? "; disabled for this session" : ""
-				}`,
-			})
-		}
-	}
-	return current
-}
-
-function getOptionPreprocessors(
-	preprocessors: readonly MarkdownPreprocessorRegistration[],
-	surface: RendererOptions["surface"],
-): RegisteredMarkdownPreprocessor[] {
-	const selectedSurface = surface ?? "reading-view"
-	const entries: Array<RegisteredMarkdownPreprocessor & { order: number }> = []
-	preprocessors.forEach((registration, order) => {
-		validateMarkdownPreprocessorRegistration(registration)
-		if (!registration.surfaces.includes(selectedSurface)) return
-		entries.push({ registration, namespace: "renderer-options", order })
-	})
-	return entries
-		.sort(
-			(left, right) =>
-				(right.registration.priority ?? 0) - (left.registration.priority ?? 0) ||
-				left.order - right.order,
-		)
-		.map(({ registration, namespace }) => ({ registration, namespace }))
-}
-
-function getOptionProcessors(
-	processors: readonly MarkdownProcessorRegistration[],
-	surface: RendererOptions["surface"],
-	phase: MarkdownProcessorRegistration["phase"],
-): RegisteredMarkdownProcessor[] {
-	const selectedSurface = surface ?? "reading-view"
-	const entries: Array<RegisteredMarkdownProcessor & { order: number }> = []
-	processors.forEach((registration, order) => {
-		validateMarkdownProcessorRegistration(registration)
-		if (registration.phase !== phase) return
-		if (!registration.surfaces.includes(selectedSurface)) return
-		entries.push({ registration, namespace: "renderer-options", order })
-	})
-	return entries
-		.sort(
-			(left, right) =>
-				(right.registration.priority ?? 0) - (left.registration.priority ?? 0) ||
-				left.order - right.order,
-		)
-		.map(({ registration, namespace }) => ({ registration, namespace }))
-}
-
-function createRenderPipeline(
-	surface: MarkdownSurface,
-	remarkProcessors: RegisteredMarkdownProcessor[],
-	rehypeProcessors: RegisteredMarkdownProcessor[],
-	useGfm: boolean,
-	mathPlugins?: MathPipelinePlugins,
-) {
+function createRenderPipeline(useGfm: boolean, mathPlugins?: MathPipelinePlugins) {
 	const pipeline = unified().use(remarkParse).use(remarkFrontmatterSyntax)
 	if (mathPlugins) {
 		pipeline.use(mathPlugins.remarkMath, { singleDollarTextMath: false })
@@ -446,16 +246,13 @@ function createRenderPipeline(
 	if (useGfm) pipeline.use(remarkGfm)
 	else pipeline.use(remarkFastTables)
 
-	applyProcessors(pipeline, remarkProcessors)
 	if (mathPlugins) pipeline.use(mathPlugins.remarkPitayaInlineMath)
 
 	pipeline.use(remarkStripFrontmatter).use(remarkRehype, { allowDangerousHtml: false })
 
-	applyProcessors(pipeline, rehypeProcessors)
 	if (mathPlugins) pipeline.use(mathPlugins.rehypePitayaMath)
 
 	pipeline
-		.use(createRehypeSemanticRegistrations(surface))
 		.use(rehypeCallouts)
 		.use(rehypeWikiLinks)
 		.use(rehypeInlineMarks)
@@ -481,85 +278,29 @@ async function loadMathPipelinePlugins(): Promise<MathPipelinePlugins> {
 	}
 }
 
-export function createRenderer(options: RendererOptions = {}): Renderer {
-	const surface = options.surface ?? "reading-view"
-	const preprocessors = options.preprocessors
-	const processors = options.processors
-	const selectedPreprocessors =
-		(preprocessors && getOptionPreprocessors(preprocessors, surface)) ??
-		getMarkdownPreprocessorEntries(surface)
-	const remarkProcessors =
-		(processors && getOptionProcessors(processors, surface, "remark")) ??
-		getMarkdownProcessorEntries(surface, "remark")
-	const rehypeProcessors =
-		(processors && getOptionProcessors(processors, surface, "rehype")) ??
-		getMarkdownProcessorEntries(surface, "rehype")
-	const standardPipeline = createRenderPipeline(surface, remarkProcessors, rehypeProcessors, false)
-	const gfmPipeline = createRenderPipeline(surface, remarkProcessors, rehypeProcessors, true)
-	let standardMathPipeline: ReturnType<typeof createRenderPipeline> | undefined
-	let gfmMathPipeline: ReturnType<typeof createRenderPipeline> | undefined
-	let mathPluginsPromise: Promise<MathPipelinePlugins> | undefined
+type RenderPipeline = ReturnType<typeof createRenderPipeline>
 
-	async function getMathPipeline(
-		useGfm: boolean,
-	): Promise<ReturnType<typeof createRenderPipeline>> {
-		const existing = useGfm ? gfmMathPipeline : standardMathPipeline
-		if (existing) return existing
-		mathPluginsPromise ??= loadMathPipelinePlugins()
-		const plugins = await mathPluginsPromise
-		const created = createRenderPipeline(
-			surface,
-			remarkProcessors,
-			rehypeProcessors,
-			useGfm,
-			plugins,
-		)
-		if (useGfm) gfmMathPipeline = created
-		else standardMathPipeline = created
-		return created
-	}
+const pipelines = new Map<string, Promise<RenderPipeline>>()
 
-	return {
-		render: async (markdown: string) => {
-			const preprocessedMarkdown = await applyPreprocessors(
-				markdown,
-				surface,
-				selectedPreprocessors,
-			)
-			const features = detectRendererFeatureFlags(preprocessedMarkdown, {
-				forceAll: remarkProcessors.length > 0 || rehypeProcessors.length > 0,
-				hasTextTransforms: hasMarkdownTextRegistrations(),
-			})
-			const pipeline = features.hasMath
-				? await getMathPipeline(features.hasGfmSyntax)
-				: features.hasGfmSyntax
-					? gfmPipeline
-					: standardPipeline
-			const result = await pipeline.process({
-				value: features.hasMath
-					? normalizeMathDelimiters(preprocessedMarkdown)
-					: preprocessedMarkdown,
-				data: createRendererFeatureData(features),
-			})
-			return String(result) as SanitizedMarkdownHtml
-		},
-	}
+function getPipeline({ hasGfmSyntax, hasMath }: RendererFeatureFlags): Promise<RenderPipeline> {
+	const key = `${hasGfmSyntax}:${hasMath}`
+	const existing = pipelines.get(key)
+	if (existing) return existing
+	const mathPlugins = hasMath ? loadMathPipelinePlugins() : Promise.resolve(undefined)
+	const created = mathPlugins.then((plugins) => createRenderPipeline(hasGfmSyntax, plugins))
+	pipelines.set(key, created)
+	created.catch(() => pipelines.delete(key))
+	return created
 }
 
-let sharedRenderer:
-	| {
-			version: string
-			renderer: Renderer
-	  }
-	| undefined
-
-export function getSharedRenderer(): Renderer {
-	const version = `${getMarkdownRegistryVersion()}:${getCalloutRegistryVersion()}`
-	if (sharedRenderer?.version !== version) {
-		sharedRenderer = {
-			version,
-			renderer: createRenderer(),
-		}
-	}
-	return sharedRenderer.renderer
+/** The HTML that comes back is already sanitized. */
+export async function renderMarkdown(markdown: string): Promise<string> {
+	const features = detectRendererFeatureFlags(markdown)
+	const pipeline = await getPipeline(features)
+	return String(
+		await pipeline.process({
+			value: features.hasMath ? normalizeMathDelimiters(markdown) : markdown,
+			data: createRendererFeatureData(features),
+		}),
+	)
 }

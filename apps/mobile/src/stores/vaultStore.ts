@@ -10,7 +10,6 @@ import {
 	getPlatform,
 	type VaultMetadata,
 	type VaultRegistryEntry,
-	type VaultRegistryPatch,
 	type WatchEvent,
 } from "@/platform"
 import {
@@ -18,13 +17,16 @@ import {
 	getBaseName,
 	getContentFingerprint,
 	getParentPath,
+	getVaultFilePath,
 	isPathOrDescendant,
 	joinPath,
 	normalizePath,
 	splitExtension,
 	toVaultRelativePath,
+	VAULT_CONFIG_DIR,
 } from "@/utils/paths"
 import { getPortableFileNameError } from "@/vault/fileName"
+import { closeStateFiles } from "@/vault/stateFile"
 import { sortRecentVaults } from "@/vault/vaultFiles"
 import {
 	isEmptyVaultIndexDelta,
@@ -33,7 +35,6 @@ import {
 	type VaultIndexChange,
 	type VaultIndexDelta,
 } from "@/vault/vaultIndex"
-import { closeVaultStateFiles } from "@/vault/vaultStateFiles"
 
 import { assertVaultPathWritable, assertVaultTreeWritable, useAccessStore } from "./accessStore"
 import { useSyncStore } from "./syncStore"
@@ -279,7 +280,6 @@ export interface VaultState {
 	openVault: (path: string, options?: OpenVaultOptions) => Promise<void>
 	switchVault: (path: string, options?: OpenVaultOptions) => Promise<void>
 	resolveFolderOpen: (folderPath: string) => VaultRegistryEntry | null
-	loadVaultSnapshot: (path: string) => Promise<void>
 	closeVault: () => Promise<void>
 	refreshFiles: () => Promise<void>
 	scanFolder: (folderPath: string) => Promise<void>
@@ -287,7 +287,6 @@ export interface VaultState {
 	loadRecentVaults: () => Promise<void>
 	clearPendingOnboardingNotePath: () => void
 	removeRecentVault: (uuid: string) => Promise<void>
-	patchRecentVault: (uuid: string, patch: VaultRegistryPatch) => Promise<void>
 	createFile: (parentPath: string, name: string) => Promise<string>
 	createFileWithContent: (parentPath: string, name: string, content: string) => Promise<string>
 	createFolder: (parentPath: string, name: string) => Promise<string>
@@ -359,7 +358,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 		openVault: async (path, options) => {
 			const platform = getPlatform()
-			if ((await platform.window.claimVault(path)) === "focused-owner") return
 			set({ loading: true, error: null, pendingOnboardingNotePath: null })
 			try {
 				const metadata = await platform.vault.openVault(path)
@@ -392,13 +390,11 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				await get().loadRecentVaults()
 			} catch (e) {
 				set({ loading: false, error: String(e) })
-				if (!get().vault) await platform.window.releaseVault()
 			}
 		},
 
 		switchVault: async (path, options) => {
 			if (get().vault?.path === path) return
-			if ((await getPlatform().window.claimVault(path)) === "focused-owner") return
 			await get().closeVault()
 			await get().openVault(path, options)
 		},
@@ -411,35 +407,12 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			)
 		},
 
-		loadVaultSnapshot: async (path) => {
-			const platform = getPlatform()
-			set({ loading: true, error: null })
-			try {
-				const metadata = await platform.vault.openVault(path)
-				const [files, access] = await Promise.all([
-					platform.vault.scanVault(metadata.path),
-					platform.sync.getKnownAccess(metadata.path),
-					useSyncStore.getState().loadSyncPreferences(metadata.path),
-				])
-
-				useAccessStore.getState().setAccess(access, metadata.path)
-				set({
-					vault: metadata,
-					...resetVaultIndex(metadata.path, files),
-					loading: false,
-					pendingOnboardingNotePath: null,
-				})
-			} catch (e) {
-				set({ loading: false, error: String(e) })
-			}
-		},
-
 		closeVault: async () => {
 			const { stopWatcher, vault } = get()
 			stopWatcher?.()
 			clearWatcherBatch()
 			useAccessStore.getState().resetAccess()
-			if (vault) await closeVaultStateFiles(vault.path)
+			if (vault) await closeStateFiles(getVaultFilePath(vault.path, VAULT_CONFIG_DIR))
 			set({
 				vault: null,
 				...resetVaultIndex("", []),
@@ -447,7 +420,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				error: null,
 				pendingOnboardingNotePath: null,
 			})
-			if (vault) await getPlatform().window.releaseVault()
 		},
 
 		refreshFiles: async () => {
@@ -512,13 +484,6 @@ export const useVaultStore = create<VaultState>((set, get) => {
 				console.error("[Recent vault removal failed]", { uuid, error })
 				set({ error: String(error) })
 			}
-		},
-
-		patchRecentVault: async (uuid, patch) => {
-			const vault = getPlatform().vault
-			if (!vault.patchVaultRegistry) return
-			await vault.patchVaultRegistry(uuid, patch)
-			await get().loadRecentVaults()
 		},
 
 		createFile: async (parentPath, name) => {

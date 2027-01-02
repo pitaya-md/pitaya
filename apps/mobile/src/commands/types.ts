@@ -7,9 +7,8 @@ export interface CommandHotkey {
 }
 
 export interface CommandExecutionContext {
-	source: "palette" | "hotkey" | "vim" | "slash" | "api" | "menu" | "test"
+	source: "palette" | "hotkey" | "slash" | "api" | "menu" | "test"
 	input?: string
-	vimName?: string
 	payload?: unknown
 }
 
@@ -24,14 +23,6 @@ export interface CommandEntry {
 	icon?: CommandIcon
 	hotkey?: CommandHotkey
 	execute: (context: CommandExecutionContext) => void | Promise<void>
-}
-
-export interface VimCommandChoice {
-	name: string
-	commandId: string
-	label: string
-	category: string
-	isPrimary: boolean
 }
 
 export type CommandRegistrySubscriber = () => void

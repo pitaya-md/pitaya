@@ -66,11 +66,7 @@ describe("vaultStore renameFile", () => {
 		)
 		expect(noteCache.getEntry(oldPath)).toBeUndefined()
 		expect(noteCache.getEntry(newPath)?.openTabCount).toBe(1)
-		expect(
-			Object.values(useWorkspaceStore.getState().panes).flatMap((pane) =>
-				pane.tabs.map((tab) => tab.filePath),
-			),
-		).toContain(newPath)
+		expect(useWorkspaceStore.getState().tabs.map((tab) => tab.filePath)).toContain(newPath)
 	})
 
 	it("moves folder descendants through cache and tabs", async () => {
@@ -114,10 +110,8 @@ describe("vaultStore renameFile", () => {
 		expect(writeFile).toHaveBeenCalledWith("/vault/Folder/Current.md", "changed")
 		expect(renameFile).toHaveBeenCalledWith("/vault/Folder", "/vault/Archive/Folder")
 		expect(noteCache.getEntry("/vault/Archive/Folder/Current.md")).toBeDefined()
-		expect(
-			Object.values(useWorkspaceStore.getState().panes).flatMap((pane) =>
-				pane.tabs.map((tab) => tab.filePath),
-			),
-		).toContain("/vault/Archive/Folder/Current.md")
+		expect(useWorkspaceStore.getState().tabs.map((tab) => tab.filePath)).toContain(
+			"/vault/Archive/Folder/Current.md",
+		)
 	})
 })

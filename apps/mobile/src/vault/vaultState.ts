@@ -1,16 +1,7 @@
 import { getPlatform } from "@/platform"
+import { getVaultFilePath, VAULT_FILES } from "@/utils/paths"
 
 import { getStateFile, type StateFile, type StateFileIo } from "./stateFile"
-
-export {
-	closeStateFiles,
-	flushStateFiles,
-	resetStateFiles,
-	type StateFile,
-	type StateFileIo,
-} from "./stateFile"
-
-import { getVaultFilePath, VAULT_FILES } from "@/utils/paths"
 
 export interface LocalVaultState {
 	version: number

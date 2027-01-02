@@ -3,7 +3,6 @@ import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
 
 import { noteCache } from "@/notes/noteCache"
-import { extractHeadings, type NoteHeading } from "@/notes/outline"
 
 export type EditorMode = "source" | "live-preview" | "reading" | "side-by-side"
 
@@ -13,20 +12,13 @@ export interface CursorPosition {
 	offset: number
 }
 
-export interface DocumentOverview {
-	filePath: string
-	headings: NoteHeading[]
-}
-
 export interface EditorState {
 	activeFilePath: string | null
 	mode: EditorMode
 	cursor: CursorPosition | null
-	document: DocumentOverview | null
 
 	setActiveFile: (filePath: string | null) => void
 	updateCursor: (cursor: CursorPosition) => void
-	updateDocument: (filePath: string, body: string) => void
 	setMode: (mode: EditorMode) => void
 	flushActive: () => Promise<void>
 }
@@ -37,19 +29,11 @@ export const useEditorStore = create<EditorState>()(
 			activeFilePath: null,
 			mode: "live-preview" as EditorMode,
 			cursor: null,
-			document: null,
 
 			setActiveFile: (filePath) => {
 				set((s) => {
 					s.activeFilePath = filePath
 					s.cursor = null
-				})
-			},
-
-			updateDocument: (filePath, body) => {
-				const overview = { filePath, headings: extractHeadings(body) }
-				set((s) => {
-					s.document = overview
 				})
 			},
 

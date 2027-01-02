@@ -7,7 +7,7 @@ React Native. The same plugin and theme files run on both.
 
 ```text
 crates/     Rust: the desktop app and everything it is built from
-packages/   TypeScript of the mobile app and of plugins
+packages/   public plugin API and what runs beside plugins
 apps/       mobile (Expo)
 ```
 

@@ -3,12 +3,12 @@ import { devtools } from "zustand/middleware"
 
 import { mutateNote } from "@/notes/mutateNote"
 import { noteCache } from "@/notes/noteCache"
-import { renameTagInContent, setTagsInFrontmatter } from "@/notes/noteFrontmatter"
+import { renameTagInContent } from "@/notes/noteFrontmatter"
 import { getPlatform, type VaultTag } from "@/platform"
 import { oneAtATime } from "@/utils/oneAtATime"
 import { joinPath, mapWithConcurrency, VAULT_FILES } from "@/utils/paths"
 
-import { assertVaultPathWritable, canWriteVaultPath } from "./accessStore"
+import { canWriteVaultPath } from "./accessStore"
 import { useVaultStore } from "./vaultStore"
 
 export interface TagsState {
@@ -19,7 +19,6 @@ export interface TagsState {
 	/** Reads the tags that the notes have on the disk now, and their colors. */
 	refresh: () => Promise<void>
 	setTagColor: (vaultPath: string, tag: string, color: string | null) => Promise<void>
-	setTagsForFile: (filePath: string, tags: string[]) => Promise<void>
 	renameTag: (vaultPath: string, oldTag: string, newTag: string) => Promise<number>
 }
 
@@ -71,11 +70,6 @@ export const useTagsStore = create<TagsState>()(
 				const chosen = color ? { [tag]: color } : {}
 				const tagColors = await getPlatform().noteIndex.changeTagColors(vaultPath, [tag], chosen)
 				if (useVaultStore.getState().vault?.path === vaultPath) set({ tagColors })
-			},
-
-			setTagsForFile: async (filePath, tags) => {
-				assertVaultPathWritable(filePath)
-				await mutateNote(filePath, (content) => setTagsInFrontmatter(content, tags))
 			},
 
 			renameTag: async (vaultPath, oldTag, newTag) => {

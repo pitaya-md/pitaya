@@ -14,7 +14,6 @@ export interface NoteSharesState {
 	publish: (vaultId: string, filePath: string, bundle: SharedNoteBundle) => Promise<NoteShareInfo>
 	publishAgain: (share: NoteShareInfo, bundle: SharedNoteBundle) => Promise<void>
 	revoke: (vaultId: string, shareId: string) => Promise<void>
-	movePath: (oldPath: string, newPath: string) => void
 	clear: () => void
 }
 
@@ -24,7 +23,7 @@ function messageOf(error: unknown): string {
 
 export const useNoteSharesStore = create<NoteSharesState>()(
 	devtools(
-		immer((set, get) => {
+		immer((set) => {
 			const store = (share: NoteShareInfo) =>
 				set((state) => {
 					if (state.vaultId === share.vaultId) state.sharesByPath[share.filePath] = share
@@ -87,15 +86,6 @@ export const useNoteSharesStore = create<NoteSharesState>()(
 						for (const [path, share] of Object.entries(state.sharesByPath)) {
 							if (share.id === shareId) delete state.sharesByPath[path]
 						}
-					})
-				},
-
-				movePath: (oldPath, newPath) => {
-					const share = get().sharesByPath[oldPath]
-					if (!share) return
-					set((state) => {
-						delete state.sharesByPath[oldPath]
-						state.sharesByPath[newPath] = { ...share, filePath: newPath }
 					})
 				},
 

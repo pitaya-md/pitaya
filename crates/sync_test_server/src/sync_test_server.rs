@@ -1,6 +1,6 @@
 //! A sync server in memory, for tests. It fails, repeats and reorders on request.
 //!
-//! It behaves as `packages/sync-api` and its tests show. Where they leave a question open, the
+//! It behaves as the clients of the real server expect. Where they leave a question open, the
 //! answer is a field of [`Rules`], so that a test can try both.
 
 mod accounts;

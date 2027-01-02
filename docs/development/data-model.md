@@ -5,12 +5,12 @@ see the same layout in the [user documentation](https://github.com/pitaya-md/doc
 
 ## Files: `VaultIndex`
 
-`packages/core/src/vault/vaultIndex.ts` is the single in-memory model of the vault's files, owned
+`apps/mobile/src/vault/vaultIndex.ts` is the single in-memory model of the vault's files, owned
 by `vaultStore`.
 
 - **What it holds:** entries by path, each folder's children kept sorted, tree nodes for the
   sidebar, modification times, and the database view notes.
-- **Sorting:** one rule, `compareFileEntryNames` in `@pitaya/platform/utils`. Folders come first,
+- **Sorting:** one rule, `compareFileEntryNames` in `src/utils/paths.ts`. Folders come first,
   names compare naturally (2 before 10), ignoring case and accents.
 - **Updates:** apply patches, never rescan. Every `apply`, `replaceSubtree`, or `replaceAll`
   returns a `VaultIndexDelta` (added, removed, modified, changed folders). Unchanged folders keep
@@ -24,7 +24,7 @@ by `vaultStore`.
 - **Reading it:** use `getVaultIndex()`, or the hooks in `vaultIndexHooks.ts` (`useFolderEntries`,
   `useVaultModifiedTimes`). `vaultStore.files` is a compatibility array, rebuilt
   only on structural changes, so its `mtime` can lag after a save.
-- **File kinds:** `isImagePath` and `isPdfPath` in `@pitaya/platform/utils` are the only rule.
+- **File kinds:** `isImagePath` and `isPdfPath` in `src/utils/paths.ts` are the only rule.
 
 Consumers that need to react to changes subscribe to the deltas instead of diffing `files`. The
 sidebar, the database runtime, and app indexing do this, on desktop and mobile.
@@ -37,13 +37,13 @@ and to read on the UI thread.
 
 - **Following the vault:** the desktop applies the events of the vault on a background thread. The
   phone hears none, so `Index::reconcile` compares the files with the index at each question.
-- **On the phone:** `OpenVault` in `mobile_core` answers, and `NoteIndex` in `@pitaya/platform` is how
+- **On the phone:** `OpenVault` in `mobile_core` answers, and `NoteIndex` in `src/platform` is how
   the TypeScript asks.
 - **Link rule:** `Snapshot::follow` is the only place that decides where a link leads.
 - **Persistence:** `.pitaya/cache/notes.index`, thrown away when it does not fit the vault.
 - **Renames:** `RenamePlan::apply` writes `.pitaya/cache/rename.json` first, and removes it at the
   end. `resume_rename` finishes what a crash interrupted, so call it when a vault opens.
-- **Same results as TypeScript:** `fixtures/notes_index` records what the TypeScript packages do.
+- **Same results as TypeScript:** `fixtures/notes_index` records what the TypeScript of the phone does.
   Vitest and the Rust crate both compare themselves with the files. Run
   `bun fixtures/notes_index/generate.ts` after changing the TypeScript side. A file without inputs
   there, and all of `fixtures/templates`, is of something that only Rust does now.
@@ -61,14 +61,13 @@ The crate `search` has the index, the query language and the passages around a m
 
 ## Notes in memory: NoteCache
 
-`packages/core/src/noteCache.ts` holds the content of open and recently read notes. It handles
+`apps/mobile/src/notes/noteCache.ts` holds the content of open and recently read notes. It handles
 autosave (2 s debounce), external changes, and renames. Unused entries with no open tab
 are evicted after 15 minutes.
 
 ## State files
 
-Small JSON state goes through one engine, `getStateFile` in `packages/platform/src/stateFile.ts`,
-re-exported from `packages/core/src/vault/vaultStateFiles.ts`.
+Small JSON state goes through one engine, `getStateFile` in `apps/mobile/src/vault/stateFile.ts`.
 
 - There is one cached instance per path, and updates apply in order.
 - Writes are serialized, debounced, and atomic (`fs.atomicWriteFile`).
@@ -80,8 +79,8 @@ Use it for any new vault state instead of reading and writing JSON by hand.
 
 ## `.pitaya` layout
 
-File names live in `VAULT_FILES` (`packages/platform/src/utils.ts`), and sync rules live in
-`packages/platform/src/sync-rules.ts`.
+File names live in `VAULT_FILES` (`apps/mobile/src/utils/paths.ts`), and sync rules live in
+`apps/mobile/src/sync/syncRules.ts`.
 
 | File | Holds | Syncs |
 | --- | --- | --- |

@@ -104,18 +104,6 @@ export function isHiddenVaultPath(
 	return segments.some((segment) => segment.startsWith("."))
 }
 
-export function archiveEntrySegments(entryName: string): string[] {
-	const parts = entryName.replaceAll("\\", "/").split("/")
-	if (
-		entryName.startsWith("/") ||
-		/^[A-Za-z]:/u.test(entryName) ||
-		parts.some((part) => part === ".." || part.includes("\0"))
-	) {
-		throw new Error("Archive entry escapes destination")
-	}
-	return parts.slice(1).filter((part) => part && part !== ".")
-}
-
 function parseJsonObject(text: string | null): Record<string, unknown> | null {
 	if (!text) return null
 	try {

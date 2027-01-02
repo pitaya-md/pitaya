@@ -1,10 +1,4 @@
-import {
-	getPlatform,
-	type SyncPreferences,
-	type VaultMetadata,
-	type VaultRegistryEntry,
-} from "@/platform"
-import { useSyncStore } from "@/stores/syncStore"
+import { getPlatform, type VaultMetadata, type VaultRegistryEntry } from "@/platform"
 import { type OpenVaultOptions, useVaultStore } from "@/stores/vaultStore"
 import { getVaultFilePath, VAULT_FILES } from "@/utils/paths"
 
@@ -15,12 +9,6 @@ export const DEFAULT_VAULT_NAME = "My Vault"
 export type PickedFolder =
 	| { kind: "existing"; entry: VaultRegistryEntry }
 	| { kind: "new"; path: string; defaultName: string }
-
-export interface CreateVaultFromFolderOptions {
-	name: string
-	syncPreferences: SyncPreferences
-	createOnboardingNote?: boolean
-}
 
 export function getRegistryOpenOptions(entry: VaultRegistryEntry): OpenVaultOptions {
 	return { name: entry.name }
@@ -47,17 +35,6 @@ export async function resolvePickedFolder(folderPath: string): Promise<PickedFol
 	const entry = useVaultStore.getState().resolveFolderOpen(folderPath)
 	if (entry) return { kind: "existing", entry }
 	return { kind: "new", path: folderPath, defaultName: await getDefaultVaultName(folderPath) }
-}
-
-export async function createVaultFromFolder(
-	folderPath: string,
-	{ name, syncPreferences, createOnboardingNote = true }: CreateVaultFromFolderOptions,
-): Promise<VaultMetadata> {
-	const vaultName = name.trim()
-	if (!vaultName) throw new Error("Vault name cannot be empty.")
-	const vault = await openVaultSession(folderPath, { name: vaultName, createOnboardingNote })
-	await useSyncStore.getState().saveSyncPreferences(vault.path, syncPreferences)
-	return vault
 }
 
 export function consumePendingOnboardingNote(open: (filePath: string) => void): void {

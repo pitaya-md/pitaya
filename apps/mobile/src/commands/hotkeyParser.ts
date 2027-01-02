@@ -1,7 +1,5 @@
 import type { HotkeyOverride, HotkeyOverrides, ParsedHotkey } from "./hotkeyTypes"
 
-const isMac = typeof navigator !== "undefined" && /Mac|iPod|iPhone|iPad/.test(navigator.userAgent)
-
 function splitHotkey(hotkeyString: string): string[] {
 	const keys = hotkeyString.toLowerCase().trim()
 	if (keys === "+") return ["+"]
@@ -40,32 +38,4 @@ export function parseHotkeyOverrides(stored: unknown): HotkeyOverrides {
 		if (Object.keys(override).length > 0) overrides[id] = override
 	}
 	return overrides
-}
-
-export function matchesEvent(parsed: ParsedHotkey, event: KeyboardEvent): boolean {
-	const modPressed = isMac ? event.metaKey : event.ctrlKey
-
-	if (parsed.mod && !modPressed) return false
-	if (!parsed.mod && modPressed && !parsed.meta && !parsed.ctrl) return false
-
-	if (parsed.shift && !event.shiftKey) return false
-	if (!parsed.shift && event.shiftKey) return false
-
-	if (parsed.alt && !event.altKey) return false
-	if (!parsed.alt && event.altKey) return false
-
-	if (parsed.ctrl && !event.ctrlKey) return false
-	if (parsed.meta && !event.metaKey) return false
-
-	const eventKey = event.key.toLowerCase()
-	const parsedKey = parsed.key.toLowerCase()
-
-	if (parsedKey === "tab") return eventKey === "tab"
-	if (parsedKey === "enter") return eventKey === "enter"
-	if (parsedKey === "escape") return eventKey === "escape"
-	if (parsedKey === "backspace") return eventKey === "backspace"
-	if (parsedKey === "delete") return eventKey === "delete"
-	if (parsedKey === "space") return eventKey === " "
-
-	return eventKey === parsedKey
 }

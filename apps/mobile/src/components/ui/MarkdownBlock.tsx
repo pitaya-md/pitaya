@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useState } from "react"
 import { openLinksOutside } from "@/components/ui/documentLinks"
 import { applyThemeSheet } from "@/features/themes/themeDom"
 import type { ThemeSheet } from "@/features/themes/themeSheet"
-import { getSharedRenderer } from "@/markdown/pipeline"
+import { renderMarkdown } from "@/markdown/pipeline"
 
 const markdownStyles = `
 html, body { margin: 0; padding: 0; background: transparent; }
@@ -37,11 +37,9 @@ export default function MarkdownBlock({
 
 	useEffect(() => {
 		let active = true
-		void getSharedRenderer()
-			.render(content)
-			.then((renderedHtml) => {
-				if (active) setHtml(renderedHtml)
-			})
+		void renderMarkdown(content).then((renderedHtml) => {
+			if (active) setHtml(renderedHtml)
+		})
 		return () => {
 			active = false
 		}

@@ -64,12 +64,9 @@ export function useMobileRuntime(): MobileRuntimeState {
 
 	useEffect(() => {
 		let canceled = false
-		const stopAppRuntime = startAppRuntime({
-			persistWorkspace: false,
-			onVaultOpened: (vault) => {
-				void useHotkeysStore.getState().loadOverrides(vault.path)
-				void loadRecentSearches(vault.path)
-			},
+		const stopAppRuntime = startAppRuntime((vault) => {
+			void useHotkeysStore.getState().loadOverrides(vault.path)
+			void loadRecentSearches(vault.path)
 		})
 		const stopHotkeys = startHotkeys()
 		const stopSettings = startSettings()

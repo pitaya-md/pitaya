@@ -49,12 +49,8 @@ function getFrontmatterPrefix(rawContent: string): string {
 
 function markFileTabsDirty(filePath: string): void {
 	const workspace = useWorkspaceStore.getState()
-	for (const pane of Object.values(workspace.panes)) {
-		for (const tab of pane.tabs) {
-			if (tab.tabType === "file" && tab.filePath === filePath && !tab.isDirty) {
-				workspace.markTabDirty(tab.id, true)
-			}
-		}
+	for (const tab of workspace.tabs) {
+		if (tab.filePath === filePath && !tab.isDirty) workspace.markTabDirty(tab.id, true)
 	}
 }
 

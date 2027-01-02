@@ -45,7 +45,7 @@ export function useNoteMenu({
 	)
 	const toggleExcludedPath = useSyncStore((state) => state.toggleExcludedPath)
 	const pluginItems = usePluginStatusItems()
-	const tabCount = useWorkspaceStore((state) => state.panes[state.activePaneId]?.tabs.length ?? 0)
+	const tabCount = useWorkspaceStore((state) => state.tabs.length)
 	const vaultPath = useVaultStore((state) => state.vault?.path)
 	const sheetParams = filePath ? { filePath } : undefined
 

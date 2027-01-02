@@ -3,10 +3,9 @@ import { devtools } from "zustand/middleware"
 import { immer } from "zustand/middleware/immer"
 
 import type { SyncConfig } from "@/platform"
-import { normalizeServerUrl, resolveSyncServerUrl } from "@/sync/serverConfig"
+import { resolveSyncServerUrl } from "@/sync/serverConfig"
 import {
 	createDefaultSyncConfig,
-	linkRemoteVault,
 	readSyncConfig,
 	unlinkRemoteVault,
 	updateSyncConfig,
@@ -23,7 +22,6 @@ export interface RemoteVaultState {
 	linkedVaultId: string | null
 	syncConfig: SyncConfig
 
-	linkVault: (vaultPath: string, remoteVaultId: string) => Promise<void>
 	unlinkVault: (vaultPath: string) => Promise<void>
 	loadLink: (vaultPath: string) => Promise<void>
 	updateSyncConfigValue: <K extends keyof SyncConfig>(
@@ -32,8 +30,6 @@ export interface RemoteVaultState {
 		value: SyncConfig[K],
 	) => Promise<void>
 	setSyncEnabled: (vaultPath: string, enabled: boolean) => Promise<void>
-	setSelfHosted: (vaultPath: string, selfHosted: boolean) => Promise<void>
-	saveServerUrl: (vaultPath: string, serverUrl: string) => Promise<void>
 }
 
 export const useRemoteVaultStore = create<RemoteVaultState>()(
@@ -41,14 +37,6 @@ export const useRemoteVaultStore = create<RemoteVaultState>()(
 		immer((set, get) => ({
 			linkedVaultId: null,
 			syncConfig: createDefaultSyncConfig(),
-
-			linkVault: async (vaultPath, remoteVaultId) => {
-				await linkRemoteVault(vaultPath, remoteVaultId)
-				set((state) => {
-					state.linkedVaultId = remoteVaultId
-					state.syncConfig.remoteVaultId = remoteVaultId
-				})
-			},
 
 			unlinkVault: async (vaultPath) => {
 				await useSyncStore.getState().stopSync({ unlinked: vaultPath })
@@ -102,14 +90,6 @@ export const useRemoteVaultStore = create<RemoteVaultState>()(
 					}
 				}
 				await get().updateSyncConfigValue(vaultPath, "enabled", enabled)
-			},
-
-			setSelfHosted: async (vaultPath, selfHosted) => {
-				await get().updateSyncConfigValue(vaultPath, "selfHosted", selfHosted)
-			},
-
-			saveServerUrl: async (vaultPath, serverUrl) => {
-				await get().updateSyncConfigValue(vaultPath, "serverUrl", normalizeServerUrl(serverUrl))
 			},
 		})),
 		{ name: "remoteVaultStore" },

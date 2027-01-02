@@ -6,20 +6,12 @@ import { useEditorStore } from "@/stores/editorStore"
 import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
 import { useSyncLogStore } from "@/stores/syncLogStore"
 import { useSyncStore } from "@/stores/syncStore"
-import { useUIStore } from "@/stores/uiStore"
 import { useVaultStore } from "@/stores/vaultStore"
-import { inferFileTabKind, useWorkspaceStore, type WorkspaceState } from "@/stores/workspaceStore"
+import { getActiveTab, useWorkspaceStore, type WorkspaceState } from "@/stores/workspaceStore"
 import { resolveSyncServerUrl } from "@/sync/serverConfig"
+import { isPdfPath } from "@/utils/paths"
 
 import { completeFirstRunOnboarding } from "./appStartup"
-
-export interface AppRuntimeOptions {
-	persistWorkspace?: boolean
-	trackActiveFile?: boolean
-	onVaultOpened?: (vault: VaultMetadata) => void
-	onWorkspaceRestored?: (vault: VaultMetadata) => void
-	onWorkspacePersistError?: (error: unknown, vaultPath: string) => void
-}
 
 export interface SyncStartInput {
 	authenticated: boolean
@@ -28,8 +20,6 @@ export interface SyncStartInput {
 	vaultPath: string | null
 	linkedVaultId: string | null
 }
-
-const WORKSPACE_PERSIST_DELAY_MS = 500
 
 export function canStartSync(input: SyncStartInput): boolean {
 	const serverUrl = resolveSyncServerUrl(input.syncConfig)
@@ -43,58 +33,9 @@ export function canStartSync(input: SyncStartInput): boolean {
 	)
 }
 
-function startWorkspacePersistence(
-	vaultPath: string,
-	onError: AppRuntimeOptions["onWorkspacePersistError"],
-): () => void {
-	let persistTimer: ReturnType<typeof setTimeout> | null = null
-	const persist = () => {
-		persistTimer = null
-		useWorkspaceStore
-			.getState()
-			.persistWorkspace(vaultPath)
-			.catch((error) => onError?.(error, vaultPath))
-	}
-	const schedulePersist = () => {
-		if (persistTimer) clearTimeout(persistTimer)
-		persistTimer = setTimeout(persist, WORKSPACE_PERSIST_DELAY_MS)
-	}
-	const unsubscribeWorkspace = useWorkspaceStore.subscribe((state, previousState) => {
-		if (
-			state.panes !== previousState.panes ||
-			state.splitTree !== previousState.splitTree ||
-			state.activePaneId !== previousState.activePaneId
-		) {
-			schedulePersist()
-		}
-	})
-	const unsubscribeUI = useUIStore.subscribe((state, previousState) => {
-		if (
-			state.leftSidebarCollapsed !== previousState.leftSidebarCollapsed ||
-			state.leftSidebarWidth !== previousState.leftSidebarWidth ||
-			state.rightSidebarCollapsed !== previousState.rightSidebarCollapsed ||
-			state.rightSidebarPanel !== previousState.rightSidebarPanel ||
-			state.quickFinderPreview !== previousState.quickFinderPreview ||
-			state.recentCommandIds !== previousState.recentCommandIds
-		) {
-			schedulePersist()
-		}
-	})
-	schedulePersist()
-	return () => {
-		unsubscribeWorkspace()
-		unsubscribeUI()
-		if (!persistTimer) return
-		clearTimeout(persistTimer)
-		persist()
-	}
-}
-
 function getActiveMarkdownFilePath(workspace: WorkspaceState): string | null {
-	const pane = workspace.panes[workspace.activePaneId]
-	const tab = pane?.tabs.find((candidate) => candidate.id === pane.activeTabId)
-	if (tab?.tabType !== "file") return null
-	return (tab.fileKind ?? inferFileTabKind(tab.filePath)) === "markdown" ? tab.filePath : null
+	const filePath = getActiveTab(workspace)?.filePath
+	return filePath && !isPdfPath(filePath) ? filePath : null
 }
 
 function startActiveFileTracking(): () => void {
@@ -106,54 +47,28 @@ function startActiveFileTracking(): () => void {
 	syncActiveFile(useWorkspaceStore.getState())
 	return useWorkspaceStore.subscribe((workspace, previousWorkspace) => {
 		if (
-			workspace.panes !== previousWorkspace.panes ||
-			workspace.activePaneId !== previousWorkspace.activePaneId
+			workspace.tabs !== previousWorkspace.tabs ||
+			workspace.activeTabId !== previousWorkspace.activeTabId
 		) {
 			syncActiveFile(workspace)
 		}
 	})
 }
 
-function startVaultSession(options: AppRuntimeOptions): () => void {
-	let currentVault: VaultMetadata | null = useVaultStore.getState().vault
-	let stopWorkspacePersistence: (() => void) | null = null
-	let active = true
-
-	const openVaultSession = (vault: VaultMetadata) => {
-		completeFirstRunOnboarding()
-		options.onVaultOpened?.(vault)
-		if (options.persistWorkspace === false) return
-		void useWorkspaceStore
-			.getState()
-			.loadWorkspace(vault.path)
-			.finally(() => {
-				if (!active || currentVault !== vault) return
-				stopWorkspacePersistence = startWorkspacePersistence(
-					vault.path,
-					options.onWorkspacePersistError,
-				)
-				options.onWorkspaceRestored?.(vault)
-			})
-	}
-
-	if (currentVault) openVaultSession(currentVault)
-	const unsubscribe = useVaultStore.subscribe((state) => {
-		if (state.vault === currentVault) return
-		currentVault = state.vault
-		stopWorkspacePersistence?.()
-		stopWorkspacePersistence = null
-		if (state.vault) {
-			openVaultSession(state.vault)
+function startVaultSession(onVaultOpened: (vault: VaultMetadata) => void): () => void {
+	let currentVault: VaultMetadata | null = null
+	const followVault = (vault: VaultMetadata | null) => {
+		if (vault === currentVault) return
+		currentVault = vault
+		if (!vault) {
+			useWorkspaceStore.getState().reset()
 			return
 		}
-		useWorkspaceStore.getState().reset()
-	})
-
-	return () => {
-		active = false
-		unsubscribe()
-		stopWorkspacePersistence?.()
+		completeFirstRunOnboarding()
+		onVaultOpened(vault)
 	}
+	followVault(useVaultStore.getState().vault)
+	return useVaultStore.subscribe((state) => followVault(state.vault))
 }
 
 export function startSyncLifecycle(): () => void {
@@ -216,10 +131,9 @@ export function startSyncLifecycle(): () => void {
 	}
 }
 
-export function startAppRuntime(options: AppRuntimeOptions = {}): () => void {
+export function startAppRuntime(onVaultOpened: (vault: VaultMetadata) => void): () => void {
 	noteCache.start()
-	const disposers = [startVaultSession(options), startNoteIndex()]
-	if (options.trackActiveFile !== false) disposers.push(startActiveFileTracking())
+	const disposers = [startVaultSession(onVaultOpened), startNoteIndex(), startActiveFileTracking()]
 	return () => {
 		for (const dispose of disposers.reverse()) dispose()
 		noteCache.stop()

@@ -60,18 +60,6 @@ export function canWriteVaultPath(
 	return evaluator.canWrite(relativePath, isDirectory || relativePath === "")
 }
 
-export function canReadVaultPath(
-	absolutePath: string,
-	isDirectory = false,
-	evaluator: AccessEvaluator = useAccessStore.getState().evaluator,
-	vaultPath: string | null = getCurrentVaultPath(),
-): boolean {
-	if (!evaluator.restricted) return true
-	const relativePath = toRelative(absolutePath, vaultPath)
-	if (relativePath === null) return true
-	return evaluator.canRead(relativePath, isDirectory || relativePath === "")
-}
-
 export function canWriteVaultTree(
 	absolutePath: string,
 	isDirectory: boolean,

@@ -3,29 +3,16 @@ import { create } from "zustand"
 import { getPlatform } from "@/platform"
 import { getVaultFilePath, VAULT_CONFIG_DIR } from "@/utils/paths"
 
-import { matchesEvent, parseHotkey, parseHotkeyOverrides } from "./hotkeyParser"
-import type { HotkeyBinding, HotkeyOverrides, ParsedHotkey } from "./hotkeyTypes"
-import { commandRegistry } from "./index"
+import { parseHotkeyOverrides } from "./hotkeyParser"
+import type { HotkeyBinding, HotkeyOverrides } from "./hotkeyTypes"
 import type { CommandEntry } from "./types"
-
-interface ParsedHotkeyBinding {
-	binding: HotkeyBinding
-	parsedKeys: ParsedHotkey
-}
 
 interface HotkeysState {
 	bindings: HotkeyBinding[]
-	parsedBindings: ParsedHotkeyBinding[]
 	overrides: HotkeyOverrides
 
 	syncCommands: (commands: readonly CommandEntry[]) => void
-	applyBindings: (bindings: HotkeyBinding[], overrides: HotkeyOverrides) => void
 	loadOverrides: (vaultPath: string) => Promise<void>
-	saveOverrides: (vaultPath: string) => Promise<void>
-	updateBinding: (id: string, keys: string) => void
-	resetBinding: (id: string) => void
-	resetAll: () => void
-	handleKeyEvent: (event: KeyboardEvent) => boolean
 }
 
 function getHotkeysPath(vaultPath: string): string {
@@ -64,27 +51,12 @@ function isSameCommandBinding(existing: HotkeyBinding, next: HotkeyBinding): boo
 	)
 }
 
-function withBindings(
-	bindings: HotkeyBinding[],
-	previous: ParsedHotkeyBinding[] = [],
-): Pick<HotkeysState, "bindings" | "parsedBindings"> {
-	const parsedByBinding = new Map(previous.map((parsed) => [parsed.binding, parsed]))
-	return {
-		bindings,
-		parsedBindings: bindings.map(
-			(binding) =>
-				parsedByBinding.get(binding) ?? { binding, parsedKeys: parseHotkey(binding.keys) },
-		),
-	}
-}
-
 export const useHotkeysStore = create<HotkeysState>((set, get) => ({
 	bindings: [],
-	parsedBindings: [],
 	overrides: {},
 
 	syncCommands: (commands) => {
-		const { bindings, parsedBindings, overrides } = get()
+		const { bindings, overrides } = get()
 		const existingById = new Map(bindings.map((binding) => [binding.id, binding]))
 		let changed = commands.length !== bindings.length
 		const nextBindings = commands.map((command, index) => {
@@ -97,11 +69,7 @@ export const useHotkeysStore = create<HotkeysState>((set, get) => ({
 			changed = true
 			return applyOverride(next, overrides)
 		})
-		if (changed) set(withBindings(nextBindings, parsedBindings))
-	},
-
-	applyBindings: (bindings, overrides) => {
-		set({ ...withBindings(bindings, get().parsedBindings), overrides })
+		if (changed) set({ bindings: nextBindings })
 	},
 
 	loadOverrides: async (vaultPath) => {
@@ -114,81 +82,11 @@ export const useHotkeysStore = create<HotkeysState>((set, get) => ({
 			const raw = await getPlatform().fs.readFile(getHotkeysPath(vaultPath))
 			const overrides = parseHotkeyOverrides(JSON.parse(raw))
 			set({
-				...withBindings(resetBindings.map((binding) => applyOverride(binding, overrides))),
+				bindings: resetBindings.map((binding) => applyOverride(binding, overrides)),
 				overrides,
 			})
 		} catch {
-			set({ ...withBindings(resetBindings), overrides: {} })
+			set({ bindings: resetBindings, overrides: {} })
 		}
-	},
-
-	saveOverrides: async (vaultPath) => {
-		const { bindings, overrides: currentOverrides } = get()
-		const activeBindingIds = new Set(bindings.map((binding) => binding.id))
-		const overrides: HotkeyOverrides = Object.fromEntries(
-			Object.entries(currentOverrides).filter(([id]) => !activeBindingIds.has(id)),
-		)
-
-		for (const binding of bindings) {
-			if (binding.keys !== binding.defaultKeys || !binding.enabled) {
-				overrides[binding.id] = {
-					keys: binding.keys,
-					enabled: binding.enabled,
-				}
-			}
-		}
-		set({ overrides })
-
-		try {
-			await getPlatform().fs.atomicWriteFile(
-				getHotkeysPath(vaultPath),
-				JSON.stringify(overrides, null, "\t"),
-			)
-		} catch {}
-	},
-
-	updateBinding: (id, keys) => {
-		const { bindings, parsedBindings } = get()
-		set(
-			withBindings(
-				bindings.map((binding) => (binding.id === id ? { ...binding, keys } : binding)),
-				parsedBindings,
-			),
-		)
-	},
-
-	resetBinding: (id) => {
-		const { bindings, parsedBindings } = get()
-		set(
-			withBindings(
-				bindings.map((binding) =>
-					binding.id === id ? { ...binding, keys: binding.defaultKeys, enabled: true } : binding,
-				),
-				parsedBindings,
-			),
-		)
-	},
-
-	resetAll: () => {
-		set(
-			withBindings(
-				get().bindings.map((binding) => ({
-					...binding,
-					keys: binding.defaultKeys,
-					enabled: true,
-				})),
-			),
-		)
-	},
-
-	handleKeyEvent: (event) => {
-		for (const { binding, parsedKeys } of get().parsedBindings) {
-			if (!binding.enabled || binding.scope !== "global" || !binding.keys) continue
-			if (!matchesEvent(parsedKeys, event)) continue
-			if (!commandRegistry.execute(binding.id, { source: "hotkey" })) continue
-			event.preventDefault()
-			return true
-		}
-		return false
 	},
 }))

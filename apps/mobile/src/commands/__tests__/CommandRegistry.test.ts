@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
 import { CommandRegistry } from "@/commands/CommandRegistry"
-import { buildVimCommandChoices, normalizeVimCommandName } from "@/commands/vimNames"
 
 describe("CommandRegistry", () => {
 	it("registers, executes, unregisters, and notifies subscribers", () => {
@@ -108,61 +107,5 @@ describe("CommandRegistry", () => {
 		} finally {
 			errorSpy.mockRestore()
 		}
-	})
-
-	it("resolves active vim choices and ignores removed commands", () => {
-		const registry = new CommandRegistry()
-		const execute = vi.fn()
-		const unregister = registry.register({
-			id: "file.new",
-			label: "New Note",
-			category: "File",
-			aliases: ["new-note"],
-			execute,
-		})
-
-		expect(registry.executeVimCommand("new_note")).toBe(true)
-		expect(execute).toHaveBeenCalledWith({
-			source: "vim",
-			vimName: "new_note",
-			input: undefined,
-		})
-
-		unregister()
-
-		expect(registry.getVimChoices()).toEqual([])
-		expect(registry.executeVimCommand("new_note")).toBe(false)
-	})
-})
-
-describe("vim command names", () => {
-	it("normalizes names for Vim command parsing", () => {
-		expect(normalizeVimCommandName("file.new")).toBe("file_new")
-		expect(normalizeVimCommandName("New Note")).toBe("new_note")
-		expect(normalizeVimCommandName("123 jump")).toBe("pitaya_123_jump")
-		expect(normalizeVimCommandName("write")).toBe("pitaya_write")
-	})
-
-	it("keeps primary ID names when aliases collide", () => {
-		const choices = buildVimCommandChoices([
-			{
-				id: "file.new",
-				label: "New Note",
-				category: "File",
-				aliases: ["open"],
-				execute: () => {},
-			},
-			{
-				id: "workspace.open",
-				label: "Open Workspace",
-				category: "Workspace",
-				aliases: ["open"],
-				execute: () => {},
-			},
-		])
-
-		expect(choices.map((choice) => choice.name)).toContain("file_new")
-		expect(choices.map((choice) => choice.name)).toContain("workspace_open")
-		expect(choices.map((choice) => choice.name)).not.toContain("open")
 	})
 })

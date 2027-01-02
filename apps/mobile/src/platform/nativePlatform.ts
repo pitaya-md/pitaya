@@ -1,6 +1,6 @@
 import { Platform as ReactNativePlatform } from "react-native"
 
-import type { NativePlatform } from "./index"
+export type NativePlatform = "android" | "ios" | "linux" | "macos" | "web" | "windows"
 
 export function getNativePlatform(): NativePlatform {
 	switch (ReactNativePlatform.OS) {

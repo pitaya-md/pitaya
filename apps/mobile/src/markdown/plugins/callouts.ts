@@ -1,9 +1,9 @@
 import type { Plugin } from "unified"
 import { visit } from "unist-util-visit"
 
+import { resolveCalloutType } from "@/markdown/callouts/calloutTypes"
 import { getCalloutIconPaths } from "@/markdown/callouts/icons"
 import { parseCalloutMarker } from "@/markdown/callouts/model"
-import { getCalloutStyleVariables, resolveCalloutType } from "@/markdown/callouts/registry"
 import { getRendererFeatureFlags } from "@/markdown/features"
 
 type HastNode = {
@@ -20,8 +20,7 @@ type HastNode = {
 }
 
 function createCalloutProperties(type: string, fold: string | undefined): Record<string, unknown> {
-	const definition = resolveCalloutType(type)
-	const styles = getCalloutStyleVariables(definition)
+	const style = resolveCalloutType(type).type
 	const className = ["markdown-callout"]
 	if (fold) className.push("is-collapsible")
 	if (fold === "-") className.push("is-collapsed")
@@ -30,7 +29,7 @@ function createCalloutProperties(type: string, fold: string | undefined): Record
 		"data-callout": type,
 		"data-callout-fold": fold ?? "",
 		...(fold === "+" ? { open: true } : {}),
-		style: `--callout-color: ${styles.color}; --callout-bg: ${styles.backgroundColor}`,
+		style: `--callout-color: var(--callout-${style}-color, var(--callout-note-color, var(--accent))); --callout-bg: var(--callout-${style}-bg, var(--callout-note-bg, var(--accent-subtle)))`,
 	}
 }
 

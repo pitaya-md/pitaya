@@ -67,10 +67,7 @@ function readPhone(): PluginPhone {
 	}
 }
 
-const readOpenFiles = (): string[] =>
-	Object.values(useWorkspaceStore.getState().panes).flatMap(({ tabs }) =>
-		tabs.flatMap((tab) => (tab.tabType === "file" ? [tab.filePath] : [])),
-	)
+const readOpenFiles = (): string[] => useWorkspaceStore.getState().tabs.map((tab) => tab.filePath)
 
 /** No plugin starts before the blocked ones are known. */
 function readWanted(): Wanted | null {
@@ -217,7 +214,7 @@ export function startPlugins(): () => void {
 			if (state.vault !== previous.vault) follow()
 		}),
 		useWorkspaceStore.subscribe((state, previous) => {
-			if (state.panes !== previous.panes) follow()
+			if (state.tabs !== previous.tabs) follow()
 		}),
 		useEditorStore.subscribe((state, previous) => {
 			if (state.activeFilePath !== previous.activeFilePath) follow()

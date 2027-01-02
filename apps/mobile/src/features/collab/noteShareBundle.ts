@@ -53,8 +53,8 @@ async function embedImages(html: string, notePath: string, vaultPath: string) {
 export async function buildSharedNoteBundle(notePath: string): Promise<SharedNoteBundle> {
 	return await buildBundle(notePath, {
 		render: async (markdown) => {
-			const { createRenderer } = await import("@/markdown/pipeline")
-			return await createRenderer({ surface: "export" }).render(markdown)
+			const { renderMarkdown } = await import("@/markdown/pipeline")
+			return await renderMarkdown(markdown)
 		},
 		embedImages,
 	})

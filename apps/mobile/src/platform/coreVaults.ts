@@ -12,7 +12,6 @@ import {
 	getMobileVaultAccess,
 	getRootFolderName,
 	type MobileVaultRootRecord,
-	rememberActualUri,
 } from "./vaultRoots"
 
 /** A file or folder of a vault that the core reads and writes. `path` is relative to the vault. */
@@ -72,12 +71,5 @@ export function toCoreFileMetadata(file: { created: number; modified: number }):
 
 export async function scanCoreVault(vault: CorePath): Promise<FileEntry[]> {
 	const entries = await askVault(vault, (core, location) => core.vaultEntries(location))
-	return entries.map((entry) => {
-		const file = toCoreFileEntry(vault, entry)
-		if (entry.diskPath !== null) {
-			const segments = entry.diskPath.split("/").map(encodeURIComponent)
-			rememberActualUri(file.path, [vault.root.directoryUri, ...segments].join("/"))
-		}
-		return file
-	})
+	return entries.map((entry) => toCoreFileEntry(vault, entry))
 }

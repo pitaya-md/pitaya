@@ -11,12 +11,6 @@ export interface FileMetadata {
 	modifiedAt: number
 }
 
-export interface TextFileRead {
-	content: string
-	modifiedAt: number
-	size: number
-}
-
 export interface FileSnapshot {
 	content: string
 	hash: string
@@ -42,7 +36,6 @@ export interface FileSystem {
 	keepNoteVersion?(path: string, content: string, reason: "external" | "restore"): Promise<void>
 	readFile(path: string): Promise<string>
 	readFileSnapshot(path: string): Promise<FileSnapshot>
-	readTextFiles(paths: readonly string[]): Promise<(TextFileRead | null)[]>
 	readBinaryFile?(path: string): Promise<Uint8Array>
 	writeFileSnapshot?(path: string, content: string): Promise<FileSnapshot>
 	/** One text with what was typed over `base` and what something else made of `base` meanwhile. */
@@ -53,7 +46,6 @@ export interface FileSystem {
 	 * A file that is missing is made when `base` is empty. */
 	editFile(path: string, base: string, content: string): Promise<boolean>
 	writeBinaryFile(path: string, data: Uint8Array): Promise<void>
-	copyFile?(sourcePath: string, targetPath: string): Promise<void>
 	deleteFile(path: string): Promise<void>
 	renameFile(oldPath: string, newPath: string): Promise<void>
 	createDir(path: string): Promise<void>
@@ -65,6 +57,4 @@ export interface FileSystem {
 		callback: (event: WatchEvent) => void,
 		options?: WatchOptions,
 	): Promise<() => void>
-	downloadFile(url: string, destPath: string): Promise<void>
-	downloadAndExtract(url: string, destDir: string): Promise<void>
 }

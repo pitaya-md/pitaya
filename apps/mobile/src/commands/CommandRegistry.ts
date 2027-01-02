@@ -3,9 +3,7 @@ import type {
 	CommandExecutionContext,
 	CommandRegistrySnapshot,
 	CommandRegistrySubscriber,
-	VimCommandChoice,
 } from "./types"
-import { buildVimCommandChoices } from "./vimNames"
 
 export class CommandRegistry {
 	private commands = new Map<string, CommandEntry>()
@@ -13,8 +11,6 @@ export class CommandRegistry {
 	private version = 0
 	private commandsCache: CommandEntry[] = []
 	private snapshotCache: CommandRegistrySnapshot = { version: 0, commands: [] }
-	private vimChoicesCache: VimCommandChoice[] = []
-	private vimChoiceByNameCache = new Map<string, VimCommandChoice>()
 	private cacheDirty = true
 
 	register(command: CommandEntry): () => void {
@@ -70,18 +66,6 @@ export class CommandRegistry {
 		}
 	}
 
-	getVimChoices(): VimCommandChoice[] {
-		this.refreshCache()
-		return this.vimChoicesCache
-	}
-
-	executeVimCommand(name: string, input?: string): boolean {
-		this.refreshCache()
-		const choice = this.vimChoiceByNameCache.get(name)
-		if (!choice) return false
-		return this.execute(choice.commandId, { source: "vim", vimName: name, input })
-	}
-
 	clear(): void {
 		if (this.commands.size === 0) return
 		this.commands.clear()
@@ -105,8 +89,6 @@ export class CommandRegistry {
 			version: this.version,
 			commands: this.commandsCache,
 		}
-		this.vimChoicesCache = buildVimCommandChoices(this.commandsCache)
-		this.vimChoiceByNameCache = new Map(this.vimChoicesCache.map((choice) => [choice.name, choice]))
 		this.cacheDirty = false
 	}
 }

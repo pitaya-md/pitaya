@@ -1,6 +1,6 @@
-import { vi } from "vitest"
+import { type Mock, vi } from "vitest"
 
-export const getPlatform = vi.fn(() => ({
+export const getPlatform: Mock = vi.fn(() => ({
 	fs: {
 		readFile: vi.fn().mockResolvedValue(""),
 		readFileSnapshot: vi.fn().mockResolvedValue({
@@ -29,18 +29,7 @@ export const getPlatform = vi.fn(() => ({
 	app: {
 		getCurrentAppVersion: vi.fn().mockResolvedValue("0.1.0"),
 		openExternalUrl: vi.fn().mockResolvedValue(undefined),
-		resolveFileAssetUrl: vi.fn((path: string) => `asset://${path}`),
-	},
-	appUpdates: {
-		getStatus: vi.fn(),
-		configure: vi.fn(),
-		checkForUpdate: vi.fn(),
-		downloadUpdate: vi.fn(),
-		installNow: vi.fn(),
-		setInstallOnQuit: vi.fn(),
-		fetchChangelog: vi.fn(),
-		onStatusChanged: vi.fn(() => () => {}),
 	},
 }))
 
-export const initPlatform = vi.fn()
+export const initPlatform: Mock = vi.fn()

@@ -5,7 +5,6 @@ export interface RendererFeatureFlags {
 	hasWikiLinks: boolean
 	hasTaskLists: boolean
 	hasCodeBlocks: boolean
-	hasTextTransforms: boolean
 	hasTables: boolean
 	hasGfmSyntax: boolean
 	hasMath: boolean
@@ -13,25 +12,7 @@ export interface RendererFeatureFlags {
 	hasHighlights: boolean
 }
 
-interface RendererFeatureOptions {
-	forceAll?: boolean
-	hasTextTransforms: boolean
-}
-
 const rendererFeatureDataKey = "pitayaRendererFeatures"
-
-const allRendererFeatures: RendererFeatureFlags = {
-	hasCallouts: true,
-	hasWikiLinks: true,
-	hasTaskLists: true,
-	hasCodeBlocks: true,
-	hasTextTransforms: true,
-	hasTables: true,
-	hasGfmSyntax: true,
-	hasMath: true,
-	hasInlineTags: true,
-	hasHighlights: true,
-}
 
 const taskListPattern = /(?:^|\n)[ \t>]*(?:[-+*]|\d+[.)])\s+\[[ xX]\](?:\s|$)/
 const codeBlockPattern = /(?:^|\n)(?:\s{0,3}(?:```|~~~)|(?: {4}|\t)\S)/
@@ -53,39 +34,12 @@ function hasAutolinkLiteral(markdown: string): boolean {
 	return false
 }
 
-function isRendererFeatureFlags(value: unknown): value is RendererFeatureFlags {
-	if (typeof value !== "object" || value === null) return false
-	const flags = value as RendererFeatureFlags
-	return (
-		typeof flags.hasCallouts === "boolean" &&
-		typeof flags.hasWikiLinks === "boolean" &&
-		typeof flags.hasTaskLists === "boolean" &&
-		typeof flags.hasCodeBlocks === "boolean" &&
-		typeof flags.hasTextTransforms === "boolean" &&
-		typeof flags.hasTables === "boolean" &&
-		typeof flags.hasGfmSyntax === "boolean" &&
-		typeof flags.hasMath === "boolean" &&
-		typeof flags.hasInlineTags === "boolean" &&
-		typeof flags.hasHighlights === "boolean"
-	)
-}
-
-export function detectRendererFeatureFlags(
-	markdown: string,
-	options: RendererFeatureOptions,
-): RendererFeatureFlags {
-	if (options.forceAll) {
-		return {
-			...allRendererFeatures,
-			hasMath: mathCandidatePattern.test(markdown) && containsMarkdownMath(markdown),
-		}
-	}
+export function detectRendererFeatureFlags(markdown: string): RendererFeatureFlags {
 	return {
 		hasCallouts: calloutPattern.test(markdown),
 		hasWikiLinks: markdown.includes("[["),
 		hasTaskLists: taskListPattern.test(markdown),
 		hasCodeBlocks: codeBlockPattern.test(markdown),
-		hasTextTransforms: options.hasTextTransforms,
 		hasTables: tablePattern.test(markdown),
 		hasGfmSyntax:
 			markdown.includes("~~") || hasAutolinkLiteral(markdown) || footnotePattern.test(markdown),
@@ -96,9 +50,9 @@ export function detectRendererFeatureFlags(
 }
 
 export function getRendererFeatureFlags(file: unknown): RendererFeatureFlags {
-	const data = (file as { data?: Record<string, unknown> } | undefined)?.data
-	const features = data?.[rendererFeatureDataKey]
-	return isRendererFeatureFlags(features) ? features : allRendererFeatures
+	return (file as { data: Record<string, unknown> }).data[
+		rendererFeatureDataKey
+	] as RendererFeatureFlags
 }
 
 export function createRendererFeatureData(features: RendererFeatureFlags): Record<string, unknown> {
