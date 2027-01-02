@@ -7,6 +7,7 @@ use gpui::{
     StyledImage, Window, canvas, div, img, px, size,
 };
 use json_canvas::{Arrow, BackgroundStyle, Content, Node, Side};
+use language::tr;
 use thumbnails::{Fit, Picture, Place};
 use ui::{Camera, Icon, Label, ThemeContext, Tone};
 use vault::VaultPath;
@@ -76,13 +77,17 @@ impl CanvasTab {
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(Label::new("Double-click to add a card").tone(Tone::Muted))
+                .child(Label::new(tr!("Double-click to add a card")).tone(Tone::Muted))
         });
         div()
             .id("canvas-page")
             .debug_selector(|| "canvas-page".into())
             .role(Role::Group)
-            .aria_label(format!("Canvas with {count} cards"))
+            .aria_label(tr!(
+                count,
+                one: "Canvas with {count} card",
+                other: "Canvas with {count} cards"
+            ))
             .relative()
             .size_full()
             .overflow_hidden()

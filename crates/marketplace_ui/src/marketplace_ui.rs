@@ -9,6 +9,7 @@ mod templates;
 use std::sync::Arc;
 
 use gpui::{App, AppContext, Context, Global, Window};
+use language::tr;
 use marketplace::{EntryId, HttpWeb, Kind, Web};
 use serde_json::Value;
 use settings_ui::{BROWSE_THEMES, DeviceConfig, run_command};
@@ -20,6 +21,8 @@ use workspace::{
 pub use page::MarketplacePage;
 use store::{Key, Marketplace};
 use templates::TemplateLink;
+
+language::translations!();
 
 const OPEN: &str = "marketplace.open";
 
@@ -84,15 +87,18 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     let folder = DeviceConfig::folder(cx).join("marketplace");
     let store = cx.new(|cx| Marketplace::new(web, folder.into(), cx));
     ItemKinds::add(MarketplacePage::kind(store.clone()), cx)?;
-    let browse_themes =
-        Command::in_workspace(BROWSE_THEMES, "Browse Themes", |workspace, window, cx| {
+    let browse_themes = Command::in_workspace(
+        BROWSE_THEMES,
+        tr!("Browse Themes"),
+        |workspace, window, cx| {
             cx.set_global(Linked::Kind(Kind::Theme));
             open(workspace, window, cx);
-        });
-    Commands::register("Appearance", [browse_themes], cx)?;
+        },
+    );
+    Commands::register(tr!("Appearance"), [browse_themes], cx)?;
     let open_command =
-        Command::in_workspace(OPEN, "Open Marketplace", open).menu(MenuName::View, 1);
-    Commands::register("App", [open_command], cx)?;
+        Command::in_workspace(OPEN, tr!("Open Marketplace"), open).menu(MenuName::View, 1);
+    Commands::register(tr!("App"), [open_command], cx)?;
     AppLinkKinds::add(AppLinkKind::new("marketplace", open_link), cx)?;
     AppLinkKinds::add(AppLinkKind::new("t", open_template), cx)?;
     cx.observe_new::<Workspace>(move |workspace, window, cx| {

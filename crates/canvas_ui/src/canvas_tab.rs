@@ -20,6 +20,7 @@ use gpui::{
     SharedString, Styled, Subscription, Task, WeakEntity, Window, div, point, px,
 };
 use json_canvas::{Canvas, Content};
+use language::tr;
 use serde_json::{Value, json};
 use thumbnails::Thumbnails;
 use ui::{Button, ButtonVariant, Camera, IconName, Label, ThemeContext, Tone, ZOOM_STEP};
@@ -86,7 +87,7 @@ impl CanvasTab {
     pub const ID: &'static str = "canvas";
 
     pub(crate) fn kind() -> ItemKind {
-        let kind = ItemKind::new(Self::ID, "Canvas", |request: OpenItem, _, cx| {
+        let kind = ItemKind::new(Self::ID, tr!("Canvas"), |request: OpenItem, _, cx| {
             let Some(path) = request.location.path.clone() else {
                 return Task::ready(Err(NoFile.into()));
             };
@@ -336,10 +337,8 @@ impl CanvasTab {
         let zoom = SharedString::from(format!("{}%", (zoom * 100.).round()));
         let nodes = self.canvas.nodes.iter();
         let count = nodes.filter(|node| !matches!(node.content, Content::Group { .. }));
-        let count = match count.count() {
-            1 => "1 card".to_owned(),
-            count => format!("{count} cards"),
-        };
+        let count = count.count();
+        let count = tr!(count, one: "{count} card", other: "{count} cards");
         div()
             .flex()
             .flex_none()
@@ -360,7 +359,7 @@ impl CanvasTab {
                     .child(Label::new(count).tone(Tone::Muted)),
             )
             .child(
-                Button::icon_only("canvas-smaller", IconName::Minus, "Zoom Out")
+                Button::icon_only("canvas-smaller", IconName::Minus, tr!("Zoom Out"))
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_by(1. / ZOOM_STEP, None, cx))),
             )
             .child(
@@ -369,17 +368,17 @@ impl CanvasTab {
                     .on_click(cx.listener(|this, _, _, cx| this.look(None, cx))),
             )
             .child(
-                Button::icon_only("canvas-larger", IconName::Plus, "Zoom In")
+                Button::icon_only("canvas-larger", IconName::Plus, tr!("Zoom In"))
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_by(ZOOM_STEP, None, cx))),
             )
     }
 
     fn tools(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let add = Button::new("canvas-add-card", "Add Card")
+        let add = Button::new("canvas-add-card", tr!("Add Card"))
             .icon(IconName::Plus)
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, window, cx| this.add_card(None, window, cx)));
-        let add_note = Button::new("canvas-add-note", "Add Note…")
+        let add_note = Button::new("canvas-add-note", tr!("Add Note…"))
             .icon(IconName::Note)
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, window, cx| {
@@ -393,7 +392,7 @@ impl CanvasTab {
                     workspace.update(cx, choose).ok();
                 });
             }));
-        let delete = Button::icon_only("canvas-delete", IconName::Trash, "Delete")
+        let delete = Button::icon_only("canvas-delete", IconName::Trash, tr!("Delete"))
             .disabled(self.selected.is_empty())
             .on_click(cx.listener(|this, _, _, cx| this.remove_selected(cx)));
         div()
@@ -414,10 +413,10 @@ impl CanvasTab {
             .items_center()
             .justify_center()
             .gap(px(12.))
-            .child(Label::new("This canvas cannot be shown"))
+            .child(Label::new(tr!("This canvas cannot be shown")))
             .child(Label::new(problem.to_owned()).tone(Tone::Muted))
             .child(
-                Button::new("canvas-elsewhere", "Open in Default App")
+                Button::new("canvas-elsewhere", tr!("Open in Default App"))
                     .variant(ButtonVariant::Secondary)
                     .on_click(cx.listener(|this, _, _, cx| {
                         let vault = this.vault.read(cx).vault();

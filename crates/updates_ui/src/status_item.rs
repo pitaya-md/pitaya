@@ -2,6 +2,7 @@ use gpui::{
     AppContext, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, Render,
     SharedString, Styled, Subscription, Window, div,
 };
+use language::tr;
 use ui::{Button, IconName, MenuItem, Popover, Spinner, Tooltip, rems_from_px};
 use updates::Update;
 use workspace::{ActiveItem, IdTaken, StatusItem, StatusItemKind, StatusItemKinds, StatusPlace};
@@ -50,17 +51,19 @@ impl UpdateStatus {
     }
 
     fn problem(problem: SharedString, updater: Entity<Updater>) -> Div {
-        let button =
-            Button::status_item("update-status", "Update Failed").icon(IconName::TriangleWarning);
+        let button = Button::status_item("update-status", tr!("Update Failed"))
+            .icon(IconName::TriangleWarning);
         let button = button.tooltip(Tooltip::new(problem));
         let menu = Popover::menu(button, move |menu, _, cx| {
             let is_waiting = matches!(updater.read(cx).state(), State::Ready(..));
             let (again, dismiss) = (updater.clone(), updater.clone());
             menu.item(
-                MenuItem::new("Try Again", move |_, cx| again.update(cx, Updater::check))
-                    .disabled(is_waiting),
+                MenuItem::new(tr!("Try Again"), move |_, cx| {
+                    again.update(cx, Updater::check)
+                })
+                .disabled(is_waiting),
             )
-            .item(MenuItem::new("Dismiss", move |_, cx| {
+            .item(MenuItem::new(tr!("Dismiss"), move |_, cx| {
                 dismiss.update(cx, Updater::dismiss_problem);
             }))
             .separator()
@@ -78,20 +81,20 @@ impl UpdateStatus {
                 let has_failed = state.failure().is_some();
                 let installs = state.installs_on_quit(cx);
                 let updater = updater.clone();
-                let menu = menu.item(MenuItem::new("Restart Now", move |_, cx| {
+                let menu = menu.item(MenuItem::new(tr!("Restart Now"), move |_, cx| {
                     updater.update(cx, Updater::restart);
                 }));
                 if has_failed {
                     menu
                 } else {
-                    let choice = MenuItem::new("Install When Pitaya Quits", move |_, cx| {
+                    let choice = MenuItem::new(tr!("Install When Pitaya Quits"), move |_, cx| {
                         Updater::set_installs_on_quit(!installs, cx);
                     });
                     menu.item(choice.checked(installs))
                 }
             } else {
                 let page = page.clone();
-                menu.item(MenuItem::new("Open Download Page", move |_, cx| {
+                menu.item(MenuItem::new(tr!("Open Download Page"), move |_, cx| {
                     cx.open_url(&page);
                 }))
             };
@@ -102,7 +105,7 @@ impl UpdateStatus {
 }
 
 fn settings() -> MenuItem {
-    MenuItem::new("Update Settings…", |_, cx| show_page(cx))
+    MenuItem::new(tr!("Update Settings…"), |_, cx| show_page(cx))
 }
 
 impl Render for UpdateStatus {
@@ -111,18 +114,20 @@ impl Render for UpdateStatus {
         let state = updater.read(cx);
         let item = match state.state() {
             State::Ready(update, _) => Some(Self::found(
-                "Restart to Update".to_owned(),
+                tr!("Restart to Update").to_string(),
                 update,
                 updater.clone(),
             )),
             State::Available(update, _) => {
-                let label = format!("Pitaya {} Is Available", update.version);
+                let label = tr!("Pitaya {version} Is Available", version = update.version);
                 Some(Self::found(label, update, updater.clone()))
             }
-            State::Checking if state.is_by_hand() => Some(Self::activity("Checking for Updates…")),
+            State::Checking if state.is_by_hand() => {
+                Some(Self::activity(tr!("Checking for Updates…")))
+            }
             State::Downloading { .. } => {
                 let percent = state.state().percent().unwrap_or_default();
-                Some(Self::activity(format!("Downloading Update… {percent}%")))
+                Some(Self::activity(tr!("Downloading Update… {percent}%")))
             }
             _ => state
                 .new_problem()

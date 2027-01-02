@@ -1,0 +1,12 @@
+{
+	"The installer did not finish": "O instalador não terminou",
+	"it holds no app": "não contém um app",
+	"it holds {name} {version}": "contém {name} {version}",
+	"it is not complete": "não está completo",
+	"its package cannot be checked": "não é possível conferir o pacote",
+	"its package is of another kind": "o pacote é de outro tipo",
+	"its package is somewhere else": "o pacote está em outro lugar",
+	"the answer ended too early": "a resposta acabou cedo demais",
+	"the answer is too large": "a resposta é grande demais",
+	"{version} is a beta version": "{version} é uma versão beta"
+}

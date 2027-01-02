@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, App, AppContext, Context, Entity, FontWeight, InteractiveElement, IntoElement,
     ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window, div, relative,
 };
+use language::{Text, tr};
 use markdown_ui::ReadingText;
 use marketplace::{Catalog, Entry, Kind, is_newer};
 use plugin_ui::{InstalledPlugin, Plugins, are_allowed, ask_to_turn_on, blocked_reason};
@@ -12,7 +13,7 @@ use ui::{
 };
 
 use crate::{
-    page::{MarketplacePage, count},
+    page::MarketplacePage,
     store::{Installed, Loaded, Marketplace, Place, key},
 };
 
@@ -39,21 +40,23 @@ fn confirm_uninstall(
 ) {
     let message = match entry.kind {
         Kind::Plugin => {
-            "Its settings and everything that it stored for this vault are deleted too. You cannot \
-             undo this."
+            tr!(
+                "Its settings and everything that it stored for this vault are deleted too. You \
+                 cannot undo this."
+            )
         }
-        Kind::Theme => "Its files are deleted. You cannot undo this.",
+        Kind::Theme => tr!("Its files are deleted. You cannot undo this."),
     };
     let alert = Alert {
-        title: format!("Uninstall {}?", entry.name).into(),
+        title: tr!("Uninstall {name}?", name = entry.name).into(),
         message: message.into(),
         buttons: vec![
             AlertButton {
-                label: "Uninstall".into(),
+                label: tr!("Uninstall").into(),
                 role: ButtonRole::Destructive,
             },
             AlertButton {
-                label: "Cancel".into(),
+                label: tr!("Cancel").into(),
                 role: ButtonRole::Cancel,
             },
         ],
@@ -76,9 +79,11 @@ fn use_button(place: &Place, entry: &Entry, cx: &App) -> Option<Button> {
             let is_on = plugins.read(cx).is_on(&plugin.manifest.id);
             let may_run = are_allowed(cx) && blocked_reason(&plugin, cx).is_none();
             (!is_on && may_run).then(|| {
-                Button::new("marketplace-turn-on", "Turn On…").on_click(move |_, window, cx| {
-                    ask_to_turn_on(&plugins, &plugin, window, cx);
-                })
+                Button::new("marketplace-turn-on", tr!("Turn On…")).on_click(
+                    move |_, window, cx| {
+                        ask_to_turn_on(&plugins, &plugin, window, cx);
+                    },
+                )
             })
         }
         Kind::Theme => {
@@ -89,7 +94,11 @@ fn use_button(place: &Place, entry: &Entry, cx: &App) -> Option<Button> {
             let name = theme.manifest.name.clone();
             let settings = config.settings.clone();
             let is_used = settings.read(cx).get().appearance.theme == name;
-            let label = if is_used { "In Use" } else { "Use Theme" };
+            let label = if is_used {
+                tr!("In Use")
+            } else {
+                tr!("Use Theme")
+            };
             let button = Button::new("marketplace-use", label).disabled(is_used);
             Some(button.on_click(move |_, _, cx| {
                 let name = name.clone();
@@ -120,7 +129,7 @@ impl MarketplacePage {
             about.push(entry.author.clone());
         }
         if entry.listing.is_none() && self.store.read(cx).catalog.ready().is_some() {
-            about.push("Not in the marketplace".to_owned());
+            about.push(tr!("Not in the marketplace").to_string());
         }
         let header = detail_header(
             entry.name.clone(),
@@ -151,7 +160,7 @@ impl MarketplacePage {
             return Vec::new();
         };
         if self.store.read(cx).is_working(place, entry) {
-            return vec![Spinner::new("marketplace-working", "Working").into_any_element()];
+            return vec![Spinner::new("marketplace-working", tr!("Working")).into_any_element()];
         }
         let may_install =
             catalog.check_listed(entry).is_ok() && (entry.kind == Kind::Theme || are_allowed(cx));
@@ -166,11 +175,11 @@ impl MarketplacePage {
         };
         let more = self.more_menu(entry, installed.is_some(), place);
         let Some(installed) = installed else {
-            return vec![install("Install".into()), more];
+            return vec![install(tr!("Install").into()), more];
         };
         let mut actions = Vec::new();
         match catalog.update(entry, &installed.version) {
-            Some(version) => actions.push(install(format!("Update to {version}").into())),
+            Some(version) => actions.push(install(tr!("Update to {version}").into())),
             None => {
                 actions.extend(use_button(place, entry, cx).map(IntoElement::into_any_element));
             }
@@ -185,14 +194,14 @@ impl MarketplacePage {
         let button = Button::icon_only(
             "marketplace-more",
             IconName::MoreHorizontal,
-            format!("More for {}", entry.name),
+            tr!("More for {name}", name = entry.name),
         );
         let (store, place, entry) = (self.store.clone(), place.clone(), entry.clone());
         let menu = Popover::menu(button, move |menu, _, _| {
             let menu = match source.clone() {
                 Some(source) => {
                     let open = move |_: &mut Window, cx: &mut App| cx.open_url(&source);
-                    menu.item(MenuItem::new("Show Source", open).icon(IconName::ExternalLink))
+                    menu.item(MenuItem::new(tr!("Show Source"), open).icon(IconName::ExternalLink))
                 }
                 None => menu,
             };
@@ -209,7 +218,7 @@ impl MarketplacePage {
                 menu
             };
             menu.item(
-                MenuItem::new("Uninstall", uninstall)
+                MenuItem::new(tr!("Uninstall"), uninstall)
                     .icon(IconName::Trash)
                     .destructive(),
             )
@@ -232,17 +241,19 @@ impl MarketplacePage {
         };
         let problem = self.place.as_ref();
         if let Some(problem) = problem.and_then(|place| store.problem(place, entry)) {
-            let title = "That did not work".to_owned();
+            let title = tr!("That did not work").to_string();
             rows.push(notice("marketplace.failed", title, problem.to_string()));
         }
         if entry.kind == Kind::Plugin && !are_allowed(cx) {
             let row = SettingsRow::new(
                 "marketplace.restricted",
-                "Plugins from other people are off",
+                tr!("Plugins from other people are off"),
             )
-            .description("Allow them in the settings of plugins before you install one.")
+            .description(tr!(
+                "Allow them in the settings of plugins before you install one."
+            ))
             .child(
-                Button::new("marketplace-allow", "Open Plugins")
+                Button::new("marketplace-allow", tr!("Open Plugins"))
                     .variant(ButtonVariant::Secondary)
                     .on_click(|_, _, cx| {
                         cx.defer(|cx| {
@@ -261,24 +272,24 @@ impl MarketplacePage {
             .as_ref()
             .filter(|listing| !listing.is_available);
         if let Err(refusal) = refused {
-            let title = "Not available".to_owned();
+            let title = tr!("Not available").to_string();
             rows.push(notice("marketplace.blocked", title, refusal.to_string()));
         } else {
             rows.extend(catalog.blocked(entry).filter_map(|blocked| {
                 let versions = blocked.versions.as_ref()?.join(", ");
-                let title = format!("Taken back: {versions}");
+                let title = tr!("Taken back: {versions}");
                 let id = format!("marketplace.blocked.{versions}");
                 Some(SettingsRow::new(id, title).problem(Some(blocked.reason.clone())))
             }));
             if gone.is_some() {
-                let row = SettingsRow::new("marketplace.gone", "Its author took it down");
-                rows.push(row.description("It keeps working here, without updates."));
+                let row = SettingsRow::new("marketplace.gone", tr!("Its author took it down"));
+                rows.push(row.description(tr!("It keeps working here, without updates.")));
             }
         }
         let needed = entry.listing.as_ref().map(|listing| &listing.requires);
         if let Some(needed) = needed.filter(|needed| is_newer(needed, APP_VERSION)) {
-            let title = "It may not work in this version of Pitaya".to_owned();
-            let problem = format!("It asks for Pitaya {needed}, and this is {APP_VERSION}.");
+            let title = tr!("It may not work in this version of Pitaya").to_string();
+            let problem = tr!("It asks for Pitaya {needed}, and this is {APP_VERSION}.");
             rows.push(notice("marketplace.version", title, problem));
         }
         (!rows.is_empty()).then(|| SettingsSection::untitled().children(rows))
@@ -292,12 +303,12 @@ impl MarketplacePage {
     ) -> Option<AnyElement> {
         let text = match self.store.read(cx).readme(&key(entry))? {
             Loaded::Loading => {
-                let spinner = Spinner::new("marketplace-readme", "Loading the description");
+                let spinner = Spinner::new("marketplace-readme", tr!("Loading the description"));
                 return Some(spinner.into_any_element());
             }
             Loaded::Ready(text) => text.clone()?,
             Loaded::Failed(problem) => {
-                let problem = format!("The description did not load: {problem}");
+                let problem = tr!("The description did not load: {problem}");
                 return Some(Label::new(problem).tone(Tone::Muted).into_any_element());
             }
         };
@@ -328,36 +339,46 @@ impl MarketplacePage {
             })
             .ok();
         };
-        Disclosure::new("marketplace-source", "Version and source", is_shown, toggle)
-            .children(rows.map(|rows| SettingsSection::untitled().children(rows)))
+        Disclosure::new(
+            "marketplace-source",
+            tr!("Version and source"),
+            is_shown,
+            toggle,
+        )
+        .children(rows.map(|rows| SettingsSection::untitled().children(rows)))
     }
 
     fn source_rows(&self, entry: &Entry, installed: Option<&Installed>) -> Vec<SettingsRow> {
         let value = |text: String| Label::new(text).tone(Tone::Secondary);
-        let row = |id: &'static str, label: &'static str, text: String| {
+        let row = |id: &'static str, label: Text, text: String| {
             SettingsRow::new(id, label).child(value(text))
         };
         let mut rows = Vec::new();
         if let Some(installed) = installed {
             let version = installed.version.to_string();
-            rows.push(row("marketplace.installed", "Installed version", version));
+            rows.push(row(
+                "marketplace.installed",
+                tr!("Installed version"),
+                version,
+            ));
         }
         let Some(listing) = &entry.listing else {
             return rows;
         };
         let version = listing.version.clone();
-        rows.push(row("marketplace.latest", "Latest version", version));
+        rows.push(row("marketplace.latest", tr!("Latest version"), version));
         let needed = listing.requires.clone();
-        rows.push(row("marketplace.needs", "Needs Pitaya", needed));
-        let downloads = count(listing.downloads, "download");
-        rows.push(row("marketplace.downloads", "Downloads", downloads));
+        rows.push(row("marketplace.needs", tr!("Needs Pitaya"), needed));
+        let count = listing.downloads;
+        let downloads = tr!(count, one: "{count} download", other: "{count} downloads");
+        rows.push(row("marketplace.downloads", tr!("Downloads"), downloads));
         let source = listing.repository.page();
         let open = {
             let source = source.clone();
             move |_: &mut Window, cx: &mut App| cx.open_url(&source)
         };
         rows.push(
-            SettingsRow::new("marketplace.links", "Source")
+            SettingsRow::new("marketplace.links", tr!("Source"))
                 .description(source)
                 .on_open(open),
         );
@@ -377,11 +398,11 @@ impl MarketplacePage {
         let words = words.map(|permission| lowercase_start(permission.words()));
         let words: Vec<_> = words.collect();
         let sentence = match words.split_last() {
-            None => "This plugin asks for no permissions.".to_owned(),
-            Some((last, [])) => format!("This plugin asks to {last}. {WHEN_ASKED}"),
+            None => tr!("This plugin asks for no permissions.").to_string(),
+            Some((last, [])) => tr!("This plugin asks to {last}. {WHEN_ASKED}"),
             Some((last, others)) => {
                 let others = others.join(", ");
-                format!("This plugin asks to {others} and {last}. {WHEN_ASKED}")
+                tr!("This plugin asks to {others} and {last}. {WHEN_ASKED}")
             }
         };
         let color = cx.theme().colors.text_secondary;
@@ -389,7 +410,7 @@ impl MarketplacePage {
     }
 }
 
-const WHEN_ASKED: &str = "You decide when you turn it on, and only for this vault.";
+const WHEN_ASKED: Text = tr!("You decide when you turn it on, and only for this vault.");
 
 fn lowercase_start(words: &str) -> String {
     let mut letters = words.chars();
