@@ -263,6 +263,7 @@ impl NotionDialog {
                 notes,
                 source.attachment_count(),
                 Some(change),
+                cx,
             ))
             .child(labeled_folder(&self.folder))
             .child(muted(what.to_owned(), cx))

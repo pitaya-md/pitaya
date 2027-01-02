@@ -488,7 +488,7 @@ fields! {
                 label: tr!("Another app"),
                 description: Some(tr!("Bring notes, attachments and links from Obsidian, Notion, \
                                        Evernote and other apps, in the background.")),
-                keywords: [tr!("obsidian"), tr!("notion"), tr!("evernote"), tr!("enex"), tr!("logseq"), tr!("bear"), tr!("migrate"), tr!("workspace"), tr!("zip"), tr!("html")],
+                keywords: [tr!("obsidian"), tr!("notion"), tr!("evernote"), tr!("enex"), tr!("logseq"), tr!("bear"), tr!("apple notes"), tr!("markdown"), tr!("migrate"), tr!("workspace"), tr!("zip"), tr!("html")],
                 keys: [],
             }
             ImportFiles "import-export.batch-import" {

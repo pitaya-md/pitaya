@@ -4,6 +4,7 @@ mod apps;
 mod export_file;
 mod from_bear;
 mod from_evernote;
+mod from_folder;
 mod from_logseq;
 mod from_notion;
 mod from_obsidian;
