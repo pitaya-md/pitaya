@@ -2,9 +2,11 @@
 //! links on an endless page, groups around them, and arrows between them.
 
 mod arrow;
+mod cards;
 mod read;
 
 pub use arrow::{Arrow, Place};
+pub use cards::{Card, Says, Written, cards};
 pub use read::ReadError;
 
 /// What a file shows. Something in it that cannot be shown is left out.
