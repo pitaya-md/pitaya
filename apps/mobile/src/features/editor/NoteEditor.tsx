@@ -1,6 +1,3 @@
-import { getErrorMessage, useAuthStore, useEditorStore, useVaultStore } from "@pitaya/core"
-import { useHotkeysStore } from "@pitaya/commands/hotkeys"
-import { getPlatform } from "@pitaya/platform"
 import {
 	type ReactNode,
 	useEffect,
@@ -12,6 +9,7 @@ import {
 } from "react"
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 
+import { useHotkeysStore } from "@/commands/hotkeysStore"
 import { ScrolledBy } from "@/components/ui/scrolledBy"
 import {
 	copiesText,
@@ -20,8 +18,8 @@ import {
 	noteShortcuts,
 } from "@/features/editor/noteCommands"
 import {
-	noteEditors,
 	type NoteEditorHandle,
+	noteEditors,
 	type WritingContext,
 } from "@/features/editor/noteEditors"
 import { followNoteLink } from "@/features/editor/noteLinks"
@@ -35,8 +33,14 @@ import { insertImageFromLibrary, insertPastedImage } from "@/features/note/noteI
 import { declaredCallouts, usePlugins } from "@/features/plugins/pluginsStore"
 import { themeStore } from "@/features/themes/themeStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { getPlatform } from "@/platform"
 import { findPicture } from "@/platform/noteIndex"
 import { getSettings } from "@/platform/settingsState"
+import { useAuthStore } from "@/stores/authStore"
+import { useEditorStore } from "@/stores/editorStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
+
 import type { NoteSuggestion } from "../../../modules/pitaya-core"
 import {
 	NoteField,

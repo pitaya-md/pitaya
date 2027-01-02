@@ -1,11 +1,11 @@
+import type { SharedNoteAttachment, SharedNoteBundle } from "@/platform"
 import {
 	ATTACHMENT_BUDGET_BYTES,
 	buildSharedNoteBundle as buildBundle,
-	isSharedNoteExternalSource,
-	readSharedNoteImage,
-	sharedNoteBytesToBase64,
-} from "@pitaya/core"
-import type { SharedNoteAttachment, SharedNoteBundle } from "@pitaya/platform"
+	isExternalSource as isSharedNoteExternalSource,
+	readImage as readSharedNoteImage,
+	toBase64 as sharedNoteBytesToBase64,
+} from "@/sync/noteShareBundle"
 
 const IMAGE_SOURCE = /(<img\b[^>]*?\bsrc=")([^"]*)(")/giu
 
@@ -53,7 +53,7 @@ async function embedImages(html: string, notePath: string, vaultPath: string) {
 export async function buildSharedNoteBundle(notePath: string): Promise<SharedNoteBundle> {
 	return await buildBundle(notePath, {
 		render: async (markdown) => {
-			const { createRenderer } = await import("@pitaya/renderer/pipeline")
+			const { createRenderer } = await import("@/markdown/pipeline")
 			return await createRenderer({ surface: "export" }).render(markdown)
 		},
 		embedImages,

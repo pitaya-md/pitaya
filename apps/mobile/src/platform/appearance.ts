@@ -1,6 +1,6 @@
-import type { NativeAppearanceSnapshot, Platform } from "@pitaya/platform"
 import { AccessibilityInfo, Appearance } from "react-native"
 
+import type { NativeAppearanceSnapshot, Platform } from "./index"
 import { getNativePlatform } from "./nativePlatform"
 
 async function getAppearanceSnapshot(): Promise<NativeAppearanceSnapshot> {

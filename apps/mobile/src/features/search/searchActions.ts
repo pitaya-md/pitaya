@@ -1,5 +1,5 @@
-import { type CommandEntry, executeCommand } from "@pitaya/commands"
-
+import { executeCommand } from "@/commands"
+import type { CommandEntry } from "@/commands/types"
 import { isNoteCommand } from "@/features/editor/noteCommands"
 import { noteEditors } from "@/features/editor/noteEditors"
 import { toast } from "@/features/feedback/useToast"

@@ -1,18 +1,12 @@
-import {
-	getNoteTitle,
-	getParentPath,
-	getRecentFilePaths,
-	joinPath,
-	toVaultRelativePath,
-	useVaultModifiedTimes,
-	useVaultStore,
-	useWorkspaceStore,
-} from "@pitaya/core"
 import { useMemo } from "react"
 
 import { type SearchFilter, toCoreQuery } from "@/features/search/searchQuery"
 import { useFoundNotes } from "@/features/search/useFoundNotes"
 import { searchNoteNames } from "@/platform/search"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getRecentFilePaths, useWorkspaceStore } from "@/stores/workspaceStore"
+import { getNoteTitle, getParentPath, joinPath, toVaultRelativePath } from "@/utils/paths"
+import { useVaultModifiedTimes } from "@/vault/vaultIndexHooks"
 
 export interface NoteMatch {
 	filePath: string

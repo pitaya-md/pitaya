@@ -1,14 +1,14 @@
-import type { FileEntry, FileSnapshot, Platform, TextFileRead } from "@pitaya/platform"
-import { hashBytes } from "@pitaya/platform/hash"
-import { joinPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/utils"
+import { Directory, File, Paths } from "expo-file-system"
+import { unzipSync } from "fflate"
+
+import { hashBytes } from "@/utils/hash"
+import { joinPath, normalizePath, toVaultRelativePath } from "@/utils/paths"
 import {
 	archiveEntrySegments,
 	compareFileEntries,
 	isHiddenVaultPath,
 	snapshotFromContent,
-} from "@pitaya/platform/vault"
-import { Directory, File, Paths } from "expo-file-system"
-import { unzipSync } from "fflate"
+} from "@/vault/vaultFiles"
 
 import {
 	assertSupportedPath,
@@ -27,9 +27,10 @@ import {
 	toCoreFileMetadata,
 	toCorePath,
 } from "./coreVaults"
-import { keepNoteVersion } from "./noteVersions"
 import { isNotFoundError } from "./errors"
+import type { FileEntry, FileSnapshot, Platform, TextFileRead } from "./index"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
+import { keepNoteVersion } from "./noteVersions"
 import {
 	getActualEntryMetadata,
 	getEntryMetadata,

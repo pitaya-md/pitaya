@@ -1,4 +1,3 @@
-import { getPlatform } from "@pitaya/platform"
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react"
 import {
 	Platform,
@@ -10,8 +9,8 @@ import {
 	View,
 } from "react-native"
 
-import { SymbolIcon } from "@/components/ui/Symbol"
 import { SCROLLED_PRESS } from "@/components/ui/scrolledBy"
+import { SymbolIcon } from "@/components/ui/Symbol"
 import { ValueMenu } from "@/components/ui/ValueMenu"
 import { OptionPill } from "@/features/database/DatabaseCells"
 import { toast } from "@/features/feedback/useToast"
@@ -20,6 +19,7 @@ import { propertyIcon, routeForBase } from "@/features/properties/propertyPresen
 import { presentPropertyRoute } from "@/features/properties/propertyRoutes"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { getPlatform } from "@/platform"
 import type { NoteProperty, PropertyBase } from "@/platform/properties"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 

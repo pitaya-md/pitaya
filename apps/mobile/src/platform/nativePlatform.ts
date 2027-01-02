@@ -1,5 +1,6 @@
-import type { NativePlatform } from "@pitaya/platform"
 import { Platform as ReactNativePlatform } from "react-native"
+
+import type { NativePlatform } from "./index"
 
 export function getNativePlatform(): NativePlatform {
 	switch (ReactNativePlatform.OS) {

@@ -1,9 +1,10 @@
-import type { Platform } from "@pitaya/platform"
-import { normalizePath } from "@pitaya/platform/utils"
 import Constants from "expo-constants"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
 
+import { normalizePath } from "@/utils/paths"
+
+import type { Platform } from "./index"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import { getActualUri } from "./vaultRoots"
 

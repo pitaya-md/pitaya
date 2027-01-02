@@ -1,5 +1,6 @@
-import { normalizePath } from "@pitaya/platform/utils"
 import { Directory, File, Paths } from "expo-file-system"
+
+import { normalizePath } from "@/utils/paths"
 
 import { MobilePathNotFoundError } from "./errors"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"

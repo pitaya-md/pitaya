@@ -1,12 +1,11 @@
 "use dom"
 
-import { type SanitizedMarkdownHtml, sanitizeRenderedMarkdownHtml } from "@pitaya/renderer"
-import { getSharedRenderer } from "@pitaya/renderer/pipeline"
 import { useEffect, useLayoutEffect, useState } from "react"
 
 import { openLinksOutside } from "@/components/ui/documentLinks"
 import { applyThemeSheet } from "@/features/themes/themeDom"
 import type { ThemeSheet } from "@/features/themes/themeSheet"
+import { getSharedRenderer } from "@/markdown/pipeline"
 
 const markdownStyles = `
 html, body { margin: 0; padding: 0; background: transparent; }
@@ -32,7 +31,7 @@ export default function MarkdownBlock({
 	onLinkPress: (url: string) => Promise<void>
 	dom?: import("expo/dom").DOMProps
 }) {
-	const [html, setHtml] = useState<SanitizedMarkdownHtml | "">("")
+	const [html, setHtml] = useState("")
 
 	useLayoutEffect(() => applyThemeSheet(document, themeSheet), [themeSheet])
 
@@ -56,7 +55,7 @@ export default function MarkdownBlock({
 			<div
 				className="markdown-block markdown-surface"
 				// biome-ignore lint/security/noDangerouslySetInnerHtml: Markdown passes through the renderer sanitizer
-				dangerouslySetInnerHTML={{ __html: sanitizeRenderedMarkdownHtml(html) }}
+				dangerouslySetInnerHTML={{ __html: html }}
 			/>
 		</>
 	)

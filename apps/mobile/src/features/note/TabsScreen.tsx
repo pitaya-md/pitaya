@@ -1,5 +1,3 @@
-import { type Tab, useVaultStore, useWorkspaceStore } from "@pitaya/core"
-import { getParentPath, toVaultRelativePath } from "@pitaya/platform/utils"
 import { type Href, Stack } from "expo-router"
 import { useEffect, useState } from "react"
 import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native"
@@ -20,6 +18,9 @@ import {
 import { NOTE_MENU_ICON, NOTE_MENU_LABEL } from "@/features/note/noteMenu"
 import { RowContextMenu, type RowMenuEntry } from "@/features/search/RowContextMenu"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { useVaultStore } from "@/stores/vaultStore"
+import { type Tab, useWorkspaceStore } from "@/stores/workspaceStore"
+import { getParentPath, toVaultRelativePath } from "@/utils/paths"
 
 const IS_IOS = Platform.OS === "ios"
 const EMPTY_TABS: Tab[] = []

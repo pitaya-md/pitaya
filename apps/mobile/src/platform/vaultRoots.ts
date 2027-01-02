@@ -1,8 +1,9 @@
-import type { NativePlatform } from "@pitaya/platform"
-import { getBaseName, joinPath, normalizeUnicode } from "@pitaya/platform/utils"
-import { sanitizeVaultFolderName } from "@pitaya/platform/vault"
 import { Directory, type File, Paths } from "expo-file-system"
 import { Platform } from "react-native"
+
+import { getBaseName, joinPath, normalizeUnicode } from "@/utils/paths"
+import { sanitizeVaultFolderName } from "@/vault/vaultFiles"
+
 import { PitayaNative } from "../../modules/pitaya-native"
 import {
 	appDirectoryName,
@@ -14,6 +15,7 @@ import {
 import { askCore } from "./core"
 import { askFolderAccess, hasFolderAccess, toDiskUri } from "./deviceFolders"
 import { FolderNotOnDeviceError, MobileReauthorizationRequiredError } from "./errors"
+import type { NativePlatform } from "./index"
 import { createMobileVaultLogicalPath, getMobileVaultPathParts } from "./mobile-vault-paths"
 import { getNativePlatform } from "./nativePlatform"
 

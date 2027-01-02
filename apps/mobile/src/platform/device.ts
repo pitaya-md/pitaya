@@ -1,8 +1,8 @@
-import type { Platform } from "@pitaya/platform"
 import * as Device from "expo-device"
 import { Platform as ReactNativePlatform } from "react-native"
 
 import { activeServerUrl } from "./activeServer"
+import type { Platform } from "./index"
 import { getServerDeviceId } from "./session"
 
 function getDeviceId(): Promise<string> {

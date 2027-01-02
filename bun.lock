@@ -28,13 +28,8 @@
       "version": "1.0.0",
       "dependencies": {
         "@expo/ui": "~58.2.1",
+        "@noble/hashes": "1.8.0",
         "@pitaya.md/api": "workspace:*",
-        "@pitaya/commands": "workspace:*",
-        "@pitaya/core": "workspace:*",
-        "@pitaya/platform": "workspace:*",
-        "@pitaya/properties": "workspace:*",
-        "@pitaya/renderer": "workspace:*",
-        "@pitaya/sync-api": "workspace:*",
         "expo": "~58.1.5",
         "expo-build-properties": "~58.0.12",
         "expo-clipboard": "~58.0.4",
@@ -57,6 +52,10 @@
         "expo-symbols": "~58.0.5",
         "expo-web-browser": "~58.1.0",
         "fflate": "^0.8.3",
+        "hast-util-from-html": "^2.0.3",
+        "highlight.js": "^11.11.2",
+        "immer": "^10.1.1",
+        "katex": "^0.17.0",
         "lucide-react-native": "^1.57.0",
         "react": "19.3.0",
         "react-dom": "19.3.0",
@@ -69,6 +68,18 @@
         "react-native-web": "~0.21.0",
         "react-native-webview": "14.0.1",
         "react-native-worklets": "0.13.3",
+        "rehype-highlight": "^7.0.2",
+        "rehype-sanitize": "^6.0.0",
+        "rehype-stringify": "^10.0.1",
+        "remark-frontmatter": "^5.0.0",
+        "remark-gfm": "^4.0.1",
+        "remark-math": "^6.0.0",
+        "remark-parse": "^11.0.0",
+        "remark-rehype": "^11.1.2",
+        "unified": "^11.0.5",
+        "unist-util-visit": "^5.1.0",
+        "yaml": "^2.9.0",
+        "zustand": "^5.0.11",
       },
       "devDependencies": {
         "@types/react": "~19.3.0",
@@ -76,41 +87,6 @@
         "eslint-config-expo": "~58.0.4",
         "typescript": "~6.0.3",
         "vitest": "^4.1.11",
-      },
-    },
-    "packages/commands": {
-      "name": "@pitaya/commands",
-      "version": "0.1.0",
-      "dependencies": {
-        "@pitaya/platform": "workspace:*",
-        "zustand": "^5.0.11",
-      },
-      "devDependencies": {
-        "@types/react": "^19.1.8",
-      },
-      "peerDependencies": {
-        "react": ">=19",
-      },
-    },
-    "packages/core": {
-      "name": "@pitaya/core",
-      "version": "0.1.0",
-      "dependencies": {
-        "@pitaya/commands": "workspace:*",
-        "@pitaya/platform": "workspace:*",
-        "@pitaya/properties": "workspace:*",
-        "immer": "^10.1.1",
-        "zustand": "^5.0.0",
-      },
-      "peerDependencies": {
-        "react": ">=19",
-      },
-    },
-    "packages/platform": {
-      "name": "@pitaya/platform",
-      "version": "0.1.0",
-      "dependencies": {
-        "@noble/hashes": "1.8.0",
       },
     },
     "packages/plugin-api": {
@@ -165,51 +141,6 @@
         "@types/node": "^26.6.5",
         "obsidian": "1.16.0",
         "typescript": "^6.0.3",
-      },
-    },
-    "packages/properties": {
-      "name": "@pitaya/properties",
-      "version": "0.1.0",
-      "dependencies": {
-        "yaml": "^2.9.0",
-      },
-    },
-    "packages/renderer": {
-      "name": "@pitaya/renderer",
-      "version": "0.1.0",
-      "dependencies": {
-        "@pitaya/properties": "workspace:*",
-        "hast-util-from-html": "^2.0.3",
-        "highlight.js": "^11.11.2",
-        "katex": "^0.17.0",
-        "rehype-highlight": "^7.0.2",
-        "rehype-sanitize": "^6.0.0",
-        "rehype-stringify": "^10.0.1",
-        "remark-frontmatter": "^5.0.0",
-        "remark-gfm": "^4.0.1",
-        "remark-math": "^6.0.0",
-        "remark-parse": "^11.0.0",
-        "remark-rehype": "^11.1.2",
-        "unified": "^11.0.5",
-        "unist-util-visit": "^5.1.0",
-      },
-    },
-    "packages/sync-api": {
-      "name": "@pitaya/sync-api",
-      "version": "0.1.0",
-      "dependencies": {
-        "@pitaya/platform": "workspace:*",
-      },
-    },
-    "tools/benchmarks": {
-      "name": "@pitaya/benchmarks",
-      "dependencies": {
-        "@pitaya/core": "workspace:*",
-        "@pitaya/platform": "workspace:*",
-        "@pitaya/properties": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/node": "^26.6.5",
       },
     },
     "tools/obsidian-corpus": {
@@ -673,25 +604,11 @@
 
     "@pitaya.md/api": ["@pitaya.md/api@workspace:packages/plugin-api"],
 
-    "@pitaya/benchmarks": ["@pitaya/benchmarks@workspace:tools/benchmarks"],
-
-    "@pitaya/commands": ["@pitaya/commands@workspace:packages/commands"],
-
-    "@pitaya/core": ["@pitaya/core@workspace:packages/core"],
-
     "@pitaya/mobile": ["@pitaya/mobile@workspace:apps/mobile"],
 
     "@pitaya/obsidian-corpus": ["@pitaya/obsidian-corpus@workspace:tools/obsidian-corpus"],
 
-    "@pitaya/platform": ["@pitaya/platform@workspace:packages/platform"],
-
     "@pitaya/plugin-guest": ["@pitaya/plugin-guest@workspace:packages/plugin-guest"],
-
-    "@pitaya/properties": ["@pitaya/properties@workspace:packages/properties"],
-
-    "@pitaya/renderer": ["@pitaya/renderer@workspace:packages/renderer"],
-
-    "@pitaya/sync-api": ["@pitaya/sync-api@workspace:packages/sync-api"],
 
     "@radix-ui/primitive": ["@radix-ui/primitive@1.2.0", "", {}, "sha512-KABY+VMIRPJL+Vyzv/335FEhXXD/xDv8BMb1kl48/aXJZMH0LtHCTx5ga5RnxaEP3nZHtmTLf1P9vanmFX46bw=="],
 

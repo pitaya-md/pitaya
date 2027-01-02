@@ -1,6 +1,5 @@
-import type { VaultRegistryEntry } from "@pitaya/platform"
-
 import type { Protection, ServerVault } from "@/features/vault/serverVaults"
+import type { VaultRegistryEntry } from "@/platform"
 
 export type AddVaultPath = "create" | "open" | "download"
 

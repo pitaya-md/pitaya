@@ -1,4 +1,4 @@
-import type { Platform } from "@pitaya/platform"
+import type { Platform } from "./index"
 
 export const httpApi = {
 	download: async (url) => {

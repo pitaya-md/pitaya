@@ -1,4 +1,3 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { useCallback, useMemo, useState } from "react"
 
 import { toast } from "@/features/feedback/useToast"
@@ -31,6 +30,8 @@ import {
 	type ObsidianImport,
 	pickImportFolder,
 } from "@/platform/imports"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 interface ImportSheetState {
 	files: ImportFile[]

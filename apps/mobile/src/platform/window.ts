@@ -1,5 +1,4 @@
-import type { Platform } from "@pitaya/platform"
-
+import type { Platform } from "./index"
 import { unsupportedPhase1 } from "./unsupported"
 
 export const windowApi = {

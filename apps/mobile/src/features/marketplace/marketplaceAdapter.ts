@@ -1,14 +1,15 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 
 import { toast } from "@/features/feedback/useToast"
 import type { MarketplaceTemplate } from "@/features/marketplace/marketplaceTypes"
 import { presentSheet } from "@/features/navigation/routes"
+import { updateSetting } from "@/features/settings/useSettings"
 import { fetchPublicTemplate } from "@/features/templates/publicTemplates"
 import { addOpenedTemplate } from "@/features/templates/templatesAdapter"
-import { updateSetting } from "@/features/settings/useSettings"
 import { useLoadedTemplates } from "@/features/templates/templatesStore"
 import { listPublicTemplates, type PublicTemplate } from "@/platform/templates"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 export type TemplateKindFilter = "all" | "note" | "database"
 

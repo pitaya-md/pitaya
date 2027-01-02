@@ -1,10 +1,11 @@
-import { executeCommand } from "@pitaya/commands"
-import { useVaultStore } from "@pitaya/core"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
 import type { ContextMenuLocation } from "@pitaya.md/api"
 import { useMemo } from "react"
 
+import { executeCommand } from "@/commands"
 import { usePlugins } from "@/features/plugins/pluginsStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { toVaultRelativePath } from "@/utils/paths"
+
 import type { VaultPlugin } from "../../../modules/pitaya-core"
 
 export interface PluginAction {

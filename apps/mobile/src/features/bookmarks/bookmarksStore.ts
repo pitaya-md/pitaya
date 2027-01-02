@@ -1,10 +1,9 @@
-import { changesFileHere, oneAtATime, useNoteIndexStore, useVaultStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-import { VAULT_FILES } from "@pitaya/platform/utils"
 import type { BookmarkToggleResult } from "@pitaya.md/api"
 import { useSyncExternalStore } from "react"
 
 import { toBookmarkPath } from "@/features/bookmarks/bookmarkPaths"
+import { useNoteIndexStore } from "@/notes/noteIndex"
+import { getPlatform } from "@/platform"
 import {
 	type Bookmark,
 	moveBookmark,
@@ -12,6 +11,10 @@ import {
 	reorderBookmark as reorder,
 	setBookmark as set,
 } from "@/platform/bookmarks"
+import { useVaultStore } from "@/stores/vaultStore"
+import { changesFileHere } from "@/sync/activity"
+import { oneAtATime } from "@/utils/oneAtATime"
+import { VAULT_FILES } from "@/utils/paths"
 
 interface BookmarksState {
 	bookmarks: Bookmark[]

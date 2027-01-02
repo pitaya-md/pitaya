@@ -1,13 +1,13 @@
-import { useVaultStore } from "@pitaya/core"
-import { getPlatform, type NotificationActivation } from "@pitaya/platform"
-import { joinPath, VAULT_FILES } from "@pitaya/platform/utils"
 import { AppState } from "react-native"
 
 import { openNote } from "@/features/navigation/routes"
 import { answerTaskReminder } from "@/features/today/taskActions"
 import { getTasks, refreshTasks, subscribeTasks } from "@/features/today/tasksStore"
-import { planReminders, reminderActions, type TaskReminder } from "@/platform/tasks"
+import { getPlatform, type NotificationActivation } from "@/platform"
 import { getSettings, subscribeSettings } from "@/platform/settingsState"
+import { planReminders, reminderActions, type TaskReminder } from "@/platform/tasks"
+import { useVaultStore } from "@/stores/vaultStore"
+import { joinPath, VAULT_FILES } from "@/utils/paths"
 
 const PLAN_DELAY_MS = 500
 const PLAN_AGAIN_MS = 30 * 60 * 1000

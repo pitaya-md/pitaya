@@ -1,5 +1,6 @@
-import { getErrorMessage } from "@pitaya/core"
 import { useSyncExternalStore } from "react"
+
+import { getErrorMessage } from "@/utils/reportAppError"
 
 export interface TextPromptRequest {
 	confirmLabel: string

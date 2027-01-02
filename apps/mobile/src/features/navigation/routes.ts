@@ -1,8 +1,10 @@
-import { noteCache, type Tab, useWorkspaceStore } from "@pitaya/core"
-import { replacePathPrefix } from "@pitaya/platform/utils"
 import { type Href, router, useFocusEffect } from "expo-router"
 import { navigationRef } from "expo-router/build/global-state/navigationRef"
 import { useCallback } from "react"
+
+import { noteCache } from "@/notes/noteCache"
+import { type Tab, useWorkspaceStore } from "@/stores/workspaceStore"
+import { replacePathPrefix } from "@/utils/paths"
 
 export type SettingsPage =
 	| "account"

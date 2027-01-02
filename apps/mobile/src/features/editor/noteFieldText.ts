@@ -1,5 +1,6 @@
-import type { NoteDocumentSnapshot, NoteTextUpdate } from "@pitaya/core"
 import type { NoteCursor } from "@/features/editor/noteEditors"
+import type { NoteDocumentSnapshot, NoteTextUpdate } from "@/notes/noteDocumentSession"
+
 import type { FieldNote, FieldText } from "../../../modules/pitaya-core/noteField"
 
 type Field = Pick<FieldNote, "open" | "rename" | "close" | "read" | "reload" | "catchUp" | "noteIsSaved">

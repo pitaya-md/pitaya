@@ -1,19 +1,11 @@
-import {
-	getBaseName,
-	getParentPath,
-	getVaultIndex,
-	isMarkdownPath,
-	joinPath,
-	subscribeRenames,
-	useNoteIndexStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-
 import { changeDatabaseSettings } from "@/features/database/databaseActions"
 import { forgetDatabases, getDatabases, refreshDatabases } from "@/features/database/databasesStore"
 import { showToast } from "@/features/feedback/toastStore"
+import { useNoteIndexStore } from "@/notes/noteIndex"
+import { getPlatform } from "@/platform"
 import { isDatabaseText } from "@/platform/databases"
+import { getVaultIndex, subscribeRenames, useVaultStore } from "@/stores/vaultStore"
+import { getBaseName, getParentPath, isMarkdownPath, joinPath } from "@/utils/paths"
 
 /**
  * The note with the views has the name of its folder. The databases of the store may already be those

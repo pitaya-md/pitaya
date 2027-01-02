@@ -1,4 +1,3 @@
-import type { NoteHeading } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { Platform, SectionList, StyleSheet } from "react-native"
 
@@ -15,6 +14,7 @@ import {
 	useUnlinkedMentions,
 } from "@/features/note/useNoteOutline"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { NoteHeading } from "@/notes/outline"
 
 const IS_IOS = Platform.OS === "ios"
 const INDENT = " "

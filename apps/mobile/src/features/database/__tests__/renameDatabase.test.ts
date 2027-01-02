@@ -1,9 +1,10 @@
-import { useNoteIndexStore, useVaultStore } from "@pitaya/core"
-import { type FileEntry, initPlatform, type Platform } from "@pitaya/platform"
 import { expect, it, vi } from "vitest"
 
 import { getDatabases, refreshDatabases } from "@/features/database/databasesStore"
 import { startDatabases } from "@/features/database/startDatabases"
+import { useNoteIndexStore } from "@/notes/noteIndex"
+import { type FileEntry, initPlatform, type Platform } from "@/platform"
+import { useVaultStore } from "@/stores/vaultStore"
 
 const vault = "/mobile-vaults/v1"
 const files = new Map([

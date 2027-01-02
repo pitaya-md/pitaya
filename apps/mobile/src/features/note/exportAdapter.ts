@@ -1,11 +1,11 @@
-import { noteCache } from "@pitaya/core"
-import { getNoteTitle } from "@pitaya/platform/utils"
 import { Directory, File, Paths } from "expo-file-system"
 import * as Print from "expo-print"
 import * as Sharing from "expo-sharing"
 
+import { noteCache } from "@/notes/noteCache"
 import { portableName } from "@/platform/imports"
 import { exportNoteText } from "@/platform/noteExport"
+import { getNoteTitle } from "@/utils/paths"
 
 export type ExportFormat = "html" | "pdf" | "csv"
 

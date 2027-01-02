@@ -1,11 +1,14 @@
-import { assertVaultPathWritable, getErrorMessage, mutateNote, useEditorStore } from "@pitaya/core"
 import { type Href, router } from "expo-router"
 
 import { toast, toastWithUndo } from "@/features/feedback/useToast"
 import { getTeamTemplateMeta } from "@/features/templates/templatesAdapter"
 import { getTemplateSource, refreshTemplates } from "@/features/templates/templatesStore"
+import { mutateNote } from "@/notes/mutateNote"
 import { fsApi } from "@/platform/fs"
 import { insertTemplate, type Template } from "@/platform/templates"
+import { assertVaultPathWritable } from "@/stores/accessStore"
+import { useEditorStore } from "@/stores/editorStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 export function presentInsertTemplate(filePath: string): void {
 	router.push({ params: { filePath }, pathname: "/insert-template" } as Href)

@@ -1,5 +1,4 @@
-import type { Platform, VaultRegistryEntry } from "@pitaya/platform"
-import { getVaultFilePath, VAULT_FILES } from "@pitaya/platform/utils"
+import { getVaultFilePath, VAULT_FILES } from "@/utils/paths"
 import {
 	parseVaultFile,
 	parseVaultRegistry,
@@ -8,7 +7,7 @@ import {
 	renameVaultFile,
 	serializeVaultFile,
 	upsertRegistryEntry,
-} from "@pitaya/platform/vault"
+} from "@/vault/vaultFiles"
 
 import {
 	assertSupportedPath,
@@ -18,6 +17,7 @@ import {
 } from "./appStorage"
 import { askVault, toCorePath } from "./coreVaults"
 import { readOptionalTextFile, writeTextFile } from "./fs"
+import type { Platform, VaultRegistryEntry } from "./index"
 import { getMobileVaultPathParts } from "./mobile-vault-paths"
 import {
 	adoptLegacyDocumentPath,

@@ -1,9 +1,3 @@
-import {
-	getBaseName,
-	getErrorMessage,
-	toVaultRelativePath,
-	useVaultStore,
-} from "@pitaya/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { type ReactNode, useEffect, useMemo, useState } from "react"
 
@@ -24,7 +18,10 @@ import {
 	readDatabasePresets,
 	readPlainFolders,
 } from "@/platform/databases"
+import { useVaultStore } from "@/stores/vaultStore"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { getBaseName, toVaultRelativePath } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const MAX_FOLDERS = 8
 const UNTITLED = "Untitled database"

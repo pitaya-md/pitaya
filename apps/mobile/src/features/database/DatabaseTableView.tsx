@@ -1,4 +1,3 @@
-import { getBaseName } from "@pitaya/core"
 import {
 	Platform,
 	Pressable,
@@ -9,8 +8,8 @@ import {
 	View,
 } from "react-native"
 
-import { SymbolIcon } from "@/components/ui/Symbol"
 import { Avatar } from "@/components/ui/Avatar"
+import { SymbolIcon } from "@/components/ui/Symbol"
 import { DatabaseCellValue, OptionPill } from "@/features/database/DatabaseCells"
 import { columnWidth, firstName } from "@/features/database/databaseFormat"
 import { DatabaseRowMenu } from "@/features/database/DatabaseRowMenu"
@@ -18,6 +17,7 @@ import type { OpenDatabase } from "@/features/database/useDatabase"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { DatabaseGroup, DatabasePage, DatabaseRow } from "@/platform/databases"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { getBaseName } from "@/utils/paths"
 
 const IS_IOS = Platform.OS === "ios"
 const NAME_WIDTH = 172

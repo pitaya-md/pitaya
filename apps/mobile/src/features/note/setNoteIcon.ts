@@ -1,7 +1,8 @@
-import { assertVaultPathWritable, getErrorMessage, mutateNote } from "@pitaya/core"
-
 import { toast } from "@/features/feedback/useToast"
+import { mutateNote } from "@/notes/mutateNote"
 import { editProperty } from "@/platform/properties"
+import { assertVaultPathWritable } from "@/stores/accessStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const KEY = "icon"
 

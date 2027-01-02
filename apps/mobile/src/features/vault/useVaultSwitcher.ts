@@ -1,16 +1,14 @@
-import { resolvePickedFolder } from "@pitaya/core"
-import type { VaultRegistryEntry } from "@pitaya/platform"
-import { getPlatform } from "@pitaya/platform"
-import { useState } from "react"
-
 import { router } from "expo-router"
+import { useState } from "react"
 
 import { goToStart } from "@/features/navigation/routes"
 import { rememberPickedFolder } from "@/features/vault/addVaultState"
 import { openRegisteredVault } from "@/features/vault/vaultAccess"
 import { showVaultError } from "@/features/vault/vaultErrors"
+import { getPlatform, type VaultRegistryEntry } from "@/platform"
 import { getMobileVaultFolderName } from "@/platform/vaultAccess"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { resolvePickedFolder } from "@/vault/vaultSession"
 
 interface SwitcherState {
 	openingUuid: string | null

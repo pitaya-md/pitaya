@@ -1,7 +1,7 @@
-import { getNoteTitle, noteCache } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-
 import { dismissToast, getToast, showToast } from "@/features/feedback/toastStore"
+import { noteCache } from "@/notes/noteCache"
+import { getPlatform } from "@/platform"
+import { getNoteTitle } from "@/utils/paths"
 
 const AGAIN_MS = 5000
 

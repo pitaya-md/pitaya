@@ -1,6 +1,5 @@
-import type { NoteStamps, NoteSyncMetadata } from "@pitaya/platform"
-
 import { askVault, toCorePath } from "./coreVaults"
+import type { NoteStamps, NoteSyncMetadata } from "./index"
 import { currentAuthor, describeReader } from "./reader"
 
 /** An option, a tag or a person. */

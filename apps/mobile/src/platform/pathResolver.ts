@@ -1,17 +1,18 @@
-import type { FileEntry, FileMetadata } from "@pitaya/platform"
+import { Directory, File } from "expo-file-system"
+
 import {
 	getBaseName,
 	getParentPath,
 	joinPath,
 	normalizePath,
 	toVaultRelativePath,
-} from "@pitaya/platform/utils"
-import { toFileEntry, toFileMetadata } from "@pitaya/platform/vault"
-import { Directory, File } from "expo-file-system"
+} from "@/utils/paths"
+import { toFileEntry, toFileMetadata } from "@/vault/vaultFiles"
 
 import { assertSupportedPath, isActualDirectoryPath } from "./appStorage"
 import { type CorePath, toCorePath } from "./coreVaults"
 import { MobilePathNotFoundError } from "./errors"
+import type { FileEntry, FileMetadata } from "./index"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import {
 	findDirectory,

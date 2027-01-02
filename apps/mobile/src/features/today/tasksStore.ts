@@ -1,7 +1,9 @@
-import { oneAtATime, useNoteIndexStore, useVaultStore } from "@pitaya/core"
 import { useSyncExternalStore } from "react"
 
+import { useNoteIndexStore } from "@/notes/noteIndex"
 import { readTaskLists, type Task, type TaskLists } from "@/platform/tasks"
+import { useVaultStore } from "@/stores/vaultStore"
+import { oneAtATime } from "@/utils/oneAtATime"
 
 interface VaultTasks extends TaskLists {
 	/** `null` until the tasks of the vault were read. */

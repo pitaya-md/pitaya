@@ -1,11 +1,11 @@
-import { useVaultStore } from "@pitaya/core"
-import type { FileEntry } from "@pitaya/platform"
-import { getBaseName } from "@pitaya/platform/utils"
 import { useIsFocused } from "expo-router/react-navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { RECENT_NOTES_READ, selectRecentNotes } from "@/features/home/homeModel"
+import type { FileEntry } from "@/platform"
 import { readRecentNotes } from "@/platform/recentNotes"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getBaseName } from "@/utils/paths"
 
 export interface RecentNote {
 	entry: FileEntry

@@ -1,11 +1,11 @@
-import type { FileEntry, FileMetadata } from "@pitaya/platform"
-import { joinPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/utils"
-import { toFileEntry } from "@pitaya/platform/vault"
+import { joinPath, normalizePath, toVaultRelativePath } from "@/utils/paths"
+import { toFileEntry } from "@/vault/vaultFiles"
 
 import type { PitayaCoreModule, VaultEntry } from "../../modules/pitaya-core"
 import { askCore, CoreProblem } from "./core"
 import { hasFolderAccess } from "./deviceFolders"
 import { MobileReauthorizationRequiredError } from "./errors"
+import type { FileEntry, FileMetadata } from "./index"
 import {
 	findMobileVaultRootByPath,
 	getDiskLocation,

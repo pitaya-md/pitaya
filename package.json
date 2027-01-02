@@ -15,15 +15,13 @@
 		"check:fix": "biome check --write packages scripts tools package.json biome.json tsconfig.json tsconfig.base.json vitest.config.ts",
 		"check:boundaries": "bun run scripts/check-workspace-boundaries.ts",
 		"check:mobile": "bun run --cwd apps/mobile check",
-		"typecheck": "tsc -b packages/plugin-guest packages/sync-api packages/core packages/renderer && tsc -p tools/benchmarks && tsc -p tools/obsidian-corpus",
+		"typecheck": "tsc -b packages/plugin-guest && tsc -p tools/obsidian-corpus",
 		"typecheck:all": "tsc -b",
 		"typecheck:mobile": "bun run --cwd apps/mobile typecheck",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:coverage": "vitest run --coverage",
 		"test:mobile": "bun run --cwd apps/mobile test",
-		"bench": "bun run --cwd tools/benchmarks bench",
-		"bench:large-vault": "bun run --cwd tools/benchmarks large-vault",
 		"doctor:mobile": "bun run --cwd apps/mobile doctor"
 	},
 	"devDependencies": {

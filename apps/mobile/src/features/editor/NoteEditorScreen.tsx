@@ -1,9 +1,4 @@
-import { getErrorMessage } from "@pitaya/core"
-import {
-	type NativeStackNavigationProp,
-	useIsFocused,
-	useNavigation,
-} from "expo-router"
+import { type NativeStackNavigationProp, useIsFocused, useNavigation } from "expo-router"
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react"
 import {
 	Keyboard,
@@ -19,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { NoteEditor } from "@/features/editor/NoteEditor"
 import type { WritingContext } from "@/features/editor/noteEditors"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 type StackNavigation = NativeStackNavigationProp<Record<string, object | undefined>>
 

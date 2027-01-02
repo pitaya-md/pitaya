@@ -1,5 +1,6 @@
-import { getErrorMessage } from "@pitaya/core"
 import { Alert } from "react-native"
+
+import { getErrorMessage } from "@/utils/reportAppError"
 
 export function cleanErrorMessage(message: string): string {
 	return message.replace(/^(?:\w*Error:\s*)+/u, "")

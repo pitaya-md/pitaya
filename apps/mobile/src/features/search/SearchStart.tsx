@@ -1,21 +1,17 @@
-import type { VaultTag } from "@pitaya/platform"
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
 import { Badge } from "@/components/ui/Badge"
 import { GroupedList, GroupedRow, GroupedSectionHeader } from "@/components/ui/GroupedList"
 import { SymbolIcon } from "@/components/ui/Symbol"
-import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { openNote } from "@/features/navigation/routes"
+import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { NoteMatchRow } from "@/features/search/NoteMatchRow"
 import { useRecentSearches } from "@/features/search/recentSearches"
 import { ACTIONS_PREFIX } from "@/features/search/searchActions"
-import {
-	formatFilter,
-	parseQueryState,
-	type SearchQueryState,
-} from "@/features/search/searchQuery"
+import { formatFilter, parseQueryState, type SearchQueryState } from "@/features/search/searchQuery"
 import { useNoteTitleMatches } from "@/features/search/useNoteTitleMatches"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { VaultTag } from "@/platform"
 
 const ICON_SIZE = Platform.OS === "ios" ? 18 : 22
 const RECENT_SEARCHES = 4

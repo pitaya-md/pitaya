@@ -1,4 +1,3 @@
-import { getErrorMessage } from "@pitaya/core"
 import { useMemo, useState } from "react"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
@@ -17,6 +16,7 @@ import {
 } from "@/features/templates/templatesAdapter"
 import { refreshTemplates } from "@/features/templates/templatesStore"
 import { createTemplate } from "@/platform/templates"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 async function addTemplate(vault: TemplateVault, name: string): Promise<void> {
 	try {

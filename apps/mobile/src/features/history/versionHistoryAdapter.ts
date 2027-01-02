@@ -1,21 +1,18 @@
-import {
-	assertVaultPathWritable,
-	mutateNote,
-	noteCache,
-	useRemoteVaultStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { getPlatform, type VersionInfo } from "@pitaya/platform"
-import { getBaseName, getParentPath, toVaultRelativePath } from "@pitaya/platform/utils"
-
 import { dayLabel } from "@/features/history/dayLabel"
 import { CURRENT_DEVICE_NAME } from "@/features/sync/syncTypes"
+import { mutateNote } from "@/notes/mutateNote"
+import { noteCache } from "@/notes/noteCache"
+import { getPlatform, type VersionInfo } from "@/platform"
 import {
 	countChangedWords,
 	keepNoteVersion,
 	readNoteVersion,
 	readNoteVersions,
 } from "@/platform/noteVersions"
+import { assertVaultPathWritable } from "@/stores/accessStore"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getBaseName, getParentPath, toVaultRelativePath } from "@/utils/paths"
 
 const SERVER_VERSION_LIMIT = 20
 const DOWNLOAD_CONCURRENCY = 4

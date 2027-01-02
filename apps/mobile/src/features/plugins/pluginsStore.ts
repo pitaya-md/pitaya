@@ -1,8 +1,9 @@
-import { oneAtATime } from "@pitaya/core"
 import type { PluginViewLocation } from "@pitaya.md/api"
 import { useSyncExternalStore } from "react"
 
 import { readPlugins } from "@/platform/plugins"
+import { oneAtATime } from "@/utils/oneAtATime"
+
 import type {
 	PluginPropertyType,
 	PluginViewContent,

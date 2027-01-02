@@ -1,9 +1,3 @@
-import {
-	getFolderNoteCounts,
-	selectUsedTags,
-	useTagsStore,
-	useVaultStore,
-} from "@pitaya/core"
 import { useLocalSearchParams } from "expo-router"
 import { useMemo, useState } from "react"
 
@@ -11,8 +5,6 @@ import { ActionResults } from "@/features/search/ActionResults"
 import { FilterValues } from "@/features/search/FilterValues"
 import { addRecentSearch } from "@/features/search/recentSearches"
 import { SearchHeader } from "@/features/search/SearchHeader"
-import { SearchResults } from "@/features/search/SearchResults"
-import { SearchStart } from "@/features/search/SearchStart"
 import type { SearchFieldRequest } from "@/features/search/searchHeaderTypes"
 import {
 	buildRawQuery,
@@ -23,6 +15,11 @@ import {
 	type SearchFilter,
 	type SearchQueryState,
 } from "@/features/search/searchQuery"
+import { SearchResults } from "@/features/search/SearchResults"
+import { SearchStart } from "@/features/search/SearchStart"
+import { selectUsedTags, useTagsStore } from "@/stores/tagsStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getFolderNoteCounts } from "@/vault/folders"
 
 const EMPTY_QUERY: SearchQueryState = { filters: [], text: "" }
 

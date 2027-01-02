@@ -1,7 +1,8 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { useEffect, useState } from "react"
 
 import type { FoundNote } from "@/platform/search"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 interface Answer {
 	error: string | null

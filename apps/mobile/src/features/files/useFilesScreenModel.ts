@@ -1,17 +1,15 @@
-import {
-	formatLastSyncedAt,
-	getFileTreeNodeTitle,
-	getFolderNoteCounts,
-	useFolderEntries,
-	useVaultStore,
-} from "@pitaya/core"
-import type { FileEntry } from "@pitaya/platform"
-import { isMarkdownPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/utils"
 import { useMemo } from "react"
 
 import { getNoteDetail } from "@/features/collab/collabAdapter"
 import { useDatabases } from "@/features/database/databasesStore"
 import { type FilesSortOrder, useFilesSortOrder } from "@/features/files/filesSort"
+import type { FileEntry } from "@/platform"
+import { useVaultStore } from "@/stores/vaultStore"
+import { formatLastSyncedAt } from "@/sync/presentation"
+import { isMarkdownPath, normalizePath, toVaultRelativePath } from "@/utils/paths"
+import { getFileTreeNodeTitle } from "@/vault/fileTree"
+import { getFolderNoteCounts } from "@/vault/folders"
+import { useFolderEntries } from "@/vault/vaultIndexHooks"
 
 export interface FilesFolderItem {
 	kind: "folder"

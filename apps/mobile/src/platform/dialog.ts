@@ -1,15 +1,11 @@
-import type {
-	AlertDialogOptions,
-	ConfirmDialogOptions,
-	FileDialogOptions,
-	Platform,
-} from "@pitaya/platform"
-import { toMessageOptions } from "@pitaya/platform/utils"
 import * as DocumentPicker from "expo-document-picker"
 import { Directory, File } from "expo-file-system"
 import { Alert } from "react-native"
 
+import { toMessageOptions } from "@/utils/paths"
+
 import { getAppDirectory, normalizeUri } from "./appStorage"
+import type { AlertDialogOptions, ConfirmDialogOptions, FileDialogOptions, Platform } from "./index"
 import { unsupportedPhase1 } from "./unsupported"
 import { pickVaultFolder } from "./vaultRoots"
 

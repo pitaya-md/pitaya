@@ -1,6 +1,5 @@
-import type { Platform } from "@pitaya/platform"
-
 import { ensureAppDirectory } from "./appStorage"
+import type { Platform } from "./index"
 
 export const storageApi = {
 	getAppDataDir: async () => ensureAppDirectory(),

@@ -1,7 +1,4 @@
-import { executeCommand } from "@pitaya/commands"
-import { type EditorMode, useSyncStore, useVaultStore, useWorkspaceStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-
+import { executeCommand } from "@/commands"
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import { useIsBookmarked } from "@/features/bookmarks/bookmarksStore"
 import { toggleNoteBookmark } from "@/features/bookmarks/toggleNoteBookmark"
@@ -11,6 +8,11 @@ import { captureNote } from "@/features/note/noteCapture"
 import type { NoteDialog } from "@/features/note/NoteDialogs"
 import { buildNoteMenuGroups } from "@/features/note/noteMenu"
 import { usePluginStatusItems } from "@/features/plugins/pluginMenus"
+import { getPlatform } from "@/platform"
+import type { EditorMode } from "@/stores/editorStore"
+import { useSyncStore } from "@/stores/syncStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { useWorkspaceStore } from "@/stores/workspaceStore"
 
 export function useNoteMenu({
 	filePath,

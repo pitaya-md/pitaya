@@ -20,18 +20,10 @@ function project(
 	}
 }
 
-const domProject = { environment: "jsdom", fileParallelism: false } as const
-
 export default defineConfig({
 	test: {
 		projects: [
 			project("mobile", "apps/mobile", { alias: { "@": fromRoot("apps/mobile/src") } }),
-			project("commands", "packages/commands"),
-			project("core", "packages/core", { setupFiles: ["src/stores/__tests__/setup.ts"] }),
-			project("platform", "packages/platform"),
-			project("properties", "packages/properties", domProject),
-			project("renderer", "packages/renderer"),
-			project("sync-api", "packages/sync-api"),
 		],
 	},
 })

@@ -1,4 +1,3 @@
-import type { NoteHeading } from "@pitaya/core"
 import { Platform, Pressable, StyleSheet, Text } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
@@ -6,6 +5,7 @@ import { GroupedList } from "@/components/ui/GroupedList"
 import { dismissSheet } from "@/features/navigation/routes"
 import { revealHeading } from "@/features/note/useNoteOutline"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { NoteHeading } from "@/notes/outline"
 
 const IS_IOS = Platform.OS === "ios"
 

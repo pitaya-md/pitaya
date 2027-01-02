@@ -1,7 +1,8 @@
-import { oneAtATime, setDatabaseViewNotes, useVaultStore } from "@pitaya/core"
 import { useSyncExternalStore } from "react"
 
 import { type DatabaseFolder, readDatabases } from "@/platform/databases"
+import { setDatabaseViewNotes, useVaultStore } from "@/stores/vaultStore"
+import { oneAtATime } from "@/utils/oneAtATime"
 
 type Databases = Readonly<Record<string, DatabaseFolder>>
 

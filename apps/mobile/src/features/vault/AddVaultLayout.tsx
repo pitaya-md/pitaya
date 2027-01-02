@@ -1,9 +1,9 @@
-import { useVaultStore } from "@pitaya/core"
 import { Stack, useGlobalSearchParams } from "expo-router"
 
 import { useStackScreenOptions } from "@/features/navigation/useStackScreenOptions"
-import { VaultFlowProvider } from "@/features/vault/VaultFlowProvider"
 import type { AddVaultPath } from "@/features/vault/addVaultState"
+import { VaultFlowProvider } from "@/features/vault/VaultFlowProvider"
+import { useVaultStore } from "@/stores/vaultStore"
 
 const START_VALUES = new Set<string>(["choose", "create", "open", "download"])
 

@@ -1,6 +1,7 @@
-import { getParentPath, getRelativePath, joinPath, useVaultStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
+import { getPlatform } from "@/platform"
 import { getSettings } from "@/platform/settingsState"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getParentPath, getRelativePath, joinPath } from "@/utils/paths"
 
 /** Where pictures and files of a note go. */
 export function attachmentDirectory(filePath: string, vaultPath: string): string {

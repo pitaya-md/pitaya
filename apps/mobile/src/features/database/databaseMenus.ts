@@ -1,4 +1,3 @@
-import { getParentPath } from "@pitaya/core"
 import { Alert } from "react-native"
 
 import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
@@ -9,6 +8,7 @@ import type { OpenDatabase } from "@/features/database/useDatabase"
 import { presentSheet } from "@/features/navigation/routes"
 import type { DatabaseRowTemplate, DatabaseViewKind } from "@/platform/databases"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { getParentPath } from "@/utils/paths"
 
 const VIEW_ICONS: Record<DatabaseViewKind, SymbolName> = {
 	board: { name: "kanban", sf: "rectangle.split.3x1" },

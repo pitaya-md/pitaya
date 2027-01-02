@@ -1,4 +1,3 @@
-import type { VaultRegistryEntry } from "@pitaya/platform"
 import { router } from "expo-router"
 
 import { openSettings } from "@/features/navigation/routes"
@@ -6,6 +5,7 @@ import { openPreparedVault } from "@/features/onboarding/openPreparedVault"
 import { finishLocalVault } from "@/features/vault/addVaultActions"
 import type { AddVaultContextValue } from "@/features/vault/addVaultContext"
 import { showVaultError } from "@/features/vault/vaultErrors"
+import type { VaultRegistryEntry } from "@/platform"
 
 export function usesObsidianSettings(flow: AddVaultContextValue): boolean {
 	return flow.contents?.isObsidian === true && flow.usesObsidian

@@ -1,17 +1,17 @@
+import { File } from "expo-file-system"
+import { useSyncExternalStore } from "react"
+
+import { atomicWriteAppStorageFile, ensureAppDirectory, joinUri } from "@/platform/appStorage"
+import { askCore } from "@/platform/core"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useVaultStore } from "@/stores/vaultStore"
 import {
 	CLOUD_SERVER_LABEL,
 	DEFAULT_CLOUD_SYNC_SERVER_URL,
 	describeServerUrl,
 	resolveSyncServerUrl,
 	syncServerConfig,
-	useRemoteVaultStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { File } from "expo-file-system"
-import { useSyncExternalStore } from "react"
-
-import { atomicWriteAppStorageFile, ensureAppDirectory, joinUri } from "@/platform/appStorage"
-import { askCore } from "@/platform/core"
+} from "@/sync/serverConfig"
 
 const listeners = new Set<() => void>()
 let stored: string | null | undefined

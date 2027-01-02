@@ -1,6 +1,5 @@
-import type { AppUpdateStatus, Platform } from "@pitaya/platform"
-
 import { getCurrentAppVersion } from "./app"
+import type { AppUpdateStatus, Platform } from "./index"
 
 async function getUnsupportedUpdateStatus(): Promise<AppUpdateStatus> {
 	return {
