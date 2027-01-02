@@ -6,6 +6,7 @@ use gpui::{
     Render, SharedString, Styled, Subscription, Task, WeakEntity, Window, div, px,
 };
 use jiff::Zoned;
+use language::{Text, tr};
 use markdown::{Patch, Replacement};
 use note_edit::{EditError, edit_note};
 use row_list::{Row, RowList, RowListEvent};
@@ -99,7 +100,7 @@ impl NoteHistory {
         let (this, open) = (cx.weak_entity(), workspace.vault().clone());
         let view = cx.new(|cx| Self::new(note, this, &open, window, cx));
         let list = view.read(cx).list.clone();
-        workspace.open_modal(ModalKind::Dialog, "Version history", view, window, cx);
+        workspace.open_modal(ModalKind::Dialog, tr!("Version history"), view, window, cx);
         window.focus(&list.focus_handle(cx), cx);
     }
 
@@ -111,7 +112,7 @@ impl NoteHistory {
         cx: &mut Context<Self>,
     ) -> Self {
         let list = cx.new(|cx| {
-            RowList::new("Versions", cx)
+            RowList::new(tr!("Versions"), cx)
                 .with_row_height(cx.theme().metrics.scaled(ROW_HEIGHT))
                 .beside_content()
         });
@@ -169,11 +170,15 @@ impl NoteHistory {
                         this.current = text.to_string().into();
                         this.document = Some(document);
                     }
-                    Err(error) => return this.fail("The note could not be read", &error, cx),
+                    Err(error) => {
+                        return this.fail(tr!("The note could not be read").as_str(), &error, cx);
+                    }
                 }
                 match local {
                     Ok(local) => this.local = local,
-                    Err(error) => this.fail("The versions could not be read", &error, cx),
+                    Err(error) => {
+                        this.fail(tr!("The versions could not be read").as_str(), &error, cx)
+                    }
                 }
                 this.show_rows(cx);
                 this.ask_remote(cx);
@@ -195,7 +200,7 @@ impl NoteHistory {
                     Ok(remote) => this.remote = remote,
                     Err(error) => {
                         log::warn!("the server gave no versions of {}: {error}", this.note);
-                        this.remote_problem = Some("The server's versions are missing".into());
+                        this.remote_problem = Some(tr!("The server's versions are missing").into());
                     }
                 }
                 this.show_rows(cx);
@@ -219,9 +224,9 @@ impl NoteHistory {
         let mut rows = Vec::new();
         for (index, version) in self.versions.iter().enumerate() {
             let day = match (version, version.saved()) {
-                (Version::Current, _) => "Today".to_owned(),
+                (Version::Current, _) => tr!("Today").to_string(),
                 (_, Some(saved)) => day_name(local(saved).date(), today),
-                (_, None) => "Earlier".to_owned(),
+                (_, None) => tr!("Earlier").to_string(),
             };
             if last_day.as_ref() != Some(&day) {
                 rows.push(RailRow::Title(day.clone().into()));
@@ -323,7 +328,7 @@ impl NoteHistory {
                         }
                     }
                     Err(error) => {
-                        Content::Failed(format!("This version could not be read: {error}").into())
+                        Content::Failed(tr!("This version could not be read: {error}").into())
                     }
                 };
                 if let Some(shown) = &mut this.shown {
@@ -343,7 +348,7 @@ impl NoteHistory {
             Version::Local(version) => {
                 let id = version.id.clone();
                 let Some(workspace) = self.workspace.upgrade() else {
-                    return Task::ready(Err(anyhow::anyhow!("the vault was closed")));
+                    return Task::ready(Err(anyhow::anyhow!(tr!("the vault was closed"))));
                 };
                 let vault = workspace.read(cx).vault().read(cx).vault().clone();
                 cx.background_spawn(async move { Ok(vault.read_version(&note, &id)?.into()) })
@@ -351,7 +356,7 @@ impl NoteHistory {
             Version::Remote(version) => {
                 let (source, number) = (self.remote_source.clone(), version.number);
                 cx.background_spawn(async move {
-                    let source = source.ok_or_else(|| anyhow::anyhow!("sync is off"))?;
+                    let source = source.ok_or_else(|| anyhow::anyhow!(tr!("sync is off")))?;
                     Ok(source.read(&note, number)?.into())
                 })
             }
@@ -381,7 +386,7 @@ impl NoteHistory {
             this.update_in(cx, |this, window, cx| {
                 this.is_restoring = false;
                 if let Err(error) = restored {
-                    return this.fail("The version was not restored", &error, cx);
+                    return this.fail(tr!("The version was not restored").as_str(), &error, cx);
                 }
                 workspace.update(cx, |workspace, cx| {
                     workspace.open_path(note, None, window, cx)
@@ -398,8 +403,11 @@ impl NoteHistory {
         let (Some(text), Some(workspace)) = (self.earlier_text(), self.workspace.upgrade()) else {
             return;
         };
-        let name = format!("{} (earlier version).md", self.note.split_extension().0);
-        let Ok(name) = FileName::parse(&name) else {
+        let name = tr!(
+            "{name} (earlier version)",
+            name = self.note.split_extension().0
+        );
+        let Ok(name) = FileName::parse(&format!("{name}.md")) else {
             return;
         };
         let folder = self.note.parent().unwrap_or_else(VaultPath::root);
@@ -421,7 +429,7 @@ impl NoteHistory {
                     });
                     cx.emit(DismissEvent);
                 }
-                Err(error) => this.fail("The copy was not made", &error, cx),
+                Err(error) => this.fail(tr!("The copy was not made").as_str(), &error, cx),
             })
             .ok();
         })
@@ -439,19 +447,24 @@ impl NoteHistory {
         let choice = has_changes.then(|| {
             let this = cx.weak_entity();
             let selected = usize::from(self.mode == Mode::Text);
-            SegmentedControl::new("mode", "What to show", ["Changes", "Full Note"], selected)
-                .on_select(move |index, _, cx| {
-                    this.update(cx, |this, cx| {
-                        this.mode = if index == 0 {
-                            Mode::Changes
-                        } else {
-                            Mode::Text
-                        };
-                        cx.notify();
-                    })
-                    .ok();
+            SegmentedControl::new(
+                "mode",
+                tr!("What to show"),
+                [tr!("Changes"), tr!("Full Note")],
+                selected,
+            )
+            .on_select(move |index, _, cx| {
+                this.update(cx, |this, cx| {
+                    this.mode = if index == 0 {
+                        Mode::Changes
+                    } else {
+                        Mode::Text
+                    };
+                    cx.notify();
                 })
-                .into_any_element()
+                .ok();
+            })
+            .into_any_element()
         });
         let saved = shown.version.saved().map(|saved| {
             let day = day_name(local(saved).date(), Zoned::now().date());
@@ -471,7 +484,9 @@ impl NoteHistory {
 
     fn content(&self, shown: &Shown, cx: &App) -> AnyElement {
         match &shown.content {
-            Content::Loading => Spinner::new("reading", "Reading the version").into_any_element(),
+            Content::Loading => {
+                Spinner::new("reading", tr!("Reading the version")).into_any_element()
+            }
             Content::Failed(reason) => message(reason.clone(), cx),
             Content::Text {
                 changes: Some(changes),
@@ -480,7 +495,7 @@ impl NoteHistory {
                 .max_h_full()
                 .flex()
                 .flex_col()
-                .child(changes.view("The text is the same as in the version before."))
+                .child(changes.view(tr!("The text is the same as in the version before.")))
                 .into_any_element(),
             Content::Text { preview, .. } => sheet(cx)
                 .debug_selector(|| "history.text".into())
@@ -493,21 +508,21 @@ impl NoteHistory {
     fn footer(&self, cx: &Context<Self>) -> Div {
         let text = self.earlier_text();
         let is_disabled = text.is_none() || self.is_restoring;
-        let button = |id: &'static str, label: &'static str, icon| {
+        let button = |id: &'static str, label: Text, icon| {
             Button::new(id, label).icon(icon).disabled(is_disabled)
         };
-        let copy = button("copy", "Copy Text", IconName::Copy)
+        let copy = button("copy", tr!("Copy Text"), IconName::Copy)
             .variant(ButtonVariant::Ghost)
             .on_click(move |_, _, cx| {
                 if let Some(text) = &text {
                     cx.write_to_clipboard(ClipboardItem::new_string(text.to_string()));
                 }
             });
-        let as_note = button("as-note", "Open as Copy", IconName::ExternalLink)
+        let as_note = button("as-note", tr!("Open as Copy"), IconName::ExternalLink)
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener(|this, _, window, cx| this.open_as_copy(window, cx)));
-        let keeps = "The text that the note has now stays as a version";
-        let restore = button("restore", "Restore This Version", IconName::History)
+        let keeps = tr!("The text that the note has now stays as a version");
+        let restore = button("restore", tr!("Restore This Version"), IconName::History)
             .tooltip(Tooltip::new(keeps))
             .on_click(cx.listener(|this, _, window, cx| this.restore(window, cx)));
         div()
@@ -527,12 +542,12 @@ impl NoteHistory {
 
     fn below_list(&self, cx: &App) -> Option<AnyElement> {
         if self.is_loading {
-            return Some(Spinner::new("loading", "Reading the versions").into_any_element());
+            return Some(Spinner::new("loading", tr!("Reading the versions")).into_any_element());
         }
         let text = match &self.remote_problem {
             Some(problem) => problem.clone(),
             None if self.versions.len() == 1 => {
-                "Earlier versions stand here when the text changes.".into()
+                tr!("Earlier versions stand here when the text changes.").into()
             }
             None => return None,
         };
@@ -574,21 +589,21 @@ fn clock(time: SystemTime) -> String {
 
 fn title(version: &Version) -> String {
     match version {
-        Version::Current => "Current Version".to_owned(),
-        Version::Local(_) => "Earlier Version".to_owned(),
-        Version::Remote(version) => format!("Version {}", version.number),
+        Version::Current => tr!("Current Version").to_string(),
+        Version::Local(_) => tr!("Earlier Version").to_string(),
+        Version::Remote(version) => tr!("Version {number}", number = version.number),
     }
 }
 
 /// Where a version is from.
 fn origin(version: &Version) -> String {
     match version {
-        Version::Current | Version::Local(_) => "This computer".to_owned(),
+        Version::Current | Version::Local(_) => tr!("This computer").to_string(),
         Version::Remote(version) => {
             let known = [version.author.as_deref(), version.device.as_deref()];
             let known: Vec<_> = known.into_iter().flatten().collect();
             match known.is_empty() {
-                true => "Server".to_owned(),
+                true => tr!("Server").to_string(),
                 false => known.join(" · "),
             }
         }
@@ -615,7 +630,7 @@ impl Render for NoteHistory {
                     .map(|below| div().px(rems_from_px(8.)).child(below)),
             );
         let dialog = ListDialog {
-            title: "Version History",
+            title: tr!("Version History"),
             detail: Some(note_title(&self.note).to_owned().into()),
             rail,
             page: self.shown.as_ref().map(|shown| self.page(shown, cx)),

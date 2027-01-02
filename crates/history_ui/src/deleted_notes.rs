@@ -11,6 +11,7 @@ use gpui::{
     Render, SharedString, Styled, Subscription, Task, WeakEntity, Window, div, px,
 };
 use jiff::Zoned;
+use language::{Text, tr};
 use row_list::{FilterChanged, FilteredList, Row, RowList, RowListEvent};
 use ui::{
     Alert, AlertButton, Button, ButtonRole, ButtonVariant, Icon, IconName, Label, LabelSize,
@@ -21,7 +22,7 @@ use workspace::Workspace;
 
 use crate::{
     RemoteDeleted, RemoteHistory, RemoteVersions,
-    days::{day_name, local},
+    days::{day_name, is_yesterday, local},
     dialog::{ListDialog, Page, message, names, sheet},
     note_preview::NotePreview,
     rail_row::RailRow,
@@ -95,7 +96,7 @@ impl DeletedItem {
         let folder = self.folder().map(|folder| folder.to_string());
         let place = match self {
             Self::Here(_) => None,
-            Self::OnServer(_) => Some("On the server".to_owned()),
+            Self::OnServer(_) => Some(tr!("On the server").to_string()),
         };
         let known: Vec<_> = folder.into_iter().chain(place).collect();
         known.join(" · ")
@@ -113,19 +114,22 @@ impl DeletedItem {
     /// When it was deleted, below its name.
     fn about(&self) -> String {
         let when = match self.deleted() {
-            Some(time) => {
-                let day = day_name(local(time).date(), Zoned::now().date());
-                let day = match day.as_str() {
-                    "Today" | "Yesterday" => day.to_lowercase(),
-                    _ => day,
-                };
-                format!("Deleted {day}, {}", self.time())
+            Some(deleted) => {
+                let (day, today) = (local(deleted).date(), Zoned::now().date());
+                let time = self.time();
+                if day == today {
+                    tr!("Deleted today, {time}")
+                } else if is_yesterday(day, today) {
+                    tr!("Deleted yesterday, {time}")
+                } else {
+                    tr!("Deleted {day}, {time}", day = day_name(day, today))
+                }
             }
-            None => "Deleted earlier".to_owned(),
+            None => tr!("Deleted earlier").to_string(),
         };
         match self {
             Self::Here(_) => when,
-            Self::OnServer(_) => format!("{when} · Only on the server"),
+            Self::OnServer(_) => tr!("{when} · Only on the server"),
         }
     }
 }
@@ -169,7 +173,7 @@ fn has_trashed(trash: &[TrashedItem], remote: &RemoteDeleted) -> bool {
 
 fn ask_to_delete(
     title: String,
-    message: &'static str,
+    message: Text,
     window: &mut Window,
     cx: &mut App,
 ) -> Task<Option<usize>> {
@@ -178,11 +182,11 @@ fn ask_to_delete(
         message: message.into(),
         buttons: vec![
             AlertButton {
-                label: "Delete".into(),
+                label: tr!("Delete").into(),
                 role: ButtonRole::Destructive,
             },
             AlertButton {
-                label: "Keep".into(),
+                label: tr!("Keep").into(),
                 role: ButtonRole::Cancel,
             },
         ],
@@ -199,26 +203,33 @@ fn delete_for_good(
 ) -> Task<Vec<TrashId>> {
     let title = match items.as_slice() {
         [] => {
-            workspace.show_toast(Toast::new(ToastKind::Info, "Nothing is deleted"), cx);
+            workspace.show_toast(Toast::new(ToastKind::Info, tr!("Nothing is deleted")), cx);
             return Task::ready(Vec::new());
         }
-        [item] if item.files == 1 => format!("Delete “{}” for good?", name(&item.path)),
+        [item] if item.files == 1 => tr!("Delete “{name}” for good?", name = name(&item.path)),
         items => {
             let files: usize = items.iter().map(|item| item.files).sum();
-            let files = match files {
-                1 => "1 file".to_owned(),
-                files => format!("{files} files"),
-            };
             match items {
-                [item] => format!("Delete “{}” with {files} for good?", name(&item.path)),
-                _ => format!("Delete {files} for good?"),
+                [item] => tr!(
+                    files,
+                    one: "Delete “{name}” with {files} file for good?",
+                    other: "Delete “{name}” with {files} files for good?",
+                    name = name(&item.path)
+                ),
+                _ => tr!(
+                    files,
+                    one: "Delete {files} file for good?",
+                    other: "Delete {files} files for good?"
+                ),
             }
         }
     };
     let syncs = RemoteHistory::of(workspace.vault(), cx).is_some();
     let message = match syncs {
-        true => "The earlier versions on this computer go too. The server can still have a copy.",
-        false => "The earlier versions on this computer go too. Nothing comes back.",
+        true => {
+            tr!("The earlier versions on this computer go too. The server can still have a copy.")
+        }
+        false => tr!("The earlier versions on this computer go too. Nothing comes back."),
     };
     let answer = ask_to_delete(title, message, window, cx);
     let vault = workspace.vault().read(cx).vault().clone();
@@ -240,7 +251,7 @@ fn delete_for_good(
         if let Some(error) = error {
             workspace
                 .update(cx, |workspace, cx| {
-                    workspace.report("Not everything was deleted", &error, cx);
+                    workspace.report(tr!("Not everything was deleted").as_str(), &error, cx);
                 })
                 .ok();
         }
@@ -260,11 +271,21 @@ impl DeletedNotes {
                         let source = RemoteHistory::of(workspace.vault(), cx);
                         let view = cx.new(|cx| Self::new(items, source, this, window, cx));
                         let list = view.read(cx).list(cx);
-                        workspace.open_modal(ModalKind::Dialog, "Deleted notes", view, window, cx);
+                        workspace.open_modal(
+                            ModalKind::Dialog,
+                            tr!("Deleted notes"),
+                            view,
+                            window,
+                            cx,
+                        );
                         window.focus(&list.focus_handle(cx), cx);
                     }
                     Err(error) => {
-                        workspace.report("The deleted notes could not be read", &error, cx);
+                        workspace.report(
+                            tr!("The deleted notes could not be read").as_str(),
+                            &error,
+                            cx,
+                        );
                     }
                 })
                 .ok();
@@ -280,12 +301,12 @@ impl DeletedNotes {
         cx: &mut Context<Self>,
     ) -> Self {
         let list = cx.new(|cx| {
-            RowList::new("Deleted notes", cx)
+            RowList::new(tr!("Deleted notes"), cx)
                 .with_row_height(cx.theme().metrics.scaled(ROW_HEIGHT))
                 .beside_content()
         });
         let filtered =
-            cx.new(|cx| FilteredList::new("Find a Deleted Note", list.clone(), window, cx));
+            cx.new(|cx| FilteredList::new(tr!("Find a Deleted Note"), list.clone(), window, cx));
         let mut this = Self {
             _subscriptions: [
                 cx.subscribe(&filtered, |this, _, _: &FilterChanged, cx| {
@@ -333,7 +354,8 @@ impl DeletedNotes {
                     Ok(items) => this.remote.items = items,
                     Err(error) => {
                         log::warn!("the server did not list the deleted files: {error}");
-                        this.remote.problem = Some("The server's deleted files are missing".into());
+                        this.remote.problem =
+                            Some(tr!("The server's deleted files are missing").into());
                     }
                 }
                 this.show_rows(cx);
@@ -370,7 +392,8 @@ impl DeletedNotes {
             }
             let day = item.deleted().map(|deleted| local(deleted).date());
             if last_day.replace(day) != Some(day) {
-                let day = day.map_or_else(|| "Earlier".to_owned(), |day| day_name(day, today));
+                let day =
+                    day.map_or_else(|| tr!("Earlier").to_string(), |day| day_name(day, today));
                 rows.push(DeletedRow::Title(day.into()));
             }
             rows.push(DeletedRow::Item {
@@ -383,8 +406,8 @@ impl DeletedNotes {
         }
         let first = rows.iter().find_map(Row::key);
         let empty_text = match all.is_empty() {
-            true => "Nothing is deleted",
-            false => "No deleted note has this name",
+            true => tr!("Nothing is deleted"),
+            false => tr!("No deleted note has this name"),
         };
         self.list(cx).update(cx, |list, cx| {
             list.set_rows(rows, empty_text, cx);
@@ -422,13 +445,13 @@ impl DeletedNotes {
                             preview: cx.new(|cx| NotePreview::new(&text, is_markdown, window, cx)),
                             text: text.into(),
                         },
-                        Err(_) => Content::Nothing("This file has no preview.".into()),
+                        Err(_) => Content::Nothing(tr!("This file has no preview.").into()),
                     },
                     Ok(TrashedContent::Folder(files)) if files.is_empty() => {
-                        Content::Nothing("This folder is empty.".into())
+                        Content::Nothing(tr!("This folder is empty.").into())
                     }
                     Ok(TrashedContent::Folder(files)) => Content::Files(files),
-                    Err(error) => Content::Nothing(format!("It could not be read: {error}").into()),
+                    Err(error) => Content::Nothing(tr!("It could not be read: {error}").into()),
                 };
                 if let Some(shown) = &mut this.shown {
                     shown.content = content;
@@ -443,7 +466,7 @@ impl DeletedNotes {
         match item {
             DeletedItem::Here(item) => {
                 let Some(workspace) = self.workspace.upgrade() else {
-                    return Task::ready(Err(anyhow::anyhow!("the vault was closed")));
+                    return Task::ready(Err(anyhow::anyhow!(tr!("the vault was closed"))));
                 };
                 let vault = workspace.read(cx).vault().read(cx).vault().clone();
                 let id = item.id.clone();
@@ -452,7 +475,7 @@ impl DeletedNotes {
             DeletedItem::OnServer(item) => {
                 let (source, path) = (self.remote.source.clone(), item.path.clone());
                 cx.background_spawn(async move {
-                    let source = source.ok_or_else(|| anyhow::anyhow!("sync is off"))?;
+                    let source = source.ok_or_else(|| anyhow::anyhow!(tr!("sync is off")))?;
                     Ok(TrashedContent::File(source.read_deleted(&path)?))
                 })
             }
@@ -528,7 +551,7 @@ impl DeletedNotes {
                         });
                     }
                     Err(error) => workspace.update(cx, |workspace, cx| {
-                        workspace.report("The file was not restored", &error, cx);
+                        workspace.report(tr!("The file was not restored").as_str(), &error, cx);
                     }),
                 }
                 cx.notify();
@@ -551,9 +574,11 @@ impl DeletedNotes {
         let Some(source) = self.remote.source.clone().filter(|_| !self.is_busy) else {
             return;
         };
-        let title = format!("Delete “{}” permanently?", name(&path));
-        let message = "The server removes all its versions, for everyone who shares this vault. \
-                       Nothing brings them back.";
+        let title = tr!("Delete “{path}” permanently?", path = name(&path));
+        let message = tr!(
+            "The server removes all its versions, for everyone who shares this vault. Nothing \
+             brings them back."
+        );
         let answer = ask_to_delete(title, message, window, cx);
         cx.spawn(async move |this, cx| {
             if answer.await != Some(0) {
@@ -577,7 +602,7 @@ impl DeletedNotes {
                     }
                     Err(error) => {
                         let report = this.workspace.update(cx, |workspace, cx| {
-                            workspace.report("The file was not deleted", &error, cx);
+                            workspace.report(tr!("The file was not deleted").as_str(), &error, cx);
                         });
                         if let Err(error) = report {
                             log::warn!("the vault was closed meanwhile: {error}");
@@ -599,7 +624,11 @@ impl DeletedNotes {
             let gone = workspace.update_in(cx, |workspace, window, cx| match items {
                 Ok(items) => delete_for_good(items, workspace, window, cx),
                 Err(error) => {
-                    workspace.report("The deleted notes could not be read", &error, cx);
+                    workspace.report(
+                        tr!("The deleted notes could not be read").as_str(),
+                        &error,
+                        cx,
+                    );
                     Task::ready(Vec::new())
                 }
             });
@@ -624,7 +653,7 @@ impl DeletedNotes {
 
     fn about_server(&self) -> Option<AnyElement> {
         if self.remote.is_loading {
-            let label = "Asking the server for deleted files";
+            let label = tr!("Asking the server for deleted files");
             return Some(Spinner::new("asking", label).into_any_element());
         }
         let problem = Label::new(self.remote.problem.clone()?);
@@ -657,7 +686,7 @@ impl DeletedNotes {
 
     fn footer(&self, shown: &Shown, cx: &Context<Self>) -> Div {
         let folder = shown.item.folder().map_or_else(
-            || "the top of the vault".to_owned(),
+            || tr!("the top of the vault").to_string(),
             |folder| folder.to_string(),
         );
         let place = div()
@@ -668,7 +697,7 @@ impl DeletedNotes {
             .gap(rems_from_px(6.))
             .child(Icon::new(IconName::Folder).color(cx.theme().colors.text_secondary))
             .child(
-                Label::new("Returns to")
+                Label::new(tr!("Returns to"))
                     .size(LabelSize::Small)
                     .tone(Tone::Secondary),
             )
@@ -682,7 +711,7 @@ impl DeletedNotes {
         let copy = match &shown.content {
             Content::Text { text, .. } => {
                 let text = text.to_string();
-                let copy = Button::new("copy", "Copy Text")
+                let copy = Button::new("copy", tr!("Copy Text"))
                     .icon(IconName::Copy)
                     .variant(ButtonVariant::Ghost)
                     .on_click(move |_, _, cx| {
@@ -693,15 +722,15 @@ impl DeletedNotes {
             _ => None,
         };
         let label = match shown.item {
-            DeletedItem::Here(_) => "Delete…",
-            DeletedItem::OnServer(_) => "Delete Permanently…",
+            DeletedItem::Here(_) => tr!("Delete…"),
+            DeletedItem::OnServer(_) => tr!("Delete Permanently…"),
         };
         let delete = Button::new("delete", label)
             .icon(IconName::Trash)
             .variant(ButtonVariant::Ghost)
             .disabled(self.is_busy)
             .on_click(cx.listener(|this, _, window, cx| this.delete_shown(window, cx)));
-        let restore = Button::new("restore", "Restore")
+        let restore = Button::new("restore", tr!("Restore"))
             .icon(IconName::History)
             .disabled(self.is_busy)
             .on_click(cx.listener(|this, _, window, cx| this.restore_shown(window, cx)));
@@ -732,7 +761,7 @@ impl Focusable for DeletedNotes {
 impl Render for DeletedNotes {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let empty = (!self.items.is_empty()).then(|| {
-            let button = Button::new("empty", "Empty Deleted Notes…")
+            let button = Button::new("empty", tr!("Empty Deleted Notes…"))
                 .variant(ButtonVariant::Ghost)
                 .on_click(cx.listener(|this, _, window, cx| this.empty_shown(window, cx)));
             div()
@@ -747,7 +776,7 @@ impl Render for DeletedNotes {
             .children(empty);
         let this = cx.weak_entity();
         let dialog = ListDialog {
-            title: "Deleted Notes",
+            title: tr!("Deleted Notes"),
             detail: None,
             rail,
             page: self.shown.as_ref().map(|shown| self.page(shown, cx)),

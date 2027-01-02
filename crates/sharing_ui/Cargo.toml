@@ -27,6 +27,7 @@ futures.workspace = true
 gpui.workspace = true
 image = { workspace = true, features = ["bmp", "gif", "jpeg", "png", "webp"] }
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 live_index.workspace = true
 log.workspace = true
 markdown.workspace = true
@@ -58,6 +59,7 @@ workspace.workspace = true
 flate2.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
 history_ui.workspace = true
+language = { workspace = true, features = ["test-support"] }
 plugin_host.workspace = true
 pretty_assertions.workspace = true
 sync_test_server.workspace = true

@@ -4,6 +4,7 @@ use comments::{Anchor, Comments, LOCAL_AUTHOR, Message, Thread};
 use editor::{Bias, BufferEvent, ChangeSet, Selection};
 use gpui::{App, AppContext, Context, Entity, SharedString, Subscription, Task};
 use jiff::Timestamp;
+use language::tr;
 use markdown::Frontmatter;
 use rustc_hash::FxHashMap;
 use sync_ui::member_name;
@@ -199,20 +200,20 @@ impl NoteComments {
     pub fn author(&self, cx: &App) -> Result<String, SharedString> {
         let sync = self.vault.read(cx).sync().read(cx);
         if sync.link().is_none() {
-            return Err("The vault is still opening".into());
+            return Err(tr!("The vault is still opening").into());
         }
         if !sync.is_linked() {
             return Ok(LOCAL_AUTHOR.to_owned());
         }
         if !sync.can_write(self.document.read(cx).path()) {
-            return Err("You can read this note but not comment on it".into());
+            return Err(tr!("You can read this note but not comment on it").into());
         }
         let account = sync
             .account()
             .and_then(|account| account.read(cx).signed_in());
         account
             .map(|account| account.user_id.to_string())
-            .ok_or_else(|| "Sign in to sync to comment".into())
+            .ok_or_else(|| tr!("Sign in to sync to comment").into())
     }
 
     /// Why other people do not have the latest comments yet.
@@ -236,16 +237,16 @@ impl NoteComments {
 
     pub(crate) fn name_of(&self, author: &str, cx: &App) -> SharedString {
         if self.author(cx).is_ok_and(|own| own == author) {
-            return "You".into();
+            return tr!("You").into();
         }
         if author == LOCAL_AUTHOR {
-            return "Written before sync".into();
+            return tr!("Written before sync").into();
         }
         let people = self.people(cx).into_iter();
         let mut known = people.filter(|(_, id)| id == author);
         known
             .next()
-            .map_or_else(|| "Unknown member".into(), |(name, _)| name.into())
+            .map_or_else(|| tr!("Unknown member").into(), |(name, _)| name.into())
     }
 
     /// Lets the user write a comment on a part of the note.
@@ -261,7 +262,7 @@ impl NoteComments {
         let start = start + (quote.len() - quote.trim_start().len());
         let end = start + quote.trim().len();
         if start == end {
-            return Err("Select text of the note to comment on".into());
+            return Err(tr!("Select text of the note to comment on").into());
         }
         self.draft = Some(start..end);
         self.current = None;
@@ -302,7 +303,7 @@ impl NoteComments {
                 let Some(range) = self.draft.clone().filter(|draft| {
                     !draft.is_empty() && draft.start >= start && draft.end <= source.len()
                 }) else {
-                    let gone = "The text is gone. Select another one to comment on.";
+                    let gone = tr!("The text is gone. Select another one to comment on.");
                     return Task::ready(Err(gone.into()));
                 };
                 let anchor = Anchor::of(&source[start..], range.start - start..range.end - start);
@@ -401,12 +402,12 @@ impl NoteComments {
         let asked = self.asked;
         let answer = self.vault.read(cx).run(work);
         cx.spawn(async move |this, cx| {
-            let answer = answer.await.map_err(|_| "The vault was closed")?;
+            let answer = answer.await.map_err(|_| tr!("The vault was closed"))?;
             let (result, comments) = match answer {
                 Ok((result, comments)) => (Ok(result), Ok(comments)),
                 Err(error) => {
                     log::error!("the comments of a note cannot be used: {error}");
-                    let problem = SharedString::from(format!("Comments cannot be used: {error}"));
+                    let problem = SharedString::from(tr!("Comments cannot be used: {error}"));
                     (Err(problem.clone()), Err(problem))
                 }
             };
@@ -577,7 +578,7 @@ fn or_gone(
         if changed.await? {
             Ok(())
         } else {
-            Err("The comment was deleted in the meantime".into())
+            Err(tr!("The comment was deleted in the meantime").into())
         }
     })
 }

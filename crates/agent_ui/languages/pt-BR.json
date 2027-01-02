@@ -221,7 +221,7 @@
 	"This server cannot list what an agent changed.": "Este servidor não consegue listar o que um agente mudou.",
 	"This server does not offer access for agents": "Este servidor não oferece acesso para agentes",
 	"This stays, because only you can take it out:": "Isto fica, porque só você pode tirar:",
-	"This takes back what it did in {names}. A note that changed since then stays as it is. This cannot be taken back.": "Isto volta atrás no que ele fez em {names}. Uma nota que mudou desde então fica como está. Não dá para voltar atrás nisto.",
+	"This takes back what it did in {names}. A note that changed since then stays as it is. This cannot be taken back.": "Isto desfaz o que ele fez em {names}. Uma nota que mudou desde então fica como está. Não dá para voltar atrás nisto.",
 	"Took the place of": "Ficou no lugar de",
 	"True as well": "Também é verdade",
 	"True, and so is another": "Verdadeira, e a outra também",

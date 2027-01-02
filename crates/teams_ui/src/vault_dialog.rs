@@ -2,6 +2,7 @@ use gpui::{
     App, AppContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable,
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window, div, px,
 };
+use language::tr;
 use settings_ui::open_dialog;
 use sync::{Role, UserId, VaultId, wire::TeamVault};
 use sync_ui::{
@@ -63,7 +64,7 @@ impl VaultDialog {
         };
         let title = vault_name(&vault.name);
         let dialog = cx.new(|cx| Self::new(team.clone(), vault, window, cx));
-        open_dialog(format!("Who has access to {title}"), dialog, window, cx);
+        open_dialog(tr!("Who has access to {title}"), dialog, window, cx);
     }
 
     pub fn new(
@@ -73,8 +74,8 @@ impl VaultDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let search = cx.new(|cx| {
-            TextField::search("Find People", window, cx)
-                .placeholder("Name or email")
+            TextField::search(tr!("Find People"), window, cx)
+                .placeholder(tr!("Name or email"))
                 .size(ControlSize::Small)
         });
         let members = vault.members.iter().flatten();
@@ -205,11 +206,11 @@ impl VaultDialog {
         let picture = team.picture(person.photo.as_ref());
         let picture = face(picture, &person.name, px(FACE), cx);
         let name = match person.id == *team.own() {
-            true => format!("{} (you)", person.name),
+            true => tr!("{name} (you)", name = person.name),
             false => person.name.to_string(),
         };
         let detail = match person.is_waiting && self.access.is_saved(&person.id) {
-            true => "Waiting for the key".into(),
+            true => tr!("Waiting for the key").into(),
             false => person.email.clone(),
         };
         let (this, id) = (cx.weak_entity(), person.id.clone());
@@ -238,7 +239,7 @@ impl Render for VaultDialog {
         let list = match found.is_empty() {
             true => div()
                 .py(rems_from_px(12.))
-                .child(Label::new("Nobody has this name or email").tone(Tone::Muted)),
+                .child(Label::new(tr!("Nobody has this name or email")).tone(Tone::Muted)),
             false => rows(
                 "access.people",
                 found
@@ -247,19 +248,21 @@ impl Render for VaultDialog {
                 cx,
             ),
         };
-        let count = match self.access.len() {
-            1 => "1 person has access".to_owned(),
-            count => format!("{count} people have access"),
-        };
+        let count = self.access.len();
+        let count = tr!(
+            count,
+            one: "{count} person has access",
+            other: "{count} people have access"
+        );
         let all = quiet_button(
             "access.all",
-            "Choose Everyone",
+            tr!("Choose Everyone"),
             !can_choose || is_running,
             press(cx, |this, _, cx| this.choose_all(cx)),
         );
         let is_private = is_private(&self.vault);
         body(WIDTH)
-            .child(header(vault_name(&self.vault.name), cx).detail("Who can open this vault"))
+            .child(header(vault_name(&self.vault.name), cx).detail(tr!("Who can open this vault")))
             .child(self.search.clone())
             .child(list)
             .child(
@@ -272,8 +275,10 @@ impl Render for VaultDialog {
             )
             .children(is_private.then(|| {
                 note(
-                    "This vault is private. For the people you add, it opens once someone who has \
-                     access uses Pitaya.",
+                    tr!(
+                        "This vault is private. For the people you add, it opens once someone \
+                         who has access uses Pitaya."
+                    ),
                     cx,
                 )
             }))
@@ -281,14 +286,14 @@ impl Render for VaultDialog {
             .child(buttons([
                 button(
                     "access.cancel",
-                    "Cancel",
+                    tr!("Cancel"),
                     false,
                     false,
                     press(cx, |_, _, cx| cx.emit(DismissEvent)),
                 ),
                 button(
                     "access.save",
-                    "Save",
+                    tr!("Save"),
                     true,
                     is_running || !self.access.is_changed(),
                     press(cx, |this, _, cx| this.save(cx)),

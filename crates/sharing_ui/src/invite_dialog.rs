@@ -3,6 +3,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     WeakEntity, Window, div,
 };
+use language::{Text, tr};
 use rustc_hash::FxHashMap;
 use sync::{Role, TeamId};
 use sync_client::{NewInvite, VaultFiles};
@@ -64,11 +65,11 @@ fn unfinished(text: &str) -> &str {
 }
 
 /// What someone with a role may do.
-pub(crate) fn about_role(role: Role) -> &'static str {
+pub(crate) fn about_role(role: Role) -> Text {
     match role {
-        Role::Admin => "Changes notes, invites and removes people, and decides about access.",
-        Role::Viewer => "Reads notes and changes none.",
-        _ => "Reads and changes notes.",
+        Role::Admin => tr!("Changes notes, invites and removes people, and decides about access."),
+        Role::Viewer => tr!("Reads notes and changes none."),
+        _ => tr!("Reads and changes notes."),
     }
 }
 
@@ -226,12 +227,12 @@ impl InviteDialog {
         let mut members = overview.members.items.iter();
         let mut invites = overview.invites.items.iter();
         if members.any(|member| member.email.eq_ignore_ascii_case(email)) {
-            return Some("Is in this vault already".into());
+            return Some(tr!("Is in this vault already").into());
         }
         let is_sent = |id: &str| self.ids.get(email).is_some_and(|own| own == id);
         invites
             .any(|invite| invite.email.eq_ignore_ascii_case(email) && !is_sent(&invite.id))
-            .then(|| "Has an invitation already".into())
+            .then(|| tr!("Has an invitation already").into())
     }
 
     fn send(&mut self, cx: &mut Context<Self>) {
@@ -249,7 +250,7 @@ impl InviteDialog {
         let places = self.chosen_places();
         let (role, grants) = match places.map(|places| places.read(cx).grants(can_write)) {
             Some(grants) if grants.is_empty() => {
-                self.problem = Some("Choose at least one note or folder".into());
+                self.problem = Some(tr!("Choose at least one note or folder").into());
                 return;
             }
             Some(grants) => (Role::Guest, grants),
@@ -281,8 +282,8 @@ impl InviteDialog {
         }
         if invites.is_empty() && added.is_empty() {
             self.problem = Some(match known.as_slice() {
-                [_] => "This person is in the vault or has an invitation already".into(),
-                _ => "These people are in the vault or have an invitation already".into(),
+                [_] => tr!("This person is in the vault or has an invitation already").into(),
+                _ => tr!("These people are in the vault or have an invitation already").into(),
             });
             return;
         }
@@ -341,8 +342,8 @@ impl InviteDialog {
         let this = cx.weak_entity();
         let kind = SegmentedControl::new(
             "invite.kind",
-            "What They Can Open",
-            ["Whole Vault", "Only Some Notes"],
+            tr!("What They Can Open"),
+            [tr!("Whole Vault"), tr!("Only Some Notes")],
             usize::from(self.is_for_places),
         )
         .size(ControlSize::Small)
@@ -365,8 +366,8 @@ impl InviteDialog {
         let state = places.read(cx);
         let include = (!state.left_out().is_empty()).then(|| {
             let label = match state.left_out().len() {
-                1 => "Include It",
-                _ => "Include Them",
+                1 => tr!("Include It"),
+                _ => tr!("Include Them"),
             };
             let include = press(cx, |this: &mut Self, _, cx| {
                 if let Some(places) = &this.places {
@@ -386,7 +387,7 @@ impl InviteDialog {
         let this = cx.weak_entity();
         let role = PopUpButton::new(
             "invite.role",
-            "Role",
+            tr!("Role"),
             ROLES[first..].iter().map(|role| role_name(*role)),
             self.role - first,
         )
@@ -410,13 +411,13 @@ impl InviteDialog {
             .child(role);
         let count = self.wanted(cx).map_or(1, |emails| emails.len());
         let label = match count {
-            0 | 1 => "Invite".to_owned(),
-            count => format!("Invite {count} People"),
+            0 | 1 => tr!("Invite").to_string(),
+            count => tr!("Invite {count} People"),
         };
         let change = self.change.read(cx);
         let problem = self.problem.as_ref().or(change.problem()).cloned();
         body(WIDTH)
-            .child(header("Invite People", cx))
+            .child(header(tr!("Invite People"), cx))
             .child(
                 div()
                     .flex()
@@ -433,7 +434,7 @@ impl InviteDialog {
                 [
                     button(
                         "invite.cancel",
-                        "Cancel",
+                        tr!("Cancel"),
                         false,
                         false,
                         press(cx, |_, _, cx| cx.emit(DismissEvent)),
@@ -452,26 +453,33 @@ impl InviteDialog {
     fn result(&self, cx: &Context<Self>) -> Div {
         let text = match (self.server.sends_email, self.server.is_private) {
             (true, false) => {
-                "Each person gets an email. The link does the same and works for 7 days."
+                tr!("Each person gets an email. The link does the same and works for 7 days.")
             }
             (true, true) => {
-                "Each person gets an email. This vault is private, and only the link here has its \
-                 key, so send each link only to its person. With the email alone they wait until \
-                 someone who manages the vault uses Pitaya."
+                tr!(
+                    "Each person gets an email. This vault is private, and only the link here \
+                     has its key, so send each link only to its person. With the email alone \
+                     they wait until someone who manages the vault uses Pitaya."
+                )
             }
             (false, false) => {
-                "This server sends no email, so send each person their link. It works for 7 days."
+                tr!(
+                    "This server sends no email, so send each person their link. It works for 7 \
+                     days."
+                )
             }
             (false, true) => {
-                "This server sends no email, so send each person their link. It has the key of the \
-                 vault, so only they may get it. It works for 7 days."
+                tr!(
+                    "This server sends no email, so send each person their link. It has the key \
+                     of the vault, so only they may get it. It works for 7 days."
+                )
             }
         };
         let change = self.change.read(cx);
         let again = (!self.sent.failed().is_empty()).then(|| {
             button(
                 "invite.again",
-                "Try Again",
+                tr!("Try Again"),
                 false,
                 change.is_running(),
                 press(cx, |this, _, cx| this.try_again(cx)),
@@ -487,7 +495,7 @@ impl InviteDialog {
                 again,
                 [button(
                     "invite.done",
-                    "Done",
+                    tr!("Done"),
                     true,
                     false,
                     press(cx, |_, _, cx| cx.emit(DismissEvent)),

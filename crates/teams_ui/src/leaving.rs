@@ -1,4 +1,5 @@
 use gpui::{App, SharedString, Task, Window};
+use language::tr;
 use sync::{UserId, wire::TeamMember};
 use sync_ui::form::{confirm, space};
 
@@ -53,10 +54,10 @@ pub(crate) fn confirm_removal(
     let is_own = member.user_id == *own;
     let message = message(member, own, details);
     let (title, action) = match is_own {
-        true => (format!("Leave “{team}”?"), "Leave Team"),
-        false => (format!("Remove {name} from “{team}”?"), "Remove from Team"),
+        true => (tr!("Leave “{team}”?"), tr!("Leave Team")),
+        false => (tr!("Remove {name} from “{team}”?"), tr!("Remove from Team")),
     };
-    confirm(title, message, action, window, cx)
+    confirm(title, message, action.as_str(), window, cx)
 }
 
 fn message(member: &TeamMember, own: &UserId, details: &Details) -> String {
@@ -66,8 +67,10 @@ fn message(member: &TeamMember, own: &UserId, details: &Details) -> String {
     let name = name_of(member);
     let heritage = Heritage::of(&member.user_id, details);
     let mut parts = vec![match is_own {
-        true => "You go out of all its vaults at once. What is on this computer stays here.".into(),
-        false => format!(
+        true => {
+            tr!("You go out of all its vaults at once. What is on this computer stays here.").into()
+        }
+        false => tr!(
             "{name} goes out of all its vaults at once. What is on their computers stays there."
         ),
     }];
@@ -76,36 +79,37 @@ fn message(member: &TeamMember, own: &UserId, details: &Details) -> String {
         parts.push(match is_heir {
             true if details.server.plans && heritage.bytes > 0 => {
                 let size = space(heritage.bytes);
-                format!("You become the owner of {vaults}, which takes {size} of your space.")
+                tr!("You become the owner of {vaults}, which takes {size} of your space.")
             }
-            true => format!("You become the owner of {vaults}."),
-            false => format!("{heir} becomes the owner of {vaults}."),
+            true => tr!("You become the owner of {vaults}."),
+            false => tr!("{heir} becomes the owner of {vaults}."),
         });
     }
     if !heritage.waiting.is_empty() {
         let vaults = quoted(heritage.waiting);
-        let whom = match is_heir {
-            true => "you",
-            false => heir.as_ref(),
-        };
-        parts.push(format!(
-            "For {whom}, {vaults} opens only once someone who has access uses Pitaya."
-        ));
+        parts.push(match is_heir {
+            true => tr!("For you, {vaults} opens only once someone who has access uses Pitaya."),
+            false => {
+                tr!("For {heir}, {vaults} opens only once someone who has access uses Pitaya.")
+            }
+        });
     }
     if !heritage.lost.is_empty() {
         let vaults = quoted(heritage.lost);
-        let whom = match is_heir {
-            true => "yourself",
-            false => heir.as_ref(),
-        };
-        let who = match is_own {
-            true => "you",
-            false => name.as_ref(),
-        };
-        parts.push(format!(
-            "Nobody but {who} can open {vaults}. First give {whom} access and wait until it opens, \
-             or its notes on the server are lost."
-        ));
+        parts.push(match (is_own, is_heir) {
+            (true, _) => tr!(
+                "Nobody but you can open {vaults}. First give {heir} access and wait until it \
+                 opens, or its notes on the server are lost."
+            ),
+            (false, true) => tr!(
+                "Nobody but {name} can open {vaults}. First give yourself access and wait until \
+                 it opens, or its notes on the server are lost."
+            ),
+            (false, false) => tr!(
+                "Nobody but {name} can open {vaults}. First give {heir} access and wait until it \
+                 opens, or its notes on the server are lost."
+            ),
+        });
     }
     parts.join("\n\n")
 }
