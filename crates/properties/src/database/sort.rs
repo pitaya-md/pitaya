@@ -149,22 +149,3 @@ impl RowKey {
             .then_with(|| self.path.cmp(&other.path))
     }
 }
-
-/// The manual order after a person drops one row on another. Returns nothing when a row is
-/// missing or the two are the same.
-pub fn reorder_titles(rows: &[&Row], dragged: &str, target: &str) -> Option<Vec<String>> {
-    let title = |path: &str| {
-        rows.iter()
-            .find(|row| *row.path == *path)
-            .map(|row| &row.title)
-    };
-    let (dragged, target) = (title(dragged)?, title(target)?);
-    let mut titles: Vec<_> = rows
-        .iter()
-        .map(|row| row.title.clone())
-        .filter(|title| title != dragged)
-        .collect();
-    let index = titles.iter().position(|title| title == target)?;
-    titles.insert(index, dragged.clone());
-    Some(titles)
-}

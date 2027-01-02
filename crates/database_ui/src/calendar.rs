@@ -562,7 +562,7 @@ impl DatabasePage {
         self.place(place, cx).child(button)
     }
 
-    fn add_on_day(&self, day: Date, window: &Window, cx: &mut Context<Self>) {
+    fn add_on_day(&mut self, day: Date, window: &Window, cx: &mut Context<Self>) {
         let key = self.ready(cx).and_then(|ready| {
             let key = ready.database.date_key(ready.view())?;
             Some(key.to_owned())

@@ -99,6 +99,7 @@
 	"The note cannot be shown: {error}": "Não é possível mostrar a nota: {error}",
 	"The note was not made": "A nota não foi criada",
 	"The note was not renamed": "A nota não foi renomeada",
+	"The card was not moved": "O cartão não foi movido",
 	"The row was not moved": "A linha não foi movida",
 	"The search or a filter hides the others.": "A busca ou um filtro oculta as outras.",
 	"The template was not deleted": "O modelo não foi apagado",
