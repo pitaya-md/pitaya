@@ -637,7 +637,6 @@ impl LineLayout {
             if selected.start > row_range.end || selected.end < row_range.start {
                 continue;
             }
-            // The place where a line wraps is the end of one row and the start of the next.
             if !is_last && selected.start == row_range.end
                 || !is_first && selected.end == row_range.start
             {
