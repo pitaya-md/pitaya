@@ -5,6 +5,7 @@ use gpui::{
     App, AppContext, AsyncApp, BorrowAppContext, Context, Entity, EntityId, Global, SharedString,
     Task, WeakEntity,
 };
+use language::tr;
 use memory::{
     AgentId, Grant,
     store::{
@@ -291,12 +292,14 @@ impl AgentMemory {
 
     /// For the person: the access that ended without a word of theirs.
     pub fn lost(&self) -> Option<String> {
-        let is_one = self.lost.len() == 1;
+        let folders = names(&self.lost);
         (!self.lost.is_empty()).then(|| {
-            format!(
-                "Agents can no longer read {}, because {} deleted, or moved by another program or device.",
-                names(&self.lost),
-                if is_one { "it was" } else { "they were" },
+            tr!(
+                self.lost.len(),
+                one: "Agents can no longer read {folders}, because it was deleted, or moved by \
+                      another program or device.",
+                other: "Agents can no longer read {folders}, because they were deleted, or moved \
+                        by another program or device."
             )
         })
     }
@@ -516,7 +519,7 @@ impl AgentMemory {
             open.while_held(notes, |vault| answer(&Store::new(vault.clone())), cx)
         });
         let Ok(answered) = answered else {
-            return Task::ready(Err("The vault was closed".into()));
+            return Task::ready(Err(tr!("The vault was closed").into()));
         };
         cx.spawn(async move |this, cx| {
             let answered = answered.await.map_err(|error| sentence(&error));

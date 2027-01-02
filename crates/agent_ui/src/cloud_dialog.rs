@@ -5,6 +5,7 @@ use gpui::{
     Focusable, InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled,
     Subscription, Task, Window, div,
 };
+use language::tr;
 use memory::Reach;
 use settings_ui::DialogHeader;
 use sync_client::{AgentAccess, AgentChange, AgentGrant, AgentMode};
@@ -100,8 +101,11 @@ impl CloudDialog {
             .unwrap_or(memories);
         let reach = grant.map_or(Reach::These(Vec::new()), cloud::reach_of);
         let mode = grant.map(|grant| grant.mode).unwrap_or_default();
-        let title = grant.map_or("Cloud Agent", |grant| &grant.name).to_owned();
-        let name = cx.new(|cx| TextField::new("Name", window, cx));
+        let title = grant.map_or_else(
+            || tr!("Cloud Agent").to_string(),
+            |grant| grant.name.clone(),
+        );
+        let name = cx.new(|cx| TextField::new(tr!("Name"), window, cx));
         name.update(cx, |name, cx| name.set_text(&title, cx));
         let tree = {
             let memories = memories.clone();
@@ -131,7 +135,7 @@ impl CloudDialog {
         let name = self.name.read(cx).text(cx).trim().to_owned();
         AgentGrant {
             name: if name.is_empty() {
-                "Cloud Agent".to_owned()
+                tr!("Cloud Agent").to_string()
             } else {
                 name
             },
@@ -209,7 +213,7 @@ impl CloudDialog {
 
     fn access(&self, cx: &Context<Self>) -> Vec<Div> {
         let mut parts = vec![line(
-            "Name",
+            tr!("Name"),
             div().w(rems_from_px(FIELD_WIDTH)).child(self.name.clone()),
         )];
         if self.can_edit {
@@ -217,8 +221,8 @@ impl CloudDialog {
             let this = cx.weak_entity();
             let modes = SegmentedControl::new(
                 "agents.cloud-mode",
-                "What It Can Do",
-                ["Read", "Read and Edit"],
+                tr!("What It Can Do"),
+                [tr!("Read"), tr!("Read and Edit")],
                 selected.unwrap_or(usize::MAX),
             )
             .on_select(move |index, _, cx| {
@@ -231,22 +235,23 @@ impl CloudDialog {
             let memories = &self.memories;
             let meaning = match self.mode {
                 AgentMode::Read => {
-                    format!("It reads the folders below, and writes only in “{memories}”.")
+                    tr!("It reads the folders below, and writes only in “{memories}”.")
                 }
-                AgentMode::Unknown => "This access was changed by a newer Pitaya. Choose one to \
-                                       replace that."
-                    .to_owned(),
-                AgentMode::Edit => "It also creates, changes, moves and deletes notes in the \
-                                    folders below, without asking you. Version history keeps \
-                                    earlier versions."
-                    .to_owned(),
+                AgentMode::Unknown => {
+                    tr!("This access was changed by a newer Pitaya. Choose one to replace that.")
+                        .to_string()
+                }
+                AgentMode::Edit => tr!("It also creates, changes, moves and deletes notes in the \
+                                        folders below, without asking you. Version history keeps \
+                                        earlier versions.")
+                .to_string(),
             };
             parts.push(
                 div()
                     .flex()
                     .flex_col()
                     .gap(rems_from_px(8.))
-                    .child(line("What It Can Do", div().child(modes)))
+                    .child(line(tr!("What It Can Do"), div().child(modes)))
                     .child(dialog::note(meaning, cx)),
             );
         }
@@ -254,9 +259,9 @@ impl CloudDialog {
         let mut closed = self.restricted.clone();
         closed.retain(|path| reach.touches(path));
         let closed = (!closed.is_empty()).then(|| {
-            let words = format!(
-                "This includes {}, which only some people can open.",
-                names(&closed)
+            let words = tr!(
+                "This includes {closed}, which only some people can open.",
+                closed = names(&closed)
             );
             onboarding::pieces::caution(words, cx).mt_0()
         });
@@ -284,8 +289,10 @@ impl CloudDialog {
         };
         vec![
             dialog::note(
-                "This line lets the agent in, so keep it like a password. Pitaya does not save it \
-                 and cannot show it again.",
+                tr!(
+                    "This line lets the agent in, so keep it like a password. Pitaya does not \
+                     save it and cannot show it again."
+                ),
                 cx,
             ),
             field,
@@ -295,16 +302,16 @@ impl CloudDialog {
                 .gap(rems_from_px(6.))
                 .child(step(
                     "1.",
-                    format!("Where the agent runs, set the variable {VARIABLE} to this line."),
+                    tr!("Where the agent runs, set the variable {VARIABLE} to this line."),
                 ))
                 .child(step(
                     "2.",
-                    "Start a new conversation there. Open ones do not get it.".to_owned(),
+                    tr!("Start a new conversation there. Open ones do not get it.").to_string(),
                 ))
                 .child(step(
                     "3.",
-                    "The agent says “Not used yet” in the settings until the line works."
-                        .to_owned(),
+                    tr!("The agent says “Not used yet” in the settings until the line works.")
+                        .to_string(),
                 )),
         ]
     }
@@ -351,7 +358,7 @@ impl CloudDialog {
             cx.emit(ChangesAsked);
             cx.emit(DismissEvent);
         });
-        let show = Button::new("agents.changes", "See Changes…")
+        let show = Button::new("agents.changes", tr!("See Changes…"))
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Small)
             .disabled(is_off)
@@ -365,16 +372,15 @@ impl CloudDialog {
     fn fixed(&self, access: &AgentAccess, cx: &Context<Self>) -> Vec<Div> {
         let why = match &self.creator {
             Some(creator) => {
-                format!("Only {creator}, who made it, can change this access. You can end it.")
+                tr!("Only {creator}, who made it, can change this access. You can end it.")
             }
-            None => {
-                "This server cannot change an access. End it and create another one.".to_owned()
-            }
+            None => tr!("This server cannot change an access. End it and create another one.")
+                .to_string(),
         };
         vec![
             div().child(Label::new(cloud::state(access))),
             dialog::note(why, cx),
-            line("What It Did", self.changes(false, cx)),
+            line(tr!("What It Did"), self.changes(false, cx)),
         ]
     }
 }
@@ -385,27 +391,27 @@ impl Render for CloudDialog {
             window.focus(&self.focus, cx);
         }
         let leave = || press(cx, Self::leave);
-        let cancel = || quiet_button("agents.cancel", "Cancel", false, leave());
+        let cancel = || quiet_button("agents.cancel", tr!("Cancel"), false, leave());
         let end = || {
             let ask = press(cx, |this: &mut Self, window, cx| {
                 this.step = Step::End;
                 window.focus(&this.focus, cx);
                 cx.notify();
             });
-            quiet_button("agents.end", "End Access…", self.is_busy, ask)
+            quiet_button("agents.end", tr!("End Access…"), self.is_busy, ask)
         };
         let name = self.known.as_ref().map(|access| &access.grant.name);
         let name = name.cloned().unwrap_or_default();
         let (title, parts, footer) = match (&self.step, &self.known) {
             (Step::Access, Some(access)) if self.creator.is_some() || !self.can_edit => {
-                let done = button("agents.done", "Done", true, false, leave());
+                let done = button("agents.done", tr!("Done"), true, false, leave());
                 let footer = dialog::footer(Some(end()), [done]);
                 (name, self.fixed(access, cx), footer)
             }
             (Step::Access, known) => {
                 let (title, action) = match known {
-                    Some(_) => (name, "Save"),
-                    None => ("New Cloud Agent".to_owned(), "Create Access"),
+                    Some(_) => (name, tr!("Save")),
+                    None => (tr!("New Cloud Agent").to_string(), tr!("Create Access")),
                 };
                 let is_same = known.as_ref().is_some_and(|access| {
                     AgentChange::between(&access.grant, &self.grant(cx)).is_empty()
@@ -413,7 +419,7 @@ impl Render for CloudDialog {
                 let is_off = self.is_busy || is_same;
                 let mut parts = self.access(cx);
                 if known.is_some() {
-                    parts.push(line("What It Did", self.changes(!is_same, cx)));
+                    parts.push(line(tr!("What It Did"), self.changes(!is_same, cx)));
                 }
                 let save = button("agents.save", action, true, is_off, press(cx, Self::save));
                 let end = known.is_some().then(end);
@@ -427,32 +433,39 @@ impl Render for CloudDialog {
                 },
                 _,
             ) => {
-                let label = if *is_copied { "Copied" } else { "Copy Line" };
+                let label = if *is_copied {
+                    tr!("Copied")
+                } else {
+                    tr!("Copy Line")
+                };
                 let copy = press(cx, Self::copy);
                 let copy = button("agents.copy-line", label, !is_copied, false, copy);
                 let (is_lost, done) = match *is_leaving && !is_copied {
-                    true => (true, "Close Anyway"),
-                    false => (false, "Done"),
+                    true => (true, tr!("Close Anyway")),
+                    false => (false, tr!("Done")),
                 };
                 let done = button("agents.done", done, *is_copied, false, leave());
                 let mut parts = self.line(line, cx);
                 parts.extend(is_lost.then(|| {
-                    let words = "You have not copied the line. Without it, no agent can use this \
-                                 access.";
+                    let words = tr!(
+                        "You have not copied the line. Without it, no agent can use this access."
+                    );
                     onboarding::pieces::caution(words, cx)
                         .mt_0()
                         .debug_selector(|| "agents.line-is-lost".to_owned())
                 }));
                 let footer = dialog::footer(None, [copy, done]);
-                ("Let the Agent In".to_owned(), parts, footer)
+                (tr!("Let the Agent In").to_string(), parts, footer)
             }
             (Step::End, _) => {
-                let note = "It stops at once, and its line never works again. What it wrote stays. If you \
-                            want to undo that, do it first: it is not possible here afterwards.";
+                let note = tr!(
+                    "It stops at once, and its line never works again. What it wrote stays. If \
+                     you want to undo that, do it first: it is not possible here afterwards."
+                );
                 let now = press(cx, Self::end);
-                let now = button("agents.end-now", "End Access", true, self.is_busy, now);
+                let now = button("agents.end-now", tr!("End Access"), true, self.is_busy, now);
                 (
-                    format!("End Access of “{name}”?"),
+                    tr!("End Access of “{name}”?"),
                     vec![dialog::note(note, cx)],
                     dialog::footer(Some(self.changes(self.is_busy, cx)), [cancel(), now]),
                 )

@@ -4,6 +4,7 @@
 use std::{collections::HashMap, fmt, sync::Arc, time::Duration};
 
 use gpui::{App, AppContext, AsyncApp, Entity};
+use language::tr;
 use live_index::LiveIndex;
 use markdown::{Patch, Replacement};
 use note_edit::{EditError, edit_note};
@@ -40,18 +41,19 @@ pub(crate) enum Left {
 
 impl fmt::Display for Left {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::SameLines => "Someone changed the same lines since then",
-            Self::WroteToo => "Someone else wrote in this note too",
-            Self::VersionsGone => "Some of its versions are gone from the server",
+        let text = match self {
+            Self::SameLines => tr!("Someone changed the same lines since then"),
+            Self::WroteToo => tr!("Someone else wrote in this note too"),
+            Self::VersionsGone => tr!("Some of its versions are gone from the server"),
             Self::PlaceTaken {
                 is_text_undone: true,
-            } => "Its text is undone. Another note has its old place",
-            Self::PlaceTaken { .. } => "Another note has its old place",
-            Self::NotRestored => "It is not back, because another note has its place",
-            Self::Arriving => "It is still syncing. Try again in a moment",
-            Self::Failed(problem) => problem,
-        })
+            } => tr!("Its text is undone. Another note has its old place"),
+            Self::PlaceTaken { .. } => tr!("Another note has its old place"),
+            Self::NotRestored => tr!("It is not back, because another note has its place"),
+            Self::Arriving => tr!("It is still syncing. Try again in a moment"),
+            Self::Failed(problem) => return f.write_str(problem),
+        };
+        text.fmt(f)
     }
 }
 
@@ -226,7 +228,7 @@ impl AgentWork {
         let works = cx.background_spawn(async move { read() }).await;
         works.map_err(|error: ServerError| match error {
             error if error.is_unknown_request() => {
-                "This server cannot list what an agent changed.".to_owned()
+                tr!("This server cannot list what an agent changed.").to_string()
             }
             error => sentence(&error).to_string(),
         })

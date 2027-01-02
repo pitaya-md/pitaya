@@ -22,6 +22,7 @@ jiff.workspace = true
 link_rename.workspace = true
 live_index.workspace = true
 log.workspace = true
+language = { workspace = true, features = ["gpui"] }
 markdown.workspace = true
 markdown_ui.workspace = true
 memory.workspace = true
@@ -47,6 +48,7 @@ zeroize.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 secrets.workspace = true
 sync_client.workspace = true

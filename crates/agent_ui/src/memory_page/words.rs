@@ -3,9 +3,12 @@ use std::time::SystemTime;
 use agent_setup::AGENTS;
 use history_ui::{day_name, local};
 use jiff::{Timestamp, Zoned};
+use language::{Text, tr};
 use markdown::Frontmatter;
 use memory::{AgentName, Kind, MemoryNote};
 use vault::VaultPath;
+
+use crate::settings_page::label;
 
 pub(super) fn name(path: &VaultPath) -> &str {
     path.split_extension().0
@@ -20,18 +23,18 @@ pub(super) fn title(memory: &MemoryNote, path: &VaultPath) -> String {
 /// What people call an agent. The name that an unknown one gave itself is shown as it is.
 pub(super) fn agent_name(agent: Option<&AgentName>) -> String {
     let Some(agent) = agent.map(AgentName::as_str) else {
-        return "An agent".to_owned();
+        return tr!("An agent").to_string();
     };
     if agent == "pip" {
         return "Pip".to_owned();
     }
     let known = AGENTS.iter().find(|known| known.id == agent);
-    known.map_or(agent, |known| known.name).to_owned()
+    known.map_or_else(|| agent.to_owned(), |known| label(known).to_owned())
 }
 
 /// Who made a change. The person who uses this computer is the only one besides the agents.
 pub(super) fn author(agent: Option<&AgentName>) -> String {
-    agent.map_or_else(|| "You".to_owned(), |agent| agent_name(Some(agent)))
+    agent.map_or_else(|| tr!("You").to_string(), |agent| agent_name(Some(agent)))
 }
 
 pub(super) fn when(time: Timestamp) -> String {
@@ -40,22 +43,12 @@ pub(super) fn when(time: Timestamp) -> String {
     format!("{day}, {}", time.strftime("%H:%M"))
 }
 
-pub(super) fn kind_name(kind: Kind) -> &'static str {
+pub(super) fn kind_name(kind: Kind) -> Text {
     match kind {
-        Kind::Decision => "Decision",
-        Kind::Preference => "Preference",
-        Kind::Fact => "Fact",
-        Kind::Procedure => "Steps",
-    }
-}
-
-/// Goes on a sentence such as "Codex wrote".
-pub(super) fn a_kind(kind: Kind) -> &'static str {
-    match kind {
-        Kind::Decision => "a decision",
-        Kind::Preference => "a preference",
-        Kind::Fact => "a fact",
-        Kind::Procedure => "steps",
+        Kind::Decision => tr!("Decision"),
+        Kind::Preference => tr!("Preference"),
+        Kind::Fact => tr!("Fact"),
+        Kind::Procedure => tr!("Steps"),
     }
 }
 
@@ -98,18 +91,13 @@ pub(super) fn quoted<S: AsRef<str>>(names: impl IntoIterator<Item = S>) -> Strin
     if names.len() > MOST {
         let others = names.len() - (MOST - 1);
         names.truncate(MOST - 1);
-        names.push(format!("{others} more"));
+        names.push(tr!("{others} more"));
     }
     match names.split_last() {
-        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+        Some((last, rest)) if !rest.is_empty() => {
+            tr!("{names} and {last}", names = rest.join(", "))
+        }
         Some((last, _)) => last.clone(),
         None => String::new(),
-    }
-}
-
-pub(super) fn changes(count: usize) -> String {
-    match count {
-        1 => "1 change".to_owned(),
-        count => format!("{count} changes"),
     }
 }

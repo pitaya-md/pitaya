@@ -7,6 +7,7 @@ use gpui::{
     IntoElement, KeyDownEvent, ParentElement, Rems, Role, SharedString, StatefulInteractiveElement,
     Styled, Window, div, relative,
 };
+use language::{Text, tr};
 use memory::{
     Status,
     store::{Action, Decision, Disputed, Doubt},
@@ -61,16 +62,16 @@ fn asked(shown: &Shown) -> String {
             let suggestion = &shown.open.suggestion;
             let name = name(&suggestion.path);
             match suggestion.before {
-                Some(_) => format!("Change “{name}”?"),
-                None => format!("Create “{name}”?"),
+                Some(_) => tr!("Change “{name}”?"),
+                None => tr!("Create “{name}”?"),
             }
         }
         Shown::Unreviewed(shown) if shown.memory.memory.status == Status::Superseded => {
-            "Is this no longer true?".to_owned()
+            tr!("Is this no longer true?").to_string()
         }
-        Shown::Unreviewed(shown) if is_new(&shown.memory) => "Is this right?".to_owned(),
-        Shown::Unreviewed(_) => "Is this change right?".to_owned(),
-        Shown::Doubt(_) => "Which one is true?".to_owned(),
+        Shown::Unreviewed(shown) if is_new(&shown.memory) => tr!("Is this right?").to_string(),
+        Shown::Unreviewed(_) => tr!("Is this change right?").to_string(),
+        Shown::Doubt(_) => tr!("Which one is true?").to_string(),
         Shown::Memory(_) | Shown::Change(_) => shown.title().to_string(),
     }
 }
@@ -93,7 +94,7 @@ impl MemoryPage {
     pub(super) fn review_page(&self, cx: &Context<Self>) -> AnyElement {
         let parts = match (self.correction(), &self.shown) {
             (Some(correction), _) => Some((
-                format!("Correct “{}”", correction.title),
+                tr!("Correct “{title}”", title = correction.title),
                 correction.about.clone(),
                 Self::correcting(correction, cx),
                 self.correction_footer(cx),
@@ -180,15 +181,15 @@ impl MemoryPage {
                 .child(step(
                     "memory.previous",
                     IconName::ChevronLeft,
-                    "Previous",
+                    tr!("Previous"),
                     -1,
                     index > 0,
                 ))
-                .child(small(format!("{} of {count}", index + 1)))
+                .child(small(tr!("{number} of {count}", number = index + 1)))
                 .child(step(
                     "memory.next",
                     IconName::ChevronRight,
-                    "Next",
+                    tr!("Next"),
                     1,
                     index + 1 < count,
                 ))
@@ -233,7 +234,7 @@ impl MemoryPage {
     fn unreviewed(shown: &ShownUnreviewed, cx: &App) -> AnyElement {
         let memory = &shown.memory;
         let title = Label::new(title(&memory.memory, &memory.path)).weight(FontWeight::SEMIBOLD);
-        let old = replaced("Takes the place of", &shown.replaced, cx);
+        let old = replaced(tr!("Takes the place of"), &shown.replaced, cx);
         match &shown.content {
             Content::Text(text) => {
                 let card = framed(cx).child(title).child(text.clone());
@@ -249,7 +250,10 @@ impl MemoryPage {
                 .flex_col()
                 .gap(rems_from_px(10.))
                 .child(title)
-                .child(changed(changes.view("Only its properties changed."), cx))
+                .child(changed(
+                    changes.view(tr!("Only its properties changed.")),
+                    cx,
+                ))
                 .children(old)
                 .into_any_element(),
         }
@@ -291,7 +295,7 @@ impl MemoryPage {
         let memory = &side.memory;
         let writer = match &memory.agent {
             Some(agent) => agent_name(Some(agent)),
-            None => "A person".to_owned(),
+            None => tr!("A person").to_string(),
         };
         let about = [
             Some(writer),
@@ -304,7 +308,7 @@ impl MemoryPage {
             .trim()
             .to_owned();
         let path = side.path.clone();
-        let open = Button::new((selector, 1_usize), "Open Note")
+        let open = Button::new((selector, 1_usize), tr!("Open Note"))
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small)
             .on_click(cx.listener(move |this, _, window, cx| {
@@ -358,18 +362,23 @@ impl MemoryPage {
     /// Between the suggestion and what changed in the note since, when they do not go together.
     fn choice(shows_since: bool, cx: &Context<Self>) -> AnyElement {
         let this = cx.weak_entity();
-        let labels = ["Suggestion", "Changed Since"];
-        SegmentedControl::new("what", "What to show", labels, usize::from(shows_since))
-            .on_select(move |index, _, cx| {
-                this.update(cx, |this, cx| {
-                    if let Some(Shown::Suggestion(shown)) = &mut this.shown {
-                        shown.shows_since = index == 1;
-                        cx.notify();
-                    }
-                })
-                .ok();
+        let labels = [tr!("Suggestion"), tr!("Changed Since")];
+        SegmentedControl::new(
+            "what",
+            tr!("What to show"),
+            labels,
+            usize::from(shows_since),
+        )
+        .on_select(move |index, _, cx| {
+            this.update(cx, |this, cx| {
+                if let Some(Shown::Suggestion(shown)) = &mut this.shown {
+                    shown.shows_since = index == 1;
+                    cx.notify();
+                }
             })
-            .into_any_element()
+            .ok();
+        })
+        .into_any_element()
     }
 
     fn correcting(correction: &Correction, cx: &Context<Self>) -> AnyElement {
@@ -402,7 +411,7 @@ impl MemoryPage {
         let obstacle = shown.obstacle();
         let is_answerable = obstacle.is_none() && self.may_write(&suggestion.path, cx);
         let changes = match &shown.since {
-            Some(since) if shown.shows_since => since.view("The text is the same."),
+            Some(since) if shown.shows_since => since.view(tr!("The text is the same.")),
             _ => shown.hunks.view(
                 &shown.review,
                 is_answerable.then(|| Rc::new(set_accepted) as _),
@@ -410,7 +419,7 @@ impl MemoryPage {
         };
         let reason = suggestion.reason.as_ref().map(|reason| {
             let agent = agent_name(Some(&suggestion.agent));
-            line(format!("{agent} says: “{}”", reason.as_str()))
+            line(tr!("{agent} says: “{reason}”", reason = reason.as_str()))
         });
         let notice = obstacle.map(|reason| {
             div()
@@ -419,7 +428,7 @@ impl MemoryPage {
                 .flex_none()
                 .gap(rems_from_px(10.))
                 .child(Icon::new(IconName::TriangleWarning).color(cx.theme().colors.warning_text))
-                .child(div().flex_1().min_w_0().child(reason))
+                .child(div().flex_1().min_w_0().child(reason.as_str()))
         });
         div()
             .w_full()
@@ -439,7 +448,7 @@ impl MemoryPage {
             .into_any_element()
     }
 
-    fn reject_button(&self, label: &'static str, cx: &Context<Self>) -> Div {
+    fn reject_button(&self, label: Text, cx: &Context<Self>) -> Div {
         self.button(
             "agents.reject",
             label,
@@ -453,7 +462,7 @@ impl MemoryPage {
     fn correct_button(&self, cx: &Context<Self>) -> Div {
         self.button(
             "agents.correct",
-            "Correct",
+            tr!("Correct"),
             ButtonVariant::Outline,
             false,
             |this, window, cx| this.correct(window, cx),
@@ -473,7 +482,7 @@ impl MemoryPage {
     }
 
     fn quiet_open(&self, path: &VaultPath, cx: &Context<Self>) -> Option<Div> {
-        let open = self.open_button(path.clone(), "Open Note", ButtonVariant::Ghost, cx)?;
+        let open = self.open_button(path.clone(), tr!("Open Note"), ButtonVariant::Ghost, cx)?;
         Some(div().child(open))
     }
 
@@ -481,7 +490,7 @@ impl MemoryPage {
         let suggestion = &shown.open.suggestion;
         if let Some(divergence) = &shown.open.divergence {
             let text = suggestion.after.clone();
-            let copy = Button::new("copy", "Copy Suggested Text")
+            let copy = Button::new("copy", tr!("Copy Suggested Text"))
                 .variant(ButtonVariant::Outline)
                 .icon(IconName::Copy)
                 .on_click(move |_, _, cx| {
@@ -489,12 +498,12 @@ impl MemoryPage {
                 });
             let path = suggestion.path.clone();
             let open = divergence.current.as_ref();
-            let open =
-                open.and_then(|_| self.open_button(path, "Open Note", ButtonVariant::Outline, cx));
+            let open = open
+                .and_then(|_| self.open_button(path, tr!("Open Note"), ButtonVariant::Outline, cx));
             let buttons = open.into_iter().chain([copy]);
             return self.buttons(
                 None,
-                [self.reject_button("Dismiss", cx)]
+                [self.reject_button(tr!("Dismiss"), cx)]
                     .into_iter()
                     .chain(buttons.map(|button| div().child(button)))
                     .collect(),
@@ -502,17 +511,17 @@ impl MemoryPage {
             );
         }
         let open = self.quiet_open(&suggestion.path, cx);
-        let reject = self.reject_button("Reject", cx);
+        let reject = self.reject_button(tr!("Reject"), cx);
         if !self.may_write(&suggestion.path, cx) {
-            let only_read = small("You can only read this note, so you cannot accept it.");
+            let only_read = small(tr!("You can only read this note, so you cannot accept it."));
             return self.buttons(open, vec![div().child(only_read), reject], cx);
         }
         let hunks = shown.review.hunks();
         let taken = hunks.iter().filter(|hunk| hunk.is_accepted).count();
         let label = match (&suggestion.before, taken == hunks.len()) {
-            (None, _) => "Create Note".to_owned(),
-            (Some(_), true) => "Accept".to_owned(),
-            (Some(_), false) => format!("Accept {taken} of {}", hunks.len()),
+            (None, _) => tr!("Create Note").to_string(),
+            (Some(_), true) => tr!("Accept").to_string(),
+            (Some(_), false) => tr!("Accept {taken} of {hunks}", hunks = hunks.len()),
         };
         let mut buttons = vec![self.accept_button(label, taken == 0, cx)];
         if taken > 0 {
@@ -528,18 +537,18 @@ impl MemoryPage {
         if !self.may_write(&memory.path, cx) {
             return self.buttons(
                 open,
-                vec![div().child(small("You can only read this note."))],
+                vec![div().child(small(tr!("You can only read this note.")))],
                 cx,
             );
         }
         let last = memory.changes.last().map(|change| change.action);
         let reject = last.map(|action| match action {
             Action::Create | Action::Supersede if is_new(memory) => {
-                self.reject_button("Reject", cx)
+                self.reject_button(tr!("Reject"), cx)
             }
-            _ => self.reject_button("Undo This Change", cx),
+            _ => self.reject_button(tr!("Undo This Change"), cx),
         });
-        let accept = self.accept_button("Accept".to_owned(), false, cx);
+        let accept = self.accept_button(tr!("Accept").to_string(), false, cx);
         let is_active = memory.memory.status == Status::Active;
         let correct = is_active.then(|| self.correct_button(cx));
         let buttons = reject.into_iter().chain(correct).chain([accept]);
@@ -555,15 +564,15 @@ impl MemoryPage {
         let last = match self.may_decide(doubt, cx) {
             true => self.button(
                 "memory.keep-both",
-                "Both Are True",
+                tr!("Both Are True"),
                 ButtonVariant::Outline,
                 false,
                 |this, _, cx| this.decide(Decision::KeepBoth, cx),
                 cx,
             ),
-            false => div().child(small(
-                "You cannot write to both notes, so you cannot decide.",
-            )),
+            false => div().child(small(tr!(
+                "You cannot write to both notes, so you cannot decide."
+            ))),
         };
         self.buttons(None, vec![last], cx)
     }
@@ -571,7 +580,7 @@ impl MemoryPage {
     fn correction_footer(&self, cx: &Context<Self>) -> Div {
         let cancel = self.button(
             "agents.cancel",
-            "Cancel",
+            tr!("Cancel"),
             ButtonVariant::Ghost,
             false,
             |this, window, cx| this.drop_correction(window, cx),
@@ -579,7 +588,7 @@ impl MemoryPage {
         );
         let accept = self.button(
             "agents.accept-text",
-            "Accept This Text",
+            tr!("Accept This Text"),
             ButtonVariant::Default,
             false,
             |this, _, cx| this.accept_correction(cx),
