@@ -41,6 +41,7 @@ deny = [{ crate = "gpui", wrappers = [
   "onboarding",
   "pdf_ui",
   "picture_limits",
+  "pip_ui",
   "pitaya",
   "plugin_ui",
   "properties_panel",

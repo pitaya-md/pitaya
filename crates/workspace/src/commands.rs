@@ -356,14 +356,6 @@ impl Command {
         self.submenu.as_ref()
     }
 
-    pub fn default_keys(&self) -> &[SharedString] {
-        &self.keys
-    }
-
-    pub fn key_scope(&self) -> KeyScope {
-        self.scope
-    }
-
     pub fn has_fixed_keys(&self) -> bool {
         self.has_fixed_keys
     }
