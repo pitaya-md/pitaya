@@ -175,6 +175,7 @@ pub(crate) fn source_title(
     notes: usize,
     others: usize,
     change: Option<Button>,
+    cx: &App,
 ) -> Div {
     let notes = count(notes, "note");
     let files = match others {
@@ -190,7 +191,7 @@ pub(crate) fn source_title(
         .flex()
         .items_center()
         .gap(rems_from_px(12.))
-        .child(app.icon())
+        .child(app.icon(cx))
         .child(name)
         .children(change)
 }
