@@ -1,10 +1,19 @@
 mod cards;
+mod edit;
 mod page;
 mod paint;
 mod pointer;
 
-use std::{collections::HashMap, ops::Range, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::Range,
+    time::Duration,
+};
 
+use editor::{
+    Version,
+    actions::{Redo, SelectAll, Undo},
+};
 use gpui::{
     App, AppContext, Bounds, Context, Entity, EntityId, EventEmitter, FocusHandle, Focusable,
     InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Point, Render,
@@ -21,11 +30,16 @@ use workspace::{
     note_title,
 };
 
-use self::{cards::Card, pointer::Gesture};
+use self::{cards::Card, edit::Writing, pointer::Gesture};
+use crate::note_choice::NoteChoice;
+
+pub(crate) use edit::bind_keys;
 
 const ZOOMS: std::ops::RangeInclusive<f64> = 0.02..=4.;
 const LARGEST_AT_FIRST: f64 = 1.;
 const KEY_STEP: Pixels = px(60.);
+/// How far an arrow key moves what is selected.
+const NUDGE: f64 = 10.;
 const MOST_PICTURE_BYTES: usize = 192 * 1024 * 1024;
 /// How long the file has to stay the same before the tab follows it.
 const PAUSE: Duration = Duration::from_millis(150);
@@ -40,6 +54,8 @@ pub struct CanvasTab {
     vault: Entity<OpenVault>,
     workspace: WeakEntity<Workspace>,
     canvas: Canvas,
+    /// The text that the canvas was read from.
+    version: Option<Version>,
     /// Why the file cannot be shown.
     problem: Option<String>,
     following: Option<Task<()>>,
@@ -53,6 +69,9 @@ pub struct CanvasTab {
     hovered: Option<pointer::Hit>,
     /// The card whose text can be scrolled and selected.
     active: Option<String>,
+    /// The ids of nodes and arrows.
+    selected: HashSet<String>,
+    writing: Option<Writing>,
 
     /// What the cards near the view show, by the id of the node.
     cards: HashMap<String, Card>,
@@ -107,6 +126,7 @@ impl CanvasTab {
             vault,
             workspace,
             canvas: Canvas::default(),
+            version: None,
             problem: None,
             following: None,
             camera: camera.map(|(corner, zoom)| Camera { corner, zoom }),
@@ -115,6 +135,8 @@ impl CanvasTab {
             gesture: None,
             hovered: None,
             active: None,
+            selected: HashSet::new(),
+            writing: None,
             cards: HashMap::new(),
             now: 0,
             pictures,
@@ -162,6 +184,9 @@ impl CanvasTab {
     /// Shows what the file has now.
     fn follow(&mut self, cx: &mut Context<Self>) {
         let text = self.document.read(cx).buffer().read(cx).snapshot();
+        if self.version.replace(text.version()) == Some(text.version()) {
+            return;
+        }
         match text.to_string().parse() {
             Ok(canvas) => {
                 self.canvas = canvas;
@@ -178,6 +203,9 @@ impl CanvasTab {
         self.cards
             .retain(|id, card| contents.get(id).is_some_and(|content| card.shows(content)));
         self.active = self.active.take().filter(|id| contents.contains_key(id));
+        let edges = self.canvas.edges.iter().map(|edge| &edge.id);
+        let ids: HashSet<_> = contents.keys().copied().chain(edges).collect();
+        self.selected.retain(|id| ids.contains(id));
         cx.emit(ItemEvent::Changed);
         cx.notify();
     }
@@ -209,6 +237,7 @@ impl CanvasTab {
             return;
         };
         let camera = Camera::around(node.area.sides(), self.view, LARGEST_AT_FIRST);
+        self.selected = HashSet::from([id.clone()]);
         self.active = Some(id);
         self.look(Some(camera), cx);
     }
@@ -228,7 +257,7 @@ impl CanvasTab {
             return;
         }
         let key = event.keystroke.key.as_str();
-        if key == "escape" && self.active.take().is_some() {
+        if key == "escape" && self.step_out(cx) {
             self.focus.focus(window, cx);
             cx.notify();
             return cx.stop_propagation();
@@ -236,6 +265,9 @@ impl CanvasTab {
         // The keys that the text of a card does not use come here too.
         if !self.focus.is_focused(window) {
             return;
+        }
+        if self.on_edit_key(key, modifiers.shift, window, cx) {
+            return cx.stop_propagation();
         }
         let far = match modifiers.shift {
             true => KEY_STEP * 4.,
@@ -260,6 +292,45 @@ impl CanvasTab {
         cx.stop_propagation();
     }
 
+    /// Leaves what the person is in the middle of, one thing at a time.
+    fn step_out(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.writing.is_some() {
+            self.finish_writing(cx);
+            return true;
+        }
+        if self.give_up_drag() || self.active.take().is_some() {
+            return true;
+        }
+        !std::mem::take(&mut self.selected).is_empty()
+    }
+
+    /// Whether the key did something with what is selected.
+    fn on_edit_key(
+        &mut self,
+        key: &str,
+        is_far: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.selected.is_empty() || !self.may_edit(cx) {
+            return false;
+        }
+        let far = if is_far { NUDGE * 10. } else { NUDGE };
+        match key {
+            "left" => self.nudge((-far, 0.), cx),
+            "right" => self.nudge((far, 0.), cx),
+            "up" => self.nudge((0., -far), cx),
+            "down" => self.nudge((0., far), cx),
+            "backspace" | "delete" => self.remove_selected(cx),
+            "enter" => match self.chosen_node() {
+                Some(node) => self.open_or_write(node, false, window, cx),
+                None => return false,
+            },
+            _ => return false,
+        }
+        true
+    }
+
     fn bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let zoom = self.shown_part().zoom;
         let zoom = SharedString::from(format!("{}%", (zoom * 100.).round()));
@@ -278,10 +349,14 @@ impl CanvasTab {
             .py(px(6.))
             .border_b_1()
             .border_color(cx.theme().colors.border_subtle)
+            .children(self.may_edit(cx).then(|| self.tools(cx)))
             .child(
                 div()
+                    .flex()
                     .flex_1()
                     .min_w_0()
+                    .justify_end()
+                    .px(px(8.))
                     .child(Label::new(count).tone(Tone::Muted)),
             )
             .child(
@@ -297,6 +372,38 @@ impl CanvasTab {
                 Button::icon_only("canvas-larger", IconName::Plus, "Zoom In")
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_by(ZOOM_STEP, None, cx))),
             )
+    }
+
+    fn tools(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let add = Button::new("canvas-add-card", "Add Card")
+            .icon(IconName::Plus)
+            .variant(ButtonVariant::Ghost)
+            .on_click(cx.listener(|this, _, window, cx| this.add_card(None, window, cx)));
+        let add_note = Button::new("canvas-add-note", "Add Note…")
+            .icon(IconName::Note)
+            .variant(ButtonVariant::Ghost)
+            .on_click(cx.listener(|this, _, window, cx| {
+                // The focus comes back here when the list closes.
+                this.focus.focus(window, cx);
+                let (tab, workspace) = (cx.weak_entity(), this.workspace.clone());
+                window.defer(cx, move |window, cx| {
+                    let choose = |workspace: &mut Workspace, cx: &mut Context<Workspace>| {
+                        NoteChoice::open(tab, workspace, window, cx);
+                    };
+                    workspace.update(cx, choose).ok();
+                });
+            }));
+        let delete = Button::icon_only("canvas-delete", IconName::Trash, "Delete")
+            .disabled(self.selected.is_empty())
+            .on_click(cx.listener(|this, _, _, cx| this.remove_selected(cx)));
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(4.))
+            .child(add)
+            .child(add_note)
+            .child(delete)
     }
 
     fn unshown(&self, problem: &str, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -395,6 +502,9 @@ impl Render for CanvasTab {
             .on_action(cx.listener(|this, _: &DecreaseFontSize, _, cx| {
                 this.zoom_by(1. / ZOOM_STEP, None, cx);
             }))
+            .on_action(cx.listener(|this, _: &Undo, _, cx| this.step(true, cx)))
+            .on_action(cx.listener(|this, _: &Redo, _, cx| this.step(false, cx)))
+            .on_action(cx.listener(|this, _: &SelectAll, _, cx| this.select_all(cx)))
             .on_action(cx.listener(|this, _: &ResetFontSize, _, cx| this.look(None, cx)))
             .children(bar)
             .child(div().flex_1().min_h_0().child(body))

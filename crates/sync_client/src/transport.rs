@@ -67,10 +67,15 @@ impl Response {
     }
 }
 
-/// The request may or may not have reached the server.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
-#[error("{0}")]
-pub struct TransportError(pub String);
+pub enum TransportError {
+    /// The request may or may not have reached the server.
+    #[error("{0}")]
+    Failed(String),
+    /// Nothing was sent, because the server did not prove who it is.
+    #[error("the certificate of the server is not trusted: {0}")]
+    Untrusted(String),
+}
 
 /// Sends one request and returns every answer of the server, whatever its status. It neither
 /// follows redirects nor repeats a request.
