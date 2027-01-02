@@ -637,6 +637,11 @@ impl LineLayout {
             if selected.start > row_range.end || selected.end < row_range.start {
                 continue;
             }
+            if !is_last && selected.start == row_range.end
+                || !is_first && selected.end == row_range.start
+            {
+                continue;
+            }
             let enters = if is_first {
                 starts_before
             } else {
