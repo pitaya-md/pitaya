@@ -103,6 +103,26 @@ fn the_page_of_a_removed_member_can_end_with_them(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_page_of_a_removed_member_ends_when_the_settings_close_meanwhile(cx: &mut TestAppContext) {
+    let server = TestServer::new(Arc::new(SystemClock));
+    let (owner, _links, link) = removed(&server, "Remove and Stop Publishing", cx);
+    let files = owner.sync.read_with(cx, |sync, _| sync.files().unwrap());
+    while files.overview().unwrap().members.items.len() > 1 {
+        assert!(cx.executor().tick());
+    }
+    assert!(opened(&server, &link).is_some());
+
+    let page = cx.windows().into_iter();
+    let page = page.filter_map(|window| window.downcast::<MembersPage>());
+    for page in page {
+        page.update(cx, |_, window, _| window.remove_window())
+            .unwrap();
+    }
+
+    until("the stop", cx, |_| opened(&server, &link).is_none());
+}
+
+#[gpui::test]
 fn the_page_of_a_removed_member_waits_for_a_person(cx: &mut TestAppContext) {
     let server = TestServer::new(Arc::new(SystemClock));
     let (owner, links, link) = removed(&server, "Remove", cx);

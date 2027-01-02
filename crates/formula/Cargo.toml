@@ -14,6 +14,7 @@ path = "src/formula.rs"
 
 [dependencies]
 css.workspace = true
+large_stack.workspace = true
 ratex-font.workspace = true
 ratex-katex-fonts.workspace = true
 ratex-layout.workspace = true

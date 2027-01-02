@@ -5,6 +5,7 @@ use std::{
     collections::BTreeMap,
     fs,
     path::PathBuf,
+    slice,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -1788,5 +1789,41 @@ fn a_line_made_of_words_that_everyone_had_is_new() {
         set_role(&mut devices[1], LiveRole::Leader);
         world.settle(&mut devices);
         assert_all_have(&devices, &theirs.replace("words", "words, mine"));
+    }
+}
+
+/// The server comes back from a backup, and someone changes the note before this device is there.
+#[test]
+fn a_shared_note_keeps_its_text_when_the_server_goes_back() {
+    for role in [Some(LiveRole::Leader), Some(LiveRole::Follower), None] {
+        let world = World::new();
+        let mut devices = [world.device(0), world.device(1)];
+        devices[0].write("note.md", "# Title\n\none\n");
+        world.settle(&mut devices);
+        let backup = world.server.fork(world.clock.clone());
+        set_role(&mut devices[0], LiveRole::Leader);
+        devices[0].write("note.md", "# Title\n\none\nnewer\n");
+        world.settle(&mut devices);
+        set_role(&mut devices[0], LiveRole::Waiting);
+
+        world.server.go_back_to(&backup);
+        let mut third = world.device(2);
+        world.settle(slice::from_mut(&mut third));
+        third.write("note.md", "# Title changed\n\none\n");
+        world.settle(slice::from_mut(&mut third));
+        devices[0].engine().server_changed();
+        set_role(&mut devices[0], role);
+        world.settle(&mut devices[..1]);
+        for _ in 0..20 {
+            devices[0].tick();
+            world.wait(10);
+        }
+        assert!(devices[0].text("note.md").contains("newer\n"), "{role:?}");
+        set_role(&mut devices[0], None);
+        world.settle(&mut devices[..1]);
+        world.settle(slice::from_mut(&mut third));
+        let text = third.text("note.md");
+        assert_eq!(text, "# Title changed\n\none\nnewer\n", "{role:?}");
+        assert_eq!(devices[0].text("note.md"), text, "{role:?}");
     }
 }

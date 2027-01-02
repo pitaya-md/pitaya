@@ -16,6 +16,7 @@ use vault::{
 use crate::{
     Bookmarks, Snapshot,
     extract::read_note,
+    index::is_canvas,
     moves::{Move, Moves},
     relink::{
         FilesChange, HeadingChange, Place, Relinking, UnwritableLink, destination_to_restore,
@@ -324,8 +325,14 @@ fn plan_edits(
     let planned = in_parallel(sources, |(path, old_path)| {
         plan_edit(vault, relinking, old_path, path, old_path)
     });
-    for planned in planned {
-        let (edit, links) = planned?;
+    for ((path, _), planned) in sources.iter().zip(planned) {
+        let (edit, links) = match planned {
+            Err(error) if is_canvas(path) => {
+                log::warn!("the links of {path} are not updated: {error}");
+                continue;
+            }
+            planned => planned?,
+        };
         unwritable.extend(links);
         edits.extend(Some(edit).filter(|edit| !edit.patch.is_empty()));
     }

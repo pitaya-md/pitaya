@@ -8,6 +8,7 @@ use gpui::{
     relative,
 };
 use jiff::{Timestamp, tz::TimeZone};
+use language::{Text, tr};
 use memory::{Grant, Reach};
 use ui::{
     Button, ButtonVariant, ControlSize, Icon, IconName, IconSize, Label, LabelSize, ListRow,
@@ -35,28 +36,28 @@ static PIP: LazyLock<Arc<Image>> = LazyLock::new(|| {
 const BUBBLE_RADIUS: f32 = 18.;
 
 /// What a person can ask of the open note in one click.
-const ABOUT_NOTE: [(IconName, &str, &str); 3] = [
+const ABOUT_NOTE: [(IconName, Text, Text); 3] = [
     (
         IconName::ListUnordered,
-        "Summarize This Note",
-        "Summarize this note.",
+        tr!("Summarize This Note"),
+        tr!("Summarize this note."),
     ),
     (
         IconName::Layers,
-        "Make Study Cards",
-        "Make study cards from this note, each one a question and its answer.",
+        tr!("Make Study Cards"),
+        tr!("Make study cards from this note, each one a question and its answer."),
     ),
     (
         IconName::CircleCheck,
-        "Review the Text",
-        "Review the text of this note and tell me what could be clearer.",
+        tr!("Review the Text"),
+        tr!("Review the text of this note and tell me what could be clearer."),
     ),
 ];
 
-const ABOUT_MEMORIES: (IconName, &str, &str) = (
+const ABOUT_MEMORIES: (IconName, Text, Text) = (
     IconName::Bulb,
-    "What Do You Remember?",
-    "What do you remember about me and my work?",
+    tr!("What Do You Remember?"),
+    tr!("What do you remember about me and my work?"),
 );
 
 impl PipPanel {
@@ -112,7 +113,7 @@ impl PipPanel {
     fn header(&self, cx: &Context<Self>) -> Div {
         let title = self.chat.as_ref().map(|chat| chat.read(cx).title().clone());
         let title = title.filter(|title| !title.is_empty());
-        let title = title.unwrap_or_else(|| "New Conversation".into());
+        let title = title.unwrap_or_else(|| tr!("New Conversation").into());
         let this = cx.weak_entity();
         let content = div()
             .flex()
@@ -131,7 +132,7 @@ impl PipPanel {
                     .size(IconSize::XSmall)
                     .color(cx.theme().colors.text_muted),
             );
-        let label = format!("Conversations, {title}");
+        let label = tr!("Conversations, {title}");
         let trigger = Button::content("pip-conversations", label, content).size(ControlSize::Small);
         let conversations = Popover::menu(trigger, move |mut menu, _, cx| {
             let Some(panel) = this.upgrade() else {
@@ -145,8 +146,8 @@ impl PipPanel {
             let mut heading = None;
             for summary in list.into_iter().take(MOST_LISTED) {
                 let new = match is_today(summary.changed) {
-                    true => "Today",
-                    false => "Earlier",
+                    true => tr!("Today"),
+                    false => tr!("Earlier"),
                 };
                 if heading != Some(new) {
                     menu = menu.heading(new);
@@ -166,13 +167,13 @@ impl PipPanel {
             }
             let (new, delete) = (this.clone(), this.clone());
             menu.item(
-                MenuItem::new("New Conversation", move |window, cx| {
+                MenuItem::new(tr!("New Conversation"), move |window, cx| {
                     new.update(cx, |this, cx| this.begin(window, cx)).ok();
                 })
                 .icon(IconName::Plus),
             )
             .item(
-                MenuItem::new("Delete Conversation…", move |window, cx| {
+                MenuItem::new(tr!("Delete Conversation…"), move |window, cx| {
                     delete.update(cx, |this, cx| this.delete(window, cx)).ok();
                 })
                 .icon(IconName::Trash)
@@ -180,7 +181,7 @@ impl PipPanel {
                 .disabled(shown.is_none()),
             )
         });
-        let new = Button::icon_only("pip-new", IconName::PencilLine, "New Conversation")
+        let new = Button::icon_only("pip-new", IconName::PencilLine, tr!("New Conversation"))
             .size(ControlSize::Small)
             .disabled(self.chat.is_none())
             .on_click(cx.listener(|this, _, window, cx| this.begin(window, cx)));
@@ -200,11 +201,13 @@ impl PipPanel {
         let block = if !self.is_let_in(cx) {
             let is_on = self.memory.read(cx).is_on();
             let (title, button) = match is_on {
-                true => ("Pip is off in this vault", "Turn On Pip"),
-                false => ("AI is off in this vault", "Turn On AI"),
+                true => (tr!("Pip is off in this vault"), tr!("Turn On Pip")),
+                false => (tr!("AI is off in this vault"), tr!("Turn On AI")),
             };
-            let text = "Pip answers questions about your notes. It reads your memories and the \
-                notes that you attach, and changes nothing in a note until you accept it.";
+            let text = tr!(
+                "Pip answers questions about your notes. It reads your memories and the notes \
+                 that you attach, and changes nothing in a note until you accept it."
+            );
             let turn_on =
                 Button::new("pip-turn-on", button).on_click(cx.listener(|this, _, _, cx| {
                     this.memory
@@ -223,21 +226,21 @@ impl PipPanel {
                 AccountState::Unknown => div()
                     .flex()
                     .justify_center()
-                    .child(Spinner::new("pip-account", "Looking for your account")),
+                    .child(Spinner::new("pip-account", tr!("Looking for your account"))),
                 AccountState::SignedIn(_) if account.model().is_some() => return None,
                 AccountState::SignedIn(_) => self.without_models(cx),
                 AccountState::CheckingKey => self.key_form(cx),
                 AccountState::SignedOut if self.key.is_some() => self.key_form(cx),
                 AccountState::SignedOut => {
-                    let text = format!(
+                    let text = tr!(
                         "Pip answers with your ChatGPT plan, or with your own Anthropic API key. \
-                         Pitaya charges nothing for it. {}",
-                        self.who_reads(cx)
+                         Pitaya charges nothing for it. {who_reads}",
+                        who_reads = self.who_reads(cx)
                     );
-                    let use_key = Button::new("pip-use-key", "Use an Anthropic API Key")
+                    let use_key = Button::new("pip-use-key", tr!("Use an Anthropic API Key"))
                         .variant(ButtonVariant::Ghost)
                         .on_click(cx.listener(|this, _, window, cx| this.begin_key(window, cx)));
-                    block("Talk with Pip", text, cx)
+                    block(tr!("Talk with Pip"), text, cx)
                         .children(account.problem().map(|problem| {
                             sentence(problem.clone(), Tone::Error, cx).text_center()
                         }))
@@ -246,25 +249,27 @@ impl PipPanel {
                 }
                 AccountState::SigningIn { page, .. } => {
                     let page = page.clone();
-                    let again = Button::new("pip-open-again", "Open the Page Again")
+                    let again = Button::new("pip-open-again", tr!("Open the Page Again"))
                         .variant(ButtonVariant::Secondary)
                         .on_click(move |_, _, cx| cx.open_url(&page));
                     let account = self.account.clone();
-                    let cancel = Button::new("pip-cancel", "Cancel")
+                    let cancel = Button::new("pip-cancel", tr!("Cancel"))
                         .variant(ButtonVariant::Ghost)
                         .on_click(move |_, _, cx| account.read(cx).cancel());
-                    let text = "Sign in to ChatGPT on the page that opened. Pip is ready when you \
-                        come back.";
-                    block("Continue in your browser", text, cx)
+                    let text = tr!(
+                        "Sign in to ChatGPT on the page that opened. Pip is ready when you come \
+                         back."
+                    );
+                    block(tr!("Continue in your browser"), text, cx)
                         .child(again)
                         .child(named("pip-cancel", cancel))
                 }
                 AccountState::Failed(problem) => {
                     let account = self.account.clone();
-                    let again = Button::new("pip-try-account", "Try Again")
+                    let again = Button::new("pip-try-account", tr!("Try Again"))
                         .variant(ButtonVariant::Secondary)
                         .on_click(move |_, _, cx| account.update(cx, |this, cx| this.refresh(cx)));
-                    block("Your account cannot be read", problem.clone(), cx).child(again)
+                    block(tr!("Your account cannot be read"), problem.clone(), cx).child(again)
                 }
             }
         };
@@ -277,12 +282,12 @@ impl PipPanel {
             return div()
                 .flex()
                 .justify_center()
-                .child(Spinner::new("pip-models", "Looking for the models"));
+                .child(Spinner::new("pip-models", tr!("Looking for the models")));
         };
         let (again, out) = (self.account.clone(), self.account.clone());
-        block("Pip has no model yet", problem.clone(), cx)
+        block(tr!("Pip has no model yet"), problem.clone(), cx)
             .child(
-                Button::new("pip-try-models", "Try Again")
+                Button::new("pip-try-models", tr!("Try Again"))
                     .on_click(move |_, _, cx| again.update(cx, |this, cx| this.load_models(cx))),
             )
             .child(
@@ -296,32 +301,34 @@ impl PipPanel {
         let account = self.account.read(cx);
         let is_checking = matches!(account.state(), AccountState::CheckingKey);
         let is_empty = self.key.as_ref().is_none_or(|key| key.read(cx).is_empty());
-        let get = Button::new("pip-get-key", "Get a Key")
+        let get = Button::new("pip-get-key", tr!("Get a Key"))
             .variant(ButtonVariant::Ghost)
             .on_click(|_, _, cx| cx.open_url(KEYS));
-        let back = Button::new("pip-leave-key", "Back")
+        let back = Button::new("pip-leave-key", tr!("Back"))
             .variant(ButtonVariant::Secondary)
             .disabled(is_checking)
             .on_click(cx.listener(|this, _, _, cx| this.leave_key(cx)));
         let done = Button::new(
             "pip-keep-key",
             if is_checking {
-                "Checking…"
+                tr!("Checking…")
             } else {
-                "Use Key"
+                tr!("Use Key")
             },
         )
         .disabled(is_checking || is_empty)
         .on_click(cx.listener(|this, _, _, cx| this.use_key(cx)));
-        let text = "Anthropic charges your account there for what you ask Pip. The key stays in the \
-            keychain of this computer, and goes to Anthropic only.";
+        let text = tr!(
+            "Anthropic charges your account there for what you ask Pip. The key stays in the \
+             keychain of this computer, and goes to Anthropic only."
+        );
         let field = self.key.clone().map(|key| {
             div()
                 .debug_selector(|| "pip-key".to_owned())
                 .w_full()
                 .child(key)
         });
-        block("Use an Anthropic API key", text, cx)
+        block(tr!("Use an Anthropic API key"), text, cx)
             .children(field)
             .children(
                 account
@@ -340,35 +347,36 @@ impl PipPanel {
 
     fn sign_in_button(&self, _: &App) -> Button {
         let account = self.account.clone();
-        Button::new("pip-sign-in", "Continue with ChatGPT")
+        Button::new("pip-sign-in", tr!("Continue with ChatGPT"))
             .on_click(move |_, _, cx| account.update(cx, |this, cx| this.sign_in(cx)))
     }
 
     /// Who gets what, in the words for the person.
     fn who_reads(&self, cx: &App) -> String {
         let company = self.account.read(cx).company();
-        let company = company.unwrap_or("The company that you choose");
+        let company = company.unwrap_or(tr!("The company that you choose").as_str());
         let settings = self.memory.read(cx).settings();
         let grant = settings.agents().get(&agent::id());
         let reach = grant.map(Grant::reach).unwrap_or_default();
-        let folders = match reach {
-            Reach::All => {
-                return format!(
-                    "{company} receives your questions, and what Pip reads to answer them: your \
-                     memories and any note of this vault."
-                );
-            }
-            Reach::These(folders) if folders.is_empty() => String::new(),
+        match reach {
+            Reach::All => tr!(
+                "{company} receives your questions, and what Pip reads to answer them: your \
+                 memories and any note of this vault."
+            ),
+            Reach::These(folders) if folders.is_empty() => tr!(
+                "{company} receives your questions, and what Pip reads to answer them: your \
+                 memories and the notes that you attach. The rest of the vault stays closed."
+            ),
             Reach::These(folders) => {
                 let folders = folders.iter().map(|folder| format!("“{folder}”"));
-                let folders: Vec<_> = folders.collect();
-                format!(", and what is in {}", folders.join(", "))
+                let folders = folders.collect::<Vec<_>>().join(", ");
+                tr!(
+                    "{company} receives your questions, and what Pip reads to answer them: your \
+                     memories, the notes that you attach, and what is in {folders}. The rest of \
+                     the vault stays closed."
+                )
             }
-        };
-        format!(
-            "{company} receives your questions, and what Pip reads to answer them: your memories \
-             and the notes that you attach{folders}. The rest of the vault stays closed."
-        )
+        }
     }
 
     /// Before the first question.
@@ -381,11 +389,13 @@ impl PipPanel {
             .chain([&ABOUT_MEMORIES])
             .map(|(icon, label, question)| {
                 let ask = cx.listener(move |this, _: &gpui::ClickEvent, window, cx| {
-                    this.ask((*question).to_owned(), window, cx);
+                    this.ask(question.to_string(), window, cx);
                 });
-                ListRow::new(*label, *label).icon(*icon).on_click(ask)
+                ListRow::new(label.as_str(), *label)
+                    .icon(*icon)
+                    .on_click(ask)
             });
-        block("What shall we do?", text, cx)
+        block(tr!("What shall we do?"), text, cx)
             .child(div().pt(rems_from_px(12.)).w_full().children(asks))
             .children(
                 self.chats
@@ -434,7 +444,7 @@ impl PipPanel {
                 let is_last = place + 1 == self.steps.len();
                 let is_live = is_last && self.is_running(cx) || self.is_typing(place, cx);
                 let copied = text.clone();
-                let copy = Button::new(("pip-copy", place), "Copy")
+                let copy = Button::new(("pip-copy", place), tr!("Copy"))
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Mini)
                     .icon(IconName::Copy)
@@ -460,7 +470,7 @@ impl PipPanel {
         let line = match (work.is_running, work.read.is_empty()) {
             (true, _) => {
                 let summary = match summary.is_empty() {
-                    true => "Working…".to_owned(),
+                    true => tr!("Working…").to_string(),
                     false => summary,
                 };
                 let text = small(summary, Tone::Secondary);
@@ -485,7 +495,7 @@ impl PipPanel {
         let waits = !work.suggested.is_empty() && waiting.any(|path| work.suggested.contains(path));
         let review = waits.then(|| {
             let names = work.suggested.iter().map(name_of).collect::<Vec<_>>();
-            let review = Button::new(("pip-review", place), "Review")
+            let review = Button::new(("pip-review", place), tr!("Review"))
                 .variant(ButtonVariant::Secondary)
                 .size(ControlSize::Small)
                 .on_click(cx.listener(|this, _, window, cx| this.review(window, cx)));
@@ -493,9 +503,9 @@ impl PipPanel {
                 .flex()
                 .items_center()
                 .gap(rems_from_px(8.))
-                .child(div().flex_1().min_w_0().child(Label::new(format!(
-                    "Suggested changes in {}",
-                    names.join(", ")
+                .child(div().flex_1().min_w_0().child(Label::new(tr!(
+                    "Suggested changes in {names}",
+                    names = names.join(", ")
                 ))))
                 .child(named("pip-review", review))
         });
@@ -533,7 +543,7 @@ impl PipPanel {
         if let Some(folder) = chat.asks_for() {
             return Some(arrive("pip-asks", self.request(folder, cx)));
         }
-        let go_on = |label: &'static str, variant: ButtonVariant| {
+        let go_on = |label: Text, variant: ButtonVariant| {
             let chat = self.chat.clone();
             let button = Button::new("pip-go-on", label)
                 .variant(variant)
@@ -550,7 +560,7 @@ impl PipPanel {
             Problem::Paused(text) => (
                 text,
                 Tone::Secondary,
-                vec![go_on("Continue", ButtonVariant::Secondary)],
+                vec![go_on(tr!("Continue"), ButtonVariant::Secondary)],
             ),
             Problem::LimitReached(text) => (
                 text,
@@ -558,16 +568,16 @@ impl PipPanel {
                 vec![
                     named(
                         "pip-usage",
-                        self.usage_button("Manage Usage", cx)
+                        self.usage_button(tr!("Manage Usage"), cx)
                             .variant(ButtonVariant::Default),
                     ),
-                    go_on("Try Again", ButtonVariant::Ghost),
+                    go_on(tr!("Try Again"), ButtonVariant::Ghost),
                 ],
             ),
             Problem::Failed(text) => (
                 text,
                 Tone::Error,
-                vec![go_on("Try Again", ButtonVariant::Secondary)],
+                vec![go_on(tr!("Try Again"), ButtonVariant::Secondary)],
             ),
         };
         let card = surface(cx)
@@ -592,27 +602,27 @@ impl PipPanel {
             }
         };
         let company = self.account.read(cx).company();
-        let company = company.unwrap_or("the company that runs its model");
+        let company = company.unwrap_or(tr!("the company that runs its model").as_str());
         let folder = self.memory.read(cx).folder_named(asked, cx);
         let (title, text, yes) = match folder {
             Some(folder) => {
-                let title = format!("May I read “{}”?", shown(folder.as_str()));
-                let text = format!(
+                let title = tr!("May I read “{folder}”?", folder = shown(folder.as_str()));
+                let text = tr!(
                     "It is closed to me. I would read everything in it, and what I read goes to \
                      {company}."
                 );
                 let give = answer(Some(folder));
-                let yes = Button::new("pip-give", "Only in This Conversation")
+                let yes = Button::new("pip-give", tr!("Only in This Conversation"))
                     .size(ControlSize::Small)
                     .on_click(move |_, _, cx| give(cx));
                 (title, text, named("pip-give", yes))
             }
             None => {
                 let asked = plain(asked);
-                let text = format!(
-                    "I asked for “{asked}”, and it is not clear which folder that is. I would read \
-                     everything in the one that you choose, only in this conversation, and what I \
-                     read goes to {company}."
+                let text = tr!(
+                    "I asked for “{asked}”, and it is not clear which folder that is. I would \
+                     read everything in the one that you choose, only in this conversation, and \
+                     what I read goes to {company}."
                 );
                 let chat = self.chat.clone();
                 let choose = move |folder: &VaultPath, cx: &mut App| {
@@ -621,18 +631,18 @@ impl PipPanel {
                         chat.update(cx, |chat, cx| chat.answer_request(folder, cx));
                     }
                 };
-                let trigger =
-                    Button::new("pip-choose-folder", "Choose a Folder…").size(ControlSize::Small);
+                let trigger = Button::new("pip-choose-folder", tr!("Choose a Folder…"))
+                    .size(ControlSize::Small);
                 let choice =
-                    FolderChoice::new(&self.memory, trigger, "Folder for Pip").show(choose);
+                    FolderChoice::new(&self.memory, trigger, tr!("Folder for Pip")).show(choose);
                 let choice = div()
                     .debug_selector(|| "pip-choose-folder".to_owned())
                     .child(choice);
-                ("Which folder may I read?".to_owned(), text, choice)
+                (tr!("Which folder may I read?").to_string(), text, choice)
             }
         };
         let refuse = answer(None);
-        let no = Button::new("pip-refuse", "No")
+        let no = Button::new("pip-refuse", tr!("No"))
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small)
             .on_click(move |_, _, cx| refuse(cx));
@@ -678,9 +688,7 @@ impl PipPanel {
             div()
                 .debug_selector(|| "pip-lost".to_owned())
                 .child(sentence(
-                    format!(
-                        "Pip can no longer open {names}: deleted, or moved by another program."
-                    ),
+                    tr!("Pip can no longer open {names}: deleted, or moved by another program."),
                     Tone::Secondary,
                     cx,
                 ))
@@ -692,7 +700,7 @@ impl PipPanel {
         if !account.read(cx).is_new() {
             return None;
         }
-        let ok = Button::new("pip-welcome", "Got It")
+        let ok = Button::new("pip-welcome", tr!("Got It"))
             .size(ControlSize::Small)
             .on_click(move |_, _, cx| account.update(cx, |this, cx| this.welcome(cx)));
         let payer = self.account.read(cx).payer();
@@ -716,7 +724,7 @@ impl PipPanel {
                         .flex()
                         .gap(rems_from_px(6.))
                         .child(named("pip-welcome", ok))
-                        .child(self.usage_button("Manage Usage", cx)),
+                        .child(self.usage_button(tr!("Manage Usage"), cx)),
                 ),
         )
     }
@@ -725,18 +733,18 @@ impl PipPanel {
         let theme = cx.theme();
         let attached = self.attached(cx);
         let notes = attached.iter().map(|note| self.chip(note, cx));
-        let add = Button::icon_only("pip-attach", IconName::Plus, "Attach Notes")
+        let add = Button::icon_only("pip-attach", IconName::Plus, tr!("Attach Notes"))
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Mini)
             .on_click(cx.listener(|this, _, window, cx| this.choose_notes(window, cx)));
         let is_running = self.is_running(cx);
         let send = if is_running {
-            Button::icon_only("pip-stop", IconName::Square, "Stop")
+            Button::icon_only("pip-stop", IconName::Square, tr!("Stop"))
                 .variant(ButtonVariant::Secondary)
                 .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
         } else {
             let is_empty = self.field.read(cx).is_empty(cx);
-            Button::icon_only("pip-send", IconName::PaperPlane, "Send")
+            Button::icon_only("pip-send", IconName::PaperPlane, tr!("Send"))
                 .variant(ButtonVariant::Default)
                 .disabled(is_empty || !self.can_ask(cx))
                 .on_click(cx.listener(|this, _, window, cx| this.send(window, cx)))
@@ -795,7 +803,7 @@ impl PipPanel {
                         Tone::Muted,
                     )))
                     .child(
-                        self.usage_button("Manage usage", cx)
+                        self.usage_button(tr!("Manage usage"), cx)
                             .size(ControlSize::Mini),
                     ),
             )
@@ -803,7 +811,7 @@ impl PipPanel {
 
     fn model_menu(&self, cx: &App) -> Popover {
         let model = self.account.read(cx).model();
-        let label = model.map_or_else(|| "Model".to_owned(), |model| model.name.clone());
+        let label = model.map_or_else(|| tr!("Model").to_string(), |model| model.name.clone());
         let trigger = Button::new("pip-model", label)
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Mini);
@@ -842,7 +850,7 @@ impl PipPanel {
         let remove = Button::icon_only(
             SharedString::from(format!("leave-out-{note}")),
             IconName::Close,
-            format!("Leave Out {name}"),
+            tr!("Leave Out {name}"),
         )
         .size(ControlSize::Mini)
         .on_click(cx.listener(move |this, _, _, cx| this.leave_out(&taken, cx)));
@@ -876,7 +884,7 @@ impl PipPanel {
             }))
     }
 
-    fn usage_button(&self, label: &'static str, cx: &App) -> Button {
+    fn usage_button(&self, label: Text, cx: &App) -> Button {
         let page = words(self.account.read(cx).payer()).usage;
         Button::new("pip-usage", label)
             .variant(ButtonVariant::Ghost)
@@ -887,35 +895,43 @@ impl PipPanel {
 
 /// What the panel says about who pays.
 struct Words {
-    welcome: &'static str,
-    costs: &'static str,
-    not_kept: &'static str,
-    using: &'static str,
+    welcome: Text,
+    costs: Text,
+    not_kept: Text,
+    using: Text,
     /// The page with what was used and its limit.
     usage: &'static str,
-    leave: &'static str,
+    leave: Text,
 }
 
 const PLAN: Words = Words {
-    welcome: "You're using your ChatGPT plan",
-    costs: "What you ask Pip uses your ChatGPT plan. You can see and limit the usage in the settings \
-        of ChatGPT.",
-    not_kept: "You are signed in until Pitaya closes, because the keychain of this computer did not \
-        take the account.",
-    using: "Using ChatGPT plan",
+    welcome: tr!("You're using your ChatGPT plan"),
+    costs: tr!(
+        "What you ask Pip uses your ChatGPT plan. You can see and limit the usage in the \
+         settings of ChatGPT."
+    ),
+    not_kept: tr!(
+        "You are signed in until Pitaya closes, because the keychain of this computer did not \
+         take the account."
+    ),
+    using: tr!("Using ChatGPT plan"),
     usage: "https://chatgpt.com/settings/usage",
-    leave: "Sign Out of ChatGPT",
+    leave: tr!("Sign Out of ChatGPT"),
 };
 
 const KEY: Words = Words {
-    welcome: "You're using your Anthropic API key",
-    costs: "Anthropic charges your account there for what you ask Pip. You can see and limit the \
-        usage in Claude Console.",
-    not_kept: "The key works until Pitaya closes, because the keychain of this computer did not take \
-        it.",
-    using: "Using Anthropic API key",
+    welcome: tr!("You're using your Anthropic API key"),
+    costs: tr!(
+        "Anthropic charges your account there for what you ask Pip. You can see and limit the \
+         usage in Claude Console."
+    ),
+    not_kept: tr!(
+        "The key works until Pitaya closes, because the keychain of this computer did not take \
+         it."
+    ),
+    using: tr!("Using Anthropic API key"),
     usage: "https://platform.claude.com/spending/spend-limits",
-    leave: "Remove Anthropic API Key",
+    leave: tr!("Remove Anthropic API Key"),
 };
 
 fn words(payer: Option<&Payer>) -> &'static Words {
@@ -955,7 +971,7 @@ fn surface(cx: &App) -> Div {
         .bg(theme.colors.surface_raised)
 }
 
-fn block(title: &'static str, text: impl Into<SharedString>, cx: &App) -> Div {
+fn block(title: Text, text: impl Into<SharedString>, cx: &App) -> Div {
     div()
         .flex()
         .flex_col()

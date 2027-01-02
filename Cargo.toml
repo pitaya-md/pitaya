@@ -18,6 +18,7 @@ collab = { path = "crates/collab" }
 collab_ui = { path = "crates/collab_ui" }
 comments = { path = "crates/comments" }
 comments_ui = { path = "crates/comments_ui" }
+canvas_ui = { path = "crates/canvas_ui" }
 css = { path = "crates/css" }
 database_ui = { path = "crates/database_ui" }
 date_picker = { path = "crates/date_picker" }
@@ -40,7 +41,11 @@ heap_limits = { path = "crates/heap_limits" }
 image_base = { path = "crates/image_base" }
 html_markdown = { path = "crates/html_markdown" }
 import = { path = "crates/import" }
+json_canvas = { path = "crates/json_canvas" }
+language = { path = "crates/language" }
+language_macros = { path = "crates/language_macros" }
 language_model = { path = "crates/language_model" }
+large_stack = { path = "crates/large_stack" }
 link_rename = { path = "crates/link_rename" }
 live_index = { path = "crates/live_index" }
 markdown = { path = "crates/markdown" }
@@ -141,6 +146,7 @@ getrandom = "0.4.4"
 gpui = "=0.3.0"
 gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders"] }
 gpui_platform_apple = { version = "=0.3.0", features = ["font-kit"] }
+gpui_shared_string = "=0.3.0"
 hayro = "=0.10.0"
 hkdf = "0.13.0"
 hmac = "0.13.0"
@@ -175,7 +181,9 @@ parley = "0.14.0"
 percent-encoding = "2.3.2"
 pbkdf2 = "0.13.0"
 pretty_assertions = "1.4.1"
+proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
 proptest = "1.12.0"
+quote = "1.0.45"
 rand = "0.9.5"
 ratex-font = "=0.1.16"
 ratex-katex-fonts = "=0.1.16"
@@ -204,6 +212,7 @@ similar = { version = "3.3.0", default-features = false, features = ["std", "tex
 smallvec = "1.16.7"
 subtle = "2.6.1"
 sum_tree = { package = "gpui_sum_tree", version = "=0.3.0" }
+syn = { version = "3.0.10", features = ["full", "visit"] }
 sysinfo = { version = "0.31.4", default-features = false, features = ["system"] }
 taffy = { version = "=0.16.1", default-features = false, features = ["std", "flexbox", "grid", "block_layout", "calc"] }
 tempfile = "3.27.0"

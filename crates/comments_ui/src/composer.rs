@@ -5,6 +5,7 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task, WeakEntity,
     Window, div, prelude::FluentBuilder,
 };
+use language::tr;
 use markdown_ui::{
     Accept, MessageField, MessageFieldEvent, Suggestion, SuggestionSource, Suggestions, Typed,
 };
@@ -119,7 +120,7 @@ impl Render for Composer {
             .size(ControlSize::Small)
             .disabled(is_empty || self.is_busy)
             .on_click(cx.listener(|this, _, _, cx| this.submit(cx)));
-        let cancel = Button::new("comment-cancel", "Cancel")
+        let cancel = Button::new("comment-cancel", tr!("Cancel"))
             .size(ControlSize::Small)
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(ComposerEvent::Cancelled)));

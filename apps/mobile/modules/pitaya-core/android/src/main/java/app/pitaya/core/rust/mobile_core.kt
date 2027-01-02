@@ -2450,7 +2450,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_openvault_import_files() and 0xFFFF) != 1883) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_method_openvault_import_obsidian() and 0xFFFF) != 33264) {
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_import_obsidian() and 0xFFFF) != 31658) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_use_obsidian_settings() and 0xFFFF) != 1480) {
@@ -6651,9 +6651,8 @@ public interface OpenVaultInterface {
     fun `importFiles`(`folder`: kotlin.String, `files`: kotlin.String): kotlin.String
     
     /**
-     * Copies an Obsidian vault into the new folder `folder`, which appears complete or not at all.
-     * `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
-     * as JSON, and nothing when `progress` was cancelled.
+     * Copies an Obsidian vault into the new folder `folder`. `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
+     * as JSON, and nothing when `progress` was cancelled. What came until then stays.
      */
     fun `importObsidian`(`location`: kotlin.String, `folder`: kotlin.String, `usesSettings`: kotlin.Boolean, `progress`: ImportProgress): kotlin.String?
     
@@ -7936,9 +7935,8 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
 
     
     /**
-     * Copies an Obsidian vault into the new folder `folder`, which appears complete or not at all.
-     * `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
-     * as JSON, and nothing when `progress` was cancelled.
+     * Copies an Obsidian vault into the new folder `folder`. `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
+     * as JSON, and nothing when `progress` was cancelled. What came until then stays.
      */
     @Throws(CoreException::class)override fun `importObsidian`(`location`: kotlin.String, `folder`: kotlin.String, `usesSettings`: kotlin.Boolean, `progress`: ImportProgress): kotlin.String? {
             return FfiConverterOptionalString.lift(

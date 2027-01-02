@@ -2,6 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::Cursor,
+    slice,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -21,8 +22,8 @@ use sync_client::{
     Method, Request, Response, RunStart, Transport, TransportError, VaultFiles, VaultKeyAccess,
 };
 use sync_engine::{
-    ActivityKind, Engine, EngineOptions, NoOpenNotes, OpenNotes, Phase, Problem, Resolution,
-    ServerHistory, Undone, link, undo_runs,
+    Activity, ActivityKind, Engine, EngineOptions, NoOpenNotes, OpenNotes, Phase, Problem,
+    Resolution, ServerHistory, Undone, link, undo_runs,
 };
 use sync_test_server::{Faults, Rules, TestServer};
 use vault::{Revision, Vault, VaultPath};
@@ -30,6 +31,8 @@ use vault::{Revision, Vault, VaultPath};
 use crate::world::{
     Device, MEMBER, OWNER, PASSWORD, SERVER, World, client, place, session, vault_id,
 };
+
+const YEAR: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 
 fn pair(world: &World) -> [Device; 2] {
     [world.device(0), world.device(1)]
@@ -718,7 +721,10 @@ fn a_server_that_went_back_to_a_backup_gets_the_newer_text_again() {
     let world = World::new();
     let mut devices = pair(&world);
     devices[0].write("note.md", "one\n");
+    devices[0].write("other.md", "old\n");
     devices[0].write("deleted.md", "old\n");
+    world.settle(&mut devices);
+    devices[1].delete("deleted.md");
     world.settle(&mut devices);
     let backup = world.server.fork(world.clock.clone());
 
@@ -735,7 +741,7 @@ fn a_server_that_went_back_to_a_backup_gets_the_newer_text_again() {
     for device in &mut devices {
         device.restart();
     }
-    world.wait(25 * 60 * 60);
+    world.wait(60);
     world.settle(&mut devices);
     let expected = latest
         .into_iter()
@@ -747,6 +753,171 @@ fn a_server_that_went_back_to_a_backup_gets_the_newer_text_again() {
     assert_eq!(devices[0].tree(), expected);
     assert_eq!(devices[1].tree(), expected);
     assert_eq!(devices[0].remote_tree(), expected);
+}
+
+/// New events take the numbers of those that the backup lacks, so the number alone tells nothing.
+#[test]
+fn a_restored_server_that_goes_on_gets_back_what_it_lacks() {
+    let world = World::new();
+    let mut devices = pair(&world);
+    devices[0].write("note.md", "one\n");
+    devices[0].write("deleted.md", "old\n");
+    world.settle(&mut devices);
+    let backup = world.server.fork(world.clock.clone());
+    devices[0].write("new.md", "new\n");
+    devices[1].write("note.md", "one\ntwo\n");
+    devices[1].delete("deleted.md");
+    world.settle(&mut devices);
+
+    world.server.go_back_to(&backup);
+    let mut third = world.device(2);
+    for number in 0..6 {
+        third.write("other.md", &format!("text {number}\n"));
+        world.settle(slice::from_mut(&mut third));
+    }
+    world.wait(60);
+    world.settle(&mut devices);
+    world.settle(&mut devices);
+    for device in &devices {
+        assert_eq!(device.text("new.md"), "new\n");
+        assert_eq!(device.text("note.md"), "one\ntwo\n");
+        assert_eq!(device.text("other.md"), "text 5\n");
+        assert_eq!(device.text("deleted.md"), "old\n");
+    }
+    assert_eq!(devices[0].remote_tree(), devices[0].tree());
+    let log = devices[0].engine().activities(100).unwrap();
+    let kinds: Vec<_> = log.iter().map(|activity| activity.kind).collect();
+    let count = |kind| kinds.iter().filter(|known| **known == kind).count();
+    assert_eq!(count(ActivityKind::ServerWentBack), 1);
+}
+
+/// The version of the last common text has the same number on the restored server as another text.
+#[test]
+fn a_note_that_changed_on_both_sides_of_a_restored_server_keeps_both_changes() {
+    for knows_old_text in [true, false] {
+        let world = World::new();
+        let mut devices = pair(&world);
+        devices[0].write("note.md", "# Title\n\none\n");
+        devices[0].write("same.md", "# Title\n\none\n");
+        world.settle(&mut devices);
+        let backup = world.server.fork(world.clock.clone());
+        for path in ["note.md", "same.md"] {
+            devices[0].write(path, "# Title\n\none\nnewer\n");
+        }
+        world.settle(&mut devices[..1]);
+        if !knows_old_text {
+            fs::remove_dir_all(devices[0].root().join(".pitaya/history")).unwrap();
+        }
+        devices[0].close();
+
+        world.server.go_back_to(&backup);
+        let mut third = world.device(2);
+        world.settle(slice::from_mut(&mut third));
+        third.write("note.md", "# Title changed\n\none\n");
+        world.settle(slice::from_mut(&mut third));
+        devices[0].reopen();
+        world.settle(&mut devices[..1]);
+        world.settle(slice::from_mut(&mut third));
+        let text = devices[0].text("note.md");
+        if knows_old_text {
+            assert_eq!(text, "# Title changed\n\none\nnewer\n");
+            assert_eq!(third.text("note.md"), text);
+        } else {
+            assert!(
+                text.contains("# Title changed\n") && text.contains("newer\n"),
+                "{text}"
+            );
+            assert_eq!(devices[0].engine().status().conflicts, 1);
+        }
+        assert_eq!(devices[0].text("same.md"), "# Title\n\none\nnewer\n");
+        assert_eq!(third.text("same.md"), "# Title\n\none\nnewer\n");
+    }
+}
+
+fn went_back(device: &mut Device) -> bool {
+    let log = device.engine().activities(100).unwrap();
+    let went_back = |activity: &Activity| activity.kind == ActivityKind::ServerWentBack;
+    log.iter().any(went_back)
+}
+
+#[test]
+fn a_server_that_cleans_up_its_events_did_not_go_back() {
+    for is_told in [true, false] {
+        let world = World::new();
+        let mut devices = pair(&world);
+        devices[0].write("note.md", "one\n");
+        devices[0].write("gone.md", "gone\n");
+        world.settle(&mut devices);
+        devices[0].close();
+        devices[1].delete("gone.md");
+        world.settle(&mut devices[1..]);
+        if is_told {
+            for _ in 0..8 {
+                world.server.drop_old_events(&vault_id());
+            }
+        } else {
+            world.server.lose_events(&vault_id());
+            devices[1].write("note.md", "two\n");
+            world.settle(&mut devices[1..]);
+        }
+        world.wait(25 * 60 * 60);
+        devices[0].reopen();
+        world.settle(&mut devices);
+        assert!(!devices[0].tree().contains_key("gone.md"));
+        assert!(!devices[0].remote_tree().contains_key("gone.md"));
+        assert!(!devices.iter_mut().any(went_back));
+    }
+}
+
+/// The server hides the last event, which is none that it lacks.
+#[test]
+fn a_server_that_restricts_the_last_note_did_not_go_back() {
+    let world = World::new();
+    let mut devices = [world.device(0), world.device(3)];
+    devices[0].write("note.md", "one\n");
+    world.settle(&mut devices);
+    devices[0].write("secret.md", "secret\n");
+    world.settle(&mut devices);
+    let rules = [("secret.md", AccessLevel::None)];
+    let access = limited(AccessLevel::Edit, &rules);
+    world.server.set_access(&vault_id(), MEMBER, access);
+    for device in &mut devices {
+        device.engine().server_changed();
+    }
+    world.wait(60);
+    world.settle(&mut devices);
+    assert!(!devices.iter_mut().any(went_back));
+}
+
+/// As after a clock that was years ahead is set right.
+#[test]
+fn a_clock_that_goes_back_does_not_stop_sync() {
+    for is_open in [true, false] {
+        let world = World::new();
+        let mut devices = pair(&world);
+        world.clock.advance(YEAR);
+        devices[0].write("note.md", "one\n");
+        world.settle(&mut devices);
+        if !is_open {
+            devices[0].close();
+        }
+        world.clock.go_back(YEAR);
+        if !is_open {
+            devices[0].reopen();
+        }
+        devices[0].tick();
+        world.wait(1);
+        devices[1].restart();
+        devices[1].write("note.md", "two\n");
+        devices[1].write("new.md", "new\n");
+        world.settle(&mut devices[1..]);
+        for _ in 0..3 {
+            world.wait(31);
+            while devices[0].tick().is_zero() {}
+        }
+        assert_eq!(devices[0].text("note.md"), "two\n");
+        assert_eq!(devices[0].text("new.md"), "new\n");
+    }
 }
 
 #[test]

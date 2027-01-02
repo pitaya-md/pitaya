@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use gpui::{App, Div, Image, IntoElement, ParentElement, SharedString, Styled, Window, div, px};
+use language::tr;
 use rustc_hash::FxHashMap;
 use sync::{
     TeamId, UserId,
@@ -102,9 +103,11 @@ impl TeamPeople {
                 .flex()
                 .flex_col()
                 .gap(rems_from_px(6.))
-                .child(part_title(format!("People of {}", self.team.name)))
+                .child(part_title(tr!("People of {name}", name = self.team.name)))
                 .child(rows("invite.people", people, cx))
-                .children(at_once.then(|| note("They get in at once, without an invitation.", cx)))
+                .children(
+                    at_once.then(|| note(tr!("They get in at once, without an invitation."), cx)),
+                )
         })
     }
 }

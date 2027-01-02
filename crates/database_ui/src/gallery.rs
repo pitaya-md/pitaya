@@ -10,7 +10,7 @@ use gpui::{
 use notes_index::Note;
 use properties::database::{RowFace, RowId};
 use property_ui::tint;
-use thumbnails::{Picture, Thumbnails};
+use thumbnails::{Fit, Picture, Place, Thumbnails};
 use ui::{Card, ThemeContext, rems_from_px};
 use vault::VaultPath;
 
@@ -303,10 +303,14 @@ impl DatabasePage {
     fn read_pictures(&self, lines: Range<usize>, cx: &mut App) {
         let tiles = self.tiles_in(lines, cx).into_iter();
         let pictures = tiles.filter_map(|(_, row)| self.picture_of(row, cx));
-        let (pictures, room) = (pictures.collect::<Vec<_>>(), self.gallery.room);
+        let place = Place {
+            size: self.gallery.room,
+            fit: Fit::Cover,
+        };
+        let pictures: Vec<_> = pictures.map(|picture| (picture, place)).collect();
         self.gallery
             .pictures
-            .update(cx, |shown, cx| shown.show(pictures, room, cx));
+            .update(cx, |shown, cx| shown.show(pictures, cx));
     }
 
     fn tile_line(&self, line: usize, cx: &Context<Self>) -> Div {

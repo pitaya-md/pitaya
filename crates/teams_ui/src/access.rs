@@ -1,6 +1,7 @@
 use std::{hash::Hash, rc::Rc};
 
 use gpui::{AnyElement, App, IntoElement, RenderOnce, SharedString, Window};
+use language::tr;
 use rustc_hash::FxHashMap;
 use sync::{Role, TeamId, UserId, VaultId};
 use sync_client::{Client, Error, Result};
@@ -194,7 +195,7 @@ impl RenderOnce for AccessRow {
             match selected.filter(|_| !is_locked) {
                 Some(selected) => PopUpButton::new(
                     format!("{id}-role"),
-                    format!("Role of {label}"),
+                    tr!("Role of {label}"),
                     ROLES.map(role_name),
                     selected,
                 )

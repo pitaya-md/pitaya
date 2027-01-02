@@ -17,7 +17,8 @@ use markdown_ui::LinkTarget;
 use rustc_hash::FxHashMap;
 use vault::VaultPath;
 
-use self::{card::NoteCard, text::NoteText};
+use self::card::NoteCard;
+pub use self::text::NoteText;
 use crate::{open_vault::OpenVault, workspace_view::Workspace};
 
 /// How long the mouse stays over a note before its preview shows.

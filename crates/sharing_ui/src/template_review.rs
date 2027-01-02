@@ -5,6 +5,7 @@ use gpui::{
     AnyElement, App, FontWeight, InteractiveElement, IntoElement, ListAlignment, ListState,
     ParentElement, SharedString, Styled, div, list, px,
 };
+use language::{Text, tr};
 use markdown::{BlockKind, Document, Section};
 use settings_ui::{SettingsRow, SettingsSection};
 use templates::Bundle;
@@ -44,7 +45,7 @@ pub(crate) struct TemplateReview {
 /// What people outside of the vault get, by title. Example notes are the most private, so they come
 /// early.
 fn parts(content: &Bundle) -> Result<Vec<(String, String)>, SharedString> {
-    let part = |title: &str, text: String| (title.to_owned(), text);
+    let part = |title: Text, text: String| (title.to_string(), text);
     let mut notes = content
         .notes()
         .map_err(|error| sync_ui::sentence(&error))?
@@ -53,25 +54,25 @@ fn parts(content: &Bundle) -> Result<Vec<(String, String)>, SharedString> {
     let mut parts = Vec::new();
     match content {
         Bundle::Note(note) => {
-            parts.push(part("Name", note.name.clone()));
-            parts.push(part("Description", note.description.clone()));
+            parts.push(part(tr!("Name"), note.name.clone()));
+            parts.push(part(tr!("Description"), note.description.clone()));
             parts.push(part(
-                "Folder of New Notes",
+                tr!("Folder of New Notes"),
                 note.target_folder_pattern.clone(),
             ));
             let file_name = note.file_name_pattern.clone().unwrap_or_default();
-            parts.push(part("Name of New Notes", file_name));
+            parts.push(part(tr!("Name of New Notes"), file_name));
             let values = note.custom_placeholders.iter().flatten();
             let values: Vec<_> = values
                 .map(|(name, value)| format!("{name}: {value}"))
                 .collect();
-            parts.push(part("Custom Values", values.join("\n")));
-            parts.push(part("Text", main));
+            parts.push(part(tr!("Custom Values"), values.join("\n")));
+            parts.push(part(tr!("Text"), main));
         }
         Bundle::Database(preset) => {
-            parts.push(part("Name", preset.name.clone()));
-            parts.push(part("Description", preset.hint.clone()));
-            parts.extend(notes.map(|(name, text)| (format!("Example Note “{name}”"), text)));
+            parts.push(part(tr!("Name"), preset.name.clone()));
+            parts.push(part(tr!("Description"), preset.hint.clone()));
+            parts.extend(notes.map(|(name, text)| (tr!("Example Note “{name}”"), text)));
             let properties = preset.properties.iter().map(|property| {
                 let options = property.options.iter().map(|option| option.label.as_str());
                 let options = options.collect::<Vec<_>>().join(", ");
@@ -86,8 +87,8 @@ fn parts(content: &Bundle) -> Result<Vec<(String, String)>, SharedString> {
                 }
             });
             let properties = properties.collect::<Vec<_>>().join("\n");
-            parts.push(part("Properties and Their Options", properties));
-            parts.push(part("Views, Filters and Row Templates", main));
+            parts.push(part(tr!("Properties and Their Options"), properties));
+            parts.push(part(tr!("Views, Filters and Row Templates"), main));
         }
     }
     parts.retain(|(_, text)| !text.trim().is_empty());
@@ -199,29 +200,31 @@ impl TemplateReview {
     }
 
     fn terms(&self) -> String {
-        let terms = "All of this leaves the vault without encryption. You can stop sharing it \
-                     later, but the copies that people made stay.";
+        let terms = tr!(
+            "All of this leaves the vault without encryption. You can stop sharing it later, but \
+             the copies that people made stay."
+        );
         match self.has_cropped_pictures {
             true => {
-                format!("{terms} Cropped pictures go with the parts that you cropped away.")
+                tr!("{terms} Cropped pictures go with the parts that you cropped away.")
             }
-            false => terms.to_owned(),
+            false => terms.to_string(),
         }
     }
 
     pub fn view(&self, problem: Option<SharedString>, cx: &App) -> AnyElement {
         let who = match self.reach {
-            Reach::Market => "Everyone, in the Marketplace of this server",
-            _ => "Everyone who has the link",
+            Reach::Market => tr!("Everyone, in the Marketplace of this server"),
+            _ => tr!("Everyone who has the link"),
         };
-        let row = |id: &'static str, label: &'static str, text: SharedString| {
+        let row = |id: &'static str, label: Text, text: SharedString| {
             SettingsRow::new(id, label).child(Label::new(text).tone(Tone::Secondary))
         };
         let about = SettingsSection::untitled()
-            .child(row("review.who", "Who Can Use It", who.into()).problem(problem))
+            .child(row("review.who", tr!("Who Can Use It"), who.into()).problem(problem))
             .child(row(
                 "review.publisher",
-                "Published By",
+                tr!("Published By"),
                 self.publisher.clone(),
             ))
             .footer(self.terms());

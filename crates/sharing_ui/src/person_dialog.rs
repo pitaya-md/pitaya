@@ -3,6 +3,7 @@ use gpui::{
     Focusable, InteractiveElement, IntoElement, ParentElement, Render, Styled, Subscription,
     WeakEntity, Window, div,
 };
+use language::tr;
 use settings_ui::{SettingsRow, SettingsSection};
 use sync::{
     Principal, Role, notes_path,
@@ -112,15 +113,16 @@ impl PersonDialog {
     fn role_part(&self, cx: &Context<Self>) -> Option<Div> {
         let selected = ROLES.iter().position(|role| *role == self.role)?;
         let this = cx.weak_entity();
-        let choice = SegmentedControl::new("person.role", "Role", ROLES.map(role_name), selected)
-            .size(ControlSize::Small)
-            .on_select(move |role, _, cx| {
-                this.update(cx, |this, cx| {
-                    this.role = ROLES[role];
-                    cx.notify();
-                })
-                .ok();
-            });
+        let choice =
+            SegmentedControl::new("person.role", tr!("Role"), ROLES.map(role_name), selected)
+                .size(ControlSize::Small)
+                .on_select(move |role, _, cx| {
+                    this.update(cx, |this, cx| {
+                        this.role = ROLES[role];
+                        cx.notify();
+                    })
+                    .ok();
+                });
         let choice = div()
             .debug_selector(|| "person.role".to_owned())
             .child(choice);
@@ -134,7 +136,7 @@ impl PersonDialog {
                         .flex()
                         .items_center()
                         .justify_between()
-                        .child(Label::new("In This Vault"))
+                        .child(Label::new(tr!("In This Vault")))
                         .child(choice),
                 )
                 .child(note(about_role(self.role), cx)),
@@ -145,8 +147,8 @@ impl PersonDialog {
         let places = places_of(&self.member, overview);
         let places = (!places.is_empty()).then(|| {
             let label = match self.member.role {
-                Role::Guest => "Can Open Only",
-                _ => "Also Has Access To",
+                Role::Guest => tr!("Can Open Only"),
+                _ => tr!("Also Has Access To"),
             };
             SettingsRow::new("person.places", label)
                 .icon(IconName::Folder)
@@ -158,25 +160,27 @@ impl PersonDialog {
             .map(|group| group.name.as_str())
             .collect();
         let groups = (!groups.is_empty()).then(|| {
-            SettingsRow::new("person.groups", "In the Groups")
+            SettingsRow::new("person.groups", tr!("In the Groups"))
                 .icon(IconName::Users)
                 .description(names_of(groups.iter().copied()))
         });
         let waiting = (!self.member.has_key).then(|| {
-            SettingsRow::new("person.waiting", "Waiting for Access")
+            SettingsRow::new("person.waiting", tr!("Waiting for Access"))
                 .icon(IconName::Lock)
-                .description("The vault opens for them once someone who manages it uses Pitaya")
+                .description(tr!(
+                    "The vault opens for them once someone who manages it uses Pitaya"
+                ))
         });
         let key = self.member.public_key.filter(|_| self.is_private);
         let key = key.map(|key| {
             let key = key.fingerprint().to_string();
             let copied = key.clone();
-            SettingsRow::new("person.key", "Security Code")
+            SettingsRow::new("person.key", tr!("Security Code"))
                 .icon(IconName::Key)
                 .description(key)
                 .child(quiet_button(
                     "person.copy-key",
-                    "Copy",
+                    tr!("Copy"),
                     false,
                     move |_, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
@@ -205,14 +209,14 @@ impl Render for PersonDialog {
             true => vec![
                 button(
                     "person.cancel",
-                    "Cancel",
+                    tr!("Cancel"),
                     false,
                     false,
                     press(cx, |_, _, cx| cx.emit(DismissEvent)),
                 ),
                 button(
                     "person.save",
-                    "Save",
+                    tr!("Save"),
                     true,
                     is_running || self.role == self.member.role,
                     press(cx, |this, _, cx| this.save(cx)),
@@ -220,7 +224,7 @@ impl Render for PersonDialog {
             ],
             false => vec![button(
                 "person.done",
-                "Done",
+                tr!("Done"),
                 true,
                 false,
                 press(cx, |_, _, cx| cx.emit(DismissEvent)),
@@ -228,7 +232,7 @@ impl Render for PersonDialog {
         };
         let remove = quiet_button(
             "person.remove",
-            "Remove…",
+            tr!("Remove…"),
             is_running,
             press(cx, Self::remove),
         );

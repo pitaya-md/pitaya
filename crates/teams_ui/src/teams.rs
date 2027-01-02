@@ -1,4 +1,5 @@
 use gpui::{App, AppContext, Context, Entity, Global, Subscription, Task};
+use language::tr;
 use rustc_hash::{FxHashMap, FxHashSet};
 use settings::Entry;
 use settings_ui::{PageGroup, SettingsPage, SettingsPages, SettingsWindow, open_settings};
@@ -327,28 +328,35 @@ fn team_page(
 }
 
 fn join_page() -> SettingsPage {
-    let page = SettingsPage::new(JOIN_PAGE, "Create or Join", IconName::Plus, |window, cx| {
-        cx.new(|cx| JoinPage::new(window, cx))
-    });
+    let page = SettingsPage::new(
+        JOIN_PAGE,
+        tr!("Create or Join"),
+        IconName::Plus,
+        |window, cx| cx.new(|cx| JoinPage::new(window, cx)),
+    );
     let entry = |id: &str, label: &str, description: &str| Entry {
         id: id.into(),
-        section: "Teams".into(),
+        section: tr!("Teams").into(),
         label: label.into(),
         description: description.into(),
-        keywords: ["team", "invitation", "people", "share"]
+        keywords: [tr!("team"), tr!("invitation"), tr!("people"), tr!("share")]
             .map(Into::into)
             .into(),
     };
     page.group(PageGroup::Teams, None)
-        .heading("Create or Join a Team")
+        .heading(tr!("Create or Join a Team"))
         .entries(move |_| {
             vec![
                 entry(
                     "teams.name",
-                    "New Team",
-                    "One place for vaults with the same people",
+                    tr!("New Team").as_str(),
+                    tr!("One place for vaults with the same people").as_str(),
                 ),
-                entry("teams.typed", "Invitation Link", "Joins a team"),
+                entry(
+                    "teams.typed",
+                    tr!("Invitation Link").as_str(),
+                    tr!("Joins a team").as_str(),
+                ),
             ]
         })
 }

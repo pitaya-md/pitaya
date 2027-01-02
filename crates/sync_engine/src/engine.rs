@@ -32,6 +32,8 @@ use crate::{
 
 /// An edit waits this long for the next one, so that typing does not make a version for each pause.
 pub(crate) const QUIET: Duration = Duration::from_secs(3);
+/// Clocks are set right by a little all the time.
+const CLOCK_TOLERANCE: Duration = Duration::from_secs(5);
 const LONGEST_QUIET: Duration = Duration::from_secs(15);
 const SERVER_LOOK: Duration = Duration::from_secs(30);
 /// While the server tells about changes by itself.
@@ -168,6 +170,8 @@ pub struct Engine {
     pub(crate) closed: Vec<Closed>,
     /// Rules of comments that let more people in than the server does, seen the last time.
     pub(crate) opening: Vec<PathRule>,
+    /// The last time that the engine saw on the clock.
+    last_seen: SystemTime,
     /// Whether the server was asked since everything was last in sync.
     has_asked: bool,
     last_synced: Option<SystemTime>,
@@ -277,6 +281,7 @@ impl Engine {
             unclear: PathSet::default(),
             closed: Vec::new(),
             opening: Vec::new(),
+            last_seen: last_synced.unwrap_or(now),
             has_asked: false,
             last_synced,
         };
@@ -290,6 +295,12 @@ impl Engine {
             return PATIENT_RETRY;
         }
         let now = self.now();
+        if now + CLOCK_TOLERANCE < self.last_seen
+            && let Err(error) = self.end_waits(now)
+        {
+            return self.interrupt(&error);
+        }
+        self.last_seen = now;
         if let Some((_, until)) = &self.interrupted
             && *until > now
         {
@@ -306,6 +317,38 @@ impl Engine {
             Err(Error::Stopped) => Duration::ZERO,
             Err(error) => self.interrupt(&error),
         }
+    }
+
+    /// Ends every wait, because the clock went back, maybe by years. What waits until a time would
+    /// wait all of that again.
+    fn end_waits(&mut self, now: SystemTime) -> Result<()> {
+        log::warn!("the clock of this computer went back");
+        let todos = self.store.todos().iter();
+        let waiting = todos.filter(|(_, todo)| todo.due > now || todo.first > now);
+        let due = waiting.map(|(path, todo)| {
+            let todo = Todo {
+                first: todo.first.min(now),
+                due: now,
+                ..todo.clone()
+            };
+            (path.clone(), todo)
+        });
+        let (due, renames) = (due.collect(), self.store.renames().clone());
+        self.store.take_changes(due, renames, &[])?;
+        self.set_uploads_due(now)?;
+        self.compare_everything_soon()?;
+        self.interrupted = None;
+        self.too_large = None;
+        for due in [
+            &mut self.server_due,
+            &mut self.config_due,
+            &mut self.access_due,
+            &mut self.report_due,
+        ] {
+            *due = now;
+        }
+        self.shorten_live_waits(now);
+        Ok(())
     }
 
     /// From now on the engine works only while someone else has the vault open.
@@ -468,6 +511,10 @@ impl Engine {
         };
         if matches!(problem, Some(Problem::NoAccess)) {
             self.forget_access();
+        }
+        // What was known of the server may not be true any more once it is back.
+        if matches!(problem, Some(Problem::Offline | Problem::Server(_))) {
+            self.server_due = self.now();
         }
         let known = self.interrupted.as_ref().map(|(known, _)| known);
         let is_new = problem.is_some() && known != Some(&problem);
@@ -773,12 +820,21 @@ impl Engine {
         self.is_listening = is_listening;
         let is_back = matches!(
             self.interrupted,
-            Some((Some(Problem::Offline | Problem::Server(_)), _))
+            Some((
+                Some(Problem::Offline | Problem::Server(_) | Problem::NoAccess),
+                _
+            ))
         );
         if is_listening && is_back {
             self.interrupted = None;
         }
-        self.server_due = self.server_due.min(self.now() + SERVER_LOOK);
+        // The server can have come back from a backup.
+        let wait = if is_listening {
+            Duration::ZERO
+        } else {
+            SERVER_LOOK
+        };
+        self.server_due = self.server_due.min(self.now() + wait);
     }
 
     pub fn pause(&mut self) {

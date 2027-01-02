@@ -10,7 +10,7 @@ use properties::{Collation, CollationError};
 use vault::{FileStamp, VaultPath};
 
 use crate::{
-    Note,
+    LinkSyntax, Note,
     complete::{NoteNames, TagNames},
     file_ids::FileIds,
     tags::TagTree,
@@ -151,6 +151,9 @@ impl Snapshot {
         files
             .take_while(|(path, _)| path.as_str().starts_with(folder.as_str()))
             .filter(|(path, _)| {
+                if !path.is_markdown() {
+                    return false;
+                }
                 let rest = path.as_str().strip_prefix(folder.as_str());
                 let name = rest.and_then(|rest| rest.strip_prefix('/'));
                 name.is_some_and(|name| !name.contains('/'))
@@ -166,16 +169,15 @@ impl Snapshot {
             })
     }
 
-    /// The index of a note, or nothing when the file is not a note or cannot be read.
+    /// The index of a note or a canvas, or nothing for other files and those that cannot be read.
     pub fn note(&self, path: &VaultPath) -> Option<&Arc<Note>> {
         self.file(self.id(path)?)?.note()
     }
 
     /// Every note that has been read, by path.
     pub fn notes(&self) -> impl Iterator<Item = (&VaultPath, &Arc<Note>)> {
-        self.paths
-            .iter()
-            .filter_map(|(path, id)| Some((path, self.file(*id)?.note()?)))
+        let notes = self.paths.iter().filter(|(path, _)| path.is_markdown());
+        notes.filter_map(|(path, id)| Some((path, self.file(*id)?.note()?)))
     }
 
     /// The task inbox of the vault, which is not one of its notes.
@@ -224,7 +226,19 @@ impl Snapshot {
             .then_with(|| left.path.cmp(&right.path))
     }
 
-    /// The one place that decides where a link leads.
+    /// Where a link in the note or canvas at `source` leads. A card names its file by the whole
+    /// path, and never shows another file with the same name.
+    pub(crate) fn find(
+        &self,
+        syntax: LinkSyntax,
+        target: &str,
+        source: &VaultPath,
+    ) -> Option<Found> {
+        let found = self.resolve(&Target::of(syntax, target, source)?)?;
+        (syntax != LinkSyntax::Card || found.by == Match::Path).then_some(found)
+    }
+
+    /// The one place that decides which file a target names.
     pub(crate) fn resolve(&self, target: &Target) -> Option<Found> {
         let candidates = self.names.get(target.name())?;
         let files = || {

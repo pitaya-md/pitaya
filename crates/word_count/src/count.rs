@@ -4,6 +4,7 @@ use std::{
     ops::Add,
 };
 
+use language::{number, tr};
 use markdown::Frontmatter;
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -112,25 +113,16 @@ fn is_mark(letter: char) -> bool {
     matches!(letter, '\u{300}'..='\u{36f}')
 }
 
-/// `1234567` as `1,234,567`.
-fn grouped(number: usize) -> String {
-    let digits = number.to_string();
-    let mut grouped = String::with_capacity(digits.len() + digits.len() / 3);
-    for (index, digit) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index).is_multiple_of(3) {
-            grouped.push(',');
-        }
-        grouped.push(digit);
-    }
-    grouped
-}
-
 impl Display for Count {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        let ending = |number| if number == 1 { "" } else { "s" };
         let Self { words, characters } = *self;
-        write!(formatter, "{} word{}", grouped(words), ending(words))?;
-        let ending = ending(characters);
-        write!(formatter, " · {} character{ending}", grouped(characters))
+        let words = tr!(words, one: "{count} word", other: "{count} words", count = number(words));
+        let characters = tr!(
+            characters,
+            one: "{count} character",
+            other: "{count} characters",
+            count = number(characters)
+        );
+        write!(formatter, "{words} · {characters}")
     }
 }

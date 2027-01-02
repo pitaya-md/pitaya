@@ -1,7 +1,8 @@
 //! Goes from the chosen pages to all that is inside of them.
 
 use std::{
-    collections::{BTreeMap, BTreeSet, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    iter,
     sync::atomic::Ordering,
     thread,
 };
@@ -33,6 +34,22 @@ pub struct Summary {
     pub problems: Vec<Problem>,
 }
 
+impl Summary {
+    /// Takes out the pages whose place is not known yet, because what they are in is still missing.
+    fn leave_unplaced(&mut self, parents: &HashMap<Id, Id>) {
+        let problems = self.problems.iter().map(|problem| &problem.id);
+        let here: HashSet<Id> = (self.pages.iter().chain(&self.databases).chain(problems))
+            .cloned()
+            .collect();
+        let is_placed = |id: &Id| {
+            let mut above = iter::successors(parents.get(id), |parent| parents.get(*parent));
+            above.all(|parent| here.contains(parent))
+        };
+        self.pages.retain(is_placed);
+        self.databases.retain(is_placed);
+    }
+}
+
 enum Job {
     Page {
         id: Id,
@@ -46,6 +63,8 @@ enum Job {
 struct Queue {
     jobs: Vec<Job>,
     seen: HashSet<Id>,
+    /// The page or the database that each one was found in.
+    parents: HashMap<Id, Id>,
     working: usize,
     summary: Summary,
     failure: Option<Error>,
@@ -84,12 +103,15 @@ impl<'a> Crawl<'a> {
         }
     }
 
-    pub(crate) fn run(self, roots: &[Root]) -> Result<Summary> {
-        self.people()?;
+    /// Answers what is here, and why it stopped before the end.
+    pub(crate) fn run(self, roots: &[Root]) -> (Summary, Option<Error>) {
+        if let Err(error) = self.people() {
+            return (Summary::default(), Some(error));
+        }
         for root in roots {
             match root {
-                Root::Page(id) => self.add_page(id.clone()),
-                Root::Database(id) => self.add_database(id.clone()),
+                Root::Page(id) => self.add_page(id.clone(), None),
+                Root::Database(id) => self.add_database(id.clone(), None),
             }
         }
         thread::scope(|scope| {
@@ -100,18 +122,19 @@ impl<'a> Crawl<'a> {
         let Queue {
             mut summary,
             failure,
+            parents,
             ..
         } = self.queue.into_inner();
-        if let Some(error) = failure {
-            return Err(error);
+        let stopped = failure.or_else(|| self.progress.check().err());
+        if stopped.is_some() {
+            summary.leave_unplaced(&parents);
         }
-        self.progress.check()?;
         summary.pages.sort();
         summary.databases.sort();
         summary
             .problems
             .sort_by(|left, right| left.id.cmp(&right.id));
-        Ok(summary)
+        (summary, stopped)
     }
 
     /// The names of the people in the workspace, because pages can have only their ids. Some keys may
@@ -186,9 +209,13 @@ impl<'a> Crawl<'a> {
     }
 
     /// Whether this is the first time that something leads to it.
-    fn is_new(&self, id: &Id) -> bool {
-        let is_new = !self.excluded.contains(id) && self.queue.lock().seen.insert(id.clone());
+    fn is_new(&self, id: &Id, parent: Option<&Id>) -> bool {
+        let mut queue = self.queue.lock();
+        let is_new = !self.excluded.contains(id) && queue.seen.insert(id.clone());
         if is_new {
+            if let Some(parent) = parent {
+                queue.parents.insert(id.clone(), parent.clone());
+            }
             self.progress.known.fetch_add(1, Ordering::Relaxed);
         }
         is_new
@@ -199,8 +226,8 @@ impl<'a> Crawl<'a> {
         self.changed.notify_one();
     }
 
-    fn add_page(&self, id: Id) {
-        if self.is_new(&id) {
+    fn add_page(&self, id: Id, parent: Option<&Id>) {
+        if self.is_new(&id, parent) {
             self.add(Job::Page {
                 id,
                 is_known: false,
@@ -208,8 +235,8 @@ impl<'a> Crawl<'a> {
         }
     }
 
-    fn add_database(&self, id: Id) {
-        if self.is_new(&id) {
+    fn add_database(&self, id: Id, parent: Option<&Id>) {
+        if self.is_new(&id, parent) {
             self.add(Job::Database(id));
         }
     }
@@ -256,7 +283,7 @@ impl<'a> Crawl<'a> {
         }
         self.folder.keep_page(id, &record)?;
         if let Some(content) = &record.content {
-            self.follow(&content.blocks);
+            self.follow(&content.blocks, id);
         }
         Ok(true)
     }
@@ -333,16 +360,16 @@ impl<'a> Crawl<'a> {
     }
 
     /// Adds the pages and databases that are in a page.
-    fn follow(&self, blocks: &[Block]) {
+    fn follow(&self, blocks: &[Block], page: &Id) {
         for block in blocks {
             if let Some(id) = Id::of(&block.block) {
                 match block.block["type"].as_str() {
-                    Some("child_page") => self.add_page(id),
-                    Some("child_database") => self.add_database(id),
+                    Some("child_page") => self.add_page(id, Some(page)),
+                    Some("child_database") => self.add_database(id, Some(page)),
                     _ => {}
                 }
             }
-            self.follow(&block.children);
+            self.follow(&block.children, page);
         }
     }
 
@@ -368,7 +395,7 @@ impl<'a> Crawl<'a> {
             else {
                 continue;
             };
-            match self.source(&source) {
+            match self.source(&source, id) {
                 Ok(source) => sources.push(source),
                 Err(error) if error.is_of_one() => self.report(&source, &error),
                 Err(error) => return Err(error),
@@ -415,7 +442,7 @@ impl<'a> Crawl<'a> {
         ids.iter().map(read).collect()
     }
 
-    fn source(&self, id: &Id) -> Result<SourceRecord> {
+    fn source(&self, id: &Id, database: &Id) -> Result<SourceRecord> {
         let path = format!("data_sources/{id}");
         let source = self.client.get(&path, self.progress)?;
         let properties = source["properties"].as_object();
@@ -448,7 +475,7 @@ impl<'a> Crawl<'a> {
                             return Ok(());
                         }
                         rows.push(row.clone());
-                        if self.is_new(&row) {
+                        if self.is_new(&row, Some(database)) {
                             let record = self.know_page(&row, page)?;
                             self.folder.keep_page(&row, &record)?;
                             self.add(Job::Page {

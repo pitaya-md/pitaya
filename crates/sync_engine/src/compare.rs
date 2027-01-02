@@ -9,7 +9,7 @@ use sync_client::Error as ServerError;
 use vault::VaultPath;
 
 use crate::{
-    ActivityKind, Engine,
+    ActivityKind, Engine, Error,
     apply::Download,
     engine::Outcome,
     erase::{erase, is_erased},
@@ -95,6 +95,16 @@ impl Engine {
             }
             if self.clear_lost(&path, &place)? {
                 continue;
+            }
+            if self.store.has_mark(&path, Mark::Rewound)? {
+                match self.find_base_again(&path, &place) {
+                    Err(Error::Server(error)) => {
+                        let outcome = self.outcome_of(error)?;
+                        self.finish(&path, outcome)?;
+                        continue;
+                    }
+                    done => done?,
+                }
             }
             if self.is_held_live(&path, &place)? {
                 continue;

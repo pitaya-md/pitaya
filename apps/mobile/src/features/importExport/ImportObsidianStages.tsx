@@ -131,7 +131,7 @@ export function ImportProgressScreen() {
 				<HeaderActions left={{ label: "Cancel", onPress: actions.cancelRun }} />
 			) : null}
 			<NativeForm>
-				<FormSection footer={state.obsidianMode === "copy" ? "If you cancel, nothing stays in your vault." : undefined} title={folder?.name}>
+				<FormSection footer={state.obsidianMode === "copy" ? "If you cancel, the notes that came until then stay in your vault." : undefined} title={folder?.name}>
 					<FormProgress label={label} value={total > 0 ? Math.min(completed / total, 1) : 0} />
 				</FormSection>
 			</NativeForm>

@@ -4,7 +4,7 @@ use std::{
     fs,
     sync::{
         Arc,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
 
@@ -48,6 +48,7 @@ pub(crate) struct Applied {
 pub(crate) struct ThemeSteps {
     names: Vec<String>,
     current: AtomicUsize,
+    is_cancelled: AtomicBool,
 }
 
 impl ThemeSteps {
@@ -55,7 +56,13 @@ impl ThemeSteps {
         Self {
             names: themes.iter().map(|theme| theme.name.clone()).collect(),
             current: AtomicUsize::new(0),
+            is_cancelled: AtomicBool::new(false),
         }
+    }
+
+    /// Leaves out the themes that did not have their turn.
+    pub fn cancel(&self) {
+        self.is_cancelled.store(true, Ordering::Relaxed);
     }
 
     pub fn text(&self) -> String {
@@ -242,6 +249,10 @@ fn add_themes(
     let mut options = AppearanceSettings::default().theme_options;
     let mut left_out = LeftOutOptions::default();
     for (index, theme) in themes.iter().enumerate() {
+        if steps.is_cancelled.load(Ordering::Relaxed) {
+            problems.push(format!("Theme {}: the import was cancelled", theme.name));
+            continue;
+        }
         steps.current.store(index, Ordering::Relaxed);
         let (id, is_known) = place_of(theme, vault);
         if !is_known {

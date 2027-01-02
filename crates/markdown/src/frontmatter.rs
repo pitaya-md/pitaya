@@ -175,10 +175,6 @@ impl Frontmatter {
         self.yaml.clone()
     }
 
-    pub fn opening_marker(&self) -> Range<usize> {
-        0..3
-    }
-
     pub fn closing_marker(&self) -> Range<usize> {
         self.yaml.end..self.closing_end
     }

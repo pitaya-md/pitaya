@@ -1,4 +1,5 @@
 use gpui::{App, AppContext, Context, SharedString, Task, WeakEntity, Window};
+use language::tr;
 use live_index::{FoundNote, LiveIndex, NoteSearch};
 use ui::{IconName, Label, LabelSize, ListRow, ModalKind, Tone};
 use vault::VaultPath;
@@ -47,7 +48,7 @@ impl NoteChoice {
             }
             Picker::new(choice, window, cx)
         });
-        workspace.open_modal(ModalKind::Command, "Attach Notes", picker, window, cx);
+        workspace.open_modal(ModalKind::Command, tr!("Attach Notes"), picker, window, cx);
     }
 
     fn attached(&self, cx: &App) -> Vec<VaultPath> {
@@ -60,11 +61,11 @@ impl PickerDelegate for NoteChoice {
     type Match = Choice;
 
     fn placeholder(&self) -> SharedString {
-        "Attach notes for Pip".into()
+        tr!("Attach notes for Pip").into()
     }
 
     fn empty_text(&self, _: &str, _: &App) -> SharedString {
-        "No note has this name".into()
+        tr!("No note has this name").into()
     }
 
     fn search(&mut self, query: String, cx: &mut Context<Picker<Self>>) -> Task<Vec<Choice>> {
@@ -80,7 +81,10 @@ impl PickerDelegate for NoteChoice {
     }
 
     fn row(&self, index: usize, found: &Choice) -> ListRow {
-        let state = if found.is_attached { "Attached" } else { "" };
+        let state = match found.is_attached {
+            true => tr!("Attached").as_str(),
+            false => "",
+        };
         let state = Label::new(state).size(LabelSize::Small).tone(Tone::Muted);
         ListRow::new(index, notes_index::file_label(&found.note.path).to_owned())
             .icon(IconName::Note)
@@ -89,7 +93,7 @@ impl PickerDelegate for NoteChoice {
     }
 
     fn verb(&self) -> SharedString {
-        "Attach or Leave Out".into()
+        tr!("Attach or Leave Out").into()
     }
 
     fn stays_open(&self) -> bool {

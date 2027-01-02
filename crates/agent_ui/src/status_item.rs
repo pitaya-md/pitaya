@@ -2,6 +2,7 @@ use gpui::{
     AppContext, Context, InteractiveElement, IntoElement, ParentElement, Render, Styled,
     Subscription, WeakEntity, Window, div,
 };
+use language::tr;
 use ui::{Button, IconName};
 use workspace::{
     ActiveItem, IdTaken, StatusItem, StatusItemKind, StatusItemKinds, StatusPlace, Workspace,
@@ -48,7 +49,7 @@ impl Render for AgentStatus {
         }
         let workspace = self.workspace.clone();
         item.child(
-            Button::status_item("agents-status", format!("{count} to review"))
+            Button::status_item("agents-status", tr!("{count} to review"))
                 .icon(IconName::ListChecklist)
                 .on_click(move |_, window, cx| {
                     workspace

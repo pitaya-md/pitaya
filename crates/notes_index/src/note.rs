@@ -3,7 +3,7 @@ use std::ops::Range;
 use markdown::{ClockTime, Date, Reminder, Repeat};
 use properties::PropertyMap;
 
-/// What the index keeps of a note.
+/// What the index keeps of a note, or of a canvas, which only has links.
 ///
 /// All texts are in one string, because a large vault has millions of them.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -94,6 +94,8 @@ pub enum LinkSyntax {
     Markdown,
     /// `[label]: target`.
     Definition,
+    /// The file of a card in a canvas, by its whole path from the root of the vault.
+    Card,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,7 +120,9 @@ pub struct Link<'a> {
     pub passage: &'a str,
     /// Where the target is in the passage. `None` when it is written with escapes.
     pub mark: Option<Range<usize>>,
+    /// In a canvas, the place of the card among the others.
     pub line: usize,
+    /// In a canvas, all of the card in the file.
     pub range: Range<usize>,
 }
 

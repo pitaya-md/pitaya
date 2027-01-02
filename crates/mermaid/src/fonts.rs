@@ -1,11 +1,10 @@
-use std::{sync::Arc, thread};
+use std::sync::Arc;
 
 use html_escape::encode_double_quoted_attribute;
+use large_stack::with_large_stack;
 use usvg::{Node, Options, Tree, fontdb::Database};
 
 use crate::{Canceller, Error, Font, Look, Svg, render};
-
-const STACK: usize = 16 * 1024 * 1024;
 
 /// Like [`render`], with the words as wide as `usvg` draws them, on a thread with a large stack. It
 /// waits for that thread, and a panic there is an error.
@@ -20,14 +19,7 @@ pub fn render_with_fonts(
             width(text, &font, &fonts)
         })
     };
-    thread::scope(|scope| {
-        let worker = thread::Builder::new()
-            .name("mermaid".into())
-            .stack_size(STACK)
-            .spawn_scoped(scope, draw);
-        let worker = worker.map_err(|_| Error::Failed)?;
-        worker.join().unwrap_or(Err(Error::Failed))
-    })
+    with_large_stack("mermaid", draw).unwrap_or(Err(Error::Failed))
 }
 
 /// How wide a line of text is in an SVG. The line under it tells, because the letters do not reach

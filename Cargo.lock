@@ -205,6 +205,7 @@ dependencies = [
  "gpui",
  "history_ui",
  "jiff",
+ "language",
  "link_rename",
  "live_index",
  "log",
@@ -1144,6 +1145,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "canvas_ui"
+version = "0.1.0"
+dependencies = [
+ "gpui",
+ "json_canvas",
+ "log",
+ "markdown",
+ "markdown_ui",
+ "serde_json",
+ "tags",
+ "test_window",
+ "thiserror 2.0.24",
+ "thumbnails",
+ "ui",
+ "vault",
+ "workspace",
+]
+
+[[package]]
 name = "cargo-platform"
 version = "0.3.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1438,6 +1458,7 @@ dependencies = [
  "gpui",
  "history_ui",
  "jiff",
+ "language",
  "log",
  "markdown",
  "markdown_ui",
@@ -1990,6 +2011,7 @@ dependencies = [
  "editor",
  "gpui",
  "jiff",
+ "large_stack",
  "log",
  "markdown",
  "markdown_ui",
@@ -2129,6 +2151,7 @@ dependencies = [
  "base64ct",
  "html-escape",
  "image",
+ "large_stack",
  "pretty_assertions",
  "serde",
  "serde_json",
@@ -2463,6 +2486,7 @@ dependencies = [
  "jiff",
  "krilla",
  "krilla-svg",
+ "large_stack",
  "log",
  "markdown",
  "mermaid",
@@ -2769,6 +2793,7 @@ name = "formula"
 version = "0.1.0"
 dependencies = [
  "css",
+ "large_stack",
  "ratex-font",
  "ratex-katex-fonts",
  "ratex-layout",
@@ -3876,6 +3901,7 @@ dependencies = [
  "editor",
  "gpui",
  "jiff",
+ "language",
  "log",
  "markdown",
  "markdown_ui",
@@ -4305,7 +4331,12 @@ version = "0.1.0"
 dependencies = [
  "log",
  "notes_index",
+ "parking_lot 0.13.0",
+ "pretty_assertions",
  "properties",
+ "serde",
+ "serde_json",
+ "tempfile",
  "thiserror 2.0.24",
  "vault",
 ]
@@ -4568,6 +4599,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "json_canvas"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+]
+
+[[package]]
 name = "keyring"
 version = "3.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4678,6 +4718,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "language"
+version = "0.1.0"
+dependencies = [
+ "gpui_shared_string",
+ "language",
+ "language_macros",
+ "pretty_assertions",
+ "proc-macro2",
+ "serde_json",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "language_macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde_json",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "language_model"
 version = "0.1.0"
 dependencies = [
@@ -4707,6 +4770,13 @@ dependencies = [
  "url",
  "uuid",
  "zeroize",
+]
+
+[[package]]
+name = "large_stack"
+version = "0.1.0"
+dependencies = [
+ "log",
 ]
 
 [[package]]
@@ -5203,6 +5273,7 @@ dependencies = [
  "css",
  "formula",
  "html-escape",
+ "large_stack",
  "merman",
  "serde_json",
  "theme",
@@ -5993,6 +6064,7 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "imbl",
+ "json_canvas",
  "log",
  "markdown",
  "percent-encoding",
@@ -7165,6 +7237,7 @@ dependencies = [
  "futures",
  "gpui",
  "jiff",
+ "language",
  "language_model",
  "language_models",
  "live_index",
@@ -7206,6 +7279,7 @@ dependencies = [
  "anyhow",
  "async-channel",
  "bookmarks_ui",
+ "canvas_ui",
  "collab_ui",
  "comments_ui",
  "database_ui",
@@ -8941,6 +9015,7 @@ dependencies = [
  "history_ui",
  "image",
  "jiff",
+ "language",
  "live_index",
  "log",
  "markdown",
@@ -9644,6 +9719,7 @@ dependencies = [
  "gpui",
  "history_ui",
  "jiff",
+ "language",
  "log",
  "pretty_assertions",
  "rustc-hash 2.1.5",
@@ -11764,6 +11840,7 @@ dependencies = [
  "drawing",
  "editor",
  "gpui",
+ "language",
  "markdown",
  "search",
  "ui",

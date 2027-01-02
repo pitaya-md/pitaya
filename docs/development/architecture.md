@@ -19,11 +19,14 @@ the library root. The binary crate is `pitaya`.
 | `css` | CSS parsing, cascade, `var()`, `color-mix()`, selector matching over a caller-supplied tree | |
 | `theme` | typed tokens, community theme manifests, unsupported-rule report | `css`, `icons` |
 | `markdown` | blocks, inline spans, frontmatter, links, tags, tasks | |
+| `html_markdown` | reads a web page and writes it as Markdown | |
 | `emoji` | the list of all emoji, with names and search, which `generate.ts` writes from the data of Unicode | none |
 | `properties` | typed properties, the vault schema, databases | `emoji`, `markdown` |
 | `updates` | new versions of the app: the signed manifest, channels, the download, and the way into the place of the version that runs | `settings` |
 | `updates_ui` | the updates on the General page of the settings, the item in the status bar while something happens, the tab with what is new after an update, and the command that looks for a version | GPUI, `markdown_ui`, `settings_ui`, `updates`, `workspace` |
 | `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk | `file_lock` |
+| `language` | the language in use, the texts of the app in each language, dates and numbers. No file is read at run time | `language_macros` |
+| `language_macros` | `tr!`, which finds the translation of a text while the app compiles | none |
 | `comments` | comment threads on parts of a note: anchors, mentions, files | `vault` |
 | `collab` | one note that several people edit at once: the shared text, who is there, and the protocol between them, without network or threads | `merge`, `sync` |
 | `agent_tools` | what an agent can do in a vault: the tools, their schemas and whether they read, write memories or only suggest. It knows no protocol and no model | `memory`, `vault` |
@@ -35,7 +38,7 @@ the library root. The binary crate is `pitaya`.
 | `mcp_server` | the Model Context Protocol over standard input and output, for agents of other programs | `agent_tools`, `memory` |
 | `memory` | agent memory, off by default ([rules](agent-memory.md)) | `markdown`, `merge`, `search`, `vault` |
 | `search` | fuzzy matching, the full text index, highlights, and filters that say which files to keep | `markdown` |
-| `notes_index` | links, tags, tasks, headings and bookmarks of a vault, completion, renaming without breaking links | `markdown`, `properties`, `search`, `vault` |
+| `notes_index` | links, tags, tasks, headings and bookmarks of a vault, and the links of its canvases, completion, renaming without breaking links. A rename replaces single texts of a canvas and keeps the rest byte for byte | `json_canvas`, `markdown`, `properties`, `search`, `vault` |
 | `graph` | the notes of a vault and their links as a graph: what it has, what filters leave, what is near one note, and the forces that place each note. It knows no screen | `notes_index`, `properties`, `search`, `vault` |
 | `graph_ui` | the tabs with the graph of the whole vault and of one note: their options, mouse, keyboard and drawing. A person who cannot open everything of a vault never sees the names of missing files there | `graph`, `live_index`, `sync_ui`, `tags_ui`, `workspace` |
 | `templates` | note templates with values, daily notes | `markdown`, `properties`, `vault` |
@@ -55,6 +58,7 @@ the library root. The binary crate is `pitaya`.
 | `heap_limits` | makes the allocator of Linux give memory back that the app no longer uses | |
 | `image_base` | where the running program begins in memory, so that an address in the error log fits the symbols of its release | |
 | `file_lock` | locks on a file between processes and threads, also on the storage that Android apps share | |
+| `large_stack` | runs one piece of work on a thread with room for functions that call themselves many times, such as those that read diagrams and SVG | |
 | `thread_clock` | the processor time that another thread has used | |
 | `plugin_host` | Hermes, plugin DOM, Pitaya and Obsidian APIs, permissions. Phones get their Hermes from `scripts/plugin-engine` | `css`, `plugin_manifest`, `thread_clock` |
 | `plugin_manifest` | what a plugin says about itself: its manifest, its id, and its permissions with their words | none |
@@ -101,10 +105,12 @@ the library root. The binary crate is `pitaya`.
 | `pdf` | reads PDF files in a process of their own: pages as pictures, text, links, outline | `hayro`, `sandbox` |
 | `pdf_ui` | PDF files in a tab, and their pages in notes | GPUI, `editor`, `markdown_ui`, `pdf`, `row_list`, `workspace` |
 | `image_viewer` | the pictures of the vault in tabs, with zoom | GPUI, `markdown`, `picture_limits`, `workspace` |
+| `json_canvas` | reads `.canvas` files (JSON Canvas 1.0), and says where their arrows go and where in the file each card has its texts. What it does not know it leaves out, and one card with an error does not lose the others | |
+| `canvas_ui` | a canvas in a tab, which shows its cards, groups and arrows. It lays out only what is in view, and the text of a few cards in each frame. Links to the web are never loaded | GPUI, `json_canvas`, `markdown_ui`, `tags`, `thumbnails`, `workspace` |
 | `system_fonts` | the fonts of the device, read once, for the SVG that is drawn without GPUI | |
-| `drawing` | reads and changes the drawings that notes keep in code blocks, and turns them into SVG | `system_fonts` |
-| `mermaid` | turns Mermaid diagrams into SVG in the colors of the app, and tells where their links are | `formula`, `merman`, `usvg` |
-| `diagram_ui` | drawings and Mermaid diagrams in notes, in place of their code blocks, the window that shows a diagram large, and the board that changes a drawing | GPUI, `drawing`, `editor`, `markdown`, `markdown_ui`, `mermaid`, `workspace` |
+| `drawing` | reads and changes the drawings that notes keep in code blocks, and turns them into SVG | `large_stack`, `system_fonts` |
+| `mermaid` | turns Mermaid diagrams into SVG in the colors of the app, and tells where their links are | `formula`, `large_stack`, `merman`, `usvg` |
+| `diagram_ui` | drawings and Mermaid diagrams in notes, in place of their code blocks, the window that shows a diagram large, and the board that changes a drawing | GPUI, `drawing`, `editor`, `large_stack`, `markdown`, `markdown_ui`, `mermaid`, `workspace` |
 | `formula_ui` | drawn formulas in notes, in place of their source until the caret goes there. Each is laid out once per note and painted once per size and color | GPUI, `editor`, `formula`, `markdown`, `workspace` |
 | `history_ui` | earlier versions of a note, here and on the server, and the deleted notes: a look into them, comparing, restoring, deleting for good | GPUI, `editor`, `markdown_ui`, `note_edit`, `row_list`, `text_changes`, `vault`, `workspace` |
 | `agent_ui` | the AI page of the settings, with what each agent may do and the dialog that connects it, the Memory tab with what agents suggest and remember, and how much waits in the status bar. It decides nothing about access: `memory` does | GPUI, `agent_setup`, `history_ui`, `markdown_ui`, `memory`, `property_ui`, `settings_ui`, `sync_ui`, `vault`, `workspace` |
@@ -113,13 +119,13 @@ the library root. The binary crate is `pitaya`.
 | `icon_files` | checks the icons that themes bring, and writes each again as an SVG with only its shapes | `usvg` |
 | `icons` | the one set of icons that the app, plugins and themes draw from, and the names of Lucide for them | |
 | `picture_files` | checks the background pictures that themes bring, before anything decodes them | `image`, `usvg` |
-| `formula` | turns TeX formulas into shapes and SVG, with the fonts of KaTeX | `css`, `ratex-*`, `ttf-parser` |
-| `export` | a note as a cleaned page, as HTML that stands alone and as PDF with real text, tables and database views as CSV | `css`, `drawing`, `formula`, `krilla`, `markdown`, `mermaid`, `parley`, `properties`, `system_fonts`, `theme` |
-| `import` | what every import from another app needs: a new folder that appears complete or not at all, its progress, what was different or stayed out, and properties of the vault for the columns of databases | `notes_index`, `properties`, `vault` |
-| `obsidian` | the integration with the files of Obsidian, a separate app: reads its vault, copies it into a folder of the open vault with its links right, converts its themes, copies its plugins, and says which of its settings have a counterpart | `css`, `font_files`, `icon_files`, `icons`, `import`, `markdown`, `notes_index`, `picture_files`, `theme`, `vault` |
-| `notion` | the integration with the files of Notion, a separate app: reads the archive of an export, as HTML or as Markdown and CSV, or what `notion_client` brought from an account, turns the pages into notes of a new folder with their files and links and the databases into databases with their views, and says what is different here | `html5ever`, `import`, `markdown`, `notes_index`, `notion_client`, `properties`, `vault`, `zip` |
+| `formula` | turns TeX formulas into shapes and SVG, with the fonts of KaTeX | `css`, `large_stack`, `ratex-*`, `ttf-parser` |
+| `export` | a note as a cleaned page, as HTML that stands alone and as PDF with real text, tables and database views as CSV | `css`, `drawing`, `formula`, `krilla`, `large_stack`, `markdown`, `mermaid`, `parley`, `properties`, `system_fonts`, `theme` |
+| `import` | what every import from another app needs: files that arrive a few at a time and whole, its progress, what was different or stayed out, the record that keeps a second import from bringing the same, the report, and properties of the vault for the columns of databases | `notes_index`, `properties`, `vault` |
+| `obsidian` | the integration with the files of Obsidian, a separate app: reads its vault, brings it into a folder of the open vault with its links right, converts its themes, copies its plugins, and says which of its settings have a counterpart | `css`, `font_files`, `icon_files`, `icons`, `import`, `markdown`, `notes_index`, `picture_files`, `theme`, `vault` |
+| `notion` | the integration with the files of Notion, a separate app: reads the archive of an export, as HTML or as Markdown and CSV, or what `notion_client` brought from an account, turns the pages into notes of a folder with their files and links and the databases into databases with their views, and says what is different here | `html5ever`, `import`, `markdown`, `notes_index`, `notion_client`, `properties`, `vault`, `zip` |
 | `notion_client` | reads the pages of a Notion account over its API into a folder among the data of the app: the limits of Notion, files, and going on after a stop. Only requests to `api.notion.com` have the key. The keychain has it under `services::IMPORT`, for exactly as long as the folder is there. It makes no notes | `file_lock`, `secrets` |
-| `exchange_ui` | the commands that export the open note, and the imports from Obsidian and from Notion, by an archive or an account | GPUI, `database_ui`, `export`, `graph_ui`, `import`, `live_index`, `note_edit`, `notion`, `notion_client`, `obsidian`, `plugin_ui`, `property_ui`, `search`, `secrets`, `settings_ui`, `sync_ui`, `templates`, `theme`, `workspace` |
+| `exchange_ui` | the commands that export the open note, and the imports from Obsidian and from Notion, by an archive or an account. Each dialog only asks: `job` runs the import while the person goes on working, and `status` shows it in the status bar | GPUI, `database_ui`, `export`, `graph_ui`, `import`, `live_index`, `note_edit`, `notion`, `notion_client`, `obsidian`, `plugin_ui`, `property_ui`, `search`, `secrets`, `settings_ui`, `sync_ui`, `theme`, `workspace` |
 | `only_app` | one running app for each data folder, on Linux and Windows: a lock, and a way to hand over what another start was asked to open | |
 | `onboarding` | the screens of a window without a vault: the vaults of the last times, the way to a new one or to an existing folder, what shows of it, light or dark, and the first note. It has the place and the pieces for the screens about an account, which `sync_ui` draws | GPUI, `settings`, `settings_ui`, `vault`, `workspace` |
 | `word_count` | words and characters of the note or the selection in the status bar | GPUI, `editor`, `markdown`, `search`, `workspace` |
@@ -828,6 +834,31 @@ community plugins on a sample vault and reports three numbers apart: how many st
 many do what they are for in a functional check with an expected result, and how many touch no
 missing API. It also opens their views, runs their commands, and ranks what is missing.
 
+## Languages of the app
+
+The English of a text stays where it is shown, inside of `tr!`, and is the key of its translation in
+`crates/<crate>/languages/pt-BR.json`:
+
+```rust
+Button::new("add", tr!("Add View"))
+tr!("Moved to {folder}", folder = path.parent())
+tr!("Open", context: "state of a task")          // the key is "Open (state of a task)"
+tr!(count, one: "{count} note", other: "{count} notes")
+```
+
+- A text without a translation does not compile, nor a translation that lost a value. Values have
+  names, because the order changes between languages.
+- A text without values is a `Text`: two static strings, chosen when it is shown. Keep a `Text`, not its
+  string, in whatever outlives a change of the language. With values it is a `String`.
+- A crate with translations has `language::translations!();` in its root, and the feature
+  `test-support` of `language` in its dev-dependencies. Its tests then fail on a text that should be in
+  `tr!` and on a translation that nothing uses. What is the same in every language, such as a name, is in
+  `languages/same.json`.
+- Write whole sentences. One that is put together from pieces cannot be translated.
+- The error log, `Display` of errors, commands for a terminal, what agents read, and what the app writes
+  into files of a vault stay in English. An error that a person sees gets its text from `tr!`.
+- Nothing changes the language yet: the setting comes when every crate has its translations.
+
 ## Language models
 
 `language_models::ChatGpt` is the account of a person whose ChatGPT plan pays for what they ask. It
@@ -1001,6 +1032,21 @@ A theme puts a picture behind the window, the sidebar, the main area or a note w
   sidebar gets a line around it, and the box of an open task the color of muted text.
 - A part without a background of its own shows the picture that is behind it. `workspace::look` decides
   that for the sidebar, the main area and the notes.
+
+### Imports
+
+Every import from another app runs in the background, and a vault has one at a time.
+
+- `Target::bring` decides where each file goes before the first one is written, so that links are right
+  from the start. A note arrives with the files that it shows, or not at all, and replaces nothing.
+- `vault::Arrivals` takes files in groups, and the vault tells each group once. The index and the sync
+  therefore do not start again for every note.
+- Cancelling, an error or a vault that closes stops after the files in hand, and what arrived stays.
+  An import does not keep its vault open.
+- `Record` has what came, by the key that the other app gives it, in `import-records/` among the data of
+  the app on this computer. Importing again brings only what is not here, and never changes a note that
+  came before. It follows notes that move. A note that was deleted comes back, and the result says so.
+- Names from the other app are not trusted: a path that leaves the folder or is hidden is refused.
 
 ### Themes from Obsidian
 

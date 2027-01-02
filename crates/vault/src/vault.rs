@@ -3,6 +3,7 @@
 //! Every method that touches the disk blocks. Call them from a background thread and read the
 //! file tree from a [`Snapshot`], which needs neither the disk nor a lock.
 
+mod arrivals;
 mod cache;
 mod error;
 #[cfg(test)]
@@ -40,6 +41,7 @@ use std::{
 
 use async_channel::Receiver;
 
+pub use arrivals::Arrivals;
 pub use cache::{CacheLock, create_config_folder};
 pub use error::{Error, Result};
 pub use history::{NoteVersion, VersionHash, VersionId, VersionReason};

@@ -12,10 +12,18 @@ use ui::{FontChoice, InstalledFonts, ThemeAssets, ThemeContext, has_picture};
 /// The style of notes in every window. Views observe it and follow its changes.
 pub(crate) struct NoteStyle {
     /// One for each way that the open vaults lay out their notes, made when it is needed.
-    styles: RefCell<Vec<(EditorSettings, Pixels, Arc<MarkdownStyle>)>>,
+    styles: RefCell<Vec<(Layout, Arc<MarkdownStyle>)>>,
     look: Option<Look>,
     /// What the user chose for headings and the names of notes.
     pub heading_font: Option<FontChoice>,
+}
+
+/// What the style of a note depends on besides the theme.
+#[derive(PartialEq)]
+struct Layout {
+    settings: EditorSettings,
+    header: Pixels,
+    zoom: f32,
 }
 
 /// What the theme was made of.
@@ -32,18 +40,43 @@ impl Global for NoteStyle {}
 
 /// How much wider wide text is than what the theme sets.
 const WIDE: f32 = 1.636;
+/// How many styles for a zoom are kept. A page that zooms goes through many, and uses one.
+const MOST_ZOOMED: usize = 8;
 
 impl NoteStyle {
     /// The style of the notes of a vault with these settings, which leave `header` free above their
     /// first line.
     pub fn get(settings: &EditorSettings, header: Pixels, cx: &App) -> Arc<MarkdownStyle> {
+        Self::laid_out(settings, header, 1., cx)
+    }
+
+    /// The same for a page that shows text `zoom` times as large.
+    pub fn zoomed(settings: &EditorSettings, zoom: f32, cx: &App) -> Arc<MarkdownStyle> {
+        Self::laid_out(settings, Pixels::ZERO, zoom, cx)
+    }
+
+    fn laid_out(
+        settings: &EditorSettings,
+        header: Pixels,
+        zoom: f32,
+        cx: &App,
+    ) -> Arc<MarkdownStyle> {
+        let layout = Layout {
+            settings: settings.clone(),
+            header,
+            zoom,
+        };
         let this = cx.global::<Self>();
         let mut styles = this.styles.borrow_mut();
         let mut known = styles.iter();
-        if let Some((_, _, style)) = known.find(|known| known.0 == *settings && known.1 == header) {
+        if let Some((_, style)) = known.find(|known| known.0 == layout) {
             return Arc::clone(style);
         }
-        let style = MarkdownStyle::new(cx.theme().source(), cx);
+        let theme = cx.theme().source();
+        let style = match zoom {
+            1. => MarkdownStyle::new(theme, cx),
+            zoom => MarkdownStyle::zoomed(theme, zoom, cx),
+        };
         let style = match &this.heading_font {
             Some(font) => style.with_heading_font(font),
             None => style,
@@ -63,7 +96,12 @@ impl NoteStyle {
             }
             style.line_numbers = settings.show_line_numbers.then_some(line_numbers);
         }));
-        styles.push((settings.clone(), header, Arc::clone(&style)));
+        let mut zoomed = (0..styles.len()).filter(|place| styles[*place].0.zoom != 1.);
+        let oldest = zoomed.next();
+        if let Some(oldest) = oldest.filter(|_| zoom != 1. && zoomed.count() + 1 >= MOST_ZOOMED) {
+            styles.remove(oldest);
+        }
+        styles.push((layout, Arc::clone(&style)));
         style
     }
 

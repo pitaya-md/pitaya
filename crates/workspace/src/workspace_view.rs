@@ -997,11 +997,7 @@ impl Workspace {
 /// Files that only the app that made them can show, and that other programs open as raw text.
 fn is_foreign(path: &VaultPath) -> bool {
     let extension = path.split_extension().1;
-    extension.is_some_and(|extension| {
-        ["canvas", "base"]
-            .iter()
-            .any(|foreign| extension.eq_ignore_ascii_case(foreign))
-    })
+    extension.is_some_and(|extension| extension.eq_ignore_ascii_case("base"))
 }
 
 fn failure_toast(title: &str, error: &dyn std::fmt::Display) -> Toast {

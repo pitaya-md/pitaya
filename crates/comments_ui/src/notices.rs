@@ -5,6 +5,7 @@ use std::{path::PathBuf, sync::Arc, time::Duration};
 use async_channel::Sender;
 use gpui::{App, BorrowAppContext, Context, Entity, Global, Task, WeakEntity, Window};
 use jiff::Zoned;
+use language::tr;
 use markdown::ClockTime;
 use native_ui::{Notification, Notifications};
 use parking_lot::Mutex;
@@ -226,22 +227,21 @@ impl VaultComments {
         if notices.len() > AT_ONCE
             && let Some(last) = notices.last()
         {
-            let title = format!("{} new comments for you", notices.len());
-            let body = format!("The latest is in {}", title_of(&last.place.note));
+            let title = tr!("{count} new comments for you", count = notices.len());
+            let body = tr!("The latest is in {note}", note = title_of(&last.place.note));
             return vec![message(&last.place, title, body)];
         }
         let members = self.sync().read(cx).members();
         let messages = notices.iter().map(|notice| {
             let mut members = members.iter();
             let author = members.find(|member| member.user_id.as_str() == notice.author);
-            let author = author.map_or("Someone", sync_ui::member_name);
-            let did = if notice.is_mention {
-                "mentioned you"
-            } else {
-                "replied"
+            let author = author.map_or(tr!("Someone").as_str(), sync_ui::member_name);
+            let title = match notice.is_mention {
+                true => tr!("{author} mentioned you"),
+                false => tr!("{author} replied"),
             };
-            let body = format!("In {}", title_of(&notice.place.note));
-            message(&notice.place, format!("{author} {did}"), body)
+            let body = tr!("In {note}", note = title_of(&notice.place.note));
+            message(&notice.place, title, body)
         });
         messages.collect()
     }

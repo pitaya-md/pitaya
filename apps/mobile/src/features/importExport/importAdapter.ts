@@ -99,7 +99,10 @@ export async function runObsidianImport(
 		mode === "open"
 			? await takeObsidianSettings(vaultPath)
 			: await importObsidian(vaultPath, { ...options, from: from.path }, onProgress)
-	if (!came) return null
+	if (!came) {
+		await useVaultStore.getState().refreshFiles()
+		return null
+	}
 	await Promise.all([
 		useVaultStore.getState().refreshFiles(),
 		refreshBookmarks(),

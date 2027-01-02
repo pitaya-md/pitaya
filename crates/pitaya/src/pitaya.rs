@@ -63,6 +63,7 @@ const FEATURES: &[(&str, Init)] = &[
     ("import and export", exchange_ui::init),
     ("PDF files", pdf_ui::init),
     ("pictures", image_viewer::init),
+    ("canvases", canvas_ui::init),
     ("drawings", diagram_ui::init),
     ("formulas", formula_ui::init),
     ("sync", sync_ui::init),

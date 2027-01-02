@@ -4,18 +4,19 @@ use std::cmp::Reverse;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use sync::{
-    Access, ContentHash, PathMap, SyncPath,
+    Access, ContentHash, DeviceId, EventId, PathMap, SyncPath,
     wire::{ChangePage, FileVersion, RemoteChange, RemoteChangeKind, RemoteFile},
 };
 use sync_client::{Error as ServerError, FileIndex};
+use vault::{VaultPath, VersionHash};
 
 use crate::{
-    Engine, Error,
+    ActivityKind, Engine, Error,
     erase::is_erased,
     error::Result,
     local::{Local, Place},
     moves::follow,
-    store::{Mark, Origin, Todo},
+    store::{FileRecord, Mark, Origin, Todo},
 };
 
 pub(crate) const PAGE: usize = 100;
@@ -24,12 +25,42 @@ const ASKED_ONE_BY_ONE: usize = 20;
 /// How many versions of a file the server keeps.
 const KEPT_VERSIONS: usize = 50;
 const KEY_SAMPLES: usize = 3;
+/// The fact with the identity of the event at the cursor. It is empty while that is not known.
+const LAST_EVENT: &str = "last event";
+
+/// Whether the server tells of the event that `known` came from.
+fn is_same_event(known: &str, change: &RemoteChange) -> bool {
+    let mut known = known.splitn(3, ' ');
+    let (version, device, path) = (known.next(), known.next(), known.next());
+    let there = change.device_id.as_ref().map(DeviceId::as_str);
+    // A server that stops telling the device did not go back.
+    let has_same_device = there.is_none() || device == Some("") || device == there;
+    version == Some(&change.version.to_string())
+        && path == Some(change.path.as_str())
+        && has_same_device
+}
+
+/// What the server says of one event.
+enum Event {
+    There(RemoteChange),
+    /// It never had it, removed it a moment ago, or this person may not see it.
+    Missing,
+    /// It may have removed it, as it does with old events.
+    Cleaned,
+}
 
 /// The changes of a page, the oldest first.
 pub(crate) fn in_order(page: &ChangePage) -> Vec<&RemoteChange> {
     let mut changes: Vec<_> = page.changes.items.iter().collect();
     changes.sort_by_key(|change| change.id);
     changes
+}
+
+/// Tells an event from another one that got the same number, because the server was restored from a
+/// backup that is older.
+fn identity(change: &RemoteChange) -> String {
+    let device = change.device_id.as_ref().map_or("", DeviceId::as_str);
+    format!("{} {device} {}", change.version, change.path)
 }
 
 /// How many of the versions, the newest first, are of the file that is there now. A deletion takes a
@@ -53,6 +84,8 @@ impl Engine {
         let known = self.store.fact("access")?;
         if known.is_some_and(|known| known != fingerprint) {
             self.compare_everything_soon()?;
+            // The event can be one that this person may not see any more.
+            self.store.set_fact(LAST_EVENT, "")?;
         }
         self.store.set_fact("access", &fingerprint)?;
         self.schedule_access();
@@ -76,15 +109,15 @@ impl Engine {
         let index = self.files.list()?;
         self.forget_access();
         let access = self.access()?;
+        let went_back = self.went_back(index.latest_event)?;
         let mut renames = self.follow_changes()?;
         self.follow_renamed_there(&mut renames)?;
         self.limits = Some(self.files.client().capabilities()?);
         self.check_key(&index)?;
         self.check_vault()?;
 
-        let cursor = self.store.cursor()?;
-        if cursor > index.latest_event {
-            log::warn!("the server is older than the last sync");
+        if went_back {
+            self.log(ActivityKind::ServerWentBack, "", "")?;
             self.store.doubt_files(|_| true)?;
         }
         let rules = self.rules.clone();
@@ -149,6 +182,11 @@ impl Engine {
                     (None, Some(_)) => self.rules.ignores_file(path.as_str()),
                     (Some(_), None) => false,
                 };
+            if let (true, Some(file), Some(record)) = (went_back, &file, self.store.file(&path))
+                && (record.version, record.ancestor) != (Some(file.version), file.checksum)
+            {
+                self.store.mark(&path, Mark::Rewound)?;
+            }
             if !is_equal {
                 todos.push((path.clone(), Todo::new(now, true)));
                 self.index.insert(path, file);
@@ -167,10 +205,62 @@ impl Engine {
         let mut facts = vec![("compared", crate::store::milliseconds(now).to_string())];
         if let Some(latest) = index.latest_event {
             facts.push(("cursor", latest.to_string()));
+            let event = match self.event(latest)? {
+                Event::There(event) => identity(&event),
+                Event::Missing | Event::Cleaned => String::new(),
+            };
+            facts.push((LAST_EVENT, event));
         }
         self.store.take_changes(todos, renames, &facts)?;
         self.schedule_server_look();
         Ok(())
+    }
+
+    /// Whether the server lacks something that it had when this device asked the last time. New events
+    /// continue from where the backup ended, so the number of the latest one does not always tell.
+    ///
+    /// A wrong yes brings back what someone deleted, so a doubt counts as no.
+    fn went_back(&mut self, latest: Option<EventId>) -> Result<bool> {
+        let Some((cursor, latest)) = self.store.cursor()?.zip(latest) else {
+            return Ok(false);
+        };
+        let has_events = latest > EventId(0);
+        if has_events && cursor > latest {
+            return Ok(true);
+        }
+        let Some(known) = self.last_event()? else {
+            return Ok(false);
+        };
+        match self.event(cursor)? {
+            Event::There(event) => Ok(!is_same_event(&known, &event)),
+            Event::Missing => self.never_had(cursor),
+            Event::Cleaned => Ok(false),
+        }
+    }
+
+    /// Whether an event that the server does not show is none that it removed or hides. It removes
+    /// the oldest ones first.
+    fn never_had(&mut self, event: EventId) -> Result<bool> {
+        let oldest = self.files.changes(None, 1)?;
+        let has_older = oldest.last_event.is_some_and(|oldest| oldest < event);
+        self.forget_access();
+        Ok(has_older && self.access()? == Access::Full)
+    }
+
+    /// What is known of the event at the cursor.
+    fn last_event(&self) -> Result<Option<String>> {
+        let known = self.store.fact(LAST_EVENT)?;
+        Ok(known.filter(|known| !known.is_empty()))
+    }
+
+    fn event(&self, id: EventId) -> Result<Event> {
+        let page = match self.files.changes(Some(id.before()), 1) {
+            Err(ServerError::CursorExpired) => return Ok(Event::Cleaned),
+            page => page?,
+        };
+        let same = |change: &&RemoteChange| change.id == Some(id);
+        let found = in_order(&page).into_iter().find(same).cloned();
+        Ok(found.map_or(Event::Missing, Event::There))
     }
 
     fn find_remote_moves(
@@ -226,11 +316,25 @@ impl Engine {
             return self.compare_everything();
         };
         loop {
-            let page = match self.files.changes(Some(cursor), PAGE) {
+            let known = self.last_event()?;
+            let since = known.as_ref().map_or(cursor, |_| cursor.before());
+            let page = match self.files.changes(Some(since), PAGE) {
+                Err(ServerError::CursorExpired) if known.is_some() => {
+                    self.store.set_fact(LAST_EVENT, "")?;
+                    continue;
+                }
                 Err(ServerError::CursorExpired) => return self.compare_everything(),
                 page => page?,
             };
-            if page.is_empty() {
+            let (new, old): (Vec<_>, Vec<_>) = in_order(&page)
+                .into_iter()
+                .partition(|change| change.id > Some(cursor));
+            if let Some(known) = known
+                && !old.last().is_some_and(|event| is_same_event(&known, event))
+            {
+                return self.compare_everything();
+            }
+            if page.is_empty() || page.last_event == Some(cursor) {
                 break;
             }
             let Some(last) = page.last_event.filter(|&last| last > cursor) else {
@@ -238,7 +342,9 @@ impl Engine {
             };
             let mut todos = Vec::new();
             let mut renames = self.store.renames().clone();
-            for change in in_order(&page) {
+            let event = new.last().filter(|change| change.id == Some(last));
+            let event = event.copied().map(identity).unwrap_or_default();
+            for change in new {
                 self.take_remote_change(change, &mut todos, &mut renames)?;
             }
             for rejected in &page.changes.rejected {
@@ -247,8 +353,8 @@ impl Engine {
                     rejected.reason
                 );
             }
-            self.store
-                .take_changes(todos, renames, &[("cursor", last.to_string())])?;
+            let facts = [("cursor", last.to_string()), (LAST_EVENT, event)];
+            self.store.take_changes(todos, renames, &facts)?;
             cursor = last;
             if page.len() < PAGE {
                 break;
@@ -427,6 +533,53 @@ impl Engine {
             return Ok(());
         }
         self.store.set_file(path, record)
+    }
+
+    /// Looks for the text that both sides started from, after the server went back. The version that
+    /// this device knows can be gone, or another text can have its number. Both sides had the texts
+    /// that the server still has and the history here too. Without one, nothing is known to be old,
+    /// so the merge keeps what both have.
+    pub(crate) fn find_base_again(
+        &mut self,
+        path: &SyncPath,
+        place: &VaultPath,
+    ) -> Result<(), Error> {
+        let Some(record) = self.store.file(path).cloned() else {
+            return self.store.unmark(path, Mark::Rewound);
+        };
+        let there = self.versions(path)?;
+        let is_known = |version: &FileVersion| {
+            Some(version.version) == record.version && version.checksum == record.ancestor
+        };
+        if !there.iter().any(is_known) {
+            let here = match self.look(place) {
+                Local::File(seen) => Some(seen.hash),
+                Local::Missing | Local::Blocked(_) => None,
+            };
+            let history = self.vault.get()?.versions(place)?;
+            let was_here = |text: ContentHash| {
+                let start = VersionHash::parse(&text.to_string());
+                here == Some(text)
+                    || history
+                        .iter()
+                        .any(|kept| Some(&kept.hash) == start.as_ref())
+            };
+            let base = there.iter().find_map(|version| {
+                let text = version.checksum.filter(|text| was_here(*text))?;
+                Some((version.version, text))
+            });
+            let (version, ancestor) = base.unzip();
+            self.store.set_file(
+                path,
+                FileRecord {
+                    version,
+                    ancestor,
+                    sent: None,
+                    ..record
+                },
+            )?;
+        }
+        self.store.unmark(path, Mark::Rewound)
     }
 
     /// The version with this content that this device sent after `after`. Another file with the same

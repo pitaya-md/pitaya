@@ -58,7 +58,8 @@ fn icon(kind: ActivityKind) -> IconName {
         ActivityKind::Conflicted
         | ActivityKind::LeftOpen
         | ActivityKind::Waiting
-        | ActivityKind::Interrupted => IconName::TriangleWarning,
+        | ActivityKind::Interrupted
+        | ActivityKind::ServerWentBack => IconName::TriangleWarning,
     }
 }
 
@@ -90,6 +91,10 @@ fn title(kind: ActivityKind) -> &'static str {
         ActivityKind::Lost => "Moved to the trash here, because you can no longer open it",
         ActivityKind::Waiting => "Cannot sync yet",
         ActivityKind::Interrupted => "Sync was interrupted",
+        ActivityKind::ServerWentBack => {
+            "The server went back to an earlier copy, so everything was compared again. Notes \
+             deleted since then can be back"
+        }
         ActivityKind::Finished => "Up to date with the server",
     }
 }

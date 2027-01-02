@@ -2,6 +2,7 @@ use std::time::{Duration, Instant};
 
 use css::{Color, ColorScheme};
 use drawing::Drawing;
+use large_stack::with_large_stack;
 use mermaid::{Canceller, Look};
 use system_fonts::system_fonts;
 use theme::Theme;
@@ -9,7 +10,6 @@ use theme::Theme;
 use crate::{
     page::{Block, Diagram, DiagramKind, Inline, Picture, PictureFormat, Target},
     read,
-    roomy::roomy,
 };
 
 /// All diagrams of one file together. What comes after that is not drawn.
@@ -127,7 +127,7 @@ impl Artist {
     fn drawing(&self, source: &str) -> Option<Drawn> {
         let end = Instant::now() + self.time;
         let canceller = &self.canceller;
-        roomy(|| {
+        with_large_stack("export", || {
             let drawing = Drawing::parse(source);
             let drawing = drawing.inspect_err(|error| {
                 log::warn!("a drawing is left out of an export: {error}");
@@ -154,7 +154,8 @@ pub(crate) fn instead(diagram: &Diagram) -> Block {
     match diagram.kind {
         DiagramKind::Mermaid => Block::Code(diagram.source.clone()),
         DiagramKind::Drawing => {
-            let drawing = roomy(|| Drawing::parse(&diagram.source).ok()).flatten();
+            let drawing =
+                with_large_stack("export", || Drawing::parse(&diagram.source).ok()).flatten();
             let name = drawing.map_or_else(|| NAMELESS.to_owned(), |drawing| name(&drawing));
             Block::Paragraph(vec![Inline::Embed(name)])
         }
