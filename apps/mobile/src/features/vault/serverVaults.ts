@@ -1,9 +1,12 @@
-import { resolveSyncServerUrl, useRemoteVaultStore } from "@pitaya/core"
-import type { InvitePreview } from "@pitaya/platform"
 import { useEffect, useSyncExternalStore } from "react"
+
 import { getAccountState, useAccount } from "@/features/account/account"
 import { getAccountServer } from "@/features/account/accountServer"
+import type { InvitePreview } from "@/platform"
 import { askCore, CoreProblem } from "@/platform/core"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { resolveSyncServerUrl } from "@/sync/serverConfig"
+
 import type { InviteRole, Protection, ServerVault, VaultAccess } from "../../../modules/pitaya-core"
 
 export type { InviteRole, Protection, ServerVault, VaultAccess }

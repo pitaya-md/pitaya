@@ -1,5 +1,3 @@
-import { getErrorMessage, openNoteDocumentSession } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
@@ -14,21 +12,24 @@ import { toast } from "@/features/feedback/useToast"
 import { presentSheet } from "@/features/navigation/routes"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { PropertiesBox } from "@/features/templates/TemplateFields"
-import { openTemplateSettings } from "@/features/templates/TemplateSettingsScreen"
 import {
 	getTemplateBodyFilePath,
 	type TemplateVault,
 	useVaultTemplates,
 } from "@/features/templates/templatesAdapter"
+import { openTemplateSettings } from "@/features/templates/TemplateSettingsScreen"
 import { refreshTemplates } from "@/features/templates/templatesStore"
 import { useThemeSheet } from "@/features/themes/themeSheet"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { openNoteDocumentSession } from "@/notes/noteDocumentSession"
+import { getPlatform } from "@/platform"
 import {
 	deleteTemplate,
 	readTemplateExamples,
 	readTemplatePage,
 	type Template,
 } from "@/platform/templates"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const IS_IOS = Platform.OS === "ios"
 

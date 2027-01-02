@@ -1,5 +1,6 @@
-import { getLocalVaultState } from "@pitaya/platform/vault-state"
 import { useSyncExternalStore } from "react"
+
+import { getLocalVaultState } from "@/vault/vaultState"
 
 const LIMIT = 10
 const NONE: readonly string[] = []

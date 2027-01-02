@@ -1,14 +1,7 @@
-import type { FileEntry, FileSnapshot, Platform, TextFileRead } from "@pitaya/platform"
-import { hashBytes } from "@pitaya/platform/hash"
-import { joinPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/utils"
-import {
-	archiveEntrySegments,
-	compareFileEntries,
-	isHiddenVaultPath,
-	snapshotFromContent,
-} from "@pitaya/platform/vault"
 import { Directory, File, Paths } from "expo-file-system"
-import { unzipSync } from "fflate"
+
+import { hashBytes } from "@/utils/hash"
+import { compareFileEntries, isHiddenVaultPath, snapshotFromContent } from "@/vault/vaultFiles"
 
 import {
 	assertSupportedPath,
@@ -27,9 +20,10 @@ import {
 	toCoreFileMetadata,
 	toCorePath,
 } from "./coreVaults"
-import { keepNoteVersion } from "./noteVersions"
 import { isNotFoundError } from "./errors"
+import type { FileEntry, FileSnapshot, Platform } from "./index"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
+import { keepNoteVersion } from "./noteVersions"
 import {
 	getActualEntryMetadata,
 	getEntryMetadata,
@@ -37,7 +31,6 @@ import {
 	resolveEntry,
 	routeStoragePath,
 } from "./pathResolver"
-import { forgetActualUri } from "./vaultRoots"
 import { watcherApi } from "./watcher"
 
 type FileContent = string | Uint8Array
@@ -91,23 +84,6 @@ export async function readOptionalTextFile(path: string): Promise<string | null>
 	}
 }
 
-async function fetchBytes(url: string): Promise<Uint8Array> {
-	const response = await fetch(url)
-	if (!response.ok) throw new Error(`Download failed: ${response.status}`)
-	return new Uint8Array(await response.arrayBuffer())
-}
-
-async function downloadAndExtract(url: string, destDir: string): Promise<void> {
-	const archive = unzipSync(await fetchBytes(url))
-	await createDir(destDir)
-	for (const [entryName, data] of Object.entries(archive)) {
-		if (entryName.endsWith("/")) continue
-		const segments = archiveEntrySegments(entryName)
-		if (segments.length === 0) continue
-		await writeContent(joinPath(destDir, segments.join("/")), data, "fs.downloadAndExtract")
-	}
-}
-
 function createDir(path: string): Promise<void> {
 	return routeStoragePath(path, "fs.createDir", {
 		core: (folder) => askVault(folder, (core, vault) => core.createFolder(vault, folder.path)),
@@ -142,7 +118,6 @@ async function renameEntry(oldPath: string, newPath: string): Promise<void> {
 	const [from, to] = await Promise.all([toCorePath(supportedOldPath), toCorePath(supportedNewPath)])
 	if (from.location !== to.location) throw new Error("Cannot move files between vaults")
 	await askVault(from, (core, vault) => core.renameEntry(vault, from.path, to.path))
-	forgetActualUri(oldPath)
 }
 
 function listDir(path: string): Promise<FileEntry[]> {
@@ -164,34 +139,6 @@ function listDir(path: string): Promise<FileEntry[]> {
 			return entries.sort(compareFileEntries)
 		},
 	})
-}
-
-async function readTextFileOrNull(path: string): Promise<TextFileRead | null> {
-	try {
-		const file = await resolveEntry(path)
-		if (file.isDir) return null
-		const content = await file.entry.text()
-		return {
-			content,
-			modifiedAt: getEntryMetadata(file.entry).modifiedAt,
-			size: file.entry.size,
-		}
-	} catch {
-		return null
-	}
-}
-
-async function readTextFiles(paths: readonly string[]): Promise<(TextFileRead | null)[]> {
-	const vault =
-		paths.length > 0 && isMobileVaultLogicalPath(paths[0]) ? await toCorePath(paths[0]) : null
-	if (!vault) return Promise.all(paths.map(readTextFileOrNull))
-	const relativePaths = paths.map(
-		(path) => toVaultRelativePath(normalizePath(path), vault.root.logicalPath) ?? "",
-	)
-	const files = await askVault(vault, (core, location) => core.readTexts(location, relativePaths))
-	return files.map(
-		(file) => file && { content: file.text, modifiedAt: file.modified, size: file.size },
-	)
 }
 
 export const fsApi = {
@@ -221,11 +168,6 @@ export const fsApi = {
 				entry.delete()
 			},
 		})
-		forgetActualUri(path)
-	},
-	downloadAndExtract,
-	downloadFile: async (url, destPath) => {
-		await writeContent(destPath, await fetchBytes(url), "fs.downloadFile")
 	},
 	getFileMetadata: (path) =>
 		routeStoragePath(path, "fs.getFileMetadata", {
@@ -240,7 +182,6 @@ export const fsApi = {
 	listDir,
 	readBinaryFile: (path) => readBytes(path, "fs.readBinaryFile"),
 	readFile: readTextFile,
-	readTextFiles,
 	readFileSnapshot: (path) =>
 		routeStoragePath<FileSnapshot>(path, "fs.readFileSnapshot", {
 			core: async (note) => {

@@ -1,10 +1,13 @@
-import { useAuthStore, useSyncStore } from "@pitaya/core"
 import * as WebBrowser from "expo-web-browser"
 import { useSyncExternalStore } from "react"
+
 import { getAccountServer, subscribeAccountServer } from "@/features/account/accountServer"
 import { activeServerUrl } from "@/platform/activeServer"
 import { askCore, CoreProblem, hasCore } from "@/platform/core"
 import { forgetSession, onSessionEnded } from "@/platform/session"
+import { useAuthStore } from "@/stores/authStore"
+import { useSyncStore } from "@/stores/syncStore"
+
 import type { Account } from "../../../modules/pitaya-core"
 
 export type { Account }

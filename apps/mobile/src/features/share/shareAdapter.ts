@@ -1,16 +1,20 @@
-import { useMembersStore, useVaultStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
-
 import type {
 	ShareGroup,
 	ShareSubject,
 	ShareTemplateInput,
 	ShareTemplateOutcome,
 } from "@/features/share/shareTypes"
-import { getLinkedVaultId, getTemplates, refreshTemplates } from "@/features/templates/templatesStore"
+import {
+	getLinkedVaultId,
+	getTemplates,
+	refreshTemplates,
+} from "@/features/templates/templatesStore"
+import { getPlatform } from "@/platform"
 import { readDatabasePage, readSharedDatabase } from "@/platform/databases"
 import { shareDatabase } from "@/platform/templates"
+import { useMembersStore } from "@/stores/membersStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { toVaultRelativePath } from "@/utils/paths"
 
 /** `null` when the folder is not a database. */
 export async function loadShareSubject(folderPath: string): Promise<ShareSubject | null> {

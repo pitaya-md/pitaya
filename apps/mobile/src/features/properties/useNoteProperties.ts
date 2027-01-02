@@ -1,27 +1,24 @@
-import {
-	assertVaultPathWritable,
-	getErrorMessage,
-	getParentPath,
-	mutateNote,
-	noteCache,
-	useNoteIndexStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { getPlatform, type NoteSyncMetadata, type PropertyUse } from "@pitaya/platform"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { useEffect, useEffectEvent, useState } from "react"
 
-import { refreshDatabases, useDatabases, useDatabasesRound } from "@/features/database/databasesStore"
+import {
+	refreshDatabases,
+	useDatabases,
+	useDatabasesRound,
+} from "@/features/database/databasesStore"
 import { toast } from "@/features/feedback/useToast"
 import {
 	concealProperty,
 	revealProperty,
 	useRevealedProperties,
 } from "@/features/properties/revealedProperties"
+import { mutateNote } from "@/notes/mutateNote"
+import { noteCache } from "@/notes/noteCache"
+import { useNoteIndexStore } from "@/notes/noteIndex"
+import { getPlatform, type NoteSyncMetadata, type PropertyUse } from "@/platform"
 import {
 	changeProperty,
-	type DefinitionChange,
 	defineProperty,
+	type DefinitionChange,
 	editProperty,
 	type NoteProperties as PropertiesOfNote,
 	type NoteProperty,
@@ -30,6 +27,10 @@ import {
 	readSharedProperties,
 	type SharedProperty,
 } from "@/platform/properties"
+import { assertVaultPathWritable } from "@/stores/accessStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getParentPath, toVaultRelativePath } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const NOTHING: PropertiesOfNote = { automatic: [], icon: null, others: [], shown: [] }
 const NOT_SHARED: SharedProperty[] = []

@@ -1,4 +1,4 @@
-import { joinPath } from "@pitaya/platform/utils"
+import { joinPath } from "@/utils/paths"
 
 import type { NoteSummary } from "../../modules/pitaya-core"
 import { askVault, toCorePath } from "./coreVaults"

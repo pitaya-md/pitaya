@@ -1,5 +1,3 @@
-import { getErrorMessage, joinPath, useVaultStore } from "@pitaya/core"
-import type { FileEntry, VaultTag } from "@pitaya/platform"
 import type { ReactNode } from "react"
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native"
 
@@ -17,7 +15,11 @@ import { TextMatchGroup } from "@/features/search/TextMatchGroup"
 import { useFoundNotes } from "@/features/search/useFoundNotes"
 import { useNoteTitleMatches } from "@/features/search/useNoteTitleMatches"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import type { FileEntry, VaultTag } from "@/platform"
 import { searchNotes } from "@/platform/search"
+import { useVaultStore } from "@/stores/vaultStore"
+import { joinPath } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const NOTES = 6
 const TAGS = 3

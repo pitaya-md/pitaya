@@ -1,13 +1,3 @@
-import {
-	useAuthStore,
-	useMembersStore,
-	useNoteSharesStore,
-	useRemoteVaultStore,
-	useVaultStore,
-} from "@pitaya/core"
-import type { VaultMember } from "@pitaya/platform"
-import { getPlatform } from "@pitaya/platform"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { useEffect, useSyncExternalStore } from "react"
 import { Alert, Share } from "react-native"
 
@@ -17,7 +7,14 @@ import type { CollabPendingInvite, CollabPerson, CollabRole } from "@/features/c
 import { buildSharedNoteBundle } from "@/features/collab/noteShareBundle"
 import { toast } from "@/features/feedback/useToast"
 import { type InviteRole, inviteToVault as sendInvite } from "@/features/vault/serverVaults"
+import { getPlatform, type VaultMember } from "@/platform"
 import { activeServerUrl } from "@/platform/activeServer"
+import { useAuthStore } from "@/stores/authStore"
+import { useMembersStore } from "@/stores/membersStore"
+import { useNoteSharesStore } from "@/stores/noteSharesStore"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { toVaultRelativePath } from "@/utils/paths"
 
 export interface CollabPresence {
 	person: CollabPerson

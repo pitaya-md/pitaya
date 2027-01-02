@@ -1,0 +1,609 @@
+import { create } from "zustand"
+
+import { resolveUniquePath, writeCleanNote } from "@/notes/createdNote"
+import { noteCache } from "@/notes/noteCache"
+import { createDefaultFrontmatter } from "@/notes/noteFrontmatter"
+import { stampNote } from "@/notes/stampNote"
+import { ensureVaultOnboardingNote } from "@/onboarding/vaultOnboarding"
+import {
+	type FileEntry,
+	getPlatform,
+	type VaultMetadata,
+	type VaultRegistryEntry,
+	type WatchEvent,
+} from "@/platform"
+import {
+	ensureMarkdownExtension,
+	getBaseName,
+	getContentFingerprint,
+	getParentPath,
+	getVaultFilePath,
+	isPathOrDescendant,
+	joinPath,
+	normalizePath,
+	splitExtension,
+	toVaultRelativePath,
+	VAULT_CONFIG_DIR,
+} from "@/utils/paths"
+import { getPortableFileNameError } from "@/vault/fileName"
+import { closeStateFiles } from "@/vault/stateFile"
+import { sortRecentVaults } from "@/vault/vaultFiles"
+import {
+	isEmptyVaultIndexDelta,
+	isStructuralVaultIndexDelta,
+	VaultIndex,
+	type VaultIndexChange,
+	type VaultIndexDelta,
+} from "@/vault/vaultIndex"
+
+import { assertVaultPathWritable, assertVaultTreeWritable, useAccessStore } from "./accessStore"
+import { useSyncStore } from "./syncStore"
+import { setVaultRuntimeState } from "./vaultRuntime"
+import { useWorkspaceStore } from "./workspaceStore"
+
+export type { VaultMetadata, VaultRegistryEntry }
+
+export interface VaultFileChange {
+	path: string
+	kind: WatchEvent["kind"]
+	entry?: FileEntry
+}
+
+type VaultIndexListener = (delta: VaultIndexDelta) => void
+type RenameListener = (oldPath: string, newPath: string) => Promise<void> | void
+
+const WATCHER_BATCH_DELAY_MS = 200
+
+const vaultIndexListeners = new Set<VaultIndexListener>()
+const renameListeners = new Set<RenameListener>()
+let databaseViewNotes: readonly string[] = []
+let vaultIndex = new VaultIndex("")
+let indexedFiles: readonly FileEntry[] = vaultIndex.getFiles()
+const pendingWatchEvents = new Map<string, WatchEvent>()
+let watcherBatchTimer: ReturnType<typeof setTimeout> | null = null
+let watcherBatchQueue: Promise<void> = Promise.resolve()
+let watcherGeneration = 0
+
+export interface OpenVaultOptions {
+	name?: string
+	createOnboardingNote?: boolean
+}
+
+export function subscribeVaultIndexChanges(listener: VaultIndexListener): () => void {
+	vaultIndexListeners.add(listener)
+	return () => vaultIndexListeners.delete(listener)
+}
+
+/** The listener runs after the file has its new name. */
+export function subscribeRenames(listener: RenameListener): () => void {
+	renameListeners.add(listener)
+	return () => renameListeners.delete(listener)
+}
+
+/** The files leave these notes out and mark their folders. */
+export function setDatabaseViewNotes(paths: readonly string[]): void {
+	databaseViewNotes = paths
+	const index = getVaultIndex()
+	commitVaultIndexDelta(index, index.setDatabaseViewNotes(paths))
+}
+
+function createVaultIndex(rootPath: string, files: readonly FileEntry[]): VaultIndex {
+	const index = new VaultIndex(rootPath, files)
+	index.setDatabaseViewNotes(databaseViewNotes)
+	return index
+}
+
+export function getVaultIndex(): VaultIndex {
+	const { vault, files } = useVaultStore.getState()
+	const rootPath = normalizePath(vault?.path ?? "")
+	if (vaultIndex.rootPath !== rootPath || files !== indexedFiles) {
+		vaultIndex = createVaultIndex(rootPath, files)
+		indexedFiles = files
+	}
+	return vaultIndex
+}
+
+function resetVaultIndex(rootPath: string, files: readonly FileEntry[]) {
+	vaultIndex = createVaultIndex(rootPath, files)
+	indexedFiles = vaultIndex.getFiles()
+	return {
+		files: vaultIndex.getFiles(),
+		fileTreeVersion: vaultIndex.treeVersion,
+		fileEntryVersion: vaultIndex.entryVersion,
+	}
+}
+
+function findScanRoot(index: VaultIndex, path: string): string {
+	let current = normalizePath(path)
+	while (current && current !== index.rootPath && !index.isFolder(current)) {
+		const parent = getParentPath(current)
+		if (parent === current) break
+		current = parent
+	}
+	return current || index.rootPath
+}
+
+function commitVaultIndexDelta(index: VaultIndex, delta: VaultIndexDelta): void {
+	if (index !== vaultIndex) return
+	if (!isEmptyVaultIndexDelta(delta)) {
+		if (isStructuralVaultIndexDelta(delta)) indexedFiles = index.getFiles()
+		useVaultStore.setState((state) => ({
+			files: isStructuralVaultIndexDelta(delta) ? index.getFiles() : state.files,
+			fileTreeVersion: index.treeVersion,
+			fileEntryVersion: index.entryVersion,
+		}))
+		for (const listener of vaultIndexListeners) listener(delta)
+	}
+	const scanRoots = new Set(delta.missingParents.map((path) => findScanRoot(index, path)))
+	for (const root of scanRoots) void useVaultStore.getState().scanFolder(root)
+}
+
+function collectNewFolderRoots(delta: VaultIndexDelta): string[] {
+	const folders = delta.added.flatMap((entry) => (entry.isDir ? [entry.path] : []))
+	return folders.filter(
+		(folder) => !folders.some((other) => other !== folder && isPathOrDescendant(folder, other)),
+	)
+}
+
+function createdFileEntry(filePath: string, content: string): FileEntry {
+	const modifiedAt = noteCache.getEntry(filePath)?.metadata?.modifiedAt ?? Date.now()
+	return {
+		path: normalizePath(filePath),
+		name: getBaseName(filePath),
+		isDir: false,
+		...getContentFingerprint(content, modifiedAt),
+	}
+}
+
+function createdFolderEntry(folderPath: string): FileEntry {
+	return {
+		path: normalizePath(folderPath),
+		name: getBaseName(folderPath),
+		isDir: true,
+		mtime: Math.floor(Date.now() / 1000),
+		size: 0,
+	}
+}
+
+export function trackCreatedFiles(
+	notePaths: readonly string[],
+	folderPaths: readonly string[] = [],
+): void {
+	useVaultStore.getState().applyFileChanges([
+		...folderPaths.map(
+			(path): VaultIndexChange => ({ kind: "upsert", entry: createdFolderEntry(path) }),
+		),
+		...notePaths.map(
+			(path): VaultIndexChange => ({
+				kind: "upsert",
+				entry: createdFileEntry(path, noteCache.getEntry(path)?.content ?? ""),
+			}),
+		),
+	])
+}
+
+function isHiddenVaultPath(path: string, vaultPath: string): boolean {
+	const relativePath = toVaultRelativePath(path, vaultPath)
+	return relativePath === null || relativePath.split("/").some((segment) => segment.startsWith("."))
+}
+
+function scheduleWatcherBatch(processBatch: (changes: VaultFileChange[]) => Promise<void>): void {
+	if (watcherBatchTimer) clearTimeout(watcherBatchTimer)
+	const generation = watcherGeneration
+	watcherBatchTimer = setTimeout(() => {
+		watcherBatchTimer = null
+		const changes = Array.from(pendingWatchEvents, ([path, event]) => ({
+			path,
+			kind: event.kind,
+			entry: event.entry ? { ...event.entry, path } : undefined,
+		}))
+		pendingWatchEvents.clear()
+		watcherBatchQueue = watcherBatchQueue
+			.then(() => (generation === watcherGeneration ? processBatch(changes) : undefined))
+			.catch((error) => console.error("[Vault watcher batch failed]", { error }))
+	}, WATCHER_BATCH_DELAY_MS)
+}
+
+function clearWatcherBatch(): void {
+	if (watcherBatchTimer) clearTimeout(watcherBatchTimer)
+	watcherBatchTimer = null
+	pendingWatchEvents.clear()
+	watcherGeneration += 1
+}
+
+async function writeCleanNoteAndTrack(
+	filePath: string,
+	content: string,
+	extraChanges: VaultIndexChange[] = [],
+): Promise<void> {
+	await writeCleanNote(filePath, content)
+	useVaultStore
+		.getState()
+		.applyFileChanges([
+			...extraChanges,
+			{ kind: "upsert", entry: createdFileEntry(filePath, content) },
+		])
+}
+
+function getAffectedNotePaths(oldPath: string): string[] {
+	const index = getVaultIndex()
+	if (!index.get(oldPath)?.isDir) return [oldPath]
+	const paths = index.collectSubtree(oldPath).flatMap((file) => (file.isDir ? [] : [file.path]))
+	return paths.length > 0 ? paths : [oldPath]
+}
+
+async function flushAffectedNotes(oldPath: string): Promise<void> {
+	await Promise.all(getAffectedNotePaths(oldPath).map((path) => noteCache.flush(path)))
+}
+
+async function renameAfterFlushingAffectedNotes(oldPath: string, newPath: string): Promise<void> {
+	const affectedNotePaths = getAffectedNotePaths(oldPath)
+	await Promise.all(affectedNotePaths.map((path) => noteCache.flush(path)))
+	await getPlatform().fs.renameFile(oldPath, newPath)
+}
+
+function migrateVaultPathReferences(oldPath: string, newPath: string): void {
+	noteCache.renamePath(oldPath, newPath)
+	useWorkspaceStore.getState().updateTabPath(oldPath, newPath)
+}
+
+async function createOnboardingNote(vaultPath: string): Promise<string | null> {
+	try {
+		return (await ensureVaultOnboardingNote(vaultPath)).notePath
+	} catch (error) {
+		console.error("[Vault onboarding note creation failed]", { vaultPath, error })
+		return null
+	}
+}
+
+async function refreshOpenNote(filePath: string): Promise<void> {
+	try {
+		await noteCache.waitForWrite(filePath)
+		const hash = await getPlatform().fs.hashFile(filePath)
+		await noteCache.handleExternalChange(filePath, hash)
+	} catch (error) {
+		console.error("[Vault file change failed]", { path: filePath, error })
+	}
+}
+
+export interface VaultState {
+	vault: VaultMetadata | null
+	files: FileEntry[]
+	fileTreeVersion: number
+	fileEntryVersion: number
+	recentVaults: VaultRegistryEntry[]
+	loading: boolean
+	error: string | null
+	stopWatcher: (() => void) | null
+	pendingOnboardingNotePath: string | null
+
+	openVault: (path: string, options?: OpenVaultOptions) => Promise<void>
+	switchVault: (path: string, options?: OpenVaultOptions) => Promise<void>
+	resolveFolderOpen: (folderPath: string) => VaultRegistryEntry | null
+	closeVault: () => Promise<void>
+	refreshFiles: () => Promise<void>
+	scanFolder: (folderPath: string) => Promise<void>
+	applyFileChanges: (changes: readonly VaultIndexChange[]) => void
+	loadRecentVaults: () => Promise<void>
+	clearPendingOnboardingNotePath: () => void
+	removeRecentVault: (uuid: string) => Promise<void>
+	createFile: (parentPath: string, name: string) => Promise<string>
+	createFileWithContent: (parentPath: string, name: string, content: string) => Promise<string>
+	createFolder: (parentPath: string, name: string) => Promise<string>
+	deleteFile: (filePath: string) => Promise<void>
+	renameFile: (oldPath: string, newName: string) => Promise<string>
+	moveFile: (oldPath: string, targetParentPath: string) => Promise<string>
+	duplicateFile: (filePath: string) => Promise<string>
+}
+
+export const useVaultStore = create<VaultState>((set, get) => {
+	const processWatcherBatch = async (changes: VaultFileChange[]): Promise<void> => {
+		const { vault } = get()
+		if (!vault) return
+		const index = getVaultIndex()
+		changes = changes.map((change) =>
+			change.kind === "created" && index.has(change.path)
+				? { ...change, kind: "modified" }
+				: change,
+		)
+		if (
+			changes.some(
+				(change) => (change.kind === "created" || change.kind === "renamed") && !change.entry,
+			)
+		) {
+			await get().refreshFiles()
+		} else {
+			const patch: VaultIndexChange[] = []
+			for (const change of changes) {
+				if (change.kind === "deleted") patch.push({ kind: "remove", path: change.path })
+				else if (change.entry && !isHiddenVaultPath(change.path, vault.path)) {
+					patch.push({ kind: "upsert", entry: change.entry })
+				}
+			}
+			const delta = index.apply(patch)
+			commitVaultIndexDelta(index, delta)
+			for (const folder of collectNewFolderRoots(delta)) void get().scanFolder(folder)
+		}
+	}
+
+	/** An open note goes on under the path that another device gave it. */
+	const followMove = (vaultPath: string, from: string, to: string): boolean => {
+		const index = getVaultIndex()
+		if (isHiddenVaultPath(to, vaultPath) || !index.has(from) || index.has(to)) return false
+		get().applyFileChanges([{ kind: "rename", from, to }])
+		migrateVaultPathReferences(from, to)
+		return true
+	}
+
+	const handleWatchEvent = (vaultPath: string, event: WatchEvent): void => {
+		if ((event.kind === "created" || event.kind === "modified") && noteCache.getEntry(event.path)) {
+			void refreshOpenNote(event.path)
+		}
+		if (isHiddenVaultPath(event.path, vaultPath)) return
+		if (event.movedTo && followMove(vaultPath, event.path, event.movedTo)) return
+		pendingWatchEvents.set(normalizePath(event.path), event)
+		scheduleWatcherBatch(processWatcherBatch)
+	}
+
+	return {
+		vault: null,
+		files: [],
+		fileTreeVersion: 0,
+		fileEntryVersion: 0,
+		recentVaults: [],
+		loading: false,
+		error: null,
+		stopWatcher: null,
+		pendingOnboardingNotePath: null,
+
+		openVault: async (path, options) => {
+			const platform = getPlatform()
+			set({ loading: true, error: null, pendingOnboardingNotePath: null })
+			try {
+				const metadata = await platform.vault.openVault(path)
+				const pendingOnboardingNotePath = options?.createOnboardingNote
+					? await createOnboardingNote(metadata.path)
+					: null
+				const [files, access] = await Promise.all([
+					platform.vault.scanVault(metadata.path),
+					platform.sync.getKnownAccess(metadata.path),
+					platform.vault.updateVaultRegistry(
+						metadata.uuid,
+						metadata.path,
+						options?.name ?? metadata.name,
+					),
+					useSyncStore.getState().loadSyncPreferences(metadata.path),
+				])
+				const stopWatcher = await platform.fs.startWatching(metadata.path, (event) =>
+					handleWatchEvent(metadata.path, event),
+				)
+
+				useAccessStore.getState().setAccess(access, metadata.path)
+				set({
+					vault: metadata,
+					...resetVaultIndex(metadata.path, files),
+					loading: false,
+					stopWatcher,
+					pendingOnboardingNotePath,
+				})
+
+				await get().loadRecentVaults()
+			} catch (e) {
+				set({ loading: false, error: String(e) })
+			}
+		},
+
+		switchVault: async (path, options) => {
+			if (get().vault?.path === path) return
+			await get().closeVault()
+			await get().openVault(path, options)
+		},
+
+		resolveFolderOpen: (folderPath) => {
+			const normalizedFolderPath = normalizePath(folderPath)
+			return (
+				get().recentVaults.find((entry) => normalizePath(entry.path) === normalizedFolderPath) ??
+				null
+			)
+		},
+
+		closeVault: async () => {
+			const { stopWatcher, vault } = get()
+			stopWatcher?.()
+			clearWatcherBatch()
+			useAccessStore.getState().resetAccess()
+			if (vault) await closeStateFiles(getVaultFilePath(vault.path, VAULT_CONFIG_DIR))
+			set({
+				vault: null,
+				...resetVaultIndex("", []),
+				stopWatcher: null,
+				error: null,
+				pendingOnboardingNotePath: null,
+			})
+		},
+
+		refreshFiles: async () => {
+			const { vault } = get()
+			if (!vault) return
+			const index = getVaultIndex()
+			try {
+				const files = await getPlatform().vault.scanVault(vault.path)
+				if (get().vault !== vault) return
+				commitVaultIndexDelta(index, index.replaceAll(files))
+			} catch (error) {
+				console.error("[Vault refresh failed]", { vaultPath: vault.path, error })
+				set({ error: String(error) })
+			}
+		},
+
+		scanFolder: async (folderPath) => {
+			const { vault } = get()
+			if (!vault) return
+			const folder = normalizePath(folderPath)
+			if (folder === normalizePath(vault.path)) return get().refreshFiles()
+			const index = getVaultIndex()
+			try {
+				const entries = await getPlatform().vault.scanVault(folder)
+				if (get().vault !== vault) return
+				const descendants = entries.filter(
+					(entry) =>
+						isPathOrDescendant(entry.path, folder) && !isHiddenVaultPath(entry.path, vault.path),
+				)
+				commitVaultIndexDelta(index, index.replaceSubtree(folder, descendants))
+			} catch (error) {
+				console.error("[Vault folder scan failed]", { folderPath: folder, error })
+			}
+		},
+
+		applyFileChanges: (changes) => {
+			if (changes.length === 0) return
+			const index = getVaultIndex()
+			commitVaultIndexDelta(index, index.apply(changes))
+		},
+
+		loadRecentVaults: async () => {
+			try {
+				const platform = getPlatform()
+				const entries = await platform.vault.readVaultRegistry()
+				set({ recentVaults: sortRecentVaults(entries) })
+			} catch (error) {
+				console.error("[Recent vault load failed]", { error })
+				set({ error: String(error) })
+			}
+		},
+
+		clearPendingOnboardingNotePath: () => {
+			set({ pendingOnboardingNotePath: null })
+		},
+
+		removeRecentVault: async (uuid) => {
+			try {
+				await getPlatform().vault.removeFromVaultRegistry(uuid)
+				await get().loadRecentVaults()
+			} catch (error) {
+				console.error("[Recent vault removal failed]", { uuid, error })
+				set({ error: String(error) })
+			}
+		},
+
+		createFile: async (parentPath, name) => {
+			const fileName = ensureMarkdownExtension(name)
+			const validationError = getPortableFileNameError(fileName)
+			if (validationError) throw new Error(validationError)
+			assertVaultPathWritable(parentPath, true)
+			const vaultPath = get().vault?.path
+			const [filePath, content] = await Promise.all([
+				resolveUniquePath(parentPath, fileName),
+				stampNote(vaultPath ?? parentPath, createDefaultFrontmatter(), "created"),
+			])
+			await writeCleanNoteAndTrack(filePath, content)
+			return filePath
+		},
+
+		createFileWithContent: async (parentPath, name, content) => {
+			const fileName = ensureMarkdownExtension(name)
+			const validationError = getPortableFileNameError(fileName)
+			if (validationError) throw new Error(validationError)
+			assertVaultPathWritable(parentPath, true)
+			const filePath = await resolveUniquePath(parentPath, fileName)
+			await writeCleanNoteAndTrack(filePath, content)
+			return filePath
+		},
+
+		createFolder: async (parentPath, name) => {
+			const platform = getPlatform()
+			const validationError = getPortableFileNameError(name)
+			if (validationError) throw new Error(validationError)
+			assertVaultPathWritable(parentPath, true)
+			const folderPath = await resolveUniquePath(parentPath, name)
+			await platform.fs.createDir(folderPath)
+			get().applyFileChanges([{ kind: "upsert", entry: createdFolderEntry(folderPath) }])
+			return folderPath
+		},
+
+		deleteFile: async (filePath) => {
+			const platform = getPlatform()
+			const deletedEntry = getVaultIndex().get(filePath)
+			assertVaultTreeWritable(filePath, deletedEntry?.isDir ?? false)
+			await platform.fs.deleteFile(filePath)
+			noteCache.forget(filePath, { descendants: deletedEntry?.isDir ?? false })
+			useWorkspaceStore.getState().closeTabsByPath(filePath)
+			get().applyFileChanges([{ kind: "remove", path: filePath }])
+		},
+
+		renameFile: async (oldPath, newName) => {
+			const platform = getPlatform()
+			const validationError = getPortableFileNameError(newName)
+			if (validationError) throw new Error(validationError)
+			const newPath = joinPath(getParentPath(oldPath), newName)
+			if (oldPath === newPath) return oldPath
+
+			const known = getVaultIndex().get(oldPath)
+			assertVaultTreeWritable(oldPath, known?.isDir ?? false)
+			await flushAffectedNotes(oldPath)
+			await platform.fs.renameFile(oldPath, newPath)
+			migrateVaultPathReferences(oldPath, newPath)
+			if (known) get().applyFileChanges([{ kind: "rename", from: oldPath, to: newPath }])
+			else await get().refreshFiles()
+			for (const listener of renameListeners) await listener(oldPath, newPath)
+			return newPath
+		},
+
+		moveFile: async (oldPath, targetParentPath) => {
+			const { vault } = get()
+			if (!vault) throw new Error("No vault is open")
+			if (oldPath === vault.path) throw new Error("The vault root cannot be moved")
+
+			const index = getVaultIndex()
+			const sourceEntry = index.get(oldPath)
+			if (!sourceEntry) throw new Error("Source file or folder was not found")
+
+			const normalizedTargetParent = normalizePath(targetParentPath)
+			if (!isPathOrDescendant(normalizedTargetParent, vault.path)) {
+				throw new Error("Destination must be inside the current vault")
+			}
+			if (normalizedTargetParent !== vault.path && !index.isFolder(normalizedTargetParent)) {
+				throw new Error("Destination folder was not found")
+			}
+			if (sourceEntry.isDir && isPathOrDescendant(normalizedTargetParent, oldPath)) {
+				throw new Error("A folder cannot be moved into itself")
+			}
+			assertVaultTreeWritable(oldPath, sourceEntry.isDir)
+			assertVaultPathWritable(normalizedTargetParent, true)
+
+			const newPath = joinPath(normalizedTargetParent, getBaseName(oldPath))
+			if (newPath === oldPath) return oldPath
+			if (index.has(newPath)) {
+				throw new Error("Destination already exists")
+			}
+
+			await renameAfterFlushingAffectedNotes(oldPath, newPath)
+			get().applyFileChanges([{ kind: "rename", from: oldPath, to: newPath }])
+			migrateVaultPathReferences(oldPath, newPath)
+			return newPath
+		},
+
+		duplicateFile: async (filePath) => {
+			const parentPath = getParentPath(filePath)
+			assertVaultPathWritable(parentPath, true)
+			const { baseName, extension } = splitExtension(getBaseName(filePath))
+			const vaultPath = get().vault?.path
+			const [newPath, content] = await Promise.all([
+				resolveUniquePath(parentPath, `${baseName} (copy)${extension}`),
+				getPlatform().fs.readFile(filePath),
+			])
+			const duplicatedContent = vaultPath
+				? await stampNote(vaultPath, content, "duplicated")
+				: content
+			await writeCleanNoteAndTrack(newPath, duplicatedContent)
+			return newPath
+		},
+	}
+})
+
+useVaultStore.subscribe((state) => {
+	setVaultRuntimeState(state.vault?.path ?? null)
+})
+
+const initialVaultState = useVaultStore.getState()
+setVaultRuntimeState(initialVaultState.vault?.path ?? null)

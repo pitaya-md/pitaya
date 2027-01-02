@@ -1,16 +1,6 @@
-import {
-	assertVaultPathWritable,
-	getBaseName,
-	getVaultIndex,
-	joinPath,
-	mutateNote,
-	noteCache,
-	reportAppError,
-	trackCreatedFiles,
-	useVaultStore,
-} from "@pitaya/core"
-
 import { refreshDatabases } from "@/features/database/databasesStore"
+import { mutateNote } from "@/notes/mutateNote"
+import { noteCache } from "@/notes/noteCache"
 import {
 	addDatabaseRow,
 	changeDatabase,
@@ -23,6 +13,10 @@ import {
 	readRowTemplate,
 } from "@/platform/databases"
 import { editProperty } from "@/platform/properties"
+import { assertVaultPathWritable } from "@/stores/accessStore"
+import { getVaultIndex, trackCreatedFiles, useVaultStore } from "@/stores/vaultStore"
+import { getBaseName, joinPath } from "@/utils/paths"
+import { reportAppError } from "@/utils/reportAppError"
 
 const UNTITLED = "Untitled database"
 

@@ -10,13 +10,14 @@ const note = vi.hoisted(() => ({
 	saved: "",
 }))
 
-vi.mock("@pitaya/core", () => ({
-	getErrorMessage: String,
-	getVaultIndex: () => new Set(["/vault/Untitled.md"]),
-	mutateNote: async () => note.changeUnderWay?.(),
-	noteCache: { read: async () => note.open },
-	reportAppError: vi.fn(),
+vi.mock("@/notes/mutateNote", () => ({ mutateNote: async () => note.changeUnderWay?.() }))
+vi.mock("@/notes/noteCache", () => ({ noteCache: { read: async () => note.open } }))
+vi.mock("@/stores/editorStore", () => ({
 	useEditorStore: { getState: () => ({ mode: "live-preview" }) },
+}))
+vi.mock("@/utils/reportAppError", () => ({ getErrorMessage: String, reportAppError: vi.fn() }))
+vi.mock("@/stores/vaultStore", () => ({
+	getVaultIndex: () => new Set(["/vault/Untitled.md"]),
 	useVaultStore: {
 		getState: () => ({
 			createFile: async () => "/vault/Untitled.md",
@@ -24,7 +25,7 @@ vi.mock("@pitaya/core", () => ({
 		}),
 	},
 }))
-vi.mock("@pitaya/platform", () => ({
+vi.mock("@/platform", () => ({
 	getPlatform: () => ({ fs: { readFile: async () => note.saved } }),
 }))
 vi.mock("@/features/feedback/useToast", () => ({ toast: vi.fn() }))

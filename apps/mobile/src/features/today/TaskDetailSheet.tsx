@@ -1,22 +1,22 @@
-import { useVaultStore } from "@pitaya/core"
-import { joinPath } from "@pitaya/platform/utils"
 import { useLocalSearchParams } from "expo-router"
 import { useMemo, useState } from "react"
 import { Alert, StyleSheet, View } from "react-native"
 
 import { EmptyState } from "@/components/ui/EmptyState"
 import { FormRow, FormSection, FormToggle } from "@/components/ui/Form"
-import { askForReminders } from "@/features/notifications/notificationPermissionPrompt"
 import { dismissSheet, openNote } from "@/features/navigation/routes"
+import { askForReminders } from "@/features/notifications/notificationPermissionPrompt"
+import { useSettings } from "@/features/settings/useSettings"
 import { SheetToolbar } from "@/features/today/SheetToolbar"
-import { TaskForm } from "@/features/today/TaskFormControls"
-import { TaskScheduleSection } from "@/features/today/TaskScheduleSection"
 import { deleteTask, saveTask } from "@/features/today/taskActions"
+import { TaskForm } from "@/features/today/TaskFormControls"
 import { NONE } from "@/features/today/taskOptions"
+import { TaskScheduleSection } from "@/features/today/TaskScheduleSection"
 import { findTask, useTasks } from "@/features/today/tasksStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { readTaskForm, type Task, type TaskAnswer } from "@/platform/tasks"
-import { useSettings } from "@/features/settings/useSettings"
+import { useVaultStore } from "@/stores/vaultStore"
+import { joinPath } from "@/utils/paths"
 
 function confirmDelete(task: Task, source: string): void {
 	Alert.alert("Delete task?", `“${task.title}” will be removed from ${source}.`, [

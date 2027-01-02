@@ -1,4 +1,3 @@
-import type { InvitePreview } from "@pitaya/platform"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 
@@ -9,6 +8,7 @@ import { toast } from "@/features/feedback/useToast"
 import { readParam } from "@/features/history/useVersionHistory"
 import { openSettings, presentSheet } from "@/features/navigation/routes"
 import { acceptInvite, previewInvite } from "@/features/vault/serverVaults"
+import type { InvitePreview } from "@/platform"
 
 function close(): void {
 	if (router.canGoBack()) router.back()

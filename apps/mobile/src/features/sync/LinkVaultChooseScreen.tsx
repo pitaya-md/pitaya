@@ -1,4 +1,3 @@
-import { linkVaultFolder, useRemoteVaultStore, useVaultStore } from "@pitaya/core"
 import { router, Stack } from "expo-router"
 import { useState } from "react"
 
@@ -19,6 +18,9 @@ import {
 	useServerVaults,
 } from "@/features/vault/serverVaults"
 import { canLinkVault, describeServerVault } from "@/features/vault/vaultStatus"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { linkVaultFolder } from "@/vault/addVault"
 
 export function LinkVaultChooseScreen() {
 	const vault = useVaultStore((state) => state.vault)

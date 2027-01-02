@@ -1,4 +1,3 @@
-import { getPlatform } from "@pitaya/platform"
 import { useSyncExternalStore } from "react"
 import { Linking } from "react-native"
 
@@ -8,6 +7,7 @@ import {
 	REMINDER_CHANNEL,
 	TEST_REMINDER,
 } from "@/features/notifications/notificationTypes"
+import { getPlatform } from "@/platform"
 
 const listeners = new Set<() => void>()
 let permission: NotificationPermissionState = "prompt"

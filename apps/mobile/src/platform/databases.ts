@@ -1,4 +1,4 @@
-import { joinPath, toVaultRelativePath } from "@pitaya/platform/utils"
+import { joinPath, toVaultRelativePath } from "@/utils/paths"
 
 import { askCoreNow } from "./core"
 import { askVault, toCorePath } from "./coreVaults"

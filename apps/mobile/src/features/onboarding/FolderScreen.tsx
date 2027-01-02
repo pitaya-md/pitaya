@@ -8,11 +8,6 @@ import {
 	StepToggle,
 } from "@/components/ui/StepScreen"
 import { useAccount } from "@/features/account/account"
-import {
-	folderCountLabel,
-	itemDetail,
-	readFolderContents,
-} from "@/features/onboarding/folderContents"
 import { openFinishedVault, usesObsidianSettings } from "@/features/onboarding/finishStart"
 import {
 	asksSyncChoice,
@@ -20,12 +15,17 @@ import {
 	stepAfterQuestions,
 	syncChoiceLabel,
 } from "@/features/onboarding/flowRules"
+import {
+	folderCountLabel,
+	itemDetail,
+	readFolderContents,
+} from "@/features/onboarding/folderContents"
 import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
 import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
 import { openRegisteredVault } from "@/features/vault/vaultAccess"
 import { showVaultError } from "@/features/vault/vaultErrors"
-import { useVaultStore } from "@pitaya/core"
+import { useVaultStore } from "@/stores/vaultStore"
 
 export function FolderScreen() {
 	const flow = useAddVault()

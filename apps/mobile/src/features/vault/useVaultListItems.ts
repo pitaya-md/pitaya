@@ -1,8 +1,9 @@
-import { loadVaultListItems, useVaultStore, type VaultListItem } from "@pitaya/core"
 import { useEffect, useMemo, useState } from "react"
 import { Platform } from "react-native"
 
 import { type ServerVault, useServerVaults } from "@/features/vault/serverVaults"
+import { useVaultStore } from "@/stores/vaultStore"
+import { loadVaultListItems, type VaultListItem } from "@/vault/addVault"
 
 export const DEVICE_LABEL = Platform.OS === "ios" ? "iPhone" : "phone"
 

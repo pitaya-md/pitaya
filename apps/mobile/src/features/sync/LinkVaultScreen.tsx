@@ -1,10 +1,3 @@
-import {
-	formatLastSyncedAt,
-	useDevicesStore,
-	useRemoteVaultStore,
-	useSyncStore,
-	useVaultStore,
-} from "@pitaya/core"
 import { type Href, router, Stack } from "expo-router"
 import { useEffect } from "react"
 import { Alert } from "react-native"
@@ -17,6 +10,11 @@ import {
 } from "@/features/sync/syncAdapter"
 import { DEVICE_LABEL } from "@/features/sync/syncTypes"
 import { useLinkedServerVaults } from "@/features/vault/serverVaults"
+import { useDevicesStore } from "@/stores/devicesStore"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useSyncStore } from "@/stores/syncStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { formatLastSyncedAt } from "@/sync/presentation"
 
 export const LINK_VAULT_CHOOSE_HREF = "/settings/sync/choose" as Href
 

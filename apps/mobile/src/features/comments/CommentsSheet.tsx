@@ -1,4 +1,3 @@
-import { getErrorMessage } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { useState } from "react"
 import {
@@ -32,6 +31,7 @@ import { useKeyboardHeight } from "@/hooks/useKeyboardHeight"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { CommentMessage, CommentPart, CommentThread } from "@/platform/comments"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const IS_IOS = Platform.OS === "ios"
 const MENTION_QUERY = /@([^@\s]*)$/

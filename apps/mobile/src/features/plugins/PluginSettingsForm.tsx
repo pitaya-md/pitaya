@@ -1,15 +1,19 @@
-import { getErrorMessage } from "@pitaya/core"
 import { useEffect, useState } from "react"
 
 import { FormSection, FormToggle } from "@/components/ui/Form"
 import { toast } from "@/features/feedback/useToast"
-import { type PluginSettingField, resolvePluginSettingFields } from "@/features/plugins/settingFields"
+import {
+	type PluginSettingField,
+	resolvePluginSettingFields,
+} from "@/features/plugins/settingFields"
 import {
 	SettingsPicker,
 	SettingsSlider,
 	SettingsTextField,
 } from "@/features/settings/SettingsControls"
 import { readPluginSettings, setPluginSetting } from "@/platform/plugins"
+import { getErrorMessage } from "@/utils/reportAppError"
+
 import type { PluginSettings } from "../../../modules/pitaya-core"
 
 function reportFailure(error: unknown): void {

@@ -1,40 +1,15 @@
-import type { Platform } from "@pitaya/platform"
-import { normalizePath } from "@pitaya/platform/utils"
 import Constants from "expo-constants"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
 
-import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
-import { getActualUri } from "./vaultRoots"
+import type { Platform } from "./index"
 
-export function getCurrentAppVersion(): Promise<string> {
+function getCurrentAppVersion(): Promise<string> {
 	return Promise.resolve(Constants.expoConfig?.version ?? "0.0.0")
-}
-
-function resolveFileAssetUrl(path: string): string {
-	const actualUri = getActualUri(normalizePath(path))
-	if (actualUri) return actualUri
-
-	if (/^(asset|content|data|file|https?):/u.test(path)) {
-		return path
-	}
-
-	return path.startsWith("/") && !isMobileVaultLogicalPath(path) ? `file://${path}` : path
 }
 
 export const appApi = {
 	getCurrentAppVersion,
-	onDeepLinkOpen: (listener) => {
-		const subscription = Linking.addEventListener("url", (event) => listener([event.url]))
-
-		void Linking.getInitialURL().then((url) => {
-			if (url) {
-				listener([url])
-			}
-		})
-
-		return () => subscription.remove()
-	},
 	openExternalUrl: async (url) => {
 		if (await Linking.canOpenURL(url)) {
 			await Linking.openURL(url)
@@ -43,6 +18,4 @@ export const appApi = {
 
 		await WebBrowser.openBrowserAsync(url)
 	},
-	resolveFileAssetUrl,
-	onNativeEvent: () => () => {},
 } satisfies Platform["app"]

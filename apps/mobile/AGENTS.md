@@ -1,7 +1,7 @@
 # apps/mobile
 
-Expo (SDK 58) React Native app that reuses `@pitaya/core`, `@pitaya/platform`, and the other
-shared packages. Read the root `AGENTS.md` first. Mobile is outside the default CI gate; validate
+Expo (SDK 58) React Native app over the Rust core. All of its TypeScript is here: only the plugin API
+comes from `packages`. Read the root `AGENTS.md` first. Mobile is outside the default CI gate; validate
 with `bun run check:mobile`, `bun run test:mobile`, and `bun run doctor:mobile` for React changes.
 
 - Read the versioned Expo docs (https://docs.expo.dev/versions/v58.0.0/) before changing Expo APIs.
@@ -18,7 +18,14 @@ src/app/          Expo Router routes only; each screen re-exports a feature scre
 src/bootstrap/    mobileHost (one-time init), commands
 src/features/     feature modules (home, files, note, search, today, sync, settings, plugins, …)
 src/components/ui shared native primitives (Symbol, Form, dialogs, NativeMenu, MarkdownBlock)
-src/platform/     Expo adapter for @pitaya/platform, one `xxxApi` per domain
+src/platform/     the one way to the core and the system, one `xxxApi` per domain, types in interfaces/
+src/stores/       Zustand stores that more than one feature reads
+src/notes/        NoteCache, edits of a note, frontmatter, outline
+src/vault/        index of the files, state files, identity and registry of vaults
+src/sync/         where sync goes and what it leaves out
+src/commands/     command registry and hotkeys
+src/runtime/      what starts and follows the open vault
+src/markdown/     Markdown to sanitized HTML, for previews and public notes
 src/theme/        built-in themes of the core and what native screens draw with
 ```
 
@@ -87,11 +94,11 @@ Naming: PascalCase components, camelCase modules, `useX` hooks, no `mobile-` fil
 
 ## Startup
 
-- `AppGate` renders startup state from `useMobileRuntime`, which runs core `bootstrapApp()` and
+- `AppGate` renders startup state from `useMobileRuntime`, which runs `bootstrapApp()` and
   `openLastVault()`. If no vault opens, `Stack.Protected` shows the `/start` stack; a vault that needs
   folder access again is listed as "Needs access", not an error. The vault opens only after the last
   question of that start, including the look of the first vault.
-- `useMobileRuntime` starts `startAppRuntime({ persistWorkspace: false })` and
+- `useMobileRuntime` starts `startAppRuntime` and everything else that follows the vault, and
   calls `flushPendingWrites()` when the app goes to the background.
 
 ## Note Editor
@@ -144,9 +151,8 @@ which shows the Markdown itself.
 
 ## Platform Adapter
 
-- `src/platform/expo-platform.ts` only assembles domain objects (`xxxApi satisfies Platform["xxx"]`),
-  mirroring desktop `electron/services`. Layering has no cycles:
-  `errors/unsupported/nativePlatform/mobile-vault-paths` → `appStorage` → `vaultRoots` →
+- `src/platform/expo-platform.ts` only assembles domain objects (`xxxApi satisfies Platform["xxx"]`).
+  Layering has no cycles: `errors/nativePlatform/mobile-vault-paths` → `appStorage` → `vaultRoots` →
   `pathResolver` (`routeStoragePath`) → domain files.
 - Vaults use logical paths (`/mobile-vaults/<uuid>`); the adapter owns the map to the `file://`
   address of the folder. App-storage paths are classified before vault paths.
@@ -157,7 +163,7 @@ which shows the Markdown itself.
   `findEntry` finds it by its NFC name, so never build a vault path from `entry.name`. Android disks keep both
   spellings of a name: the NFC file wins and the other one is skipped with a warning.
 - Pure rules (paths, hidden files, entry sorting, vault identity, registry, hashing) come from
-  `@pitaya/platform/{utils,vault,hash}`. The core makes the id of a vault;
+  `utils/paths.ts`, `utils/hash.ts` and `vault/vaultFiles.ts`. The core makes the id of a vault;
   in app storage only `MobilePathNotFoundError` lets `readOrCreateVaultFile` make one.
 - Internal vaults live in `Paths.document/Pitaya/Vaults/<name>` (relative path stored); external
   roots keep an iOS security-scoped bookmark.
@@ -180,8 +186,7 @@ which shows the Markdown itself.
   to go through `noteCache`. The core waits while the app is in the background.
 - Public notes and shared templates are sealed and opened in the Rust core, which also refuses what it
   cannot read: a stranger may have written it.
-- Archive extraction never creates symlinks and rejects escaping paths.
-- Unimplemented methods reject clearly or return an explicit unsupported state; never fake success.
+- The contract has only what the app calls. A method goes when its last caller goes.
 
 ## Plugins and Marketplace
 
@@ -202,12 +207,66 @@ which shows the Markdown itself.
 - No plugin starts before the blocked ones are read, and the
   code of a blocked one never runs. Its switch stays as it was.
 
+## Stores and Runtimes
+
+- Define the state first, keep actions in the store, and select narrow slices in components. No DOM or
+  lifecycle side effects in a store: those belong in `src/runtime` and the `startX` of a feature.
+- Stores do not import each other both ways. Read another one with `getState()` inside an action.
+- Workspace: one list of tabs, each note once, in memory only. A tab of a Markdown note owns exactly one
+  reference in `noteCache`; a PDF never has one. `getRecentFilePaths` is the only order of recent notes.
+
+## Vault and Notes
+
+- `vaultStore` owns one `VaultIndex`, which is patched and never rebuilt: watcher batches and every
+  create, delete, rename, move and duplicate go through `applyFileChanges`. Read it with
+  `getVaultIndex()`, `useFolderEntries` and `useVaultModifiedTimes`; `files` can lag. What follows the
+  vault takes `VaultIndexDelta`s (`subscribeVaultIndexChanges`).
+- `renameFile` and `moveFile` are the authority: they flush the note, then move its cache entry and tabs,
+  and fail when the destination exists. Every change of vault uses `switchVault`.
+- A new note is there when its file is written. What comes after may fail without undoing it.
+- `noteCache` always holds the complete raw note. Text that is not on the disk wins until it is flushed;
+  `write` only marks it, and flushes run one at a time for each path. Changes from outside are taken one
+  at a time for each path, and only when the bytes changed.
+- `mutateNote(path, transform)` is the only way to read and write a note outside the editor. The
+  transform runs again when the text changed meanwhile.
+- `stampNote` writes the creation time and who edited last. A failure never holds a save. Only what a
+  person typed here sets `prepare`, so two people in one note do not stamp it in turns.
+- `notes/frontmatter.ts` is the only YAML parser. It keeps unknown keys, comments, order, types and line
+  endings, and finds the body under malformed YAML too.
+- Small state files go through `getStateFile` (`vault/stateFile.ts`), which writes one at a time and
+  replaces only the top-level keys that changed. Paths come from `VAULT_FILES`.
+- `vault/vaultFiles.ts` creates a vault id only when the file is not found. A corrupt file throws.
+- The order of names (`getFileNameSortKey`) has to equal the one of the crate `vault`.
+
+## Sync Configuration
+
+- `resolveSyncServerUrl(syncConfig)` is the only source of the active server. Sessions belong to one
+  normalized address. Signing out stops sync for that server only, and a refused access never unlinks
+  the vault.
+- `sync/syncRules.ts` says what sync leaves out, equal to the crate `sync`: `fixtures/sync` checks both.
+- Only the server refuses for a plan or for space; `syncStore.limit` says which.
+- Members, groups, invites and presence come in one request (`membersStore.fetchPeople`), because the
+  server takes few of them.
+
+## Markdown to HTML
+
+- `markdown/pipeline.ts` is for previews, versions, templates, plugin texts and public notes, never for
+  the note screen. Load it with `import()` outside of a `"use dom"` page.
+- The URL policy and `rehype-sanitize` stay after everything that makes HTML, so what `renderMarkdown`
+  returns is safe to show. Inline `span` styles survive only inside `.katex`.
+- KaTeX loads only for a note with a formula.
+
+## Commands
+
+- Ids are stable, such as `file.new`. A command that fails is logged by the registry, never thrown.
+- Overrides of hotkeys live in `.pitaya/hotkeys.json` and survive while commands come and go.
+
 ## Shared Behavior
 
-- Settings read and write `useSettingsStore` with the desktop schema keys; no mobile-only keys.
-- File actions execute the core `file.*` commands and `getFileEntryActions`; names use
-  `validateEntryName`; folders use core `useFolderEntries`.
-- `openNote(path, { reuseActive? })` mirrors desktop `openTab`; `retargetNoteRoutes` follows renames.
+- Settings read and write the desktop schema keys; no mobile-only keys.
+- File actions execute the `file.*` commands and `getFileEntryActions`; names use
+  `validateEntryName`; folders use `useFolderEntries`.
+- `openNote(path, { reuseActive? })` opens the tab and the screen; `retargetNoteRoutes` follows renames.
 - Search runs in the core (`platform/search.ts`), which keeps the index of a vault up to date by
   itself: a search reads the notes that changed since the last one. `toCoreQuery` writes its query.
 - Tags and links also come from the core (`platform/noteIndex.ts`). Screens read `useTagsStore`;

@@ -8,32 +8,28 @@ const disk = vi.hoisted(() => ({
 	noteTakesText: true,
 }))
 
-vi.mock("@pitaya/core", async () => {
-	const utils = await import("@pitaya/platform/utils")
-	return {
-		canWriteVaultPath: () => true,
-		getBaseName: utils.getBaseName,
-		getParentPath: utils.getParentPath,
-		getRelativePath: utils.getRelativePath,
-		mutateNote: async (path: string, change: (content: string) => string) => {
-			if (disk.noteTakesText) disk.files.set(path, change(disk.files.get(path) ?? ""))
-		},
-		noteCache: { flush: async () => undefined },
-		useVaultStore: {
-			getState: () => ({
-				createFile: async (folder: string, name: string) => {
-					disk.files.set(`${folder}/${name}.md`, "---\ncreated: today\n---\n")
-					return `${folder}/${name}.md`
-				},
-				deleteFile: async (path: string) => {
-					disk.deleted.push(path)
-				},
-				vault: { path: "/vault" },
-			}),
-		},
-	}
-})
-vi.mock("@pitaya/platform", () => ({
+vi.mock("@/notes/mutateNote", () => ({
+	mutateNote: async (path: string, change: (content: string) => string) => {
+		if (disk.noteTakesText) disk.files.set(path, change(disk.files.get(path) ?? ""))
+	},
+}))
+vi.mock("@/notes/noteCache", () => ({ noteCache: { flush: async () => undefined } }))
+vi.mock("@/stores/accessStore", () => ({ canWriteVaultPath: () => true }))
+vi.mock("@/stores/vaultStore", () => ({
+	useVaultStore: {
+		getState: () => ({
+			createFile: async (folder: string, name: string) => {
+				disk.files.set(`${folder}/${name}.md`, "---\ncreated: today\n---\n")
+				return `${folder}/${name}.md`
+			},
+			deleteFile: async (path: string) => {
+				disk.deleted.push(path)
+			},
+			vault: { path: "/vault" },
+		}),
+	},
+}))
+vi.mock("@/platform", () => ({
 	getPlatform: () => ({ fs: { readFile: async (path: string) => disk.files.get(path) ?? "" } }),
 }))
 vi.mock("@/features/capture/sharedItems", () => ({

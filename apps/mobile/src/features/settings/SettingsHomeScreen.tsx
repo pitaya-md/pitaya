@@ -1,4 +1,3 @@
-import { useVaultStore } from "@pitaya/core"
 import { useMemo, useState } from "react"
 import { Platform, SectionList, StyleSheet, Text, View } from "react-native"
 
@@ -10,7 +9,7 @@ import { isCloudServer, serverLabel } from "@/features/account/accountServer"
 import { usePlanLabel } from "@/features/billing/billingAdapter"
 import { useUpdateCount } from "@/features/marketplace/marketplaceStore"
 import { openSettings, presentSheet, type SettingsPage } from "@/features/navigation/routes"
-import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
+import { ListCell, listCellStyles, ListSectionHeader } from "@/features/search/ListCell"
 import { COLOR_SCHEME_LABELS } from "@/features/settings/appearanceOptions"
 import {
 	EXTENSION_SETTINGS_LINKS,
@@ -18,9 +17,10 @@ import {
 	type SettingsLink,
 	SYNC_SETTINGS_LINKS,
 } from "@/features/settings/settingsPages"
+import { useSettings } from "@/features/settings/useSettings"
 import { useSyncSummary } from "@/features/sync/syncStatus"
 import { useMobileColors } from "@/hooks/useMobileColors"
-import { useSettings } from "@/features/settings/useSettings"
+import { useVaultStore } from "@/stores/vaultStore"
 
 const IS_IOS = Platform.OS === "ios"
 

@@ -1,7 +1,8 @@
-import { getErrorMessage, toEntryFileName, useVaultStore, validateEntryName } from "@pitaya/core"
-import { getBaseName, getParentPath } from "@pitaya/platform/utils"
-
 import { renameVaultEntry } from "@/features/file-explorer/entryActions"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getBaseName, getParentPath } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
+import { toEntryFileName, validateEntryName } from "@/vault/fileName"
 
 export type NoteRenameResult = { path: string } | { error: string }
 

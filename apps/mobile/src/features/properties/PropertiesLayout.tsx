@@ -1,4 +1,3 @@
-import { useEditorStore } from "@pitaya/core"
 import { useGlobalSearchParams } from "expo-router"
 import { Stack } from "expo-router/stack"
 import { useState } from "react"
@@ -6,6 +5,7 @@ import { Platform } from "react-native"
 
 import { PropertiesProvider } from "@/features/properties/PropertiesContext"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { useEditorStore } from "@/stores/editorStore"
 
 const IS_IOS = Platform.OS === "ios"
 

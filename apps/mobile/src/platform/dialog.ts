@@ -1,16 +1,11 @@
-import type {
-	AlertDialogOptions,
-	ConfirmDialogOptions,
-	FileDialogOptions,
-	Platform,
-} from "@pitaya/platform"
-import { toMessageOptions } from "@pitaya/platform/utils"
 import * as DocumentPicker from "expo-document-picker"
 import { Directory, File } from "expo-file-system"
 import { Alert } from "react-native"
 
+import { toMessageOptions } from "@/utils/paths"
+
 import { getAppDirectory, normalizeUri } from "./appStorage"
-import { unsupportedPhase1 } from "./unsupported"
+import type { AlertDialogOptions, ConfirmDialogOptions, FileDialogOptions, Platform } from "./index"
 import { pickVaultFolder } from "./vaultRoots"
 
 const STAGING_DIRECTORY = ".picked"
@@ -29,10 +24,10 @@ function stagingDirectory(): Directory {
 	return directory
 }
 
-async function pickDocuments(options: FileDialogOptions | undefined, multiple: boolean) {
+async function pickDocuments(options?: FileDialogOptions) {
 	const result = await DocumentPicker.getDocumentAsync({
 		copyToCacheDirectory: true,
-		multiple,
+		multiple: true,
 		type: "*/*",
 	})
 	if (result.canceled) return []
@@ -54,11 +49,8 @@ async function pickDocuments(options: FileDialogOptions | undefined, multiple: b
 }
 
 export const dialogApi = {
-	pickFile: async (options) => (await pickDocuments(options, false))[0] ?? null,
-	pickFiles: (options) => pickDocuments(options, true),
+	pickFiles: pickDocuments,
 	pickFolder: () => pickVaultFolder(),
-	revealFolder: () => unsupportedPhase1("dialog.revealFolder"),
-	saveFile: () => unsupportedPhase1("dialog.saveFile"),
 	showAlert: async (titleOrOptions: string | AlertDialogOptions, message?: string) => {
 		const options = toMessageOptions(titleOrOptions, message)
 		return new Promise<void>((resolve) => {
@@ -87,5 +79,4 @@ export const dialogApi = {
 			])
 		})
 	},
-	showContextMenu: () => unsupportedPhase1("dialog.showContextMenu"),
 } satisfies Platform["dialog"]

@@ -5,7 +5,7 @@ import {
 	normalizeUnicode,
 	toVaultRelativePath,
 	VAULT_CONFIG_DIR,
-} from "@pitaya/platform/utils"
+} from "@/utils/paths"
 
 /** The path that a bookmark keeps, for a note of the vault given with or without its root. */
 export function toBookmarkPath(vaultPath: string | null | undefined, path: string): string {

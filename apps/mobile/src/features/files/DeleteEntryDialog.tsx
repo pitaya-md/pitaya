@@ -1,9 +1,9 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
-import { getBaseName, stripMarkdownExtension } from "@pitaya/platform/utils"
-
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { toast } from "@/features/feedback/useToast"
+import { useVaultStore } from "@/stores/vaultStore"
 import { triggerDeleteHaptic } from "@/utils/haptics"
+import { getBaseName, stripMarkdownExtension } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 export const DELETE_ENTRY_MESSAGE =
 	"The file is moved to the trash on this device. Synced devices remove it on their next sync and keep a copy in Deleted notes for 30 days."

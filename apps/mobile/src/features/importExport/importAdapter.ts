@@ -1,12 +1,3 @@
-import {
-	getErrorMessage,
-	openVaultSession,
-	registerVaultFolder,
-	useVaultStore,
-} from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-import { getBaseName, joinPath } from "@pitaya/platform/utils"
-
 import { refreshBookmarks } from "@/features/bookmarks/bookmarksStore"
 import type {
 	FilePreview,
@@ -16,10 +7,11 @@ import type {
 	PlannedFile,
 } from "@/features/importExport/importTypes"
 import { refreshTemplates } from "@/features/templates/templatesStore"
+import { getPlatform } from "@/platform"
 import {
 	type ImportFile,
-	type ImportFolder,
 	importFiles,
+	type ImportFolder,
 	importObsidian,
 	inspectImportFile,
 	type ObsidianImport,
@@ -28,6 +20,11 @@ import {
 } from "@/platform/imports"
 import { refreshSettings } from "@/platform/settingsState"
 import { registerDeviceFolder } from "@/platform/vaultRoots"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getBaseName, joinPath } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
+import { registerVaultFolder } from "@/vault/addVault"
+import { openVaultSession } from "@/vault/vaultSession"
 
 const FILTERS = [{ extensions: ["csv", "html", "htm", "pdf"], name: "CSV, HTML and PDF" }]
 

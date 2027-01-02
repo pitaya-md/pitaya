@@ -1,17 +1,18 @@
-import type { FileEntry, Platform, VaultMetadata } from "@pitaya/platform"
+import { Directory, Paths } from "expo-file-system"
+
 import {
 	compareFileEntries,
 	isHiddenVaultPath,
 	readOrCreateVaultFile,
 	type VaultTextIo,
-} from "@pitaya/platform/vault"
-import { Directory, Paths } from "expo-file-system"
+} from "@/vault/vaultFiles"
 
 import type { VaultIdentity } from "../../modules/pitaya-core"
 import { normalizeUri } from "./appStorage"
 import { askVault, type CorePath, scanCoreVault } from "./coreVaults"
 import { isNotFoundError } from "./errors"
 import { readTextFile, writeTextFile } from "./fs"
+import type { FileEntry, Platform, VaultMetadata } from "./index"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
 import { normalizeFileEntry, routeStoragePath } from "./pathResolver"
 import { vaultRegistryApi } from "./registry"

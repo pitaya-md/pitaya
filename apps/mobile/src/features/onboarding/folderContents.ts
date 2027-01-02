@@ -1,5 +1,5 @@
-import { getPlatform } from "@pitaya/platform"
-import { joinPath } from "@pitaya/platform/utils"
+import { getPlatform } from "@/platform"
+import { joinPath } from "@/utils/paths"
 
 /** A file or a folder that is directly in the folder that may become a vault. */
 export interface FolderItem {

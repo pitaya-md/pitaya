@@ -1,5 +1,3 @@
-import { useSyncStore } from "@pitaya/core"
-import type { SyncPreferences } from "@pitaya/platform"
 import { useState } from "react"
 import { Alert } from "react-native"
 
@@ -13,6 +11,8 @@ import {
 import { openSettings } from "@/features/navigation/routes"
 import { FormTextField } from "@/features/sync/FormControls"
 import { resolveExcludedPaths, setExcludedPath } from "@/features/sync/syncAdapter"
+import type { SyncPreferences } from "@/platform"
+import { useSyncStore } from "@/stores/syncStore"
 
 type AppStateKey = Exclude<keyof SyncPreferences, "excludedPaths" | "ignoreImages">
 

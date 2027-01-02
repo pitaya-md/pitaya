@@ -1,4 +1,3 @@
-import { useVaultStore } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 
@@ -14,6 +13,7 @@ import { useStartHold } from "@/features/onboarding/startHold"
 import { PluginModalHost } from "@/features/plugins/PluginModalHost"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { useMobileRuntime } from "@/hooks/useMobileRuntime"
+import { useVaultStore } from "@/stores/vaultStore"
 
 const NESTED_STACK = { headerShown: false }
 

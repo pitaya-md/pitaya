@@ -1,4 +1,3 @@
-import { getBaseName, getErrorMessage } from "@pitaya/core"
 import type { Href } from "expo-router"
 
 import type { MenuGroup } from "@/components/ui/menuTypes"
@@ -11,6 +10,8 @@ import { useEntryMenuGroups } from "@/features/file-explorer/useEntryMenuGroups"
 import { openNote } from "@/features/navigation/routes"
 import type { DatabasePage, DatabaseRow } from "@/platform/databases"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { getBaseName } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 function statusGroup(status: DatabasePage["status"], row: DatabaseRow): MenuGroup {
 	if (!status) return []

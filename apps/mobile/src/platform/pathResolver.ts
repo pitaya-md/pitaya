@@ -1,24 +1,14 @@
-import type { FileEntry, FileMetadata } from "@pitaya/platform"
-import {
-	getBaseName,
-	getParentPath,
-	joinPath,
-	normalizePath,
-	toVaultRelativePath,
-} from "@pitaya/platform/utils"
-import { toFileEntry, toFileMetadata } from "@pitaya/platform/vault"
 import { Directory, File } from "expo-file-system"
+
+import { getBaseName, getParentPath, normalizePath, toVaultRelativePath } from "@/utils/paths"
+import { toFileEntry, toFileMetadata } from "@/vault/vaultFiles"
 
 import { assertSupportedPath, isActualDirectoryPath } from "./appStorage"
 import { type CorePath, toCorePath } from "./coreVaults"
 import { MobilePathNotFoundError } from "./errors"
+import type { FileEntry, FileMetadata } from "./index"
 import { isMobileVaultLogicalPath } from "./mobile-vault-paths"
-import {
-	findDirectory,
-	findEntry,
-	findMobileVaultRootByPath,
-	rememberActualUri,
-} from "./vaultRoots"
+import { findDirectory, findEntry, findMobileVaultRootByPath } from "./vaultRoots"
 
 type ResolvedEntry =
 	| {
@@ -85,20 +75,14 @@ async function resolveLogicalDirectory(path: string): Promise<Directory> {
 	const relativePath = toVaultRelativePath(normalizedPath, root.logicalPath)
 	if (relativePath === null) throw new Error(`${path} is not inside ${root.logicalPath}`)
 
-	if (!relativePath) {
-		rememberActualUri(root.logicalPath, root.directoryUri)
-		return rootDirectory
-	}
+	if (!relativePath) return rootDirectory
 
 	let currentDirectory = rootDirectory
-	let currentLogicalPath = root.logicalPath
 	for (const segment of relativePath.split("/")) {
-		currentLogicalPath = joinPath(currentLogicalPath, segment)
 		const nextDirectory = findDirectory(currentDirectory, segment, root)
 		if (!nextDirectory) {
 			throw new MobilePathNotFoundError(`Directory does not exist: ${normalizedPath}`)
 		}
-		rememberActualUri(currentLogicalPath, nextDirectory.uri)
 		currentDirectory = nextDirectory
 	}
 
@@ -119,8 +103,6 @@ async function resolveLogicalEntry(path: string): Promise<ResolvedEntry> {
 	const parent = await resolveLogicalDirectory(getMobileParentPath(normalizedPath))
 	const entry = findEntry(parent, getBaseName(normalizedPath), root)
 	if (!entry) throw new MobilePathNotFoundError(`Path does not exist: ${normalizedPath}`)
-
-	rememberActualUri(normalizedPath, entry.uri)
 
 	if (entry instanceof Directory) {
 		return {

@@ -1,8 +1,8 @@
-import { useVaultStore } from "@pitaya/core"
 import { useEffect } from "react"
 
 import { getSharedItems, nextSharedItem, useSharedItems } from "@/features/capture/sharedItems"
 import { presentSheet } from "@/features/navigation/routes"
+import { useVaultStore } from "@/stores/vaultStore"
 
 /** What was offered since the app started, by vault. The rest waits on the start screen. */
 const offered = new Set<string>()
