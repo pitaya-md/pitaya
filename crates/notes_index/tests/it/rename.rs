@@ -516,3 +516,50 @@ fn an_earlier_text_follows_notes_that_took_the_places_of_others() {
     let after = follow(&["A.md", "B.md"], &trade, "[[A]] [[B]]");
     assert_eq!(after, "[[B]] [[A]]");
 }
+
+#[test]
+fn a_canvas_follows_its_notes_and_keeps_the_rest_as_it_is() {
+    let canvas = r##"{
+  "made by": "another app",
+  "nodes": [
+    {"id":"a", "type":"file", "file":"Trip.md", "subpath":"#Day 1", "x":0, "y":0.50, "mine":[1]},
+    {"id":"b","type":"text","text":"\u0041 \"[[Trip|go]]\"\n[x](Trip.md)","x":0},
+    {"id":"c","type":"group","background":"img/lake.png","label":"[[Trip]]"},
+    {"id":"d","type":"file","file":"Old/Trip.md"},
+    {"id":"e","type":"text","text":"caf\u00e9"},
+    5
+  ]
+}"##;
+    let files = [
+        ("Plan.canvas", canvas),
+        ("Broken.canvas", "{\"nodes\": [{\"file\":\"Trip.md\""),
+        ("Trip.md", "## Day 1\n"),
+        ("img/lake.png", ""),
+    ];
+    let mut notes = Notes::new(&files);
+    let snapshot = notes.snapshot();
+    let backlinks = snapshot.backlinks(&path("Trip.md"));
+    assert_eq!(backlinks.len(), 1);
+    let lines: Vec<_> = backlinks[0].links.iter().map(|link| link.line).collect();
+    assert_eq!(lines, [0, 1, 1]);
+    assert_eq!(snapshot.notes().count(), 1);
+
+    let report = rename(&mut notes, "Trip.md", "Plans/Sea trip.md");
+    assert!(report.failed.is_empty() && report.unwritable.is_empty());
+    rename(&mut notes, "img", "Pictures");
+    let snapshot = notes.snapshot();
+    let trip = path("Plans/Sea trip.md");
+    let plan = snapshot.plan_heading_rename(&notes.vault, &trip, 0, "The \"first\" day");
+    plan.unwrap().apply(&notes.vault).unwrap();
+
+    let expected = canvas
+        .replace("\"file\":\"Trip.md\"", "\"file\":\"Plans/Sea trip.md\"")
+        .replace("#Day 1", "#The \\\"first\\\" day")
+        .replace(
+            "\\u0041 \\\"[[Trip|go]]\\\"\\n[x](Trip.md)",
+            "A \\\"[[Sea trip|go]]\\\"\\n[x](Plans/Sea%20trip.md)",
+        )
+        .replace("img/lake.png", "Pictures/lake.png");
+    assert_eq!(notes.text("Plan.canvas"), expected);
+    assert_eq!(notes.text("Broken.canvas"), files[1].1);
+}

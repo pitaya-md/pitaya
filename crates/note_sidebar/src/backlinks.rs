@@ -6,7 +6,7 @@ use gpui::{
     Window, div, prelude::FluentBuilder,
 };
 use live_index::{Answered, IndexQuery, LiveIndex, title};
-use notes_index::{Link, Snapshot};
+use notes_index::{Link, SearchText, Snapshot};
 use row_list::{Row, RowList, RowListEvent, RowPlace, RowTitle};
 use search::{CancelToken, Query};
 use ui::{Button, ButtonVariant, ControlSize, IconName, rems_from_px};
@@ -186,14 +186,14 @@ fn unlinked_rows(
         (source != *note && !linked.contains(&source)).then_some(source)
     });
     let mentions = sources.filter_map(|source| {
-        let text = vault.read(&source).ok()?.text;
-        let matches = query.matches(&text, 1);
+        let shown = SearchText::of(&vault.read(&source).ok()?);
+        let matches = query.matches(&shown.text, 1);
         let snippet = matches.snippets.into_iter().next()?;
         Some(LinkRow::Mention {
             note: source,
             passage: snippet.text.into(),
             marks: snippet.highlights,
-            range: matches.ranges.into_iter().next()?,
+            range: shown.place_in_file(matches.ranges.into_iter().next()?),
             is_linked: false,
         })
     });

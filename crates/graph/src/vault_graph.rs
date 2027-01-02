@@ -23,7 +23,7 @@ pub struct Node {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum NodeKind {
     Note,
-    /// A file that is not a note.
+    /// A file that is not a note, such as a picture or a canvas.
     Attachment,
     Tag,
     /// Something that notes link to and that is not there.
@@ -91,7 +91,7 @@ impl Graph {
     pub fn with_missing(mut self, notes: &Snapshot) -> Self {
         let missing: Vec<_> = {
             let files = self.nodes.iter().zip(0..);
-            let files = files.filter(|(node, _)| node.kind == NodeKind::Note);
+            let files = files.filter(|(node, _)| node.kind != NodeKind::Tag);
             let places: FxHashMap<&str, u32> =
                 files.map(|(node, place)| (&*node.name, place)).collect();
             let missing = notes.missing_notes().into_iter().map(|missing| {
