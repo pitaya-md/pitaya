@@ -6,7 +6,7 @@ use sync_ui::VaultSync;
 pub(crate) struct Change {
     sync: WeakEntity<VaultSync>,
     problem: Option<SharedString>,
-    running: Option<Task<()>>,
+    is_running: bool,
 }
 
 impl Change {
@@ -14,7 +14,7 @@ impl Change {
         Self {
             sync,
             problem: None,
-            running: None,
+            is_running: false,
         }
     }
 
@@ -23,7 +23,7 @@ impl Change {
     }
 
     pub fn is_running(&self) -> bool {
-        self.running.is_some()
+        self.is_running
     }
 
     /// Asks the server for a change, and does `then` once everyone sees it.
@@ -57,10 +57,11 @@ impl Change {
         };
         self.problem = None;
         let changed = sync.update(cx, change);
-        self.running = Some(cx.spawn(async move |this, cx| {
+        self.is_running = true;
+        cx.spawn(async move |this, cx| {
             let changed = changed.await;
             this.update(cx, |this, cx| {
-                this.running = None;
+                this.is_running = false;
                 cx.notify();
                 match changed {
                     Ok(result) => then(result, cx),
@@ -68,7 +69,8 @@ impl Change {
                 }
             })
             .ok();
-        }));
+        })
+        .detach();
         cx.notify();
     }
 }

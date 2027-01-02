@@ -1,7 +1,10 @@
 use std::{io::Read, sync::Arc, time::Duration};
 
 use flate2::read::GzDecoder;
-use gpui::{Entity, TestAppContext, VisualTestContext, px, size};
+use gpui::{
+    Entity, InputEvent as _, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext,
+    VisualTestContext, px, size,
+};
 use plugin_host::PluginKind;
 use plugin_ui::{PluginPackage, Plugins};
 use pretty_assertions::assert_eq;
@@ -121,6 +124,53 @@ fn a_published_note_follows_its_changes_until_it_is_stopped(cx: &mut TestAppCont
         .spawn(async move |_| stopped.await.unwrap())
         .detach();
     until("the stop", view_cx, |_| opened(&server, &link).is_none());
+}
+
+#[gpui::test]
+fn a_note_is_published_when_the_dialog_closes_at_once(cx: &mut TestAppContext) {
+    let server = TestServer::new(Arc::new(SystemClock));
+    let owner = Owner::new(&server, cx);
+    let open = owner.window.vault(cx);
+    until("the note on the server", cx, |_| {
+        server.files(&owner.vault).len() == 1
+    });
+    let links = cx.update(|cx| PublicLinks::of(&open, cx));
+    let sync = owner.sync.clone();
+    let (view, view_cx) =
+        cx.add_window_view(|_, cx| PublishView::new(links.clone(), &sync, vault_path(NOTE), cx));
+    view_cx.simulate_resize(size(px(700.), px(700.)));
+    until("the answer of the server", view_cx, |cx| {
+        links.read_with(cx, |links, _| links.is_offered())
+    });
+    view_cx.update(|window, _| window.refresh());
+    let position = view_cx.debug_bounds("publish.switch").unwrap().center();
+
+    view_cx.update(|window, cx| {
+        let (button, modifiers) = (MouseButton::Left, Modifiers::none());
+        let down = MouseDownEvent {
+            button,
+            modifiers,
+            position,
+            click_count: 1,
+            first_mouse: false,
+        };
+        let up = MouseUpEvent {
+            button,
+            modifiers,
+            position,
+            click_count: 1,
+        };
+        window.dispatch_event(down.to_platform_input(), cx);
+        window.dispatch_event(up.to_platform_input(), cx);
+        window.remove_window();
+    });
+    let closed = view.downgrade();
+    drop(view);
+
+    until("the link", cx, |cx| {
+        links.read_with(cx, |links, _| links.link(&vault_path(NOTE)).is_some())
+    });
+    closed.assert_released();
 }
 
 #[gpui::test]
