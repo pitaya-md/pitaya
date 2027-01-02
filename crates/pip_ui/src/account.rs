@@ -8,6 +8,7 @@ use std::{
 
 use agent::ModelChoice;
 use gpui::{App, AppContext, Context, Entity, Global, SharedString};
+use language::tr;
 use language_model::{Model, ModelError, Provider};
 use language_models::{
     Account, Anthropic, ApiKey, ChatGpt, KeptKey, OpenAi, SignInError, SignOutError, Who,
@@ -292,7 +293,7 @@ impl PipAccount {
 
     fn offer(&mut self, models: Vec<Model>, cx: &mut Context<Self>) {
         if models.is_empty() {
-            self.fail("This account has no model that Pip can use".into(), cx);
+            self.fail(tr!("This account has no model that Pip can use").into(), cx);
         }
         self.models = models;
     }
@@ -332,7 +333,7 @@ impl PipAccount {
             return;
         }
         let Some(key) = ApiKey::new(key) else {
-            return self.fail("This is not a key".into(), cx);
+            return self.fail(tr!("This is not a key").into(), cx);
         };
         self.problem = None;
         let services = self.services.clone();
@@ -362,7 +363,7 @@ impl PipAccount {
                         this.state = AccountState::SignedOut;
                         this.problem = Some(match error {
                             ModelError::KeyRefused(company) => {
-                                format!("{company} did not accept this key").into()
+                                tr!("{company} did not accept this key").into()
                             }
                             error => sentence(&error),
                         });
@@ -444,9 +445,10 @@ impl PipAccount {
         let services = self.services.clone();
         let is_key = matches!(self.payer(), Some(Payer::Key { .. }));
         let sign_out = move || match is_key {
-            true => services.anthropic_key.remove().map_err(|error| {
-                format!("the key is still in the keychain of this computer: {error}")
-            }),
+            true => services
+                .anthropic_key
+                .remove()
+                .map_err(|error| tr!("the key is still in the keychain of this computer: {error}")),
             false => services.chat_gpt.sign_out().map_err(|error| {
                 if let SignOutError::StillKept(reason) = &error {
                     log::error!("the ChatGPT account could not be removed: {reason}");

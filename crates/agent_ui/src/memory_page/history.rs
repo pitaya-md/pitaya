@@ -1,6 +1,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use jiff::Timestamp;
+use language::{Text, tr};
 use memory::{
     AgentName, Kind, MemoryNote,
     store::{Action, NoteChange, Past, PastState, RunId},
@@ -46,25 +47,25 @@ impl PastChange {
         matches!(self.past.state, PastState::Undone { .. })
     }
 
-    pub fn detail(&self) -> &'static str {
+    pub fn detail(&self) -> Text {
         match self.past.state {
-            PastState::Undone { .. } => return "Undone",
-            PastState::ChangedSince => return "The note changed since",
+            PastState::Undone { .. } => return tr!("Undone"),
+            PastState::ChangedSince => return tr!("The note changed since"),
             PastState::CanBeUndone => {}
         }
         let change = &self.past.change;
         match change.action {
-            Action::Create => "New memory",
-            Action::Supersede => "New memory, in place of another",
-            Action::Update => "Changed memory",
-            Action::Retire => "No longer true",
-            Action::KeepOne => "Kept in place of another",
-            Action::KeepBoth => "True, and so is another",
+            Action::Create => tr!("New memory"),
+            Action::Supersede => tr!("New memory, in place of another"),
+            Action::Update => tr!("Changed memory"),
+            Action::Retire => tr!("No longer true"),
+            Action::KeepOne => tr!("Kept in place of another"),
+            Action::KeepBoth => tr!("True, and so is another"),
             Action::AcceptSuggestion(_) if change.note.before.is_none() => {
-                "New note that you accepted"
+                tr!("New note that you accepted")
             }
-            Action::AcceptSuggestion(_) => "Suggestion that you accepted",
-            Action::Undo(_) => "Undone",
+            Action::AcceptSuggestion(_) => tr!("Suggestion that you accepted"),
+            Action::Undo(_) => tr!("Undone"),
         }
     }
 }

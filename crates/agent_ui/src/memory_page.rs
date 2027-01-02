@@ -14,6 +14,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Pixels, Rems, Render, SharedString, Styled,
     Subscription, Task, WeakEntity, Window, canvas, div, prelude::FluentBuilder, px,
 };
+use language::{Text, tr};
 use markdown_ui::MessageField;
 use memory::{
     Kind,
@@ -37,7 +38,7 @@ use self::{
     detail::{Replaced, Shown, ShownChange, ShownMemory, ShownSuggestion, ShownUnreviewed},
     history::{PastChange, Run},
     rows::{Key, PageRow},
-    words::{agent_name, changes, name, quoted, title},
+    words::{agent_name, name, quoted, title},
 };
 use crate::{AgentMemory, agent_memory::sentence, settings_page};
 
@@ -75,22 +76,22 @@ impl Section {
         Self::ALL.into_iter().find(|section| section.id() == id)
     }
 
-    fn when_empty(self) -> (IconName, &'static str, &'static str) {
+    fn when_empty(self) -> (IconName, Text, Text) {
         match self {
             Self::Review => (
                 IconName::Check,
-                "All reviewed",
-                "When an agent suggests or changes something, it shows here.",
+                tr!("All reviewed"),
+                tr!("When an agent suggests or changes something, it shows here."),
             ),
             Self::Memories => (
                 IconName::Bulb,
-                "No memories here",
-                "What agents learn about your work shows here.",
+                tr!("No memories here"),
+                tr!("What agents learn about your work shows here."),
             ),
             Self::History => (
                 IconName::History,
-                "No changes yet",
-                "What agents did in the last 30 days shows here.",
+                tr!("No changes yet"),
+                tr!("What agents did in the last 30 days shows here."),
             ),
         }
     }
@@ -130,7 +131,7 @@ impl MemoryPage {
         let open = |request, window: &mut Window, cx: &mut App| {
             Task::ready(Ok(cx.new(|cx| Self::new(request, window, cx))))
         };
-        ItemKind::new(Self::ID, "Memory", open).icon(IconName::Bulb)
+        ItemKind::new(Self::ID, tr!("Memory"), open).icon(IconName::Bulb)
     }
 
     /// Shows what waits for the person, or the settings while the feature is off.
@@ -157,7 +158,7 @@ impl MemoryPage {
         } = request;
         let memory = AgentMemory::of(&vault, cx);
         let list = cx.new(|cx| {
-            RowList::new("Memory", cx)
+            RowList::new(tr!("Memory"), cx)
                 .with_row_height(cx.theme().metrics.scaled(ROW_HEIGHT))
                 .beside_content()
         });
@@ -306,7 +307,7 @@ impl MemoryPage {
         let moved = self.follow_renames(cx);
         let rows = self.rows(cx);
         let empty_text = match (self.section, self.kind) {
-            (Section::Memories, Some(_)) => "No memories of this kind",
+            (Section::Memories, Some(_)) => tr!("No memories of this kind").as_str(),
             _ => "",
         };
         let is_same_section = self.selected.get(&self.section) == self.selected_key(cx).as_ref();
@@ -548,7 +549,7 @@ impl MemoryPage {
             Some(Shown::Unreviewed(shown)) => {
                 let (path, seen) = (shown.memory.path.clone(), shown.memory.revision);
                 let title = title(&shown.memory.memory, &shown.memory.path);
-                let text = format!("“{title}” is reviewed.").into();
+                let text = tr!("“{title}” is reviewed.").into();
                 self.answer(
                     vec![path.clone()],
                     move |store| store.accept(&path, seen),
@@ -565,14 +566,14 @@ impl MemoryPage {
         match answered {
             Answered::Applied { change, .. } => {
                 let news = News {
-                    text: format!("“{}” has the change.", name(path)).into(),
+                    text: tr!("“{path}” has the change.", path = name(path)).into(),
                     undo: change.map(|change| (change, vec![path.clone()])),
                 };
                 self.report(news, cx);
                 true
             }
             Answered::Changed(_) => {
-                self.problem = Some("The note just changed, so nothing was written.".into());
+                self.problem = Some(tr!("The note just changed, so nothing was written.").into());
                 false
             }
             Answered::Rejected => false,
@@ -585,8 +586,8 @@ impl MemoryPage {
                 let suggestion = &shown.open.suggestion;
                 let id = suggestion.id;
                 let text = match suggestion.before {
-                    Some(_) => format!("“{}” stays as it is.", name(&suggestion.path)),
-                    None => format!("“{}” was not created.", name(&suggestion.path)),
+                    Some(_) => tr!("“{name}” stays as it is.", name = name(&suggestion.path)),
+                    None => tr!("“{name}” was not created.", name = name(&suggestion.path)),
                 };
                 let text = text.into();
                 self.answer(
@@ -621,11 +622,11 @@ impl MemoryPage {
             Decision::KeepBoth => None,
         };
         let text = match kept {
-            Some(kept) => format!(
-                "“{}” is the one that is true.",
-                title(&kept.memory, &kept.path)
+            Some(kept) => tr!(
+                "“{title}” is the one that is true.",
+                title = title(&kept.memory, &kept.path)
             ),
-            None => "Both are true.".to_owned(),
+            None => tr!("Both are true.").to_string(),
         };
         self.answer(
             notes.clone(),
@@ -654,8 +655,8 @@ impl MemoryPage {
             move |store| store.undo(change),
             |this, undone, cx| {
                 let text = match undone {
-                    Undone::Restored => "The change is undone.",
-                    Undone::Changed(_) => "The text changed since, so nothing was undone.",
+                    Undone::Restored => tr!("The change is undone."),
+                    Undone::Changed(_) => tr!("The text changed since, so nothing was undone."),
                 };
                 let text = text.into();
                 this.report(News { text, undo: None }, cx);
@@ -671,22 +672,27 @@ impl MemoryPage {
         };
         let count = run.left().count();
         let notes: Vec<_> = run.left_notes().map(|note| self.place_of(note)).collect();
-        let message = format!(
-            "This takes back what it did in {}. A note that changed since then stays as it is. \
-             This cannot be taken back.",
-            quoted(run.left_names())
+        let message = tr!(
+            "This takes back what it did in {names}. A note that changed since then stays as it \
+             is. This cannot be taken back.",
+            names = quoted(run.left_names())
         );
-        let title = format!("Undo {} by {}?", changes(count), agent_name(run.agent()));
+        let title = tr!(
+            count,
+            one: "Undo {count} change by {agent}?",
+            other: "Undo {count} changes by {agent}?",
+            agent = agent_name(run.agent())
+        );
         let alert = Alert {
             title: title.into(),
             message: message.into(),
             buttons: vec![
                 AlertButton {
-                    label: "Undo All".into(),
+                    label: tr!("Undo All").into(),
                     role: ButtonRole::Destructive,
                 },
                 AlertButton {
-                    label: "Cancel".into(),
+                    label: tr!("Cancel").into(),
                     role: ButtonRole::Cancel,
                 },
             ],
@@ -800,12 +806,12 @@ impl MemoryPage {
     }
 
     fn sections(&self, cx: &Context<Self>) -> SegmentedControl {
-        let labels = ["Review", "Memories", "History"];
+        let labels = [tr!("Review"), tr!("Memories"), tr!("History")];
         let selected = Section::ALL.iter().position(|other| *other == self.section);
         let this = cx.weak_entity();
         SegmentedControl::new(
             "section",
-            "What to show",
+            tr!("What to show"),
             labels,
             selected.unwrap_or_default(),
         )
@@ -817,12 +823,19 @@ impl MemoryPage {
     }
 
     fn kinds(&self, cx: &Context<Self>) -> ChoicePills {
-        let names = ["All", "Decisions", "Preferences", "Facts", "Steps"].map(ChoicePill::new);
+        let names = [
+            tr!("All"),
+            tr!("Decisions"),
+            tr!("Preferences"),
+            tr!("Facts"),
+            tr!("Steps"),
+        ]
+        .map(ChoicePill::new);
         let mut kinds = Kind::ALL.iter();
         let selected = kinds.position(|kind| Some(*kind) == self.kind);
         let selected = selected.map_or(0, |index| index + 1);
         let this = cx.weak_entity();
-        ChoicePills::new("kind", "Kind of memory", names, Some(selected))
+        ChoicePills::new("kind", tr!("Kind of memory"), names, Some(selected))
             .compact()
             .on_select(move |index, window, cx| {
                 let kind = index.checked_sub(1).map(|index| Kind::ALL[index]);
@@ -895,7 +908,7 @@ impl MemoryPage {
 
     fn render_news(&self, news: &News, cx: &Context<Self>) -> impl IntoElement + use<> {
         let undo = news.undo.clone().map(|(change, notes)| {
-            let undo = Button::new("undo-accepted", "Undo")
+            let undo = Button::new("undo-accepted", tr!("Undo"))
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Small)
                 .disabled(self.is_answering)
@@ -920,7 +933,7 @@ impl MemoryPage {
     }
 
     fn render_off(cx: &App) -> AnyElement {
-        let settings = Button::new("settings", "Open Settings")
+        let settings = Button::new("settings", tr!("Open Settings"))
             .variant(ButtonVariant::Secondary)
             .on_click(|_, _, cx| open_settings(Some(settings_page::PAGE), cx));
         div()
@@ -935,7 +948,7 @@ impl MemoryPage {
             .child(
                 div()
                     .text_color(cx.theme().colors.text_secondary)
-                    .child("Agents are off in this vault on this computer."),
+                    .child(tr!("Agents are off in this vault on this computer.").as_str()),
             )
             .child(settings)
             .into_any_element()
@@ -983,19 +996,22 @@ impl RunAnswer {
 
     fn news(&self) -> News {
         let result = match self.undone {
-            0 => "Nothing was undone.".to_owned(),
+            0 => tr!("Nothing was undone.").to_string(),
             undone if undone < self.of => {
-                format!("Only {undone} of {} are undone.", changes(self.of))
+                tr!("Only {undone} of {all} changes are undone.", all = self.of)
             }
-            1 => "1 change is undone.".to_owned(),
-            undone => format!("{} are undone.", changes(undone)),
+            undone => tr!(
+                undone,
+                one: "{undone} change is undone.",
+                other: "{undone} changes are undone."
+            ),
         };
         let text = match (&self.error, self.kept.is_empty()) {
             (Some(error), _) => format!("{result} {error}"),
             (None, true) => result,
             (None, false) => {
                 let kept = quoted(&self.kept);
-                format!("{result} What changed since stays as it is: {kept}.")
+                tr!("{result} What changed since stays as it is: {kept}.")
             }
         };
         News {
@@ -1015,7 +1031,7 @@ impl Focusable for MemoryPage {
 
 impl Item for MemoryPage {
     fn title(&self, _: &App) -> SharedString {
-        "Memory".into()
+        tr!("Memory").into()
     }
 
     fn state(&self, _: &App) -> Value {

@@ -61,19 +61,6 @@ pub enum Ended {
     Asks,
 }
 
-impl Ended {
-    /// For the person, when the turn has no answer.
-    pub fn notice(self) -> Option<&'static str> {
-        match self {
-            Self::Answered | Self::Asks => None,
-            Self::Stopped => Some("You stopped Pip."),
-            Self::Paused => {
-                Some("Pip used many steps and has no answer yet. Do you want it to go on?")
-            }
-        }
-    }
-}
-
 #[derive(Debug, thiserror::Error)]
 pub enum TurnError {
     #[error(transparent)]

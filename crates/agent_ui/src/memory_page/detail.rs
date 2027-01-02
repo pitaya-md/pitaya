@@ -4,6 +4,7 @@ use gpui::{
     div, prelude::FluentBuilder, relative,
 };
 use history_ui::{ChangeList, sheet};
+use language::{Text, tr};
 use markdown_ui::ReadingText;
 use memory::{
     Status,
@@ -135,20 +136,26 @@ impl ShownSuggestion {
     }
 
     /// Why it cannot be accepted.
-    pub fn obstacle(&self) -> Option<&'static str> {
+    pub fn obstacle(&self) -> Option<Text> {
         let divergence = self.open.divergence.as_ref()?;
         Some(match (&self.open.suggestion.before, &divergence.current) {
             (None, _) => {
-                "A note with this name exists now. It is as you left it, and nothing is written \
-                 over it."
+                tr!(
+                    "A note with this name exists now. It is as you left it, and nothing is \
+                     written over it."
+                )
             }
             (Some(_), None) => {
-                "The note is no longer in this place, so there is nothing to change. The \
-                 suggestion stays until you dismiss it."
+                tr!(
+                    "The note is no longer in this place, so there is nothing to change. The \
+                     suggestion stays until you dismiss it."
+                )
             }
             (Some(_), Some(_)) => {
-                "The same lines changed after the agent read the note. The note is as you left it, \
-                 and the suggestion can no longer be put in by itself."
+                tr!(
+                    "The same lines changed after the agent read the note. The note is as you \
+                     left it, and the suggestion can no longer be put in by itself."
+                )
             }
         })
     }
@@ -227,7 +234,7 @@ impl Shown {
             Self::Unreviewed(shown) => title(&shown.memory.memory, &shown.memory.path).into(),
             Self::Memory(shown) => title(&shown.stored.memory, &shown.stored.path).into(),
             Self::Change(shown) => shown.change.title.clone().into(),
-            Self::Doubt(_) => "Which one is true?".into(),
+            Self::Doubt(_) => tr!("Which one is true?").into(),
         }
     }
 
@@ -256,7 +263,7 @@ impl Shown {
             Self::Memory(_) => Vec::new(),
             Self::Doubt(doubt) => {
                 let agent = agent_name(doubt.new.memory.agent.as_ref());
-                vec![Some(format!(
+                vec![Some(tr!(
                     "{agent} found that these two do not go together. Click the one that is true."
                 ))]
             }
@@ -304,7 +311,7 @@ pub(super) fn changed(changes: AnyElement, cx: &App) -> Div {
     sheet(cx).min_h_0().flex().flex_col().child(changes)
 }
 
-pub(super) fn replaced(label: &'static str, replaced: &[Replaced], cx: &App) -> Option<Div> {
+pub(super) fn replaced(label: Text, replaced: &[Replaced], cx: &App) -> Option<Div> {
     let colors = &cx.theme().colors;
     let (quiet, text) = (colors.text_secondary, colors.text_secondary);
     let sheets = replaced.iter().map(|old| {
@@ -344,7 +351,7 @@ impl MemoryPage {
             )
         });
         let back = is_narrow.then(|| {
-            let back = Button::new("memory-back", "Memory")
+            let back = Button::new("memory-back", tr!("Memory"))
                 .variant(ButtonVariant::Ghost)
                 .icon(IconName::ChevronLeft)
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -427,7 +434,11 @@ impl MemoryPage {
             .text_center()
             .child(circle)
             .child(Label::new(title).weight(FontWeight::SEMIBOLD))
-            .child(div().text_color(colors.text_secondary).child(detail))
+            .child(
+                div()
+                    .text_color(colors.text_secondary)
+                    .child(detail.as_str()),
+            )
             .into_any_element()
     }
 
@@ -436,14 +447,14 @@ impl MemoryPage {
             return None;
         };
         let path = self.place_of(&shown.change.past.change.note);
-        let open = self.open_button(path, "Open Note", ButtonVariant::Ghost, cx)?;
+        let open = self.open_button(path, tr!("Open Note"), ButtonVariant::Ghost, cx)?;
         Some(open.into_any_element())
     }
 
     pub(super) fn open_button(
         &self,
         path: VaultPath,
-        label: &'static str,
+        label: Text,
         variant: ButtonVariant,
         cx: &Context<Self>,
     ) -> Option<Button> {
@@ -461,20 +472,20 @@ impl MemoryPage {
             Shown::Memory(shown) => scrolled("memory-text")
                 .child(div().flex_none().child(shown.text.clone()))
                 .child(Self::facts(&shown.stored))
-                .children(replaced("Took the place of", &shown.replaced, cx))
+                .children(replaced(tr!("Took the place of"), &shown.replaced, cx))
                 .into_any_element(),
             Shown::Change(shown) => {
                 let notice = match shown.change.past.state {
                     PastState::CanBeUndone => None,
-                    PastState::Undone { at } => Some(format!("Undone: {}.", when(at))),
+                    PastState::Undone { at } => Some(tr!("Undone: {at}.", at = when(at))),
                     PastState::ChangedSince => Some(
-                        "The note changed since, so this change cannot be undone by itself."
-                            .to_owned(),
+                        tr!("The note changed since, so this change cannot be undone by itself.")
+                            .to_string(),
                     ),
                 };
                 let label = match shown.change.past.change.action {
-                    Action::KeepBoth => "True as well",
-                    _ => "Took the place of",
+                    Action::KeepBoth => tr!("True as well"),
+                    _ => tr!("Took the place of"),
                 };
                 let old = replaced(label, &shown.replaced, cx);
                 Self::with_replaced(&shown.content, notice, old, cx)
@@ -502,7 +513,10 @@ impl MemoryPage {
                 .flex_col()
                 .gap(rems_from_px(20.))
                 .children(notice)
-                .child(changed(changes.view("Only its properties changed."), cx))
+                .child(changed(
+                    changes.view(tr!("Only its properties changed.")),
+                    cx,
+                ))
                 .children(replaced)
                 .into_any_element(),
         }
@@ -511,17 +525,24 @@ impl MemoryPage {
     fn facts(stored: &Stored) -> Div {
         let memory = &stored.memory;
         let agent = memory.agent.as_ref();
-        let writer = agent.map_or_else(|| "A person".to_owned(), |agent| agent_name(Some(agent)));
+        let writer = agent.map_or_else(
+            || tr!("A person").to_string(),
+            |agent| agent_name(Some(agent)),
+        );
         let project = memory.project.clone();
-        let is_reviewed = if memory.is_reviewed { "Yes" } else { "Not yet" };
+        let is_reviewed = if memory.is_reviewed {
+            tr!("Yes")
+        } else {
+            tr!("Not yet")
+        };
         let facts = [
-            ("Kind", kind_name(memory.kind).to_owned()),
+            (tr!("Kind"), kind_name(memory.kind).to_string()),
             (
-                "Project",
-                project.unwrap_or_else(|| "Everywhere".to_owned()),
+                tr!("Project"),
+                project.unwrap_or_else(|| tr!("Everywhere").to_string()),
             ),
-            ("Written by", writer),
-            ("Reviewed", is_reviewed.to_owned()),
+            (tr!("Written by"), writer),
+            (tr!("Reviewed"), is_reviewed.to_string()),
         ];
         let facts = facts.map(|(name, value)| {
             div()
@@ -594,14 +615,14 @@ impl MemoryPage {
                 let review = waits.then(|| {
                     self.button(
                         "memory.review",
-                        "Review",
+                        tr!("Review"),
                         ButtonVariant::Default,
                         false,
                         move |this, window, cx| this.review(key.clone(), window, cx),
                         cx,
                     )
                 });
-                let open = self.open_button(path, "Open as Note", ButtonVariant::Outline, cx);
+                let open = self.open_button(path, tr!("Open as Note"), ButtonVariant::Outline, cx);
                 let open = open.map(|open| div().child(open));
                 self.buttons(None, open.into_iter().chain(review).collect(), cx)
             }
@@ -615,7 +636,7 @@ impl MemoryPage {
                 let undo = is_possible.then(|| {
                     self.button(
                         "memory.undo",
-                        "Undo",
+                        tr!("Undo"),
                         ButtonVariant::Outline,
                         false,
                         |this, window, cx| this.undo_shown(window, cx),

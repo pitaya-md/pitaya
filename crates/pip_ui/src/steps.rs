@@ -1,4 +1,5 @@
 use agent::{ASK_FOR_FOLDER, Attached};
+use language::tr;
 use language_model::{Call, Content, Item};
 use vault::VaultPath;
 
@@ -54,26 +55,30 @@ impl Work {
 
     /// In a few words.
     pub fn summary(&self) -> String {
-        let count = |count: usize, one: &str, many: &str| match count {
-            0 => None,
-            1 => Some(format!("1 {one}")),
-            count => Some(format!("{count} {many}")),
-        };
         let mut parts = Vec::new();
         if self.is_searching {
-            parts.push("searched your memories".to_owned());
+            parts.push(tr!("searched your memories").to_string());
         }
-        if let Some(notes) = count(self.read.len(), "note", "notes") {
-            parts.push(format!("read {notes}"));
+        let count = self.read.len();
+        if count > 0 {
+            parts.push(tr!(count, one: "read {count} note", other: "read {count} notes"));
         }
-        if let Some(memories) = count(self.memories, "memory", "memories") {
-            parts.push(format!("changed {memories}"));
+        let count = self.memories;
+        if count > 0 {
+            parts
+                .push(tr!(count, one: "changed {count} memory", other: "changed {count} memories"));
         }
-        if let Some(changes) = count(self.suggested.len(), "change", "changes") {
-            parts.push(format!("suggested {changes}"));
+        let count = self.suggested.len();
+        if count > 0 {
+            parts.push(
+                tr!(count, one: "suggested {count} change", other: "suggested {count} changes"),
+            );
         }
-        if let Some(steps) = count(self.failed, "step", "steps") {
-            parts.push(format!("{steps} did not work"));
+        let count = self.failed;
+        if count > 0 {
+            parts.push(
+                tr!(count, one: "{count} step did not work", other: "{count} steps did not work"),
+            );
         }
         let text = parts.join(", ");
         let mut letters = text.chars();
