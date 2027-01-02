@@ -12,7 +12,10 @@ use ui::{IconName, IconTile};
 use vault::{Entry, VaultPath};
 
 use crate::{
-    actions::{Duplicate, NewNote, OpenAsNote, OpenToSide},
+    actions::{
+        CopyFullPath, CopyPath, Duplicate, MoveToTrash, NewNote, OpenAsNote, OpenInNewTab,
+        OpenToSide,
+    },
     item::ItemKinds,
     open_vault::OpenVault,
     registry::IdTaken,
@@ -83,6 +86,10 @@ pub(crate) enum MenuAbout {
     Folder,
     /// A folder that shows as one item, such as a database.
     FolderPage,
+    /// Files and folders that the user selected together.
+    Several {
+        has_folders: bool,
+    },
     File {
         /// Whether the file opens as something else than its text.
         is_claimed: bool,
@@ -123,7 +130,11 @@ impl MenuAbout {
         let is_one_of = |actions: &[&dyn Action]| actions.iter().any(|one| one.partial_eq(action));
         match self {
             Self::Vault => command.only_for.is_some() || is_one_of(&[&NewNote]),
-            Self::Folder => !is_one_of(&[&OpenToSide, &OpenAsNote, &Duplicate]),
+            Self::Several { has_folders } => {
+                is_one_of(&[&OpenInNewTab, &CopyPath, &CopyFullPath, &MoveToTrash])
+                    || !has_folders && is_one_of(&[&Duplicate])
+            }
+            Self::Folder => !is_one_of(&[&OpenInNewTab, &OpenToSide, &OpenAsNote, &Duplicate]),
             Self::FolderPage => !is_one_of(&[&Duplicate]),
             Self::File { is_claimed, .. } => is_claimed || !is_one_of(&[&OpenAsNote]),
         }

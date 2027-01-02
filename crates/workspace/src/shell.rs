@@ -24,7 +24,7 @@ use crate::{
     },
     app_link,
     app_state::{AppState, AppStore, WindowPlace, WindowState},
-    file_tree::FileTree,
+    file_tree::{self, FileTree},
     item::ItemKinds,
     look, material,
     note_status::NoteStatus,
@@ -125,6 +125,7 @@ pub fn init(store: AppStore, cx: &mut App) {
     look::init(cx);
     look::follow_device(cx);
     picker::bind_keys(cx);
+    file_tree::bind_keys(cx);
     emoji_picker::init(cx);
     markdown_ui::bind_bar_keys(cx);
     cx.set_global(store);

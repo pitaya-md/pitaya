@@ -394,7 +394,7 @@ fn a_file_dragged_to_a_folder_takes_its_unsaved_text_along(cx: &mut TestAppConte
             .clone();
         tree.update(cx, |_, cx| {
             cx.emit(TreeEvent::Move {
-                id: "a.md".into(),
+                ids: vec!["a.md".into()],
                 to: Some("sub".into()),
             });
         });
@@ -404,6 +404,34 @@ fn a_file_dragged_to_a_folder_takes_its_unsaved_text_along(cx: &mut TestAppConte
     assert_eq!(window.tabs(cx), [["sub/a.md*"]]);
     assert_eq!(window.on_disk("sub/a.md").unwrap(), "typed first");
     assert_eq!(window.on_disk("a.md"), None);
+}
+
+#[gpui::test]
+fn several_files_move_and_come_back_with_the_keyboard(cx: &mut TestAppContext) {
+    let window = TestWindow::new(NOTES, cx);
+    let there = |paths: &[&str]| {
+        let all = ["a.md", "b.md", "sub/a.md", "sub/b.md", "sub/c.md"];
+        let found = all.iter().filter(|path| window.on_disk(path).is_some());
+        assert_eq!(found.copied().collect::<Vec<_>>(), paths);
+    };
+    window.act(FocusSidebar, cx);
+    window.keys("a shift-down secondary-backspace", cx);
+    there(&["sub/c.md"]);
+    window.keys("secondary-z", cx);
+    there(&["a.md", "b.md", "sub/c.md"]);
+
+    window.keys("b shift-up secondary-x s secondary-v", cx);
+    there(&["sub/a.md", "sub/b.md", "sub/c.md"]);
+    window.keys("secondary-z", cx);
+    there(&["a.md", "b.md", "sub/c.md"]);
+    window.keys("secondary-z", cx);
+    there(&["a.md", "b.md", "sub/c.md"]);
+
+    window.keys("home right secondary-a escape end shift-home", cx);
+    window.keys("secondary-backspace", cx);
+    there(&[]);
+    window.keys("secondary-z", cx);
+    there(&["a.md", "b.md", "sub/c.md"]);
 }
 
 #[gpui::test]

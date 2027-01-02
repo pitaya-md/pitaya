@@ -18,7 +18,10 @@ use note_edit::{MOST_TRIES, Progress, save_open_notes};
 use notes_index::{Moves, RenameError, RenamePlan, RenameReport, interrupted_moves};
 use ui::{Alert, AlertButton, ButtonRole, ModalKind, Toast, ToastKind, show_alert};
 use vault::VaultPath;
-use workspace::{Command, Commands, FileMover, HeldError, IdTaken, MenuName, OpenVault, Workspace};
+use workspace::{
+    Command, Commands, FileMove, FileMover, FileMoves, HeldError, IdTaken, MenuName, OpenVault,
+    Workspace,
+};
 
 use report::Undo;
 pub use report::{LeftLink, RenameReportView};
@@ -29,9 +32,7 @@ language::translations!();
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     row_list::init(cx);
     cx.set_global(FileMover {
-        move_file: Rc::new(|workspace, from, to, window, cx| {
-            rename(workspace, from, to, window, cx)
-        }),
+        move_files: Rc::new(|workspace, moves, window, cx| rename(workspace, moves, window, cx)),
         interrupted: |vault| {
             let moves = interrupted_moves(vault).unwrap_or_else(|error| {
                 log::error!("the files of an unfinished rename are not known: {error}");
@@ -67,21 +68,26 @@ struct Renames {
 
 impl Global for Renames {}
 
-/// Renames or moves a file or folder, and asks before it changes the links to it. True when the
-/// file moved. The rename stops when the task is dropped, unlike with [`Workspace::move_file`].
-pub fn rename(
+/// Renames or moves files and folders, and asks once before it changes the links to them. True when
+/// they moved. The rename stops when the task is dropped, unlike with [`Workspace::move_files`].
+fn rename(
     workspace: &Workspace,
-    from: VaultPath,
-    to: VaultPath,
+    moves: FileMoves,
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) -> Task<bool> {
     let files = workspace.vault().read(cx).files();
+    let FileMoves { steps, is_undo } = moves;
+    let moves = steps
+        .iter()
+        .map(|FileMove { from, to }| Moves::new(from.clone(), to.clone(), files));
+    let Some(moves) = Moves::all(moves) else {
+        return Task::ready(false);
+    };
     let rename = Rename {
-        moves: Moves::new(from.clone(), to.clone(), files),
-        from,
-        to,
-        is_undo: false,
+        steps,
+        moves,
+        is_undo,
     };
     rename.start(window, cx)
 }
@@ -148,9 +154,9 @@ pub fn undo(window: &mut Window, cx: &mut Context<Workspace>) {
 
 #[derive(Clone)]
 struct Rename {
-    from: VaultPath,
-    to: VaultPath,
-    /// The file or folder, and the folder note that goes on having its name.
+    /// What the user moves, without what moves because of it.
+    steps: Vec<FileMove>,
+    /// The same with the folder notes that go on having the names of their folders.
     moves: Moves,
     is_undo: bool,
 }
@@ -165,34 +171,39 @@ type Handle = WeakEntity<Workspace>;
 
 impl Rename {
     fn start(self, window: &mut Window, cx: &mut Context<Workspace>) -> Task<bool> {
+        let failure = match (self.steps.len(), self.is_move()) {
+            (1, false) => tr!("The file was not renamed"),
+            (1, true) => tr!("The file was not moved"),
+            _ => tr!("The files were not moved"),
+        };
         if std::mem::replace(&mut cx.default_global::<Renames>().is_running, true) {
-            cx.defer_in(window, |workspace, _, cx| {
+            cx.defer_in(window, move |workspace, _, cx| {
                 let reason = tr!("another rename is not finished yet");
-                workspace.report(tr!("The file was not renamed"), &reason, cx);
+                workspace.report(failure, &reason, cx);
             });
             return Task::ready(false);
         }
         cx.spawn_in(window, async move |workspace, cx| {
             let result = self.run(&workspace, cx).await;
             if matches!(result, Ok(true)) {
-                let (from, to) = (self.from.clone(), self.to.clone());
+                let (steps, is_undo) = (self.steps.clone(), self.is_undo);
                 let tell = |workspace: &mut Workspace, cx: &mut Context<Workspace>| {
-                    let vault = workspace.vault().clone();
-                    vault.update(cx, |_, cx| OpenVault::tell_renamed(from, to, cx));
+                    let here = cx.entity_id();
+                    let undo = &mut cx.default_global::<Renames>().undo;
+                    undo.take_if(|(id, _)| is_undo && *id == here);
+                    workspace.vault().clone().update(cx, |_, cx| {
+                        for FileMove { from, to } in steps {
+                            OpenVault::tell_renamed(from, to, cx);
+                        }
+                    });
                 };
                 workspace.update(cx, tell).ok();
             }
             let finish = |cx: &mut App| cx.default_global::<Renames>().is_running = false;
             AsyncApp::update(cx, finish);
             result.unwrap_or_else(|error| {
-                let failure = match self.is_move() {
-                    true => tr!("The file was not moved"),
-                    false => tr!("The file was not renamed"),
-                };
                 workspace
-                    .update(cx, |workspace, cx| {
-                        workspace.report(failure.as_str(), &error, cx)
-                    })
+                    .update(cx, |workspace, cx| workspace.report(failure, &error, cx))
                     .ok();
                 false
             })
@@ -274,8 +285,9 @@ impl Rename {
         let progress = Progress::open(tr!("Updating links…").as_str(), workspace, cx)?;
         let on_progress = progress.steps(edits.len(), cx);
         let others = edits.iter().map(|edit| edit.path());
-        let others = others.filter(|path| !path.is_within(&self.to)).cloned();
-        let paths = std::iter::once(self.from.clone()).chain(others).collect();
+        let has_moved = |path: &VaultPath| self.steps.iter().any(|step| path.is_within(&step.to));
+        let others = others.filter(|path| !has_moved(path)).cloned();
+        let paths = self.sources().chain(others).collect();
         save_open_notes(workspace, cx).await?;
         let applied = workspace.update(cx, |workspace, cx| {
             workspace.vault().update(cx, |vault, cx| {
@@ -295,7 +307,7 @@ impl Rename {
         let moves = self.moves.clone();
         let moved = workspace.update(cx, |workspace, cx| {
             let vault = workspace.vault().clone();
-            let from = self.from.clone();
+            let from: Vec<_> = self.sources().collect();
             vault.update(cx, |vault, cx| {
                 vault.move_with(&from, move |vault| moves.apply(vault), cx)
             })
@@ -311,8 +323,13 @@ impl Rename {
         Ok(true)
     }
 
+    fn sources(&self) -> impl Iterator<Item = VaultPath> {
+        self.steps.iter().map(|step| step.from.clone())
+    }
+
     fn is_move(&self) -> bool {
-        self.from.parent() != self.to.parent()
+        let mut steps = self.steps.iter();
+        steps.any(|step| step.from.parent() != step.to.parent())
     }
 
     fn only(&self) -> Text {
@@ -324,19 +341,36 @@ impl Rename {
 
     /// What is true after it.
     fn outcome(&self) -> String {
-        let name = title(&self.from);
+        let [FileMove { from, to }] = &*self.steps else {
+            return self.outcome_of_several();
+        };
+        let name = title(from);
         if !self.is_move() {
-            return tr!("“{name}” is now “{to}”", to = title(&self.to));
+            return tr!("“{name}” is now “{to}”", to = title(to));
         }
-        let folder = self.to.parent().filter(|folder| !folder.is_root());
+        let folder = to.parent().filter(|folder| !folder.is_root());
         match folder {
             Some(folder) => tr!("“{name}” is now in “{folder}”", folder = folder.name()),
             None => tr!("“{name}” is now at the top of the vault"),
         }
     }
 
+    fn outcome_of_several(&self) -> String {
+        let count = self.steps.len();
+        if self.is_undo {
+            return tr!("{count} items are back where they were");
+        }
+        let folder = self.steps.first().and_then(|step| step.to.parent());
+        match folder.filter(|folder| !folder.is_root()) {
+            Some(folder) => tr!(
+                "{count} items are now in “{folder}”",
+                folder = folder.name()
+            ),
+            None => tr!("{count} items are now at the top of the vault"),
+        }
+    }
+
     async fn ask(&self, plan: &RenamePlan, cx: &mut AsyncWindowContext) -> Result<Answer> {
-        let name = title(&self.from);
         let broken = match plan.unwritable().len() {
             0 => String::new(),
             1 => tr!("One link cannot be written for the new name and will lead nowhere.")
@@ -348,7 +382,11 @@ impl Rename {
         let (alert, answers) = match plan.edits().len() {
             0 => (
                 Alert {
-                    title: tr!("Links to “{name}” will break").into(),
+                    title: match &*self.steps {
+                        [step] => tr!("Links to “{name}” will break", name = title(&step.from)),
+                        steps => tr!("Links to {count} items will break", count = steps.len()),
+                    }
+                    .into(),
                     message: broken.into(),
                     buttons: buttons(&[self.only(), tr!("Cancel")]),
                 },
@@ -382,9 +420,18 @@ impl Rename {
         error: &anyhow::Error,
         cx: &mut AsyncWindowContext,
     ) -> Result<Answer> {
-        let name = title(&self.from);
+        let title = match &*self.steps {
+            [step] => tr!(
+                "The links to “{name}” cannot be updated now",
+                name = title(&step.from)
+            ),
+            steps => tr!(
+                "The links to {count} items cannot be updated now",
+                count = steps.len()
+            ),
+        };
         let alert = Alert {
-            title: tr!("The links to “{name}” cannot be updated now").into(),
+            title: title.into(),
             message: format!("{error}.").into(),
             buttons: buttons(&[self.only(), tr!("Cancel")]),
         };
@@ -401,9 +448,12 @@ impl Rename {
     ) {
         let left = report::left_links(&report);
         let undo = (!self.is_undo).then(|| {
+            let steps = self.steps.iter().rev().map(|step| FileMove {
+                from: step.to.clone(),
+                to: step.from.clone(),
+            });
             let rename = Self {
-                from: self.to.clone(),
-                to: self.from.clone(),
+                steps: steps.collect(),
                 moves: self.moves.reversed(),
                 is_undo: true,
             };

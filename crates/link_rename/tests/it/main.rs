@@ -8,7 +8,10 @@ use std::{fs, os::unix::fs::PermissionsExt, time::Duration};
 use gpui::{App, AppContext, Entity, TestAppContext};
 use pretty_assertions::assert_eq;
 use test_window::{TestWindow, vault_path};
-use workspace::{Commands, Document, Shell, actions::CloseTab};
+use workspace::{
+    Commands, Document, FileMove, Shell,
+    actions::{CloseTab, FocusSidebar},
+};
 
 fn init(cx: &mut App) {
     live_index::init(cx);
@@ -179,6 +182,54 @@ fn a_folder_moves_with_the_links_of_its_notes(cx: &mut TestAppContext) {
     );
     assert_eq!(window.on_disk("out.md").unwrap(), "[a](old/work/a.md)");
     assert_eq!(window.text(cx), "typed [b](b.md) [out](../../out.md)");
+}
+
+#[gpui::test]
+fn files_that_move_together_ask_once_and_come_back(cx: &mut TestAppContext) {
+    let notes = [
+        ("a.md", "[b](b.md) [home](Home.md)"),
+        ("b.md", "[a](a.md)"),
+        ("Home.md", "[a](a.md) [b](b.md)"),
+        ("old/x.md", ""),
+    ];
+    let window = TestWindow::new(&notes, init, cx);
+    window.act(FocusSidebar, cx);
+    cx.update(|cx| cx.reset_prompt_builder());
+    window.keys("a shift-down secondary-x o secondary-v", cx);
+    assert_eq!(question(cx), "Update links in 2 notes?");
+    cx.simulate_prompt_answer("Update Links");
+    cx.run_until_parked();
+    assert!(!cx.has_pending_prompt());
+    let moved = [
+        ("old/a.md", "[b](b.md) [home](../Home.md)"),
+        ("old/b.md", "[a](a.md)"),
+        ("Home.md", "[a](old/a.md) [b](old/b.md)"),
+    ];
+    for (path, text) in moved {
+        assert_eq!(window.on_disk(path).unwrap(), text);
+    }
+    window.keys("secondary-z", cx);
+    assert!(!cx.has_pending_prompt());
+    for (path, text) in notes {
+        assert_eq!(window.on_disk(path).unwrap(), text);
+    }
+    assert_eq!(window.on_disk("old/a.md"), None);
+}
+
+#[gpui::test]
+fn files_of_one_name_do_not_take_each_others_place(cx: &mut TestAppContext) {
+    let notes = [("one/a.md", "1"), ("two/a.md", "2"), ("to/x.md", "")];
+    let window = TestWindow::new(&notes, init, cx);
+    window.update(cx, |workspace, window, cx| {
+        let steps = ["one/a.md", "two/a.md"].map(|from| FileMove {
+            from: vault_path(from),
+            to: vault_path("to/a.md"),
+        });
+        workspace.move_files(steps.into(), window, cx).detach();
+    });
+    assert_eq!(window.on_disk("one/a.md").unwrap(), "1");
+    assert_eq!(window.on_disk("two/a.md").unwrap(), "2");
+    assert_eq!(window.on_disk("to/a.md"), None);
 }
 
 #[gpui::test]

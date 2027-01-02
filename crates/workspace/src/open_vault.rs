@@ -739,9 +739,9 @@ impl OpenVault {
         to: VaultPath,
         cx: &mut Context<Self>,
     ) -> Task<Result<VaultPath, Error>> {
-        let path = from.clone();
         let old = from.clone();
-        let renamed = self.move_with(&path, move |vault| vault.rename(&from, &to), cx);
+        let held = [from.clone()];
+        let renamed = self.move_with(&held, move |vault| vault.rename(&from, &to), cx);
         cx.spawn(async move |this, cx| {
             let to = renamed.await?;
             let tell =
@@ -756,14 +756,14 @@ impl OpenVault {
         cx.emit(OpenVaultEvent::Renamed { from, to });
     }
 
-    /// The same for a rename in several steps, all of them at or below `path`.
+    /// The same for a rename in several steps, all of them at or below `paths`.
     pub fn move_with<R: Send + 'static>(
         &mut self,
-        path: &VaultPath,
+        paths: &[VaultPath],
         action: impl FnOnce(&Vault) -> Result<R, Error> + Send + 'static,
         cx: &mut Context<Self>,
     ) -> Task<Result<R, Error>> {
-        self.hold(self.open_documents_within(path), action, cx)
+        self.hold(self.open_documents_in(paths), action, cx)
     }
 
     /// Saves what is open below `path`, then moves it to `.pitaya/trash`.

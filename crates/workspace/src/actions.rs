@@ -106,6 +106,8 @@ actions!(
         CopyPath,
         /// Copies the full path of the open or selected file.
         CopyFullPath,
+        /// Opens the selected files in new tabs.
+        OpenInNewTab,
         /// Opens the selected note in a new pane.
         OpenToSide,
         /// Shows the text of a file that opens as something else, such as a database.
@@ -153,6 +155,13 @@ pub(crate) fn register(cx: &mut App) -> Result<(), IdTaken> {
     use editor::actions as edit;
     use markdown_ui::actions as format;
 
+    let trash = Command::new("file-explorer.delete", tr!("Move to Trash"), MoveToTrash)
+        .scope(KeyScope::FileTree)
+        .keys("cmd-backspace");
+    let trash = match cx.platform_info().is_mac() {
+        true => trash,
+        false => trash.keys("delete"),
+    };
     let commands = [
         Command::new("file.new", tr!("New Note"), NewNote)
             .creates()
@@ -209,9 +218,7 @@ pub(crate) fn register(cx: &mut App) -> Result<(), IdTaken> {
         Command::new("file.add-to-vault", tr!("Add to Vault"), AddToVault)
             .offered_when(|workspace, cx| workspace.pane().read(cx).shows_outside_file())
             .icon(IconName::FolderPlus),
-        Command::new("file-explorer.delete", tr!("Move to Trash"), MoveToTrash)
-            .scope(KeyScope::FileTree)
-            .keys("cmd-backspace")
+        trash
             .menu(File, 5)
             .file_menu(Command::LAST_FILE_GROUP)
             .icon(IconName::Trash)
@@ -321,12 +328,20 @@ pub(crate) fn register(cx: &mut App) -> Result<(), IdTaken> {
             .menu(View, 2),
         Command::new("tabs.split-down", tr!("Split Down"), SplitDown).menu(View, 2),
         Command::new(
+            "file-explorer.open-in-new-tab",
+            tr!("Open in New Tab"),
+            OpenInNewTab,
+        )
+        .scope(KeyScope::FileTree)
+        .keys("cmd-enter")
+        .file_menu(0),
+        Command::new(
             "file-explorer.open-to-side",
             tr!("Open to the Side"),
             OpenToSide,
         )
         .scope(KeyScope::FileTree)
-        .keys("cmd-enter")
+        .keys("cmd-alt-enter")
         .file_menu(0),
         Command::new("file.open-as-note", tr!("Open as Note"), OpenAsNote)
             .menu(File, 4)

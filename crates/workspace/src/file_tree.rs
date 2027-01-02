@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
+use editor::actions::{Cut, Paste, Undo};
 use gpui::{
     App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement,
-    IntoElement, ParentElement, Render, Styled, Subscription, Task, WeakEntity, Window, div,
+    IntoElement, KeyBinding, ParentElement, Render, SharedString, Styled, Subscription, Task,
+    WeakEntity, Window, div,
 };
 use language::tr;
 use rustc_hash::FxHashSet;
@@ -10,7 +12,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use settings::Exclusions;
 use ui::{
-    ContextMenu, IconName, LateItems, TextField, TextFieldEvent, Tree, TreeEvent, TreeIcon,
+    Cancel, ContextMenu, IconName, LateItems, TextField, TextFieldEvent, Tree, TreeEvent, TreeIcon,
     TreeNode,
 };
 use vault::{Entry, VaultPath};
@@ -24,8 +26,22 @@ use crate::{
     note_view::title,
     open_vault::{FolderPages, NoteIcons, OpenVault, OpenVaultEvent, moved_path},
     panel::{OpenPanel, Panel, PanelEvent, PanelKind, PanelTarget, Side},
-    workspace_view::Workspace,
+    workspace_view::{FileMove, Workspace},
 };
+
+/// The editor and the menu bar have the same actions.
+pub(crate) fn bind_keys(cx: &mut App) {
+    const ROWS: Option<&str> = Some("FileTree > Tree");
+    let (cut, paste, undo) = match cx.platform_info().is_mac() {
+        true => ("cmd-x", "cmd-v", "cmd-z"),
+        false => ("ctrl-x", "ctrl-v", "ctrl-z"),
+    };
+    cx.bind_keys([
+        KeyBinding::new(cut, Cut, ROWS),
+        KeyBinding::new(paste, Paste, ROWS),
+        KeyBinding::new(undo, Undo, ROWS),
+    ]);
+}
 
 /// The files of the vault.
 pub struct FileTree {
@@ -36,6 +52,8 @@ pub struct FileTree {
     active: Option<VaultPath>,
     nodes: Arc<[TreeNode]>,
     rename: Option<Renaming>,
+    /// What the next paste moves.
+    cut: Vec<VaultPath>,
     /// What to rename as soon as its row is there.
     to_rename: Option<VaultPath>,
     rebuild: Option<Task<()>>,
@@ -76,11 +94,14 @@ impl FileTree {
             cx.subscribe_in(&tree, window, Self::handle_tree_event),
             cx.subscribe_in(&vault, window, |this, _, event, window, cx| match event {
                 OpenVaultEvent::Moved { from, to } => this.follow_move(from, to, cx),
-                OpenVaultEvent::Trashed(path) => this.tree.update(cx, |tree, cx| {
-                    let is_trashed =
-                        |id: &str| VaultPath::parse(id).is_ok_and(|id| id.is_within(path));
-                    tree.step_off(is_trashed, cx);
-                }),
+                OpenVaultEvent::Trashed(path) => {
+                    this.forget_cut(path, cx);
+                    this.tree.update(cx, |tree, cx| {
+                        let is_trashed =
+                            |id: &str| VaultPath::parse(id).is_ok_and(|id| id.is_within(path));
+                        tree.step_off(is_trashed, cx);
+                    });
+                }
                 OpenVaultEvent::FilesChanged
                 | OpenVaultEvent::ExclusionsChanged
                 | OpenVaultEvent::NoteIconsChanged
@@ -96,6 +117,7 @@ impl FileTree {
             active: None,
             nodes: Arc::default(),
             rename: None,
+            cut: Vec::new(),
             to_rename: None,
             rebuild: None,
             menu_items: LateItems::default(),
@@ -110,7 +132,94 @@ impl FileTree {
         VaultPath::parse(&self.tree.read(cx).cursor()?.id).ok()
     }
 
+    /// Everything that the user selected together, or the file or folder at the cursor.
+    pub(crate) fn selection(&self, cx: &App) -> Vec<VaultPath> {
+        let nodes = self.tree.read(cx).selection().into_iter();
+        nodes
+            .filter_map(|node| VaultPath::parse(&node.id).ok())
+            .collect()
+    }
+
+    fn cut(&mut self, _: &Cut, _: &mut Window, cx: &mut Context<Self>) {
+        self.cut = self.selection(cx);
+        self.tree.update(cx, |tree, cx| tree.clear_marks(cx));
+        self.show_cut(cx);
+    }
+
+    fn show_cut(&self, cx: &mut Context<Self>) {
+        let ids: Vec<_> = self.cut.iter().map(row_id).collect();
+        self.tree.update(cx, |tree, cx| tree.dim(ids, cx));
+    }
+
+    fn forget_cut(&mut self, gone: &VaultPath, cx: &mut Context<Self>) {
+        self.cut.retain(|path| !path.is_within(gone));
+        self.show_cut(cx);
+    }
+
+    fn cancel(&mut self, _: &Cancel, _: &mut Window, cx: &mut Context<Self>) {
+        if self.cut.is_empty() {
+            cx.propagate();
+        } else {
+            self.cut.clear();
+            self.show_cut(cx);
+        }
+    }
+
+    /// Moves what was cut into the folder at the cursor, or the one around the file there.
+    fn paste(&mut self, _: &Paste, window: &mut Window, cx: &mut Context<Self>) {
+        if self.cut.is_empty() {
+            cx.propagate();
+            return;
+        }
+        let selected = self.selected(cx);
+        let folder = selected.map_or_else(VaultPath::root, |path| {
+            match MenuAbout::of(&path, &self.vault, cx) {
+                MenuAbout::Folder => path,
+                _ => path.parent().unwrap_or_else(VaultPath::root),
+            }
+        });
+        self.expand(Some(folder.clone()), window, cx);
+        self.move_into(&folder, self.cut.clone(), window, cx);
+    }
+
+    fn undo(&mut self, _: &Undo, window: &mut Window, cx: &mut Context<Self>) {
+        let undone = self
+            .workspace
+            .update(cx, |workspace, cx| workspace.undo_file_change(window, cx));
+        if !undone.unwrap_or(false) {
+            cx.propagate();
+        }
+    }
+
+    fn move_into(
+        &self,
+        folder: &VaultPath,
+        paths: Vec<VaultPath>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let paths = paths.into_iter().filter(|path| !folder.is_within(path));
+        let steps = paths.filter_map(|from| {
+            let to = folder.resolve(from.name()).ok()?;
+            Some(FileMove { from, to })
+        });
+        let steps = steps.collect();
+        self.workspace
+            .update(cx, |workspace, cx| {
+                workspace.move_files(steps, window, cx).detach();
+            })
+            .ok();
+    }
+
     fn menu_is_about(&self, cx: &App) -> MenuAbout {
+        let selection = self.selection(cx);
+        if selection.len() > 1 {
+            let files = self.vault.read(cx).files();
+            let mut entries = selection.iter().filter_map(|path| files.entry(path));
+            return MenuAbout::Several {
+                has_folders: entries.any(Entry::is_folder),
+            };
+        }
         self.selected(cx).map_or(MenuAbout::Vault, |path| {
             MenuAbout::of(&path, &self.vault, cx)
         })
@@ -179,18 +288,13 @@ impl FileTree {
                         .ok();
                 }
             }
-            TreeEvent::Move { id, to } => {
+            TreeEvent::Move { ids, to } => {
                 let folder = to
                     .as_ref()
                     .map_or(Ok(VaultPath::root()), |to| VaultPath::parse(to));
-                if let (Ok(path), Ok(folder)) = (VaultPath::parse(id), folder)
-                    && let Ok(to) = folder.resolve(path.name())
-                {
-                    self.workspace
-                        .update(cx, |workspace, cx| {
-                            workspace.move_file(path, to, window, cx).detach();
-                        })
-                        .ok();
+                if let Ok(folder) = folder {
+                    let paths = ids.iter().filter_map(|id| VaultPath::parse(id).ok());
+                    self.move_into(&folder, paths.collect(), window, cx);
                 }
             }
             TreeEvent::Toggle { id, is_expanded } => {
@@ -210,6 +314,7 @@ impl FileTree {
     }
 
     fn follow_move(&mut self, from: &VaultPath, to: &VaultPath, cx: &mut Context<Self>) {
+        self.forget_cut(from, cx);
         let expanded = self.expanded.iter();
         let moved = expanded.map(|path| moved_path(path, from, to).unwrap_or_else(|| path.clone()));
         self.expanded = Arc::new(moved.collect());
@@ -221,7 +326,7 @@ impl FileTree {
         self.tree.update(cx, |tree, _| {
             tree.change_ids(|id| {
                 let path = moved_path(&VaultPath::parse(id).ok()?, from, to)?;
-                Some(path.as_str().to_owned().into())
+                Some(row_id(&path))
             });
         });
     }
@@ -263,7 +368,7 @@ impl FileTree {
             TextFieldEvent::Cancelled => this.finish_rename(false, window, cx),
             TextFieldEvent::Changed => {}
         });
-        let id = path.as_str().to_owned().into();
+        let id = row_id(&path);
         self.tree
             .update(cx, |tree, cx| tree.edit(&id, field.clone(), window, cx));
         self.rename = Some(Renaming {
@@ -328,6 +433,10 @@ impl FileTree {
     }
 }
 
+fn row_id(path: &VaultPath) -> SharedString {
+    path.as_str().to_owned().into()
+}
+
 fn file_icon(path: &VaultPath) -> IconName {
     if markdown::is_image(path.name()) {
         IconName::Image
@@ -367,7 +476,7 @@ impl Shown {
                 title(path)
             };
             nodes.push(TreeNode {
-                id: path.as_str().to_owned().into(),
+                id: row_id(path),
                 label: name.to_owned().into(),
                 icon: Some(match page {
                     Some(page) => match self.icons.get(&page.note) {
@@ -457,11 +566,16 @@ impl Render for FileTree {
         let menu = menu.prepare(move |_, cx| {
             let this = this.upgrade()?.read(cx);
             let (items, vault) = (this.menu_items.clone(), this.vault.clone());
-            file_menu::ask(&items, &this.selected(cx)?, &vault, cx)
+            let file = this.selected(cx)?;
+            match this.menu_is_about(cx) {
+                MenuAbout::Several { .. } => items.wait_for(Vec::new(), cx),
+                _ => file_menu::ask(&items, &file, &vault, cx),
+            }
         });
         let (nodes, vault) = (self.tree.clone(), self.vault.clone());
         let tree = NoteSpot::several(self.tree.clone(), move |position, cx| {
-            let (node, row) = nodes.read(cx).node_at(position, cx)?;
+            let tree = nodes.read(cx);
+            let (node, row) = tree.node_at(position, cx).filter(|_| !tree.has_marks())?;
             let path = VaultPath::parse(&node.id).ok()?;
             let entry = vault.read(cx).files().entry(&path)?;
             let note = HoveredNote::File { path, place: 0 };
@@ -470,6 +584,10 @@ impl Render for FileTree {
         let tree = tree.beside();
         div()
             .key_context(FILE_TREE)
+            .on_action(cx.listener(Self::cut))
+            .on_action(cx.listener(Self::paste))
+            .on_action(cx.listener(Self::undo))
+            .on_action(cx.listener(Self::cancel))
             .size_full()
             .child(menu.size_full().child(tree))
     }
