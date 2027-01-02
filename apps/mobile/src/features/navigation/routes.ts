@@ -50,6 +50,7 @@ export type SheetName =
 	| "new-folder"
 	| "sign-in"
 	| "sync"
+	| "save-shared"
 
 type Params = Record<string, string | number | undefined>
 

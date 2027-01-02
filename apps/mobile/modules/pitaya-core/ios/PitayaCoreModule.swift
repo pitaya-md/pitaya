@@ -347,6 +347,13 @@ public final class PitayaCoreModule: Module {
 			try within(vault) { try $0.importFiles(folder: folder, files: files) }
 		}.runOnQueue(work)
 
+		AsyncFunction("addFile") {
+			(vault: String, folder: String, name: String, location: String) in
+			try within(vault) {
+				try $0.addFile(folder: folder, name: name, location: location)
+			}
+		}.runOnQueue(work)
+
 		AsyncFunction("importObsidian") {
 			(vault: String, location: String, folder: String, usesSettings: Bool) in
 			let progress = importing.start()

@@ -1,3 +1,5 @@
+import { joinPath } from "@pitaya/platform/utils"
+
 import { PitayaNative } from "../../modules/pitaya-native"
 import { askCore, askCoreNow } from "./core"
 import { askVault, toCorePath } from "./coreVaults"
@@ -112,6 +114,15 @@ export async function importFiles(
 	return JSON.parse(
 		await askVault(vault, (core, location) => core.importFiles(location, folder, wanted)),
 	)
+}
+
+/** Copies a file from outside of the vault into `folder`, and returns its path there. */
+export async function addFile(folder: string, name: string, location: string): Promise<string> {
+	const target = await toCorePath(folder)
+	const path = await askVault(target, (core, vault) =>
+		core.addFile(vault, target.path, name, location),
+	)
+	return joinPath(target.root.logicalPath, path)
 }
 
 /** Copies an Obsidian vault into a new folder. Returns nothing when a person cancelled it. */

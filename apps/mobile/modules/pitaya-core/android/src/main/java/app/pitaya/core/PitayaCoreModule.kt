@@ -441,6 +441,14 @@ class PitayaCoreModule : Module() {
       within(vault) { it.importFiles(folder, files) }
     }
 
+    AsyncFunction("addFile") Coroutine {
+        vault: String,
+        folder: String,
+        name: String,
+        location: String ->
+      within(vault) { it.addFile(folder, name, location) }
+    }
+
     AsyncFunction("importObsidian") Coroutine {
         vault: String,
         location: String,

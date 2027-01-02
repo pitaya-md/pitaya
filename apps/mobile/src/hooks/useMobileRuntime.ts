@@ -15,6 +15,7 @@ import { AppState } from "react-native"
 import { startAccount } from "@/features/account/account"
 import { startAccountServerSync } from "@/features/account/accountServer"
 import { startBookmarks } from "@/features/bookmarks/bookmarksStore"
+import { refreshSharedItems } from "@/features/capture/sharedItems"
 import { startComments } from "@/features/comments/startComments"
 import { startMobileExtensionSync } from "@/features/extensions/extensionSync"
 import { startBlockedPlugins } from "@/features/marketplace/blockedPlugins"
@@ -93,6 +94,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 		const stopInstallationCleanUp = startInstallationCleanUp()
 		const stopExtensionSync = startMobileExtensionSync()
 		const appStateSubscription = AppState.addEventListener("change", (appState) => {
+			if (appState === "active") void refreshSharedItems()
 			if (appState !== "background" && appState !== "inactive") return
 			void flushPendingWrites()
 			savePlugins().catch((error: unknown) =>
@@ -105,6 +107,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 				.catch((error: unknown) => console.error("[Pitaya Mobile] last letters not saved", error))
 		})
 
+		void refreshSharedItems()
 		void bootstrapApp()
 			.then(() => openLastVault(opensByItself))
 			.then(

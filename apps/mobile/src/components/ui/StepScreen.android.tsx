@@ -45,8 +45,27 @@ function PrimaryButton({ busy = false, disabled = false, label, onPress }: StepA
 	)
 }
 
+function Links({ links }: { links: StepAction[] }) {
+	const { colors } = useMobileColors()
+	return links.map((link) => (
+		<Pressable
+			accessibilityRole="button"
+			disabled={link.disabled}
+			key={link.label}
+			onPress={link.onPress}
+			style={({ pressed }) => [
+				styles.link,
+				{ opacity: link.disabled ? 0.4 : pressed ? 0.5 : 1 },
+			]}
+		>
+			<Text style={[styles.linkLabel, { color: colors.tint }]}>{link.label}</Text>
+		</Pressable>
+	))
+}
+
 export function StepScreen({
 	children,
+	inSheet = false,
 	links = [],
 	message,
 	logo = false,
@@ -60,7 +79,11 @@ export function StepScreen({
 	return (
 		<View style={[styles.root, { backgroundColor: colors.groupedBackground }]}>
 			<ScrollView
-				contentContainerStyle={[styles.content, logo && { paddingTop: insets.top + 24 }]}
+				contentContainerStyle={[
+					styles.content,
+					inSheet && styles.contentInSheet,
+					logo && { paddingTop: insets.top + 24 },
+				]}
 				keyboardShouldPersistTaps="handled"
 			>
 				{logo ? (
@@ -74,24 +97,14 @@ export function StepScreen({
 				{message ? (
 					<Text style={[styles.message, { color: colors.secondaryLabel }]}>{message}</Text>
 				) : null}
-				<View style={styles.children}>{children}</View>
+				<View style={styles.children}>
+					{children}
+					{inSheet ? <Links links={links} /> : null}
+				</View>
 			</ScrollView>
 			<View style={[styles.actions, { paddingBottom: insets.bottom + keyboardHeight + 12 }]}>
 				{primary ? <PrimaryButton {...primary} /> : null}
-				{links.map((link) => (
-					<Pressable
-						accessibilityRole="button"
-						disabled={link.disabled}
-						key={link.label}
-						onPress={link.onPress}
-						style={({ pressed }) => [
-							styles.link,
-							{ opacity: link.disabled ? 0.4 : pressed ? 0.5 : 1 },
-						]}
-					>
-						<Text style={[styles.linkLabel, { color: colors.tint }]}>{link.label}</Text>
-					</Pressable>
-				))}
+				{inSheet ? null : <Links links={links} />}
 			</View>
 		</View>
 	)
@@ -257,6 +270,9 @@ const styles = StyleSheet.create({
 		paddingBottom: 16,
 		paddingHorizontal: 24,
 		paddingTop: 24,
+	},
+	contentInSheet: {
+		justifyContent: "flex-start",
 	},
 	error: {
 		fontSize: 13,

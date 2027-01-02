@@ -2711,6 +2711,12 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
      */
     func writeText(path: String, text: String, isTyping: Bool) throws  -> TextFile
     
+    /**
+     * Copies the file at `location`, outside of the vault, into `folder`. Nothing that is there
+     * changes: a name that is taken gets a number. Returns the path of the copy.
+     */
+    func addFile(folder: String, name: String, location: String) throws  -> String
+    
     func bookmarks() throws  -> String
     
     /**
@@ -3518,6 +3524,22 @@ open func writeText(path: String, text: String, isTyping: Bool)throws  -> TextFi
         FfiConverterString.lower(path),
         FfiConverterString.lower(text),
         FfiConverterBool.lower(isTyping),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Copies the file at `location`, outside of the vault, into `folder`. Nothing that is there
+     * changes: a name that is taken gets a number. Returns the path of the copy.
+     */
+open func addFile(folder: String, name: String, location: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_add_file(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(folder),
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(location),uniffiCallStatus
     )
 })
 }
@@ -16906,6 +16928,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_write_text() != 32723) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_add_file() != 9410) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_bookmarks() != 24524) {
