@@ -53,7 +53,8 @@ pub enum ManifestIssue {
     #[error("{}", tr!("`{field}` must be a non-empty string", field = .0))]
     ExpectedText(&'static str),
     #[error(
-        "{}", tr!("`name` must hold only lowercase letters, digits and hyphens, and not start with a hyphen"))]
+        "{}", tr!("`name` must hold only lowercase letters, digits and hyphens, and not start \
+                   with a hyphen"))]
     InvalidName,
     #[error("{}", tr!("`website` must be a URL"))]
     InvalidWebsite,

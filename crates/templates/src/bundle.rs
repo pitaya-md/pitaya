@@ -42,7 +42,8 @@ pub enum BundleError {
     CustomValue,
     #[error("{}", tr!("the shared template would add more than {MOST_PARTS} things of one kind"))]
     TooLarge,
-    #[error("{}", tr!("an example note of the shared template has a name that no file can have: {error}", error = .0))]
+    #[error("{}", tr!("an example note of the shared template has a name that no file can have: \
+                       {error}", error = .0))]
     ExampleName(#[from] NameError),
     #[error("{}", tr!("the properties of the shared template do not fit together: {error}", error = .0))]
     Properties(#[from] SchemaError),

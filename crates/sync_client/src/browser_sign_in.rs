@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
@@ -232,8 +233,11 @@ impl BrowserSignIn {
             .and_then(|target| target.strip_prefix(RETURN)?.strip_prefix('?'));
         let code = query.and_then(|query| self.code_in(query));
         let (status, text) = match code {
-            Some(_) => ("200 OK", "You can close this page and go back to Pitaya."),
-            None => ("404 Not Found", "There is nothing here."),
+            Some(_) => (
+                "200 OK",
+                tr!("You can close this page and go back to Pitaya."),
+            ),
+            None => ("404 Not Found", tr!("There is nothing here.")),
         };
         let page = format!(
             "<!doctype html><meta charset=utf-8><title>Pitaya</title>\

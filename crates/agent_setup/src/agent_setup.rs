@@ -79,9 +79,18 @@ pub enum SetupError {
     ByHand,
     #[error("{}", tr!("the pitaya command is not installed"))]
     NoCli,
-    #[error("{}", tr!("{file} has comments or is not valid, so Pitaya leaves it as it is", file = .0.display()))]
+    #[error(
+        "{}",
+        tr!(
+            "{file} has comments or is not valid, so Pitaya leaves it as it is",
+            file = .0.display()
+        )
+    )]
     Unreadable(PathBuf),
-    #[error("{}", tr!("{file} changed in the meantime, so nothing was written", file = .0.display()))]
+    #[error(
+        "{}",
+        tr!("{file} changed in the meantime, so nothing was written", file = .0.display())
+    )]
     Changed(PathBuf),
     #[error("{}: {error}", path.display())]
     Io { path: PathBuf, error: io::Error },

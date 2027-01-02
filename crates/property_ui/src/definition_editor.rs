@@ -312,10 +312,10 @@ impl DefinitionEditor {
         cx: &Context<Self>,
     ) {
         cx.spawn(async move |this, cx| {
-            let problem = change.await.err().map(|error| error.to_string());
+            let problem = change.await.err();
             let shown = this.update(cx, |this, cx| {
                 this.is_defining = false;
-                this.problem = problem.clone().map(SharedString::from);
+                this.problem = (problem.as_ref()).map(|error| error.to_string().into());
                 cx.notify();
             });
             if let (Err(_), Some(problem)) = (shown, problem) {

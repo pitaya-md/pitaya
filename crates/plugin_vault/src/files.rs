@@ -183,7 +183,7 @@ pub fn failure(path: &VaultPath, error: vault::Error) -> HostError {
         vault::Error::AlreadyExists(_) => HostError::AlreadyExists(path.clone()),
         vault::Error::Reserved(_) => HostError::Protected(path.clone()),
         vault::Error::Conflict { .. } => HostError::Conflict,
-        error => HostError::Failed(error.to_string()),
+        error => HostError::failed(error),
     }
 }
 

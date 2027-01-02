@@ -74,7 +74,7 @@ fn folder(plugin: &PluginId) -> String {
 }
 
 fn failed(error: impl ToString) -> HostError {
-    HostError::Failed(error.to_string())
+    HostError::failed(error)
 }
 
 impl Storage {

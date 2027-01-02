@@ -49,7 +49,8 @@ pub enum LinkError {
     #[error("{}", tr!("the key of the vault was not shared with this account yet"))]
     WaitingForKey,
     #[error(
-        "{}", tr!("nobody can open the notes of this vault on the server any more. Your notes on this computer are safe. To sync them, make a new vault on the server"))]
+        "{}", tr!("nobody can open the notes of this vault on the server any more. Your notes on \
+                   this computer are safe. To sync them, make a new vault on the server"))]
     KeyLost,
     #[error(transparent)]
     InvalidServer(#[from] InvalidServerUrl),

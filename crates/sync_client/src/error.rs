@@ -53,7 +53,8 @@ pub enum Error {
     #[error("{}", tr!("this account has as many vaults on the server as it can have"))]
     TooManyVaults,
     #[error(
-        "{}", tr!("this account is signed in on as many devices as it can have. Sign out on one of them first"))]
+        "{}", tr!("this account is signed in on as many devices as it can have. Sign out on one \
+                   of them first"))]
     TooManyDevices,
     #[error("{}", tr!("the server is too old for this version of the app"))]
     ServerTooOld,

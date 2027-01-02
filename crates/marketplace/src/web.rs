@@ -22,7 +22,8 @@ pub trait Web: Send + Sync {
 pub enum WebError {
     #[error("{}", tr!("{address} was not found", address = .0))]
     NotFound(Url),
-    #[error("{}", tr!("GitHub answers no more questions from this network for now. Try again in an hour."))]
+    #[error("{}", tr!("GitHub answers no more questions from this network for now. Try again in \
+                       an hour."))]
     TooManyRequests,
     #[error("{}", tr!("{address} answered with the status {status}", address = .0, status = .1))]
     Status(Url, u16),

@@ -47,7 +47,8 @@ impl Blocked {
 pub enum ListError {
     #[error(transparent)]
     Web(#[from] WebError),
-    #[error("{}", tr!("This version of Pitaya cannot read the marketplace. Update Pitaya and try again."))]
+    #[error("{}", tr!("This version of Pitaya cannot read the marketplace. Update Pitaya and try \
+                       again."))]
     Format,
     #[error("{}", tr!("the list of the marketplace is not valid: {error}", error = .0))]
     Invalid(#[from] serde_json::Error),
@@ -59,11 +60,13 @@ pub enum ListError {
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum Refusal {
     #[error(
-        "{}", tr!("The list of blocked plugins and themes could not be read, so nothing is installed or updated. Check your connection and try again."))]
+        "{}", tr!("The list of blocked plugins and themes could not be read, so nothing is \
+                   installed or updated. Check your connection and try again."))]
     NoBlockList,
     #[error("{}", tr!("The marketplace does not have {name}", name = .0))]
     NotListed(String),
-    #[error("{}", tr!("The author of {name} took it down. Where it is installed, it keeps working.", name = .0))]
+    #[error("{}", tr!("The author of {name} took it down. Where it is installed, it keeps \
+                       working.", name = .0))]
     Unavailable(String),
     #[error("{}", tr!("{name} was removed from the marketplace: {reason}"))]
     Removed { name: String, reason: String },

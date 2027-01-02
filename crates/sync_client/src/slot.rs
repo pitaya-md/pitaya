@@ -2,6 +2,7 @@
 //! only the address of the server. Every other one has an entry with the id of its person, and one
 //! more entry lists these, because a keychain cannot be asked for its names.
 
+use language::tr;
 use parking_lot::Mutex;
 use secrets::{SecretError, SecretStore};
 use serde::{Deserialize, Serialize};
@@ -48,7 +49,7 @@ fn read_list(options: &ClientOptions) -> Result<Vec<KnownAccount>> {
         return Ok(Vec::new());
     };
     serde_json::from_slice(&bytes).map_err(|_| {
-        SecretError("the list of accounts is not one that this version can read".to_owned()).into()
+        SecretError(tr!("the list of accounts is not one that this version can read").into()).into()
     })
 }
 

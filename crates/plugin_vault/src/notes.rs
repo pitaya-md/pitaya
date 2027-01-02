@@ -85,7 +85,7 @@ impl Notes {
 
     pub fn bookmarks(&self) -> HostResult<Vec<Bookmark>> {
         let bookmarks = Bookmarks::read(self.files.vault());
-        let bookmarks = bookmarks.map_err(|error| HostError::Failed(error.to_string()))?;
+        let bookmarks = bookmarks.map_err(|error| HostError::failed(error))?;
         Ok(plugin_bookmarks(&bookmarks))
     }
 }

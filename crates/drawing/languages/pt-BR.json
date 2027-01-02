@@ -1,4 +1,5 @@
 {
+	"Frame": "Quadro",
 	"more than {MOST_PASTED} elements cannot be pasted at once": "não dá para colar mais de {MOST_PASTED} elementos de uma vez",
 	"nothing of the copied drawing can come into this one": "nada do desenho copiado pode entrar neste",
 	"only PNG, JPEG, GIF, WebP and SVG pictures can be in a drawing": "só imagens PNG, JPEG, GIF, WebP e SVG podem entrar em um desenho",

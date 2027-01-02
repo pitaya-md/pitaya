@@ -1,3 +1,4 @@
+use language::tr;
 use std::{sync::Arc, time::Duration};
 
 use ureq::{
@@ -48,7 +49,7 @@ impl Transport for HttpTransport {
         let uri: Uri = request
             .url
             .parse()
-            .map_err(|_| TransportError::Failed("the address is not valid".to_owned()))?;
+            .map_err(|_| TransportError::Failed(tr!("the address is not valid").into()))?;
         let asks_first = request
             .body
             .as_ref()
@@ -131,5 +132,5 @@ fn refused_certificate(error: &ureq::Error) -> Option<String> {
 }
 
 fn invalid_header() -> TransportError {
-    TransportError::Failed("a header is not valid".to_owned())
+    TransportError::Failed(tr!("a header is not valid").into())
 }

@@ -1,3 +1,4 @@
+use language::{in_every_language, tr};
 use std::{
     sync::{
         Arc,
@@ -631,8 +632,8 @@ impl Engine {
                     .min(FILE_RETRIES.len() - 1);
                 todo.attempts += 1;
                 let mut wait = Duration::from_secs(FILE_RETRIES[retry]);
-                let is_full = reason == ServerError::VaultFull.to_string();
-                if is_full || reason == ServerError::ServerFull.to_string() {
+                let is_full = says(&reason, &ServerError::VaultFull);
+                if is_full || says(&reason, &ServerError::ServerFull) {
                     wait = wait.min(LONGEST_FULL_RETRY);
                 }
                 todo.due = now + wait;
@@ -675,7 +676,9 @@ impl Engine {
         record: FileRecord,
     ) -> Result<Outcome> {
         if self.has_unsaved(place) {
-            return Ok(Outcome::Later("it is open with unsaved changes".to_owned()));
+            return Ok(Outcome::Later(
+                tr!("it is open with unsaved changes").into(),
+            ));
         }
         let hash = ContentHash::of(content);
         self.store.plan_write(
@@ -718,7 +721,7 @@ impl Engine {
                 Outcome::Done
             }
             Ok(_) | Err(vault::Error::AlreadyExists(_)) if self.looks_missing(path) => {
-                Outcome::Later("a file with the same name in other letters is here".to_owned())
+                Outcome::Later(tr!("a file with the same name in other letters is here").into())
             }
             Ok(_)
             | Err(
@@ -789,10 +792,12 @@ impl Engine {
     }
 
     fn full(&self) -> impl Iterator<Item = &SyncPath> {
-        let reason = ServerError::VaultFull.to_string();
+        let reasons = in_every_language(|| ServerError::VaultFull.to_string());
         let todos = self.store.todos().iter();
         todos
-            .filter(move |(_, todo)| todo.reason.as_ref() == Some(&reason))
+            .filter(move |(_, todo)| {
+                (todo.reason.as_ref()).is_some_and(|reason| reasons.contains(reason))
+            })
             .map(|(path, _)| path)
     }
 
@@ -1002,4 +1007,11 @@ impl Engine {
     pub fn activities(&self, limit: usize) -> Result<Vec<Activity>> {
         self.store.activities(limit)
     }
+}
+
+/// Whether `reason`, which may be from before the person chose another language, tells of `error`.
+fn says(reason: &str, error: &ServerError) -> bool {
+    in_every_language(|| error.to_string())
+        .iter()
+        .any(|told| told == reason)
 }

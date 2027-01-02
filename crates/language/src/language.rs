@@ -81,28 +81,38 @@ impl Language {
 static CURRENT: AtomicU8 = AtomicU8::new(Language::English as u8);
 
 thread_local! {
-    static IS_IN_ENGLISH: Cell<bool> = const { Cell::new(false) };
+    static OF_THIS_WORK: Cell<Option<Language>> = const { Cell::new(None) };
 }
 
 /// Runs what writes texts that are not for the person, such as the log and the answers to agents.
 /// Every text that this thread makes meanwhile is in English.
 pub fn in_english<R>(work: impl FnOnce() -> R) -> R {
-    struct Before(bool);
+    within(Language::English, work)
+}
+
+/// What `work` gives in each language. A text that was kept before the person chose another
+/// language is one of them.
+pub fn in_every_language<R>(work: impl Fn() -> R) -> [R; Language::ALL.len()] {
+    Language::ALL.map(|language| within(language, &work))
+}
+
+fn within<R>(language: Language, work: impl FnOnce() -> R) -> R {
+    struct Before(Option<Language>);
 
     impl Drop for Before {
         fn drop(&mut self) {
-            IS_IN_ENGLISH.set(self.0);
+            OF_THIS_WORK.set(self.0);
         }
     }
 
-    let _before = Before(IS_IN_ENGLISH.replace(true));
+    let _before = Before(OF_THIS_WORK.replace(Some(language)));
     work()
 }
 
 /// The language in use. Tests have English.
 pub fn current() -> Language {
-    if IS_IN_ENGLISH.get() {
-        return Language::English;
+    if let Some(language) = OF_THIS_WORK.get() {
+        return language;
     }
     match CURRENT.load(Ordering::Relaxed) {
         1 => Language::Portuguese,

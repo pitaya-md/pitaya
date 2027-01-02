@@ -1,5 +1,6 @@
 //! What to do with a file, from what is here, what is on the server and what both last agreed on.
 
+use language::{Text, tr};
 use merge::has_conflict_markers;
 use sync::{
     ContentHash, FileState, LocalFile, PathMap, SyncOp, SyncPath, SyncStatus, plan_full_sync,
@@ -18,16 +19,19 @@ use crate::{
     store::{FileRecord, Mark, Seen},
 };
 
-const OTHER_SPELLING: &str =
-    "an older version of the app stored this name on the server in another spelling";
+const OTHER_SPELLING: Text =
+    tr!("an older version of the app stored this name on the server in another spelling");
 
-const NO_ACCESS: &str = "you do not have access";
-pub(crate) const READ_ONLY: &str = "you may only read here";
-const UNCLEAR: &str = "a restricted file with this name moved and changed, and several new files have \
-     that name. Give all but the restricted one another name";
+const NO_ACCESS: Text = tr!("you do not have access");
+pub(crate) const READ_ONLY: Text = tr!("you may only read here");
+const UNCLEAR: Text = tr!(
+    "a restricted file with this name moved and changed, and several new files have that name. \
+     Give all but the restricted one another name"
+);
 
-const CANNOT_RENAME: &str = "it has a name on the server that this device cannot use. Give it another name, here or \
-     there";
+const CANNOT_RENAME: Text = tr!(
+    "it has a name on the server that this device cannot use. Give it another name, here or there"
+);
 
 /// A file while it is compared.
 struct Case {
@@ -71,7 +75,7 @@ impl Engine {
                 continue;
             }
             if self.has_name_that_cannot_be_here(&path) {
-                self.finish(&path, Outcome::Later(CANNOT_RENAME.to_owned()))?;
+                self.finish(&path, Outcome::Later(CANNOT_RENAME.into()))?;
                 continue;
             }
             if self.is_renamed_there(&path) {
@@ -149,7 +153,7 @@ impl Engine {
         self.check_halt()?;
         let mut paths = note_of(&path).into_iter().chain([path.clone()]);
         if paths.any(|path| self.unclear.contains(&path)) {
-            self.finish(&path, Outcome::Later(UNCLEAR.to_owned()))?;
+            self.finish(&path, Outcome::Later(UNCLEAR.into()))?;
             return Ok(None);
         }
         if self.waits_for_rename(&path)? || !self.send_rename(&path)? {
@@ -175,7 +179,7 @@ impl Engine {
                 let outcome = match outcome {
                     _ if is_refused && self.is_out_of_reach(&path)? => Outcome::Done,
                     _ if is_refused && !self.access()?.can_read(&path) => {
-                        Outcome::Later(NO_ACCESS.to_owned())
+                        Outcome::Later(NO_ACCESS.into())
                     }
                     outcome => outcome,
                 };
@@ -246,7 +250,7 @@ impl Engine {
             }
         };
         if remote.is_none() && local.is_some() && self.store.is_held(&path) {
-            self.finish(&path, Outcome::Later(OTHER_SPELLING.to_owned()))?;
+            self.finish(&path, Outcome::Later(OTHER_SPELLING.into()))?;
             return Ok(None);
         }
         if remote.is_none()
@@ -442,7 +446,7 @@ impl Engine {
             .collect();
         for path in &plan.read_only {
             open.shift_remove(path);
-            self.finish(path, Outcome::Later(READ_ONLY.to_owned()))?;
+            self.finish(path, Outcome::Later(READ_ONLY.into()))?;
         }
         let mut downloads = Vec::new();
         let mut uploads = Vec::new();
@@ -469,7 +473,7 @@ impl Engine {
         }
         for (path, case) in &open {
             let outcome = if case.local.is_some() && !access.can_read(path) {
-                Outcome::Later(NO_ACCESS.to_owned())
+                Outcome::Later(NO_ACCESS.into())
             } else {
                 Outcome::Done
             };

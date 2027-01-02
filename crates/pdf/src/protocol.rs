@@ -55,7 +55,8 @@ pub enum Failure {
     #[error("{}", tr!("the outline cannot be read"))]
     Outline,
     #[error(
-        "{}", tr!("this computer cannot keep a PDF file away from your other files, so Pitaya does not open it"))]
+        "{}", tr!("this computer cannot keep a PDF file away from your other files, so Pitaya \
+                   does not open it"))]
     Unprotected,
 }
 

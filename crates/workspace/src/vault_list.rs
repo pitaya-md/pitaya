@@ -80,7 +80,8 @@ fn learn_ids(cx: &mut App) {
 
 #[derive(Debug, Error)]
 pub(crate) enum LocateError {
-    #[error("{}", tr!("Pitaya cannot tell which folder was this vault. Choose Open Folder… instead."))]
+    #[error("{}", tr!("Pitaya cannot tell which folder was this vault. Choose Open Folder… \
+                       instead."))]
     UnknownId,
     #[error("{}", tr!("“{name}” is not a vault.", name = .0))]
     NotAVault(String),

@@ -34,7 +34,8 @@ pub struct Filter(Tree<FileTest>);
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum FilterError {
-    #[error("{}", tr!("“{filter}” is about files, so it cannot be inside “line:”, “task:” and the like", filter = .0))]
+    #[error("{}", tr!("“{filter}” is about files, so it cannot be inside “line:”, “task:” and \
+                       the like", filter = .0))]
     AboutFiles(&'static str),
     #[error("{}", tr!("“[property]” does not work in this search"))]
     Property,

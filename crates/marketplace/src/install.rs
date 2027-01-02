@@ -16,9 +16,11 @@ pub enum InstallError {
     Vault(#[from] Error),
     #[error(transparent)]
     Path(#[from] PathError),
-    #[error("{}", tr!("{folder} already holds something else. Move or delete that folder, and try again.", folder = .0))]
+    #[error("{}", tr!("{folder} already holds something else. Move or delete that folder, and \
+                       try again.", folder = .0))]
     Occupied(String),
-    #[error("{}", tr!("{path} is a link or has a name that Pitaya cannot keep. Move it, and try again.", path = .0))]
+    #[error("{}", tr!("{path} is a link or has a name that Pitaya cannot keep. Move it, and try \
+                       again.", path = .0))]
     CannotKeep(String),
 }
 

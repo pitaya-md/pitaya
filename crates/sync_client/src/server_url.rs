@@ -17,7 +17,8 @@ pub enum InvalidServerUrl {
     NotAUrl,
     #[error("{}", tr!("the server address must start with https:// or http://"))]
     Scheme,
-    #[error("{}", tr!("the server address must not contain a user, a password, a query or a fragment"))]
+    #[error("{}", tr!("the server address must not contain a user, a password, a query or a \
+                       fragment"))]
     Extra,
 }
 

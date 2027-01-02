@@ -10,7 +10,8 @@ pub enum Error {
     State(#[from] rusqlite::Error),
     #[error("{}", tr!("the sync state of the vault was written by a newer version of the app"))]
     NewerState,
-    #[error("{}", tr!("the sync state of the vault holds {value:?}, which this version cannot read", value = .0))]
+    #[error("{}", tr!("the sync state of the vault holds {value:?}, which this version cannot \
+                       read", value = .0))]
     InvalidState(String),
     #[error(transparent)]
     Vault(vault::Error),

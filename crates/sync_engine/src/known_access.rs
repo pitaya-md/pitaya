@@ -55,7 +55,8 @@ struct KnownLimits {
 #[derive(Debug, thiserror::Error)]
 pub enum UnknownAccess {
     #[error(
-        "{}", tr!("what you may change in this vault is not known. Open it in Pitaya and let sync connect once"))]
+        "{}", tr!("what you may change in this vault is not known. Open it in Pitaya and let \
+                   sync connect once"))]
     NeverHeard,
     #[error(transparent)]
     Link(#[from] LinkError),

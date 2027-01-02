@@ -757,9 +757,9 @@ impl MembersPage {
         )
         .description(named.to_string());
         Some(section.child(warning).footer(tr!(
-            "If you reset your password on another device, sign out and sign in again. \
-                 Otherwise the server may not be honest, and someone else could read what is \
-                 shared with you. Tell the owner of the vault."
+            "If you reset your password on another device, sign out and sign in again. Otherwise \
+             the server may not be honest, and someone else could read what is shared with you. \
+             Tell the owner of the vault."
         )))
     }
 
@@ -841,8 +841,8 @@ impl MembersPage {
             SettingsSection::new(tr!("Comments Still Restricted"))
                 .children(rows)
                 .footer(tr!(
-                    "The notes here have no restriction of their own, but their comments do. \
-                         It can protect earlier versions of comments that were deleted."
+                    "The notes here have no restriction of their own, but their comments do. It \
+                     can protect earlier versions of comments that were deleted."
                 ))
         })
     }

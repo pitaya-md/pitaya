@@ -124,7 +124,8 @@ pub enum CreateError {
     Name(PathError),
     #[error("{}", tr!("The name cannot contain a slash or start with a dot"))]
     Hidden,
-    #[error("{}", tr!("“{folder}” has files in it already. Choose another name, or open it as a folder", folder = .0))]
+    #[error("{}", tr!("“{folder}” has files in it already. Choose another name, or open it as a \
+                       folder", folder = .0))]
     Taken(String),
     #[error("{}", tr!("The folder cannot be made: {error}", error = .0))]
     Io(#[from] io::Error),

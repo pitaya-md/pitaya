@@ -89,7 +89,8 @@ pub enum OptionIssue {
     TooMany,
     #[error("{}", tr!("option {number} must be an object", number = .0))]
     NotAnObject(usize),
-    #[error("{}", tr!("option {number} needs an `id` with only lowercase letters, digits and hyphens", number = .0))]
+    #[error("{}", tr!("option {number} needs an `id` with only lowercase letters, digits and \
+                       hyphens", number = .0))]
     InvalidId(usize),
     #[error("{}", tr!("option `{id}` needs a valid `{field}`"))]
     InvalidField { id: Arc<str>, field: &'static str },

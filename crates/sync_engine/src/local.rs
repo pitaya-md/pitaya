@@ -1,5 +1,6 @@
 //! The files on disk, as the engine sees them.
 
+use language::tr;
 use std::time::UNIX_EPOCH;
 
 use sync::{ContentHash, SyncPath};
@@ -98,7 +99,7 @@ impl Engine {
         }
         match VaultPath::parse(path.as_str()) {
             Ok(place) if place.as_str() != path.as_str() => {
-                Place::Refused("this device spells the name in another way".to_owned())
+                Place::Refused(tr!("this device spells the name in another way").into())
             }
             Ok(place) if !place.is_followed() => Place::Ignored,
             Ok(place) => Place::At(place),

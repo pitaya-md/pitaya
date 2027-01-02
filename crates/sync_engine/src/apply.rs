@@ -1,5 +1,6 @@
 //! Changes from the server on their way to the vault.
 
+use language::{Text, tr};
 use merge::{
     LastWord, Merge, is_json_config, is_mergeable, merge_additions, merge_all_additions, merge_file,
 };
@@ -25,8 +26,10 @@ const COPIED_NAME_BYTES: usize = 180;
 /// How many characters tell the copies of one file apart. A name that is taken gets more.
 const COPY_MARK: usize = 4;
 const BATCH_BYTES: u64 = 32 * 1024 * 1024;
-const LOST_CONTENT: &str = "the server lists this file but lost its content. Change the file on a \
-     device that still has it, and it syncs again";
+const LOST_CONTENT: Text = tr!(
+    "the server lists this file but lost its content. Change the file on a device that still has \
+     it, and it syncs again"
+);
 
 /// A file whose version on the server has to come in.
 pub(crate) struct Download {
@@ -113,7 +116,7 @@ impl Engine {
                 outcome
             }
             Err(ServerError::NotFound) if self.has_lost_content(path)? => {
-                Outcome::Later(LOST_CONTENT.to_owned())
+                Outcome::Later(LOST_CONTENT.into())
             }
             Err(error) => self.outcome_of(error)?,
         };
@@ -257,7 +260,9 @@ impl Engine {
         kind: ActivityKind,
     ) -> Result<Outcome> {
         if self.has_unsaved(place) {
-            return Ok(Outcome::Later("it is open with unsaved changes".to_owned()));
+            return Ok(Outcome::Later(
+                tr!("it is open with unsaved changes").into(),
+            ));
         }
         if let Err(error) = self.vault.get()?.keep_draft(place, None, current) {
             return Ok(Outcome::Later(error.to_string()));
@@ -308,7 +313,7 @@ impl Engine {
             let mark = &mark[..length];
             let name = format!("{folder}{stem} (other version {mark}){extension}");
             let copy = VaultPath::parse(&name).map_err(|error| error.to_string())?;
-            let path = sync_path(&copy).ok_or("the name of the copy cannot sync")?;
+            let path = sync_path(&copy).ok_or(tr!("the name of the copy cannot sync"))?;
             if self.store.file(&path).is_some() || self.store.leaving(&path).is_some() {
                 continue;
             }
@@ -324,7 +329,7 @@ impl Engine {
                 Err(error) => return Err(error.to_string()),
             }
         }
-        Err("every name for the copy is taken".to_owned())
+        Err(tr!("every name for the copy is taken").into())
     }
 
     /// Repeats a deletion from another device, if the file is still what that device deleted.
@@ -358,7 +363,7 @@ impl Engine {
         content: ContentHash,
     ) -> Result<Option<Outcome>> {
         if self.has_unsaved(place) {
-            let reason = "it is open with unsaved changes".to_owned();
+            let reason = tr!("it is open with unsaved changes").into();
             return Ok(Some(Outcome::Later(reason)));
         }
         let blob = match self.vault.read_bytes(place) {

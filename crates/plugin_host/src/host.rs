@@ -39,6 +39,11 @@ pub enum HostError {
 }
 
 impl HostError {
+    /// Plugins get every error in English.
+    pub fn failed(error: impl ToString) -> Self {
+        Self::Failed(language::in_english(|| error.to_string()))
+    }
+
     pub(crate) const fn code(&self) -> &'static str {
         match self {
             Self::PermissionDenied(_) | Self::Protected(_) | Self::RunByGit(_) => {

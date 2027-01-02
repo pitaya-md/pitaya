@@ -127,7 +127,8 @@ pub enum ModelError {
     SignedOut(&'static str),
     #[error("{}", tr!("{company} did not accept the key. Remove it and use another one", company = .0))]
     KeyRefused(&'static str),
-    #[error("{}", tr!("the keychain of this computer did not give the account. Unlock it and try again"))]
+    #[error("{}", tr!("the keychain of this computer did not give the account. Unlock it and try \
+                       again"))]
     AccountUnreadable,
     #[error("{}", tr!("{company} does not let this account do that", company = .0))]
     NotAllowed(&'static str),
@@ -138,7 +139,8 @@ pub enum ModelError {
     #[error("{}", tr!("the conversation is too long for this model"))]
     TooLong,
     /// What the person saw of the answer does not count.
-    #[error("{}", tr!("{company} did not let the model answer this. Ask in another way, or choose another model", company = .0))]
+    #[error("{}", tr!("{company} did not let the model answer this. Ask in another way, or \
+                       choose another model", company = .0))]
     Declined(&'static str),
     #[error("{}", tr!("the model stopped before the end of its answer"))]
     Unfinished,

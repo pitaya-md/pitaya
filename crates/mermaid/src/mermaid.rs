@@ -199,7 +199,9 @@ fn draw(
 
 fn first_line(message: &str) -> String {
     let line = message.lines().find(|line| !line.trim().is_empty());
-    let line = line.unwrap_or("the diagram cannot be read").trim();
+    let line = line
+        .unwrap_or(tr!("the diagram cannot be read").as_str())
+        .trim();
     if line.chars().count() <= LONGEST_MESSAGE {
         return line.to_owned();
     }

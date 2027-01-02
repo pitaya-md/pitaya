@@ -251,12 +251,15 @@ impl SignIn {
             .and_then(|target| target.strip_prefix(RETURN)?.strip_prefix('?'));
         let answer = query.and_then(|query| self.understand(query));
         let (status, text) = match &answer {
-            Some(Ok(_)) => ("200 OK", "You can close this page and go back to Pitaya."),
+            Some(Ok(_)) => (
+                "200 OK",
+                tr!("You can close this page and go back to Pitaya."),
+            ),
             Some(Err(_)) => (
                 "200 OK",
-                "Pitaya was not connected. Go back to it to try again.",
+                tr!("Pitaya was not connected. Go back to it to try again."),
             ),
-            None => ("404 Not Found", "There is nothing here."),
+            None => ("404 Not Found", tr!("There is nothing here.")),
         };
         let page = format!(
             "<!doctype html><meta charset=utf-8><title>Pitaya</title>\

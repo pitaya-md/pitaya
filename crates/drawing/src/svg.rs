@@ -10,6 +10,7 @@ use crate::{
     sheet::around,
 };
 use html_escape::encode_double_quoted_attribute;
+use language::tr;
 use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
@@ -160,7 +161,7 @@ impl Drawing {
 }
 
 pub(crate) fn frame_title(name: Option<&str>) -> &str {
-    name.unwrap_or("Frame")
+    name.unwrap_or(tr!("Frame").as_str())
 }
 
 /// Above the frame and no wider. A longer name is cut off.

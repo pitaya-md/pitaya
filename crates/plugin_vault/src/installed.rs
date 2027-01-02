@@ -85,7 +85,8 @@ pub enum InstallError {
     File(String, vault::Error),
     #[error("{}", tr!("{file} is not valid: {error}", file = .0, error = .1))]
     Manifest(&'static str, serde_json::Error),
-    #[error("{}", tr!("It was made for an earlier version of Pitaya. Ask its author for a new one."))]
+    #[error("{}", tr!("It was made for an earlier version of Pitaya. Ask its author for a new \
+                       one."))]
     Earlier,
     #[error("{}", tr!("{file} is missing", file = .0))]
     NoCode(String),

@@ -140,7 +140,7 @@ fn read_svg(bytes: &[u8], room: Room, svg: &SvgRenderer) -> Result<RgbaImage, Pi
         let drawn_size = drawn.size(0).map(|side| side.0.unsigned_abs());
         let bytes = drawn.as_bytes(0).unwrap_or_default().to_vec();
         RgbaImage::from_raw(drawn_size.width, drawn_size.height, bytes)
-            .ok_or_else(|| failed(&"it has no pixels"))
+            .ok_or_else(|| failed(&tr!("it has no pixels")))
     };
     let mut drawn = draw(room.width)?;
     let scale = room.scale(drawn.width(), drawn.height());

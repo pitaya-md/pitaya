@@ -315,8 +315,8 @@ impl SharedNoteView {
         SettingsSection::untitled()
             .child(row.problem(self.problem.clone()))
             .footer(tr!(
-                "The app asks the server in the link for the note, without your account. The \
-                     key in the link stays on this computer."
+                "The app asks the server in the link for the note, without your account. The key \
+                 in the link stays on this computer."
             ))
             .into_any_element()
     }

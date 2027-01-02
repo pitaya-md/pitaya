@@ -1,4 +1,5 @@
 use std::{
+    fmt::Display,
     ops::Range,
     rc::Rc,
     sync::{Arc, Weak},
@@ -478,7 +479,7 @@ impl Plugins {
                         cx.notify();
                     }
                 }
-                Err(error) => this.fail(&id, run, &error.to_string(), cx),
+                Err(error) => this.fail(&id, run, &error, cx),
             })
             .ok();
         })
@@ -589,7 +590,7 @@ impl Plugins {
             .filter(|running| running.run == run)
     }
 
-    fn fail(&mut self, id: &PluginId, run: u32, reason: &str, cx: &mut Context<Self>) {
+    fn fail(&mut self, id: &PluginId, run: u32, reason: &dyn Display, cx: &mut Context<Self>) {
         let Some(running) = self.run_mut(id, run) else {
             return;
         };
@@ -597,7 +598,7 @@ impl Plugins {
             return;
         }
         log::warn!("plugin {id} failed: {reason}");
-        running.state = PluginState::Failed(reason.to_owned());
+        running.state = PluginState::Failed(reason.to_string());
         running.plugin = None;
         running.processors.clear();
         running.menu_items.clear();
@@ -674,7 +675,7 @@ impl Plugins {
                     .update(cx, |document, cx| document.apply(&mutations, cx));
                 match applied {
                     Ok(_) => self.follow_page(id, run, cx),
-                    Err(error) => self.fail(id, run, &error.to_string(), cx),
+                    Err(error) => self.fail(id, run, &error, cx),
                 }
             }
             PluginEvent::SuggestsAdded => running.suggests = true,
@@ -774,7 +775,7 @@ impl Plugins {
             PluginEvent::NoticeShown { text, .. } => {
                 self.show_toast(Toast::new(ToastKind::Info, text), cx);
             }
-            PluginEvent::Stopped(reason) => self.fail(id, run, &reason.to_string(), cx),
+            PluginEvent::Stopped(reason) => self.fail(id, run, &reason, cx),
             PluginEvent::Failed(failure) => log::warn!("plugin {id}: {failure}"),
             PluginEvent::MissingApi { name } => log::warn!("plugin {id} needs {name}"),
             PluginEvent::Console { level, text } => {
@@ -1377,7 +1378,7 @@ impl Plugins {
         cx.background_spawn(async move {
             reply.send(written.await.map_err(|error| match error {
                 HeldError::Action(error) => error,
-                error => HostError::Failed(error.to_string()),
+                error => HostError::failed(error),
             }));
         })
         .detach();
@@ -1416,7 +1417,7 @@ impl Plugins {
             LiveIndex::of(&vault, cx).update(cx, |index, cx| index.change_bookmarks(change, cx));
         cx.background_spawn(async move {
             if let Err(error) = changed.await {
-                return reply.send(Err(HostError::Failed(error.to_string())));
+                return reply.send(Err(HostError::failed(error)));
             }
             if let Ok(bookmarks) = set.recv().await {
                 let mut bookmarks = plugin_bookmarks(&bookmarks).into_iter();

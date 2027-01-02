@@ -24,7 +24,8 @@ pub enum PackageError {
     Missing(String),
     #[error("{}", tr!("the author took down the files of this version"))]
     Gone,
-    #[error("{}", tr!("{file} is not the file that the marketplace checked, so nothing was installed", file = .0))]
+    #[error("{}", tr!("{file} is not the file that the marketplace checked, so nothing was \
+                       installed", file = .0))]
     Changed(String),
     #[error("{}", tr!("its manifest is not valid: {error}", error = .0))]
     Plugin(serde_json::Error),
