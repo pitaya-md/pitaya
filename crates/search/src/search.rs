@@ -8,6 +8,7 @@ mod filter;
 mod fold;
 mod fuzzy;
 mod index;
+mod letters;
 mod matches;
 mod parallel;
 mod phrase;
