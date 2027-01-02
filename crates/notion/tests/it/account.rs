@@ -329,6 +329,40 @@ fn pages_of_an_account_become_notes() {
     assert_eq!(lost.path, "lost.pdf in Home");
 }
 
+#[test]
+fn a_note_that_came_first_leads_to_those_that_came_later() {
+    const CHANGED: u32 = 50;
+    let notion = || {
+        let mut notion = Notion::default();
+        let top = json!({"type": "workspace", "workspace": true});
+        let inside = || json!({"type": "page_id", "page_id": id(HOME)});
+        let address = format!("/{}", plain_id(PLAN));
+        let link = |number| {
+            let text = json!([piece("plan", "", Some(&address))]);
+            block(number, "paragraph", json!({"rich_text": text}))
+        };
+        let child = |number, title| block(number, "child_page", json!({"title": title}));
+        let blocks = [link(10), child(PLAN, "Plan"), child(CHANGED, "Changed")];
+        notion.page(page(HOME, "Home", top), &blocks);
+        notion.page(page(PLAN, "Plan", inside()), &[]);
+        notion.page(page(CHANGED, "Changed", inside()), &[link(11)]);
+        notion
+    };
+    let target = Target::new(&[]);
+    let (_, first) = notion().import(&[PLAN], &target);
+    assert_eq!(first.notes, 2);
+    let lost = format!("[plan](https://app.notion.com/{})", plain_id(PLAN));
+    assert!(target.read("Notion/Home.md").starts_with(&lost));
+    let own = format!("{lost} and my words");
+    let changed = target.folder.path().join("Notion/Home/Changed.md");
+    fs::write(&changed, &own).unwrap();
+
+    let (_, second) = notion().import(&[], &target);
+    assert_eq!((second.notes, second.here), (1, 2));
+    assert!(target.read("Notion/Home.md").starts_with("[[Plan|plan]]"));
+    assert_eq!(target.read("Notion/Home/Changed.md"), own);
+}
+
 fn source() -> Value {
     let option =
         |name: &str, color: &str| json!({"id": format!("o-{name}"), "name": name, "color": color});
