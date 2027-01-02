@@ -10,6 +10,7 @@ mod color_panel;
 mod color_well;
 mod control;
 mod control_style;
+mod dialog_buttons;
 mod drag_preview;
 mod emoji_font;
 mod file_manager;
@@ -78,6 +79,7 @@ pub use color_panel::pick_color;
 pub use color_well::ColorWell;
 pub use control::ControlSize;
 pub use control_style::ControlStyle;
+pub use dialog_buttons::{dialog_buttons, dialog_footer};
 pub use emoji_font::EMOJI_FONT;
 pub use file_manager::{REVEAL_LABEL, SHOW_FILE_LABEL};
 pub use hook_style::{

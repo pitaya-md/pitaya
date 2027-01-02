@@ -7,7 +7,7 @@ use language::tr;
 use live_index::LiveIndex;
 use ui::{
     Button, ButtonVariant, Label, LabelSize, ModalKind, TextField, TextFieldEvent, Tone,
-    rems_from_px,
+    dialog_buttons, rems_from_px,
 };
 use workspace::Workspace;
 
@@ -133,13 +133,6 @@ impl Render for RenameTagDialog {
             .child(Label::new(tr!("Rename #{tag}", tag = self.tag)).size(LabelSize::Large))
             .child(self.name.clone())
             .child(Label::new(text).size(LabelSize::Small).tone(Tone::Muted))
-            .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(rems_from_px(8.))
-                    .child(cancel)
-                    .child(rename),
-            )
+            .child(dialog_buttons().child(cancel).child(rename))
     }
 }

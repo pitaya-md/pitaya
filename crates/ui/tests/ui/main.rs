@@ -1,3 +1,4 @@
+mod dialog_buttons;
 mod password_fields;
 mod theme_rules;
 

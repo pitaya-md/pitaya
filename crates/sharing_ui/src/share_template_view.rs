@@ -17,7 +17,7 @@ use templates::{Origin, ShareKey, Template};
 use templates_ui::TemplatesPage;
 use ui::{
     Checkbox, Icon, IconName, Label, LabelSize, ModalKind, PopUpButton, ThemeContext, Toast,
-    ToastKind, Tone, rems_from_px,
+    ToastKind, Tone, dialog_buttons, rems_from_px,
 };
 use workspace::{Flushed, Item, Workspace};
 
@@ -371,12 +371,7 @@ impl ShareTemplateView {
         let publish = button("review.publish", label, true, is_busy, move |_, cx| {
             this.update(cx, Self::publish).ok();
         });
-        div()
-            .flex()
-            .justify_end()
-            .gap(rems_from_px(8.))
-            .child(back)
-            .child(publish)
+        dialog_buttons().child(back).child(publish)
     }
 
     fn can_stop(&self, share: &TemplateShare, cx: &Context<Self>) -> bool {
@@ -971,13 +966,7 @@ impl ShareTemplateView {
         let cancel = dialog::quiet_button("share.done", cancel, false, move |_, cx| {
             this.update(cx, |_, cx| cx.emit(DismissEvent)).ok();
         });
-        div()
-            .flex()
-            .flex_wrap()
-            .gap(rems_from_px(8.))
-            .children(is_shared.then(|| self.stop_button(cx)))
-            .child(div().flex_1())
-            .child(cancel)
-            .children(share)
+        let stop = is_shared.then(|| self.stop_button(cx));
+        dialog::footer(stop, [cancel].into_iter().chain(share))
     }
 }
