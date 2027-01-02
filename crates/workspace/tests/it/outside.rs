@@ -87,7 +87,7 @@ fn a_text_of_no_vault_shows_over_the_vault_only_for_now(cx: &mut TestAppContext)
     let file = folder.path().join("note.markdown");
     fs::write(&file, "one").unwrap();
     symlink(&file, folder.path().join("link.md")).unwrap();
-    open(&[file.clone()], cx);
+    open(std::slice::from_ref(&file), cx);
     open(&[folder.path().join("link.md"), file.clone()], cx);
     assert_eq!(shown(&window, cx), "note.markdown");
     let count = |cx: &TestAppContext| {

@@ -79,9 +79,9 @@ the library root. The binary crate is `pitaya`.
 | `markdown_ui` | Markdown as interface: Live Preview for the editor, find and replace, the list of suggestions at the caret, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `note_text`, `theme`, `ui` |
 | `vim` | Vim mode for one editor: motions, operators, registers, search and the line for typed commands | GPUI, `editor`, `ui` |
 | `emoji_picker` | a popover in which the user picks an emoji | GPUI, `emoji`, `ui` |
-| `native_ui` | what the system draws: window materials, menus, alerts, popovers, notifications, the color panel | GPUI, `icons` |
+| `native_ui` | what the system draws: window materials, menus, alerts, popovers, notifications, the color panel. It also asks the system which app opens Markdown files | GPUI, `icons` |
 | `ui` | shared GPUI components styled from `theme` | GPUI, `editor`, `icons`, `native_ui`, `picture_files`, `theme` |
-| `workspace` | windows, panes, tabs, sidebar, command palette, search, open notes and their saving | GPUI, all of the above |
+| `workspace` | windows, panes, tabs, sidebar, command palette, search, open notes and their saving. A Markdown file of no vault shows in a tab for now: nothing indexes, syncs or remembers it | GPUI, all of the above |
 | `live_index` | the `notes_index` of each open vault, followed in the background, and its bookmarks. It also tells notes which links lead to nothing, and finds notes by name for pickers | GPUI, `markdown_ui`, `notes_index`, `search`, `vault`, `workspace` |
 | `row_list` | a list with titles and rows for sidebars and pages, moved through with the keyboard | GPUI, `ui` |
 | `note_sidebar` | backlinks and outline of the open note | GPUI, `live_index`, `markdown_ui`, `row_list`, `search`, `workspace` |
