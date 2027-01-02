@@ -17,6 +17,8 @@ export interface StepScreenProps {
 	links?: StepAction[]
 	message?: string
 	primary?: StepAction
+	/** A sheet shows only its upper part, so there everything follows the title. */
+	inSheet?: boolean
 	/** The picture of Pitaya, on the welcome screen. */
 	logo?: boolean
 	symbol?: SymbolName

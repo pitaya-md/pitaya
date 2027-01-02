@@ -82,18 +82,26 @@ async function readItems(): Promise<SharedItem[]> {
 	}))
 }
 
-export async function refreshSharedItems(): Promise<void> {
+async function showStored(hasNew: boolean): Promise<void> {
 	try {
-		setState({ items: await readItems() })
+		const items = await readItems()
+		setState({ arrivedId: hasNew ? (items.at(-1)?.id ?? null) : state.arrivedId, items })
 	} catch (error) {
 		console.error("[capture] the shared items were not read", error)
 	}
 }
 
+export function refreshSharedItems(): Promise<void> {
+	return showStored(false)
+}
+
 export function sharedItemArrived(): void {
-	void refreshSharedItems().then(() => {
-		setState({ arrivedId: state.items.at(-1)?.id ?? null })
-	})
+	void showStored(true)
+}
+
+/** After the questions of the first start, nobody expects to land in the other app again. */
+export function stayInApp(): void {
+	if (state.arrivedId !== null) setState({ arrivedId: null })
 }
 
 /** Only for an item that a note has, or that the person does not want. */

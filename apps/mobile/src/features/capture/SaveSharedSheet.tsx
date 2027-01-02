@@ -115,6 +115,7 @@ export function SaveSharedSheet() {
 		<>
 			<Stack.Screen options={{ headerShown: false }} />
 			<StepScreen
+				inSheet
 				links={[
 					{ disabled: busy, label: "Decide later", onPress: dismissSheet },
 					{ disabled: busy, label: "Discard", onPress: discard },
