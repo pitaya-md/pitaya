@@ -2,7 +2,8 @@ use std::{fs, os::unix::fs::PermissionsExt, path::Path};
 
 use editor::actions::{Paste, Undo};
 use gpui::{
-    ClipboardItem, Modifiers, OperatingSystem, PlatformInfo, TestAppContext, VisualTestContext,
+    AppContext as _, ClipboardItem, Keystroke, Modifiers, OperatingSystem, PlatformInfo,
+    TestAppContext, VisualTestContext,
 };
 use pretty_assertions::assert_eq;
 use ui::TreeEvent;
@@ -431,6 +432,33 @@ fn a_note_of_the_sidebar_takes_the_active_tab(cx: &mut TestAppContext) {
     window.act(TogglePinnedTab, cx);
     open("sub/c.md", false, cx);
     assert_eq!(window.tabs(cx), [["a.md", "sub/c.md*", "b.md"]]);
+}
+
+#[gpui::test]
+fn a_key_never_reaches_the_note_that_a_tab_leaves(cx: &mut TestAppContext) {
+    let window = TestWindow::new(NOTES, cx);
+    window.open_note("a.md", cx);
+    let workspace = window.workspace(cx);
+    cx.update_window(window.shell.into(), |_, window, cx| {
+        workspace.update(cx, |workspace, cx| {
+            workspace.open_from_sidebar(vault_path("b.md"), false, window, cx);
+        });
+    })
+    .unwrap();
+    let is_loading = |cx: &mut TestAppContext| {
+        workspace.read_with(cx, |workspace, cx| workspace.pane().read(cx).is_loading())
+    };
+    while !is_loading(cx) {
+        assert!(cx.executor().tick());
+    }
+    cx.update_window(window.shell.into(), |_, window, cx| {
+        window.draw(cx).clear(cx);
+        window.dispatch_keystroke(Keystroke::parse("x").unwrap(), cx);
+    })
+    .unwrap();
+    window.act(Save, cx);
+    assert_eq!(window.tabs(cx), [["b.md*"]]);
+    assert_eq!(window.on_disk("a.md").unwrap(), "first");
 }
 
 #[gpui::test]
