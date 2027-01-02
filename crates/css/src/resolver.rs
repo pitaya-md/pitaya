@@ -192,17 +192,6 @@ impl<'a> Resolver<'a> {
         self.cascade_styled(matches, rule, parent)
     }
 
-    /// Resolves what rules say about a pseudo-element. `None` when they say nothing.
-    pub fn resolve_pseudo_element<E: Element>(
-        &mut self,
-        element: &E,
-        pseudo_element: PseudoElement,
-        style: &ComputedStyle,
-    ) -> Option<ComputedStyle> {
-        let matches = self.matches_of(element, Some(pseudo_element));
-        (!matches.is_empty()).then(|| self.cascade(&matches, Some(style)))
-    }
-
     pub fn matches<E: Element>(&mut self, element: &E) -> Vec<Match<'a>> {
         self.matches_of(element, None)
     }

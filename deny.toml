@@ -7,6 +7,7 @@ multiple-versions = "allow"
 deny = [{ crate = "gpui", wrappers = [
   "agent_ui",
   "bookmarks_ui",
+  "canvas_ui",
   "collab_ui",
   "comments_ui",
   "database_ui",
@@ -40,6 +41,7 @@ deny = [{ crate = "gpui", wrappers = [
   "onboarding",
   "pdf_ui",
   "picture_limits",
+  "pip_ui",
   "pitaya",
   "plugin_ui",
   "properties_panel",

@@ -39,6 +39,10 @@ enum Line {
         from: VaultPath,
         to: VaultPath,
     },
+    /// It did not come after all.
+    Failed {
+        key: String,
+    },
 }
 
 impl Record {
@@ -68,8 +72,9 @@ impl Record {
                     let places = record.places.values_mut().chain(&mut record.folder);
                     places.for_each(|place| follow(place, &from, &to));
                 }
+                Ok(Line::Failed { key }) if is_own => _ = record.places.remove(&key),
                 // The app can close in the middle of a line.
-                Ok(Line::Came { .. }) | Err(_) => {}
+                Ok(Line::Came { .. } | Line::Failed { .. }) | Err(_) => {}
             }
         }
         Ok(record)
@@ -89,6 +94,7 @@ impl Record {
         self.append([Line::Import { source, folder }])
     }
 
+    /// Says where files go right before they do, so that no end of the app makes them come twice.
     pub(crate) fn add<'a>(
         &self,
         came: impl IntoIterator<Item = (&'a str, &'a VaultPath)>,
@@ -98,6 +104,14 @@ impl Record {
             path: path.clone(),
         });
         self.append(lines)
+    }
+
+    /// Takes back what [`add`](Self::add) said.
+    pub(crate) fn remove(&self, keys: Vec<String>) -> Result<(), ImportError> {
+        match keys.is_empty() {
+            true => Ok(()),
+            false => self.append(keys.into_iter().map(|key| Line::Failed { key })),
+        }
     }
 
     fn append(&self, lines: impl IntoIterator<Item = Line>) -> Result<(), ImportError> {

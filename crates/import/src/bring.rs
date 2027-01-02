@@ -271,24 +271,33 @@ impl<F: Incoming, T: Send, W: Fn(&F, &Path) -> Written<T> + Sync> Run<'_, F, T, 
             .iter()
             .filter_map(|one| Some((one.location.clone(), place_of(one.file)?.clone())))
             .collect();
-        let results = self.arrivals.place(&files);
-        let mut came = Vec::with_capacity(arrived.len());
-        for ((one, (_, place)), result) in arrived.into_iter().zip(&files).zip(results) {
-            match result {
-                Ok(()) => {
-                    came.push((self.files[one.file].key(), place));
-                    placed.push((one.file, one.value));
-                }
-                Err(vault::Error::AlreadyExists(_)) => {
-                    self.leave_out(one.file, LeftOutReason::DuplicateName);
-                }
-                Err(error) => {
-                    self.leave_out(one.file, LeftOutReason::NotWritten(error.to_string()));
-                }
+        let keys: Vec<_> = arrived
+            .iter()
+            .map(|one| self.files[one.file].key())
+            .collect();
+        let going = keys.iter().zip(&files);
+        let going = going.map(|(key, (_, place))| (&**key, place));
+        if let Err(error) = self.target.record.add(going) {
+            for one in arrived {
+                self.leave_out(one.file, LeftOutReason::NotWritten(error.to_string()));
             }
+            return self.fail(error);
         }
-        let came = came.iter().map(|(key, place)| (&**key, *place));
-        if let Err(error) = self.target.record.add(came) {
+        let results = self.arrivals.place(&files);
+        let mut failed = Vec::new();
+        for ((one, key), result) in arrived.into_iter().zip(keys).zip(results) {
+            let reason = match result {
+                Ok(()) => {
+                    placed.push((one.file, one.value));
+                    continue;
+                }
+                Err(vault::Error::AlreadyExists(_)) => LeftOutReason::DuplicateName,
+                Err(error) => LeftOutReason::NotWritten(error.to_string()),
+            };
+            failed.push(key.into_owned());
+            self.leave_out(one.file, reason);
+        }
+        if let Err(error) = self.target.record.remove(failed) {
             self.fail(error);
         }
     }
