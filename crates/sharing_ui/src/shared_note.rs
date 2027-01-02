@@ -1,4 +1,4 @@
-use std::{io::Cursor, ops::Range};
+use std::ops::Range;
 
 use anyhow::{Result, ensure};
 use base64ct::{Base64, Encoding};
@@ -82,7 +82,7 @@ impl SharedNote {
                 still: still.min(left),
                 animated: animated.min(left),
             };
-            let (format, pixels) = measure(Cursor::new(&bytes), limits).ok()?;
+            let (format, pixels) = measure(&bytes, limits).ok()?;
             let extension = extension(format)?;
             left -= pixels;
             Some(SharedPicture {

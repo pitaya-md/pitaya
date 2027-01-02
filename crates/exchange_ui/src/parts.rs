@@ -28,10 +28,26 @@ pub(crate) fn choose<F: Future<Output = ()>>(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) {
+    let open = async move |chosen: Vec<PathBuf>, this, cx| {
+        if let Some(chosen) = chosen.into_iter().next() {
+            open(chosen, this, cx).await;
+        }
+    };
+    choose_all(options, failure, open, window, cx);
+}
+
+/// Does the same for several files.
+pub(crate) fn choose_all<F: Future<Output = ()>>(
+    options: PathPromptOptions,
+    failure: &'static str,
+    open: impl FnOnce(Vec<PathBuf>, WeakEntity<Workspace>, AsyncWindowContext) -> F + 'static,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
     let chosen = cx.prompt_for_paths(options);
     cx.spawn_in(window, async move |this, cx| {
         let chosen = match chosen.await {
-            Ok(Ok(Some(paths))) => paths.into_iter().next(),
+            Ok(Ok(Some(paths))) => Some(paths),
             Ok(Err(error)) => {
                 this.update(cx, |this, cx| this.report(failure, &error, cx))
                     .ok();

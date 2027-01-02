@@ -107,6 +107,12 @@ impl Line {
         self.0.push((style, piece));
     }
 
+    pub fn append(&mut self, other: Self) {
+        for (style, piece) in other.0 {
+            self.push(style, piece);
+        }
+    }
+
     /// Notion adds a line break before formatted text that follows one in the same block. It comes
     /// after a space or after the real break.
     pub fn drop_added_break(&mut self) {

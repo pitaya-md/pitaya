@@ -16,6 +16,7 @@ path = "src/import.rs"
 log.workspace = true
 notes_index.workspace = true
 parking_lot.workspace = true
+percent-encoding.workspace = true
 properties.workspace = true
 serde.workspace = true
 serde_json.workspace = true

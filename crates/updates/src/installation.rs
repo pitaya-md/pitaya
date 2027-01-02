@@ -6,6 +6,7 @@ use std::{
     process::{self, Command, Stdio},
 };
 
+use language::tr;
 use thiserror::Error;
 
 use crate::{UpdateError, Version};
@@ -132,7 +133,7 @@ impl Installation {
                     .args(["-x", "-k"])
                     .args(paths))?;
                 let new = bundle_in(&unpacked)
-                    .ok_or_else(|| UpdateError::Package("it holds no app".to_owned()))?;
+                    .ok_or_else(|| UpdateError::Package(tr!("it holds no app").to_string()))?;
                 check_bundle(&new, bundle, version)?;
                 fs::rename(new, place)?;
                 fs::remove_dir_all(unpacked)?;
@@ -218,12 +219,15 @@ fn check_bundle(new: &Path, old: &Path, version: &Version) -> Result<(), UpdateE
         read_info(new, "CFBundleShortVersionString")?,
     );
     if found != expected {
-        let problem = format!("it holds {} {}", found.0, found.1);
+        let problem = {
+            let (name, version) = found;
+            tr!("it holds {name} {version}")
+        };
         return Err(UpdateError::Package(problem));
     }
     let program = read_info(new, "CFBundleExecutable")?;
     if !new.join("Contents/MacOS").join(program).is_file() {
-        return Err(UpdateError::Package("it is not complete".to_owned()));
+        return Err(UpdateError::Package(tr!("it is not complete").to_string()));
     }
     Ok(())
 }

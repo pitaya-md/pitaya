@@ -70,7 +70,7 @@ impl PictureFile {
             Ok(_) => return Err(PictureError::Broken),
             Err(_) => return Self::drawing(&bytes),
         };
-        let reader = ImageReader::new(Cursor::new(&bytes)).with_guessed_format();
+        let reader = ImageReader::new(Cursor::new(&bytes[..])).with_guessed_format();
         let size = reader.map(ImageReader::into_dimensions);
         let Ok(Ok((width, height))) = size else {
             return Err(PictureError::Broken);
@@ -80,7 +80,7 @@ impl PictureFile {
             return Err(PictureError::TooLarge);
         }
         if kind == PictureKind::WebP {
-            let decoder = WebPDecoder::new(Cursor::new(&bytes));
+            let decoder = WebPDecoder::new(Cursor::new(&bytes[..]));
             if decoder.map_err(|_| PictureError::Broken)?.has_animation() {
                 return Err(PictureError::Animated);
             }

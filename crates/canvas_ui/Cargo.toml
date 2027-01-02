@@ -16,7 +16,7 @@ path = "src/canvas_ui.rs"
 editor.workspace = true
 gpui.workspace = true
 json_canvas.workspace = true
-language.workspace = true
+language = { workspace = true, features = ["gpui"] }
 live_index.workspace = true
 log.workspace = true
 markdown.workspace = true
@@ -33,4 +33,5 @@ workspace.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 test_window.workspace = true

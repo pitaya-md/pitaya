@@ -12,6 +12,7 @@ use gpui::{
     div, prelude::FluentBuilder, px, uniform_list,
 };
 use jiff::Timestamp;
+use language::tr;
 use rustc_hash::FxHashSet;
 use settings::ColorScheme;
 use ui::{
@@ -47,8 +48,8 @@ fn opened_on(milliseconds: u64) -> String {
     day(Timestamp::try_from(time).unwrap_or_default())
 }
 
-fn counted(count: usize, one: &str, many: &str) -> String {
-    format!("{count} {}", if count == 1 { one } else { many })
+fn notes_of(count: usize) -> String {
+    tr!(count, one: "{count} note", other: "{count} notes")
 }
 
 type Press = Box<dyn Fn(&mut Window, &mut App)>;
@@ -80,8 +81,8 @@ impl Page {
         let icon = |icon, is_main| tile(icon, TILE, is_main, cx);
         self.question(
             screen(
-                "Welcome to Pitaya",
-                "Your notes live in folders called vaults. How do you want to start?",
+                tr!("Welcome to Pitaya"),
+                tr!("Your notes live in folders called vaults. How do you want to start?"),
             ),
             Some(logo()),
             cx,
@@ -91,8 +92,8 @@ impl Page {
                 .child(way(
                     "start.from-account",
                     icon(IconName::User, true),
-                    "Sign in to my account",
-                    "Open a vault from there or start another one",
+                    tr!("Sign in to my account"),
+                    tr!("Open a vault from there or start another one"),
                     sign_in,
                     cx,
                 ))
@@ -100,16 +101,20 @@ impl Page {
                 .child(way(
                     "start.local",
                     icon(IconName::Laptop, false),
-                    "Use without an account",
-                    "Create a vault or open a folder on this computer",
+                    tr!("Use without an account"),
+                    tr!("Create a vault or open a folder on this computer"),
                     stay,
                     cx,
                 )),
         )
         .child(
             links()
-                .child(link("start.invitation", "I have an invitation", invitation))
-                .child(link("start.server", "Use my own server", own_server)),
+                .child(link(
+                    "start.invitation",
+                    tr!("I have an invitation"),
+                    invitation,
+                ))
+                .child(link("start.server", tr!("Use my own server"), own_server)),
         )
     }
 
@@ -142,8 +147,8 @@ impl Page {
         };
         self.question(
             screen(
-                "Pick up where you left off",
-                "Open a vault, or add another one.",
+                tr!("Pick up where you left off"),
+                tr!("Open a vault, or add another one."),
             ),
             Some(logo()),
             cx,
@@ -156,13 +161,13 @@ impl Page {
                 .gap(rems_from_px(8.))
                 .child(button(
                     "start.create",
-                    "New Vault",
+                    tr!("New Vault"),
                     ButtonVariant::Secondary,
                     create,
                 ))
                 .child(button(
                     "start.open",
-                    "Open Folder…",
+                    tr!("Open Folder…"),
                     ButtonVariant::Ghost,
                     choose,
                 )),
@@ -172,10 +177,14 @@ impl Page {
                 links()
                     .child(link(
                         "start.from-account",
-                        "Get a vault from my account",
+                        tr!("Get a vault from my account"),
                         from_account,
                     ))
-                    .child(link("start.invitation", "I have an invitation", invitation)),
+                    .child(link(
+                        "start.invitation",
+                        tr!("I have an invitation"),
+                        invitation,
+                    )),
             )
         })
     }
@@ -187,8 +196,8 @@ impl Page {
         let icon = |icon| tile(icon, TILE, false, cx);
         self.question(
             screen(
-                "Start on this computer",
-                "Everything stays here and works without the internet.",
+                tr!("Start on this computer"),
+                tr!("Everything stays here and works without the internet."),
             ),
             None,
             cx,
@@ -198,8 +207,8 @@ impl Page {
                 .child(way(
                     "start.create",
                     icon(IconName::Plus),
-                    "Create a new vault",
-                    "Start from nothing, with the name that you want",
+                    tr!("Create a new vault"),
+                    tr!("Start from nothing, with the name that you want"),
                     create,
                     cx,
                 ))
@@ -207,8 +216,8 @@ impl Page {
                 .child(way(
                     "start.open",
                     icon(IconName::Folder),
-                    "Open a folder of this computer",
-                    "For notes and documents that you already have",
+                    tr!("Open a folder of this computer"),
+                    tr!("For notes and documents that you already have"),
                     choose,
                     cx,
                 )),
@@ -216,7 +225,7 @@ impl Page {
         .when(Self::has_sync(cx), |screen| {
             screen.child(links().child(link(
                 "start.sign-in",
-                "Changed your mind? Sign in to my account",
+                tr!("Changed your mind? Sign in to my account"),
                 sign_in,
             )))
         })
@@ -229,8 +238,8 @@ impl Page {
         let change = press(cx, |this, window, cx| this.choose_parent(window, cx));
         self.question(
             screen(
-                "Create your vault",
-                "It is a normal folder. You can change its name and its place later.",
+                tr!("Create your vault"),
+                tr!("It is a normal folder. You can change its name and its place later."),
             ),
             Some(picture(IconName::Folder, true, cx)),
             cx,
@@ -238,20 +247,20 @@ impl Page {
         .child(
             form()
                 .child(
-                    field("Name").child(
+                    field(tr!("Name")).child(
                         div()
                             .debug_selector(|| "start.name".into())
                             .child(self.name.clone()),
                     ),
                 )
-                .child(field("Save in").child(location(&folder, change, cx)))
+                .child(field(tr!("Save in")).child(location(&folder, change, cx)))
                 .when(!stays_here, |form| form.children(self.sync_choice(cx))),
         )
-        .child(main_button("start.go", "Create Vault", true, create))
+        .child(main_button("start.go", tr!("Create Vault"), true, create))
         .when(stays_here, |screen| {
-            screen.child(note(
-                "It stays only on this computer. You can turn on sync later.",
-            ))
+            screen.child(note(tr!(
+                "It stays only on this computer. You can turn on sync later."
+            )))
         })
     }
 
@@ -265,21 +274,24 @@ impl Page {
     ) -> Screen {
         let name = name_of(folder);
         let Some(contents) = contents else {
-            let spinner = Spinner::new("start.reading", "Looking into the folder");
+            let spinner = Spinner::new("start.reading", tr!("Looking into the folder"));
             return self
-                .question(screen(name, "Looking into the folder."), None, cx)
+                .question(screen(name, tr!("Looking into the folder.")), None, cx)
                 .child(div().mt(rems_from_px(24.)).child(spinner))
                 .waiting();
         };
         let (title, text) = if contents.items.is_empty() {
             (
-                format!("Open {name}"),
-                "There are no notes in it yet. Pitaya adds a small hidden folder for its settings.",
+                tr!("Open {name}"),
+                tr!(
+                    "There are no notes in it yet. Pitaya adds a small hidden folder for its \
+                     settings."
+                ),
             )
         } else {
             (
-                format!("What should show in {name}?"),
-                "The files stay where they are. This is only what the app shows.",
+                tr!("What should show in {name}?"),
+                tr!("The files stay where they are. This is only what the app shows."),
             )
         };
         let has_obsidian = contents.is_obsidian && Commands::get(OBSIDIAN_SETTINGS, cx).is_some();
@@ -300,9 +312,11 @@ impl Page {
         let obsidian = has_obsidian.then(|| {
             option(
                 "start.obsidian",
-                "Import Obsidian vault",
-                "Brings its look, templates, bookmarks and types of properties. Obsidian's own files \
-                 do not change.",
+                tr!("Import Obsidian vault"),
+                tr!(
+                    "Brings its look, templates, bookmarks and types of properties. Obsidian's \
+                     own files do not change."
+                ),
                 uses_obsidian_settings,
                 toggle,
                 cx,
@@ -331,7 +345,7 @@ impl Page {
                         .children(sync),
                 )
             })
-            .child(main_button("start.go", "Continue", is_ready, open))
+            .child(main_button("start.go", tr!("Continue"), is_ready, open))
     }
 
     fn items(&self, contents: &Contents, hidden: &FxHashSet<String>, cx: &Context<Self>) -> Div {
@@ -341,12 +355,17 @@ impl Page {
             .iter()
             .filter(|item| !hidden.contains(&item.name));
         let notes = shown.map(|item| item.notes).sum();
-        let start = if contents.is_partial { "at least " } else { "" };
-        let notes = counted(notes, "note", "notes");
-        let count = format!(
-            "{chosen} of {}, {start}{notes}",
-            counted(contents.items.len(), "item", "items")
+        let notes = notes_of(notes);
+        let count = contents.items.len();
+        let items = tr!(
+            count,
+            one: "{chosen} of {count} item",
+            other: "{chosen} of {count} items"
         );
+        let count = match contents.is_partial {
+            true => tr!("{items}, at least {notes}"),
+            false => format!("{items}, {notes}"),
+        };
         let state = match (hidden.is_empty(), chosen) {
             (true, _) => Toggled::True,
             (false, 0) => Toggled::False,
@@ -355,18 +374,24 @@ impl Page {
         let set_all = |this: &mut Self, is_shown, cx: &mut Context<Self>| {
             this.set_all_shown(is_shown, cx);
         };
-        let head = line_to_choose("start.all".into(), "Select All".into(), state, set_all, cx)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(Label::new("Select All").weight(FontWeight::MEDIUM)),
-            )
-            .child(
-                Label::new(count)
-                    .size(LabelSize::Small)
-                    .tone(Tone::Secondary),
-            );
+        let head = line_to_choose(
+            "start.all".into(),
+            tr!("Select All").into(),
+            state,
+            set_all,
+            cx,
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(Label::new(tr!("Select All")).weight(FontWeight::MEDIUM)),
+        )
+        .child(
+            Label::new(count)
+                .size(LabelSize::Small)
+                .tone(Tone::Secondary),
+        );
         let head = named("start.all").p(LIST_PADDING).child(head);
         let rows = cx.processor(|this: &mut Self, range: Range<usize>, _, cx| {
             let Stage::Folder {
@@ -393,10 +418,10 @@ impl Page {
     fn item(&self, item: &Item, is_shown: bool, cx: &Context<Self>) -> Div {
         let id = SharedString::from(format!("start.item.{}", item.name));
         let detail = match (item.is_folder, item.notes) {
-            (true, 0) => "No notes".to_owned(),
-            (true, notes) => counted(notes, "note", "notes"),
-            (false, 0) => "File".to_owned(),
-            (false, _) => "Note".to_owned(),
+            (true, 0) => tr!("No notes").to_string(),
+            (true, notes) => notes_of(notes),
+            (false, 0) => tr!("File").to_string(),
+            (false, _) => tr!("Note").to_string(),
         };
         let icon = match (item.is_folder, item.notes) {
             (true, _) => IconName::Folder,
@@ -468,8 +493,8 @@ impl Page {
         let open = press(cx, |this, window, cx| this.open_first(window, cx));
         self.question(
             screen(
-                "Light or dark?",
-                "You can change it later, in the Appearance settings.",
+                tr!("Light or dark?"),
+                tr!("You can change it later, in the Appearance settings."),
             ),
             None,
             cx,
@@ -490,18 +515,23 @@ impl Page {
                 .child(choice(
                     "start.light",
                     ColorScheme::Light,
-                    "Light",
+                    tr!("Light"),
                     light.draw(),
                 ))
-                .child(choice("start.dark", ColorScheme::Dark, "Dark", dark.draw()))
+                .child(choice(
+                    "start.dark",
+                    ColorScheme::Dark,
+                    tr!("Dark"),
+                    dark.draw(),
+                ))
                 .child(choice(
                     "start.system",
                     ColorScheme::System,
-                    "System",
+                    tr!("System"),
                     light.draw_beside(dark),
                 )),
         )
-        .child(main_button("start.go", "Open Vault", true, open))
+        .child(main_button("start.go", tr!("Open Vault"), true, open))
     }
 
     fn sync_choice(&self, cx: &Context<Self>) -> Option<Div> {
@@ -514,14 +544,17 @@ impl Page {
             .ok();
         };
         let label = match self.account.is_some() {
-            true => "Sync with my account",
-            false => "Set up sync next",
+            true => tr!("Sync with my account"),
+            false => tr!("Set up sync next"),
         };
         Self::has_sync(cx).then(|| {
             option(
                 "start.sync",
                 label,
-                "Otherwise the notes are only on this computer. You can turn on sync at any time.",
+                tr!(
+                    "Otherwise the notes are only on this computer. You can turn on sync at any \
+                     time."
+                ),
                 self.wants_sync,
                 toggle,
                 cx,
@@ -606,7 +639,7 @@ impl Page {
             _ => true,
         };
         let back = named("start.back").child(
-            Button::new("start.back", "Back")
+            Button::new("start.back", tr!("Back"))
                 .icon(IconName::ChevronLeft)
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Small)

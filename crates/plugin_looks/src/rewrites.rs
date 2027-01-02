@@ -4,7 +4,7 @@
 use std::{ops::Range, time::Duration};
 
 use plugin_host::TextRun;
-use similar::{ChangeTag, TextDiff};
+use text_changes::LineKind;
 
 /// After this the differences are found less exactly.
 const PATIENCE: Duration = Duration::from_millis(50);
@@ -99,23 +99,24 @@ pub(crate) fn is_plain(run: &TextRun) -> bool {
 
 /// The words of both texts side by side. The `bool` says whether one is the same in both.
 fn words(old: &str, new: &str) -> Vec<(Change, bool)> {
-    let diff = TextDiff::configure().timeout(PATIENCE).diff_words(old, new);
+    let words = text_changes::words(old, new, PATIENCE);
     let (mut old, mut new) = (0, 0);
-    diff.iter_all_changes()
-        .map(|word| {
+    words
+        .into_iter()
+        .map(|(kind, word)| {
             let start = (old, new);
-            let length = word.value().len();
-            if word.tag() != ChangeTag::Insert {
+            let length = word.len();
+            if kind != LineKind::Added {
                 old += length;
             }
-            if word.tag() != ChangeTag::Delete {
+            if kind != LineKind::Removed {
                 new += length;
             }
             let change = Change {
                 old: start.0..old,
                 new: start.1..new,
             };
-            (change, word.tag() == ChangeTag::Equal)
+            (change, kind == LineKind::Same)
         })
         .collect()
 }

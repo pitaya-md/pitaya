@@ -7,6 +7,7 @@ use gpui::{
     App, AppContext, Context, Entity, FocusHandle, Focusable, PathPromptOptions, SharedString,
     Subscription, Task, Window, WindowHandle,
 };
+use language::{Text, tr};
 use rustc_hash::FxHashSet;
 use settings::ColorScheme;
 use ui::{TextField, TextFieldEvent};
@@ -20,7 +21,7 @@ use crate::{
     pieces::Paper,
 };
 
-const FIRST_NAME: &str = "My Notes";
+const FIRST_NAME: Text = tr!("My Notes");
 
 /// The page of a window without a vault.
 pub(crate) struct Page {
@@ -91,7 +92,7 @@ impl Page {
         AfterOpening::forget(window.window_handle().window_id(), cx);
         Pages::add(cx.weak_entity(), window.window_handle(), cx);
         show_start_in(ColorScheme::default(), window, cx);
-        let name = cx.new(|cx| TextField::new("Vault Name", window, cx));
+        let name = cx.new(|cx| TextField::new(tr!("Vault Name"), window, cx));
         let submit = cx.subscribe_in(&name, window, |this, _, event, window, cx| match event {
             TextFieldEvent::Submitted => this.create(window, cx),
             TextFieldEvent::Changed => {
@@ -219,8 +220,8 @@ impl Page {
         self.wants_sync = self.account.is_some();
         self.show(Stage::Create, cx);
         self.name.update(cx, |name, cx| {
-            name.set_text(FIRST_NAME, cx);
-            name.select(0..FIRST_NAME.len(), cx);
+            name.set_text(FIRST_NAME.as_str(), cx);
+            name.select(0..FIRST_NAME.as_str().len(), cx);
         });
         let field = self.name.focus_handle(cx);
         window.focus(&field, cx);
@@ -229,7 +230,7 @@ impl Page {
     /// Asks for a folder and hands it to `then`.
     fn choose(
         &mut self,
-        prompt: &'static str,
+        prompt: Text,
         then: impl FnOnce(&mut Self, PathBuf, &mut Window, &mut Context<Self>) + 'static,
         window: &Window,
         cx: &mut Context<Self>,
@@ -263,11 +264,11 @@ impl Page {
                 this.problem = None;
                 cx.notify();
             };
-        self.choose("Choose", then, window, cx);
+        self.choose(tr!("Choose"), then, window, cx);
     }
 
     pub(crate) fn choose_folder(&mut self, window: &Window, cx: &mut Context<Self>) {
-        self.choose("Choose", Self::look_into, window, cx);
+        self.choose(tr!("Choose"), Self::look_into, window, cx);
     }
 
     /// Opens a folder that is a vault already, and says what is in any other one.

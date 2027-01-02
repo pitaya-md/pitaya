@@ -8,6 +8,7 @@ use std::{
 
 use gpui::{App, AppContext, AsyncApp, Context, Entity, Global, SharedString, Task, WeakEntity};
 use jiff::Timestamp;
+use language::tr;
 use settings_ui::DeviceConfig;
 use updates::{Obstacle, Ready, Update, UpdateError, Updates, Version, WebError};
 
@@ -191,7 +192,7 @@ impl Updater {
 
     pub(crate) fn failure_text(&self) -> Option<SharedString> {
         let (version, problem) = self.failure()?;
-        Some(format!("Pitaya {version} could not be installed: {problem}").into())
+        Some(tr!("Pitaya {version} could not be installed: {problem}").into())
     }
 
     pub(crate) fn dismiss_problem(&mut self, cx: &mut Context<Self>) {
@@ -340,10 +341,10 @@ fn is_new(updates: &Updates, update: &Update) -> bool {
 fn explain(error: &UpdateError) -> SharedString {
     match error {
         UpdateError::Web(WebError::Failed(..)) => {
-            "GitHub cannot be reached. Look at your connection and try again.".into()
+            tr!("GitHub cannot be reached. Look at your connection and try again.").into()
         }
         UpdateError::Web(WebError::Status(_, status)) => {
-            format!("GitHub answered with the error {status}. Try again later.").into()
+            tr!("GitHub answered with the error {status}. Try again later.").into()
         }
         error => error.to_string().into(),
     }

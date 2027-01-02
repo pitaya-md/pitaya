@@ -28,6 +28,7 @@ drawing = { path = "crates/drawing" }
 editor = { path = "crates/editor" }
 emoji = { path = "crates/emoji" }
 emoji_picker = { path = "crates/emoji_picker" }
+evernote = { path = "crates/evernote" }
 exchange_ui = { path = "crates/exchange_ui" }
 file_lock = { path = "crates/file_lock" }
 font_files = { path = "crates/font_files" }
@@ -129,6 +130,7 @@ aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "al
 anyhow = "1.0"
 argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 async-channel = "2.5.0"
+async-io = "2.7.0"
 aws-lc-rs = { version = "1.20.0", default-features = false, features = ["aws-lc-sys"] }
 base64ct = { version = "1.8.3", features = ["alloc"] }
 blake3 = "1.8.9"
@@ -161,7 +163,7 @@ imbl = "7.1.0"
 indexmap = { version = "2.15.0", features = ["serde"] }
 jiff = { version = "0.2.46", default-features = false, features = ["serde", "std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 jni = "0.22.5"
-keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native", "async-secret-service", "async-io", "crypto-rust"] }
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native"] }
 krilla = { version = "0.8.2", default-features = false, features = ["raster-images"] }
 krilla-svg = "0.8.1"
 libc = "0.2.192"
@@ -176,6 +178,7 @@ objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSColor", "NSColorSpace", "objc2-core-foundation"] }
 objc2-foundation = { version = "0.3.2", default-features = false }
 objc2-user-notifications = { version = "0.3.2", default-features = false }
+oo7 = { version = "0.7.3", default-features = false, features = ["async-std", "native_crypto"] }
 parking_lot = "0.13.0"
 parley = "0.14.0"
 percent-encoding = "2.3.2"
@@ -183,6 +186,7 @@ pbkdf2 = "0.13.0"
 pretty_assertions = "1.4.1"
 proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
 proptest = "1.12.0"
+quick-xml = "0.42.0"
 quote = "1.0.45"
 rand = "0.9.5"
 ratex-font = "=0.1.16"
@@ -319,6 +323,7 @@ date_picker = { opt-level = "s" }
 diagram_ui = { opt-level = "s" }
 emoji = { opt-level = "s" }
 emoji_picker = { opt-level = "s" }
+evernote = { opt-level = "s" }
 exchange_ui = { opt-level = "s" }
 export = { opt-level = "s" }
 formula_ui = { opt-level = "s" }
@@ -378,7 +383,6 @@ ratex-parser = { opt-level = "s" }
 ratex-types = { opt-level = "s" }
 rustls = { opt-level = "s" }
 rustls-webpki = { opt-level = "s" }
-secret-service = { opt-level = "s" }
 subsetter = { opt-level = "s" }
 tiff = { opt-level = "s" }
 toml_edit = { opt-level = "s" }
