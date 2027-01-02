@@ -71,7 +71,6 @@ packages/
   properties/       Frontmatter and inline tags on the phone
   sync-api/         Sync server API client
   plugin-api/       Public plugin API, published as @pitaya.md/api (MIT)
-  plugin-host-core/ Plugin host, permissions and contributions
   ui/               Shared React primitives
   ...               commands, plugin-guest
 tools/              Benchmarks and development tooling

@@ -15,7 +15,6 @@ export interface LocalVaultState {
 	version: number
 	tagColors: Record<string, string>
 	searchHistory: string[]
-	enabledPlugins: string[] | null
 	propertiesExpanded: Record<string, boolean>
 	onboarding: Record<string, unknown> | null
 	extensionSync: ExtensionSyncMemory
@@ -67,7 +66,6 @@ export function createEmptyLocalVaultState(): LocalVaultState {
 		version: 1,
 		tagColors: {},
 		searchHistory: [],
-		enabledPlugins: null,
 		propertiesExpanded: {},
 		onboarding: null,
 		extensionSync: createEmptyExtensionSyncMemory(),
@@ -88,12 +86,13 @@ function parseExtensionSyncMemory(value: unknown): ExtensionSyncMemory {
 	}
 }
 
+/** What the Rust core keeps in the same file, such as the plugins that are on, stays as it is. */
 export function parseLocalVaultState(raw: Record<string, unknown>): LocalVaultState {
 	return {
+		...raw,
 		version: 1,
 		tagColors: readStringRecord(raw.tagColors),
 		searchHistory: readStringList(raw.searchHistory),
-		enabledPlugins: Array.isArray(raw.enabledPlugins) ? readStringList(raw.enabledPlugins) : null,
 		propertiesExpanded: readBooleanRecord(raw.propertiesExpanded),
 		onboarding: isRecord(raw.onboarding) ? raw.onboarding : null,
 		extensionSync: parseExtensionSyncMemory(raw.extensionSync),

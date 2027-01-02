@@ -460,7 +460,7 @@ void uniffi_mobile_core_fn_free_notelook(uint64_t handle, RustCallStatus *_Nonnu
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_NOTELOOK_NEW
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CONSTRUCTOR_NOTELOOK_NEW
-uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, RustBuffer community, int8_t is_dark, int8_t is_source, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_mobile_core_fn_constructor_notelook_new(RustBuffer appearance, RustBuffer community, int8_t is_dark, int8_t is_source, RustBuffer callouts, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_DRAW_DIAGRAM
@@ -471,6 +471,11 @@ RustBuffer uniffi_mobile_core_fn_method_notelook_draw_diagram(uint64_t ptr, Rust
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_EMBEDS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_EMBEDS
 RustBuffer uniffi_mobile_core_fn_method_notelook_embeds(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_ADDED_TEXTS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_ADDED_TEXTS
+RustBuffer uniffi_mobile_core_fn_method_notelook_added_texts(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_CALLOUT_TITLES
@@ -491,6 +496,26 @@ RustBuffer uniffi_mobile_core_fn_method_notelook_page(uint64_t ptr, RustCallStat
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_TEXT_STYLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTELOOK_TEXT_STYLES
 RustBuffer uniffi_mobile_core_fn_method_notelook_text_styles(uint64_t ptr, uint32_t first, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_NOTEPLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_NOTEPLUGINS
+uint64_t uniffi_mobile_core_fn_clone_noteplugins(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_NOTEPLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_FREE_NOTEPLUGINS
+void uniffi_mobile_core_fn_free_noteplugins(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTEPLUGINS_STOP
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTEPLUGINS_STOP
+void uniffi_mobile_core_fn_method_noteplugins_stop(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTEPLUGINS_TAKE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_NOTEPLUGINS_TAKE
+RustBuffer uniffi_mobile_core_fn_method_noteplugins_take(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_CLONE_OPENNOTE
@@ -691,6 +716,11 @@ RustBuffer uniffi_mobile_core_fn_method_openvault_find_picture(uint64_t ptr, Rus
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_LINK
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_FOLLOW_LINK
 RustBuffer uniffi_mobile_core_fn_method_openvault_follow_link(uint64_t ptr, RustBuffer from, RustBuffer target, int8_t is_wiki, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHOW_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SHOW_PLUGINS
+uint64_t uniffi_mobile_core_fn_method_openvault_show_plugins(uint64_t ptr, RustBuffer path, uint64_t note, uint64_t listener, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_SUGGEST
@@ -2278,6 +2308,12 @@ uint16_t uniffi_mobile_core_checksum_method_notelook_embeds(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_ADDED_TEXTS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_ADDED_TEXTS
+uint16_t uniffi_mobile_core_checksum_method_notelook_added_texts(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_CALLOUT_TITLES
 uint16_t uniffi_mobile_core_checksum_method_notelook_callout_titles(void
@@ -2299,6 +2335,18 @@ uint16_t uniffi_mobile_core_checksum_method_notelook_page(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_TEXT_STYLES
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTELOOK_TEXT_STYLES
 uint16_t uniffi_mobile_core_checksum_method_notelook_text_styles(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTEPLUGINS_STOP
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTEPLUGINS_STOP
+uint16_t uniffi_mobile_core_checksum_method_noteplugins_stop(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTEPLUGINS_TAKE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_NOTEPLUGINS_TAKE
+uint16_t uniffi_mobile_core_checksum_method_noteplugins_take(void
     
 );
 #endif
@@ -2503,6 +2551,12 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_find_picture(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FOLLOW_LINK
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_FOLLOW_LINK
 uint16_t uniffi_mobile_core_checksum_method_openvault_follow_link(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHOW_PLUGINS
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_SHOW_PLUGINS
+uint16_t uniffi_mobile_core_checksum_method_openvault_show_plugins(void
     
 );
 #endif

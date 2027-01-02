@@ -5680,6 +5680,7 @@ dependencies = [
  "emoji",
  "export",
  "formula",
+ "futures",
  "html_markdown",
  "icons",
  "image",
@@ -5699,6 +5700,7 @@ dependencies = [
  "parking_lot 0.13.0",
  "phone_plugins",
  "plugin_host",
+ "plugin_looks",
  "plugin_manifest",
  "plugin_vault",
  "pretty_assertions",
@@ -7078,10 +7080,12 @@ dependencies = [
 name = "phone_plugins"
 version = "0.1.0"
 dependencies = [
+ "css",
  "log",
  "notes_index",
  "parking_lot 0.13.0",
  "plugin_host",
+ "plugin_looks",
  "plugin_vault",
  "serde_json",
  "tempfile",
@@ -7330,6 +7334,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "plugin_looks"
+version = "0.1.0"
+dependencies = [
+ "css",
+ "export",
+ "futures",
+ "indexmap",
+ "log",
+ "markdown",
+ "plugin_host",
+ "pretty_assertions",
+ "properties",
+ "serde",
+ "serde_json",
+ "similar",
+ "text",
+ "theme",
+]
+
+[[package]]
 name = "plugin_manifest"
 version = "0.1.0"
 dependencies = [
@@ -7376,6 +7400,7 @@ dependencies = [
  "percent-encoding",
  "picture_limits",
  "plugin_host",
+ "plugin_looks",
  "plugin_notes",
  "plugin_vault",
  "pretty_assertions",
@@ -7387,7 +7412,6 @@ dependencies = [
  "serde_json",
  "settings",
  "settings_ui",
- "similar",
  "tempfile",
  "test_window",
  "theme",

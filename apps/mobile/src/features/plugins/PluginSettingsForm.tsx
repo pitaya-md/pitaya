@@ -1,25 +1,20 @@
-import {
-	type PluginSettingField,
-	reportPluginOperationError,
-	resolvePluginSettingFields,
-	usePluginStore,
-} from "@pitaya/plugin-host-core"
-import type { PluginSettingsSchema } from "@pitaya.md/api"
+import { getErrorMessage } from "@pitaya/core"
+import { useEffect, useState } from "react"
 
-import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import { FormSection, FormToggle } from "@/components/ui/Form"
+import { toast } from "@/features/feedback/useToast"
+import { type PluginSettingField, resolvePluginSettingFields } from "@/features/plugins/settingFields"
 import {
 	SettingsPicker,
 	SettingsSlider,
 	SettingsTextField,
 } from "@/features/settings/SettingsControls"
+import { readPluginSettings, setPluginSetting } from "@/platform/plugins"
+import type { PluginSettings } from "../../../modules/pitaya-core"
 
-const emptyValues: Record<string, unknown> = {}
-
-function updatePluginSetting(owner: string, key: string, value: unknown): void {
-	void mobilePluginHost
-		.setPluginSetting(owner, key, value)
-		.catch((cause: unknown) => reportPluginOperationError(`setting:${key}`, owner, cause))
+function reportFailure(error: unknown): void {
+	console.error("[Plugin settings]", error)
+	toast(getErrorMessage(error))
 }
 
 function toNumberSetting(text: string): number | null {
@@ -97,22 +92,36 @@ function PluginSettingRow({
 	}
 }
 
-export function PluginSettingsForm({
-	owner,
-	schema,
-}: {
-	owner: string
-	schema: PluginSettingsSchema
-}) {
-	const values = usePluginStore((state) => state.settingsValues[owner]) ?? emptyValues
+export function PluginSettingsForm({ plugin }: { plugin: string }) {
+	const [settings, setSettings] = useState<PluginSettings>(null)
 
+	useEffect(() => {
+		let isCurrent = true
+		readPluginSettings(plugin)
+			.then((read) => {
+				if (isCurrent) setSettings(read)
+			})
+			.catch(reportFailure)
+		return () => {
+			isCurrent = false
+		}
+	}, [plugin])
+
+	async function change(key: string, value: unknown): Promise<void> {
+		if (!settings) return
+		setSettings({ ...settings, values: { ...settings.values, [key]: value } })
+		await setPluginSetting(plugin, key, value).catch(reportFailure)
+		setSettings(await readPluginSettings(plugin))
+	}
+
+	if (!settings) return null
 	return (
 		<FormSection>
-			{resolvePluginSettingFields(schema, values).map((field) => (
+			{resolvePluginSettingFields(settings.schema, settings.values).map((field) => (
 				<PluginSettingRow
 					field={field}
 					key={field.key}
-					onChange={(value) => updatePluginSetting(owner, field.key, value)}
+					onChange={(value) => void change(field.key, value).catch(reportFailure)}
 				/>
 			))}
 		</FormSection>

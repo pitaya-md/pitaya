@@ -6,7 +6,9 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import android.os.Build
+import android.text.TextPaint
 import app.pitaya.core.rust.IconStep
+import app.pitaya.core.rust.NoteAddedText
 import app.pitaya.core.rust.NoteBox
 import app.pitaya.core.rust.NoteCalloutTitle
 import app.pitaya.core.rust.NoteIcon
@@ -42,6 +44,7 @@ internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context
   private val texts = mutableListOf<TextLook>()
   private val lines = mutableListOf<LineLook>()
   private val titles = mutableListOf<TitleLook>()
+  private val added = mutableListOf<AddedLook>()
   private val embeds = mutableListOf<EmbedLook>()
   private val buttons = mutableMapOf<NoteLineButton, ButtonLook>()
 
@@ -64,6 +67,13 @@ internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context
       look.calloutTitles(titles.size.toUInt()).mapTo(titles) { titleLook(it) }
     }
     return titles[number.toInt()]
+  }
+
+  fun added(number: UInt): AddedLook {
+    if (number.toInt() >= added.size) {
+      look.addedTexts(added.size.toUInt()).mapTo(added) { addedLook(it) }
+    }
+    return added[number.toInt()]
   }
 
   fun embed(number: UInt): EmbedLook {
@@ -141,6 +151,8 @@ internal class NoteSheet(val look: NoteLook, val pictures: NotePictures, context
     )
   }
 
+  private fun addedLook(text: NoteAddedText) = AddedLook(text.runs.map { it.text to text(it.style) })
+
   private fun iconLook(icon: NoteIcon, size: Float, color: Int) =
     IconLook(outline(icon.steps, size), size, icon.strokeWidth * size, color)
 
@@ -215,6 +227,29 @@ internal class TitleLook(
     icon.draw(canvas, x, middle)
     fold?.draw(canvas, x + icon.size + gap, middle)
     if (label != null) canvas.drawText(label, x + labelStart, baseline, paint)
+  }
+}
+
+/** The text of a plugin, in one row. */
+internal class AddedLook(runs: List<Pair<String, TextLook>>) {
+  private val runs = runs.map { (text, look) ->
+    Triple(text, look, TextPaint(Paint.ANTI_ALIAS_FLAG).also { TextSpan(look).updateDrawState(it) })
+  }
+
+  val width = this.runs.sumOf { (text, _, paint) -> paint.measureText(text).toDouble() }.toFloat()
+
+  fun draw(canvas: Canvas, x: Float, baseline: Float) {
+    var start = x
+    for ((text, look, paint) in runs) {
+      val end = start + paint.measureText(text)
+      look.mark?.let { mark ->
+        val ground = Paint(Paint.ANTI_ALIAS_FLAG).also { it.color = mark.background }
+        val (top, bottom) = baseline + look.metrics.ascent to baseline + look.metrics.descent
+        canvas.drawRoundRect(start, top, end, bottom, mark.radius, mark.radius, ground)
+      }
+      canvas.drawText(text, start, baseline - look.rise, paint)
+      start = end
+    }
   }
 }
 
