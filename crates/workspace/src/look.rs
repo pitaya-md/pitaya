@@ -40,6 +40,8 @@ impl Global for NoteStyle {}
 
 /// How much wider wide text is than what the theme sets.
 const WIDE: f32 = 1.636;
+/// How many styles for a zoom are kept. A page that zooms goes through many, and uses one.
+const MOST_ZOOMED: usize = 8;
 
 impl NoteStyle {
     /// The style of the notes of a vault with these settings, which leave `header` free above their
@@ -94,6 +96,11 @@ impl NoteStyle {
             }
             style.line_numbers = settings.show_line_numbers.then_some(line_numbers);
         }));
+        let mut zoomed = (0..styles.len()).filter(|place| styles[*place].0.zoom != 1.);
+        let oldest = zoomed.next();
+        if let Some(oldest) = oldest.filter(|_| zoom != 1. && zoomed.count() + 1 >= MOST_ZOOMED) {
+            styles.remove(oldest);
+        }
         styles.push((layout, Arc::clone(&style)));
         style
     }
