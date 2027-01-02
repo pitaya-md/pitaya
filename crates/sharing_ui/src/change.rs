@@ -26,7 +26,8 @@ impl Change {
         self.is_running
     }
 
-    /// Asks the server for a change, and does `then` once everyone sees it.
+    /// Asks the server for a change, and does `then` once everyone sees it, also when the view that
+    /// asked is gone by then.
     pub fn run<R: Send + 'static>(
         &mut self,
         change: impl FnOnce(&VaultFiles) -> Result<R> + Send + 'static,
@@ -60,15 +61,19 @@ impl Change {
         self.is_running = true;
         cx.spawn(async move |this, cx| {
             let changed = changed.await;
+            let (result, problem) = match changed {
+                Ok(result) => (Some(result), None),
+                Err(problem) => (None, Some(problem)),
+            };
             this.update(cx, |this, cx| {
                 this.is_running = false;
+                this.problem = problem;
                 cx.notify();
-                match changed {
-                    Ok(result) => then(result, cx),
-                    Err(problem) => this.problem = Some(problem),
-                }
             })
             .ok();
+            if let Some(result) = result {
+                cx.update(|cx| then(result, cx));
+            }
         })
         .detach();
         cx.notify();
