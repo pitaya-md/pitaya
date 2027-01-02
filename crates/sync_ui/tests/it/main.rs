@@ -1201,3 +1201,26 @@ fn an_engine_that_failed_starts_again_until_it_keeps_failing(cx: &mut TestAppCon
     computer.run("sync.now", cx);
     computer.wait_for_summary("Synced", cx);
 }
+
+#[gpui::test]
+fn a_person_without_a_network_sees_what_waits(cx: &mut TestAppContext) {
+    let server = server();
+    let _other = OtherComputer::create(&server, &[("Plan.md", PLAN)]);
+    let network = Network::new(&server);
+    let computer = ThisComputer::over(network.clone(), &[], cx);
+    let mut page = computer.page(cx);
+    page.sign_in();
+    page.join_the_vault_on_the_server();
+    computer.wait_for_summary("Synced", cx);
+
+    network.is_offline.store(true, Ordering::SeqCst);
+    computer.run("sync.now", cx);
+    computer.wait_for_summary("Offline", cx);
+    computer.window.write_outside("New.md", "New\n", cx);
+    computer.page(cx).wait_for("sync.held-up-New.md");
+
+    network.is_offline.store(false, Ordering::SeqCst);
+    computer.run("sync.now", cx);
+    computer.wait_for_summary("Synced", cx);
+    assert!(!computer.page(cx).shows("sync.held-up-New.md"));
+}

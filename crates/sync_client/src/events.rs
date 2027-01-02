@@ -105,7 +105,7 @@ impl Messages {
             let read = self
                 .lines
                 .read_until(b'\n', &mut line)
-                .map_err(|error| TransportError(error.to_string()))?;
+                .map_err(|error| TransportError::Failed(error.to_string()))?;
             if read == 0 || !line.ends_with(b"\n") {
                 return Ok(None);
             }

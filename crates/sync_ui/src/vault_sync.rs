@@ -19,7 +19,7 @@ use sync::{
     Access, ContentHash, Role, SyncPath, SyncPreferences, SyncRules, VaultId,
     wire::{EncryptionMode, Member, SubscriptionBlock, VaultOverview},
 };
-use sync_client::{Account, Error as ServerError, NewVault, ServerUrl, VaultFiles};
+use sync_client::{Account, Error as ServerError, NewVault, ServerUrl, TransportError, VaultFiles};
 use sync_engine::{
     Activity, ActivityKind, ChangedKey, ConflictVersions, Engine, EngineOptions,
     Error as EngineError, LiveRole, OpenNotes, Phase, Problem, Resolution, ResolveError,
@@ -186,6 +186,7 @@ enum StartProblem {
     KeyLost,
     NoOfficialServer,
     Offline,
+    Untrusted(SharedString),
     Plan(SubscriptionBlock),
     /// The engine failed again each time that it was started.
     KeepsFailing,
@@ -272,6 +273,7 @@ pub enum RemoteChoice {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Summary {
     pub text: SharedString,
+    remedy: Option<&'static str>,
     /// What a person can report when it goes on.
     pub detail: Option<SharedString>,
     /// What it means for the person, when nothing is wrong.
@@ -283,8 +285,15 @@ pub struct Summary {
 }
 
 impl Summary {
+    /// The label of what opens the page of sync, which has the whole explanation and what helps.
+    pub(crate) fn remedy(&self) -> Option<&'static str> {
+        let more = self.detail.as_ref().map(|_| "See What Is Wrong…");
+        self.remedy.or(more)
+    }
+
     fn new(text: impl Into<SharedString>, icon: IconName) -> Self {
         Self {
+            remedy: None,
             text: text.into(),
             detail: None,
             hint: None,
@@ -296,6 +305,7 @@ impl Summary {
 
     fn working(text: impl Into<SharedString>) -> Self {
         Self {
+            remedy: None,
             text: text.into(),
             detail: None,
             hint: None,
@@ -313,7 +323,10 @@ impl StartProblem {
             LinkError::KeyLost => Self::KeyLost,
             LinkError::Server(ServerError::SignedOut) => Self::SignedOut,
             LinkError::Server(ServerError::KeysLocked) => Self::KeysLocked,
-            LinkError::Server(ServerError::Offline(_)) => Self::Offline,
+            LinkError::Server(ServerError::Offline(TransportError::Untrusted(reason))) => {
+                Self::Untrusted(reason.into())
+            }
+            LinkError::Server(ServerError::Offline(TransportError::Failed(_))) => Self::Offline,
             LinkError::Server(ServerError::PlanLimit(block)) => Self::Plan(block),
             LinkError::Server(ServerError::NoAccess(_)) => Self::NoAccess,
             LinkError::Server(error @ ServerError::Secrets(_)) => Self::Keychain(sentence(&error)),
@@ -323,14 +336,18 @@ impl StartProblem {
 
     fn summary(&self) -> Summary {
         match self {
-            Self::SignedOut => Summary::new("Sign in to sync", IconName::TriangleWarning),
+            Self::SignedOut => Summary {
+                remedy: Some("Sign In…"),
+                ..Summary::new("Sign in to sync", IconName::TriangleWarning)
+            },
             Self::AccountDeleted => Summary {
                 detail: Some("Your notes stay on this computer.".into()),
                 ..Summary::new("This account was deleted", IconName::TriangleWarning)
             },
-            Self::KeysLocked => {
-                Summary::new("Enter your password to sync", IconName::TriangleWarning)
-            }
+            Self::KeysLocked => Summary {
+                remedy: Some("Enter Password…"),
+                ..Summary::new("Enter your password to sync", IconName::TriangleWarning)
+            },
             Self::NoAccess => Summary::new(
                 "No access to the vault on the server",
                 IconName::CircleWarning,
@@ -346,7 +363,21 @@ impl StartProblem {
                 ..Summary::new("The key of this vault is lost", IconName::CircleWarning)
             },
             Self::NoOfficialServer => Summary::new("No sync server", IconName::TriangleWarning),
-            Self::Offline => Summary::new("Offline", IconName::CircleClose),
+            Self::Offline => Summary {
+                hint: Some("Your notes are safe on this computer.".into()),
+                ..Summary::new("Offline", IconName::CircleClose)
+            },
+            Self::Untrusted(reason) => Summary {
+                detail: Some(
+                    format!(
+                        "Your notes wait on this computer until the server proves who it is. Check \
+                         the date and time of this computer and, if the server is your own, its \
+                         certificate. Reason: {reason}."
+                    )
+                    .into(),
+                ),
+                ..Summary::new("The server is not trusted", IconName::CircleWarning)
+            },
             Self::Plan(block) => {
                 let text = match block {
                     SubscriptionBlock::Required => "Sync needs a plan",
@@ -397,9 +428,10 @@ impl Failed {
     fn pause(&self, next: Duration) -> Option<Duration> {
         match self.problem {
             StartProblem::NoAccess | StartProblem::Plan(_) => Some(ACCESS_RETRY),
-            StartProblem::WaitingForKey | StartProblem::Offline | StartProblem::Other(_) => {
-                Some(next)
-            }
+            StartProblem::WaitingForKey
+            | StartProblem::Offline
+            | StartProblem::Untrusted(_)
+            | StartProblem::Other(_) => Some(next),
             StartProblem::SignedOut
             | StartProblem::AccountDeleted
             | StartProblem::KeysLocked
@@ -1063,6 +1095,51 @@ impl VaultSync {
         }
     }
 
+    /// What is missing on either side and when nothing was, for a person who cannot see it on the
+    /// page of sync.
+    pub(crate) fn news(&self) -> Vec<SharedString> {
+        if !self.is_running() {
+            return Vec::new();
+        }
+        let missing = match self.status.pending {
+            0 => None,
+            1 => Some("1 file waits to sync".into()),
+            count => Some(format!("{count} files wait to sync").into()),
+        };
+        missing.into_iter().chain(self.last_synced()).collect()
+    }
+
+    /// When nothing was missing for the last time. The engine does not count what cannot sync and
+    /// what needs a decision, so with these the time would promise too much.
+    pub(crate) fn last_synced(&self) -> Option<SharedString> {
+        let status = &self.status;
+        let is_whole = status.waiting.is_empty() && status.conflicts == 0;
+        let at = status
+            .last_synced
+            .filter(|_| is_whole && self.is_running())?;
+        let at = Zoned::try_from(at).ok()?;
+        let day = match at.date() == Zoned::now().date() {
+            true => "today",
+            false => "on %B %-d",
+        };
+        let format = format!("Last in sync {day} at %H:%M");
+        Some(at.strftime(&format).to_string().into())
+    }
+
+    /// Whether sync goes on only later, or when the person wants it to.
+    pub(crate) fn is_held_up(&self) -> bool {
+        let phase = &self.status.phase;
+        self.is_running() && matches!(phase, Phase::Interrupted { .. } | Phase::Paused)
+    }
+
+    /// Files that wait until sync goes on, with how many there are in all.
+    pub(crate) fn held_up(&self) -> (&[String], usize) {
+        match self.is_held_up() {
+            true => (&self.status.next, self.status.pending),
+            false => (&[], 0),
+        }
+    }
+
     fn running_summary(&self) -> Summary {
         let Status { pending, done, .. } = self.status;
         let count = |count: usize, one: &str, many: &str| match count {
@@ -1104,12 +1181,16 @@ impl VaultSync {
                         "What does not fit waits on this computer. The rest still arrives.".into()
                     }
                 }),
+                remedy: Some("See What Waits…"),
                 ..Summary::new("The vault is full on the server", IconName::TriangleWarning)
             },
             Phase::UpToDate if !self.status.waiting.is_empty() => {
                 let waiting = self.status.waiting.len();
                 let text = count(waiting, "file cannot sync", "files cannot sync");
-                Summary::new(text, IconName::TriangleWarning)
+                Summary {
+                    remedy: Some("See Why…"),
+                    ..Summary::new(text, IconName::TriangleWarning)
+                }
             }
             Phase::UpToDate => Summary::new("Synced", IconName::CircleCheck),
         }
@@ -2048,6 +2129,9 @@ fn clock_time(at: SystemTime) -> String {
 pub(crate) fn problem_summary(problem: &Problem) -> Summary {
     let text = match problem {
         Problem::Offline => return StartProblem::Offline.summary(),
+        Problem::Untrusted(reason) => {
+            return StartProblem::Untrusted(reason.into()).summary();
+        }
         Problem::SignedOut => return StartProblem::SignedOut.summary(),
         Problem::Plan(block) => return StartProblem::Plan(*block).summary(),
         Problem::KeysLocked => return StartProblem::KeysLocked.summary(),
