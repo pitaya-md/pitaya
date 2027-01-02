@@ -421,7 +421,12 @@ impl Client {
             .store(answer.is_err(), Ordering::SeqCst);
         let response = answer?;
         if (200..300).contains(&response.status) {
-            return Ok(response);
+            return match response.is_web_page() {
+                true => Err(Error::NotFromServer {
+                    status: response.status,
+                }),
+                false => Ok(response),
+            };
         }
         let retry_after = response
             .header("Retry-After")
