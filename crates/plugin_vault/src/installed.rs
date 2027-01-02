@@ -81,13 +81,13 @@ impl LocalState {
 
 #[derive(Debug, thiserror::Error)]
 pub enum InstallError {
-    #[error("{0} cannot be read: {1}")]
+    #[error("{}", tr!("{file} cannot be read: {error}", file = .0, error = .1))]
     File(String, vault::Error),
-    #[error("{0} is not valid: {1}")]
+    #[error("{}", tr!("{file} is not valid: {error}", file = .0, error = .1))]
     Manifest(&'static str, serde_json::Error),
-    #[error("It was made for an earlier version of Pitaya. Ask its author for a new one.")]
+    #[error("{}", tr!("It was made for an earlier version of Pitaya. Ask its author for a new one."))]
     Earlier,
-    #[error("{0} is missing")]
+    #[error("{}", tr!("{file} is missing", file = .0))]
     NoCode(String),
     #[error(transparent)]
     Path(#[from] PathError),

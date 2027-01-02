@@ -146,6 +146,7 @@ version = "0.1.0"
 dependencies = [
  "agent_tools",
  "jiff",
+ "language",
  "language_model",
  "log",
  "memory",
@@ -163,6 +164,7 @@ dependencies = [
 name = "agent_setup"
 version = "0.1.0"
 dependencies = [
+ "language",
  "pretty_assertions",
  "serde_json",
  "tempfile",
@@ -1424,6 +1426,7 @@ checksum = "3d7b894f5411737b7867f4827955924d7c254fc9f4d91a6aad6b097804b1018b"
 name = "comments"
 version = "0.1.0"
 dependencies = [
+ "language",
  "pretty_assertions",
  "rand 0.9.5",
  "serde",
@@ -2109,6 +2112,7 @@ dependencies = [
  "base64ct",
  "html-escape",
  "image",
+ "language",
  "large_stack",
  "pretty_assertions",
  "serde",
@@ -2672,6 +2676,7 @@ dependencies = [
 name = "font_files"
 version = "0.1.0"
 dependencies = [
+ "language",
  "thiserror 2.0.24",
  "ttf-parser",
  "wuff",
@@ -2776,6 +2781,7 @@ name = "formula"
 version = "0.1.0"
 dependencies = [
  "css",
+ "language",
  "large_stack",
  "ratex-font",
  "ratex-katex-fonts",
@@ -3996,6 +4002,7 @@ dependencies = [
 name = "icon_files"
 version = "0.1.0"
 dependencies = [
+ "language",
  "thiserror 2.0.24",
  "usvg 0.47.0",
 ]
@@ -4563,6 +4570,7 @@ dependencies = [
 name = "json_canvas"
 version = "0.1.0"
 dependencies = [
+ "language",
  "serde",
  "serde_json",
  "thiserror 2.0.24",
@@ -4702,6 +4710,7 @@ dependencies = [
 name = "language_model"
 version = "0.1.0"
 dependencies = [
+ "language",
  "serde",
  "serde_json",
  "thiserror 2.0.24",
@@ -4714,6 +4723,7 @@ dependencies = [
  "aws-lc-rs",
  "base64ct",
  "getrandom 0.4.4",
+ "language",
  "language_model",
  "log",
  "parking_lot 0.13.0",
@@ -4875,6 +4885,7 @@ dependencies = [
  "async-channel",
  "futures",
  "gpui",
+ "language",
  "log",
  "markdown_ui",
  "notes_index",
@@ -5178,6 +5189,7 @@ name = "memory"
 version = "0.1.0"
 dependencies = [
  "jiff",
+ "language",
  "log",
  "markdown",
  "merge",
@@ -5241,6 +5253,7 @@ dependencies = [
  "css",
  "formula",
  "html-escape",
+ "language",
  "large_stack",
  "merman",
  "serde_json",
@@ -5938,6 +5951,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "gpui",
+ "language",
  "log",
  "markdown",
  "notes_index",
@@ -6022,6 +6036,7 @@ dependencies = [
  "async-channel",
  "imbl",
  "json_canvas",
+ "language",
  "log",
  "markdown",
  "percent-encoding",
@@ -6626,6 +6641,7 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "getrandom 0.4.4",
+ "language",
  "log",
  "pretty_assertions",
  "tempfile",
@@ -6888,6 +6904,7 @@ version = "0.1.0"
 dependencies = [
  "export",
  "hayro",
+ "language",
  "log",
  "memory-stats",
  "pdf",
@@ -7145,6 +7162,7 @@ name = "picture_files"
 version = "0.1.0"
 dependencies = [
  "image",
+ "language",
  "thiserror 2.0.24",
  "usvg 0.47.0",
 ]
@@ -7156,6 +7174,7 @@ dependencies = [
  "base64ct",
  "gpui",
  "image",
+ "language",
  "thiserror 2.0.24",
  "usvg 0.47.0",
 ]
@@ -7351,6 +7370,7 @@ dependencies = [
  "icu_collator",
  "icu_locale_core",
  "indexmap",
+ "language",
  "log",
  "md-5",
  "pbkdf2",
@@ -8656,6 +8676,7 @@ checksum = "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b"
 name = "search"
 version = "0.1.0"
 dependencies = [
+ "language",
  "markdown",
  "nucleo-matcher",
  "pretty_assertions",
@@ -8676,6 +8697,7 @@ version = "0.1.0"
 dependencies = [
  "async-io",
  "keyring",
+ "language",
  "oo7",
  "parking_lot 0.13.0",
  "serde",
@@ -9366,6 +9388,7 @@ dependencies = [
  "getrandom 0.4.4",
  "hkdf",
  "indexmap",
+ "language",
  "pretty_assertions",
  "proptest",
  "rustc-hash 2.1.5",
@@ -9388,6 +9411,7 @@ dependencies = [
  "flate2",
  "getrandom 0.4.4",
  "jiff",
+ "language",
  "log",
  "parking_lot 0.13.0",
  "pretty_assertions",
@@ -9416,6 +9440,7 @@ dependencies = [
  "collab",
  "comments",
  "indexmap",
+ "language",
  "log",
  "merge",
  "parking_lot 0.13.0",
@@ -9809,6 +9834,7 @@ dependencies = [
  "css",
  "icons",
  "indexmap",
+ "language",
  "pretty_assertions",
  "proptest",
  "serde",
@@ -9881,6 +9907,7 @@ version = "0.1.0"
 dependencies = [
  "gpui",
  "image",
+ "language",
  "log",
  "picture_limits",
  "pretty_assertions",
@@ -10660,6 +10687,7 @@ dependencies = [
  "file_lock",
  "ignore",
  "jiff",
+ "language",
  "log",
  "notify",
  "parking_lot 0.13.0",

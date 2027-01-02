@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -32,9 +33,9 @@ pub struct StatePath(VaultPath);
 pub enum StatePathError {
     #[error(transparent)]
     Path(#[from] PathError),
-    #[error("{0:?} is not a JSON file")]
+    #[error("{}", tr!("{path:?} is not a JSON file", path = .0))]
     NotJson(VaultPath),
-    #[error("{0:?} is managed by the vault itself")]
+    #[error("{}", tr!("{path:?} is managed by the vault itself", path = .0))]
     Reserved(VaultPath),
 }
 

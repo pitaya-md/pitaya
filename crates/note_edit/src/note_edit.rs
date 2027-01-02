@@ -3,6 +3,7 @@
 
 mod progress;
 
+use language::tr;
 use std::{
     fmt,
     sync::{
@@ -19,6 +20,8 @@ use workspace::{Flushed, OpenVault, Workspace};
 
 pub use progress::Progress;
 
+language::translations!();
+
 /// How often to try again when the user or another program changes a note at the same time.
 pub const MOST_TRIES: usize = 5;
 
@@ -26,7 +29,7 @@ pub const MOST_TRIES: usize = 5;
 pub enum EditError<E: fmt::Display + fmt::Debug> {
     #[error(transparent)]
     Vault(#[from] Arc<vault::Error>),
-    #[error("{0} changed at the same time. Open it to choose which text to keep")]
+    #[error("{}", tr!("{note} changed at the same time. Open it to choose which text to keep", note = .0))]
     Unsaved(VaultPath),
     /// The text of the note does not allow the change.
     #[error("{0}")]

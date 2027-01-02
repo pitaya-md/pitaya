@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     sync::{
         Arc,
@@ -65,11 +66,11 @@ pub enum Ended {
 pub enum TurnError {
     #[error(transparent)]
     Model(#[from] ModelError),
-    #[error("the model says nothing")]
+    #[error("{}", tr!("the model says nothing"))]
     Silent,
-    #[error("Pip cannot use the notes: {0}")]
+    #[error("{}", tr!("Pip cannot use the notes: {error}", error = .0))]
     Tools(#[from] ToolError),
-    #[error("the model could not be asked: {0}")]
+    #[error("{}", tr!("the model could not be asked: {error}", error = .0))]
     Io(#[from] std::io::Error),
 }
 

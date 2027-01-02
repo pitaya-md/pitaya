@@ -15,11 +15,13 @@ path = "src/thumbnails.rs"
 [dependencies]
 gpui.workspace = true
 image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }
+language.workspace = true
 log.workspace = true
 picture_limits.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 tempfile.workspace = true

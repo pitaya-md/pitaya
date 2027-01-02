@@ -37,5 +37,7 @@
 	"Zoom In": "Aumentar zoom",
 	"Zoom Out": "Diminuir zoom",
 	"of {count}": "de {count}",
+	"this program cannot read PDF files": "este programa não consegue ler PDF",
+	"this tab has no file": "esta aba não tem arquivo",
 	"{number} of {count}": "{number} de {count}"
 }

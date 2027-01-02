@@ -1,0 +1,10 @@
+{
+	"a heading needs one line of text": "um título precisa de uma linha de texto",
+	"an earlier rename did not finish": "uma renomeação anterior não terminou",
+	"could not save the notes index: {error}": "não foi possível salvar o índice de notas: {error}",
+	"the note changed before the rename could finish": "a nota mudou antes de a renomeação terminar",
+	"the note has no heading in line {line}": "a nota não tem título na linha {line}",
+	"the saved notes index is damaged or from another version": "o índice de notas salvo está danificado ou é de outra versão",
+	"there is no saved notes index: {error}": "não há um índice de notas salvo: {error}",
+	"{waiting} notes are not in the index yet": "{waiting} notas ainda não estão no índice"
+}

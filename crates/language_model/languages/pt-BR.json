@@ -1,0 +1,12 @@
+{
+	"sign in again, because {company} did not accept the account": "entre de novo, porque {company} não aceitou a conta",
+	"the account reached its limit at {company}": "a conta chegou ao limite em {company}",
+	"the conversation is too long for this model": "a conversa é longa demais para este modelo",
+	"the keychain of this computer did not give the account. Unlock it and try again": "o chaveiro deste computador não entregou a conta. Desbloqueie-o e tente de novo",
+	"the model stopped before the end of its answer": "o modelo parou antes do fim da resposta",
+	"{company} cannot be reached: {reason}": "não é possível acessar {company}: {reason}",
+	"{company} did not accept the key. Remove it and use another one": "{company} não aceitou a chave. Remova-a e use outra",
+	"{company} did not let the model answer this. Ask in another way, or choose another model": "{company} não deixou o modelo responder a isto. Pergunte de outro jeito ou escolha outro modelo",
+	"{company} does not let this account do that": "{company} não deixa esta conta fazer isso",
+	"{company} is busy. Try again in a moment": "{company} está com muitos pedidos. Tente de novo daqui a pouco"
+}

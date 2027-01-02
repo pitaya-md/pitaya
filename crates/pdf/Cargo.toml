@@ -21,6 +21,7 @@ path = "src/bin/pdf_child.rs"
 
 [dependencies]
 hayro.workspace = true
+language.workspace = true
 log.workspace = true
 sandbox.workspace = true
 serde.workspace = true
@@ -32,5 +33,6 @@ memory-stats.workspace = true
 
 [dev-dependencies]
 export.workspace = true
+language = { workspace = true, features = ["test-support"] }
 pdf = { path = ".", features = ["test-support"] }
 pretty_assertions.workspace = true

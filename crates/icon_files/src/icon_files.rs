@@ -1,12 +1,15 @@
 //! Checks the icons that themes bring, which come from strangers, and writes them again with only
 //! their shapes.
 
+use language::tr;
 use std::sync::Arc;
 
 use usvg::{
     Color, Fill, Group, ImageHrefResolver, Node, Options, Paint, Path, Stroke, Tree, WriteOptions,
     roxmltree::{Document, ParsingOptions},
 };
+
+language::translations!();
 
 /// For one icon.
 pub const MOST_BYTES: usize = 64 * 1024;
@@ -19,14 +22,14 @@ const MOST_NODES: u32 = 2_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, thiserror::Error)]
 pub enum IconError {
-    #[error("the file is damaged or not an SVG")]
+    #[error("{}", tr!("the file is damaged or not an SVG"))]
     Broken,
-    #[error("the icon is too large")]
+    #[error("{}", tr!("the icon is too large"))]
     TooLarge,
     /// An icon has a single color and takes the size of its place, so that it is only a shape.
-    #[error("the icon has text, pictures or effects")]
+    #[error("{}", tr!("the icon has text, pictures or effects"))]
     NotOnlyShapes,
-    #[error("the icon shows nothing")]
+    #[error("{}", tr!("the icon shows nothing"))]
     Empty,
 }
 

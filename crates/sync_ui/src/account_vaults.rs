@@ -132,13 +132,13 @@ struct Deleting {
 
 #[derive(Debug, Error)]
 pub(crate) enum DownloadError {
-    #[error("nobody can open the notes of this vault any more, because its key is lost")]
+    #[error("{}", tr!("nobody can open the notes of this vault any more, because its key is lost"))]
     KeyLost,
-    #[error("a member has to give you access first")]
+    #[error("{}", tr!("a member has to give you access first"))]
     WaitingForKey,
-    #[error("a file or folder with this name is there already. Choose another name")]
+    #[error("{}", tr!("a file or folder with this name is there already. Choose another name"))]
     Taken,
-    #[error("the folder cannot be made: {0}")]
+    #[error("{}", tr!("the folder cannot be made: {error}", error = .0))]
     Folder(io::Error),
     #[error(transparent)]
     Link(#[from] LinkError),

@@ -9,6 +9,8 @@ mod cache;
 mod complete;
 mod extract;
 mod file_ids;
+
+language::translations!();
 #[cfg(test)]
 mod fixtures;
 mod incoming;
@@ -28,6 +30,7 @@ mod target;
 mod tasks;
 mod update;
 
+use language::tr;
 use std::io;
 
 pub use bookmarks::{Bookmark, Bookmarks, BookmarksError};
@@ -56,6 +59,6 @@ pub use tasks::{INBOX, NoteTask, TaskGroups};
 pub enum IndexError {
     #[error(transparent)]
     Collation(#[from] properties::CollationError),
-    #[error("could not save the notes index: {0}")]
+    #[error("{}", tr!("could not save the notes index: {error}", error = .0))]
     Save(#[source] io::Error),
 }

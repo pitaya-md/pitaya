@@ -1,3 +1,4 @@
+use language::tr;
 use std::fmt;
 
 use markdown::{
@@ -12,13 +13,13 @@ pub struct TagName(String);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum InvalidTag {
-    #[error("Enter a tag name")]
+    #[error("{}", tr!("Enter a tag name"))]
     Empty,
-    #[error("Tags can’t contain spaces")]
+    #[error("{}", tr!("Tags can’t contain spaces"))]
     Space,
-    #[error("Use / only between nested tag names")]
+    #[error("{}", tr!("Use / only between nested tag names"))]
     Slash,
-    #[error("A tag starts with a letter and has only letters, numbers, - and _")]
+    #[error("{}", tr!("A tag starts with a letter and has only letters, numbers, - and _"))]
     Character,
 }
 

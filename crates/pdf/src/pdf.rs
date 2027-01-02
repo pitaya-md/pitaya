@@ -14,6 +14,8 @@ mod outline;
 mod page;
 mod protocol;
 mod reader;
+
+language::translations!();
 #[cfg(feature = "test-support")]
 pub mod sample;
 mod text;

@@ -3,6 +3,7 @@
 
 mod svg;
 
+use language::tr;
 use std::{
     collections::HashSet,
     fs,
@@ -16,6 +17,8 @@ use image::{
     AnimationDecoder, Frames, ImageError, ImageFormat, ImageReader,
     codecs::{gif::GifDecoder, webp::WebPDecoder},
 };
+
+language::translations!();
 
 /// How many pixels a picture may have. Each one takes four bytes in the app, and as many again in the
 /// graphics chip.
@@ -44,15 +47,15 @@ impl PictureLimits {
 
 #[derive(Debug, thiserror::Error)]
 pub enum Refused {
-    #[error("the picture is too large")]
+    #[error("{}", tr!("the picture is too large"))]
     TooLarge,
     #[error(transparent)]
     Read(#[from] IoError),
     #[error(transparent)]
     Decode(#[from] ImageError),
-    #[error("the drawing cannot be read: {0}")]
+    #[error("{}", tr!("the drawing cannot be read: {error}", error = .0))]
     Svg(#[from] usvg::Error),
-    #[error("the drawing names a file of this computer")]
+    #[error("{}", tr!("the drawing names a file of this computer"))]
     NamesFile,
 }
 

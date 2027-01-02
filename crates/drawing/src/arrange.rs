@@ -13,6 +13,7 @@ use crate::{
     sheet::around,
     svg::{FRAME_NAME_FONT, FRAME_NAME_SIZE, frame_title, name_area},
 };
+use language::tr;
 use serde::Deserialize;
 use serde_json::{Map, Value, json, value::RawValue};
 use std::{
@@ -93,11 +94,11 @@ struct Clipboard {
 /// Why nothing came from the clipboard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum NotPasted {
-    #[error("the clipboard has no elements of a drawing")]
+    #[error("{}", tr!("the clipboard has no elements of a drawing"))]
     NotElements,
-    #[error("nothing of the copied drawing can come into this one")]
+    #[error("{}", tr!("nothing of the copied drawing can come into this one"))]
     NothingFits,
-    #[error("more than {MOST_PASTED} elements cannot be pasted at once")]
+    #[error("{}", tr!("more than {MOST_PASTED} elements cannot be pasted at once"))]
     TooMany,
 }
 

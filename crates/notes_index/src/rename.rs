@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     collections::BTreeSet,
     sync::{
@@ -40,13 +41,13 @@ pub enum RenameError {
     #[error(transparent)]
     Name(#[from] NameError),
     /// Links in the notes that wait would be missed.
-    #[error("{waiting} notes are not in the index yet")]
+    #[error("{}", tr!("{waiting} notes are not in the index yet"))]
     IndexBehind { waiting: usize },
-    #[error("an earlier rename did not finish")]
+    #[error("{}", tr!("an earlier rename did not finish"))]
     Unfinished,
-    #[error("the note has no heading in line {line}")]
+    #[error("{}", tr!("the note has no heading in line {line}"))]
     NoHeading { line: usize },
-    #[error("a heading needs one line of text")]
+    #[error("{}", tr!("a heading needs one line of text"))]
     InvalidHeading,
 }
 
@@ -87,7 +88,7 @@ pub struct FailedEdit {
 
 #[derive(Debug, thiserror::Error)]
 pub enum FailedEditReason {
-    #[error("the note changed before the rename could finish")]
+    #[error("{}", tr!("the note changed before the rename could finish"))]
     Changed,
     #[error(transparent)]
     Vault(#[from] vault::Error),

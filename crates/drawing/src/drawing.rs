@@ -25,6 +25,8 @@ pub use scene::{Drawing, Error, FillStyle, StrokeStyle, id_of, turned};
 pub use sheet::{Edit, Sheet};
 pub use svg::{Link, Svg, USUAL_FONT};
 
+language::translations!();
+
 /// The language of the code blocks that hold new drawings.
 pub const LANGUAGE: &str = "pitaya-draw";
 /// Older notes have drawings under this name. They keep it, also after a change.

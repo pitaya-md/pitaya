@@ -13,5 +13,9 @@ workspace = true
 path = "src/icon_files.rs"
 
 [dependencies]
+language.workspace = true
 thiserror.workspace = true
 usvg.workspace = true
+
+[dev-dependencies]
+language = { workspace = true, features = ["test-support"] }

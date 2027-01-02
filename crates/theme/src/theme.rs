@@ -26,6 +26,8 @@ use serde::Serialize;
 pub use callout_looks::{CALLOUT_LOOKS, CalloutLook};
 pub use community::{Resolved, resolve, resolve_with_options};
 pub use diagnostic::{Diagnostic, Issue};
+
+language::translations!();
 pub(crate) use files::FileKind;
 pub use files::{ThemeFile, ThemeFiles};
 pub use fonts::ThemeFont;

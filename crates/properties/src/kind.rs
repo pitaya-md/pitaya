@@ -66,25 +66,25 @@ pub struct TypeInfo<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum InvalidValue {
-    #[error("Expected text")]
+    #[error("{}", tr!("Expected text"))]
     NotText,
-    #[error("Expected a number")]
+    #[error("{}", tr!("Expected a number"))]
     NotNumber,
-    #[error("Expected a list of tags")]
+    #[error("{}", tr!("Expected a list of tags"))]
     NotTags,
-    #[error("Expected true or false")]
+    #[error("{}", tr!("Expected true or false"))]
     NotCheckbox,
-    #[error("The value cannot be empty")]
+    #[error("{}", tr!("The value cannot be empty"))]
     Empty,
-    #[error("Expected a date like 2026-10-11")]
+    #[error("{}", tr!("Expected a date like 2026-10-11"))]
     NotDate,
-    #[error("Expected a time like 2026-10-11T12:00:00Z")]
+    #[error("{}", tr!("Expected a time like 2026-10-11T12:00:00Z"))]
     NotTimestamp,
-    #[error("Invalid url")]
+    #[error("{}", tr!("Invalid url"))]
     NotUrl,
-    #[error("Invalid email")]
+    #[error("{}", tr!("Invalid email"))]
     NotEmail,
-    #[error("Invalid phone number")]
+    #[error("{}", tr!("Invalid phone number"))]
     NotPhone,
     /// The reason that a plugin gives.
     #[error("{0}")]

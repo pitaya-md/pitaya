@@ -1,3 +1,4 @@
+use language::tr;
 use std::fmt;
 
 use jiff::Timestamp;
@@ -32,7 +33,7 @@ impl Kind {
 pub struct EntryId(Box<str>);
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
-#[error("\"{0}\" is not a valid id")]
+#[error("{}", tr!("\"{id}\" is not a valid id", id = .0))]
 pub struct InvalidEntryId(String);
 
 impl EntryId {

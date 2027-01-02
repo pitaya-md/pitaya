@@ -1,3 +1,4 @@
+use language::tr;
 use markdown::PatchError;
 use vault::{NameError, StatePathError, VaultPath};
 
@@ -8,53 +9,53 @@ pub type Result<T, E = StoreError> = std::result::Result<T, E>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
-    #[error("agent memory is off for this vault on this device")]
+    #[error("{}", tr!("agent memory is off for this vault on this device"))]
     Off,
-    #[error("the agent {0} is not connected to this vault")]
+    #[error("{}", tr!("the agent {agent} is not connected to this vault", agent = .0))]
     NotConnected(AgentId),
-    #[error("this agent may read the notes, but not suggest changes to them")]
+    #[error("{}", tr!("this agent may read the notes, but not suggest changes to them"))]
     ReadOnly,
     /// The person changed what the agent may do since the access was made.
-    #[error("what this agent may use has changed")]
+    #[error("{}", tr!("what this agent may use has changed"))]
     StaleAccess,
-    #[error("agents cannot be given this folder")]
+    #[error("{}", tr!("agents cannot be given this folder"))]
     InvalidFolder,
-    #[error("agents have no access to {0}")]
+    #[error("{}", tr!("agents have no access to {path}", path = .0))]
     NoAccess(VaultPath),
-    #[error("there is no memory {0}")]
+    #[error("{}", tr!("there is no memory {id}", id = .0))]
     UnknownMemory(MemoryId),
-    #[error("more than one note has the id {0}")]
+    #[error("{}", tr!("more than one note has the id {id}", id = .0))]
     RepeatedMemory(MemoryId),
-    #[error("the memory {0} is no longer active")]
+    #[error("{}", tr!("the memory {id} is no longer active", id = .0))]
     NotActive(MemoryId),
     /// The similar memories that the agent did not answer for.
-    #[error("{} similar memories have no answer", .0.len())]
+    #[error("{}", tr!("{count} similar memories have no answer", count = .0.len()))]
     Unanswered(Vec<MemoryId>),
-    #[error("a title is one line of 1 to {max} characters", max = super::MAX_TITLE)]
+    #[error("{}", tr!("a title is one line of 1 to {max} characters", max = super::MAX_TITLE))]
     InvalidTitle,
-    #[error("a reason is one line of 1 to {max} characters", max = super::MAX_REASON)]
+    #[error("{}", tr!("a reason is one line of 1 to {max} characters", max = super::MAX_REASON))]
     InvalidReason,
-    #[error("there is no text")]
+    #[error("{}", tr!("there is no text"))]
     NoText,
-    #[error("the text to replace is not in the note")]
+    #[error("{}", tr!("the text to replace is not in the note"))]
     PassageNotFound,
-    #[error("the text to replace is in the note more than once")]
+    #[error("{}", tr!("the text to replace is in the note more than once"))]
     PassageRepeated,
-    #[error("the note already says this")]
+    #[error("{}", tr!("the note already says this"))]
     NothingChanged,
-    #[error("the text looks like it has a {0}")]
+    #[error("{}", tr!("the text looks like it has a {kind}", kind = .0))]
     Secret(SecretKind),
-    #[error("the text is over the limit of {max} characters", max = super::MAX_CHARACTERS)]
+    #[error("{}", tr!("the text is over the limit of {max} characters", max = super::MAX_CHARACTERS))]
     TooLong,
-    #[error("an agent can write {max} times a minute", max = super::MAX_WRITES_PER_MINUTE)]
+    #[error("{}", tr!("an agent can write {max} times a minute", max = super::MAX_WRITES_PER_MINUTE))]
     TooManyWrites,
-    #[error("there is no change {0}")]
+    #[error("{}", tr!("there is no change {id}", id = .0))]
     UnknownChange(ChangeId),
-    #[error("a change is kept for {days} days, and {0} is older", days = super::DAYS_KEPT)]
+    #[error("{}", tr!("a change is kept for {days} days, and {id} is older", id = .0, days = super::DAYS_KEPT))]
     NoLongerKept(ChangeId),
-    #[error("the change {0} is itself an undo")]
+    #[error("{}", tr!("the change {id} is itself an undo", id = .0))]
     IsAnUndo(ChangeId),
-    #[error("there is no suggestion {0}")]
+    #[error("{}", tr!("there is no suggestion {id}", id = .0))]
     UnknownSuggestion(SuggestionId),
     #[error(transparent)]
     Properties(#[from] PatchError),
@@ -62,7 +63,7 @@ pub enum StoreError {
     StatePath(#[from] StatePathError),
     #[error(transparent)]
     FileName(#[from] NameError),
-    #[error("could not write the change: {0}")]
+    #[error("{}", tr!("could not write the change: {error}", error = .0))]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
     Vault(#[from] vault::Error),

@@ -14,6 +14,8 @@ use gpui::{App, AppContext, Context, DevicePixels, RenderImage, Size};
 
 pub use read::PictureError;
 
+language::translations!();
+
 /// The full size of a picture is in memory while it is read.
 const MOST_AT_ONCE: usize = 2;
 /// The pixels are in the memory of the app and in that of the graphics chip.

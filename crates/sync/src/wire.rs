@@ -41,6 +41,7 @@ pub use vault::{
     VaultOverview, VaultSummary, parse_invites, parse_vault, parse_vaults,
 };
 
+use language::tr;
 use std::{fmt, str::FromStr};
 
 use serde::{Deserialize, Deserializer, de, de::DeserializeOwned};
@@ -50,7 +51,7 @@ use crate::{EncodingError, InvalidContentHash, InvalidSyncPath};
 
 #[derive(Debug, Error)]
 pub enum WireError {
-    #[error("the server sent an unexpected payload: {0}")]
+    #[error("{}", tr!("the server sent an unexpected payload: {error}", error = .0))]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
     Path(#[from] InvalidSyncPath),
@@ -60,21 +61,21 @@ pub enum WireError {
     Encoding(#[from] EncodingError),
     #[error("the event id is not a number")]
     EventId,
-    #[error("the account uses key derivation parameters this version does not support")]
+    #[error("{}", tr!("the account uses key derivation parameters this version does not support"))]
     UnsupportedKdf,
-    #[error("the server left out the account's key derivation salt")]
+    #[error("{}", tr!("the server left out the account's key derivation salt"))]
     MissingSalt,
-    #[error("the server left out the access level of a restricted member")]
+    #[error("{}", tr!("the server left out the access level of a restricted member"))]
     MissingAccessLevel,
-    #[error("a batch frame is larger than allowed")]
+    #[error("{}", tr!("a batch frame is larger than allowed"))]
     FrameTooLarge,
-    #[error("the batch response ended in the middle of a frame")]
+    #[error("{}", tr!("the batch response ended in the middle of a frame"))]
     Truncated,
-    #[error("the address answered, but it is not a Pitaya server")]
+    #[error("{}", tr!("the address answered, but it is not a Pitaya server"))]
     OtherServer,
-    #[error("the server is too old for this version of the app")]
+    #[error("{}", tr!("the server is too old for this version of the app"))]
     ServerTooOld,
-    #[error("this version of the app is too old for the server")]
+    #[error("{}", tr!("this version of the app is too old for the server"))]
     AppTooOld,
 }
 

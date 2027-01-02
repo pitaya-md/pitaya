@@ -119,6 +119,7 @@
 	"Zoom Out": "Diminuir zoom",
 	"https://example.com or Note.md": "https://exemplo.com ou Nota.md",
 	"the drawing is gone, or another one shows now": "o desenho não existe mais, ou outro aparece agora",
+	"this tab has no note": "esta aba não tem nota",
 	"{count} selected": "Formas selecionadas: {count}",
 	"{shape} from {start}": "{shape} de {start}",
 	"{shape} from {start} to {end}": "{shape} de {start} até {end}",

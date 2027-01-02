@@ -252,7 +252,14 @@ fn is_test(attributes: &[Attribute]) -> bool {
 }
 
 impl<'ast> Visit<'ast> for Found {
-    fn visit_attribute(&mut self, _: &'ast Attribute) {}
+    /// The message of an error is the only attribute with a text for people.
+    fn visit_attribute(&mut self, attribute: &'ast Attribute) {
+        if let syn::Meta::List(list) = &attribute.meta
+            && list.path.is_ident("error")
+        {
+            self.tokens(list.tokens.clone());
+        }
+    }
 
     fn visit_pat(&mut self, _: &'ast Pat) {}
 
@@ -302,6 +309,13 @@ mod tests {
     #[test]
     fn finds_what_has_a_translation_and_what_needs_one() {
         let code = r#"
+            enum Error {
+                #[error("{}", tr!("{name} is too large", name = .0))]
+                TooLarge(String),
+                #[error("nobody reads {0} here")]
+                Internal(String),
+            }
+            #[serde(rename = "Not This Either")]
             fn screen() {
                 Button::new("add", tr!("Add View"));
                 vec![tr!("Open", context: "state"), tr!(count, one: "{count} note", other: "{count} notes")];
@@ -328,13 +342,19 @@ mod tests {
                 "In {place}",
                 "Open (state)",
                 "{count} note",
-                "{count} notes"
+                "{count} notes",
+                "{name} is too large"
             ]
         );
         let others: Vec<_> = found.others.keys().map(String::as_str).collect();
         assert_eq!(
             others,
-            ["Left Behind", "a folder of the vault", "{name} is gone now"]
+            [
+                "Left Behind",
+                "a folder of the vault",
+                "nobody reads {0} here",
+                "{name} is gone now"
+            ]
         );
     }
 }

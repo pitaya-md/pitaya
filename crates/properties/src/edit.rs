@@ -1,3 +1,4 @@
+use language::tr;
 use markdown::{PropertyChange, Value};
 
 use crate::{
@@ -10,9 +11,9 @@ use crate::{
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum EditError {
-    #[error("the plugin that adds the property type \"{0}\" is not active")]
+    #[error("{}", tr!("the plugin that adds the property type \"{type_name}\" is not active", type_name = .0))]
     UnavailableType(PropertyType),
-    #[error("only the app can change \"{0}\"")]
+    #[error("{}", tr!("only the app can change \"{name}\"", name = .0))]
     ReadOnly(String),
     #[error(transparent)]
     Invalid(#[from] InvalidValue),

@@ -16,6 +16,7 @@ path = "src/drawing.rs"
 base64ct.workspace = true
 html-escape.workspace = true
 image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }
+language.workspace = true
 large_stack.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
@@ -24,4 +25,5 @@ thiserror.workspace = true
 usvg.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true

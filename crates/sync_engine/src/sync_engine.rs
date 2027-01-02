@@ -55,3 +55,5 @@ pub use server_history::ServerHistory;
 pub use status::{Phase, Problem, Status, WaitingFile};
 pub use store::read_log;
 pub use trades::{Closed, Held};
+
+language::translations!();

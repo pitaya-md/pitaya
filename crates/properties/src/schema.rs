@@ -1,3 +1,4 @@
+use language::tr;
 use std::{collections::BTreeMap, sync::Arc};
 
 use rustc_hash::FxHashSet;
@@ -15,27 +16,27 @@ const TAG_COLORS: &str = "tagColors";
 
 #[derive(Debug, thiserror::Error)]
 pub enum SchemaError {
-    #[error("the property schema cannot be read: {0}")]
+    #[error("{}", tr!("the property schema cannot be read: {error}", error = .0))]
     Json(#[from] serde_json::Error),
-    #[error("the property schema has version {0}, which this app does not know")]
+    #[error("{}", tr!("the property schema has version {version}, which this app does not know", version = .0))]
     UnknownVersion(Json),
-    #[error("two properties have the id \"{0}\"")]
+    #[error("{}", tr!("two properties have the id \"{id}\"", id = .0))]
     DuplicateId(PropertyId),
-    #[error("two properties have the key \"{0}\"")]
+    #[error("{}", tr!("two properties have the key \"{key}\"", key = .0))]
     DuplicateKey(String),
-    #[error("two properties have the name \"{0}\"")]
+    #[error("{}", tr!("two properties have the name \"{name}\"", name = .0))]
     DuplicateName(String),
-    #[error("two options have the id \"{0}\"")]
+    #[error("{}", tr!("two options have the id \"{id}\"", id = .0))]
     DuplicateOption(String),
-    #[error("the default option \"{0}\" does not exist")]
+    #[error("{}", tr!("the default option \"{option}\" does not exist", option = .0))]
     UnknownDefaultOption(String),
-    #[error("only a select property can have a default option")]
+    #[error("{}", tr!("only a select property can have a default option"))]
     DefaultWithoutOptions,
-    #[error("the reserved property \"author\" must use the text type")]
+    #[error("{}", tr!("the reserved property \"author\" must use the text type"))]
     ReservedAuthor,
-    #[error("the key \"{0}\" of a property cannot change")]
+    #[error("{}", tr!("the key \"{key}\" of a property cannot change", key = .0))]
     ChangedKey(String),
-    #[error("the schema has no property with the id \"{0}\"")]
+    #[error("{}", tr!("the schema has no property with the id \"{id}\"", id = .0))]
     MissingProperty(PropertyId),
 }
 

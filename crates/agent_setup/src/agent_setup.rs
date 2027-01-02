@@ -13,6 +13,7 @@ mod server;
 mod skill;
 mod toml;
 
+use language::tr;
 use std::{io, path::PathBuf};
 
 pub use agent::{AGENTS, Agent};
@@ -23,6 +24,8 @@ pub use server::Server;
 pub use skill::{text as skill_text, text_for as skill_text_for};
 
 pub use command::CommandLine;
+
+language::translations!();
 
 /// What a person confirms before it happens.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,16 +75,16 @@ impl Plan {
 #[derive(Debug, thiserror::Error)]
 pub enum SetupError {
     /// The person has to do it, with the text of [`Server`].
-    #[error("Pitaya cannot do this for the agent")]
+    #[error("{}", tr!("Pitaya cannot do this for the agent"))]
     ByHand,
-    #[error("the pitaya command is not installed")]
+    #[error("{}", tr!("the pitaya command is not installed"))]
     NoCli,
-    #[error("{} has comments or is not valid, so Pitaya leaves it as it is", .0.display())]
+    #[error("{}", tr!("{file} has comments or is not valid, so Pitaya leaves it as it is", file = .0.display()))]
     Unreadable(PathBuf),
-    #[error("{} changed in the meantime, so nothing was written", .0.display())]
+    #[error("{}", tr!("{file} changed in the meantime, so nothing was written", file = .0.display()))]
     Changed(PathBuf),
     #[error("{}: {error}", path.display())]
     Io { path: PathBuf, error: io::Error },
-    #[error("{program} did not do it: {output}")]
+    #[error("{}", tr!("{program} did not do it: {output}"))]
     Failed { program: String, output: String },
 }

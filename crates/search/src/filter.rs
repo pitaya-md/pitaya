@@ -2,6 +2,7 @@ mod parser;
 mod text;
 mod tree;
 
+use language::tr;
 use std::{borrow::Cow, cmp::Ordering, ops::Range, sync::Arc, time::SystemTime};
 
 use rustc_hash::FxHashMap;
@@ -33,11 +34,11 @@ pub struct Filter(Tree<FileTest>);
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum FilterError {
-    #[error("“{0}” is about files, so it cannot be inside “line:”, “task:” and the like")]
+    #[error("{}", tr!("“{filter}” is about files, so it cannot be inside “line:”, “task:” and the like", filter = .0))]
     AboutFiles(&'static str),
-    #[error("“[property]” does not work in this search")]
+    #[error("{}", tr!("“[property]” does not work in this search"))]
     Property,
-    #[error("“/{pattern}/” does not work: {problem}")]
+    #[error("{}", tr!("“/{pattern}/” does not work: {problem}"))]
     Pattern { pattern: String, problem: String },
 }
 

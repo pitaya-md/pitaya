@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     fs,
     io::{self, Cursor},
@@ -21,15 +22,15 @@ const MOST_DECODED_BYTES: u64 = 256 * 1024 * 1024;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PictureError {
-    #[error("it is no file")]
+    #[error("{}", tr!("it is no file"))]
     NotAFile,
-    #[error("it is too large")]
+    #[error("{}", tr!("it is too large"))]
     TooLarge,
     #[error(transparent)]
     Read(#[from] io::Error),
     #[error(transparent)]
     Decode(#[from] ImageError),
-    #[error("it is no picture: {0}")]
+    #[error("{}", tr!("it is no picture: {reason}", reason = .0))]
     Svg(String),
 }
 

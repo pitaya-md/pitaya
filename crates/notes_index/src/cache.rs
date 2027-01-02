@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     fs, io,
     io::Write,
@@ -27,9 +28,9 @@ const MOST_READERS: usize = 4;
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum LoadError {
-    #[error("there is no saved notes index: {0}")]
+    #[error("{}", tr!("there is no saved notes index: {error}", error = .0))]
     Io(#[from] io::Error),
-    #[error("the saved notes index is damaged or from another version")]
+    #[error("{}", tr!("the saved notes index is damaged or from another version"))]
     Unusable,
 }
 

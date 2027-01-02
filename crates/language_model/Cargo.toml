@@ -13,6 +13,10 @@ workspace = true
 path = "src/language_model.rs"
 
 [dependencies]
+language.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+language = { workspace = true, features = ["test-support"] }

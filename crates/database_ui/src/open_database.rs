@@ -31,7 +31,7 @@ const MOST_STEPS: usize = 64;
 
 #[derive(Debug, thiserror::Error)]
 pub enum NewRowError {
-    #[error("the database is still being read")]
+    #[error("{}", tr!("the database is still being read"))]
     NotReady,
     #[error(transparent)]
     Name(#[from] NameError),

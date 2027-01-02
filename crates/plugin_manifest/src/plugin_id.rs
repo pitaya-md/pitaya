@@ -1,3 +1,4 @@
+use language::tr;
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -9,7 +10,7 @@ use thiserror::Error;
 pub struct PluginId(Box<str>);
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
-#[error("\"{0}\" is not a valid plugin id")]
+#[error("{}", tr!("\"{id}\" is not a valid plugin id", id = .0))]
 pub struct InvalidPluginId(String);
 
 impl PluginId {

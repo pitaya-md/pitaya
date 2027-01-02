@@ -1,3 +1,4 @@
+use language::tr;
 use std::{collections::HashSet, sync::Arc};
 
 use jiff::Timestamp;
@@ -30,7 +31,7 @@ pub struct Summary {
 pub enum ThreadsError {
     #[error(transparent)]
     Vault(#[from] vault::Error),
-    #[error("a newer Pitaya wrote this conversation")]
+    #[error("{}", tr!("a newer Pitaya wrote this conversation"))]
     Newer,
     #[error(transparent)]
     Path(#[from] StatePathError),

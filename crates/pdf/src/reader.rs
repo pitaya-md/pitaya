@@ -6,6 +6,7 @@ use crate::{
     page::{PageSize, PageText, PixelSize},
     protocol::{Failure, Reply, Request, read_frame, write_frame},
 };
+use language::tr;
 use std::{
     env,
     ffi::OsString,
@@ -27,13 +28,13 @@ const MAX_PAGES: usize = 100_000;
 pub enum Error {
     #[error(transparent)]
     Failed(#[from] Failure),
-    #[error("reading this file took too long")]
+    #[error("{}", tr!("reading this file took too long"))]
     TooSlow,
-    #[error("the reader of this file stopped")]
+    #[error("{}", tr!("the reader of this file stopped"))]
     Stopped,
-    #[error("the reader of this file gave an answer that makes no sense")]
+    #[error("{}", tr!("the reader of this file gave an answer that makes no sense"))]
     Nonsense,
-    #[error("the reader of PDF files cannot start: {0}")]
+    #[error("{}", tr!("the reader of PDF files cannot start: {error}", error = .0))]
     Start(io::Error),
 }
 

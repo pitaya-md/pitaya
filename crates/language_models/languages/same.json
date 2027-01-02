@@ -1,0 +1,20 @@
+[
+	"404 Not Found",
+	"Accept",
+	"Anthropic",
+	"Authorization",
+	"Bearer {}",
+	"Go on.",
+	"HTTP/1.1 {status}\r\nContent-Type: text/html\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n{page}",
+	"Pitaya",
+	"Pitaya was not connected. Go back to it to try again.",
+	"The notes of the person.",
+	"There is nothing here.",
+	"You can close this page and go back to Pitaya.",
+	"it answered with the status {status}",
+	"its answer has a form that this version of Pitaya does not know",
+	"its answer is not complete",
+	"no code",
+	"no random numbers",
+	"the sign-in could not be renewed"
+]

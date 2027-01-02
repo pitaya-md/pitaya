@@ -1,6 +1,7 @@
 //! Who may open which part of a shared vault, as its managers write it down. What that means for one
 //! member is an [`Access`](crate::Access), which only the server works out.
 
+use language::tr;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -184,7 +185,7 @@ pub fn missing_comment_rules(rules: &Listing<PathRule>) -> Vec<PathRule> {
 
 /// The server has a rule for this path that cannot be told for sure.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
-#[error("the server has an access rule for this path that this version cannot read")]
+#[error("{}", tr!("the server has an access rule for this path that this version cannot read"))]
 pub struct UnclearRule;
 
 /// The rule of exactly this path, or [`PathRule::none`]. Taking a rule that is only hard to find for

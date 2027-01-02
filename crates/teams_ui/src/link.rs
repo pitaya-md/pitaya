@@ -1,3 +1,4 @@
+use language::tr;
 use std::str::FromStr;
 
 use gpui::App;
@@ -21,7 +22,7 @@ pub struct TeamLink {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
-#[error("this is not a link to join a team")]
+#[error("{}", tr!("this is not a link to join a team"))]
 pub struct NotATeamLink;
 
 impl TeamLink {

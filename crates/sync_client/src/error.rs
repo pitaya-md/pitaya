@@ -1,3 +1,4 @@
+use language::tr;
 use std::{io, time::Duration};
 
 use sync::{
@@ -14,79 +15,78 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 #[derive(Debug, Error)]
 pub enum Error {
     /// The server did not answer. A request that changes something may still have arrived.
-    #[error("could not reach the server: {0}")]
+    #[error("{}", tr!("could not reach the server: {error}", error = .0))]
     Offline(#[from] TransportError),
-    #[error("the server had a problem and answered {status}")]
+    #[error("{}", tr!("the server had a problem and answered {status}"))]
     Unavailable { status: u16 },
     /// The server names every refusal, so this came from something else, such as a proxy in front of
     /// a server that restarts, or the sign-in page of a network. It says nothing about the account
     /// or its files. Only a server that is too old to know the request is the same with 404.
-    #[error("something in front of the server answered {status}")]
+    #[error("{}", tr!("something in front of the server answered {status}"))]
     NotFromServer { status: u16 },
     /// The server refused the request before it did anything.
-    #[error("the server is busy and asks to wait {} seconds", .retry_after.as_secs())]
+    #[error("{}", tr!("the server is busy and asks to wait {seconds} seconds", seconds = .retry_after.as_secs()))]
     Busy { retry_after: Duration },
     /// The session has to be renewed, which does not start while the app closes.
-    #[error("the app is closing")]
+    #[error("{}", tr!("the app is closing"))]
     Closing,
-    #[error("sign in to continue")]
+    #[error("{}", tr!("sign in to continue"))]
     SignedOut,
     /// Only the renewal of a session hears this. The client keeps it and goes on as signed out.
-    #[error("the account was deleted")]
+    #[error("{}", tr!("the account was deleted"))]
     AccountDeleted,
-    #[error("this is another account than the one that belongs here")]
+    #[error("{}", tr!("this is another account than the one that belongs here"))]
     OtherAccount,
-    #[error("the email or the password is wrong")]
+    #[error("{}", tr!("the email or the password is wrong"))]
     WrongPassword,
-    #[error("the recovery key does not belong to this account")]
+    #[error("{}", tr!("the recovery key does not belong to this account"))]
     WrongRecoveryKey,
-    #[error("the password needs at least {MIN_PASSWORD_LENGTH} characters")]
+    #[error("{}", tr!("the password needs at least {MIN_PASSWORD_LENGTH} characters"))]
     PasswordTooShort,
     /// The session is valid, but the key that opens the account's vaults is not on this device.
-    #[error("enter your password to open the encryption keys on this device")]
+    #[error("{}", tr!("enter your password to open the encryption keys on this device"))]
     KeysLocked,
-    #[error("you do not have access")]
+    #[error("{}", tr!("you do not have access"))]
     NoAccess(ServerError),
-    #[error("the plan of this account does not include sync or has expired")]
+    #[error("{}", tr!("the plan of this account does not include sync or has expired"))]
     PlanLimit(SubscriptionBlock),
-    #[error("this account has as many vaults on the server as it can have")]
+    #[error("{}", tr!("this account has as many vaults on the server as it can have"))]
     TooManyVaults,
     #[error(
-        "this account is signed in on as many devices as it can have. Sign out on one of them first"
-    )]
+        "{}", tr!("this account is signed in on as many devices as it can have. Sign out on one of them first"))]
     TooManyDevices,
-    #[error("the server is too old for this version of the app")]
+    #[error("{}", tr!("the server is too old for this version of the app"))]
     ServerTooOld,
-    #[error("this version of the app is too old for the server. Update Pitaya first")]
+    #[error("{}", tr!("this version of the app is too old for the server. Update Pitaya first"))]
     AppTooOld,
-    #[error("this server does not offer access for agents")]
+    #[error("{}", tr!("this server does not offer access for agents"))]
     NoAgentAccess,
-    #[error("the file changed on the server")]
+    #[error("{}", tr!("the file changed on the server"))]
     VersionConflict,
-    #[error("the server no longer has the changes since the last sync")]
+    #[error("{}", tr!("the server no longer has the changes since the last sync"))]
     CursorExpired,
-    #[error("the server does not have this")]
+    #[error("{}", tr!("the server does not have this"))]
     NotFound,
-    #[error("the file is larger than the server accepts")]
+    #[error("{}", tr!("the file is larger than the server accepts"))]
     TooLarge,
-    #[error("the vault has no space left on the server")]
+    #[error("{}", tr!("the vault has no space left on the server"))]
     VaultFull,
-    #[error("the disk of the server is full. Whoever runs the server has to make room")]
+    #[error("{}", tr!("the disk of the server is full. Whoever runs the server has to make room"))]
     ServerFull,
-    #[error("the server sent more than this can be")]
+    #[error("{}", tr!("the server sent more than this can be"))]
     AnswerTooLong,
-    #[error("a photo has to be a PNG, JPEG, GIF or WebP picture")]
+    #[error("{}", tr!("a photo has to be a PNG, JPEG, GIF or WebP picture"))]
     UnknownPicture,
     /// The browser did not come back in time, or its code no longer counts.
-    #[error("the sign-in took too long. Try again")]
+    #[error("{}", tr!("the sign-in took too long. Try again"))]
     SignInExpired,
-    #[error("the app cannot wait for the answer of the browser: {0}")]
+    #[error("{}", tr!("the app cannot wait for the answer of the browser: {error}", error = .0))]
     Browser(io::Error),
-    #[error("this invitation is for another account")]
+    #[error("{}", tr!("this invitation is for another account"))]
     InviteForAnother,
     #[error(transparent)]
     Rejected(ServerError),
-    #[error("the server sent an answer this version does not understand: {0}")]
+    #[error("{}", tr!("the server sent an answer this version does not understand: {error}", error = .0))]
     Unexpected(#[from] WireError),
     #[error(transparent)]
     Crypto(#[from] CryptoError),

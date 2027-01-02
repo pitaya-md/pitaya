@@ -1,3 +1,4 @@
+use language::tr;
 use std::{sync::Arc, time::Duration};
 
 use gpui::{
@@ -94,7 +95,7 @@ enum Problem {
     File(#[from] vault::Error),
     #[error(transparent)]
     Reader(#[from] pdf::Error),
-    #[error("this program cannot read PDF files")]
+    #[error("{}", tr!("this program cannot read PDF files"))]
     NoLaunch,
 }
 

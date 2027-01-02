@@ -1,3 +1,4 @@
+use language::tr;
 use thiserror::Error;
 
 /// What stops a whole round of syncing, instead of one file.
@@ -5,19 +6,19 @@ use thiserror::Error;
 pub enum Error {
     #[error(transparent)]
     Server(#[from] sync_client::Error),
-    #[error("the sync state of the vault cannot be read or written: {0}")]
+    #[error("{}", tr!("the sync state of the vault cannot be read or written: {error}", error = .0))]
     State(#[from] rusqlite::Error),
-    #[error("the sync state of the vault was written by a newer version of the app")]
+    #[error("{}", tr!("the sync state of the vault was written by a newer version of the app"))]
     NewerState,
-    #[error("the sync state of the vault holds {0:?}, which this version cannot read")]
+    #[error("{}", tr!("the sync state of the vault holds {value:?}, which this version cannot read", value = .0))]
     InvalidState(String),
     #[error(transparent)]
     Vault(vault::Error),
-    #[error("the folder of the vault is missing")]
+    #[error("{}", tr!("the folder of the vault is missing"))]
     VaultLost,
-    #[error("the key of the vault does not open its files")]
+    #[error("{}", tr!("the key of the vault does not open its files"))]
     WrongKey,
-    #[error("sync was stopped")]
+    #[error("{}", tr!("sync was stopped"))]
     Stopped,
 }
 

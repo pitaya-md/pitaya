@@ -1,6 +1,7 @@
 //! Which vault on which server a folder belongs to. It is kept in `.pitaya/sync.json`, which the
 //! other clients read too.
 
+use language::tr;
 use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
@@ -38,19 +39,17 @@ pub enum Server {
 
 #[derive(Debug, Error)]
 pub enum LinkError {
-    #[error("the vault is linked already")]
+    #[error("{}", tr!("the vault is linked already"))]
     AlreadyLinked,
-    #[error("the vault is not linked")]
+    #[error("{}", tr!("the vault is not linked"))]
     NotLinked,
-    #[error("the vault is linked to another server")]
+    #[error("{}", tr!("the vault is linked to another server"))]
     OtherServer,
     /// Another member has to share the key first.
-    #[error("the key of the vault was not shared with this account yet")]
+    #[error("{}", tr!("the key of the vault was not shared with this account yet"))]
     WaitingForKey,
     #[error(
-        "nobody can open the notes of this vault on the server any more. Your notes on this \
-         computer are safe. To sync them, make a new vault on the server"
-    )]
+        "{}", tr!("nobody can open the notes of this vault on the server any more. Your notes on this computer are safe. To sync them, make a new vault on the server"))]
     KeyLost,
     #[error(transparent)]
     InvalidServer(#[from] InvalidServerUrl),
@@ -60,7 +59,7 @@ pub enum LinkError {
     Vault(#[from] vault::Error),
     #[error(transparent)]
     State(#[from] StatePathError),
-    #[error("what is excluded could not change: {0}")]
+    #[error("{}", tr!("what is excluded could not change: {error}", error = .0))]
     Records(Box<crate::Error>),
 }
 

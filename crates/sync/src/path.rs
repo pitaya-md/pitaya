@@ -1,3 +1,4 @@
+use language::tr;
 use std::{borrow::Borrow, fmt, str::FromStr, sync::Arc};
 
 use thiserror::Error;
@@ -13,13 +14,13 @@ pub struct SyncPath(Arc<str>);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum InvalidSyncPath {
-    #[error("the path is empty")]
+    #[error("{}", tr!("the path is empty"))]
     Empty,
-    #[error("the path is absolute")]
+    #[error("{}", tr!("the path is absolute"))]
     Absolute,
-    #[error("the path has an empty, `.` or `..` component")]
+    #[error("{}", tr!("the path has an empty, `.` or `..` component"))]
     Component,
-    #[error("the path contains a backslash or a NUL character")]
+    #[error("{}", tr!("the path contains a backslash or a NUL character"))]
     Character,
 }
 

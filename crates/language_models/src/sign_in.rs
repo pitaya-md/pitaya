@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
@@ -41,22 +42,22 @@ pub enum Who {
 
 #[derive(Debug, thiserror::Error)]
 pub enum SignInError {
-    #[error("the sign-in was stopped")]
+    #[error("{}", tr!("the sign-in was stopped"))]
     Cancelled,
-    #[error("nobody signed in for a while, so Pitaya stopped waiting")]
+    #[error("{}", tr!("nobody signed in for a while, so Pitaya stopped waiting"))]
     TooSlow,
-    #[error("ChatGPT did not get your permission")]
+    #[error("{}", tr!("ChatGPT did not get your permission"))]
     Declined,
-    #[error("Pitaya needs the permission to use your ChatGPT plan")]
+    #[error("{}", tr!("Pitaya needs the permission to use your ChatGPT plan"))]
     NoPlan,
-    #[error("this is another account than before. Try again to use it")]
+    #[error("{}", tr!("this is another account than before. Try again to use it"))]
     OtherAccount,
-    #[error("OpenAI cannot be reached: {0}")]
+    #[error("{}", tr!("OpenAI cannot be reached: {reason}", reason = .0))]
     Unreachable(String),
     /// The word for it that OpenAI uses.
-    #[error("OpenAI did not accept the sign-in: {0}")]
+    #[error("{}", tr!("OpenAI did not accept the sign-in: {reason}", reason = .0))]
     Refused(String),
-    #[error("Pitaya cannot wait for the answer of the browser: {0}")]
+    #[error("{}", tr!("Pitaya cannot wait for the answer of the browser: {error}", error = .0))]
     Io(#[from] io::Error),
 }
 

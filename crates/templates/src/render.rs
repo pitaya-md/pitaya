@@ -1,3 +1,4 @@
+use language::tr;
 use std::{borrow::Cow, ops::Range};
 
 use indexmap::{IndexMap, IndexSet};
@@ -13,15 +14,15 @@ const DATE_TOKENS: [&str; 14] = [
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum RenderError {
-    #[error("a template value cannot be empty")]
+    #[error("{}", tr!("a template value cannot be empty"))]
     Empty,
-    #[error("\"{0}\" is not a template filter")]
+    #[error("{}", tr!("\"{filter}\" is not a template filter", filter = .0))]
     InvalidFilter(String),
-    #[error("there is no template filter \"{0}\"")]
+    #[error("{}", tr!("there is no template filter \"{filter}\"", filter = .0))]
     UnknownFilter(String),
-    #[error("\"{0}\" is not a date")]
+    #[error("{}", tr!("\"{text}\" is not a date", text = .0))]
     NotADate(String),
-    #[error("the custom value \"{0}\" uses itself")]
+    #[error("{}", tr!("the custom value \"{name}\" uses itself", name = .0))]
     Recursive(String),
 }
 

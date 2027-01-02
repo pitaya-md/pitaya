@@ -55,3 +55,5 @@ pub use teams::{CreatedTeamInvite, NewTeamInvite, TeamInviteKey, VaultGrant};
 pub use templates::{OutgoingTemplate, TemplateReaders};
 pub use transport::{Method, Request, Response, Transport, TransportError};
 pub use vaults::{NewVault, VaultKeyAccess};
+
+language::translations!();

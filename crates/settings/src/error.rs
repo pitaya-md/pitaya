@@ -1,3 +1,4 @@
+use language::tr;
 use std::{io, path::PathBuf};
 
 use thiserror::Error;
@@ -10,7 +11,7 @@ pub enum Error {
     Vault(#[from] vault::Error),
     #[error(transparent)]
     Path(#[from] vault::StatePathError),
-    #[error("{} does not hold a JSON object: {source}", .location.display())]
+    #[error("{}", tr!("{file} does not hold a JSON object: {source}", file = .location.display()))]
     InvalidFile {
         location: PathBuf,
         source: serde_json::Error,
@@ -20,9 +21,9 @@ pub enum Error {
         location: PathBuf,
         source: io::Error,
     },
-    #[error("could not watch the settings for changes: {0}")]
+    #[error("{}", tr!("could not watch the settings for changes: {error}", error = .0))]
     Watch(#[from] notify::Error),
-    #[error("the setting {0} does not exist or cannot have this value")]
+    #[error("{}", tr!("the setting {name} does not exist or cannot have this value", name = .0))]
     InvalidSetting(String),
 }
 

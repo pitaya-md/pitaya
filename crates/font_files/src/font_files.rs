@@ -6,9 +6,12 @@ mod rename;
 mod tables;
 mod unpack;
 
+use language::tr;
 use ttf_parser::{Face, OutlineBuilder};
 
 pub use rename::Naming;
+
+language::translations!();
 
 /// For one font, before and after it is unpacked.
 pub const MOST_BYTES: usize = 32 * 1024 * 1024;
@@ -19,12 +22,12 @@ pub const MOST_FILES: usize = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, thiserror::Error)]
 pub enum FontError {
-    #[error("the file is damaged or not a font")]
+    #[error("{}", tr!("the file is damaged or not a font"))]
     Broken,
-    #[error("the file is too large")]
+    #[error("{}", tr!("the file is too large"))]
     TooLarge,
     /// The font is empty, or has only symbols or the letters of another script.
-    #[error("the font lacks the basic letters and digits")]
+    #[error("{}", tr!("the font lacks the basic letters and digits"))]
     LacksLetters,
 }
 

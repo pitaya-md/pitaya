@@ -1,3 +1,4 @@
+use language::tr;
 use std::{fmt, str::FromStr};
 
 use thiserror::Error;
@@ -12,11 +13,11 @@ pub struct ServerUrl(String);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum InvalidServerUrl {
-    #[error("the server address is not a URL")]
+    #[error("{}", tr!("the server address is not a URL"))]
     NotAUrl,
-    #[error("the server address must start with https:// or http://")]
+    #[error("{}", tr!("the server address must start with https:// or http://"))]
     Scheme,
-    #[error("the server address must not contain a user, a password, a query or a fragment")]
+    #[error("{}", tr!("the server address must not contain a user, a password, a query or a fragment"))]
     Extra,
 }
 

@@ -162,6 +162,7 @@
 	"commands": "comandos",
 	"comment": "comentário",
 	"community theme": "tema da comunidade",
+	"could not watch the settings for changes: {error}": "não foi possível acompanhar as mudanças das configurações: {error}",
 	"csv": "csv",
 	"daily note": "nota diária",
 	"daily notes folder": "pasta das notas diárias",
@@ -265,6 +266,7 @@
 	"team": "equipe",
 	"template": "modelo",
 	"text size": "tamanho do texto",
+	"the setting {name} does not exist or cannot have this value": "a configuração {name} não existe ou não pode ter este valor",
 	"third-party": "terceiros",
 	"thread": "conversa",
 	"tint": "tom",
@@ -282,5 +284,6 @@
 	"writing mode": "modo de escrita",
 	"zen": "zen",
 	"zip": "zip",
-	"zoom": "zoom"
+	"zoom": "zoom",
+	"{file} does not hold a JSON object: {source}": "{file} não contém um objeto JSON: {source}"
 }

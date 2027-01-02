@@ -1,3 +1,4 @@
+use language::tr;
 use std::str::FromStr;
 
 use serde::Serialize;
@@ -31,9 +32,9 @@ pub struct InviteLink {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum InvalidInviteLink {
-    #[error("this is not an invitation link")]
+    #[error("{}", tr!("this is not an invitation link"))]
     NotAnInvitation,
-    #[error("a part of the link is missing. Copy the whole link again")]
+    #[error("{}", tr!("a part of the link is missing. Copy the whole link again"))]
     Damaged,
 }
 

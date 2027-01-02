@@ -1,0 +1,5 @@
+{
+	"Pitaya is running already and does not answer: {error}": "o Pitaya já está aberto e não responde: {error}",
+	"a path cannot be handed over: {error}": "não é possível passar um caminho adiante: {error}",
+	"cannot write into {folder}: {error}": "não é possível escrever em {folder}: {error}"
+}

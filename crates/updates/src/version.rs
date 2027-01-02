@@ -1,3 +1,4 @@
+use language::tr;
 use std::{cmp::Ordering, fmt, str::FromStr};
 
 use thiserror::Error;
@@ -19,7 +20,7 @@ enum Identifier {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
-#[error("“{0}” is not a version")]
+#[error("{}", tr!("“{text}” is not a version", text = .0))]
 pub struct NotAVersion(String);
 
 impl Version {

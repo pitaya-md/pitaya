@@ -13,6 +13,10 @@ workspace = true
 path = "src/font_files.rs"
 
 [dependencies]
+language.workspace = true
 thiserror.workspace = true
 ttf-parser.workspace = true
 wuff.workspace = true
+
+[dev-dependencies]
+language = { workspace = true, features = ["test-support"] }

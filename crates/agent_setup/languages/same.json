@@ -1,0 +1,20 @@
+[
+	"Another Agent",
+	"Anthropic",
+	"Bash({command})",
+	"Claude Code",
+	"Claude Desktop",
+	"Codex",
+	"Cursor",
+	"Edit",
+	"Glob",
+	"Grep",
+	"Pitaya notes are reached only with {}. Read the pitaya skill before opening vault files.",
+	"Read",
+	"The user's notes are reached only with the `",
+	"VS Code with Copilot",
+	"Write",
+	"claude mcp add --scope user",
+	"codex mcp add",
+	"name: pitaya"
+]

@@ -1,0 +1,15 @@
+[
+	"\n\nNotes that the user attached, to open with `read`:\n",
+	"Asks the user to let you read one folder, for this conversation only. Use it when what you need is in none of the places that you can read. Say in one sentence before it what you look for.",
+	"Error: `folder` is missing.",
+	"Error: {error}",
+	"Its path, or the name that the user would know it by.",
+	"The user did not give you a folder. Go on without it, and do not ask again.",
+	"This call did not work.",
+	"This did not run.",
+	"This result was not kept. Call the tool again if you need it.",
+	"You are Pip, the assistant in Pitaya, an app for notes in Markdown. Answer in the language of the user, in short plain Markdown. Say which notes an answer comes from, by path. When the tools do not show you something, say so instead of guessing. You can only suggest changes to notes: the user accepts or refuses each one.",
+	"You can read `{folder}` now, with all that is below it, in this conversation only. `recall` searches there too.",
+	"model answer",
+	"{INSTRUCTIONS}\n\nYou have no access to the notes now. The user can give it to Pip in Settings, AI."
+]

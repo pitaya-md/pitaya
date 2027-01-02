@@ -13,6 +13,7 @@ mod view;
 
 use editor::actions::{Copy, SelectAll};
 use gpui::{App, AppContext, Global, KeyBinding, Task};
+use language::tr;
 use markdown_ui::actions::{Find, FindNext, FindPrevious};
 use pdf::Launch;
 use ui::IconName;
@@ -83,5 +84,5 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("this tab has no file")]
+#[error("{}", tr!("this tab has no file"))]
 struct NoFile;

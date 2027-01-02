@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     fs::File,
     io::{self, Read, Write},
@@ -25,16 +26,16 @@ const CHECKSUM_LENGTH: usize = size_of::<u64>();
 /// Why a saved index cannot be used. In every case, start from an empty index.
 #[derive(Debug, thiserror::Error)]
 pub enum LoadError {
-    #[error("could not read the search index")]
+    #[error("{}", tr!("could not read the search index"))]
     Io(#[from] io::Error),
     #[error("the search index has format {found}, expected {VERSION}")]
     Version { found: u32 },
-    #[error("the search index is damaged")]
+    #[error("{}", tr!("the search index is damaged"))]
     Corrupt,
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("could not write the search index")]
+#[error("{}", tr!("could not write the search index"))]
 pub struct SaveError(#[from] io::Error);
 
 impl Index {

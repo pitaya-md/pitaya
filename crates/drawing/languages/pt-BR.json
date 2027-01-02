@@ -1,0 +1,11 @@
+{
+	"more than {MOST_PASTED} elements cannot be pasted at once": "não dá para colar mais de {MOST_PASTED} elementos de uma vez",
+	"nothing of the copied drawing can come into this one": "nada do desenho copiado pode entrar neste",
+	"only PNG, JPEG, GIF, WebP and SVG pictures can be in a drawing": "só imagens PNG, JPEG, GIF, WebP e SVG podem entrar em um desenho",
+	"the SVG cannot be read, or needs too much memory": "não é possível ler o SVG, ou ele precisa de memória demais",
+	"the block holds no drawing that this version can read": "o bloco não tem um desenho que esta versão consiga ler",
+	"the clipboard has no elements of a drawing": "a área de transferência não tem elementos de um desenho",
+	"the drawing is not valid JSON: {error}": "o desenho não é um JSON válido: {error}",
+	"the picture cannot be read: {error}": "não é possível ler a imagem: {error}",
+	"the picture is too large": "a imagem é grande demais"
+}

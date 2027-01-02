@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     ffi::OsString,
     fs, io,
@@ -117,15 +118,15 @@ fn is_vault(folder: &Path) -> bool {
 
 #[derive(Debug, Error)]
 pub enum CreateError {
-    #[error("Give the vault a name")]
+    #[error("{}", tr!("Give the vault a name"))]
     NoName,
-    #[error("The name cannot be used: {0}")]
+    #[error("{}", tr!("The name cannot be used: {error}", error = .0))]
     Name(PathError),
-    #[error("The name cannot contain a slash or start with a dot")]
+    #[error("{}", tr!("The name cannot contain a slash or start with a dot"))]
     Hidden,
-    #[error("“{0}” has files in it already. Choose another name, or open it as a folder")]
+    #[error("{}", tr!("“{folder}” has files in it already. Choose another name, or open it as a folder", folder = .0))]
     Taken(String),
-    #[error("The folder cannot be made: {0}")]
+    #[error("{}", tr!("The folder cannot be made: {error}", error = .0))]
     Io(#[from] io::Error),
 }
 

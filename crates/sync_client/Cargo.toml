@@ -17,6 +17,7 @@ base64ct.workspace = true
 flate2.workspace = true
 getrandom.workspace = true
 jiff.workspace = true
+language.workspace = true
 log.workspace = true
 parking_lot.workspace = true
 rustls.workspace = true
@@ -39,5 +40,6 @@ path = "tests/it/main.rs"
 
 [dev-dependencies]
 collab.workspace = true
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 sync_test_server.workspace = true

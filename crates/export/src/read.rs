@@ -21,7 +21,7 @@ use theme::{CalloutTypes, TextLook};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ReadError {
-    #[error("the note cannot be read as Markdown")]
+    #[error("{}", tr!("the note cannot be read as Markdown"))]
     Markdown(#[from] markdown::Error),
 }
 

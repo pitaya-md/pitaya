@@ -28,7 +28,10 @@ mod number;
 mod test_support;
 mod text;
 
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::{
+    cell::Cell,
+    sync::atomic::{AtomicU8, Ordering},
+};
 
 pub use date::{
     day_of_month, long_date, long_date_with_year, month, short_date, short_date_with_year,
@@ -77,8 +80,30 @@ impl Language {
 
 static CURRENT: AtomicU8 = AtomicU8::new(Language::English as u8);
 
+thread_local! {
+    static IS_IN_ENGLISH: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs what writes texts that are not for the person, such as the log and the answers to agents.
+/// Every text that this thread makes meanwhile is in English.
+pub fn in_english<R>(work: impl FnOnce() -> R) -> R {
+    struct Before(bool);
+
+    impl Drop for Before {
+        fn drop(&mut self) {
+            IS_IN_ENGLISH.set(self.0);
+        }
+    }
+
+    let _before = Before(IS_IN_ENGLISH.replace(true));
+    work()
+}
+
 /// The language in use. Tests have English.
 pub fn current() -> Language {
+    if IS_IN_ENGLISH.get() {
+        return Language::English;
+    }
     match CURRENT.load(Ordering::Relaxed) {
         1 => Language::Portuguese,
         _ => Language::English,

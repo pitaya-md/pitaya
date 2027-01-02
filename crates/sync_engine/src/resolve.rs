@@ -1,5 +1,6 @@
 //! Conflicts that a person decides.
 
+use language::tr;
 use merge::{ConflictSide, has_conflict_markers, take_conflict_side};
 use sync::{ContentHash, SyncPath};
 use thiserror::Error;
@@ -30,12 +31,12 @@ pub struct ConflictVersions {
 
 #[derive(Debug, Error)]
 pub enum ResolveError {
-    #[error("{0} has no conflict")]
+    #[error("{}", tr!("{note} has no conflict", note = .0))]
     NoConflict(VaultPath),
     /// The markers were edited, so only a person can tell the versions apart.
-    #[error("the conflict markers in {0} are not complete any more")]
+    #[error("{}", tr!("the conflict markers in {note} are not complete any more", note = .0))]
     Ambiguous(VaultPath),
-    #[error("{0} changed meanwhile")]
+    #[error("{}", tr!("{note} changed meanwhile", note = .0))]
     Changed(VaultPath),
     #[error(transparent)]
     Vault(#[from] vault::Error),

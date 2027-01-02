@@ -4,6 +4,7 @@ use crate::{
     outline::OutlineEntry,
     page::{PageSize, PageText, PixelSize},
 };
+use language::tr;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::io::{self, Read, Write};
 
@@ -43,19 +44,18 @@ pub(crate) enum Reply {
 /// Why the child could not do what it was asked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
 pub enum Failure {
-    #[error("this file is damaged, or it is not a PDF")]
+    #[error("{}", tr!("this file is damaged, or it is not a PDF"))]
     Damaged,
-    #[error("this file needs a password")]
+    #[error("{}", tr!("this file needs a password"))]
     NeedsPassword,
-    #[error("this file is encrypted in a way that Pitaya cannot read")]
+    #[error("{}", tr!("this file is encrypted in a way that Pitaya cannot read"))]
     UnknownEncryption,
-    #[error("this page cannot be read")]
+    #[error("{}", tr!("this page cannot be read"))]
     Page,
-    #[error("the outline cannot be read")]
+    #[error("{}", tr!("the outline cannot be read"))]
     Outline,
     #[error(
-        "this computer cannot keep a PDF file away from your other files, so Pitaya does not open it"
-    )]
+        "{}", tr!("this computer cannot keep a PDF file away from your other files, so Pitaya does not open it"))]
     Unprotected,
 }
 

@@ -5,10 +5,13 @@ mod fonts;
 mod svg;
 
 use css::Color;
+use language::tr;
 
 pub use draw::{Allowance, draw};
 pub use fonts::plain_font;
 pub use svg::BLEED;
+
+language::translations!();
 
 /// Where a formula is, which decides how much room it takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -23,13 +26,13 @@ pub enum Display {
 pub enum FormulaError {
     #[error("{0}")]
     Syntax(String),
-    #[error("the formula is too large")]
+    #[error("{}", tr!("the formula is too large"))]
     TooLarge,
-    #[error("the formula shows nothing")]
+    #[error("{}", tr!("the formula shows nothing"))]
     Empty,
-    #[error("no font has the character {0:?}")]
+    #[error("{}", tr!("no font has the character {character:?}", character = .0))]
     Character(char),
-    #[error("the formula could not be drawn")]
+    #[error("{}", tr!("the formula could not be drawn"))]
     Failed,
 }
 

@@ -1,5 +1,7 @@
 [
 	"Applications",
 	"Pitaya",
-	"Range"
+	"Range",
+	"the key of the updates is not an Ed25519 public key",
+	"the repository of the updates is not written as owner/name"
 ]

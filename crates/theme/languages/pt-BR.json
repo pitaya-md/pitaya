@@ -1,0 +1,17 @@
+{
+	"Dark theme path must be relative and safe": "O caminho do tema escuro precisa ser relativo e seguro",
+	"Light theme path must be relative and safe": "O caminho do tema claro precisa ser relativo e seguro",
+	"Theme manifest is not valid JSON": "O manifesto do tema não é um JSON válido",
+	"Theme manifest must be an object": "O manifesto do tema precisa ser um objeto",
+	"`name` must hold only lowercase letters, digits and hyphens, and not start with a hyphen": "`name` só pode ter letras minúsculas, números e hifens, e não pode começar com hífen",
+	"`options` must be a list": "`options` precisa ser uma lista",
+	"`website` must be a URL": "`website` precisa ser uma URL",
+	"`{field}` must be a non-empty string": "`{field}` precisa ser um texto não vazio",
+	"`{field}` must be an object": "`{field}` precisa ser um objeto",
+	"a theme can have at most {MOST_OPTIONS} options": "um tema pode ter no máximo {MOST_OPTIONS} opções",
+	"option `{id}` makes the class `{class}`, which another option makes too": "a opção `{id}` cria a classe `{class}`, que outra opção também cria",
+	"option `{id}` needs a valid `{field}`": "a opção `{id}` precisa de um `{field}` válido",
+	"option `{id}` repeats an id": "a opção `{id}` repete um id",
+	"option {number} must be an object": "a opção {number} precisa ser um objeto",
+	"option {number} needs an `id` with only lowercase letters, digits and hyphens": "a opção {number} precisa de um `id` só com letras minúsculas, números e hifens"
+}

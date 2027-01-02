@@ -1,3 +1,4 @@
+use language::tr;
 use std::{io::Read, sync::Arc, time::Duration};
 
 use thiserror::Error;
@@ -19,15 +20,15 @@ pub trait Web: Send + Sync {
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum WebError {
-    #[error("{0} was not found")]
+    #[error("{}", tr!("{address} was not found", address = .0))]
     NotFound(Url),
-    #[error("GitHub answers no more questions from this network for now. Try again in an hour.")]
+    #[error("{}", tr!("GitHub answers no more questions from this network for now. Try again in an hour."))]
     TooManyRequests,
-    #[error("{0} answered with the status {1}")]
+    #[error("{}", tr!("{address} answered with the status {status}", address = .0, status = .1))]
     Status(Url, u16),
-    #[error("{0} is too large")]
+    #[error("{}", tr!("{address} is too large", address = .0))]
     TooLarge(Url),
-    #[error("{0} cannot be reached: {1}")]
+    #[error("{}", tr!("{address} cannot be reached: {reason}", address = .0, reason = .1))]
     Failed(Url, String),
 }
 

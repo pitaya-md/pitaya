@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     collections::HashMap,
     fs::File,
@@ -43,11 +44,11 @@ enum Problem {
     Icon(#[from] IconError),
     #[error(transparent)]
     Picture(#[from] PictureError),
-    #[error("the file is too large")]
+    #[error("{}", tr!("the file is too large"))]
     TooLarge,
-    #[error("the file is outside the theme")]
+    #[error("{}", tr!("the file is outside the theme"))]
     Outside,
-    #[error("the theme brings too many files of this kind")]
+    #[error("{}", tr!("the theme brings too many files of this kind"))]
     TooMany,
 }
 

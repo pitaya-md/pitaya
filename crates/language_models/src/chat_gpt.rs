@@ -1,3 +1,4 @@
+use language::tr;
 use std::{
     io::Read,
     sync::{
@@ -62,12 +63,10 @@ pub struct Account {
 #[derive(Debug, thiserror::Error)]
 pub enum SignOutError {
     /// It would be there again at the next start.
-    #[error("the account is still in the keychain of this computer: {0}")]
+    #[error("{}", tr!("the account is still in the keychain of this computer: {error}", error = .0))]
     StillKept(SecretError),
     #[error(
-        "the account is gone from this computer, but OpenAI did not confirm it. You can disconnect \
-         Pitaya in the settings of ChatGPT"
-    )]
+        "{}", tr!("the account is gone from this computer, but OpenAI did not confirm it. You can disconnect Pitaya in the settings of ChatGPT"))]
     NotRevoked,
 }
 

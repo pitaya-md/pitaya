@@ -1,4 +1,5 @@
 use language::Language;
+use language::tr;
 use markdown::Value;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Serialize;
@@ -63,9 +64,9 @@ pub struct BuiltPreset {
 
 #[derive(Debug, thiserror::Error)]
 pub enum PresetError {
-    #[error("the preset cannot be read: {0}")]
+    #[error("{}", tr!("the preset cannot be read: {error}", error = .0))]
     Json(#[from] serde_json::Error),
-    #[error("a preset needs a name, properties and views")]
+    #[error("{}", tr!("a preset needs a name, properties and views"))]
     Incomplete,
 }
 

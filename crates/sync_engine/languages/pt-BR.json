@@ -1,0 +1,18 @@
+{
+	"nobody can open the notes of this vault on the server any more. Your notes on this computer are safe. To sync them, make a new vault on the server": "ninguém consegue mais abrir as notas deste cofre no servidor. As suas notas neste computador estão seguras. Para sincronizá-las, crie um cofre novo no servidor",
+	"sync was stopped": "a sincronização foi interrompida",
+	"the conflict markers in {note} are not complete any more": "as marcas de conflito em {note} não estão mais completas",
+	"the folder of the vault is missing": "a pasta do cofre sumiu",
+	"the key of the vault does not open its files": "a chave do cofre não abre os arquivos dele",
+	"the key of the vault was not shared with this account yet": "a chave do cofre ainda não foi compartilhada com esta conta",
+	"the sync state of the vault cannot be read or written: {error}": "não é possível ler nem escrever o estado da sincronização do cofre: {error}",
+	"the sync state of the vault holds {value:?}, which this version cannot read": "o estado da sincronização do cofre tem {value:?}, que esta versão não consegue ler",
+	"the sync state of the vault was written by a newer version of the app": "o estado da sincronização do cofre foi escrito por uma versão mais nova do app",
+	"the vault is linked already": "o cofre já está conectado",
+	"the vault is linked to another server": "o cofre está conectado a outro servidor",
+	"the vault is not linked": "o cofre não está conectado",
+	"what is excluded could not change: {error}": "não foi possível mudar o que está excluído: {error}",
+	"what you may change in this vault is not known. Open it in Pitaya and let sync connect once": "ainda não se sabe o que você pode mudar neste cofre. Abra-o no Pitaya e deixe a sincronização conectar uma vez",
+	"{note} changed meanwhile": "{note} mudou nesse meio-tempo",
+	"{note} has no conflict": "{note} não tem conflito"
+}

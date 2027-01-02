@@ -13,6 +13,7 @@ workspace = true
 path = "src/comments.rs"
 
 [dependencies]
+language.workspace = true
 rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -20,5 +21,6 @@ thiserror.workspace = true
 vault.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 tempfile.workspace = true

@@ -1,0 +1,7 @@
+{
+	"Pitaya cannot do this for the agent": "o Pitaya não pode fazer isto pelo agente",
+	"the pitaya command is not installed": "o comando pitaya não está instalado",
+	"{file} changed in the meantime, so nothing was written": "{file} mudou nesse meio-tempo, então nada foi escrito",
+	"{file} has comments or is not valid, so Pitaya leaves it as it is": "{file} tem comentários ou não é válido, então o Pitaya o deixa como está",
+	"{program} did not do it: {output}": "{program} não conseguiu: {output}"
+}

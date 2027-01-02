@@ -1,4 +1,6 @@
 {
+	"\"{filter}\" is not a template filter": "\"{filter}\" não é um filtro de modelo",
+	"\"{text}\" is not a date": "\"{text}\" não é uma data",
 	"Custom": "Personalizados",
 	"Dates": "Datas",
 	"Day": "Dia",
@@ -22,6 +24,23 @@
 	"Year": "Ano",
 	"Your templates": "Seus modelos",
 	"a custom value has no name": "um valor personalizado não tem nome",
+	"a custom value of the shared template is not valid": "um valor personalizado do modelo compartilhado não é válido",
 	"a field of a template is empty": "um campo de um modelo está vazio",
-	"the path of a template leaves its folder": "o caminho de um modelo sai da pasta dele"
+	"a new note goes to a folder of the vault that is not the one of the app": "uma nota nova vai para uma pasta do cofre que não seja a do app",
+	"a new note needs a title": "uma nota nova precisa de um título",
+	"a template needs a name": "um modelo precisa de um nome",
+	"a template value cannot be empty": "um valor de modelo não pode ficar vazio",
+	"an example note of the shared template has a name that no file can have: {error}": "uma nota de exemplo do modelo compartilhado tem um nome que nenhum arquivo pode ter: {error}",
+	"the custom value \"{name}\" uses itself": "o valor personalizado \"{name}\" usa a si mesmo",
+	"the list of templates has version {found}, expected {VERSION}": "a lista de modelos é da versão {found}, e a esperada é {VERSION}",
+	"the path of a template leaves its folder": "o caminho de um modelo sai da pasta dele",
+	"the properties of the shared template do not fit together: {error}": "as propriedades do modelo compartilhado não combinam entre si: {error}",
+	"the shared template cannot be read: {error}": "não é possível ler o modelo compartilhado: {error}",
+	"the shared template has a format that this version does not know": "o modelo compartilhado tem um formato que esta versão não conhece",
+	"the shared template has no \"{file}\"": "o modelo compartilhado não tem \"{file}\"",
+	"the shared template has no name": "o modelo compartilhado não tem nome",
+	"the shared template would add more than {MOST_PARTS} things of one kind": "o modelo compartilhado traria mais de {MOST_PARTS} coisas de um tipo",
+	"there is no template \"{name}\"": "não há o modelo \"{name}\"",
+	"there is no template filter \"{filter}\"": "não há o filtro de modelo \"{filter}\"",
+	"two templates have the id \"{id}\"": "dois modelos têm o id \"{id}\""
 }
