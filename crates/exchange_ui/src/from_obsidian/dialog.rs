@@ -12,7 +12,7 @@ use obsidian::{Finding, Source, import};
 use settings_ui::{DialogHeader, Disclosure};
 use ui::{
     Button, ButtonVariant, Label, ModalKind, Switch, TextField, TextFieldEvent, Toast, ToastKind,
-    Tone, rems_from_px,
+    Tone, dialog_buttons, rems_from_px,
 };
 use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
@@ -22,8 +22,7 @@ use crate::{
     job::{Job, Origin, Phase},
     outcome::Outcome,
     parts::{
-        self, buttons, folder_field, frame, labeled_folder, muted, problem_line, source_title,
-        typed_folder,
+        self, folder_field, frame, labeled_folder, muted, problem_line, source_title, typed_folder,
     },
 };
 
@@ -285,7 +284,7 @@ impl ObsidianDialog {
                     .map(|problem| problem_line(problem, cx)),
             )
             .child(
-                buttons()
+                dialog_buttons()
                     .child(
                         Button::new("cancel", tr!("Cancel"))
                             .variant(ButtonVariant::Ghost)
