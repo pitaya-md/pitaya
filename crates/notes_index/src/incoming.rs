@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use json_canvas::Says;
 use markdown::{Document, Patch};
 use properties::CollationError;
 use vault::{PathError, VaultPath};
@@ -7,6 +8,7 @@ use vault::{PathError, VaultPath};
 use crate::{
     LinkSyntax, Snapshot, UnwritableLink,
     extract::{body_links, properties_of, visit_strings, with_property_links},
+    index::is_canvas,
     relink::{FilesChange, Place, Relinking},
     target::Target,
 };
@@ -52,7 +54,7 @@ impl IncomingLinks {
     /// The incoming files that are not notes and that `text` has links to, by their paths in the
     /// other vault. `text` is that of `note` as this vault gets it.
     pub fn attachments(&self, note: &VaultPath, text: &str) -> Vec<VaultPath> {
-        let (Some(place), Ok(document)) = (self.place(note), Document::parse(text)) else {
+        let Some(place) = self.place(note) else {
             return Vec::new();
         };
         let mut found = Vec::new();
@@ -64,15 +66,20 @@ impl IncomingLinks {
                 found.push(file.path.clone());
             }
         };
-        for property in properties_of(document.frontmatter()) {
-            visit_strings(&property.value, &mut |text| {
-                with_property_links(text, |links| {
-                    links.iter().for_each(|link| add(link.syntax, &link.target));
-                });
-            });
+        if !is_canvas(note) {
+            add_links(text, &mut add);
         }
-        for link in body_links(&document, text) {
-            add(link.syntax, &link.target);
+        let cards = is_canvas(note).then(|| json_canvas::cards(text).unwrap_or_default());
+        for card in cards.into_iter().flatten() {
+            match card.says {
+                Says::Text(text) => add_links(&text.text, &mut add),
+                Says::File { path, .. }
+                | Says::Group {
+                    background: Some(path),
+                    ..
+                } => add(LinkSyntax::Card, &path.text),
+                Says::Group { .. } | Says::Link(_) => {}
+            }
         }
         found.sort_unstable();
         found.dedup();
@@ -89,6 +96,22 @@ impl IncomingLinks {
         };
         // A clone of a snapshot shares everything with it.
         Relinking::Files(Box::new(self.change.clone())).patch(text, place)
+    }
+}
+
+fn add_links(text: &str, add: &mut impl FnMut(LinkSyntax, &str)) {
+    let Ok(document) = Document::parse(text) else {
+        return;
+    };
+    for property in properties_of(document.frontmatter()) {
+        visit_strings(&property.value, &mut |text| {
+            with_property_links(text, |links| {
+                links.iter().for_each(|link| add(link.syntax, &link.target));
+            });
+        });
+    }
+    for link in body_links(&document, text) {
+        add(link.syntax, &link.target);
     }
 }
 
