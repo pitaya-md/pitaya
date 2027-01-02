@@ -615,6 +615,22 @@ impl Workspace {
         self.open_path_in(OpenIn::NewTab, path, reveal, window, cx);
     }
 
+    /// Shows a file that the person chose in the sidebar, in the active tab unless they want a new
+    /// one. A file that is in no vault keeps its tab, as nothing remembers it.
+    pub fn open_from_sidebar(
+        &mut self,
+        path: VaultPath,
+        in_new_tab: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let place = match in_new_tab || self.pane().read(cx).shows_outside_file() {
+            true => OpenIn::NewTab,
+            false => OpenIn::ActiveTab,
+        };
+        self.open_path_in(place, path, None, window, cx);
+    }
+
     /// Like [`open_path`](Self::open_path), and says where a file shows that has no tab yet.
     pub fn open_path_in(
         &mut self,

@@ -72,7 +72,7 @@ impl Gallery {
         let style = backdrop_style(cx);
         let tree = cx.new(|cx| Tree::new("Notes", cx));
         let subscription = cx.subscribe(&tree, |this, tree, event, cx| match event {
-            TreeEvent::Open(id) => this.open(id.clone(), cx),
+            TreeEvent::Open { id, .. } => this.open(id.clone(), cx),
             TreeEvent::Toggle { id, is_expanded } => {
                 if *is_expanded {
                     this.collapsed.remove(id);
