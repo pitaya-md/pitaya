@@ -15,7 +15,7 @@ pub struct Arrow {
 }
 
 impl Side {
-    const ALL: [Self; 4] = [Self::Top, Self::Right, Self::Bottom, Self::Left];
+    pub const ALL: [Self; 4] = [Self::Top, Self::Right, Self::Bottom, Self::Left];
 
     /// Away from the node.
     fn direction(self) -> Place {
@@ -50,6 +50,19 @@ impl Arrow {
             from: start,
             controls: [control(start, from_side), control(end, to_side)],
             to: end,
+        }
+    }
+
+    /// From a side of a node to a place that is no node yet.
+    pub fn leading_to(to: Place, from: &Area, side: Side) -> Self {
+        let start = side.of(from);
+        let reach = (away(start, to) / 2.).clamp(LEAST_REACH, MOST_REACH);
+        let (across, down) = side.direction();
+        let one = (start.0 + across * reach, start.1 + down * reach);
+        Self {
+            from: start,
+            controls: [one, (one.0.midpoint(to.0), one.1.midpoint(to.1))],
+            to,
         }
     }
 

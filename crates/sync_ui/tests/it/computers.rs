@@ -69,6 +69,7 @@ pub struct Network {
     server: TestServer,
     /// How many more times the engine panics when it asks the server.
     pub defects: AtomicUsize,
+    pub is_offline: AtomicBool,
     /// Whether the next answer waits.
     is_slow: AtomicBool,
     waiting: Mutex<bool>,
@@ -80,6 +81,7 @@ impl Network {
         Arc::new(Self {
             server: server.clone(),
             defects: AtomicUsize::new(0),
+            is_offline: AtomicBool::new(false),
             is_slow: AtomicBool::new(false),
             waiting: Mutex::new(false),
             moves: Condvar::new(),
@@ -89,8 +91,8 @@ impl Network {
 
 impl Transport for Network {
     fn send(&self, request: Request) -> Result<Response, TransportError> {
-        if request.url.starts_with(NO_SERVER) {
-            return Err(TransportError("nothing answers".to_owned()));
+        if request.url.starts_with(NO_SERVER) || self.is_offline.load(Ordering::SeqCst) {
+            return Err(TransportError::Failed("nothing answers".to_owned()));
         }
         if thread::current().name() == Some("sync") {
             let left = |defects: usize| defects.checked_sub(1);

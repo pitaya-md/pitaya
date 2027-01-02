@@ -201,7 +201,9 @@ impl Transport for LocalServer {
     fn send(&self, request: Request) -> Result<Response, TransportError> {
         let base = self.base.as_deref();
         if !base.is_some_and(|base| request.url.starts_with(base)) {
-            return Err(TransportError("a measured app stays offline".to_owned()));
+            return Err(TransportError::Failed(
+                "a measured app stays offline".to_owned(),
+            ));
         }
         if !request.url.ends_with("/events") {
             return self.http.send(request);
@@ -543,7 +545,7 @@ mod tests {
                     timeout: Duration::from_secs(1),
                 };
                 let refused = local_services(port).transport.send(request).err();
-                assert!(refused.unwrap().0.contains("offline"));
+                assert!(refused.unwrap().to_string().contains("offline"));
             }
         }
     }

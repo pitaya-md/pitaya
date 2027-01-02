@@ -14,6 +14,7 @@ pub(super) struct Line {
     pub color: Option<Color>,
     pub has_start: bool,
     pub has_end: bool,
+    pub is_selected: bool,
 }
 
 pub(super) fn paint_lines(
@@ -26,7 +27,10 @@ pub(super) fn paint_lines(
     let plain = cx.theme().colors.text_muted;
     let scale = (camera.zoom as f32).clamp(0.3, 2.);
     for line in lines {
-        let color = look::color(line.color).unwrap_or(plain);
+        let color = match line.is_selected {
+            true => cx.theme().colors.accent,
+            false => look::color(line.color).unwrap_or(plain),
+        };
         let place = |place| view.origin + camera.shown(place);
         let [one, two] = line.arrow.controls.map(place);
         let (mut from, mut to) = (place(line.arrow.from), place(line.arrow.to));

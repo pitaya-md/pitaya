@@ -94,7 +94,7 @@ fn read_card(source: &str, node: &RawValue) -> Option<Card> {
 }
 
 /// A raw value is a part of the text that it was read from.
-fn range_in(source: &str, value: &RawValue) -> Range<usize> {
+pub(crate) fn range_in(source: &str, value: &RawValue) -> Range<usize> {
     let text = value.get();
     let start = text.as_ptr().addr() - source.as_ptr().addr();
     start..start + text.len()

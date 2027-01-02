@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use editor::{Buffer, Editor};
+use editor::{Buffer, Editor, Selection};
 use gpui::{
     App, AppContext, Context, Edges, Entity, FocusHandle, Focusable, IntoElement, ParentElement,
     Pixels, Render, Styled, Subscription, WeakEntity, Window, div, transparent_black,
@@ -70,6 +70,29 @@ impl CardText {
             zoom: 1.,
             _subscriptions: subscriptions,
         }
+    }
+
+    /// The same, but the person can write in it, as in a note. The caret is behind the text.
+    pub fn for_writing(
+        text: &str,
+        from: VaultPath,
+        vault: Entity<OpenVault>,
+        workspace: WeakEntity<Workspace>,
+        padding: Edges<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let this = Self::new(text, from, vault, workspace, padding, window, cx);
+        this.editor.update(cx, |editor, cx| {
+            editor.set_read_only(false);
+            editor.set_reading(false, cx);
+            editor.set_selections(Selection::caret(editor.snapshot().len()), cx);
+        });
+        this
+    }
+
+    pub fn editor(&self) -> &Entity<Editor> {
+        &self.editor
     }
 
     /// Makes the text `zoom` times as large, and leaves `padding` around it.
