@@ -1255,19 +1255,26 @@ impl Render for Workspace {
                     this.open(location, window, cx);
                 }
             }))
+            .on_action(cx.listener(|this, _: &AddToVault, window, cx| {
+                this.add_to_vault(window, cx);
+            }))
             .on_action(cx.listener(|this, _: &RevealInFinder, window, cx| {
-                let path = this.target(window, cx).unwrap_or_else(VaultPath::root);
-                let location = this.vault.read(cx).vault().location_of(&path);
-                cx.reveal_path(&location);
+                let location = this.target_on_disk(window, cx);
+                let vault = this.vault.read(cx).vault();
+                cx.reveal_path(&location.unwrap_or_else(|| vault.location().to_owned()));
             }))
             .on_action(cx.listener(|this, _: &CopyPath, window, cx| {
-                if let Some(path) = this.target(window, cx) {
-                    cx.write_to_clipboard(ClipboardItem::new_string(path.as_str().to_owned()));
+                let path = this.target(window, cx).map(|path| path.to_string());
+                let path = path.or_else(|| {
+                    let outside = this.target_on_disk(window, cx)?;
+                    Some(outside.display().to_string())
+                });
+                if let Some(path) = path {
+                    cx.write_to_clipboard(ClipboardItem::new_string(path));
                 }
             }))
             .on_action(cx.listener(|this, _: &CopyFullPath, window, cx| {
-                if let Some(path) = this.target(window, cx) {
-                    let location = this.vault.read(cx).vault().location_of(&path);
+                if let Some(location) = this.target_on_disk(window, cx) {
                     let text = location.display().to_string();
                     cx.write_to_clipboard(ClipboardItem::new_string(text));
                 }

@@ -22,7 +22,9 @@ use async_channel::{Receiver, Sender};
 use gpui::{App, QuitMode, WindowingRequest};
 use settings_ui::DeviceConfig;
 use sync_ui::SyncServices;
-use workspace::{AppLink, AppStore, IdTaken, Shell, open_app_link};
+use workspace::{
+    AppLink, AppStore, IdTaken, Shell, file_of_address, open_app_link, open_from_outside,
+};
 
 language::translations!();
 
@@ -32,7 +34,8 @@ Pitaya, a workspace for Markdown notes in folders of your own
 Usage: pitaya [--data-dir <folder>] [<vault or file>...] [pitaya://<link>...]
 
   <vault>              opens this folder as a vault
-  <file>               opens this file in the vault that it is in
+  <file>               opens this file in the vault that it is in, or a text file that is in none
+                       over the latest vault
   pitaya://<link>      opens what the link leads to
   --data-dir <folder>  keeps the state of the app, such as its list of vaults, in this folder
   -h, --help           shows this help
@@ -86,7 +89,7 @@ pub struct Arguments {
     pub app_id: &'static str,
     /// Where the app keeps its own state, such as the list of vaults.
     pub data_dir: PathBuf,
-    /// Folders to open as vaults, and files in vaults.
+    /// Folders to open as vaults, and files.
     pub paths: Vec<PathBuf>,
     /// Addresses that a website or an email opens the app with.
     pub links: Vec<String>,
@@ -123,7 +126,10 @@ impl Arguments {
                     bail!("unknown option {option}, see pitaya --help");
                 }
                 Some(link) if AppLink::is_one(link) => links.push(link.to_owned()),
-                _ => paths.push(argument.into()),
+                text => {
+                    let file = text.and_then(file_of_address);
+                    paths.push(file.unwrap_or_else(|| argument.into()));
+                }
             }
         }
         Ok(Self {
@@ -249,7 +255,13 @@ fn send_link(sender: &Sender<String>, link: String) {
 fn follow_links(links: Receiver<String>, cx: &mut App) {
     cx.spawn(async move |cx| {
         while let Ok(link) = links.recv().await {
-            cx.update(|cx| open_app_link(&link, cx));
+            cx.update(|cx| match file_of_address(&link) {
+                Some(file) => {
+                    cx.activate(true);
+                    open_from_outside(vec![file], cx);
+                }
+                None => open_app_link(&link, cx),
+            });
         }
     })
     .detach();
@@ -310,7 +322,7 @@ fn follow_requests(only_app: only_app::OnlyApp, cx: &mut App) {
                         _ => paths.push(wanted.into()),
                     }
                 }
-                workspace::open_from_outside(paths, cx);
+                open_from_outside(paths, cx);
             });
         }
     })
@@ -342,7 +354,7 @@ fn start(store: AppStore, arguments: Arguments, started: Instant, cx: &mut App) 
     if arguments.paths.is_empty() {
         workspace::restore_windows(cx);
     } else {
-        workspace::open_from_outside(arguments.paths, cx);
+        open_from_outside(arguments.paths, cx);
     }
     if !arguments.in_background {
         cx.activate(true);
@@ -393,6 +405,9 @@ mod tests {
         assert_eq!(arguments.links, [link]);
         assert!(parse(&["--link", link, "--data-dir", "/other"]).is_err());
         assert!(parse(&["--link", "--data-dir", "/other"]).is_err());
+        let given = ["file:///my%20notes/a.md", "/b.md"];
+        let named = [PathBuf::from("/my notes/a.md"), "/b.md".into()];
+        assert_eq!(parse(&given).unwrap().paths, named);
     }
 
     #[gpui::test]

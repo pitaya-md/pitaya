@@ -11,5 +11,6 @@ pub use formulas::Formulas;
 
 /// Adds the formulas to notes. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
-    NoteExtensions::add(NoteExtension::new("formulas", Formulas::attach), cx)
+    let formulas = NoteExtension::new("formulas", Formulas::attach);
+    NoteExtensions::add(formulas.for_any_file(), cx)
 }

@@ -24,5 +24,6 @@ language::translations!();
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     board::init(cx)?;
     tab::init(cx)?;
-    NoteExtensions::add(NoteExtension::new("diagrams", Diagrams::attach), cx)
+    let diagrams = NoteExtension::new("diagrams", Diagrams::attach);
+    NoteExtensions::add(diagrams.for_any_file(), cx)
 }

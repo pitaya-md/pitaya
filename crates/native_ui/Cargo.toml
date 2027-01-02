@@ -90,6 +90,7 @@ objc2-foundation = { workspace = true, features = [
     "NSRunLoop",
     "NSSet",
     "NSString",
+    "NSURL",
     "NSUserDefaults",
     "block2",
     "objc2-core-foundation",

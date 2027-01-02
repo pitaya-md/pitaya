@@ -5,6 +5,7 @@ mod absent;
 mod alert;
 mod backdrop;
 mod color_panel;
+mod default_app;
 mod material;
 mod menu;
 mod notifications;
@@ -22,6 +23,7 @@ mod window;
 pub use alert::{Alert, AlertButton, ButtonRole, show_alert, show_popover};
 pub use backdrop::{Backdrop, BackdropStyle};
 pub use color_panel::{ColorPanel, show_color_panel};
+pub use default_app::MarkdownApp;
 pub use material::Material;
 pub use menu::{
     Menu, MenuEntry, MenuItem, MenuPlace, bring_all_to_front, has_menus, set_menu_bar,

@@ -1,20 +1,29 @@
-//! Opens what a command line names: a folder as a vault, or a file in the vault that it is in.
+//! Opens what a command line or the system names: a folder as a vault, a file in the vault that it is
+//! in, and a text that is in no vault over the vault that is open.
 
 use std::{
     collections::VecDeque,
     io,
     path::{Component, Path, PathBuf},
+    sync::Arc,
 };
 
-use gpui::{App, AppContext as _, Global, Task, Window};
+use gpui::{App, AppContext as _, Global, Resource, Task, Window, WindowHandle};
 use language::{Text, tr};
+use note_text::FileLink;
+use percent_encoding::percent_decode_str;
 use ui::{Alert, AlertButton, ButtonRole, show_alert};
+use url::Url;
 use vault::{VaultInfo, VaultPath};
 
-use crate::shell::{Shell, open_vault, shells};
+use crate::{
+    note_view::is_text,
+    outside_view::OutsideView,
+    shell::{Shell, open_latest_vault, open_vault, shells},
+};
 
 /// What a path from outside of the app leads to.
-enum Place {
+pub(crate) enum Place {
     Folder(PathBuf),
     File {
         root: PathBuf,
@@ -22,7 +31,9 @@ enum Place {
         real_root: PathBuf,
         path: VaultPath,
     },
-    /// A file that is in no vault.
+    /// A text that is in no vault, without symbolic links.
+    Outside(Arc<Path>),
+    /// Any other file that is in no vault.
     Alone(PathBuf),
     Unreadable(PathBuf, io::Error),
 }
@@ -44,8 +55,16 @@ impl Place {
         let given = (!goes_up).then(|| in_nearest_vault(&path)).flatten();
         given
             .or_else(|| in_nearest_vault(&real(&path)?))
-            .unwrap_or(Self::Alone(path))
+            .unwrap_or_else(|| {
+                let real = dunce::canonicalize(&path).ok().filter(|real| shows(real));
+                real.map_or(Self::Alone(path), |real| Self::Outside(real.into()))
+            })
     }
+}
+
+fn shows(file: &Path) -> bool {
+    let name = file.file_name().and_then(|name| name.to_str());
+    name.is_some_and(|name| VaultPath::parse(name).is_ok_and(|name| is_text(&name)))
 }
 
 /// The same file with the real path of its folder.
@@ -64,8 +83,57 @@ fn in_nearest_vault(file: &Path) -> Option<Place> {
     })
 }
 
-/// Opens folders as vaults, and files in the nearest vault above them. It asks before a folder with
-/// a file in it becomes a vault, and makes nothing for a path that does not exist.
+/// Finds the file that a link in a file of no vault leads to. A link with only a name stays in the
+/// folder, and no link starts at the root of a disk or on another computer.
+pub(crate) fn find_linked(from: &Path, link: &FileLink) -> Option<Place> {
+    let folder = from.parent()?;
+    let found = match link {
+        FileLink::Name(name) => {
+            let mut parts = Path::new(name.trim()).components();
+            if !matches!(
+                (parts.next(), parts.next()),
+                (Some(Component::Normal(_)), None)
+            ) {
+                return None;
+            }
+            near(folder, &format!("{}.md", name.trim())).or_else(|| near(folder, name.trim()))
+        }
+        FileLink::Path(path) => near(folder, path).or_else(|| near(folder, &format!("{path}.md"))),
+    };
+    Some(Place::of(found?))
+}
+
+/// Finds the picture that a file of no vault names: a web address, or a file near it.
+pub(crate) fn find_image(from: &Path, destination: &str) -> Option<Resource> {
+    if destination.contains("://") {
+        return Some(Resource::Uri(destination.to_owned().into()));
+    }
+    let folder = from.parent()?;
+    let decoded = percent_decode_str(destination).decode_utf8_lossy();
+    let found = near(folder, destination).or_else(|| near(folder, &decoded))?;
+    Some(Resource::Path(found.into()))
+}
+
+fn near(folder: &Path, path: &str) -> Option<PathBuf> {
+    let path = Path::new(path);
+    let is_absolute = |part| matches!(part, Component::Prefix(_) | Component::RootDir);
+    if path.components().any(is_absolute) {
+        return None;
+    }
+    let found = folder.join(path);
+    found.is_file().then_some(found)
+}
+
+/// The file of a `file://` address, which is how systems name what the app should open.
+pub fn file_of_address(address: &str) -> Option<PathBuf> {
+    let url = Url::parse(address).ok()?;
+    let is_file = url.scheme() == "file";
+    is_file.then(|| url.to_file_path().ok()).flatten()
+}
+
+/// Opens folders as vaults, files in the nearest vault above them, and a text that is in no vault in
+/// a tab that is only for now. It asks before a folder with another file in it becomes a vault, and
+/// makes nothing for a path that does not exist.
 pub fn open_from_outside(paths: Vec<PathBuf>, cx: &mut App) {
     let places = cx.background_spawn(async move {
         let places = paths.into_iter().map(Place::of);
@@ -78,7 +146,7 @@ pub fn open_from_outside(paths: Vec<PathBuf>, cx: &mut App) {
     .detach();
 }
 
-fn open(places: Vec<Place>, cx: &mut App) {
+pub(crate) fn open(places: Vec<Place>, cx: &mut App) {
     let mut roots = Vec::new();
     for place in places {
         let root = match place {
@@ -91,6 +159,13 @@ fn open(places: Vec<Place>, cx: &mut App) {
                 let wanted = &mut cx.default_global::<WantedFiles>().0;
                 wanted.push((real_root, path));
                 root
+            }
+            Place::Outside(file) => {
+                let waiting = &mut cx.default_global::<WaitingTexts>().0;
+                if !waiting.contains(&file) {
+                    waiting.push(file);
+                }
+                continue;
             }
             Place::Alone(file) => {
                 in_a_window(move |window, cx| offer_vault(&file, window, cx), cx);
@@ -106,10 +181,111 @@ fn open(places: Vec<Place>, cx: &mut App) {
             roots.push(root);
         }
     }
+    let is_opening = !roots.is_empty();
     for root in roots {
         open_vault(root, None, cx);
     }
     show_wanted(cx);
+    if !is_opening {
+        find_vault_for_texts(cx);
+    }
+}
+
+/// Texts of no vault that came while no vault was open.
+#[derive(Default)]
+struct WaitingTexts(Vec<Arc<Path>>);
+
+impl Global for WaitingTexts {}
+
+pub(crate) fn has_waiting_texts(cx: &App) -> bool {
+    let waiting = cx.try_global::<WaitingTexts>();
+    waiting.is_some_and(|waiting| !waiting.0.is_empty())
+}
+
+/// Opens the latest vault when texts wait for one and none is on its way. Without any vault the texts
+/// go on waiting, and the user hears of it.
+pub(crate) fn find_vault_for_texts(cx: &mut App) {
+    if has_waiting_texts(cx) && !open_latest_vault(cx) {
+        say_that_texts_wait(cx);
+    }
+}
+
+/// Call it when a vault cannot be opened.
+pub(crate) fn say_that_texts_wait(cx: &mut App) {
+    let is_coming = |shell: &WindowHandle<Shell>| {
+        let shell = shell.read(cx);
+        shell.is_ok_and(|shell| !shell.is_free())
+    };
+    if !has_waiting_texts(cx) || shells(cx).iter().any(is_coming) {
+        return;
+    }
+    let waiting = &cx.global::<WaitingTexts>().0;
+    let name = waiting.last().map(|file| name(file)).unwrap_or_default();
+    let ask = move |window: &mut Window, cx: &mut App| {
+        let alert = Alert {
+            title: tr!("Open a vault to see “{name}”").into(),
+            message: tr!("The file shows as soon as a vault is open. It stays where it is.").into(),
+            buttons: vec![button(tr!("OK"), ButtonRole::Default)],
+        };
+        let answer = show_alert(&alert, window, cx);
+        cx.spawn(async move |_| {
+            answer.await;
+        })
+    };
+    in_a_window(ask, cx);
+}
+
+/// Shows the waiting texts where they are open already, and otherwise in the window that the user
+/// works in.
+fn show_texts(cx: &mut App) {
+    if !has_waiting_texts(cx) {
+        return;
+    }
+    let active = cx.active_window().and_then(|window| window.downcast());
+    let shells: Vec<WindowHandle<Shell>> = active.into_iter().chain(shells(cx)).collect();
+    let has_vault = |shell: &&WindowHandle<Shell>| {
+        let shell = shell.read(cx);
+        shell.is_ok_and(|shell| shell.workspace().is_some())
+    };
+    let Some(target) = shells.iter().find(has_vault).copied() else {
+        return;
+    };
+    for file in std::mem::take(&mut cx.default_global::<WaitingTexts>().0) {
+        let is_shown = shells
+            .iter()
+            .any(|shell| show_text(*shell, &file, true, cx));
+        if !is_shown {
+            show_text(target, &file, false, cx);
+        }
+    }
+}
+
+fn show_text(
+    shell: WindowHandle<Shell>,
+    file: &Arc<Path>,
+    only_its_tab: bool,
+    cx: &mut App,
+) -> bool {
+    let shown = shell.update(cx, |shell, window, cx| {
+        let Some(workspace) = shell.workspace().cloned() else {
+            return false;
+        };
+        let is_shown = workspace.update(cx, |workspace, cx| {
+            if only_its_tab {
+                return workspace.show_tab_of(&OutsideView::location(file.clone()), window, cx);
+            }
+            workspace.open_outside(file.clone(), None, window, cx);
+            true
+        });
+        if is_shown {
+            window.activate_window();
+        }
+        is_shown
+    });
+    shown.unwrap_or_else(|error| {
+        log::error!("the window for a file is gone: {error:#}");
+        false
+    })
 }
 
 /// Files whose vault is on its way, with its real folder.
@@ -121,6 +297,7 @@ impl Global for WantedFiles {}
 /// Shows the wanted files of the vaults that are open. It needs the windows, so call it outside of
 /// the update of one.
 pub(crate) fn show_wanted(cx: &mut App) {
+    show_texts(cx);
     for (root, path) in take_wanted(|_| true, cx) {
         let shell = shells(cx).into_iter().find(|shell| {
             let shell = shell.read(cx);
@@ -238,7 +415,7 @@ fn offer_vault(file: &Path, window: &mut Window, cx: &mut App) -> Task<()> {
     let alert = Alert {
         title: tr!("“{file}” is not in a vault", file = name(file)).into(),
         message: tr!(
-            "Pitaya opens files that are in a vault. You can open the folder “{folder}” as one, \
+            "Outside of a vault, Pitaya only opens text files. You can open the folder “{folder}” as one, \
              which adds a folder “.pitaya” to it.",
             folder = name(&folder)
         )
