@@ -27,10 +27,22 @@ const KEY_SAMPLES: usize = 3;
 /// The fact with the identity of the event at the cursor. It is empty while that is not known.
 const LAST_EVENT: &str = "last event";
 
+/// Whether the server tells of the event that `known` came from.
+fn is_same_event(known: &str, change: &RemoteChange) -> bool {
+    let mut known = known.splitn(3, ' ');
+    let (version, device, path) = (known.next(), known.next(), known.next());
+    let there = change.device_id.as_ref().map(DeviceId::as_str);
+    // A server that stops telling the device did not go back.
+    let has_same_device = there.is_none() || device == Some("") || device == there;
+    version == Some(&change.version.to_string())
+        && path == Some(change.path.as_str())
+        && has_same_device
+}
+
 /// What the server says of one event.
 enum Event {
-    There(String),
-    /// It never had it, or this person may not see it.
+    There(RemoteChange),
+    /// It never had it, removed it a moment ago, or this person may not see it.
     Missing,
     /// It may have removed it, as it does with old events.
     Cleaned,
@@ -188,7 +200,7 @@ impl Engine {
         if let Some(latest) = index.latest_event {
             facts.push(("cursor", latest.to_string()));
             let event = match self.event(latest)? {
-                Event::There(event) => event,
+                Event::There(event) => identity(&event),
                 Event::Missing | Event::Cleaned => String::new(),
             };
             facts.push((LAST_EVENT, event));
@@ -200,7 +212,9 @@ impl Engine {
 
     /// Whether the server lacks something that it had when this device asked the last time. New events
     /// continue from where the backup ended, so the number of the latest one does not always tell.
-    fn went_back(&self, latest: Option<EventId>) -> Result<bool> {
+    ///
+    /// A wrong yes brings back what someone deleted, so a doubt counts as no.
+    fn went_back(&mut self, latest: Option<EventId>) -> Result<bool> {
         let Some((cursor, latest)) = self.store.cursor()?.zip(latest) else {
             return Ok(false);
         };
@@ -208,12 +222,23 @@ impl Engine {
         if has_events && cursor > latest {
             return Ok(true);
         }
-        let known = self.last_event()?;
-        Ok(match self.event(cursor)? {
-            Event::There(event) => known.is_some_and(|known| known != event),
-            Event::Missing => known.is_some(),
-            Event::Cleaned => false,
-        })
+        let Some(known) = self.last_event()? else {
+            return Ok(false);
+        };
+        match self.event(cursor)? {
+            Event::There(event) => Ok(!is_same_event(&known, &event)),
+            Event::Missing => self.never_had(cursor),
+            Event::Cleaned => Ok(false),
+        }
+    }
+
+    /// Whether an event that the server does not show is none that it removed or hides. It removes
+    /// the oldest ones first.
+    fn never_had(&mut self, event: EventId) -> Result<bool> {
+        let oldest = self.files.changes(None, 1)?;
+        let has_older = oldest.last_event.is_some_and(|oldest| oldest < event);
+        self.forget_access();
+        Ok(has_older && self.access()? == Access::Full)
     }
 
     /// What is known of the event at the cursor.
@@ -228,7 +253,7 @@ impl Engine {
             page => page?,
         };
         let same = |change: &&RemoteChange| change.id == Some(id);
-        let found = in_order(&page).into_iter().find(same).map(identity);
+        let found = in_order(&page).into_iter().find(same).cloned();
         Ok(found.map_or(Event::Missing, Event::There))
     }
 
@@ -298,7 +323,9 @@ impl Engine {
             let (new, old): (Vec<_>, Vec<_>) = in_order(&page)
                 .into_iter()
                 .partition(|change| change.id > Some(cursor));
-            if known.is_some() && known != old.last().copied().map(identity) {
+            if let Some(known) = known
+                && !old.last().is_some_and(|event| is_same_event(&known, event))
+            {
                 return self.compare_everything();
             }
             if page.is_empty() || page.last_event == Some(cursor) {

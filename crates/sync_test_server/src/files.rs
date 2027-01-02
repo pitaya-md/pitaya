@@ -97,6 +97,13 @@ impl State {
         }
     }
 
+    /// Removes every event and does not tell, as while a cleanup runs.
+    pub fn lose_events(&mut self, vault: &VaultId) {
+        if let Some(vault) = self.vaults.get_mut(vault.as_str()) {
+            vault.events.clear();
+        }
+    }
+
     /// Loses the text of a file, but still lists it.
     pub fn lose_content(&mut self, vault: &VaultId, path: &str) {
         let vault = self.vaults.get_mut(vault.as_str());

@@ -789,28 +789,59 @@ fn a_restored_server_that_goes_on_gets_back_what_it_lacks() {
     assert_eq!(count(ActivityKind::ServerWentBack), 1);
 }
 
+fn went_back(device: &mut Device) -> bool {
+    let log = device.engine().activities(100).unwrap();
+    let went_back = |activity: &Activity| activity.kind == ActivityKind::ServerWentBack;
+    log.iter().any(went_back)
+}
+
 #[test]
 fn a_server_that_cleans_up_its_events_did_not_go_back() {
+    for is_told in [true, false] {
+        let world = World::new();
+        let mut devices = pair(&world);
+        devices[0].write("note.md", "one\n");
+        devices[0].write("gone.md", "gone\n");
+        world.settle(&mut devices);
+        devices[0].close();
+        devices[1].delete("gone.md");
+        world.settle(&mut devices[1..]);
+        if is_told {
+            for _ in 0..8 {
+                world.server.drop_old_events(&vault_id());
+            }
+        } else {
+            world.server.lose_events(&vault_id());
+            devices[1].write("note.md", "two\n");
+            world.settle(&mut devices[1..]);
+        }
+        world.wait(25 * 60 * 60);
+        devices[0].reopen();
+        world.settle(&mut devices);
+        assert!(!devices[0].tree().contains_key("gone.md"));
+        assert!(!devices[0].remote_tree().contains_key("gone.md"));
+        assert!(!devices.iter_mut().any(went_back));
+    }
+}
+
+/// The server hides the last event, which is none that it lacks.
+#[test]
+fn a_server_that_restricts_the_last_note_did_not_go_back() {
     let world = World::new();
-    let mut devices = pair(&world);
+    let mut devices = [world.device(0), world.device(3)];
     devices[0].write("note.md", "one\n");
-    devices[0].write("gone.md", "gone\n");
     world.settle(&mut devices);
-    devices[0].close();
-    devices[1].delete("gone.md");
-    world.settle(&mut devices[1..]);
-    for _ in 0..8 {
-        world.server.drop_old_events(&vault_id());
-    }
-    world.wait(25 * 60 * 60);
-    devices[0].reopen();
+    devices[0].write("secret.md", "secret\n");
     world.settle(&mut devices);
-    assert!(!devices[0].tree().contains_key("gone.md"));
+    let rules = [("secret.md", AccessLevel::None)];
+    let access = limited(AccessLevel::Edit, &rules);
+    world.server.set_access(&vault_id(), MEMBER, access);
     for device in &mut devices {
-        let log = device.engine().activities(100).unwrap();
-        let went_back = |activity: &Activity| activity.kind == ActivityKind::ServerWentBack;
-        assert!(!log.iter().any(went_back));
+        device.engine().server_changed();
     }
+    world.wait(60);
+    world.settle(&mut devices);
+    assert!(!devices.iter_mut().any(went_back));
 }
 
 #[test]
