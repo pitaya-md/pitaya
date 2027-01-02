@@ -435,6 +435,22 @@ fn several_files_move_and_come_back_with_the_keyboard(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_file_that_does_not_come_back_leaves_the_others_to(cx: &mut TestAppContext) {
+    let window = TestWindow::new(NOTES, cx);
+    window.act(FocusSidebar, cx);
+    window.keys("a shift-down secondary-backspace", cx);
+    assert_eq!(window.on_disk("b.md"), None);
+    let vault = window.update(cx, |workspace, _, cx| {
+        workspace.vault().read(cx).vault().clone()
+    });
+    let trashed = vault.trash().unwrap();
+    let first = trashed.iter().find(|item| item.path == vault_path("a.md"));
+    vault.restore(&first.unwrap().id).unwrap();
+    window.keys("secondary-z", cx);
+    assert_eq!(window.on_disk("b.md").unwrap(), "second");
+}
+
+#[gpui::test]
 fn a_note_of_the_sidebar_takes_the_active_tab(cx: &mut TestAppContext) {
     let window = TestWindow::new(NOTES, cx);
     let open = |id: &str, in_new_tab: bool, cx: &mut TestAppContext| {

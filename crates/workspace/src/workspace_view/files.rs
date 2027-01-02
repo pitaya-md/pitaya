@@ -480,17 +480,17 @@ impl Workspace {
             return;
         }
         self.forget_trashed(&ids);
-        let restored = self.vault.read(cx).run(
-            move |vault| ids.iter().try_for_each(|id| vault.restore(id).map(drop)),
-            cx,
-        );
-        self.then(
-            restored,
-            tr!("The file was not restored"),
-            window,
-            cx,
-            |_, (), _, _| {},
-        );
+        let restore = move |vault: &Vault| {
+            let failures = ids.iter().filter_map(|id| vault.restore(id).err());
+            Ok(failures.collect::<Vec<_>>())
+        };
+        let failure = tr!("The file was not restored");
+        let restored = self.vault.read(cx).run(restore, cx);
+        self.then(restored, failure, window, cx, move |this, errors, _, cx| {
+            for error in errors {
+                this.report(failure, &error, cx);
+            }
+        });
     }
 
     /// What is back from the trash is not there for the next undo.
