@@ -79,18 +79,35 @@ pub(crate) fn new_device_id() -> DeviceId {
 }
 
 /// Reads the end of a token that is a JWT. A token of another form is used until the server refuses
-/// it.
-pub(crate) fn expires_soon(token: &Secret, now: SystemTime) -> bool {
-    #[derive(Deserialize)]
-    struct Claims {
-        exp: f64,
-    }
-    let claims = token.expose().split('.').nth(1).and_then(|payload| {
+/// it. `ahead` is how many seconds the clock of this computer is ahead of the server.
+pub(crate) fn expires_soon(token: &Secret, now: SystemTime, ahead: f64) -> bool {
+    Claims::of(token)
+        .is_some_and(|claims| claims.exp < seconds(now) - ahead + RENEW_BEFORE.as_secs_f64())
+}
+
+/// How many seconds the clock of this computer is ahead of the server that made the token just now.
+pub(crate) fn seconds_ahead(token: &Secret, now: SystemTime) -> f64 {
+    let made = Claims::of(token).and_then(|claims| claims.iat);
+    made.map_or(0., |made| seconds(now) - made)
+}
+
+fn seconds(time: SystemTime) -> f64 {
+    let since = time.duration_since(UNIX_EPOCH).unwrap_or_default();
+    since.as_secs_f64()
+}
+
+#[derive(Deserialize)]
+struct Claims {
+    exp: f64,
+    iat: Option<f64>,
+}
+
+impl Claims {
+    fn of(token: &Secret) -> Option<Self> {
+        let payload = token.expose().split('.').nth(1)?;
         let payload = Base64UrlUnpadded::decode_vec(payload.trim_end_matches('=')).ok()?;
-        serde_json::from_slice::<Claims>(&payload).ok()
-    });
-    let now = now.duration_since(UNIX_EPOCH).unwrap_or_default();
-    claims.is_some_and(|claims| claims.exp < (now + RENEW_BEFORE).as_secs_f64())
+        serde_json::from_slice(&payload).ok()
+    }
 }
 
 #[cfg(test)]

@@ -16,6 +16,10 @@ impl TestClock {
     pub fn advance(&self, duration: Duration) {
         *self.0.lock() += duration;
     }
+
+    pub fn go_back(&self, duration: Duration) {
+        *self.0.lock() -= duration;
+    }
 }
 
 impl Clock for TestClock {
