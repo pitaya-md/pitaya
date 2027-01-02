@@ -1,0 +1,3 @@
+- [ ] Return the library books 📅 {{today}}
+- [ ] Ask about the field trip to the museum 📅 {{today+6}}
+- [ ] Buy graph paper
