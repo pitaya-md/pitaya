@@ -88,7 +88,7 @@ pub fn import_account(
             let mut writer = Writer::new(account, links, path.as_str());
             let text = match writer.database(*table, fitted_to(*table)) {
                 Ok(text) => text,
-                Err(error) => return Ok(Err(unreadable(&error.to_string()))),
+                Err(error) => return Ok(Err(unreadable(error.to_string()))),
             };
             write_text(location, &text)?;
             let needs = plan.links.attachments(path, &text);
@@ -177,14 +177,14 @@ fn render<'f>(
     let record = match account.download.page(&page.id) {
         Ok(Some(record)) => record,
         Ok(None) => return Err(unreadable(tr!("its download is gone"))),
-        Err(error) => return Err(unreadable(&error.to_string())),
+        Err(error) => return Err(unreadable(error.to_string())),
     };
     let mut writer = Writer::new(account, links, page.path.as_str());
     let blocks = record.content.as_ref();
     let blocks = blocks.map_or(&[][..], |content| &content.blocks);
     let row = page.table.map(|table| (table, fitted(table)));
     let text = writer.page(&record.page, &page.title, blocks, row);
-    let text = text.map_err(|error| unreadable(&error.to_string()))?;
+    let text = text.map_err(|error| unreadable(error.to_string()))?;
     let edited = record.page["last_edited_time"].as_str();
     let edited = edited.and_then(|time| time.parse::<Timestamp>().ok());
     Ok(Rendered {
@@ -238,7 +238,7 @@ fn copy(account: &Account, file: &File, target: &Path) -> Done {
     let source = source.ok_or_else(|| io::Error::from(io::ErrorKind::NotFound));
     let mut source = match source.and_then(fs::File::open) {
         Ok(source) => source,
-        Err(error) => return Ok(Err(unreadable(&error.to_string()))),
+        Err(error) => return Ok(Err(unreadable(error.to_string()))),
     };
     let copied = fs::File::create_new(target).and_then(|mut file| io::copy(&mut source, &mut file));
     copied.map_err(|error| ImportError::write(target, error))?;
