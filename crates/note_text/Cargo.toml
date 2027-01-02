@@ -15,6 +15,7 @@ path = "src/note_text.rs"
 [dependencies]
 css.workspace = true
 icons.workspace = true
+language.workspace = true
 markdown.workspace = true
 note_style.workspace = true
 percent-encoding.workspace = true
@@ -24,5 +25,6 @@ theme.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 proptest.workspace = true

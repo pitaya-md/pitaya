@@ -6,6 +6,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     Window, div,
 };
+use language::Name;
 use ui::{ControlSize, KeepTyped, Label, LabelSize, TextField, TextFieldEvent, Tone, rems_from_px};
 
 const WIDTH: f32 = 228.;
@@ -30,7 +31,7 @@ impl EventEmitter<DismissEvent> for TextEditor {}
 impl TextEditor {
     /// `check` says why a text cannot be the value.
     pub fn new(
-        label: impl Into<SharedString>,
+        label: impl Into<Name>,
         text: String,
         check: impl Fn(&str, &App) -> Option<SharedString> + 'static,
         commit: impl Fn(String, &mut App) + 'static,

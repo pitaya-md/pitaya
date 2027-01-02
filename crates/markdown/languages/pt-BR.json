@@ -1,0 +1,13 @@
+{
+	"Frontmatter is too large": "As propriedades são grandes demais",
+	"Frontmatter must contain a YAML mapping": "As propriedades precisam ser um mapa em YAML",
+	"Map keys must be unique": "Cada propriedade só pode aparecer uma vez",
+	"Unexpected end of frontmatter": "As propriedades terminam antes da hora",
+	"Unresolved alias": "Referência que não existe",
+	"the frontmatter cannot be read: {error}": "não foi possível ler as propriedades: {error}",
+	"the note already has a property \"{name}\"": "a nota já tem a propriedade \"{name}\"",
+	"the note has no property \"{name}\"": "a nota não tem a propriedade \"{name}\"",
+	"the property \"{name}\" cannot be changed without damage to the rest of the frontmatter": "não é possível mudar a propriedade \"{name}\" sem estragar as outras",
+	"two versions of them wait for a choice": "duas versões delas esperam uma escolha",
+	"{message} at line {line}, column {column}": "{message} na linha {line}, coluna {column}"
+}

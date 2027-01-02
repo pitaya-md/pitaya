@@ -13,8 +13,12 @@ workspace = true
 path = "src/text.rs"
 
 [dependencies]
+language.workspace = true
 regex.workspace = true
 ropey.workspace = true
 smallvec.workspace = true
 thiserror.workspace = true
 unicode-segmentation.workspace = true
+
+[dev-dependencies]
+language = { workspace = true, features = ["test-support"] }

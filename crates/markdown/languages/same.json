@@ -1,0 +1,7 @@
+[
+	" on the {day}{suffix}",
+	" when done",
+	"Null",
+	"a document cannot be longer than 4 GiB, but the source has {len} bytes",
+	"the edit describes a source of {expected:?} bytes, but the source has {actual}"
+]

@@ -1,3 +1,4 @@
+use language::tr;
 use std::fmt;
 
 use indexmap::IndexMap;
@@ -7,7 +8,7 @@ use thiserror::Error;
 const BYTE_ORDER_MARK: &[u8] = "\u{feff}".as_bytes();
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
-#[error("the text is not valid JSON")]
+#[error("{}", tr!("the text is not valid JSON"))]
 pub struct InvalidJson;
 
 /// Merges objects key by key and prints the result as `JSON.stringify(value, null, 2)` does. When

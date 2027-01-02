@@ -1,6 +1,7 @@
 use std::ops::Range;
 
 use icons::IconName;
+use language::{Language, Text, tr};
 
 /// A command for the text of a note, as the list after `/` shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,26 +63,26 @@ impl TextCommand {
             .collect()
     }
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> Text {
         match self {
-            Self::Heading1 => "Heading 1",
-            Self::Heading2 => "Heading 2",
-            Self::Heading3 => "Heading 3",
-            Self::Bold => "Bold",
-            Self::Italic => "Italic",
-            Self::InlineFormula => "Inline Formula",
-            Self::Link => "Link",
-            Self::BulletedList => "Bulleted List",
-            Self::NumberedList => "Numbered List",
-            Self::TaskList => "Task List",
-            Self::Quote => "Quote",
-            Self::Strikethrough => "Strikethrough",
-            Self::InlineCode => "Inline Code",
-            Self::CodeBlock => "Code Block",
-            Self::FormulaBlock => "Formula Block",
-            Self::Callout => "Callout",
-            Self::Image => "Image",
-            Self::Table => "Table",
+            Self::Heading1 => tr!("Heading 1"),
+            Self::Heading2 => tr!("Heading 2"),
+            Self::Heading3 => tr!("Heading 3"),
+            Self::Bold => tr!("Bold"),
+            Self::Italic => tr!("Italic"),
+            Self::InlineFormula => tr!("Inline Formula"),
+            Self::Link => tr!("Link"),
+            Self::BulletedList => tr!("Bulleted List"),
+            Self::NumberedList => tr!("Numbered List"),
+            Self::TaskList => tr!("Task List"),
+            Self::Quote => tr!("Quote"),
+            Self::Strikethrough => tr!("Strikethrough"),
+            Self::InlineCode => tr!("Inline Code"),
+            Self::CodeBlock => tr!("Code Block"),
+            Self::FormulaBlock => tr!("Formula Block"),
+            Self::Callout => tr!("Callout"),
+            Self::Image => tr!("Image"),
+            Self::Table => tr!("Table"),
         }
     }
 
@@ -107,24 +108,35 @@ impl TextCommand {
     }
 
     /// Other words that find it, in lower case.
-    fn aliases(self) -> &'static [&'static str] {
+    fn aliases(self) -> &'static [Text] {
         match self {
-            Self::Heading1 => &["h1", "title"],
-            Self::Heading2 => &["h2", "title"],
-            Self::Heading3 => &["h3", "title"],
-            Self::Bold => &["strong"],
-            Self::Italic => &["emphasis"],
-            Self::InlineFormula | Self::FormulaBlock => &["math", "equation", "latex"],
-            Self::Link => &["url"],
-            Self::BulletedList => &["unordered", "ul"],
-            Self::NumberedList => &["ordered", "ol"],
-            Self::TaskList => &["checkbox", "todo"],
-            Self::Quote => &["blockquote"],
-            Self::CodeBlock => &["fence"],
-            Self::Callout => &["note", "admonition"],
-            Self::Image => &["picture"],
-            Self::Strikethrough | Self::InlineCode | Self::Table => &[],
+            Self::Heading1 => const { &[tr!("h1"), tr!("title")] },
+            Self::Heading2 => const { &[tr!("h2"), tr!("title")] },
+            Self::Heading3 => const { &[tr!("h3"), tr!("title")] },
+            Self::Bold => const { &[tr!("strong")] },
+            Self::Italic => const { &[tr!("emphasis")] },
+            Self::InlineFormula | Self::FormulaBlock => {
+                const { &[tr!("math"), tr!("equation"), tr!("latex")] }
+            }
+            Self::Link => const { &[tr!("url")] },
+            Self::BulletedList => const { &[tr!("unordered"), tr!("ul")] },
+            Self::NumberedList => const { &[tr!("ordered"), tr!("ol")] },
+            Self::TaskList => const { &[tr!("checkbox"), tr!("todo")] },
+            Self::Quote => const { &[tr!("blockquote")] },
+            Self::CodeBlock => const { &[tr!("fence"), tr!("code")] },
+            Self::Callout => const { &[tr!("note"), tr!("admonition")] },
+            Self::Image => const { &[tr!("picture")] },
+            Self::InlineCode => const { &[tr!("code")] },
+            Self::Strikethrough | Self::Table => &[],
         }
+    }
+
+    /// Whether one of the other words or the label begins like this in some language. Guides use the
+    /// English names.
+    fn is_also_called(self, query: &str) -> bool {
+        let names = self.aliases().iter().copied().chain([self.label()]);
+        let mut names = names.flat_map(|name| Language::ALL.map(|own| name.in_language(own)));
+        names.any(|name| name.to_ascii_lowercase().starts_with(query))
     }
 
     /// How well a query in lower case finds the command, the best first, with the part of the label
@@ -134,7 +146,7 @@ impl TextCommand {
             return Some((0, None));
         }
         // Only ASCII letters change here, so that positions stay right.
-        let label = self.label().to_ascii_lowercase();
+        let label = self.label().as_str().to_ascii_lowercase();
         let found = |start: usize| Some(start..start + query.len());
         let word = label
             .match_indices(query)
@@ -146,7 +158,7 @@ impl TextCommand {
         if label.replace(' ', "").starts_with(query) {
             return Some((1, None));
         }
-        if self.aliases().iter().any(|alias| alias.starts_with(query)) {
+        if self.is_also_called(query) {
             return Some((2, None));
         }
         label.find(query).map(|start| (3, found(start)))

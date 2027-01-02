@@ -1,3 +1,4 @@
+use language::tr;
 use std::{borrow::Cow, ops::Range};
 
 use rustc_hash::FxHashSet;
@@ -76,7 +77,7 @@ pub enum Value {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("{message} at line {line}, column {column}")]
+#[error("{}", tr!("{message} at line {line}, column {column}"))]
 pub struct FrontmatterError {
     message: String,
     /// Byte offset in the source.
@@ -138,7 +139,7 @@ impl Frontmatter {
                 let error = conflicts.first().map_or(error, |conflict| {
                     let offset = conflict.opening.start();
                     FrontmatterError {
-                        message: "two versions of them wait for a choice".to_owned(),
+                        message: tr!("two versions of them wait for a choice").into(),
                         offset,
                         line: source[..offset].matches('\n').count() + 1,
                         column: 1,
@@ -284,7 +285,10 @@ impl<'a> YamlReader<'a> {
                 Event::MappingStart(..) => root = self.read_root(span)?,
                 Event::Scalar(text, ScalarStyle::Plain, _, _) if is_null(&text) => {}
                 Event::Scalar(..) | Event::SequenceStart(..) | Event::Alias(_) => {
-                    return Err(self.error("Frontmatter must contain a YAML mapping", &span.start));
+                    return Err(self.error(
+                        tr!("Frontmatter must contain a YAML mapping").as_str(),
+                        &span.start,
+                    ));
                 }
                 Event::StreamEnd => return Ok(root),
                 Event::Nothing
@@ -333,7 +337,7 @@ impl<'a> YamlReader<'a> {
         let (key, key_layout) = self.read_value(event, span, depth)?;
         let key = key.into_key();
         if !keys.insert(key.clone()) {
-            return Err(self.error("Map keys must be unique", &start));
+            return Err(self.error(tr!("Map keys must be unique").as_str(), &start));
         }
         let (event, span) = self.next()?;
         let (value, mut layout) = self.read_value(event, span, depth)?;
@@ -358,7 +362,7 @@ impl<'a> YamlReader<'a> {
     ) -> Result<(Value, Layout), FrontmatterError> {
         self.values += 1;
         if self.values > MAX_VALUES || depth > MAX_DEPTH {
-            return Err(self.error("Frontmatter is too large", &span.start));
+            return Err(self.error(tr!("Frontmatter is too large").as_str(), &span.start));
         }
         let start = self.offset(&span.start);
         let (value, shape, end, anchor) = match event {
@@ -431,12 +435,12 @@ impl<'a> YamlReader<'a> {
                     .rfind(|(id, _)| *id == anchor)
                     .map(|(_, value)| value.clone());
                 let Some(value) = value else {
-                    return Err(self.error("Unresolved alias", &span.start));
+                    return Err(self.error(tr!("Unresolved alias").as_str(), &span.start));
                 };
                 self.values += value.len();
                 (value, Shape::Alias, self.offset(&span.end), 0)
             }
-            _ => return Err(self.error("Unexpected end of frontmatter", &span.start)),
+            _ => return Err(self.error(tr!("Unexpected end of frontmatter").as_str(), &span.start)),
         };
         if anchor > 0 {
             self.anchors.push((anchor, value.clone()));

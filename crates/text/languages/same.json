@@ -1,0 +1,7 @@
+[
+	"Snapshot",
+	"range {0:?} does not start and end on character boundaries",
+	"range {range:?} is outside a text of {len} bytes",
+	"ranges {0:?} and {1:?} overlap",
+	"the change was made for a text of {expected} bytes, but the text has {actual}"
+]

@@ -7,6 +7,7 @@ use language::{Text, tr};
 use live_index::{Answered, LiveIndex};
 use row_list::{RowList, RowListEvent};
 use serde_json::{Value, json};
+use settings_ui::LanguageInUse;
 use tasks::{TaskItem, TaskLists, relative_day};
 use ui::{Button, IconName, Label, LabelSize, SegmentedControl, Tone, rems_from_px};
 use workspace::{Commands, Item, ItemEvent, ItemKind, Location, OpenItem, OpenVault, Workspace};
@@ -111,7 +112,7 @@ pub struct TasksPage {
     /// A task to select as soon as the list has it.
     wanted: Option<TaskItem>,
     list: Entity<RowList<TaskRow>>,
-    _subscriptions: [Subscription; 3],
+    _subscriptions: [Subscription; 4],
 }
 
 impl TasksPage {
@@ -142,6 +143,7 @@ impl TasksPage {
             _subscriptions: [
                 cx.observe(&tasks, |_, _, cx| cx.notify()),
                 cx.subscribe(&tasks, |this, _, _: &Answered, cx| this.show_rows(cx)),
+                cx.observe_global::<LanguageInUse>(Self::show_rows),
                 cx.subscribe_in(&list, window, |this, _, event, window, cx| {
                     this.handle(event, window, cx);
                 }),

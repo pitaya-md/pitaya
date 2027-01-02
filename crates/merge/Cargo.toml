@@ -14,6 +14,7 @@ path = "src/merge.rs"
 
 [dependencies]
 indexmap.workspace = true
+language.workspace = true
 ryu-js.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["float_roundtrip"] }
@@ -22,5 +23,6 @@ unicode-segmentation.workspace = true
 
 [dev-dependencies]
 base64ct.workspace = true
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 proptest.workspace = true

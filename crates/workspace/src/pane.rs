@@ -993,14 +993,12 @@ impl Tab {
         if let Some(path) = &self.location.path {
             return title(path).to_owned().into();
         }
-        if !self.stored.title.is_empty() {
-            return self.stored.title.clone().into();
+        let stored = &self.stored.title;
+        match ItemKinds::get(&self.location.kind, cx) {
+            Some(kind) if stored.is_empty() || kind.was_called(stored) => kind.title(),
+            None if stored.is_empty() => self.location.kind.to_string().into(),
+            _ => stored.clone().into(),
         }
-        let kind = ItemKinds::get(&self.location.kind, cx);
-        kind.map_or_else(
-            || self.location.kind.to_string().into(),
-            |kind| kind.title(),
-        )
     }
 
     fn fall_asleep(&mut self, cx: &mut App) {
