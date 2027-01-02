@@ -1,10 +1,8 @@
-//! Writes links from the new notes to what the import brings.
-
 use notes_index::IncomingLinks;
 use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 use vault::VaultPath;
 
-/// Notion gives a picture that fills the page at least this width.
+/// A picture at least this wide fills the page.
 const FULL_WIDTH: u32 = 700;
 const PATH: &AsciiSet = &CONTROLS
     .add(b' ')
@@ -18,14 +16,15 @@ const PATH: &AsciiSet = &CONTROLS
     .add(b'?')
     .add(b'\\');
 
+/// Writes links to what comes, also when its name or its folder would end a link.
 #[derive(Clone, Copy)]
-pub(crate) struct Links<'a> {
+pub struct Links<'a> {
     pub links: &'a IncomingLinks,
 }
 
 impl Links<'_> {
     /// A link to the note or the file at `target`, which shows `label`.
-    pub(crate) fn to(&self, target: &VaultPath, label: &str) -> String {
+    pub fn to(&self, target: &VaultPath, label: &str) -> String {
         let label = label.replace(['|', '[', ']', '\n'], " ");
         let label = label.split_whitespace().collect::<Vec<_>>().join(" ");
         match self.links.link_text(target) {
@@ -49,7 +48,7 @@ impl Links<'_> {
     }
 
     /// Shows the picture at `target`, in its own size when it is as wide as the page.
-    pub(crate) fn picture(&self, target: &VaultPath, width: Option<u32>) -> String {
+    pub fn picture(&self, target: &VaultPath, width: Option<u32>) -> String {
         let size = width.filter(|width| *width < FULL_WIDTH);
         let size = size.map(|width| format!("|{width}")).unwrap_or_default();
         match self.links.link_text(target) {

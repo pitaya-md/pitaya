@@ -1,0 +1,30 @@
+[package]
+name = "evernote"
+description = "Reads what Evernote exports and turns it into notes of Pitaya."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/evernote.rs"
+
+[dependencies]
+base64ct.workspace = true
+html_markdown.workspace = true
+import.workspace = true
+jiff.workspace = true
+log.workspace = true
+markdown.workspace = true
+md-5.workspace = true
+quick-xml.workspace = true
+thiserror.workspace = true
+vault.workspace = true
+
+[dev-dependencies]
+notes_index.workspace = true
+pretty_assertions.workspace = true
+tempfile.workspace = true

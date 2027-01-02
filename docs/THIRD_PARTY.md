@@ -504,4 +504,5 @@ meant. They belong to their owners, who neither made nor endorse Pitaya. Nothing
 file names was changed.
 
 - Obsidian: <https://obsidian.md/brand>.
+- Evernote: <https://evernote.com>. Evernote is a trademark of Bending Spoons US Inc.
 - Notion: <https://www.notion.com>. Notion is a trademark of Notion Labs, Inc.

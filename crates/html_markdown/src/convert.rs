@@ -7,13 +7,60 @@ use crate::{
 /// Elements deeper than this become plain text.
 const DEEPEST: usize = 64;
 
+/// What an app adds to the elements of a web page.
+pub trait Page {
+    /// Whether each `div` with text is a line, as in an editor, and one without any is an empty line.
+    const HAS_LINES: bool;
+
+    /// Reads an element as blocks. `None` leaves it to the rules of any page.
+    fn blocks(&mut self, _: Node<'_>) -> Option<Vec<Block>> {
+        None
+    }
+
+    /// Reads an element inside of a line, as Markdown that is ready.
+    fn inline(&mut self, _: Node<'_>) -> Option<String> {
+        None
+    }
+
+    /// The formatting of an element, which has `style` from what is around it and from its name.
+    fn style(&mut self, _: Node<'_>, style: Style) -> Style {
+        style
+    }
+
+    /// Whether the item of a list is done, when it has a checkbox.
+    fn is_done(&mut self, _: Node<'_>) -> Option<bool> {
+        None
+    }
+}
+
+struct AnyPage;
+
+impl Page for AnyPage {
+    const HAS_LINES: bool = false;
+}
+
+/// The checkbox of a task at the start of a line.
+pub fn checkbox(is_done: bool) -> &'static str {
+    if is_done { "[x] " } else { "[ ] " }
+}
+
 /// Reads any web page, as the words that it shows. Pictures and links that name other files of the
 /// page become text, because those files do not come along.
 pub fn markdown_of(html: &[u8]) -> String {
+    markdown_with(html, &mut AnyPage)
+}
+
+/// Reads a page that an app made.
+pub fn markdown_with(html: &[u8], page: &mut impl Page) -> String {
     let dom = Dom::parse(html);
     let root = dom.root();
     let body = root.find(|node| node.name() == "body").unwrap_or(root);
-    join(&Reader { depth: 0 }.blocks(body.children()), false)
+    let mut reader = Reader {
+        page,
+        depth: 0,
+        is_item: false,
+    };
+    join(&reader.blocks(body.children()), false)
 }
 
 fn one_line(text: &str) -> String {
@@ -100,24 +147,50 @@ impl Words {
     }
 
     fn push(&mut self, style: Style, piece: Piece) {
-        self.ends_with_space = piece == Piece::Break;
+        self.ends_with_space = match &piece {
+            Piece::Break => true,
+            Piece::Ready(text) => text.ends_with(' '),
+            Piece::Text(_) => false,
+        };
         self.line.push(style, piece);
     }
 }
 
-struct Reader {
+struct Reader<'p, P> {
+    page: &'p mut P,
     depth: usize,
+    /// Whether the blocks go into the item of a list, which has the checkbox of its first line.
+    is_item: bool,
 }
 
-impl Reader {
+impl<P: Page> Reader<'_, P> {
     fn blocks<'n>(&mut self, nodes: impl Iterator<Item = Node<'n>>) -> Vec<Block> {
         let mut blocks = Vec::new();
         let mut words = Words::default();
+        let mut ends_line = false;
         for node in nodes.filter(|node| !is_hidden(*node)) {
+            if let Some(own) = self.page.blocks(node) {
+                self.add_words(&mut words, &mut blocks);
+                blocks.extend(own);
+                continue;
+            }
             // A link or another inline element can have blocks in it.
-            let has_blocks = || !is_block(node) && node.walk().any(is_block);
-            if is_block(node) || has_blocks() {
-                add_line(&std::mem::take(&mut words).line, &mut blocks);
+            let has_blocks = node.elements().any(|node| node.walk().any(is_block));
+            if P::HAS_LINES && node.name() == "div" && !has_blocks && self.depth < DEEPEST {
+                let mut line = Words::default();
+                let style = self.page.style(node, Style::default());
+                self.inline_children(node, style, &mut line);
+                if line.line.is_blank() {
+                    self.add_words(&mut words, &mut blocks);
+                    continue;
+                }
+                if !words.line.is_blank() {
+                    words.push(Style::default(), Piece::Break);
+                }
+                words.line.append(line.line);
+                ends_line = true;
+            } else if is_block(node) || has_blocks {
+                self.add_words(&mut words, &mut blocks);
                 self.depth += 1;
                 if self.depth > DEEPEST {
                     words.text(Style::default(), &node.text());
@@ -126,11 +199,46 @@ impl Reader {
                 }
                 self.depth -= 1;
             } else {
+                let is_space = node.own_text().is_some_and(|text| text.trim().is_empty());
+                if std::mem::take(&mut ends_line) && !words.line.is_blank() {
+                    if is_space {
+                        ends_line = true;
+                        continue;
+                    }
+                    words.push(Style::default(), Piece::Break);
+                }
                 self.inline(node, Style::default(), &mut words);
             }
         }
-        add_line(&words.line, &mut blocks);
+        self.add_words(&mut words, &mut blocks);
         blocks
+    }
+
+    /// Ends a paragraph. In an editor, the lines of it that have a checkbox are items of a list.
+    fn add_words(&mut self, words: &mut Words, blocks: &mut Vec<Block>) {
+        let line = std::mem::take(words).line;
+        if !P::HAS_LINES || self.is_item {
+            return add_line(&line, blocks);
+        }
+        let text = line.markdown(Place::Paragraph);
+        let has_checkbox = |line: &str| {
+            let boxes = [false, true].map(checkbox);
+            boxes.iter().any(|mark| line.starts_with(mark.trim_end()))
+        };
+        for lines in text
+            .split('\n')
+            .collect::<Vec<_>>()
+            .chunk_by(|line, next| !has_checkbox(line) && !has_checkbox(next))
+        {
+            let text = lines.join("\n");
+            let text = text.trim_matches('\n');
+            if has_checkbox(text) {
+                let content = Block::new(Kind::Paragraph, text.to_owned());
+                blocks.push(item_of(&[content], "- "));
+            } else if !text.is_empty() {
+                blocks.push(Block::new(Kind::Paragraph, text.to_owned()));
+            }
+        }
     }
 
     fn add_block(&mut self, node: Node<'_>, blocks: &mut Vec<Block>) {
@@ -140,8 +248,15 @@ impl Reader {
                 blocks.extend(heading(level, &self.line(node)));
             }
             "ul" | "ol" => self.add_list(node, blocks),
-            "li" => blocks.push(self.item(node, "- ")),
-            "blockquote" => blocks.extend(quote(&self.blocks(node.children()))),
+            "li" => {
+                let content = self.item(node);
+                blocks.push(item_of(&content, "- "));
+            }
+            "blockquote" => {
+                let is_item = std::mem::take(&mut self.is_item);
+                blocks.extend(quote(&self.blocks(node.children())));
+                self.is_item = is_item;
+            }
             "pre" => {
                 let code = node.find(|node| node.name() == "code").unwrap_or(node);
                 let mut classes = code.classes();
@@ -150,14 +265,21 @@ impl Reader {
             }
             "hr" => blocks.push(Block::new(Kind::Other, "---".to_owned())),
             "table" => {
-                let rows = node.walk().filter(|node| node.name() == "tr");
-                let rows = rows.map(|row| {
-                    let cells = row.elements();
-                    let cells = cells.filter(|cell| matches!(cell.name(), "td" | "th"));
+                let rows: Vec<Vec<_>> = rows_of(node).map(|row| cells_of(row).collect()).collect();
+                // A page can put a table around its text only to place it.
+                if rows.iter().all(|cells| cells.len() < 2) {
+                    for cell in rows.into_iter().flatten() {
+                        blocks.extend(self.blocks(cell.children()));
+                    }
+                    return;
+                }
+                let rows = rows.into_iter().filter(|cells| !cells.is_empty());
+                let rows = rows.map(|cells| {
+                    let cells = cells.into_iter();
                     let cells = cells.map(|cell| self.line(cell).markdown(Place::Cell));
-                    cells.collect::<Vec<_>>()
+                    cells.collect()
                 });
-                blocks.extend(table_of(rows.filter(|row| !row.is_empty()).collect()));
+                blocks.extend(table_of(rows.collect()));
             }
             _ => blocks.extend(self.blocks(node.children())),
         }
@@ -167,27 +289,35 @@ impl Reader {
         let is_numbered = list.name() == "ol";
         let start = list.attribute("start").and_then(|start| start.parse().ok());
         let mut number: u32 = start.unwrap_or(1);
+        let mut items: Vec<Vec<Block>> = Vec::new();
         for child in list.elements().filter(|child| !is_hidden(*child)) {
-            if child.name() != "li" {
-                blocks.extend(self.blocks(std::iter::once(child)));
-                continue;
+            match (child.name(), items.last_mut()) {
+                ("li", _) => items.push(self.item(child)),
+                // Some apps put the list below an item right after it.
+                ("ul" | "ol", Some(item)) => {
+                    item.extend(self.blocks(std::iter::once(child)));
+                }
+                _ => {
+                    add_items(&mut items, is_numbered, &mut number, blocks);
+                    blocks.extend(self.blocks(std::iter::once(child)));
+                }
             }
-            if !is_numbered {
-                blocks.push(self.item(child, "- "));
-                continue;
-            }
-            let kind = Kind::Item {
-                is_numbered,
-                is_first: number == 1,
-            };
-            let text = self.item(child, &format!("{number}. ")).text;
-            blocks.push(Block::new(kind, text));
-            number = number.saturating_add(1);
         }
+        add_items(&mut items, is_numbered, &mut number, blocks);
     }
 
-    fn item(&mut self, node: Node<'_>, marker: &str) -> Block {
-        item_of(&self.blocks(node.children()), marker)
+    fn item(&mut self, node: Node<'_>) -> Vec<Block> {
+        let is_item = std::mem::replace(&mut self.is_item, true);
+        let mut content = self.blocks(node.children());
+        self.is_item = is_item;
+        if let Some(is_done) = self.page.is_done(node) {
+            let mark = checkbox(is_done);
+            match content.first_mut() {
+                Some(first) if first.kind == Kind::Paragraph => first.text.insert_str(0, mark),
+                _ => content.insert(0, Block::new(Kind::Paragraph, mark.trim_end().to_owned())),
+            }
+        }
+        content
     }
 
     fn line(&mut self, node: Node<'_>) -> Line {
@@ -213,6 +343,12 @@ impl Reader {
         }
         if self.depth >= DEEPEST {
             return words.text(style, &node.text());
+        }
+        if let Some(text) = self.page.inline(node) {
+            // The box of a task is not a part of the words around it.
+            let is_box = [true, false].map(checkbox).contains(&&*text);
+            let style = if is_box { Style::default() } else { style };
+            return words.push(style, Piece::Ready(text));
         }
         let mut inner = style;
         match node.name() {
@@ -247,10 +383,8 @@ impl Reader {
             "input" => {
                 let is_box = node.attribute("type") == Some("checkbox");
                 let is_on = node.attribute("checked").is_some();
-                let mark = if is_on { "[x] " } else { "[ ] " };
                 if is_box {
-                    words.push(style, Piece::Ready(mark.to_owned()));
-                    words.ends_with_space = true;
+                    words.push(style, Piece::Ready(checkbox(is_on).to_owned()));
                 }
                 return;
             }
@@ -259,8 +393,46 @@ impl Reader {
         if is_block(node) && !words.line.is_blank() {
             words.push(style, Piece::Break);
         }
+        let inner = self.page.style(node, inner);
         self.inline_children(node, inner, words);
     }
+}
+
+fn add_items(
+    items: &mut Vec<Vec<Block>>,
+    is_numbered: bool,
+    number: &mut u32,
+    blocks: &mut Vec<Block>,
+) {
+    for content in items.drain(..) {
+        if !is_numbered {
+            blocks.push(item_of(&content, "- "));
+            continue;
+        }
+        let kind = Kind::Item {
+            is_numbered,
+            is_first: *number == 1,
+        };
+        let text = item_of(&content, &format!("{number}. ")).text;
+        blocks.push(Block::new(kind, text));
+        *number = number.saturating_add(1);
+    }
+}
+
+/// The rows of a table, without those of a table in one of its cells.
+fn rows_of(table: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    table.elements().flat_map(|part| {
+        let is_row = part.name() == "tr";
+        let rows = part
+            .elements()
+            .filter(move |row| !is_row && row.name() == "tr");
+        is_row.then_some(part).into_iter().chain(rows)
+    })
+}
+
+fn cells_of(row: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    let cells = row.elements();
+    cells.filter(|cell| matches!(cell.name(), "td" | "th"))
 }
 
 #[cfg(test)]

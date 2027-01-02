@@ -19,7 +19,6 @@ mod date;
 mod deduce;
 mod finding;
 mod import;
-mod links;
 mod markdown_page;
 mod names;
 mod number;

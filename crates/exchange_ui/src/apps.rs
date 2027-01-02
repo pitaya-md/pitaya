@@ -3,16 +3,16 @@
 use std::sync::{Arc, LazyLock};
 
 use gpui::{
-    App, AppContext, Context, DismissEvent, EventEmitter, FocusHandle, Focusable, FontWeight,
-    Image, ImageFormat, InteractiveElement, IntoElement, ParentElement, Render, Styled, WeakEntity,
-    Window, div, img,
+    Action, App, AppContext, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
+    FontWeight, Image, ImageFormat, InteractiveElement, IntoElement, ParentElement, Render, Styled,
+    WeakEntity, Window, div, img,
 };
 use settings_ui::DialogHeader;
-use ui::{Card, Label, ModalKind, rems_from_px};
+use ui::{Card, FocusNext, FocusPrevious, Label, ModalKind, rems_from_px};
 use workspace::Workspace;
 
 use crate::{
-    from_notion, from_obsidian,
+    from_evernote, from_notion, from_obsidian,
     parts::{frame, muted},
 };
 
@@ -23,15 +23,25 @@ const ICON_SIZE: f32 = 32.;
 pub(crate) enum OtherApp {
     Obsidian,
     Notion,
+    Evernote,
 }
 
 impl OtherApp {
-    pub const ALL: [Self; 2] = [Self::Obsidian, Self::Notion];
+    pub const ALL: [Self; 3] = [Self::Obsidian, Self::Notion, Self::Evernote];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Obsidian => "Obsidian",
             Self::Notion => "Notion",
+            Self::Evernote => "Evernote",
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Obsidian => "Import from Obsidian",
+            Self::Notion => "Import from Notion",
+            Self::Evernote => "Import from Evernote",
         }
     }
 
@@ -40,6 +50,7 @@ impl OtherApp {
         match self {
             Self::Obsidian => "import.obsidian",
             Self::Notion => "import.notion",
+            Self::Evernote => "import.evernote",
         }
     }
 
@@ -48,6 +59,7 @@ impl OtherApp {
         match self {
             Self::Obsidian => "The folder of a vault, with its themes, plugins and settings",
             Self::Notion => "An export file, or your account",
+            Self::Evernote => "The .enex files of your notebooks, one or more at a time",
         }
     }
 
@@ -60,6 +72,7 @@ impl OtherApp {
         match self {
             Self::Obsidian => from_obsidian::choose_vault(workspace, window, cx),
             Self::Notion => from_notion::start(workspace, window, cx),
+            Self::Evernote => from_evernote::start(workspace, window, cx),
         }
     }
 
@@ -77,6 +90,7 @@ impl OtherApp {
         let icon = match self {
             Self::Obsidian => icon!("obsidian.svg"),
             Self::Notion => icon!("notion.svg"),
+            Self::Evernote => icon!("evernote.svg"),
         };
         img(icon).flex_none().size(rems_from_px(ICON_SIZE))
     }
@@ -150,6 +164,15 @@ impl Render for AppList {
             .flex_col()
             .gap(rems_from_px(8.))
             .children(cards);
-        frame(&self.focus, header, content)
+        // The arrows go through the apps as Tab does.
+        frame(&self.focus, header, content).on_key_down(|event, window, cx| {
+            let step: Box<dyn Action> = match &*event.keystroke.key {
+                "down" => Box::new(FocusNext),
+                "up" => Box::new(FocusPrevious),
+                _ => return,
+            };
+            window.dispatch_action(step, cx);
+            cx.stop_propagation();
+        })
     }
 }
