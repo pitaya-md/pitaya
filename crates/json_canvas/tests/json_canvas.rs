@@ -1,4 +1,4 @@
-use json_canvas::{Canvas, Color, Content, Preset, Side};
+use json_canvas::{Area, Canvas, Change, Color, Content, Preset, Side, edits};
 
 const FILE: &str = r##"{
 	"nodes":[
@@ -56,5 +56,110 @@ fn an_empty_file_is_an_empty_canvas_and_a_broken_one_says_so() {
     }
     for broken in ["[]{", "{\"nodes\":[", "{\"nodes\":3}", "# A note"] {
         assert!(broken.parse::<Canvas>().is_err(), "{broken}");
+    }
+}
+
+fn changed(source: &str, changes: &[Change]) -> String {
+    let mut text = source.to_owned();
+    for (range, new) in edits(source, changes).unwrap().into_iter().rev() {
+        text.replace_range(range, &new);
+    }
+    text
+}
+
+fn area(x: f64, y: f64, width: f64, height: f64) -> Area {
+    Area {
+        x,
+        y,
+        width,
+        height,
+    }
+}
+
+fn remove(id: &str) -> Change {
+    Change::Remove { id: id.into() }
+}
+
+#[test]
+fn a_change_leaves_the_rest_of_the_file_as_it_is() {
+    let moved = Change::Place {
+        id: "f".into(),
+        area: area(-10.4, 0.5, 250., 300.),
+    };
+    let written = Change::Text {
+        id: "t".into(),
+        text: "A \"b\"\nc".into(),
+    };
+    let expected = FILE
+        .replace(
+            "\"x\":400,\"y\":0.5,\"width\":250,\"height\":200",
+            "\"x\":-10,\"y\":0.5,\"width\":250,\"height\":300",
+        )
+        .replace("# Hi", "A \\\"b\\\"\\nc");
+    assert_eq!(changed(FILE, &[moved, written]), expected);
+    assert!(edits(FILE, &[remove("nobody")]).unwrap().is_empty());
+
+    let without = |gone: &[&str]| {
+        let lines = FILE
+            .lines()
+            .filter(|line| !gone.iter().any(|gone| line.contains(gone)));
+        lines.collect::<Vec<_>>().join("\n")
+    };
+    let node = ["\"id\":\"f\"", "\"id\":\"1\""];
+    assert_eq!(changed(FILE, &[remove("f")]), without(&node));
+    let edges = changed(FILE, &[remove("2"), remove("3")]);
+    let expected = without(&["\"id\":\"2\"", "\"id\":\"3\""]);
+    assert_eq!(edges, expected.replace("\"then\"},", "\"then\"}"));
+}
+
+#[test]
+fn what_is_new_goes_behind_the_rest_of_any_file() {
+    let card = |id: &str| Change::AddText {
+        id: id.into(),
+        text: "New\n\"one\"".into(),
+        area: area(0.4, 5., 250., 60.),
+    };
+    let arrow = Change::Connect {
+        id: "arrow".into(),
+        from: ("one".into(), Side::Right),
+        to: ("two".into(), Side::Top),
+    };
+    let files = [
+        "",
+        " \n",
+        "{}",
+        "{ }",
+        "{\"nodes\":[]}",
+        "{\"mine\":{\"nodes\":[1]}}",
+        "{\"edges\":[ ],\"nodes\":[\n]}",
+        "{\"nodes\":[7]}",
+        FILE,
+    ];
+    for file in files {
+        let before: Canvas = file.parse().unwrap();
+        let text = changed(file, &[card("one"), card("two"), arrow.clone()]);
+        let after: Canvas = text
+            .parse()
+            .unwrap_or_else(|error| panic!("{error}: {text}"));
+        let (nodes, edges) = (before.nodes.len(), before.edges.len());
+        assert_eq!(after.nodes[..nodes], before.nodes, "{text}");
+        assert_eq!(after.nodes.len(), nodes + 2);
+        assert_eq!(
+            after.nodes[nodes].content,
+            Content::Text("New\n\"one\"".into())
+        );
+        assert_eq!(after.nodes[nodes].area, area(0., 5., 250., 60.));
+        let edge = &after.edges[edges];
+        assert_eq!((edge.from.node, edge.to.node), (nodes, nodes + 1));
+        assert_eq!(
+            (edge.from.side, edge.to.side),
+            (Some(Side::Right), Some(Side::Top))
+        );
+        // Taking them away again leaves what was there.
+        let text = changed(&text, &[remove("one"), remove("two")]);
+        assert_eq!(text.parse::<Canvas>().unwrap(), before, "{text}");
+        if file == FILE {
+            assert_eq!(text, FILE);
+        }
     }
 }

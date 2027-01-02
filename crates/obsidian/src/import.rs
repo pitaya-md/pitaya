@@ -106,12 +106,7 @@ fn copy_file(
             };
         }
         keep_times(&file.location, target);
-        let finding = if is_drawing {
-            Some(Finding::Excalidraw)
-        } else {
-            name.ends_with(".canvas").then_some(Finding::Canvas)
-        };
-        let finding = finding.map(|finding| (finding, path.clone()));
+        let finding = is_drawing.then(|| (Finding::Excalidraw, path.clone()));
         return Ok(Ok(Copied::Attachment(finding)));
     }
 
