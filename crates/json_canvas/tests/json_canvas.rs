@@ -118,6 +118,59 @@ fn a_change_leaves_the_rest_of_the_file_as_it_is() {
 }
 
 #[test]
+fn a_color_and_a_label_are_single_fields() {
+    let color = |id: &str, color| Change::Color {
+        id: id.into(),
+        color,
+    };
+    let label = |id: &str, label: &str| Change::Label {
+        id: id.into(),
+        label: label.into(),
+    };
+    let green = Some(Color::Preset(Preset::Green));
+    let pink = Some(Color::Rgb([255, 0, 128]));
+    assert!(
+        edits(FILE, &[color("t", green), color("f", pink)])
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        edits(FILE, &[label("g", "Plan"), label("2", "")])
+            .unwrap()
+            .is_empty()
+    );
+
+    let text = changed(
+        FILE,
+        &[
+            color("t", pink),
+            color("f", None),
+            color("2", green),
+            label("g", "A \"b\""),
+            label("1", ""),
+            label("3", "new"),
+        ],
+    );
+    let expected = FILE
+        .replace("\"color\":\"4\"", "\"color\":\"#ff0080\"")
+        .replace(",\"color\":\"#Ff0080\"", "")
+        .replace("\"toEnd\":\"none\"", "\"toEnd\":\"none\",\"color\":\"4\"")
+        .replace("\"Plan\"", "\"A \\\"b\\\"\"")
+        .replace(",\"label\":\"then\"", "")
+        .replace(
+            "\"toNode\":\"broken\"",
+            "\"toNode\":\"broken\",\"label\":\"new\"",
+        );
+    assert_eq!(text, expected);
+
+    let spaced = "{ \"nodes\": [\n  {\n    \"color\" : \"1\",\n    \"id\": \"a\"\n  }\n] }";
+    let without = "{ \"nodes\": [\n  {\n    \"id\": \"a\"\n  }\n] }";
+    let with = "{ \"nodes\": [\n  {\n    \"id\": \"a\",\n    \"color\": \"4\"\n  }\n] }";
+    assert_eq!(changed(spaced, &[color("a", None)]), without);
+    assert_eq!(changed(without, &[color("a", green)]), with);
+}
+
+#[test]
 fn what_is_new_goes_behind_the_rest_of_any_file() {
     let card = |id: &str| Change::AddText {
         id: id.into(),
@@ -163,6 +216,15 @@ fn what_is_new_goes_behind_the_rest_of_any_file() {
             (edge.from.side, edge.to.side),
             (Some(Side::Right), Some(Side::Top))
         );
+        let group = Change::AddGroup {
+            id: "group".into(),
+            area: area(0., 0., 300., 300.),
+        };
+        let grouped = changed(&text, &[group]);
+        let all: Canvas = grouped.parse().unwrap();
+        assert_eq!(all.nodes[0].id, "group", "{grouped}");
+        assert_eq!(all.nodes[1..], after.nodes, "{grouped}");
+        assert_eq!(changed(&grouped, &[remove("group")]), text);
         // Taking them away again leaves what was there.
         let text = changed(&text, &[remove("one"), remove("two")]);
         assert_eq!(text.parse::<Canvas>().unwrap(), before, "{text}");

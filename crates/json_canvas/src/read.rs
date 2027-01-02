@@ -113,7 +113,11 @@ fn read_edge(edge: &Value, places: &HashMap<&str, usize>) -> Option<Edge> {
 }
 
 fn read_color(fields: &Fields) -> Option<Color> {
-    let preset = match text(fields, "color")? {
+    color_of(text(fields, "color")?)
+}
+
+pub(crate) fn color_of(name: &str) -> Option<Color> {
+    let preset = match name {
         "1" => Preset::Red,
         "2" => Preset::Orange,
         "3" => Preset::Yellow,

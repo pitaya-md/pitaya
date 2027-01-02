@@ -13,6 +13,7 @@ workspace = true
 path = "src/canvas_ui.rs"
 
 [dependencies]
+css.workspace = true
 editor.workspace = true
 gpui.workspace = true
 json_canvas.workspace = true
