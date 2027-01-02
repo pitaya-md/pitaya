@@ -37,6 +37,7 @@ mod test_phone;
 mod text_rows;
 mod themes;
 mod typed_text;
+mod vault_arrivals;
 mod vault_bookmarks;
 mod vault_comments;
 mod vault_databases;

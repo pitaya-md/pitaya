@@ -652,6 +652,8 @@ export interface PitayaCoreModule {
 	inspectImportFile(location: string): Promise<string>
 	previewImportFile(location: string): Promise<string>
 	importFiles(vault: string, folder: string, files: string): Promise<string>
+	/** Copies a file from outside of the vault, and returns its path there. */
+	addFile(vault: string, folder: string, name: string, location: string): Promise<string>
 	/** Nothing when it was cancelled. */
 	importObsidian(
 		vault: string,

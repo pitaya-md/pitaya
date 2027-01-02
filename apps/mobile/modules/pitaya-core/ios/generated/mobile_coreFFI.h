@@ -788,6 +788,11 @@ void uniffi_mobile_core_fn_method_openvault_write_bytes(uint64_t ptr, RustBuffer
 RustBuffer uniffi_mobile_core_fn_method_openvault_write_text(uint64_t ptr, RustBuffer path, RustBuffer text, int8_t is_typing, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ADD_FILE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_ADD_FILE
+RustBuffer uniffi_mobile_core_fn_method_openvault_add_file(uint64_t ptr, RustBuffer folder, RustBuffer name, RustBuffer location, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_BOOKMARKS
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_FN_METHOD_OPENVAULT_BOOKMARKS
 RustBuffer uniffi_mobile_core_fn_method_openvault_bookmarks(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -2617,6 +2622,12 @@ uint16_t uniffi_mobile_core_checksum_method_openvault_write_bytes(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_WRITE_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_WRITE_TEXT
 uint16_t uniffi_mobile_core_checksum_method_openvault_write_text(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ADD_FILE
+#define UNIFFI_FFIDEF_UNIFFI_MOBILE_CORE_CHECKSUM_METHOD_OPENVAULT_ADD_FILE
+uint16_t uniffi_mobile_core_checksum_method_openvault_add_file(void
     
 );
 #endif

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.core.view.WindowCompat
 import com.facebook.react.uimanager.util.ReactFindViewUtil
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -45,6 +46,20 @@ class PitayaNativeModule : Module() {
       val frame = ReactFindViewUtil.findView(root, nativeId) as? ViewGroup ?: return@AsyncFunction
       frame.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
       frame.findFocus()?.clearFocus()
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("sharedItems") {
+      appContext.reactContext?.let(SharedItems::read) ?: "[]"
+    }
+
+    AsyncFunction("forgetSharedItem") { id: String ->
+      appContext.reactContext?.let { SharedItems.forget(it, id) }
+    }
+
+    AsyncFunction("leaveToOtherApp") { message: String ->
+      val activity = appContext.currentActivity ?: return@AsyncFunction
+      Toast.makeText(activity.applicationContext, message, Toast.LENGTH_SHORT).show()
+      activity.moveTaskToBack(true)
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("extractPdfText") { uri: String ->

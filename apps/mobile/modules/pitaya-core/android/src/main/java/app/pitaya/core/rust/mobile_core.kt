@@ -1047,6 +1047,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_write_text(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_add_file(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_bookmarks(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_move_bookmark(
@@ -1543,6 +1545,8 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_openvault_write_bytes(`ptr`: Long,`path`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_mobile_core_fn_method_openvault_write_text(`ptr`: Long,`path`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`isTyping`: Byte,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_add_file(`ptr`: Long,`folder`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`location`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_bookmarks(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -2352,6 +2356,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_write_text() and 0xFFFF) != 32723) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_add_file() and 0xFFFF) != 9410) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_bookmarks() and 0xFFFF) != 24524) {
@@ -6201,6 +6208,12 @@ public interface OpenVaultInterface {
      */
     fun `writeText`(`path`: kotlin.String, `text`: kotlin.String, `isTyping`: kotlin.Boolean): TextFile
     
+    /**
+     * Copies the file at `location`, outside of the vault, into `folder`. Nothing that is there
+     * changes: a name that is taken gets a number. Returns the path of the copy.
+     */
+    fun `addFile`(`folder`: kotlin.String, `name`: kotlin.String, `location`: kotlin.String): kotlin.String
+    
     fun `bookmarks`(): kotlin.String
     
     /**
@@ -7164,6 +7177,27 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         FfiConverterString.lower(`path`),
         FfiConverterString.lower(`text`),
         FfiConverterBoolean.lower(`isTyping`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Copies the file at `location`, outside of the vault, into `folder`. Nothing that is there
+     * changes: a name that is taken gets a number. Returns the path of the copy.
+     */
+    @Throws(CoreException::class)override fun `addFile`(`folder`: kotlin.String, `name`: kotlin.String, `location`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_add_file(
+        it,
+        
+        FfiConverterString.lower(`folder`),
+        FfiConverterString.lower(`name`),
+        FfiConverterString.lower(`location`),_status)
 }
     }
     )

@@ -2,6 +2,7 @@ import { useVaultStore } from "@pitaya/core"
 import { Stack } from "expo-router"
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 
+import { SharedItemsHost } from "@/features/capture/SharedItemsHost"
 import { ToastHost } from "@/features/feedback/ToastHost"
 import { FileExplorerHost } from "@/features/file-explorer/FileExplorerHost"
 import {
@@ -62,6 +63,7 @@ export function AppGate() {
 					<Stack.Screen name="comments" options={fullScreenOrSheetOptions([0.65, 1])} />
 					<Stack.Screen name="people" options={formSheetOptions("large")} />
 					<Stack.Screen name="quick-add" options={formSheetOptions("medium")} />
+					<Stack.Screen name="save-shared" options={formSheetOptions([0.7, 1])} />
 					<Stack.Screen name="sign-in" options={formSheetOptions("large")} />
 					<Stack.Screen name="sync" options={formSheetOptions("medium")} />
 					<Stack.Screen name="plugin-modal" options={formSheetOptions("large")} />
@@ -86,6 +88,7 @@ export function AppGate() {
 				<Stack.Screen name="invite" options={formSheetOptions("medium")} />
 			</Stack>
 			{inVault ? <WorkspaceHost /> : null}
+			{inVault ? <SharedItemsHost /> : null}
 			{inVault ? <PluginModalHost /> : null}
 			{inVault ? <FileExplorerHost /> : null}
 			<ToastHost />
