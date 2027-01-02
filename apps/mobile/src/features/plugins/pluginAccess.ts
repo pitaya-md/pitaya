@@ -1,12 +1,12 @@
-import { getErrorMessage, reportAppError } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-
 import { toast } from "@/features/feedback/useToast"
 import { findPlugin } from "@/features/plugins/pluginsStore"
 import { useSettings } from "@/features/settings/useSettings"
+import { getPlatform } from "@/platform"
 import { askCore } from "@/platform/core"
 import { turnPluginOff, turnPluginOn } from "@/platform/plugins"
 import { changeSettings } from "@/platform/settingsState"
+import { getErrorMessage, reportAppError } from "@/utils/reportAppError"
+
 import type { VaultPlugin } from "../../../modules/pitaya-core"
 
 export const PLUGINS_WARNING =

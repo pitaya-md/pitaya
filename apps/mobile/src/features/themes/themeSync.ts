@@ -1,12 +1,12 @@
-import { useVaultStore } from "@pitaya/core"
-import { VAULT_FILES } from "@pitaya/platform/utils"
 import { Appearance } from "react-native"
 
 import { createThemeLoader } from "@/features/themes/themeLoader"
 import { themeStorage } from "@/features/themes/themeStorage"
 import { themeStore } from "@/features/themes/themeStore"
-import type { ColorScheme } from "@/theme/themeLook"
 import { getSettings, subscribeSettings } from "@/platform/settingsState"
+import { useVaultStore } from "@/stores/vaultStore"
+import type { ColorScheme } from "@/theme/themeLook"
+import { VAULT_FILES } from "@/utils/paths"
 
 export interface MobileThemeSync {
 	/** Startup is over: with no vault open, no community theme can apply. */

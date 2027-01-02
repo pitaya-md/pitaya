@@ -1,20 +1,6 @@
-import { executeCommand } from "@pitaya/commands"
-import {
-	type FileEntryActionId,
-	getEditableEntryName,
-	getEntryNameKind,
-	getErrorMessage,
-	getFileEntryActions,
-	getMoveDestinations,
-	type MoveDestination,
-	toEntryFileName,
-	useVaultStore,
-	validateEntryName,
-} from "@pitaya/core"
-import type { FileEntry } from "@pitaya/platform"
-import { getParentPath, normalizePath } from "@pitaya/platform/utils"
 import { ActionSheetIOS, Alert, Platform } from "react-native"
 
+import { executeCommand } from "@/commands"
 import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
 import type { SymbolName } from "@/components/ui/Symbol"
 import { noteEditors } from "@/features/editor/noteEditors"
@@ -28,7 +14,19 @@ import {
 import { getVaultDisplayName } from "@/features/file-explorer/vaultDisplayName"
 import { retargetNoteRoutes } from "@/features/navigation/routes"
 import type { PluginAction } from "@/features/plugins/pluginMenus"
+import type { FileEntry } from "@/platform"
+import { type FileEntryActionId, getFileEntryActions } from "@/runtime/fileActions"
+import { useVaultStore } from "@/stores/vaultStore"
 import { triggerDeleteHaptic, triggerSelectionHaptic } from "@/utils/haptics"
+import { getParentPath, normalizePath } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
+import {
+	getEditableEntryName,
+	getEntryNameKind,
+	toEntryFileName,
+	validateEntryName,
+} from "@/vault/fileName"
+import { getMoveDestinations, type MoveDestination } from "@/vault/fileTree"
 
 const IS_IOS = Platform.OS === "ios"
 const MENU_DISMISS_DELAY = 350

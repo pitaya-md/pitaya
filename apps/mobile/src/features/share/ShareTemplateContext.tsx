@@ -1,4 +1,3 @@
-import { getBaseName, getErrorMessage, useVaultStore } from "@pitaya/core"
 import { useGlobalSearchParams } from "expo-router"
 import { createContext, type ReactNode, use, useEffect, useMemo, useState } from "react"
 
@@ -15,6 +14,9 @@ import type {
 	ShareSubject,
 	ShareTemplateOutcome,
 } from "@/features/share/shareTypes"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getBaseName } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 type Attempt = { ok: true; outcome: ShareTemplateOutcome } | { ok: false; error: string }
 

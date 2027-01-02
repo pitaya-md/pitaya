@@ -1,10 +1,12 @@
-import { getErrorMessage, useSyncStore } from "@pitaya/core"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { useState } from "react"
-import { ConflictBannerView } from "@/features/conflict/ConflictBannerView"
+
 import { resolveConflictByPath } from "@/features/conflict/conflictAdapter"
+import { ConflictBannerView } from "@/features/conflict/ConflictBannerView"
 import { toast } from "@/features/feedback/useToast"
 import { openConflict } from "@/features/navigation/routes"
+import { useSyncStore } from "@/stores/syncStore"
+import { toVaultRelativePath } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 async function keepVersion(
 	filePath: string,

@@ -1,5 +1,6 @@
-import { getPlatform } from "@pitaya/platform"
 import type { DOMProps } from "expo/dom"
+
+import { getPlatform } from "@/platform"
 
 /** How a screen that scrolls by itself shows a `MarkdownBlock`. */
 export const MARKDOWN_BLOCK_DOM: DOMProps = {

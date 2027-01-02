@@ -1,8 +1,7 @@
-import { executeCommand } from "@pitaya/commands"
-import { FILE_COMMAND_IDS } from "@pitaya/core"
 import type { Href } from "expo-router"
 import { Platform, StyleSheet, View } from "react-native"
 
+import { executeCommand } from "@/commands"
 import { useIsBookmarked } from "@/features/bookmarks/bookmarksStore"
 import { toggleNoteBookmark } from "@/features/bookmarks/toggleNoteBookmark"
 import { useEntryMenuGroups } from "@/features/file-explorer/useEntryMenuGroups"
@@ -11,6 +10,7 @@ import type { FilesItem } from "@/features/files/useFilesScreenModel"
 import { openDatabase, openFolder, openNote, openPdf } from "@/features/navigation/routes"
 import { excerptBelowTitle, useNoteExcerpt } from "@/features/search/noteExcerpts"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { FILE_COMMAND_IDS } from "@/runtime/fileActions"
 import { triggerDeleteHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"

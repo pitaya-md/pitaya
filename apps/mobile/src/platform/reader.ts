@@ -1,9 +1,7 @@
-import {
-	useAuthStore,
-	useDevicesStore,
-	useMembersStore,
-	useRemoteVaultStore,
-} from "@pitaya/core"
+import { useAuthStore } from "@/stores/authStore"
+import { useDevicesStore } from "@/stores/devicesStore"
+import { useMembersStore } from "@/stores/membersStore"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
 
 import { deviceApi } from "./device"
 import { toLocalDate } from "./tasks"

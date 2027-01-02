@@ -1,24 +1,15 @@
-import type {
-	EffectiveAccess,
-	Platform,
-	SyncActivity,
-	SyncPreferences,
-	SyncStatus,
-} from "@pitaya/platform"
-import { joinPath, toVaultRelativePath, VAULT_CONFIG_DIR } from "@pitaya/platform/utils"
 import { Directory } from "expo-file-system"
 import { AppState } from "react-native"
 
-import {
-	PitayaCore,
-	type PitayaCoreModule,
-	type SyncEvent,
-} from "../../modules/pitaya-core"
+import { joinPath, toVaultRelativePath, VAULT_CONFIG_DIR } from "@/utils/paths"
+
+import { PitayaCore, type PitayaCoreModule, type SyncEvent } from "../../modules/pitaya-core"
 import { getAppDirectory } from "./appStorage"
 import { CoreProblem } from "./core"
 import { askVault, type CorePath, toCorePath } from "./coreVaults"
+import type { EffectiveAccess, Platform, SyncActivity, SyncPreferences, SyncStatus } from "./index"
 import { getMobileVaultPathParts } from "./mobile-vault-paths"
-import { sessionTokens } from "./session"
+import { checkSession } from "./session"
 import { announceChange } from "./vaultChanges"
 import { getDiskLocation } from "./vaultRoots"
 import { emitSyntheticWatchEvent } from "./watcher"
@@ -93,7 +84,7 @@ function report(error: unknown): void {
 function followSession(status: SyncStatus, serverUrl: string): void {
 	const wasSignedOut = isSignedOut
 	isSignedOut = status.problem?.kind === "signedOut"
-	if (isSignedOut && !wasSignedOut) sessionTokens.getAccessToken(serverUrl).catch(report)
+	if (isSignedOut && !wasSignedOut) checkSession(serverUrl).catch(report)
 }
 
 function hear(event: SyncEvent, vault: CorePath, serverUrl: string): void {

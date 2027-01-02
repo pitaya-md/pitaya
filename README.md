@@ -65,14 +65,8 @@ crates/             Rust and GPUI desktop app (docs/development/architecture.md)
 apps/
   mobile/           Expo app (iOS, Android)
 packages/
-  core/             App logic: stores, vault index, note cache, indexing, sync state
-  platform/         Platform interfaces (filesystem, dialogs, windows) and vault file rules
-  renderer/         Sanitized Markdown rendering pipeline
-  properties/       Frontmatter and inline tags on the phone
-  sync-api/         Sync server API client
   plugin-api/       Public plugin API, published as @pitaya.md/api (MIT)
-  ui/               Shared React primitives
-  ...               commands, plugin-guest
+  plugin-guest/     What runs inside the engine of each plugin
 tools/              Benchmarks and development tooling
 docs/               Contributor and community documentation
 ```

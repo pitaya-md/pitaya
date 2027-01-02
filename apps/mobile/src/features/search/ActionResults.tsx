@@ -1,10 +1,11 @@
-import { type CommandEntry, commandRegistry } from "@pitaya/commands"
 import { useMemo, useSyncExternalStore } from "react"
 import { SectionList, StyleSheet, Text } from "react-native"
 
+import { commandRegistry } from "@/commands"
+import type { CommandEntry } from "@/commands/types"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
-import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
+import { ListCell, listCellStyles, ListSectionHeader } from "@/features/search/ListCell"
 import { matchActions, runAction } from "@/features/search/searchActions"
 import { useMobileColors } from "@/hooks/useMobileColors"
 

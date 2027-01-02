@@ -1,6 +1,6 @@
-import { useSyncStore, useVaultStore } from "@pitaya/core"
-import type { VaultRegistryEntry } from "@pitaya/platform"
-import { getPlatform } from "@pitaya/platform"
+import { getPlatform, type VaultRegistryEntry } from "@/platform"
+import { useSyncStore } from "@/stores/syncStore"
+import { useVaultStore } from "@/stores/vaultStore"
 
 export function useDownloadProgress(active: boolean): number {
 	const progress = useSyncStore((state) => state.initialSyncProgress)

@@ -1,4 +1,4 @@
-import { normalizePath } from "@pitaya/platform/utils"
+import { normalizePath } from "@/utils/paths"
 
 export interface MobileVaultPathParts {
 	relativePath: string

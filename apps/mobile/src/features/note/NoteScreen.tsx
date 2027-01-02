@@ -1,10 +1,3 @@
-import {
-	type EditorMode,
-	getNotePathPresentation,
-	useEditorStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import { Keyboard, Platform, View } from "react-native"
@@ -21,6 +14,7 @@ import { FindBar } from "@/features/note/FindBar"
 import { FormatMenu } from "@/features/note/FormatMenu"
 import { KeyboardToolbar } from "@/features/note/KeyboardToolbar"
 import { buildKeyboardToolbar } from "@/features/note/keyboardToolbarItems"
+import { useCanEditNote } from "@/features/note/noteAccess"
 import { NoteBottomButton } from "@/features/note/NoteBottomButton"
 import { type NoteDialog, NoteDialogs } from "@/features/note/NoteDialogs"
 import {
@@ -31,10 +25,9 @@ import {
 	TOP_BAR_HEIGHT,
 } from "@/features/note/NoteHeader"
 import { NoteIcon } from "@/features/note/NoteIcon"
+import { insertImageFromLibrary } from "@/features/note/noteImages"
 import { NotePropertiesBlock } from "@/features/note/NotePropertiesBlock"
 import { NoteTitle } from "@/features/note/NoteTitle"
-import { useCanEditNote } from "@/features/note/noteAccess"
-import { insertImageFromLibrary } from "@/features/note/noteImages"
 import { SuggestionList } from "@/features/note/SuggestionList"
 import { type FindInNote, useFindInNote } from "@/features/note/useFindInNote"
 import { useNoteMenu } from "@/features/note/useNoteMenu"
@@ -47,7 +40,11 @@ import { useNoteProperties } from "@/features/properties/useNoteProperties"
 import { presentInsertTemplate } from "@/features/templates/insertTemplate"
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { type EditorMode, useEditorStore } from "@/stores/editorStore"
+import { useVaultStore } from "@/stores/vaultStore"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { toVaultRelativePath } from "@/utils/paths"
+import { getNotePathPresentation } from "@/vault/fileName"
 
 const IS_IOS = Platform.OS === "ios"
 

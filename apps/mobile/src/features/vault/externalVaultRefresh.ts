@@ -1,7 +1,7 @@
-import { useVaultStore } from "@pitaya/core"
 import { AppState, Platform } from "react-native"
 
 import { findMobileVaultRoot } from "@/platform/vaultRoots"
+import { useVaultStore } from "@/stores/vaultStore"
 
 async function refreshIfExternal(): Promise<void> {
 	const vault = useVaultStore.getState().vault

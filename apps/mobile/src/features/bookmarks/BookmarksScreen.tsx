@@ -1,10 +1,3 @@
-import {
-	getErrorMessage,
-	getNoteTitle,
-	getParentPath,
-	joinPath,
-	useVaultStore,
-} from "@pitaya/core"
 import { type Href, Stack } from "expo-router"
 import { useMemo, useState } from "react"
 import { Alert, FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native"
@@ -16,10 +9,13 @@ import { SymbolIcon, type SymbolName } from "@/components/ui/Symbol"
 import { reorderBookmark, setBookmark, useBookmarks } from "@/features/bookmarks/bookmarksStore"
 import { toast } from "@/features/feedback/useToast"
 import { openNote, presentSheet } from "@/features/navigation/routes"
-import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
-import { RowContextMenu, type RowMenuEntry } from "@/features/search/RowContextMenu"
 import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
+import { ListCell, listCellStyles, ListSectionHeader } from "@/features/search/ListCell"
+import { RowContextMenu, type RowMenuEntry } from "@/features/search/RowContextMenu"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getNoteTitle, getParentPath, joinPath } from "@/utils/paths"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const IS_IOS = Platform.OS === "ios"
 

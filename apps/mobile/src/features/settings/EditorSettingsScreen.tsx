@@ -1,12 +1,11 @@
-import { useVaultStore } from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-
 import { FormRow, FormSection, FormToggle, NativeForm } from "@/components/ui/Form"
+import { openSettings } from "@/features/navigation/routes"
 import { SettingsPicker } from "@/features/settings/SettingsControls"
 import type { SettingsOption } from "@/features/settings/settingsControlTypes"
-import { openSettings } from "@/features/navigation/routes"
-import type { EditorSettings } from "@/platform/settings"
 import { updateSetting, useSettings } from "@/features/settings/useSettings"
+import { getPlatform } from "@/platform"
+import type { EditorSettings } from "@/platform/settings"
+import { useVaultStore } from "@/stores/vaultStore"
 
 type ImageLocation = EditorSettings["imageStorageLocation"]
 

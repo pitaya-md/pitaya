@@ -1,4 +1,14 @@
 import type {
+	PluginContextMenuItemContribution,
+	PluginManifest,
+	PluginSettingsSchema,
+	PluginSidebarItemContribution,
+	PluginViewContribution,
+	ViewDescriptor,
+} from "@pitaya.md/api"
+import { type EventSubscription, requireOptionalNativeModule } from "expo"
+
+import type {
 	AccountDevice,
 	ConflictTexts,
 	DeletedFileInfo,
@@ -10,16 +20,7 @@ import type {
 	VaultGroup,
 	VaultPeople,
 	VersionInfo,
-} from "@pitaya/platform"
-import type {
-	PluginContextMenuItemContribution,
-	PluginManifest,
-	PluginSettingsSchema,
-	PluginSidebarItemContribution,
-	PluginViewContribution,
-	ViewDescriptor,
-} from "@pitaya.md/api"
-import { type EventSubscription, requireOptionalNativeModule } from "expo"
+} from "@/platform"
 
 export interface NoteSummary {
 	path: string

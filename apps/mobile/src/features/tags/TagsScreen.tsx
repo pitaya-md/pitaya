@@ -1,4 +1,3 @@
-import { selectUsedTags, useNoteIndexStore, useTagsStore, useVaultStore } from "@pitaya/core"
 import { type Href, Stack } from "expo-router"
 import { useMemo, useState } from "react"
 import { ActivityIndicator, FlatList, Platform, StyleSheet, Text, View } from "react-native"
@@ -10,7 +9,8 @@ import { NativeMenu } from "@/components/ui/NativeMenu"
 import { SearchBar } from "@/components/ui/SearchBar"
 import { SymbolIcon } from "@/components/ui/Symbol"
 import { openSearch, openTagPage } from "@/features/navigation/routes"
-import { ListCell, ListSectionHeader, listCellStyles } from "@/features/search/ListCell"
+import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
+import { ListCell, listCellStyles, ListSectionHeader } from "@/features/search/ListCell"
 import { RowContextMenu } from "@/features/search/RowContextMenu"
 import { promptRenameTag, setTagColorInVault } from "@/features/tags/tagActions"
 import {
@@ -18,8 +18,10 @@ import {
 	resolveTagColor,
 	useCanChangeTagColors,
 } from "@/features/tags/tagColors"
-import { useTabBarSpace } from "@/features/navigation/tabBarSpace"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { useNoteIndexStore } from "@/notes/noteIndex"
+import { selectUsedTags, useTagsStore } from "@/stores/tagsStore"
+import { useVaultStore } from "@/stores/vaultStore"
 
 const IS_IOS = Platform.OS === "ios"
 

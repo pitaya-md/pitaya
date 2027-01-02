@@ -1,10 +1,9 @@
-import { getRegistryOpenOptions, openVaultSession } from "@pitaya/core"
-import type { VaultRegistryEntry } from "@pitaya/platform"
-
 import type { StepScheme } from "@/components/ui/stepScreenTypes"
+import { holdStart } from "@/features/onboarding/startHold"
+import type { VaultRegistryEntry } from "@/platform"
 import { takeObsidianSettings } from "@/platform/imports"
 import { changeSettings } from "@/platform/settingsState"
-import { holdStart } from "@/features/onboarding/startHold"
+import { getRegistryOpenOptions, openVaultSession } from "@/vault/vaultSession"
 
 /** Opens the vault after the last question, then writes the look and the Obsidian settings. */
 export async function openPreparedVault(

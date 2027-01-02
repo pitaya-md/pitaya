@@ -1,0 +1,660 @@
+import { type FileMetadata, type FileSnapshot, getPlatform } from "@/platform"
+import { canWriteVaultPath } from "@/stores/accessStore"
+import { isMarkdownPath, isPathOrDescendant, replacePathPrefix } from "@/utils/paths"
+
+import { keepNoteVersion } from "./keepNoteVersion"
+import { stampNote } from "./stampNote"
+
+export interface NoteCacheEntry {
+	filePath: string
+	content: string
+	diskContent: string
+	mtime: number
+	hash: string
+	metadata?: FileMetadata
+	dirty: boolean
+	lastAccessed: number
+	openTabCount: number
+	prepareOnSave?: boolean
+}
+
+export interface LiveWriteOptions {
+	persist: boolean
+	prepare: boolean
+	notify?: boolean
+}
+
+type ExternalChangeKind = "overwrite" | "conflict"
+
+interface ExternalChangeEvent {
+	filePath: string
+	kind: ExternalChangeKind
+}
+
+type ExternalChangeListener = (event: ExternalChangeEvent) => void
+type ContentChangeListener = (filePath: string, content: string) => void
+type DiskContentListener = (entry: NoteCacheEntry) => void
+type PathChangeListener = (oldPath: string, newPath: string | null) => void
+type UnsavedNotesListener = (paths: string[]) => void
+type TextSetAsideListener = (path: string) => void
+
+interface ExternalChangeLoad {
+	latestHash: string
+	promise: Promise<void>
+}
+
+interface PendingEntryLoad {
+	version: number
+	promise: Promise<NoteCacheEntry>
+}
+
+const EVICTION_IDLE_MS = 15 * 60 * 1000
+const EVICTION_INTERVAL_MS = 5 * 60 * 1000
+const AUTOSAVE_DEBOUNCE_MS = 2000
+
+async function writeNoteSnapshot(filePath: string, content: string): Promise<FileSnapshot> {
+	const fs = getPlatform().fs
+	if (fs.writeFileSnapshot) return fs.writeFileSnapshot(filePath, content)
+	await fs.writeFile(filePath, content)
+	const [hash, metadata] = await Promise.all([fs.hashFile(filePath), fs.getFileMetadata(filePath)])
+	return { content, hash, metadata }
+}
+
+function createUnsupportedNoteCachePathError(filePath: string): Error {
+	return new Error(`NoteCache only supports Markdown files: ${filePath}`)
+}
+
+class NoteCache {
+	private entries = new Map<string, NoteCacheEntry>()
+	private saveTimers = new Map<string, ReturnType<typeof setTimeout>>()
+	private externalChangeListeners: ExternalChangeListener[] = []
+	private contentChangeListeners = new Map<string, Set<ContentChangeListener>>()
+	private diskContentListeners = new Set<DiskContentListener>()
+	private pathChangeListeners = new Set<PathChangeListener>()
+	private unsavedNotesListeners = new Set<UnsavedNotesListener>()
+	private textSetAsideListeners = new Set<TextSetAsideListener>()
+	private flushes = new Map<string, Promise<void>>()
+	private externalChangeLoads = new Map<string, ExternalChangeLoad>()
+	private entryLoads = new Map<string, PendingEntryLoad>()
+	private pendingOpenTabCounts = new Map<string, number>()
+	private loadVersions = new Map<string, number>()
+	private evictionTimer: ReturnType<typeof setInterval> | null = null
+
+	start() {
+		this.evictionTimer = setInterval(() => this.runEviction(), EVICTION_INTERVAL_MS)
+	}
+
+	stop() {
+		if (this.evictionTimer) {
+			clearInterval(this.evictionTimer)
+			this.evictionTimer = null
+		}
+		for (const timer of this.saveTimers.values()) clearTimeout(timer)
+		this.saveTimers.clear()
+	}
+
+	async read(filePath: string): Promise<string> {
+		return (await this.readEntry(filePath)).content
+	}
+
+	async readEntry(filePath: string): Promise<NoteCacheEntry> {
+		if (!isMarkdownPath(filePath)) throw createUnsupportedNoteCachePathError(filePath)
+		return this.loadEntry(filePath)
+	}
+
+	private loadEntry(filePath: string): Promise<NoteCacheEntry> {
+		if (!isMarkdownPath(filePath)) {
+			return Promise.reject(createUnsupportedNoteCachePathError(filePath))
+		}
+		const entry = this.entries.get(filePath)
+		if (entry) {
+			entry.lastAccessed = Date.now()
+			return Promise.resolve(entry)
+		}
+		const activeLoad = this.entryLoads.get(filePath)
+		if (activeLoad) return activeLoad.promise
+
+		const platform = getPlatform()
+		const version = this.loadVersions.get(filePath) ?? 0
+		const loadPromise = platform.fs.readFileSnapshot(filePath).then((snapshot) => {
+			const now = Date.now()
+			const loadedEntry: NoteCacheEntry = {
+				filePath,
+				content: snapshot.content,
+				diskContent: snapshot.content,
+				mtime: snapshot.metadata.modifiedAt,
+				hash: snapshot.hash,
+				metadata: snapshot.metadata,
+				dirty: false,
+				lastAccessed: now,
+				openTabCount: this.pendingOpenTabCounts.get(filePath) ?? 0,
+			}
+
+			if ((this.loadVersions.get(filePath) ?? 0) !== version) {
+				return this.entries.get(filePath) ?? loadedEntry
+			}
+
+			const existing = this.entries.get(filePath)
+			if (existing?.dirty) return existing
+			this.pendingOpenTabCounts.delete(filePath)
+			this.entries.set(filePath, loadedEntry)
+			return loadedEntry
+		})
+		let trackedPromise: Promise<NoteCacheEntry>
+		trackedPromise = loadPromise.finally(() => {
+			const currentLoad = this.entryLoads.get(filePath)
+			if (currentLoad?.promise === trackedPromise) this.entryLoads.delete(filePath)
+		})
+
+		this.entryLoads.set(filePath, {
+			version,
+			promise: trackedPromise,
+		})
+		return trackedPromise
+	}
+
+	private invalidateLoad(filePath: string) {
+		this.loadVersions.set(filePath, (this.loadVersions.get(filePath) ?? 0) + 1)
+		this.entryLoads.delete(filePath)
+	}
+
+	write(filePath: string, content: string) {
+		if (!isMarkdownPath(filePath)) return
+		const entry = this.entries.get(filePath)
+		if (!entry) return
+
+		entry.content = content
+		this.setDirty(entry, true)
+		entry.prepareOnSave = true
+		entry.lastAccessed = Date.now()
+		this.scheduleSave(filePath)
+	}
+
+	writeLive(filePath: string, content: string, options: LiveWriteOptions) {
+		if (!isMarkdownPath(filePath)) return
+		const entry = this.entries.get(filePath)
+		if (!entry) return
+		entry.lastAccessed = Date.now()
+		if (entry.content === content) return
+		entry.content = content
+		if (options.persist) {
+			entry.prepareOnSave = options.prepare || (entry.dirty && entry.prepareOnSave !== false)
+			this.setDirty(entry, true)
+			this.scheduleSave(filePath)
+		}
+		if (options.notify !== false) this.notifyContentChange(filePath, content)
+	}
+
+	restoreDiskContent(filePath: string) {
+		const entry = this.entries.get(filePath)
+		if (!entry || entry.dirty || entry.content === entry.diskContent) return
+		entry.content = entry.diskContent
+		this.notifyContentChange(filePath, entry.content)
+	}
+
+	onPathChange(listener: PathChangeListener): () => void {
+		this.pathChangeListeners.add(listener)
+		return () => this.pathChangeListeners.delete(listener)
+	}
+
+	/** Hears every note with text that is not on the disk, each time one joins or leaves them. */
+	onUnsavedNotes(listener: UnsavedNotesListener): () => void {
+		this.unsavedNotesListeners.add(listener)
+		listener(this.unsavedNotes())
+		return () => this.unsavedNotesListeners.delete(listener)
+	}
+
+	/** Hears of a note whose text went to its history, because the person may only read it. */
+	onTextSetAside(listener: TextSetAsideListener): () => void {
+		this.textSetAsideListeners.add(listener)
+		return () => this.textSetAsideListeners.delete(listener)
+	}
+
+	private unsavedNotes(): string[] {
+		return Array.from(this.entries.values()).flatMap((entry) => (entry.dirty ? entry.filePath : []))
+	}
+
+	private notifyUnsavedNotes() {
+		if (this.unsavedNotesListeners.size === 0) return
+		const paths = this.unsavedNotes()
+		for (const listener of this.unsavedNotesListeners) listener(paths)
+	}
+
+	private setDirty(entry: NoteCacheEntry, dirty: boolean) {
+		if (entry.dirty === dirty) return
+		entry.dirty = dirty
+		this.notifyUnsavedNotes()
+	}
+
+	/** Resolves once no write of the note is running. */
+	async waitForWrite(filePath: string): Promise<void> {
+		await this.flushes.get(filePath)?.catch(() => {})
+	}
+
+	private notifyPathChange(oldPath: string, newPath: string | null) {
+		for (const listener of this.pathChangeListeners) listener(oldPath, newPath)
+	}
+
+	writeExternal(filePath: string, content: string) {
+		if (!isMarkdownPath(filePath)) return
+		const entry = this.entries.get(filePath)
+		if (!entry) return
+
+		this.write(filePath, content)
+		this.notifyContentChange(filePath, content)
+	}
+
+	primeClean(
+		filePath: string,
+		content: string,
+		hash: string,
+		options: { metadata?: FileMetadata } = {},
+	) {
+		if (!isMarkdownPath(filePath)) return
+		const existing = this.entries.get(filePath)
+		const now = Date.now()
+		const openTabCount = existing?.openTabCount ?? this.pendingOpenTabCounts.get(filePath) ?? 0
+		const saveTimer = this.saveTimers.get(filePath)
+		if (saveTimer) {
+			clearTimeout(saveTimer)
+			this.saveTimers.delete(filePath)
+		}
+		this.invalidateLoad(filePath)
+		this.pendingOpenTabCounts.delete(filePath)
+
+		this.entries.set(filePath, {
+			filePath,
+			content,
+			diskContent: content,
+			mtime: options.metadata?.modifiedAt ?? now,
+			hash,
+			metadata: options.metadata,
+			dirty: false,
+			lastAccessed: now,
+			openTabCount,
+		})
+		if (existing?.dirty) this.notifyUnsavedNotes()
+	}
+
+	forget(filePath: string, options: { descendants?: boolean } = {}) {
+		const paths = options.descendants
+			? Array.from(
+					new Set([
+						...this.entries.keys(),
+						...this.entryLoads.keys(),
+						...this.pendingOpenTabCounts.keys(),
+						...this.externalChangeLoads.keys(),
+					]),
+				).filter((path) => isPathOrDescendant(path, filePath))
+			: [filePath]
+
+		for (const path of paths) {
+			const saveTimer = this.saveTimers.get(path)
+			if (saveTimer) {
+				clearTimeout(saveTimer)
+				this.saveTimers.delete(path)
+			}
+			this.invalidateLoad(path)
+			const wasDirty = this.entries.get(path)?.dirty
+			this.entries.delete(path)
+			if (wasDirty) this.notifyUnsavedNotes()
+			this.contentChangeListeners.delete(path)
+			this.externalChangeLoads.delete(path)
+			this.pendingOpenTabCounts.delete(path)
+			this.notifyPathChange(path, null)
+		}
+	}
+
+	onContentChange(filePath: string, listener: ContentChangeListener): () => void {
+		if (!this.contentChangeListeners.has(filePath)) {
+			this.contentChangeListeners.set(filePath, new Set())
+		}
+		this.contentChangeListeners.get(filePath)!.add(listener)
+		return () => {
+			const listeners = this.contentChangeListeners.get(filePath)
+			if (listeners) {
+				listeners.delete(listener)
+				if (listeners.size === 0) this.contentChangeListeners.delete(filePath)
+			}
+		}
+	}
+
+	private notifyContentChange(filePath: string, content: string) {
+		const listeners = this.contentChangeListeners.get(filePath)
+		if (listeners) {
+			for (const listener of listeners) listener(filePath, content)
+		}
+	}
+
+	private scheduleSave(filePath: string) {
+		if (!isMarkdownPath(filePath)) return
+		const existing = this.saveTimers.get(filePath)
+		if (existing) clearTimeout(existing)
+
+		const timer = setTimeout(() => {
+			this.saveTimers.delete(filePath)
+			this.flush(filePath)
+		}, AUTOSAVE_DEBOUNCE_MS)
+
+		this.saveTimers.set(filePath, timer)
+	}
+
+	async flush(filePath: string): Promise<void> {
+		if (!isMarkdownPath(filePath)) return
+		const activeFlush = this.flushes.get(filePath)
+		if (activeFlush) {
+			await activeFlush
+			return this.flush(filePath)
+		}
+		const entry = this.entries.get(filePath)
+		if (!entry || !entry.dirty) return
+
+		const timer = this.saveTimers.get(filePath)
+		if (timer) {
+			clearTimeout(timer)
+			this.saveTimers.delete(filePath)
+		}
+
+		const flush = this.writeEntry(filePath, entry).finally(() => {
+			if (this.flushes.get(filePath) === flush) this.flushes.delete(filePath)
+		})
+		this.flushes.set(filePath, flush)
+		await flush
+	}
+
+	/** Joins a newer text of the file with the one that waits to be saved. A file that is gone is made
+	 * again by the save. */
+	private async joinDiskChange(filePath: string, entry: NoteCacheEntry): Promise<void> {
+		const { fs } = getPlatform()
+		while (fs.joinTypedText && this.entries.get(filePath) === entry) {
+			const disk = await fs.readFileSnapshot(filePath).catch(() => null)
+			if (!disk || disk.hash === entry.hash) return
+			const { content: typed, diskContent, hash } = entry
+			const joined = await fs.joinTypedText(diskContent, typed, disk.content)
+			if (entry.content !== typed || entry.hash !== hash) continue
+			if (joined !== typed) keepNoteVersion(filePath, disk.content, "external")
+			entry.content = joined
+			entry.diskContent = disk.content
+			entry.hash = disk.hash
+			entry.metadata = disk.metadata
+			entry.mtime = disk.metadata.modifiedAt
+			this.setDirty(entry, joined !== disk.content)
+			if (entry.dirty) this.scheduleSave(filePath)
+			this.notifyDiskContentChange(entry)
+			if (joined !== typed) this.notifyContentChange(filePath, joined)
+			return
+		}
+	}
+
+	private async writeEntry(filePath: string, entry: NoteCacheEntry): Promise<void> {
+		await this.joinDiskChange(filePath, entry)
+		const prepareContent = (content: string) =>
+			entry.prepareOnSave === false ? content : stampNote(filePath, content, "saved")
+		let sourceContent = entry.content
+		let preparedContent = await prepareContent(sourceContent)
+		while (entry.content !== sourceContent) {
+			sourceContent = entry.content
+			preparedContent = await prepareContent(sourceContent)
+		}
+		if (preparedContent !== sourceContent) {
+			entry.content = preparedContent
+			this.notifyContentChange(filePath, preparedContent)
+		}
+		if (preparedContent === entry.diskContent) {
+			this.setDirty(entry, false)
+			entry.prepareOnSave = undefined
+			return
+		}
+
+		let snapshot: FileSnapshot
+		try {
+			snapshot = await writeNoteSnapshot(filePath, preparedContent)
+		} catch (error) {
+			if (canWriteVaultPath(filePath)) throw error
+			await this.setTextAside(filePath, entry)
+			return
+		}
+		entry.diskContent = preparedContent
+		entry.hash = snapshot.hash
+		entry.metadata = snapshot.metadata
+		entry.mtime = snapshot.metadata.modifiedAt
+		this.setDirty(entry, entry.content !== preparedContent)
+		if (!entry.dirty) entry.prepareOnSave = undefined
+		if (entry.dirty) {
+			this.scheduleSave(entry.filePath)
+			return
+		}
+		this.notifyDiskContentChange(entry)
+	}
+
+	/** Shows what the file has again, once the text that it cannot have is in the history. */
+	private async setTextAside(filePath: string, entry: NoteCacheEntry): Promise<void> {
+		const { fs } = getPlatform()
+		if (!fs.keepNoteVersion) throw new Error(`The text of ${filePath} has nowhere to go`)
+		let kept: string
+		do {
+			kept = entry.content
+			await fs.keepNoteVersion(filePath, kept, "external")
+		} while (entry.content !== kept)
+		entry.content = entry.diskContent
+		entry.prepareOnSave = undefined
+		this.setDirty(entry, false)
+		this.notifyContentChange(filePath, entry.content)
+		this.tellTextSetAside(filePath)
+	}
+
+	/** Also for text that something else put in the history of its note. */
+	tellTextSetAside(filePath: string) {
+		for (const listener of this.textSetAsideListeners) listener(filePath)
+	}
+
+	onDiskContentChange(listener: DiskContentListener): () => void {
+		this.diskContentListeners.add(listener)
+		return () => this.diskContentListeners.delete(listener)
+	}
+
+	private notifyDiskContentChange(entry: NoteCacheEntry) {
+		for (const listener of this.diskContentListeners) listener(entry)
+	}
+
+	async flushAll(): Promise<void> {
+		const dirtyPaths = Array.from(this.entries.entries()).flatMap(([path, entry]) =>
+			entry.dirty ? [path] : [],
+		)
+
+		await Promise.all(dirtyPaths.map((p) => this.flush(p)))
+	}
+
+	renamePath(oldPath: string, newPath: string) {
+		if (oldPath === newPath) return
+		const paths = Array.from(this.entries.keys()).filter(
+			(path) => replacePathPrefix(path, oldPath, newPath) !== null,
+		)
+		const pendingPaths = Array.from(
+			new Set([...this.pendingOpenTabCounts.keys(), ...this.entryLoads.keys()]),
+		).filter((path) => replacePathPrefix(path, oldPath, newPath) !== null)
+
+		for (const path of paths) {
+			const nextPath = replacePathPrefix(path, oldPath, newPath)
+			const entry = this.entries.get(path)
+			if (!nextPath || !entry) continue
+
+			const saveTimer = this.saveTimers.get(path)
+			if (saveTimer) {
+				clearTimeout(saveTimer)
+				this.saveTimers.delete(path)
+			}
+			const contentListeners = this.contentChangeListeners.get(path)
+			const externalChangeLoad = this.externalChangeLoads.get(path)
+			this.entries.delete(path)
+			this.contentChangeListeners.delete(path)
+			this.externalChangeLoads.delete(path)
+
+			entry.filePath = nextPath
+			this.entries.set(nextPath, entry)
+			if (contentListeners) this.contentChangeListeners.set(nextPath, contentListeners)
+			if (externalChangeLoad) this.externalChangeLoads.set(nextPath, externalChangeLoad)
+
+			if (entry.dirty) {
+				this.scheduleSave(nextPath)
+				this.notifyUnsavedNotes()
+			}
+			this.notifyPathChange(path, nextPath)
+		}
+
+		for (const path of pendingPaths) {
+			const nextPath = replacePathPrefix(path, oldPath, newPath)
+			if (!nextPath) continue
+			const openTabCount = this.pendingOpenTabCounts.get(path) ?? 0
+			this.invalidateLoad(path)
+			if (openTabCount === 0) continue
+			this.pendingOpenTabCounts.delete(path)
+			this.pendingOpenTabCounts.set(
+				nextPath,
+				(this.pendingOpenTabCounts.get(nextPath) ?? 0) + openTabCount,
+			)
+			void this.loadEntry(nextPath).catch(() => {})
+		}
+	}
+
+	openTab(filePath: string) {
+		if (!isMarkdownPath(filePath)) return
+		const entry = this.entries.get(filePath)
+		if (entry) {
+			entry.openTabCount++
+			return
+		}
+		this.pendingOpenTabCounts.set(filePath, (this.pendingOpenTabCounts.get(filePath) ?? 0) + 1)
+		void this.loadEntry(filePath).catch(() => {})
+	}
+
+	async closeTab(filePath: string) {
+		if (!isMarkdownPath(filePath)) return
+		const entry = this.entries.get(filePath)
+		if (!entry) {
+			const pendingCount = this.pendingOpenTabCounts.get(filePath)
+			if (pendingCount) {
+				const nextCount = Math.max(0, pendingCount - 1)
+				if (nextCount === 0) this.pendingOpenTabCounts.delete(filePath)
+				else this.pendingOpenTabCounts.set(filePath, nextCount)
+			}
+			return
+		}
+
+		if (entry.dirty) await this.flush(filePath)
+
+		entry.openTabCount = Math.max(0, entry.openTabCount - 1)
+	}
+
+	handleExternalChange(filePath: string, newHash: string): Promise<void> {
+		if (!isMarkdownPath(filePath)) return Promise.resolve()
+		const existing = this.externalChangeLoads.get(filePath)
+		if (existing) {
+			existing.latestHash = newHash
+			return existing.promise
+		}
+		const load = {
+			latestHash: newHash,
+			promise: Promise.resolve(),
+		}
+		load.promise = this.processExternalChanges(filePath, load).finally(() => {
+			this.externalChangeLoads.delete(filePath)
+		})
+		this.externalChangeLoads.set(filePath, load)
+		return load.promise
+	}
+
+	private async processExternalChanges(
+		filePath: string,
+		load: ExternalChangeLoad,
+		processedHash: string | null = null,
+	): Promise<void> {
+		if (processedHash === load.latestHash) return
+		const targetHash: string = load.latestHash
+		const entry = this.entries.get(filePath)
+		if (!entry || targetHash === entry.hash) return
+		if (entry.dirty && getPlatform().fs.joinTypedText) {
+			await this.joinDiskChange(filePath, entry)
+			return this.processExternalChanges(filePath, load, targetHash)
+		}
+		if (entry.dirty) {
+			getPlatform()
+				.fs.readFile(filePath)
+				.then((text) => keepNoteVersion(filePath, text, "external"))
+				.catch((error) => console.error("[history] a note was not read:", { error, filePath }))
+			this.notifyExternalChange({ filePath, kind: "conflict" })
+			return
+		}
+
+		const platform = getPlatform()
+		const snapshot = await platform.fs.readFileSnapshot(filePath)
+		const content = snapshot.content
+		const actualHash = snapshot.hash
+		const contentChanged = content !== entry.content
+		if (contentChanged) keepNoteVersion(filePath, entry.content, "external")
+		entry.content = content
+		entry.diskContent = content
+		entry.hash = actualHash
+		entry.metadata = snapshot.metadata
+		entry.mtime = snapshot.metadata.modifiedAt
+
+		if (contentChanged) {
+			this.notifyDiskContentChange(entry)
+			this.notifyContentChange(filePath, content)
+			this.notifyExternalChange({ filePath, kind: "overwrite" })
+		}
+
+		return this.processExternalChanges(filePath, load, targetHash)
+	}
+
+	private notifyExternalChange(event: ExternalChangeEvent) {
+		for (const listener of this.externalChangeListeners) listener(event)
+	}
+
+	onExternalChange(listener: ExternalChangeListener): () => void {
+		this.externalChangeListeners.push(listener)
+		return () => {
+			this.externalChangeListeners = this.externalChangeListeners.filter((l) => l !== listener)
+		}
+	}
+
+	private async runEviction() {
+		const now = Date.now()
+		const toEvict: string[] = []
+
+		for (const [path, entry] of this.entries) {
+			if (entry.openTabCount > 0) continue
+			if (now - entry.lastAccessed > EVICTION_IDLE_MS) {
+				toEvict.push(path)
+			}
+		}
+
+		await Promise.all(
+			toEvict.map(async (path) => {
+				await this.flush(path)
+				this.entries.delete(path)
+			}),
+		)
+	}
+
+	getEntry(filePath: string): NoteCacheEntry | undefined {
+		return this.entries.get(filePath)
+	}
+
+	isDirty(filePath: string): boolean {
+		return this.entries.get(filePath)?.dirty ?? false
+	}
+
+	clear() {
+		this.stop()
+		this.entries.clear()
+		this.notifyUnsavedNotes()
+		this.externalChangeLoads.clear()
+		this.entryLoads.clear()
+		this.pendingOpenTabCounts.clear()
+		this.loadVersions.clear()
+		this.flushes.clear()
+	}
+}
+
+export const noteCache = new NoteCache()

@@ -1,16 +1,3 @@
-import {
-	deleteImpact,
-	forgetImpact,
-	getErrorMessage,
-	leaveImpact,
-	linkVaultFolder,
-	resolveSyncServerUrl,
-	unlinkImpact,
-	unlinkVaultFolder,
-	useVaultStore,
-	type VaultImpact,
-	type VaultListItem,
-} from "@pitaya/core"
 import { useCallback, useRef, useState } from "react"
 
 import type { ImpactCell } from "@/components/ui/dialogTypes"
@@ -30,6 +17,17 @@ import { showVaultError } from "@/features/vault/vaultErrors"
 import { vaultServerLabel } from "@/features/vault/vaultStatus"
 import { locateVaultFolder } from "@/features/vault/vaultSyncAdapter"
 import { reauthorizeMobileVault } from "@/platform/vaultAccess"
+import { useVaultStore } from "@/stores/vaultStore"
+import { resolveSyncServerUrl } from "@/sync/serverConfig"
+import { getErrorMessage } from "@/utils/reportAppError"
+import { linkVaultFolder, unlinkVaultFolder, type VaultListItem } from "@/vault/addVault"
+import {
+	deleteImpact,
+	forgetImpact,
+	leaveImpact,
+	unlinkImpact,
+	type VaultImpact,
+} from "@/vault/vaultImpacts"
 
 export interface PendingConfirm {
 	impact: VaultImpact

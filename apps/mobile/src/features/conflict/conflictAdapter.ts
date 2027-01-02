@@ -1,10 +1,8 @@
-import {
-	getNotePathPresentation,
-	noteCache,
-	useSyncStore,
-} from "@pitaya/core"
-import { type ConflictResolution, getPlatform } from "@pitaya/platform"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
+import { noteCache } from "@/notes/noteCache"
+import { type ConflictResolution, getPlatform } from "@/platform"
+import { useSyncStore } from "@/stores/syncStore"
+import { toVaultRelativePath } from "@/utils/paths"
+import { getNotePathPresentation } from "@/vault/fileName"
 
 export interface NoteConflict {
 	filePath: string

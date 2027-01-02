@@ -1,0 +1,60 @@
+export interface FileEntry {
+	path: string
+	name: string
+	isDir: boolean
+	size?: number
+	mtime?: number
+}
+
+export interface FileMetadata {
+	createdAt: number
+	modifiedAt: number
+}
+
+export interface FileSnapshot {
+	content: string
+	hash: string
+	metadata: FileMetadata
+}
+
+export interface WatchEvent {
+	path: string
+	kind: "created" | "modified" | "deleted" | "renamed"
+	watcherId?: string
+	entry?: FileEntry
+	/** Where a `deleted` file or folder went, when it only has another path now. */
+	movedTo?: string
+}
+
+export interface WatchOptions {
+	includeHidden?: boolean
+	followSymlinks?: boolean
+}
+
+export interface FileSystem {
+	/** Keeps an earlier text of a note that no write replaces, because it is not on the disk. */
+	keepNoteVersion?(path: string, content: string, reason: "external" | "restore"): Promise<void>
+	readFile(path: string): Promise<string>
+	readFileSnapshot(path: string): Promise<FileSnapshot>
+	readBinaryFile?(path: string): Promise<Uint8Array>
+	writeFileSnapshot?(path: string, content: string): Promise<FileSnapshot>
+	/** One text with what was typed over `base` and what something else made of `base` meanwhile. */
+	joinTypedText?(base: string, typed: string, current: string): Promise<string>
+	writeFile(path: string, content: string): Promise<void>
+	atomicWriteFile(path: string, content: string): Promise<void>
+	/** Writes a text made from `base`. Returns `false`, without writing, when the file has another one.
+	 * A file that is missing is made when `base` is empty. */
+	editFile(path: string, base: string, content: string): Promise<boolean>
+	writeBinaryFile(path: string, data: Uint8Array): Promise<void>
+	deleteFile(path: string): Promise<void>
+	renameFile(oldPath: string, newPath: string): Promise<void>
+	createDir(path: string): Promise<void>
+	listDir(path: string): Promise<FileEntry[]>
+	hashFile(path: string): Promise<string>
+	getFileMetadata(path: string): Promise<FileMetadata>
+	startWatching(
+		path: string,
+		callback: (event: WatchEvent) => void,
+		options?: WatchOptions,
+	): Promise<() => void>
+}

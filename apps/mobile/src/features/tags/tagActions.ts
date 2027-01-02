@@ -1,7 +1,8 @@
-import { getErrorMessage, useTagsStore } from "@pitaya/core"
 import { Alert } from "react-native"
 
 import { toast } from "@/features/feedback/useToast"
+import { useTagsStore } from "@/stores/tagsStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 export function getTagNameError(value: string): string | null {
 	const name = value.trim().replace(/^#/, "")

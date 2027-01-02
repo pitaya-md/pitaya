@@ -1,4 +1,4 @@
-import { joinPath } from "@pitaya/platform/utils"
+import { joinPath } from "@/utils/paths"
 
 import { PitayaNative } from "../../modules/pitaya-native"
 import { askCore, askCoreNow } from "./core"

@@ -1,4 +1,3 @@
-import { oneAtATime, useAuthStore, useRemoteVaultStore, useVaultStore } from "@pitaya/core"
 import { useEffect, useSyncExternalStore } from "react"
 
 import { type DatabasePreset, readDatabasePreset } from "@/platform/databases"
@@ -13,6 +12,10 @@ import {
 	type TemplateList,
 	type TemplateSource,
 } from "@/platform/templates"
+import { useAuthStore } from "@/stores/authStore"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { oneAtATime } from "@/utils/oneAtATime"
 
 /** A database that someone of the team shared. */
 export interface TeamDatabase extends DatabasePreset {

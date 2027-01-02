@@ -1,4 +1,3 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { ActivityIndicator, FlatList, Platform, StyleSheet } from "react-native"
@@ -13,6 +12,8 @@ import { dismissSheet } from "@/features/navigation/routes"
 import { NoteMatchRow } from "@/features/search/NoteMatchRow"
 import { type NoteMatch, useNoteTitleMatches } from "@/features/search/useNoteTitleMatches"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const IS_IOS = Platform.OS === "ios"
 const FIELD_DELAY_MS = 350

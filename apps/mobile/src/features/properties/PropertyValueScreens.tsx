@@ -1,4 +1,3 @@
-import { getPlatform } from "@pitaya/platform"
 import { useEffect, useRef, useState } from "react"
 
 import { FormRow, FormSection } from "@/components/ui/Form"
@@ -11,6 +10,7 @@ import type { PropertyKeyboard } from "@/features/properties/propertyControlType
 import { popPropertyRoute, pushPropertyRoute } from "@/features/properties/propertyRoutes"
 import { PropertyScreen } from "@/features/properties/PropertyScreen"
 import type { NoteProperties } from "@/features/properties/useNoteProperties"
+import { getPlatform } from "@/platform"
 import type { NoteProperty, PropertyBase } from "@/platform/properties"
 import { toLocalDate } from "@/platform/tasks"
 

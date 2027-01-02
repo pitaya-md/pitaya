@@ -1,0 +1,76 @@
+import type { EffectiveAccess, EffectiveAccessLevel, EffectiveAccessRule } from "@/platform"
+import { normalizeUnicode } from "@/utils/paths"
+
+export interface AccessEvaluator {
+	readonly restricted: boolean
+	canRead: (relativePath: string, isDirectory?: boolean) => boolean
+	canWrite: (relativePath: string, isDirectory?: boolean) => boolean
+	canWriteTree: (relativePath: string, isDirectory: boolean) => boolean
+}
+
+const LEVEL_RANK: Record<EffectiveAccessLevel, number> = { none: 0, view: 1, edit: 2 }
+
+function normalizeAccessPath(relativePath: string, isDirectory = false): string {
+	const trimmed = normalizeUnicode(relativePath)
+		.replaceAll("\\", "/")
+		.replace(/^\.\/+/, "")
+		.replace(/^\/+/, "")
+		.replace(/\/{2,}/g, "/")
+	if (!isDirectory) return trimmed.replace(/\/+$/, "")
+	if (!trimmed) return ""
+	return trimmed.endsWith("/") ? trimmed : `${trimmed}/`
+}
+
+function accessRuleCovers(rulePath: string, path: string): boolean {
+	return rulePath === path || (rulePath.endsWith("/") && path.startsWith(rulePath))
+}
+
+function isAtLeastAccessLevel(
+	level: EffectiveAccessLevel,
+	required: EffectiveAccessLevel,
+): boolean {
+	return LEVEL_RANK[level] >= LEVEL_RANK[required]
+}
+
+const FULL_ACCESS_EVALUATOR: AccessEvaluator = {
+	restricted: false,
+	canRead: () => true,
+	canWrite: () => true,
+	canWriteTree: () => true,
+}
+
+export function createAccessEvaluator(access: EffectiveAccess | null): AccessEvaluator {
+	if (!access || access.all) return FULL_ACCESS_EVALUATOR
+	const rules: EffectiveAccessRule[] = access.rules
+		.map((rule) => ({ ...rule, path: normalizeUnicode(rule.path) }))
+		.sort((left, right) => right.path.length - left.path.length)
+	const cache = new Map<string, EffectiveAccessLevel>()
+
+	const levelOfNormalized = (path: string): EffectiveAccessLevel => {
+		const cached = cache.get(path)
+		if (cached) return cached
+		const rule = rules.find((candidate) => accessRuleCovers(candidate.path, path))
+		const level = rule?.level ?? access.base
+		cache.set(path, level)
+		return level
+	}
+
+	const levelOf = (relativePath: string, isDirectory = false) =>
+		levelOfNormalized(normalizeAccessPath(relativePath, isDirectory))
+
+	return {
+		restricted: true,
+		canRead: (relativePath, isDirectory) =>
+			isAtLeastAccessLevel(levelOf(relativePath, isDirectory), "view"),
+		canWrite: (relativePath, isDirectory) =>
+			isAtLeastAccessLevel(levelOf(relativePath, isDirectory), "edit"),
+		canWriteTree: (relativePath, isDirectory) => {
+			const path = normalizeAccessPath(relativePath, isDirectory)
+			if (!isAtLeastAccessLevel(levelOfNormalized(path), "edit")) return false
+			if (!isDirectory) return true
+			return rules.every(
+				(rule) => !rule.path.startsWith(path) || isAtLeastAccessLevel(rule.level, "edit"),
+			)
+		},
+	}
+}

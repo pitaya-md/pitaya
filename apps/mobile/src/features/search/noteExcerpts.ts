@@ -1,6 +1,7 @@
-import { getPlatform } from "@pitaya/platform"
-import { type PropertyMap, parseFrontmatter } from "@pitaya/properties"
 import { useEffect, useSyncExternalStore } from "react"
+
+import { parseFrontmatter, type PropertyMap } from "@/notes/frontmatter"
+import { getPlatform } from "@/platform"
 
 export interface NoteExcerpt {
 	firstLine: string

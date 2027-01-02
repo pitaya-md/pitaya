@@ -1,13 +1,14 @@
-import { changesFileHere, getNoteTitle, useAuthStore, useVaultStore } from "@pitaya/core"
-import { getPlatform, type NotificationActivation } from "@pitaya/platform"
-import { isMarkdownPath, joinPath, VAULT_FILES } from "@pitaya/platform/utils"
-
 import { getMemberName } from "@/features/collab/collabAdapter"
 import { getCommentAuthor, refreshComments } from "@/features/comments/commentsStore"
 import { openNote, presentSheet } from "@/features/navigation/routes"
+import { getPlatform, type NotificationActivation } from "@/platform"
 import { type CommentNews, isMentionedInNote, readCommentNews } from "@/platform/comments"
 import type { TasksSettings } from "@/platform/settings"
 import { getSettings } from "@/platform/settingsState"
+import { useAuthStore } from "@/stores/authStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { changesFileHere } from "@/sync/activity"
+import { getNoteTitle, isMarkdownPath, joinPath, VAULT_FILES } from "@/utils/paths"
 
 const NOTIFICATION_KIND = "comment"
 const PREVIEW_LENGTH = 140

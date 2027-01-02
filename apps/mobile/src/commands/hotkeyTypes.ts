@@ -1,0 +1,26 @@
+import type { CommandEntry, CommandHotkeyScope } from "./types"
+
+export type HotkeyScope = CommandHotkeyScope
+
+export interface HotkeyBinding extends Pick<CommandEntry, "id" | "label" | "category"> {
+	scope: HotkeyScope
+	defaultKeys: string
+	keys: string
+	enabled: boolean
+}
+
+export interface HotkeyOverride {
+	keys?: string
+	enabled?: boolean
+}
+
+export type HotkeyOverrides = Record<string, HotkeyOverride>
+
+export interface ParsedHotkey {
+	mod: boolean
+	shift: boolean
+	alt: boolean
+	ctrl: boolean
+	meta: boolean
+	key: string
+}

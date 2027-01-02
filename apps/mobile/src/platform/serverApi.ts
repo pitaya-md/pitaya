@@ -1,21 +1,10 @@
-import type { Platform } from "@pitaya/platform"
-import * as endpoints from "@pitaya/sync-api"
 
 import { activeServerUrl } from "./activeServer"
 import { askCore, hasCore } from "./core"
-import { getServerDeviceId, sessionTokens } from "./session"
-
-export async function serverClient(serverUrl = activeServerUrl()): Promise<endpoints.ApiClient> {
-	return new endpoints.ApiClient(serverUrl, {
-		deviceId: await getServerDeviceId(serverUrl),
-		tokens: sessionTokens,
-	})
-}
+import type { Platform } from "./index"
 
 export const accountApi = {
 	getUser: async (serverUrl) => (hasCore ? await askCore((core) => core.account(serverUrl)) : null),
-	getCapabilities: async (serverUrl) =>
-		await endpoints.getServerCapabilities(new endpoints.ApiClient(serverUrl, {})),
 } satisfies Platform["account"]
 
 export const devicesApi = {

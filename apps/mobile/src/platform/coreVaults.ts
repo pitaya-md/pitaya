@@ -1,18 +1,17 @@
-import type { FileEntry, FileMetadata } from "@pitaya/platform"
-import { joinPath, normalizePath, toVaultRelativePath } from "@pitaya/platform/utils"
-import { toFileEntry } from "@pitaya/platform/vault"
+import { joinPath, normalizePath, toVaultRelativePath } from "@/utils/paths"
+import { toFileEntry } from "@/vault/vaultFiles"
 
 import type { PitayaCoreModule, VaultEntry } from "../../modules/pitaya-core"
 import { askCore, CoreProblem } from "./core"
 import { hasFolderAccess } from "./deviceFolders"
 import { MobileReauthorizationRequiredError } from "./errors"
+import type { FileEntry, FileMetadata } from "./index"
 import {
 	findMobileVaultRootByPath,
 	getDiskLocation,
 	getMobileVaultAccess,
 	getRootFolderName,
 	type MobileVaultRootRecord,
-	rememberActualUri,
 } from "./vaultRoots"
 
 /** A file or folder of a vault that the core reads and writes. `path` is relative to the vault. */
@@ -72,12 +71,5 @@ export function toCoreFileMetadata(file: { created: number; modified: number }):
 
 export async function scanCoreVault(vault: CorePath): Promise<FileEntry[]> {
 	const entries = await askVault(vault, (core, location) => core.vaultEntries(location))
-	return entries.map((entry) => {
-		const file = toCoreFileEntry(vault, entry)
-		if (entry.diskPath !== null) {
-			const segments = entry.diskPath.split("/").map(encodeURIComponent)
-			rememberActualUri(file.path, [vault.root.directoryUri, ...segments].join("/"))
-		}
-		return file
-	})
+	return entries.map((entry) => toCoreFileEntry(vault, entry))
 }

@@ -1,10 +1,10 @@
-import { formatRelativeTime } from "@pitaya/core"
 import { Text, View } from "react-native"
 
 import { ListCell, listCellStyles } from "@/features/search/ListCell"
 import { HighlightedTitle } from "@/features/search/SearchSnippetText"
 import type { NoteMatch } from "@/features/search/useNoteTitleMatches"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { formatRelativeTime } from "@/utils/time"
 
 export function NoteMatchRow({
 	first,

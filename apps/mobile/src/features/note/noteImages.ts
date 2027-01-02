@@ -1,10 +1,10 @@
-import { getErrorMessage } from "@pitaya/core"
 import { File } from "expo-file-system"
 import * as ImagePicker from "expo-image-picker"
 
 import { noteEditors } from "@/features/editor/noteEditors"
 import { toast } from "@/features/feedback/useToast"
 import { extensionForMimeType, saveNoteImage, writeNoteImage } from "@/features/note/noteImageFiles"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const MOBILE_INSERT_TEXT_COMMAND = "mobile.insert-text"
 

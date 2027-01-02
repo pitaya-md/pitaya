@@ -1,6 +1,3 @@
-import type { FileEntry } from "@pitaya/platform"
-import { getParentPath, joinPath, splitExtension } from "@pitaya/platform/utils"
-
 import type {
 	ConflictPolicy,
 	CsvMode,
@@ -8,7 +5,9 @@ import type {
 	ObsidianMode,
 	PlannedFile,
 } from "@/features/importExport/importTypes"
+import type { FileEntry } from "@/platform"
 import { type ImportFile, portableName } from "@/platform/imports"
+import { getParentPath, joinPath, splitExtension } from "@/utils/paths"
 
 export function formatCount(value: number): string {
 	return value.toLocaleString("en-US")

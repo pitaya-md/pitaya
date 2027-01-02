@@ -1,13 +1,8 @@
-import {
-	assertVaultPathWritable,
-	getParentPath,
-	getVaultIndex,
-	trackCreatedFiles,
-	useVaultStore,
-} from "@pitaya/core"
-
-import { findDailyNote, makeDailyNote } from "@/platform/templates"
 import { getSettings } from "@/platform/settingsState"
+import { findDailyNote, makeDailyNote } from "@/platform/templates"
+import { assertVaultPathWritable } from "@/stores/accessStore"
+import { getVaultIndex, trackCreatedFiles, useVaultStore } from "@/stores/vaultStore"
+import { getParentPath } from "@/utils/paths"
 
 /** The index adds a note without the folders that came with it, so a new folder asks for a scan. */
 export async function trackNewNote(filePath: string): Promise<void> {

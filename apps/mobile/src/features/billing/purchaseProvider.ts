@@ -1,7 +1,7 @@
-import { BILLING_URL } from "@pitaya/core"
 import * as WebBrowser from "expo-web-browser"
 
 import { refreshPlan } from "@/features/billing/billingAdapter"
+import { BILLING_URL } from "@/sync/serverConfig"
 
 export type PurchaseProviderId = "web-checkout" | "app-store" | "play-billing"
 

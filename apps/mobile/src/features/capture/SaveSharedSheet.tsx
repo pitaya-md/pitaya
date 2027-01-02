@@ -1,4 +1,3 @@
-import { getErrorMessage, useAccessStore, useVaultStore } from "@pitaya/core"
 import { router, Stack } from "expo-router"
 import { useEffect, useState } from "react"
 import { Alert } from "react-native"
@@ -17,7 +16,11 @@ import {
 import { toast } from "@/features/feedback/useToast"
 import { useVaultDisplayName } from "@/features/file-explorer/vaultDisplayName"
 import { dismissSheet, openNote, presentSheet } from "@/features/navigation/routes"
+import { useAccessStore } from "@/stores/accessStore"
+import { useVaultStore } from "@/stores/vaultStore"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { getErrorMessage } from "@/utils/reportAppError"
+
 import { PitayaNative } from "../../../modules/pitaya-native"
 
 const SHOWN_TEXT = 240

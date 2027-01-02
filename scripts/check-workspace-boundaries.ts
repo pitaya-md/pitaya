@@ -13,27 +13,8 @@ interface WorkspacePackage {
 
 const workspaceRoots = ["apps", "packages"]
 const allowedDependencies: Record<string, readonly string[]> = {
-	"@pitaya/commands": ["@pitaya/platform"],
-	"@pitaya/platform": [],
-	"@pitaya/properties": [],
-	"@pitaya/renderer": ["@pitaya/properties"],
-	"@pitaya/sync-api": ["@pitaya/platform"],
-	"@pitaya/core": [
-		"@pitaya/commands",
-		"@pitaya/platform",
-		"@pitaya/properties",
-		"@pitaya/sync-api",
-	],
 	"@pitaya.md/api": [],
-	"@pitaya/mobile": [
-		"@pitaya.md/api",
-		"@pitaya/commands",
-		"@pitaya/core",
-		"@pitaya/platform",
-		"@pitaya/properties",
-		"@pitaya/renderer",
-		"@pitaya/sync-api",
-	],
+	"@pitaya/mobile": ["@pitaya.md/api"],
 }
 
 interface SourceBoundaryRule {
@@ -77,20 +58,6 @@ const sourceBoundaryRules: Record<string, SourceBoundaryRule> = {
 		forbiddenImports: portableForbiddenImports,
 		forbiddenIdentifiers: portableForbiddenIdentifiers,
 	},
-	"@pitaya/renderer": {
-		forbiddenImports: portableForbiddenImports,
-		forbiddenIdentifiers: portableForbiddenIdentifiers,
-	},
-	"@pitaya/platform": {
-		forbiddenImports: [...portableForbiddenImports, /^(expo|expo-[\w-]+|react-native[\w-]*)($|\/)/],
-		forbiddenIdentifiers: portableForbiddenIdentifiers.filter(
-			(identifier) => identifier !== "window",
-		),
-	},
-	"@pitaya/sync-api": {
-		forbiddenImports: portableForbiddenImports,
-		forbiddenIdentifiers: portableForbiddenIdentifiers,
-	},
 }
 
 const commandSurfaceRules: readonly CommandSurfaceRule[] = [
@@ -103,8 +70,8 @@ const commandSurfaceRules: readonly CommandSurfaceRule[] = [
 		pattern: /\b(registerCommands?|registerMany)\s*\(/,
 		message: "must register app/plugin commands only through the central command owners",
 		allowedPaths: [
-			"packages/commands/src/index.ts",
-			"packages/commands/src/CommandRegistry.ts",
+			"apps/mobile/src/commands/index.ts",
+			"apps/mobile/src/commands/CommandRegistry.ts",
 			"apps/mobile/src/features/plugins/startPlugins.ts",
 			"apps/mobile/src/bootstrap/appCommands.ts",
 			"apps/mobile/src/bootstrap/mobileHost.ts",
@@ -113,7 +80,7 @@ const commandSurfaceRules: readonly CommandSurfaceRule[] = [
 	{
 		pattern: /\bcommand\.execute\s*\(/,
 		message: "must execute commands through commandRegistry.execute or executeCommand",
-		allowedPaths: ["packages/commands/src/CommandRegistry.ts"],
+		allowedPaths: ["apps/mobile/src/commands/CommandRegistry.ts"],
 	},
 ]
 

@@ -1,8 +1,8 @@
-import type { EditorMode } from "@pitaya/core"
 import { Platform } from "react-native"
 
 import type { MenuGroup } from "@/components/ui/menuTypes"
 import type { SymbolName } from "@/components/ui/Symbol"
+import type { EditorMode } from "@/stores/editorStore"
 
 export interface NoteMenuHandlers {
 	bookmarked: boolean

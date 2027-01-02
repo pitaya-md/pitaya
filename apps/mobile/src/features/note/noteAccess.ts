@@ -1,6 +1,9 @@
-import { canWriteVaultPath, useAccessStore, useSyncStore, useVaultStore } from "@pitaya/core"
-import { toVaultRelativePath } from "@pitaya/platform/utils"
 import { useSyncExternalStore } from "react"
+
+import { canWriteVaultPath, useAccessStore } from "@/stores/accessStore"
+import { useSyncStore } from "@/stores/syncStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { toVaultRelativePath } from "@/utils/paths"
 
 /** Whether the vault takes changes to a note. One that stays out of sync is free. */
 export function canEditNote(filePath: string | null | undefined): boolean {

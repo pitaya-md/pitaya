@@ -1,15 +1,10 @@
-import {
-	assertVaultPathWritable,
-	mutateNote,
-	noteCache,
-	reportAppError,
-	useVaultStore,
-} from "@pitaya/core"
-import { joinPath, VAULT_FILES } from "@pitaya/platform/utils"
 import { type Href, router } from "expo-router"
 
 import { toast, toastWithUndo } from "@/features/feedback/useToast"
 import { refreshTasks } from "@/features/today/tasksStore"
+import { mutateNote } from "@/notes/mutateNote"
+import { noteCache } from "@/notes/noteCache"
+import { getSettings } from "@/platform/settingsState"
 import {
 	addTask,
 	answerReminder,
@@ -19,7 +14,10 @@ import {
 	type TaskAnswer,
 	type TaskChange,
 } from "@/platform/tasks"
-import { getSettings } from "@/platform/settingsState"
+import { assertVaultPathWritable } from "@/stores/accessStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { joinPath, VAULT_FILES } from "@/utils/paths"
+import { reportAppError } from "@/utils/reportAppError"
 
 const NOT_UPDATED = "Pitaya could not update this task. The note may have changed or be read-only."
 const NOT_DELETED = "Pitaya could not delete this task. The note may have changed or be read-only."

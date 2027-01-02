@@ -16,7 +16,7 @@ use crate::{
     vaults::access_for,
 };
 
-/// What `packages/sync-api` does not settle about the real server.
+/// What the clients do not settle about the real server.
 #[derive(Clone, Debug)]
 pub struct Rules {
     pub has_prelogin: bool,

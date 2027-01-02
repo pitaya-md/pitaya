@@ -1,17 +1,14 @@
-import {
-	extractHeadings,
-	type NoteHeading,
-	noteCache,
-	useNoteIndexStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { type Backlink, getPlatform } from "@pitaya/platform"
-import { joinPath, toVaultRelativePath } from "@pitaya/platform/utils"
-import { extractFrontmatterBody } from "@pitaya/properties"
 import { useEffect, useState } from "react"
 
 import { noteEditors } from "@/features/editor/noteEditors"
+import { extractFrontmatterBody } from "@/notes/frontmatter"
+import { noteCache } from "@/notes/noteCache"
+import { useNoteIndexStore } from "@/notes/noteIndex"
+import { extractHeadings, type NoteHeading } from "@/notes/outline"
+import { type Backlink, getPlatform } from "@/platform"
 import { findUnlinkedMentions } from "@/platform/search"
+import { useVaultStore } from "@/stores/vaultStore"
+import { joinPath, toVaultRelativePath } from "@/utils/paths"
 
 export interface UnlinkedMentionView {
 	sourcePath: string

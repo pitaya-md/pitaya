@@ -1,9 +1,9 @@
-import { CLOUD_SERVER_LABEL, getSyncServerLabel, type VaultListItem } from "@pitaya/core"
-
 import type { SymbolName } from "@/components/ui/Symbol"
 import type { ServerVault } from "@/features/vault/serverVaults"
 import { DEVICE_LABEL } from "@/features/vault/useVaultListItems"
 import type { MobileVaultAccess } from "@/features/vault/vaultAccess"
+import { CLOUD_SERVER_LABEL, getSyncServerLabel } from "@/sync/serverConfig"
+import type { VaultListItem } from "@/vault/addVault"
 
 export interface VaultStatusLine {
 	label: string

@@ -1,4 +1,3 @@
-import { getErrorMessage } from "@pitaya/core"
 import { type Href, router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 
@@ -15,6 +14,7 @@ import {
 	type Template,
 	type TemplatePlace,
 } from "@/platform/templates"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const SAMPLE_NOTE_TITLE = "Design review"
 

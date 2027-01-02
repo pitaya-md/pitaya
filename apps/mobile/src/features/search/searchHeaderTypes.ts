@@ -1,7 +1,6 @@
-import type { FolderNoteCount } from "@pitaya/core"
-import type { VaultTag } from "@pitaya/platform"
-
 import type { SearchFilter } from "@/features/search/searchQuery"
+import type { VaultTag } from "@/platform"
+import type { FolderNoteCount } from "@/vault/folders"
 
 /** Asks the field for something that typing did not do. A new `id` is a new request. */
 export interface SearchFieldRequest {

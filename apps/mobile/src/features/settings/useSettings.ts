@@ -1,8 +1,8 @@
-import { reportAppError } from "@pitaya/core"
 import { useSyncExternalStore } from "react"
 
 import type { AppSettings } from "@/platform/settings"
 import { changeSettings, getSettings, subscribeSettings } from "@/platform/settingsState"
+import { reportAppError } from "@/utils/reportAppError"
 
 /** `select` returns a part of the settings, not a new object. */
 export function useSettings<T>(select: (settings: AppSettings) => T): T {

@@ -1,4 +1,3 @@
-import { getErrorMessage, useVaultStore } from "@pitaya/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
 import { FlatList, Platform, StyleSheet, Text, View } from "react-native"
@@ -19,6 +18,8 @@ import { openNote } from "@/features/navigation/routes"
 import { useHideTabBar } from "@/features/navigation/tabBarVisibility"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import type { TextChange } from "@/platform/noteVersions"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const IS_IOS = Platform.OS === "ios"
 const MONOSPACE = Platform.select({ android: "monospace", default: "Menlo" })

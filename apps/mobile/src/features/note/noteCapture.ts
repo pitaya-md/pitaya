@@ -1,17 +1,12 @@
-import {
-	getErrorMessage,
-	getVaultIndex,
-	mutateNote,
-	noteCache,
-	reportAppError,
-	useEditorStore,
-	useVaultStore,
-} from "@pitaya/core"
-import { getPlatform } from "@pitaya/platform"
-
 import { toast } from "@/features/feedback/useToast"
 import { openNote } from "@/features/navigation/routes"
+import { mutateNote } from "@/notes/mutateNote"
+import { noteCache } from "@/notes/noteCache"
+import { getPlatform } from "@/platform"
+import { useEditorStore } from "@/stores/editorStore"
+import { getVaultIndex, useVaultStore } from "@/stores/vaultStore"
 import { triggerSelectionHaptic } from "@/utils/haptics"
+import { getErrorMessage, reportAppError } from "@/utils/reportAppError"
 
 const awaitingCursor = new Set<string>()
 const contentAtCreation = new Map<string, string>()

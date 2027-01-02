@@ -1,8 +1,8 @@
-import { useVaultStore } from "@pitaya/core"
 import { Stack } from "expo-router"
 
 import { useStackScreenOptions } from "@/features/navigation/useStackScreenOptions"
 import { VaultFlowProvider } from "@/features/vault/VaultFlowProvider"
+import { useVaultStore } from "@/stores/vaultStore"
 
 export function StartLayout() {
 	const screenOptions = useStackScreenOptions()

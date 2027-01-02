@@ -1,4 +1,3 @@
-import { getErrorMessage, useAuthStore, useRemoteVaultStore } from "@pitaya/core"
 import { useEffect, useSyncExternalStore } from "react"
 
 import { listNotePeople } from "@/features/collab/collabAdapter"
@@ -9,6 +8,9 @@ import {
 	replyToComment as reply,
 	resolveComment as resolve,
 } from "@/platform/comments"
+import { useAuthStore } from "@/stores/authStore"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { getErrorMessage } from "@/utils/reportAppError"
 
 const noThreads: CommentThread[] = []
 const listeners = new Set<() => void>()

@@ -1,5 +1,5 @@
-import { useVaultStore } from "@pitaya/core"
-import type { VaultMetadata, VaultRegistryEntry } from "@pitaya/platform"
+import type { VaultMetadata, VaultRegistryEntry } from "@/platform"
+import { useVaultStore } from "@/stores/vaultStore"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 

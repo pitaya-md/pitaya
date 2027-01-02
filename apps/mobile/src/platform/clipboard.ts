@@ -1,5 +1,6 @@
-import type { Platform } from "@pitaya/platform"
 import * as ExpoClipboard from "expo-clipboard"
+
+import type { Platform } from "./index"
 
 export const clipboardApi = {
 	readText: () => ExpoClipboard.getStringAsync(),

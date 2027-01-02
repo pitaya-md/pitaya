@@ -1,8 +1,9 @@
-import type { NativePlatform } from "@pitaya/platform"
-import { getBaseName, joinPath, normalizeUnicode } from "@pitaya/platform/utils"
-import { sanitizeVaultFolderName } from "@pitaya/platform/vault"
 import { Directory, type File, Paths } from "expo-file-system"
 import { Platform } from "react-native"
+
+import { getBaseName, joinPath, normalizeUnicode } from "@/utils/paths"
+import { sanitizeVaultFolderName } from "@/vault/vaultFiles"
+
 import { PitayaNative } from "../../modules/pitaya-native"
 import {
 	appDirectoryName,
@@ -15,7 +16,7 @@ import { askCore } from "./core"
 import { askFolderAccess, hasFolderAccess, toDiskUri } from "./deviceFolders"
 import { FolderNotOnDeviceError, MobileReauthorizationRequiredError } from "./errors"
 import { createMobileVaultLogicalPath, getMobileVaultPathParts } from "./mobile-vault-paths"
-import { getNativePlatform } from "./nativePlatform"
+import { getNativePlatform, type NativePlatform } from "./nativePlatform"
 
 export type MobileVaultRootLocation = "internal" | "external"
 
@@ -36,25 +37,6 @@ export interface MobileVaultRootRecord {
 const internalVaultsDirectoryName = "Vaults"
 
 let mobileVaultRootsCache: MobileVaultRootRecord[] | null = null
-const logicalPathToActualUri = new Map<string, string>()
-
-export function getActualUri(logicalPath: string): string | undefined {
-	const known = logicalPathToActualUri.get(logicalPath)
-	if (known) return known
-	const parts = getMobileVaultPathParts(logicalPath)
-	const root = mobileVaultRootsCache?.find((record) => record.uuid === parts?.rootId)
-	if (!parts || !root?.directoryUri.startsWith("file://")) return undefined
-	const segments = parts.relativePath.split("/").filter(Boolean).map(encodeURIComponent)
-	return [root.directoryUri, ...segments].join("/")
-}
-
-export function rememberActualUri(logicalPath: string, actualUri: string): void {
-	logicalPathToActualUri.set(logicalPath, actualUri)
-}
-
-export function forgetActualUri(logicalPath: string): void {
-	logicalPathToActualUri.delete(logicalPath)
-}
 
 function canonicalUri(uri: string): string {
 	return normalizeUri(uri).replace(/^file:\/\/\/private\/var\//u, "file:///var/")
@@ -207,10 +189,6 @@ export async function readMobileVaultRoots(): Promise<MobileVaultRootRecord[]> {
 				.map(hydrateRoot)
 		: []
 
-	for (const root of mobileVaultRootsCache) {
-		logicalPathToActualUri.set(root.logicalPath, root.directoryUri)
-	}
-
 	return mobileVaultRootsCache
 }
 
@@ -221,10 +199,6 @@ function serializeRoot(record: MobileVaultRootRecord): MobileVaultRootRecord {
 
 async function writeMobileVaultRoots(roots: MobileVaultRootRecord[]): Promise<void> {
 	mobileVaultRootsCache = roots
-	logicalPathToActualUri.clear()
-	for (const root of roots) {
-		logicalPathToActualUri.set(root.logicalPath, root.directoryUri)
-	}
 	await writeAppStorageJson(getVaultRootMapPath(), roots.map(serializeRoot))
 }
 

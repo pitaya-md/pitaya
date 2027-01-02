@@ -1,11 +1,11 @@
-import { initPlatform, type Platform } from "@pitaya/platform"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { createThemeLoader } from "@/features/themes/themeLoader"
 import { createThemeSheet } from "@/features/themes/themeSheet"
 import { createThemeStore, type ThemeStorage } from "@/features/themes/themeStore"
-import { BUILTIN_LOOKS } from "@/theme/themeLook"
+import { initPlatform, type Platform } from "@/platform"
 import type { AppearanceSettings } from "@/platform/settings"
+import { BUILTIN_LOOKS } from "@/theme/themeLook"
 
 const defaultAppearance: AppearanceSettings = {
 	theme: "default",

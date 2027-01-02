@@ -1,5 +1,6 @@
-import { parseInviteDeepLink, parseSharedNoteDeepLink, parseTemplateDeepLink } from "@pitaya/core"
-
+import { parseInviteDeepLink } from "@/deepLinks/inviteDeepLink"
+import { parseSharedNoteDeepLink } from "@/deepLinks/sharedNoteDeepLink"
+import { parseTemplateDeepLink } from "@/deepLinks/templateDeepLink"
 import { sharedItemArrived } from "@/features/capture/sharedItems"
 
 function query(params: Record<string, string | null>): string {

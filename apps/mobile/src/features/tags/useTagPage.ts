@@ -1,6 +1,10 @@
-import { useNoteIndexStore, useTagsStore, useVaultModifiedTimes, useVaultStore } from "@pitaya/core"
-import { getPlatform, type TaggedNote, type VaultTag } from "@pitaya/platform"
 import { useEffect, useMemo, useState } from "react"
+
+import { useNoteIndexStore } from "@/notes/noteIndex"
+import { getPlatform, type TaggedNote, type VaultTag } from "@/platform"
+import { useTagsStore } from "@/stores/tagsStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { useVaultModifiedTimes } from "@/vault/vaultIndexHooks"
 
 const RECENT_WINDOW_MS = 14 * 24 * 60 * 60 * 1000
 

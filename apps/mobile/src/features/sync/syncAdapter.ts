@@ -1,22 +1,17 @@
 import {
-	formatLastSyncedAt,
-	getSyncServerLabel,
-	type SyncLogEntry,
-	type SyncLogItem,
-	useRemoteVaultStore,
-	useSyncLogStore,
-	useSyncStore,
-} from "@pitaya/core"
-import type { AccountDevice, FileEntry, SyncConfig } from "@pitaya/platform"
-import { getPlatform } from "@pitaya/platform"
-
-import {
 	CURRENT_DEVICE_NAME,
 	type ExcludedPathEntry,
 	type LinkedRemoteVault,
 	type SyncDevice,
 } from "@/features/sync/syncTypes"
 import type { ServerVault } from "@/features/vault/serverVaults"
+import { type AccountDevice, type FileEntry, getPlatform, type SyncConfig } from "@/platform"
+import { useRemoteVaultStore } from "@/stores/remoteVaultStore"
+import { type SyncLogEntry, useSyncLogStore } from "@/stores/syncLogStore"
+import { useSyncStore } from "@/stores/syncStore"
+import type { SyncLogItem } from "@/sync/logPresentation"
+import { formatLastSyncedAt } from "@/sync/presentation"
+import { getSyncServerLabel } from "@/sync/serverConfig"
 
 export interface SyncMenuHeader {
 	lastSynced: string

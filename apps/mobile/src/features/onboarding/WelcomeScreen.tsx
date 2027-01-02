@@ -1,5 +1,3 @@
-import { useVaultStore } from "@pitaya/core"
-import type { VaultRegistryEntry } from "@pitaya/platform"
 import { router } from "expo-router"
 import { useEffect, useState } from "react"
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated"
@@ -12,6 +10,8 @@ import { useAddVault } from "@/features/vault/addVaultContext"
 import { pushAddVaultStep } from "@/features/vault/addVaultNavigation"
 import { openRegisteredVault } from "@/features/vault/vaultAccess"
 import { showVaultError } from "@/features/vault/vaultErrors"
+import type { VaultRegistryEntry } from "@/platform"
+import { useVaultStore } from "@/stores/vaultStore"
 import { triggerSelectionHaptic } from "@/utils/haptics"
 
 export function WelcomeScreen({ startupError }: { startupError?: string | null }) {

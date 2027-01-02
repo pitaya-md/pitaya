@@ -1,11 +1,6 @@
-import {
-	getBaseName,
-	getFileTreeNodeTitle,
-	useFolderEntries,
-	useVaultStore,
-} from "@pitaya/core"
 import { useMemo } from "react"
 
+import { useBookmarks } from "@/features/bookmarks/bookmarksStore"
 import { useDatabases } from "@/features/database/databasesStore"
 import {
 	databaseNoteCount,
@@ -14,10 +9,13 @@ import {
 	type FilesNoteItem,
 	useFolderNoteCounts,
 } from "@/features/files/useFilesScreenModel"
-import { useBookmarks } from "@/features/bookmarks/bookmarksStore"
 import { noteFolderName, RECENT_NOTES, selectBookmarkedNotes } from "@/features/home/homeModel"
 import { type RecentNote, useRecentNotes } from "@/features/home/useRecentNotes"
 import { pluginViews, usePlugins } from "@/features/plugins/pluginsStore"
+import { useVaultStore } from "@/stores/vaultStore"
+import { getBaseName } from "@/utils/paths"
+import { getFileTreeNodeTitle } from "@/vault/fileTree"
+import { useFolderEntries } from "@/vault/vaultIndexHooks"
 
 interface PluginSidebarItem {
 	key: string
