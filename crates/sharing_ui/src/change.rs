@@ -1,6 +1,13 @@
-use gpui::{App, Context, SharedString, Task, WeakEntity};
+use gpui::{App, Context, EventEmitter, SharedString, Task, WeakEntity};
 use sync_client::{Result, VaultFiles};
 use sync_ui::VaultSync;
+
+use crate::PublicLinks;
+
+/// Why a change of the sharing did not work whose view is gone.
+pub struct NotChanged(pub SharedString);
+
+impl EventEmitter<NotChanged> for PublicLinks {}
 
 /// One change of who shares the vault at a time, and why the last one did not work.
 pub(crate) struct Change {
@@ -58,6 +65,7 @@ impl Change {
         };
         self.problem = None;
         let changed = sync.update(cx, change);
+        let sync = sync.downgrade();
         self.is_running = true;
         cx.spawn(async move |this, cx| {
             let changed = changed.await;
@@ -65,12 +73,19 @@ impl Change {
                 Ok(result) => (Some(result), None),
                 Err(problem) => (None, Some(problem)),
             };
-            this.update(cx, |this, cx| {
+            let shown = this.update(cx, |this, cx| {
                 this.is_running = false;
-                this.problem = problem;
+                this.problem = problem.clone();
                 cx.notify();
-            })
-            .ok();
+            });
+            if let (Err(_), Some(problem)) = (shown, problem) {
+                cx.update(|cx| {
+                    let open = sync.upgrade().and_then(|sync| sync.read(cx).open_vault());
+                    if let Some(open) = open {
+                        PublicLinks::of(&open, cx).update(cx, |_, cx| cx.emit(NotChanged(problem)));
+                    }
+                });
+            }
             if let Some(result) = result {
                 cx.update(|cx| then(result, cx));
             }
