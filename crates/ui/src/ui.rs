@@ -104,7 +104,7 @@ pub use separator::Separator;
 pub use slider::Slider;
 pub use spoken::spoken;
 pub use stepper::Stepper;
-pub use tab::{Tab, TabBar};
+pub use tab::{ActiveTabPlace, Tab, TabBar};
 pub use text_field::{FindChips, TextField, TextFieldEvent};
 pub use theme_assets::{THEME_FONT, ThemeAssets, ThemeFontFamily, theme_icon, use_theme_assets};
 pub use theme_pictures::{has_picture, has_picture_behind_notes, theme_picture};

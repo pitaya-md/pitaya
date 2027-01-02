@@ -160,6 +160,11 @@ impl ControlStyle {
         &self.rest
     }
 
+    /// What the pointer adds, for an element that reacts to the pointer on another one.
+    pub(crate) fn hovered(&self) -> &StyleRefinement {
+        &self.hover
+    }
+
     /// Styles an element that reacts to the user.
     pub fn apply(&self, element: Stateful<Div>, window: &Window) -> Stateful<Div> {
         // GPUI lets the shadow of an element under the pointer replace the ring.

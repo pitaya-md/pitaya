@@ -1,14 +1,17 @@
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, AppContext, Bounds, Context, CursorStyle, DragMoveEvent, Entity, Focusable,
+    AnyElement, App, AppContext, Bounds, Context, CursorStyle, DragMoveEvent, Entity, Focusable,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement,
     Styled, Window, div, prelude::FluentBuilder, px, relative,
 };
 use language::tr;
 use ui::{Separator, Toast, ToastKind, rems_from_px};
 
-use super::Workspace;
+use super::{
+    Workspace,
+    top_bar::{TOP_BAR_HEIGHT, has_plain_page},
+};
 use crate::{
     drop_place::Edge,
     pane::{DraggedTab, Pane, TabId, new_id},
@@ -148,7 +151,7 @@ impl Workspace {
         self.active_changed(window, cx);
     }
 
-    pub(super) fn render_layout(&self, tree: &PaneTree) -> AnyElement {
+    pub(super) fn render_layout(&self, tree: &PaneTree, cx: &App) -> AnyElement {
         match tree {
             PaneTree::Leaf { id } => {
                 let pane = self.panes.get(id).map(|(pane, _)| pane.clone());
@@ -162,6 +165,11 @@ impl Workspace {
             } => {
                 let is_row = *direction == SplitDirection::Horizontal;
                 let last = children.len().saturating_sub(1);
+                let beside_tabs = if has_plain_page(cx) {
+                    TOP_BAR_HEIGHT
+                } else {
+                    Pixels::ZERO
+                };
                 let cells = children.iter().zip(sizes).enumerate();
                 let cells = cells.map(|(index, (child, size))| {
                     let cell = div()
@@ -174,7 +182,7 @@ impl Workspace {
                                 cell.w_full().h(relative(size / 100.))
                             }
                         })
-                        .child(self.render_layout(child));
+                        .child(self.render_layout(child, cx));
                     if index == last {
                         return cell;
                     }
@@ -184,7 +192,7 @@ impl Workspace {
                     };
                     let line = div().absolute();
                     let line = if is_row {
-                        line.top_0()
+                        line.top(beside_tabs)
                             .bottom_0()
                             .right_0()
                             .child(Separator::vertical())

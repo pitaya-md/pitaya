@@ -1,6 +1,6 @@
 use gpui::{
-    Action, AnyElement, App, Div, Fill, InteractiveElement, IntoElement, ParentElement, Pixels,
-    SharedString, Size, Styled, Window, div, prelude::FluentBuilder, px, size,
+    Action, AnyElement, App, Background, Div, Fill, InteractiveElement, IntoElement, ParentElement,
+    Pixels, SharedString, Size, Styled, Window, div, prelude::FluentBuilder, px, size,
 };
 use language::{Text, tr};
 use markdown_ui::{
@@ -9,13 +9,14 @@ use markdown_ui::{
 };
 use theme::Hook;
 use ui::{
-    Button, ButtonVariant, IconName, Popover, ThemeContext, WindowSide, has_picture, rems_from_px,
-    title_bar_area, traffic_lights, window_buttons, window_buttons_width,
+    ActiveTabPlace, Button, ButtonVariant, HookRefinement, IconName, Popover, TabBar, ThemeContext,
+    WindowSide, has_picture, rems_from_px, title_bar_area, traffic_lights, window_buttons,
+    window_buttons_width,
 };
 
 use super::{
     Workspace,
-    page_shape::inner_corner,
+    page_shape::{PageTop, Strip, inner_corner},
     sidebars::{SIDEBAR_PADDING, SidebarView},
 };
 use crate::{
@@ -31,7 +32,7 @@ use crate::{
 };
 
 /// The height of the row at the top of a page, which takes the place of a title bar.
-pub(crate) const TOP_BAR_HEIGHT: Pixels = px(38.);
+pub(crate) const TOP_BAR_HEIGHT: Pixels = TabBar::HEIGHT;
 /// The space at the ends of that row.
 pub(crate) const TOP_BAR_PADDING: Pixels = px(16.);
 /// The space before the first button of the window, over the icons of the sidebar.
@@ -41,6 +42,8 @@ const BUTTON_GAP: f32 = 4.;
 const AFTER_LEAD: Pixels = px(8.);
 /// The least space before the first tab, which keeps it off the curve of the page.
 const BEFORE_TABS: Pixels = px(8.);
+/// The same for a page that has another one at its left.
+const BEFORE_TABS_BESIDE: Pixels = px(14.);
 /// What the pointer can always take to move the window.
 const LEAST_FREE: Pixels = px(32.);
 const MORE_LABEL: Text = tr!("More Actions");
@@ -52,22 +55,80 @@ pub(crate) struct Ends {
     pub start: Pixels,
     /// Whether the page is not behind those buttons, and so neither is the background of the row.
     pub has_notch: bool,
+    /// Whether the row starts at the corner of the page that is beside the sidebar.
+    pub is_at_corner: bool,
     /// How round the page is at the start of the row.
     pub radius: Pixels,
     pub end: Vec<AnyElement>,
 }
 
-/// The row at the top of a pane. It moves the window where it is at the window's top edge.
-pub(crate) fn top_bar(ends: Ends, tabs: Option<AnyElement>, is_window_top: bool, cx: &App) -> Div {
-    let (notch, radius) = (ends.has_notch.then_some(ends.start), ends.radius);
-    beside_notch(notch, radius, bar(ends, tabs, is_window_top, cx))
+/// The tabs of a row, and where the active one is when the page takes its shape.
+pub(crate) struct Tabs {
+    pub element: AnyElement,
+    pub place: Option<ActiveTabPlace>,
+}
+
+/// The row at the top of a pane, and what it leaves to the page. It moves the window where it is at
+/// the window's top edge.
+pub(crate) fn top_bar(
+    ends: Ends,
+    tabs: Option<Tabs>,
+    is_window_top: bool,
+    cx: &App,
+) -> (Div, PageTop) {
+    row(ends, tabs, is_window_top, |bar| bar, cx)
 }
 
 /// The row of a window with one pane.
-pub(super) fn window_bar(ends: Ends, tabs: Option<AnyElement>, cx: &App) -> Div {
+pub(super) fn window_bar(ends: Ends, tabs: Option<Tabs>, cx: &App) -> (Div, PageTop) {
+    let themed = |bar| cx.theme().refine(bar, Hook::AppTitlebar);
+    row(ends, tabs, true, themed, cx)
+}
+
+fn row(
+    ends: Ends,
+    tabs: Option<Tabs>,
+    is_window_top: bool,
+    themed: impl FnOnce(Div) -> Div,
+    cx: &App,
+) -> (Div, PageTop) {
     let (notch, radius) = (ends.has_notch.then_some(ends.start), ends.radius);
-    let bar = bar(ends, tabs, true, cx);
-    beside_notch(notch, radius, cx.theme().refine(bar, Hook::AppTitlebar))
+    let place = tabs.as_ref().and_then(|tabs| tabs.place.clone());
+    let tabs = tabs.map(|tabs| tabs.element);
+    let Some(tab) = place else {
+        let top = PageTop {
+            notch: notch.map(|width| size(width, TOP_BAR_HEIGHT)),
+            strip: None,
+        };
+        let bar = themed(bar(ends, tabs, is_window_top, cx));
+        return (beside_notch(notch, radius, bar), top);
+    };
+    let padding = if ends.start > Pixels::ZERO || ends.is_at_corner {
+        Pixels::ZERO
+    } else {
+        BEFORE_TABS_BESIDE
+    };
+    let bar = bar_with(ends.start, padding, tabs, ends.end, is_window_top);
+    let mut bar = themed(bar).flex_none();
+    let style = bar.style();
+    style.border_widths = Default::default();
+    let own = style.background.take().map(|Fill::Color(color)| color);
+    let strip = Strip {
+        fill: own.or_else(|| behind_tabs(cx)),
+        tab,
+    };
+    let strip = Some(strip);
+    (bar, PageTop { notch: None, strip })
+}
+
+/// What the theme puts behind the tabs.
+fn behind_tabs(cx: &App) -> Option<Background> {
+    let theme = cx.theme();
+    let own = theme
+        .hook(Hook::TabBar)
+        .and_then(HookRefinement::background);
+    let color = theme.colors.tab_bar;
+    own.or_else(|| (color.a > 0.).then(|| color.into()))
 }
 
 fn beside_notch(notch: Option<Pixels>, radius: Pixels, mut bar: Div) -> Div {
@@ -97,6 +158,20 @@ fn bar(ends: Ends, tabs: Option<AnyElement>, is_window_top: bool, cx: &App) -> D
     } else {
         ends.start
     };
+    let padding = (TOP_BAR_PADDING - ends.start).max(BEFORE_TABS);
+    let has_tabs = tabs.is_some();
+    bar_with(room, padding, tabs, ends.end, is_window_top)
+        .rounded_tl(ends.radius)
+        .when(has_tabs, |bar| bar.bg(cx.theme().colors.tab_bar))
+}
+
+fn bar_with(
+    room: Pixels,
+    padding: Pixels,
+    tabs: Option<AnyElement>,
+    end: Vec<AnyElement>,
+    is_window_top: bool,
+) -> Div {
     let free = if is_window_top {
         title_bar_area()
     } else {
@@ -107,10 +182,8 @@ fn bar(ends: Ends, tabs: Option<AnyElement>, is_window_top: bool, cx: &App) -> D
         .items_center()
         .gap(rems_from_px(4.))
         .h(TOP_BAR_HEIGHT)
-        .pl((TOP_BAR_PADDING - ends.start).max(BEFORE_TABS))
+        .pl(padding)
         .pr(TOP_BAR_PADDING)
-        .rounded_tl(ends.radius)
-        .when(tabs.is_some(), |bar| bar.bg(cx.theme().colors.tab_bar))
         // A click leaves the keyboard with the note, as in the title bars of the system.
         .capture_any_mouse_down(|_, window, _| window.prevent_default())
         .when(room > Pixels::ZERO, |bar| {
@@ -118,7 +191,7 @@ fn bar(ends: Ends, tabs: Option<AnyElement>, is_window_top: bool, cx: &App) -> D
         })
         .children(tabs.map(|tabs| div().debug_selector(|| "tabs".into()).min_w_0().child(tabs)))
         .child(free.flex_1().min_w(LEAST_FREE).h_full())
-        .children(ends.end)
+        .children(end)
 }
 
 fn button(id: &'static str, icon: IconName, action: &dyn Action, cx: &App) -> AnyElement {
@@ -263,6 +336,7 @@ impl Workspace {
                 Pixels::ZERO
             },
             has_notch: is_first && self.notch(window, cx).is_some(),
+            is_at_corner: is_first && self.is_at_corner(window, cx),
             radius: if is_first {
                 self.bar_radius(window, cx)
             } else {
@@ -275,6 +349,15 @@ impl Workspace {
         }
     }
 
+    pub(crate) fn is_active(&self, pane: &PaneId) -> bool {
+        self.active_pane == *pane
+    }
+
+    /// Makes the element around it one of the pages of the window.
+    pub(crate) fn place_page(&self, top: PageTop) -> impl IntoElement + use<> {
+        self.pages.place(top)
+    }
+
     pub(crate) fn is_at_top(&self, pane: &PaneId) -> bool {
         self.layout.top_panes().contains(&pane)
     }
@@ -283,9 +366,14 @@ impl Workspace {
         Ends {
             start: self.bar_start(window, cx),
             has_notch: self.notch(window, cx).is_some(),
+            is_at_corner: self.is_at_corner(window, cx),
             radius: self.bar_radius(window, cx),
             end: self.bar_end(window, cx),
         }
+    }
+
+    fn is_at_corner(&self, window: &Window, cx: &App) -> bool {
+        self.page_left(window, cx) > Pixels::ZERO && self.bar_start(window, cx) == Pixels::ZERO
     }
 
     fn bar_radius(&self, window: &Window, cx: &App) -> Pixels {
@@ -385,7 +473,7 @@ impl Workspace {
 }
 
 /// Whether nothing of the theme is painted over the page, which can then have any shape.
-pub(super) fn has_plain_page(cx: &App) -> bool {
+pub(crate) fn has_plain_page(cx: &App) -> bool {
     !has_picture(Hook::AppMain, cx) && !look::has_own_page(cx)
 }
 
