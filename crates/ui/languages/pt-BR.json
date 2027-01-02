@@ -1,6 +1,4 @@
 {
-	"{count} item": "{count} item",
-	"{count} items": "{count} itens",
 	"Back from {label}": "Voltar de {label}",
 	"Clear": "Limpar",
 	"Close": "Fechar",
@@ -13,6 +11,8 @@
 	"Increase": "Aumentar",
 	"Maximize": "Maximizar",
 	"Minimize": "Minimizar",
+	"Move to top level": "Mover para o topo",
+	"Move to {name}": "Mover para {name}",
 	"Restore (window)": "Restaurar",
 	"Reveal in File Explorer": "Mostrar no Explorador de Arquivos",
 	"Reveal in File Manager": "Mostrar na pasta",

@@ -130,7 +130,8 @@ impl Motion {
     }
 }
 
-fn held_by(nodes: &[TreeNode], index: usize) -> &[TreeNode] {
+/// What a node holds, among the rows after it.
+pub(crate) fn held_by(nodes: &[TreeNode], index: usize) -> &[TreeNode] {
     let depth = nodes[index].depth;
     let rest = &nodes[index + 1..];
     let end = rest.iter().position(|node| node.depth <= depth);
