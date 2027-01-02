@@ -59,6 +59,8 @@ struct Watched {
     shown_until: Timestamp,
     /// Whether messages that came while the app did not run can still show.
     is_new: bool,
+    /// Whether the app is asking if the folder of a closed vault is still there.
+    is_looking: bool,
     /// The tags of messages about tasks that can still be on the screen.
     shown: Vec<String>,
     _tasks: Option<(Entity<IndexQuery<KnownTasks>>, [Subscription; 2])>,
@@ -211,6 +213,7 @@ impl Watched {
             kept,
             shown_until: now,
             is_new: true,
+            is_looking: false,
             shown: Vec::new(),
             _tasks: None,
         }
@@ -235,6 +238,42 @@ impl Watched {
         self.is_new = false;
         due
     }
+
+    /// Shows what became due, and returns the plan when the app has to keep another one.
+    fn show_due(
+        &mut self,
+        now: &Zoned,
+        notifications: Notifications,
+        cx: &mut App,
+    ) -> Option<(PathBuf, Plan)> {
+        for message in self.take_due(now) {
+            let tag = tag(&self.root, message.about.clone());
+            let is_task = matches!(message.about, About::Task(_));
+            if is_task {
+                self.shown.push(tag.clone());
+            }
+            let message = Notification {
+                tag,
+                title: message.title,
+                body: message.body,
+                actions: if is_task {
+                    REMINDER_ACTIONS
+                        .map(|(id, label)| (id, label.as_str()))
+                        .to_vec()
+                } else {
+                    Vec::new()
+                },
+                has_sound: self.plan.has_sound,
+            };
+            notifications.show(message, cx);
+        }
+        let next = self.plan.after(now);
+        if self.kept.as_ref() == Some(&next) {
+            return None;
+        }
+        self.kept = Some(next.clone());
+        Some((self.root.clone(), next))
+    }
 }
 
 impl Reminders {
@@ -258,10 +297,10 @@ impl Reminders {
         let known = AppStore::state(cx).vaults.iter();
         let known = known.map(|vault| (vault.path.clone(), vault.reminders.clone()));
         let known = known.collect();
-        let changed = cx.update_global(|reminders: &mut Self, cx| {
+        let (changed, closed) = cx.update_global(|reminders: &mut Self, cx| {
             let notifications = reminders.notifications;
             reminders.follow_list(known, now);
-            let mut changed = Vec::new();
+            let (mut changed, mut closed) = (Vec::new(), Vec::new());
             for watched in &mut reminders.vaults {
                 let open = watched.open();
                 if let Some(vault) = &open {
@@ -274,43 +313,51 @@ impl Reminders {
                 }
                 let is_due = |message: &Message| message.is_due(now);
                 let has_due = watched.plan.messages.iter().any(is_due);
-                if has_due && open.is_none() && !watched.root.is_dir() {
+                if has_due && open.is_none() {
+                    if !std::mem::replace(&mut watched.is_looking, true) {
+                        closed.push(watched.root.clone());
+                    }
                     continue;
                 }
-                for message in watched.take_due(now) {
-                    let tag = tag(&watched.root, message.about.clone());
-                    let is_task = matches!(message.about, About::Task(_));
-                    if is_task {
-                        watched.shown.push(tag.clone());
-                    }
-                    let message = Notification {
-                        tag,
-                        title: message.title,
-                        body: message.body,
-                        actions: if is_task {
-                            REMINDER_ACTIONS
-                                .map(|(id, label)| (id, label.as_str()))
-                                .to_vec()
-                        } else {
-                            Vec::new()
-                        },
-                        has_sound: watched.plan.has_sound,
-                    };
-                    notifications.show(message, cx);
-                }
-                let next = watched.plan.after(now);
-                if watched.kept.as_ref() != Some(&next) {
-                    changed.push((watched.root.clone(), next.clone()));
-                    watched.kept = Some(next);
-                }
+                changed.extend(watched.show_due(now, notifications, cx));
             }
-            changed
+            (changed, closed)
         });
-        for (root, plan) in changed {
-            match serde_json::to_value(plan) {
-                Ok(plan) => AppStore::set_reminders(&root, plan, cx),
-                Err(error) => log::error!("the reminders cannot be kept: {error}"),
-            }
+        keep(changed, cx);
+        for root in closed {
+            Self::check_closed(root, now.clone(), cx);
+        }
+    }
+
+    /// Shows what is due in a vault without a window when its folder is still there. A folder in the
+    /// network can take long to answer.
+    fn check_closed(root: PathBuf, now: Zoned, cx: &mut App) {
+        let folder = root.clone();
+        let is_there = cx.background_spawn(async move { folder.is_dir() });
+        cx.spawn(async move |cx| {
+            let is_there = is_there.await;
+            cx.update(|cx| {
+                let changed = cx.update_global(|reminders: &mut Self, cx| {
+                    let notifications = reminders.notifications;
+                    let watched = reminders.of(&root)?;
+                    watched.is_looking = false;
+                    if !is_there || watched.open().is_some() {
+                        return None;
+                    }
+                    watched.show_due(&now, notifications, cx)
+                });
+                keep(changed, cx);
+            });
+        })
+        .detach();
+    }
+}
+
+fn keep(changed: impl IntoIterator<Item = (PathBuf, Plan)>, cx: &mut App) {
+    for (root, plan) in changed {
+        match serde_json::to_value(plan) {
+            Ok(plan) => AppStore::set_reminders(&root, plan, cx),
+            Err(error) => log::error!("the reminders cannot be kept: {error}"),
         }
     }
 }

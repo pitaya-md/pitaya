@@ -6,12 +6,13 @@
 use std::{
     fs,
     path::Path,
+    sync::Arc,
     time::{Duration, UNIX_EPOCH},
 };
 
 use base64ct::{Base64, Encoding};
 use css::{ColorScheme, Longhand};
-use import::{ImportError, LeftOutReason, Progress};
+use import::{ImportError, LeftOutReason, Progress, Record, Target};
 use notes_index::{Index, Snapshot};
 use obsidian::{
     Appearance, Attachments, DailyNotes, Finding, FontReason, Graph, GraphGroup, PluginError,
@@ -41,6 +42,16 @@ fn index(vault: &Vault) -> Snapshot {
     let mut index = Index::open(vault.clone(), &vault.snapshot()).unwrap();
     while index.read_batch() {}
     index.snapshot()
+}
+
+fn target(vault: &Vault, folder: &str) -> Target {
+    Target {
+        vault: vault.clone(),
+        index: index(vault),
+        folder: path(folder),
+        record: Record::default(),
+        progress: Arc::new(Progress::default()),
+    }
 }
 
 fn read(folder: &TempDir, path: &str) -> String {
@@ -77,10 +88,13 @@ fn links_lead_where_they_led_and_everything_else_stays() {
     let (vault, _events) = Vault::open(mine.path()).unwrap();
 
     let source = Source::read_for(theirs.path(), vault.location()).unwrap();
-    let progress = Progress::default();
-    let done = import(&source, &vault, &index(&vault), &path("Import"), &progress).unwrap();
+    let target = target(&vault, "Import");
+    let (done, _) = import(&source, &target).unwrap();
 
-    assert_eq!((done.notes, done.attachments, progress.done()), (4, 2, 6));
+    assert_eq!(
+        (done.notes, done.attachments, target.progress.done()),
+        (4, 2, 6)
+    );
     assert_eq!(done.left_out, []);
     assert_eq!(
         read(&mine, "Import/Home.md"),
@@ -115,32 +129,24 @@ fn links_lead_where_they_led_and_everything_else_stays() {
 }
 
 #[test]
-fn an_import_that_stops_leaves_nothing() {
-    let theirs = folder(&[("a.md", "a"), ("b.md", "b")]);
+fn an_import_into_a_folder_with_notes_replaces_none() {
+    let theirs = folder(&[("a.md", "[[b]]"), ("b.md", "[[a]]")]);
     let mine = folder(&[("Taken/a.md", "mine")]);
     let (vault, _events) = Vault::open(mine.path()).unwrap();
     let source = Source::read(theirs.path()).unwrap();
-    let files = index(&vault);
 
-    let cancelled = Progress::default();
-    cancelled.cancel();
-    let stopped = import(&source, &vault, &files, &path("New"), &cancelled);
-    assert!(matches!(stopped, Err(ImportError::Cancelled)));
+    let cancelled = target(&vault, "New");
+    cancelled.progress.cancel();
+    let (stopped, _) = import(&source, &cancelled).unwrap();
+    assert!(matches!(stopped.stopped, Some(ImportError::Cancelled)));
+    assert_eq!(stopped.missing, ["a.md", "b.md"]);
     assert!(!mine.path().join("New").exists());
 
-    let taken = import(
-        &source,
-        &vault,
-        &files,
-        &path("Taken"),
-        &Progress::default(),
-    );
-    assert!(matches!(
-        taken,
-        Err(ImportError::Vault(vault::Error::AlreadyExists(_)))
-    ));
+    let (done, _) = import(&source, &target(&vault, "Taken")).unwrap();
+    assert_eq!((done.notes, done.report), (2, None));
     assert_eq!(read(&mine, "Taken/a.md"), "mine");
-    assert!(!mine.path().join("Taken/b.md").exists());
+    assert_eq!(read(&mine, "Taken/a 2.md"), "[[b]]");
+    assert_eq!(read(&mine, "Taken/b.md"), "[[a 2]]");
 }
 
 #[test]
@@ -166,8 +172,8 @@ fn what_cannot_come_along_is_named() {
     let (vault, _events) = Vault::open(mine.path()).unwrap();
 
     let source = Source::read(theirs.path()).unwrap();
-    let progress = Progress::default();
-    let done = import(&source, &vault, &index(&vault), &path("Import"), &progress).unwrap();
+    let target = target(&vault, "Import");
+    let (done, _) = import(&source, &target).unwrap();
     let mut left_out: Vec<_> = done
         .left_out
         .into_iter()
@@ -244,9 +250,8 @@ fn settings_of_obsidian_find_their_counterparts() {
 
     let (in_place, _) = source.preferences();
     assert_eq!(in_place.bookmarks, [path("Note.md")]);
-    let progress = Progress::default();
-    let done = import(&source, &vault, &index(&vault), &path("In"), &progress).unwrap();
-    let preferences = done.preferences;
+    let target = target(&vault, "In");
+    let (done, preferences) = import(&source, &target).unwrap();
     assert_eq!(
         preferences.appearance,
         Appearance {
@@ -300,22 +305,22 @@ fn settings_of_obsidian_find_their_counterparts() {
         .iter()
         .map(|(it, count, _)| (it, count))
         .collect();
-    assert_eq!(
-        findings,
-        [
-            (Finding::CssSnippet, 1),
-            (Finding::Dataview, 2),
-            (Finding::DataviewFolder, 1),
-            (Finding::Templater, 1),
-            (Finding::Canvas, 1),
-            (Finding::Bookmark, 1),
-            (Finding::PropertyType, 1),
-            (Finding::DateFormat, 1),
-            (Finding::Hotkey, 1),
-            (Finding::GraphOption, 3),
-            (Finding::ExcludedByExpression, 1),
-        ]
-    );
+    let mut expected = [
+        (Finding::CssSnippet, 1),
+        (Finding::Dataview, 2),
+        (Finding::DataviewFolder, 1),
+        (Finding::Templater, 1),
+        (Finding::Canvas, 1),
+        (Finding::Bookmark, 1),
+        (Finding::PropertyType, 1),
+        (Finding::DateFormat, 1),
+        (Finding::Hotkey, 1),
+        (Finding::GraphOption, 3),
+        (Finding::ExcludedByExpression, 1),
+    ]
+    .map(|(finding, count)| (finding.text(), count));
+    expected.sort_unstable();
+    assert_eq!(findings, expected);
 }
 
 /// The theme that Pitaya reads from a converted one, in the dark.

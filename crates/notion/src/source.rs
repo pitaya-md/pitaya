@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, HashMap, HashSet},
     fs::File,
     io,
@@ -26,8 +27,6 @@ use html_markdown::dom::Dom;
 const HEAD: u64 = 64 * 1024;
 /// More than this is not a page that anyone wrote.
 pub(crate) const LARGEST_PAGE: u64 = 64 << 20;
-/// The note that says what became of the databases.
-pub(crate) const REPORT: &str = "Notion import";
 
 #[derive(Debug, thiserror::Error)]
 pub enum SourceError {
@@ -56,8 +55,6 @@ pub struct Source {
     pub(crate) folders: Vec<VaultPath>,
     pub(crate) left_out: Vec<LeftOut>,
     pub(crate) databases: Vec<Database>,
-    /// Where the note goes that says what became of the databases.
-    pub(crate) report: Option<VaultPath>,
     /// Whether the pages say what type each property has. Those in Markdown do not.
     has_types: bool,
     /// Databases with rows that have no page.
@@ -70,8 +67,10 @@ pub struct Source {
 pub(crate) struct SourceFile {
     pub archive: usize,
     pub entry: Entry,
-    /// Where it goes in the new folder.
+    /// Where it goes in the folder of the import.
     pub path: VaultPath,
+    /// What stays the same when Notion exports it again.
+    pub key: String,
     /// Present for a page.
     pub title: Option<String>,
     /// Present for a page in Markdown.
@@ -83,6 +82,10 @@ pub(crate) struct SourceFile {
 impl Incoming for SourceFile {
     fn path(&self) -> &VaultPath {
         &self.path
+    }
+
+    fn key(&self) -> Cow<'_, str> {
+        Cow::Borrowed(&self.key)
     }
 }
 
@@ -217,7 +220,6 @@ impl Source {
             folders: Vec::new(),
             left_out,
             databases: Vec::new(),
-            report: None,
             has_types,
             lacking,
             tables: HashMap::new(),
@@ -271,10 +273,6 @@ impl Source {
         if !self.has_types {
             deduce_types(&mut found, &groups, tables, &places);
         }
-        if !groups.is_empty() {
-            let root = VaultPath::root();
-            self.report = folders.names.take(&root, REPORT, &[".md"]);
-        }
         folders.expect(&groups);
         // Notes come first, because their names are also those of the folders below them.
         for index in 0..found.len() {
@@ -295,6 +293,9 @@ impl Source {
             });
             self.tables = notes.collect();
         }
+        let keys: Vec<_> = (0..found.len())
+            .map(|index| folders.key(&found, index))
+            .collect();
         let Folders {
             mut paths, made, ..
         } = folders;
@@ -306,7 +307,7 @@ impl Source {
             group_of.extend(group.rows.iter().map(|row| (*row, index)));
         }
         let mut kept = HashMap::new();
-        for (index, file) in found.into_iter().enumerate() {
+        for (index, (file, key)) in found.into_iter().zip(keys).enumerate() {
             let (title, head) = match file.page {
                 Some(page) => (Some(page.title), page.head),
                 None => (None, None),
@@ -323,6 +324,7 @@ impl Source {
                 archive: file.archive,
                 entry: file.entry,
                 path,
+                key,
                 title,
                 head,
                 database: group_of.get(&index).copied(),
@@ -759,6 +761,21 @@ impl Folders {
     fn page_of(&self, folder: &str) -> Option<usize> {
         let page = self.pages.get(folder).or_else(|| self.short.get(folder));
         page.copied()
+    }
+
+    /// The id of a page, or of the page that has the file, with its name. Some exports have no ids.
+    fn key(&self, found: &[Found], index: usize) -> String {
+        let id_of = |page: &Found| page.page.as_ref()?.id.clone();
+        let path = &found[index].entry.path;
+        if let Some(id) = id_of(&found[index]) {
+            return id;
+        }
+        let owner = self.page_of(folder_of(path));
+        let owner = owner.filter(|_| found[index].page.is_none());
+        match owner.and_then(|page| id_of(&found[page])) {
+            Some(id) => format!("{id}/{}", decoded(name_of(path))),
+            None => path.clone(),
+        }
     }
 
     fn expect(&mut self, groups: &[Group]) {

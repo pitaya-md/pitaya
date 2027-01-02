@@ -33,6 +33,15 @@ impl<F: Copy + Ord> Findings<F> {
         }
     }
 
+    /// The same with another name for each finding.
+    pub fn map<G: Copy + Ord>(self, name: impl Fn(F) -> G) -> Findings<G> {
+        let mut named = Findings::default();
+        for (finding, (count, examples)) in self.0 {
+            named.add_many(name(finding), count, examples);
+        }
+        named
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = (F, usize, &[String])> {
         let findings = self.0.iter();
         findings.map(|(finding, (count, examples))| (*finding, *count, &**examples))

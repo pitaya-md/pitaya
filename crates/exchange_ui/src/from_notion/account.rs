@@ -1,26 +1,38 @@
-//! The way from the key of a Notion account to everything that it reaches on this computer. What
-//! comes then is the same as for an archive.
+//! The way from the key of a Notion account to the pages that come from it. What follows is the same as
+//! for an archive.
 
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, AppContext, AsyncWindowContext, Context, DismissEvent, Div, Entity,
-    EventEmitter, FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity, Window, div,
+    AnyElement, App, AppContext, AsyncApp, Context, DismissEvent, Div, Entity, EventEmitter,
+    FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Render,
+    StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window, div,
 };
 use jiff::tz::TimeZone;
 use notion::Account;
-use notion_client::{Choice, Client, Download, Error, Item, Progress, Unfinished};
+use notion_client::{Choice, Client, Download, Error, Imports, Item, Progress, Unfinished};
 use settings_ui::{ChoiceCard, DialogHeader};
-use ui::{Button, ButtonVariant, Label, ModalKind, PasswordField, TextFieldEvent, rems_from_px};
-use workspace::Workspace;
+use ui::{
+    Button, ButtonVariant, Label, ModalKind, PasswordField, Spinner, TextField, TextFieldEvent,
+    rems_from_px,
+};
+use vault::VaultPath;
+use workspace::{OpenVault, Workspace};
 
 use super::{
-    NotionServices, Origin, TITLE, choose_archive, connections_button,
+    APP, CONNECTIONS, NotionServices, Pages, TITLE, bring, choose_archive, connections_button,
+    earlier_folder, outcome,
     page_tree::{ChoiceChanged, PageTree},
-    show, steps,
+    services::discard,
+    steps, synced_line,
 };
-use crate::parts::{busy, buttons, count, frame, heading, muted, problem_line, tick};
+use crate::{
+    job::{Job, Phase},
+    outcome::{Advice, Outcome},
+    parts::{
+        buttons, folder_field, frame, heading, labeled_folder, muted, problem_line, typed_folder,
+    },
+};
 
 const UNNAMED: &str = "Your Notion workspace";
 const NOTHING_SHARED: &str = "This key reaches no page. In the Content access tab of your \
@@ -35,9 +47,11 @@ pub(crate) fn start(workspace: &mut Workspace, window: &mut Window, cx: &mut Con
     let waiting = cx.background_spawn(async move { Waiting::read(&imports) });
     cx.spawn_in(window, async move |this, cx| {
         let waiting = waiting.await;
+        let earlier = earlier_folder(&this, cx).await;
         this.update_in(cx, |workspace, window, cx| {
-            let this = cx.weak_entity();
-            let view = cx.new(|cx| AccountDialog::new(services, waiting, this, window, cx));
+            let (vault, this) = (workspace.vault().clone(), cx.weak_entity());
+            let view = cx
+                .new(|cx| AccountDialog::new(services, waiting, earlier, vault, this, window, cx));
             workspace.open_modal(ModalKind::Dialog, TITLE, view, window, cx);
         })
         .ok();
@@ -56,7 +70,7 @@ enum Waiting {
 }
 
 impl Waiting {
-    fn read(imports: &notion_client::Imports) -> Option<Self> {
+    fn read(imports: &Imports) -> Option<Self> {
         let import = match imports.unfinished() {
             Ok(import) => import?,
             Err(error) => return Some(Self::Unreadable(error.to_string())),
@@ -95,20 +109,21 @@ enum Stage {
         tree: Entity<PageTree>,
         _changes: Subscription,
     },
-    /// Notion is asked for something, or the answers are read.
+    /// Notion is asked for something.
     Busy {
         what: &'static str,
         progress: Arc<Progress>,
-        is_download: bool,
-        is_key_kept: bool,
-        _tick: Task<()>,
     },
 }
 
 struct AccountDialog {
     services: NotionServices,
+    vault: Entity<OpenVault>,
     workspace: WeakEntity<Workspace>,
     key: Entity<PasswordField>,
+    folder: Entity<TextField>,
+    /// That of an import before.
+    earlier: Option<VaultPath>,
     stage: Stage,
     focus: FocusHandle,
     _key_events: Subscription,
@@ -118,6 +133,8 @@ impl AccountDialog {
     fn new(
         services: NotionServices,
         waiting: Option<Waiting>,
+        earlier: Option<VaultPath>,
+        vault: Entity<OpenVault>,
         workspace: WeakEntity<Workspace>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -135,6 +152,9 @@ impl AccountDialog {
         })
         .detach();
         Self {
+            folder: folder_field(APP, earlier.as_ref(), &vault, window, cx),
+            earlier,
+            vault,
             services,
             workspace,
             key,
@@ -171,7 +191,6 @@ impl AccountDialog {
     fn be_busy(
         &mut self,
         what: &'static str,
-        is_download: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Arc<Progress> {
@@ -179,9 +198,6 @@ impl AccountDialog {
         self.stage = Stage::Busy {
             what,
             progress: progress.clone(),
-            is_download,
-            is_key_kept: true,
-            _tick: tick(cx),
         };
         window.focus(&self.focus, cx);
         cx.notify();
@@ -243,7 +259,7 @@ impl AccountDialog {
 
     /// Asks which pages the key reaches.
     fn look(&mut self, client: Arc<Client>, window: &mut Window, cx: &mut Context<Self>) {
-        let progress = self.be_busy("Looking for your pages…", false, window, cx);
+        let progress = self.be_busy("Looking for your pages…", window, cx);
         let (asked, stop) = (client.clone(), progress.clone());
         let found = cx.background_spawn(async move {
             let account = asked.account(&progress)?;
@@ -314,68 +330,51 @@ impl AccountDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let mut purpose = match choice {
+        let purpose = match choice {
             Some(_) => Purpose::Begin,
             None => Purpose::Resume,
         };
-        let progress = self.be_busy("Downloading from Notion", true, window, cx);
+        let folder = match typed_folder(&self.folder, self.earlier.as_ref(), &self.vault, cx) {
+            Ok(folder) => folder,
+            Err(problem) => return self.restart(Some(problem), window, cx),
+        };
+        let progress = self.be_busy("Asking Notion…", window, cx);
         let imports = self.services.imports.clone();
-        let workspace = self.workspace.clone();
-        let stop = progress.clone();
-        cx.spawn_in(window, async move |this, cx| {
-            let begun = cx.background_spawn({
-                let (client, progress) = (client.clone(), progress.clone());
-                async move {
-                    let download = match choice {
-                        Some(choice) => imports.begin(&client, choice, &progress)?,
-                        None => imports.resume(&client, &progress)?,
-                    };
-                    let name = imports.unfinished()?.and_then(|import| import.workspace);
-                    Ok((download, name.unwrap_or_else(|| UNNAMED.to_owned())))
-                }
-            });
-            let account = match begun.await {
-                Ok((download, name)) => {
-                    // From here on there is something to go on with.
-                    purpose = Purpose::Resume;
-                    let is_kept = download.is_key_kept;
-                    this.update(cx, |this, cx| this.say_key_kept(is_kept, cx))
-                        .ok();
-                    let read =
-                        cx.background_spawn(
-                            async move { read_account(download, &client, &progress) },
-                        );
-                    read.await.map(|account| Origin::Account {
-                        account: Box::new(account),
-                        name,
-                    })
-                }
-                Err(error) => Err(error),
-            };
-            match account.and_then(|origin| stop.check().map(|()| origin)) {
-                Ok(origin) => finish(origin, &this, &workspace, cx),
-                Err(error) => {
-                    this.update_in(cx, |this, window, cx| {
-                        this.fail(&error, purpose, window, cx)
-                    })
-                    .ok();
+        let begun = cx.background_spawn({
+            let (client, imports) = (client.clone(), imports.clone());
+            async move {
+                match choice {
+                    Some(choice) => imports.begin(&client, choice, &progress),
+                    None => imports.resume(&client, &progress),
                 }
             }
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            let begun = begun.await;
+            this.update_in(cx, |this, window, cx| {
+                let download = match begun {
+                    Ok(download) => download,
+                    Err(error) => return this.fail(&error, purpose, window, cx),
+                };
+                let progress = Arc::new(Progress::default());
+                let phase = Phase::Pages(progress.clone());
+                let run = async move |job: Job, cx: &mut AsyncApp| {
+                    run(job, client, download, imports, folder, progress, cx).await
+                };
+                match Job::start(APP, phase, &this.vault, this.workspace.clone(), run, cx) {
+                    Ok(()) => cx.emit(DismissEvent),
+                    Err(problem) => this.restart(Some(problem), window, cx),
+                }
+            })
+            .ok();
         })
         .detach();
-    }
-
-    fn say_key_kept(&mut self, is_kept: bool, cx: &mut Context<Self>) {
-        if let Stage::Busy { is_key_kept, .. } = &mut self.stage {
-            *is_key_kept = is_kept;
-            cx.notify();
-        }
     }
 
     /// Changes what is not finished, and shows the first question again.
     fn change_waiting(
         &mut self,
-        change: fn(&notion_client::Imports) -> notion_client::Result<()>,
+        change: fn(&Imports) -> notion_client::Result<()>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -465,7 +464,7 @@ impl AccountDialog {
 
     fn waiting_part(&self, waiting: &Waiting, cx: &Context<Self>) -> Div {
         let discard = |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
-            this.change_waiting(notion_client::Imports::discard, window, cx);
+            this.change_waiting(Imports::discard, window, cx);
         };
         let discard = Self::button(
             "notion.discard",
@@ -492,7 +491,7 @@ impl AccountDialog {
         );
         let forget = has_key.then(|| {
             let forget = |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
-                this.change_waiting(notion_client::Imports::forget_key, window, cx);
+                this.change_waiting(Imports::forget_key, window, cx);
             };
             Self::button(
                 "notion.forget-key",
@@ -519,6 +518,7 @@ impl AccountDialog {
         column()
             .child(heading(format!("The import of {name} is not finished")))
             .child(muted(text, cx))
+            .child(labeled_folder(&self.folder))
             .child(
                 div()
                     .flex()
@@ -583,61 +583,52 @@ impl AccountDialog {
             )))
     }
 
-    fn pages_part(&self, workspace: &str, tree: &Entity<PageTree>, cx: &Context<Self>) -> Div {
+    fn pages_part(&self, workspace: &str, tree: &Entity<PageTree>, cx: &mut Context<Self>) -> Div {
         let start = |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
             let Stage::Pages { client, tree, .. } = &this.stage else {
                 return;
             };
-            if let Some(choice) = tree.read(cx).choice() {
+            let folder = typed_folder(&this.folder, this.earlier.as_ref(), &this.vault, cx);
+            if let (Some(choice), Ok(_)) = (tree.read(cx).choice(), folder) {
                 let client = client.clone();
                 this.download(client, Some(choice), window, cx);
             }
         };
-        let links = "A link to a page that you leave out will still lead to Notion.";
+        let links = "A link to a page that you leave out will still lead to Notion. You can go on \
+                     working while the pages come. If you cancel, those that are here become notes, \
+                     and Import from Notion can go on with the rest for a week.";
+        let problem = typed_folder(&self.folder, self.earlier.as_ref(), &self.vault, cx).err();
         column()
             .child(heading(workspace.to_owned()))
             .child(tree.clone())
+            .child(labeled_folder(&self.folder))
             .child(muted(format!("{} {links}", tree.read(cx).summary()), cx))
+            .children(synced_line("what you choose", &self.vault, cx))
+            .children(problem.map(|problem| problem_line(&problem, cx)))
             .child(buttons().child(Self::cancel_button(cx)).child(Self::button(
                 "notion.download",
-                "Download",
+                "Import",
                 ButtonVariant::Default,
                 start,
                 cx,
             )))
     }
 
-    fn busy_part(
-        what: &'static str,
-        progress: &Arc<Progress>,
-        is_download: bool,
-        is_key_kept: bool,
-        cx: &Context<Self>,
-    ) -> Div {
-        let (pages, known) = (progress.pages(), progress.known());
-        let share = pages as f32 / known.max(1) as f32;
-        let mut text = what.to_owned();
-        if known > 0 {
-            text = format!("{pages} of {known} pages and databases found so far");
-            if progress.files() > 0 {
-                text.push_str(&format!(", {}", count(progress.files(), "file")));
-            }
-        }
-        let later = is_download.then(|| {
-            let mut later = "You can stop or close this, and go on later with Import from Notion. \
-                             Your vault does not change until everything is here."
-                .to_owned();
-            if !is_key_kept {
-                later.push_str(" Your keychain did not take the key, so you will be asked for it.");
-            }
-            muted(later, cx)
-        });
+    fn busy_part(what: &'static str, progress: &Arc<Progress>) -> Div {
         let stopped = progress.clone();
-        let stop = Button::new("stop", "Stop").on_click(move |_, _, _| stopped.stop());
+        let stop = Button::new("stop", "Stop")
+            .variant(ButtonVariant::Secondary)
+            .on_click(move |_, _, _| stopped.stop());
+        let working = div()
+            .flex()
+            .items_center()
+            .gap(rems_from_px(8.))
+            .child(Spinner::new("asking", what))
+            .child(Label::new(what));
         column()
             .debug_selector(|| "notion.busy".to_owned())
-            .children(later)
-            .child(busy(what, share, text, stop))
+            .child(working)
+            .child(buttons().child(stop))
     }
 }
 
@@ -645,30 +636,54 @@ fn column() -> Div {
     div().flex().flex_col().gap(rems_from_px(14.))
 }
 
-fn read_account(
+/// Downloads the pages and writes them into the vault. When the person cancels, those that are here
+/// still become notes, and the rest waits. When the vault closes, all of them wait.
+async fn run(
+    job: Job,
+    client: Arc<Client>,
     download: Download,
-    client: &Client,
-    progress: &Progress,
-) -> notion_client::Result<Account> {
-    let summary = download.run(client, progress)?;
-    Account::read(download, &summary, TimeZone::system())
-}
-
-/// Goes on as with an archive, unless the person closed the dialog.
-fn finish(
-    origin: Origin,
-    this: &WeakEntity<AccountDialog>,
-    workspace: &WeakEntity<Workspace>,
-    cx: &mut AsyncWindowContext,
-) {
-    let closed = this.update(cx, |_, cx| cx.emit(DismissEvent));
-    if closed.is_ok() {
-        workspace
-            .update_in(cx, |workspace, window, cx| {
-                show(Ok(origin), workspace, window, cx);
-            })
-            .ok();
+    imports: Arc<Imports>,
+    folder: VaultPath,
+    progress: Arc<Progress>,
+    cx: &mut AsyncApp,
+) -> anyhow::Result<Outcome> {
+    let is_key_kept = download.is_key_kept;
+    let read = cx.background_spawn(async move {
+        let (summary, stopped) = download.run(&client, &progress);
+        Account::read(download, &summary, stopped, TimeZone::system())
+    });
+    let account = read.await?;
+    job.vault()?;
+    let progress = Arc::new(import::Progress::default());
+    job.show(Phase::Files(progress.clone()), cx);
+    let import = bring(
+        &job,
+        Pages::Account(Box::new(account)),
+        folder,
+        progress,
+        cx,
+    )
+    .await?;
+    let mut outcome = outcome(&import, true);
+    if import.stopped.is_none() {
+        outcome.advice = Some(Advice {
+            text: "Pitaya does not keep your key after the import. If you do not need the connection \
+                   any more, delete it in Notion.",
+            label: "Open Connections in Notion",
+            address: CONNECTIONS,
+        });
+        outcome.notes.extend(discard(imports, cx).await);
+        return Ok(outcome);
     }
+    let mut later =
+        "Import from Notion goes on with what is missing. What was downloaded waits for \
+                     a week, outside of your vault."
+            .to_owned();
+    if !is_key_kept {
+        later.push_str(" Your keychain did not take the key, so you will be asked for it.");
+    }
+    outcome.notes.push(later);
+    Ok(outcome)
 }
 
 impl EventEmitter<DismissEvent> for AccountDialog {}
@@ -702,14 +717,11 @@ impl Render for AccountDialog {
                 .into_any_element(),
             Stage::Pages {
                 workspace, tree, ..
-            } => self.pages_part(workspace, tree, cx).into_any_element(),
-            Stage::Busy {
-                what,
-                progress,
-                is_download,
-                is_key_kept,
-                ..
-            } => Self::busy_part(what, progress, *is_download, *is_key_kept, cx).into_any_element(),
+            } => {
+                let (workspace, tree) = (workspace.clone(), tree.clone());
+                self.pages_part(&workspace, &tree, cx).into_any_element()
+            }
+            Stage::Busy { what, progress } => Self::busy_part(what, progress).into_any_element(),
         };
         let this = cx.weak_entity();
         let header = DialogHeader::new(TITLE, move |_, cx| {

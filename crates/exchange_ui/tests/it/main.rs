@@ -208,7 +208,9 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
     window.click("obsidian.settings", cx);
     window.click("obsidian.start", cx);
     cx.run_until_parked();
-    assert!(window.shows("obsidian.done", cx));
+    assert!(window.shows("import-status", cx));
+    run("import.show-result", &window, cx);
+    assert!(window.shows("import.done", cx));
 
     assert_eq!(
         window.on_disk("Notes 2/Home.md").unwrap(),
@@ -292,7 +294,8 @@ fn an_export_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
     assert!(!window.shows("notion.untyped", cx));
     window.click("notion.start", cx);
     cx.run_until_parked();
-    assert!(window.shows("notion.done", cx));
+    run("import.show-result", &window, cx);
+    assert!(window.shows("import.done", cx));
     let plan = window.on_disk("Notion 2/Tasks/Plan.md").unwrap();
     assert_eq!(plan, "---\ndone: true\n---\nHi\n");
     let schema = window.on_disk(".pitaya/schema/properties.json").unwrap();
@@ -326,7 +329,8 @@ fn themes_of_obsidian_leave_the_look_of_a_shared_vault(cx: &mut TestAppContext) 
         run("import.obsidian-settings", &window, cx);
         window.click("obsidian.start", cx);
         cx.run_until_parked();
-        assert!(window.shows("obsidian.done", cx));
+        run("import.show-result", &window, cx);
+        assert!(window.shows("import.done", cx));
         window.keys("escape", cx);
         let made = window.on_disk(".pitaya/themes/obsidian-dusk-dawn/pitaya.json");
         if let Some(made) = made {

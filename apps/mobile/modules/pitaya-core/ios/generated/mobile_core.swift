@@ -2798,9 +2798,8 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func importFiles(folder: String, files: String) throws  -> String
     
     /**
-     * Copies an Obsidian vault into the new folder `folder`, which appears complete or not at all.
-     * `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
-     * as JSON, and nothing when `progress` was cancelled.
+     * Copies an Obsidian vault into the new folder `folder`. `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
+     * as JSON, and nothing when `progress` was cancelled. What came until then stays.
      */
     func importObsidian(location: String, folder: String, usesSettings: Bool, progress: ImportProgress) throws  -> String?
     
@@ -3788,9 +3787,8 @@ open func importFiles(folder: String, files: String)throws  -> String  {
 }
     
     /**
-     * Copies an Obsidian vault into the new folder `folder`, which appears complete or not at all.
-     * `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
-     * as JSON, and nothing when `progress` was cancelled.
+     * Copies an Obsidian vault into the new folder `folder`. `uses_settings` also puts attachments and daily notes where Obsidian did. Returns what came
+     * as JSON, and nothing when `progress` was cancelled. What came until then stays.
      */
 open func importObsidian(location: String, folder: String, usesSettings: Bool, progress: ImportProgress)throws  -> String?  {
     return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -16967,7 +16965,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_openvault_import_files() != 1883) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_method_openvault_import_obsidian() != 33264) {
+    if (uniffi_mobile_core_checksum_method_openvault_import_obsidian() != 31658) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_use_obsidian_settings() != 1480) {

@@ -121,11 +121,11 @@ the library root. The binary crate is `pitaya`.
 | `picture_files` | checks the background pictures that themes bring, before anything decodes them | `image`, `usvg` |
 | `formula` | turns TeX formulas into shapes and SVG, with the fonts of KaTeX | `css`, `large_stack`, `ratex-*`, `ttf-parser` |
 | `export` | a note as a cleaned page, as HTML that stands alone and as PDF with real text, tables and database views as CSV | `css`, `drawing`, `formula`, `krilla`, `large_stack`, `markdown`, `mermaid`, `parley`, `properties`, `system_fonts`, `theme` |
-| `import` | what every import from another app needs: a new folder that appears complete or not at all, its progress, what was different or stayed out, and properties of the vault for the columns of databases | `notes_index`, `properties`, `vault` |
-| `obsidian` | the integration with the files of Obsidian, a separate app: reads its vault, copies it into a folder of the open vault with its links right, converts its themes, copies its plugins, and says which of its settings have a counterpart | `css`, `font_files`, `icon_files`, `icons`, `import`, `markdown`, `notes_index`, `picture_files`, `theme`, `vault` |
-| `notion` | the integration with the files of Notion, a separate app: reads the archive of an export, as HTML or as Markdown and CSV, or what `notion_client` brought from an account, turns the pages into notes of a new folder with their files and links and the databases into databases with their views, and says what is different here | `html5ever`, `import`, `markdown`, `notes_index`, `notion_client`, `properties`, `vault`, `zip` |
+| `import` | what every import from another app needs: files that arrive a few at a time and whole, its progress, what was different or stayed out, the record that keeps a second import from bringing the same, the report, and properties of the vault for the columns of databases | `notes_index`, `properties`, `vault` |
+| `obsidian` | the integration with the files of Obsidian, a separate app: reads its vault, brings it into a folder of the open vault with its links right, converts its themes, copies its plugins, and says which of its settings have a counterpart | `css`, `font_files`, `icon_files`, `icons`, `import`, `markdown`, `notes_index`, `picture_files`, `theme`, `vault` |
+| `notion` | the integration with the files of Notion, a separate app: reads the archive of an export, as HTML or as Markdown and CSV, or what `notion_client` brought from an account, turns the pages into notes of a folder with their files and links and the databases into databases with their views, and says what is different here | `html5ever`, `import`, `markdown`, `notes_index`, `notion_client`, `properties`, `vault`, `zip` |
 | `notion_client` | reads the pages of a Notion account over its API into a folder among the data of the app: the limits of Notion, files, and going on after a stop. Only requests to `api.notion.com` have the key. The keychain has it under `services::IMPORT`, for exactly as long as the folder is there. It makes no notes | `file_lock`, `secrets` |
-| `exchange_ui` | the commands that export the open note, and the imports from Obsidian and from Notion, by an archive or an account | GPUI, `database_ui`, `export`, `graph_ui`, `import`, `live_index`, `note_edit`, `notion`, `notion_client`, `obsidian`, `plugin_ui`, `property_ui`, `search`, `secrets`, `settings_ui`, `sync_ui`, `theme`, `workspace` |
+| `exchange_ui` | the commands that export the open note, and the imports from Obsidian and from Notion, by an archive or an account. Each dialog only asks: `job` runs the import while the person goes on working, and `status` shows it in the status bar | GPUI, `database_ui`, `export`, `graph_ui`, `import`, `live_index`, `note_edit`, `notion`, `notion_client`, `obsidian`, `plugin_ui`, `property_ui`, `search`, `secrets`, `settings_ui`, `sync_ui`, `theme`, `workspace` |
 | `only_app` | one running app for each data folder, on Linux and Windows: a lock, and a way to hand over what another start was asked to open | |
 | `onboarding` | the screens of a window without a vault: the vaults of the last times, the way to a new one or to an existing folder, what shows of it, light or dark, and the first note. It has the place and the pieces for the screens about an account, which `sync_ui` draws | GPUI, `settings`, `settings_ui`, `vault`, `workspace` |
 | `word_count` | words and characters of the note or the selection in the status bar | GPUI, `editor`, `markdown`, `search`, `workspace` |
@@ -1032,6 +1032,21 @@ A theme puts a picture behind the window, the sidebar, the main area or a note w
   sidebar gets a line around it, and the box of an open task the color of muted text.
 - A part without a background of its own shows the picture that is behind it. `workspace::look` decides
   that for the sidebar, the main area and the notes.
+
+### Imports
+
+Every import from another app runs in the background, and a vault has one at a time.
+
+- `Target::bring` decides where each file goes before the first one is written, so that links are right
+  from the start. A note arrives with the files that it shows, or not at all, and replaces nothing.
+- `vault::Arrivals` takes files in groups, and the vault tells each group once. The index and the sync
+  therefore do not start again for every note.
+- Cancelling, an error or a vault that closes stops after the files in hand, and what arrived stays.
+  An import does not keep its vault open.
+- `Record` has what came, by the key that the other app gives it, in `import-records/` among the data of
+  the app on this computer. Importing again brings only what is not here, and never changes a note that
+  came before. It follows notes that move. A note that was deleted comes back, and the result says so.
+- Names from the other app are not trusted: a path that leaves the folder or is hidden is refused.
 
 ### Themes from Obsidian
 

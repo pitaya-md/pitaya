@@ -87,7 +87,8 @@ impl Source {
                 .inspect_err(|error| log::warn!("could not read the template {path}: {error}"));
             Some((path.clone(), vault::decode(bytes.ok()?).ok()?.to_string()))
         });
-        self.preferences_in(&VaultPath::root(), templates.collect())
+        let place = |path: &VaultPath| Some(path.clone());
+        self.preferences_in(&VaultPath::root(), templates.collect(), place)
     }
 
     /// The notes that are templates.
@@ -112,11 +113,12 @@ impl Source {
     }
 
     /// The settings after the files went into `folder`, with the texts that the templates have
-    /// there.
+    /// there. `place` says where a file went, if it did.
     pub(crate) fn preferences_in(
         &self,
         folder: &VaultPath,
         templates: Vec<(VaultPath, String)>,
+        place: impl Fn(&VaultPath) -> Option<VaultPath>,
     ) -> (Preferences, Findings<Finding>) {
         let config = &self.config;
         let mut findings = Findings::default();
@@ -128,7 +130,7 @@ impl Source {
             findings.add(Finding::Hotkey, command);
         }
         let mut bookmarks = Vec::new();
-        self.read_bookmarks(&config.bookmarks, folder, &mut bookmarks, &mut findings);
+        self.read_bookmarks(&config.bookmarks, &place, &mut bookmarks, &mut findings);
         let preferences = Preferences {
             appearance: appearance(config),
             attachments: attachments(config, folder, &mut findings),
@@ -165,19 +167,19 @@ impl Source {
     fn read_bookmarks(
         &self,
         items: &[Value],
-        folder: &VaultPath,
+        place: &dyn Fn(&VaultPath) -> Option<VaultPath>,
         bookmarks: &mut Vec<VaultPath>,
         findings: &mut Findings<Finding>,
     ) {
         for item in items {
             let field = |key: &str| item.get(key).and_then(Value::as_str);
             if let Some(items) = item.get("items").and_then(Value::as_array) {
-                self.read_bookmarks(items, folder, bookmarks, findings);
+                self.read_bookmarks(items, place, bookmarks, findings);
                 continue;
             }
             let note = field("path").and_then(|path| self.find(path));
             let note = note.filter(|path| path.is_markdown() && field("subpath").is_none());
-            if let Some(path) = note.and_then(|path| folder.resolve(path.as_str()).ok()) {
+            if let Some(path) = note.and_then(place) {
                 bookmarks.push(path);
                 continue;
             }

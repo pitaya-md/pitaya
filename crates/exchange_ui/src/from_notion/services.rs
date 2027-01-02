@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
-use gpui::{App, AppContext, AsyncWindowContext, Global, WeakEntity};
+use gpui::{App, AppContext, AsyncApp, Global};
 use jiff::Timestamp;
 use notion_client::{Client, HttpWeb, Imports, Pace};
 use secrets::{Keychain, services};
 use settings_ui::DeviceConfig;
-use workspace::Workspace;
 
 /// How the import reaches an account of Notion, and where it keeps what comes from there.
 #[derive(Clone)]
@@ -40,18 +39,11 @@ pub(crate) fn init(cx: &mut App) {
     .detach();
 }
 
-/// Removes what came from the account, and the key, once the notes are written.
-pub(super) async fn discard(
-    imports: Arc<Imports>,
-    workspace: &WeakEntity<Workspace>,
-    cx: &mut AsyncWindowContext,
-) {
+/// Removes what came from the account, and the key, once the notes are written. Answers what the
+/// person has to know when that does not work.
+pub(super) async fn discard(imports: Arc<Imports>, cx: &mut AsyncApp) -> Option<String> {
     let discarded = cx.background_spawn(async move { imports.discard() });
-    if let Err(error) = discarded.await {
-        workspace
-            .update(cx, |workspace, cx| {
-                workspace.report("The Key for Notion Was Not Removed", &error, cx);
-            })
-            .ok();
-    }
+    let error = discarded.await.err()?;
+    log::error!("what came from Notion was not removed: {error}");
+    Some(format!("The key for Notion was not removed: {error}"))
 }
