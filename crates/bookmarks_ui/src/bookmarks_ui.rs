@@ -12,8 +12,8 @@ use live_index::{LiveIndex, title};
 use notes_index::{Bookmarks, BookmarksError};
 use row_list::{Row, RowList, RowListEvent, RowPlace};
 use ui::{
-    Alert, AlertButton, ButtonRole, ContextMenu, IconName, ListRow, ListRowKind, ModalKind, Toast,
-    ToastKind, show_alert,
+    Alert, AlertButton, ButtonRole, ContextMenu, Icon, IconName, ListRow, ListRowKind, ModalKind,
+    ThemeContext, Toast, ToastKind, show_alert,
 };
 use vault::{Vault, VaultPath};
 use workspace::{
@@ -136,11 +136,11 @@ impl Row for BookmarkRow {
         Some(self.note.clone())
     }
 
-    fn view(&self, place: RowPlace<Self>, _: &mut Window, _: &mut App) -> AnyElement {
+    fn view(&self, place: RowPlace<Self>, _: &mut Window, cx: &mut App) -> AnyElement {
         let row = place.list_row(title(&self.note).to_owned());
         let row = row.kind(ListRowKind::Navigation);
         let row = match self.is_missing {
-            true => row.icon(IconName::CircleWarning),
+            true => row.end(Icon::new(IconName::CircleWarning).color(cx.theme().colors.text_muted)),
             false => row,
         };
         let row = row.selected(self.is_active || place.is_selected);
