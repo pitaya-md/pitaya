@@ -178,7 +178,7 @@ impl Client {
         )
         .json(&body);
         let created = self.read(call).map_err(|error| match error {
-            Error::NotFound => Error::NoAgentAccess,
+            error if error.is_unknown_request() => Error::NoAgentAccess,
             error => error,
         })?;
         let created: AccessBody = parse(&created)?;

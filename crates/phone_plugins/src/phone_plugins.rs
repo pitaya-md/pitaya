@@ -22,12 +22,14 @@ use std::{
     time::Duration,
 };
 
+use css::Stylesheet;
 use notes_index::Snapshot;
 use parking_lot::Mutex;
 use plugin_host::{
     FormFactor, HostEvent, Limits, Manifest, OperatingSystem, Permissions, Platform, Plugin,
     PluginError, PluginId, PluginKind, PluginSpec, SpawnError, VaultPath, Viewport,
 };
+use plugin_looks::read_styles;
 use plugin_vault::{
     Files, Found, InstallError, InstalledPlugin, Notes, PluginPackage, Storage, Switch, Unaccepted,
     Web, plugin_bookmarks, plugin_path, vault_change,
@@ -252,6 +254,11 @@ impl PhonePlugins {
         self.running.plugin(id)
     }
 
+    /// Its `styles.css`, for the classes that it gives to texts of notes.
+    pub fn styles(&self, id: &PluginId) -> Option<Arc<Stylesheet>> {
+        self.running.styles(id)
+    }
+
     /// Opens a view under an id that the app chooses. See [`Plugin::show_view`].
     pub fn show_view(&self, id: &PluginId, shown: &str, view: &str) -> Result<(), PluginError> {
         match self.running.show(id, shown) {
@@ -321,6 +328,7 @@ impl PhonePlugins {
         } = plugin.package(self.vault())?;
         let id = manifest.id.clone();
         self.shared.files.set_home(id, folder);
+        let looks = (styles.as_deref()).map(|styles| read_styles(manifest.id.as_str(), styles));
         let run = self.runs.fetch_add(1, Ordering::Relaxed);
         let host = PhoneHost::new(self.shared.clone(), Arc::downgrade(&self.running), run);
         let spec = PluginSpec {
@@ -333,7 +341,7 @@ impl PhonePlugins {
             platform: self.platform(),
         };
         let plugin = Arc::new(Plugin::spawn(spec, Arc::new(host))?);
-        self.running.add(run, plugin.clone());
+        self.running.add(run, plugin.clone(), looks);
         Ok(plugin)
     }
 

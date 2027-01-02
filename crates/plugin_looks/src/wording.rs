@@ -4,12 +4,12 @@ const LONGEST_NAME: usize = 100;
 const LONGEST_REASON: usize = 300;
 
 /// A name or a label in one line. What is too long is cut.
-pub(crate) fn shown_name(name: &str) -> String {
+pub fn shown_name(name: &str) -> String {
     in_one_line(name, LONGEST_NAME)
 }
 
 /// Why something failed, in one line. What is too long is cut.
-pub(crate) fn shown_reason(reason: &str) -> String {
+pub fn shown_reason(reason: &str) -> String {
     in_one_line(reason, LONGEST_REASON)
 }
 

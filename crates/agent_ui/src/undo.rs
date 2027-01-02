@@ -225,7 +225,9 @@ impl AgentWork {
         };
         let works = cx.background_spawn(async move { read() }).await;
         works.map_err(|error: ServerError| match error {
-            ServerError::NotFound => "This server cannot list what an agent changed.".to_owned(),
+            error if error.is_unknown_request() => {
+                "This server cannot list what an agent changed.".to_owned()
+            }
             error => sentence(&error).to_string(),
         })
     }

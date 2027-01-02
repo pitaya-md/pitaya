@@ -76,11 +76,15 @@ impl Reader {
         TimeZone::get(&self.time_zone).unwrap_or_else(|_| TimeZone::system())
     }
 
-    pub(crate) fn environment(&self, schema: VaultSchema) -> Result<Environment, CoreError> {
+    pub(crate) fn environment(
+        &self,
+        schema: VaultSchema,
+        types: PropertyTypes,
+    ) -> Result<Environment, CoreError> {
         let today = Date::parse(&self.today).ok_or_else(|| refused("the day is not a date"))?;
         Ok(Environment {
             schema: schema.into(),
-            types: Arc::new(PropertyTypes::default()),
+            types: types.into(),
             collation: Arc::new(self.collation()?),
             current_user: self.authors().current(),
             today,

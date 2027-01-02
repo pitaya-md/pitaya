@@ -7,6 +7,7 @@ struct NoteTheme: Record {
 	@Field var stylesheet: String?
 	@Field var isDark = false
 	@Field var isSource = false
+	@Field var callouts = "[]"
 }
 
 struct NoteShortcut: Record {
@@ -45,12 +46,17 @@ public final class NoteFieldModule: Module {
 
 			AsyncFunction("share") {
 				(note: FieldNote, location: String, path: String, id: String, name: String) in
-				guard let core = note.appContext?.moduleRegistry.get(moduleWithName: "PitayaCore")
-					as? PitayaCoreModule
-				else { throw Exceptions.AppContextLost() }
-				let vault = try core.openVaults.at(location)
+				let vault = try note.vault(at: location)
 				try note.shownField().text.share { open, listener in
 					try vault.shareNote(path: path, note: open, id: id, name: name, listener: listener)
+				}
+			}
+			.runOnQueue(.main)
+
+			AsyncFunction("showPlugins") { (note: FieldNote, location: String, path: String) in
+				let vault = try note.vault(at: location)
+				try note.shownField().text.showPlugins { open, listener in
+					try vault.showPlugins(path: path, note: open, listener: listener)
 				}
 			}
 			.runOnQueue(.main)
@@ -202,6 +208,13 @@ final class FieldNote: SharedObject {
 		return field
 	}
 
+	func vault(at location: String) throws -> OpenVault {
+		guard let core = appContext?.moduleRegistry.get(moduleWithName: "PitayaCore")
+			as? PitayaCoreModule
+		else { throw Exceptions.AppContextLost() }
+		return try core.openVaults.at(location)
+	}
+
 	func show(in field: NoteField) {
 		guard self.field !== field else { return }
 		self.field = field
@@ -334,7 +347,7 @@ final class NoteField: ExpoView {
 		}
 		let look = NoteLook(
 			appearance: theme.appearance, community: community, isDark: theme.isDark,
-			isSource: theme.isSource)
+			isSource: theme.isSource, callouts: theme.callouts)
 		text.setSheet(NoteSheet(look: look, pictures: text.pictures))
 	}
 

@@ -18,16 +18,13 @@ mod plugin_settings;
 mod plugin_status;
 mod plugin_view;
 mod plugins;
-mod property_types;
 mod resources;
-mod rewrites;
 mod run_widget;
 mod secrets;
 mod settings_page;
 mod shown_text;
 mod suggestions;
 mod texts;
-mod wording;
 
 use callouts::PluginCallouts;
 use folds::PluginFolds;
@@ -45,12 +42,13 @@ pub use exported::{Exported, code_languages, exported};
 pub use installed::{BlockedPlugins, are_allowed, blocked_reason};
 pub use offers::{PluginOffer, PluginOffers};
 pub use plugin_host::PluginId;
+pub use plugin_looks::{ShownPart, ShownRun};
 pub use plugin_vault::{BrokenPlugin, InstalledPlugin, PluginPackage};
 pub use plugin_view::PluginView;
 pub use plugins::{PluginState, Plugins};
 pub use secrets::SecretKeeper;
 pub use settings_page::ask_to_turn_on;
-pub use texts::{ShownPart, ShownRun, shown_texts};
+pub use texts::shown_texts;
 
 /// Runs the plugins that are turned on in every vault that opens, and adds their page to the
 /// settings. Call it after `workspace::init`.
