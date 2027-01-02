@@ -6,7 +6,10 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 use settings_ui::DialogHeader;
-use ui::{Button, ButtonVariant, Label, LabelSize, ThemeContext, Tone, rems_from_px};
+use ui::{
+    Button, ButtonVariant, Label, LabelSize, ThemeContext, Tone, dialog_buttons, dialog_footer,
+    rems_from_px,
+};
 
 use crate::choice_row::row_height;
 
@@ -53,11 +56,7 @@ pub fn quiet_button(
 
 /// The buttons that end a dialog. The last one goes on.
 pub fn buttons(buttons: impl IntoIterator<Item = Div>) -> Div {
-    div()
-        .flex()
-        .justify_end()
-        .gap(rems_from_px(8.))
-        .children(buttons)
+    dialog_buttons().children(buttons)
 }
 
 /// Small text that explains a dialog.
@@ -96,11 +95,7 @@ pub fn press<V: 'static>(
 
 /// The buttons that end a dialog, with one apart at the start.
 pub fn footer(start: Option<Div>, end: impl IntoIterator<Item = Div>) -> Div {
-    div()
-        .flex()
-        .children(start)
-        .child(div().flex_1())
-        .child(buttons(end))
+    dialog_footer(start, buttons(end))
 }
 
 /// The name of a part of a dialog.

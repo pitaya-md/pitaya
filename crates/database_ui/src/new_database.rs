@@ -20,7 +20,7 @@ use templates::{Remote, SharedDatabase};
 use templates_ui::{TemplatesEvent, VaultTemplates};
 use ui::{
     Button, ButtonVariant, Checkbox, ChoicePill, ChoicePills, IconName, Label, LabelSize,
-    ModalKind, TextField, TextFieldEvent, Tone, rems_from_px,
+    ModalKind, TextField, TextFieldEvent, Tone, dialog_buttons, dialog_footer, rems_from_px,
 };
 use vault::{FileName, VaultPath};
 use workspace::{OpenVault, Workspace};
@@ -505,18 +505,13 @@ impl Render for NewDatabase {
             .child(labelled(tr!("Start With"), self.preset_list(cx)))
             .child(samples)
             .children(problem)
-            .child(
-                div()
-                    .flex()
-                    .gap(rems_from_px(8.))
-                    .children(sharing)
-                    .child(div().flex_1())
-                    .child(cancel)
-                    .child(
-                        div()
-                            .debug_selector(|| "create-database".to_owned())
-                            .child(create),
-                    ),
-            )
+            .child(dialog_footer(
+                sharing,
+                dialog_buttons().child(cancel).child(
+                    div()
+                        .debug_selector(|| "create-database".to_owned())
+                        .child(create),
+                ),
+            ))
     }
 }

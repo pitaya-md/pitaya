@@ -1,8 +1,14 @@
-use gpui::TestAppContext;
+use gpui::{
+    App, AppContext, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
+    InteractiveElement, IntoElement, Render, TestAppContext, Window, div,
+};
 use pretty_assertions::assert_eq;
+use ui::ModalKind;
 use workspace::{
-    NoteMatch, TextRow, VaultSearch,
-    actions::{CloseVault, FilterSearch, OpenCommandPalette, SearchVault, SwitchVault},
+    Commands, NoteMatch, TextRow, VaultSearch,
+    actions::{
+        CloseVault, FilterSearch, OpenCommandPalette, OpenQuickSwitcher, SearchVault, SwitchVault,
+    },
 };
 
 use crate::support::{TestWindow, text};
@@ -15,6 +21,22 @@ const NOTES: &[(&str, &str)] = &[
     ("Recipes/Bread.md", "Flour, water and salt."),
     ("Journal.md", "Today I baked an apple pie."),
 ];
+
+struct Question(FocusHandle);
+
+impl EventEmitter<DismissEvent> for Question {}
+
+impl Focusable for Question {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.0.clone()
+    }
+}
+
+impl Render for Question {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().track_focus(&self.0)
+    }
+}
 
 #[gpui::test]
 fn the_switcher_finds_a_note_by_a_part_of_its_name(cx: &mut TestAppContext) {
@@ -48,6 +70,46 @@ fn the_palette_runs_a_command_where_the_focus_was(cx: &mut TestAppContext) {
     assert_eq!(window.tabs(cx), [["Journal.md*"], ["Journal.md*"]]);
     let recent = window.update(cx, |workspace, _, _| workspace.recent_commands().to_vec());
     assert_eq!(recent, ["file.open-in-right-split".into()]);
+}
+
+#[gpui::test]
+fn only_one_list_is_open_and_dialogs_keep_their_place(cx: &mut TestAppContext) {
+    let window = TestWindow::new(NOTES, cx);
+    window.open_note("Journal.md", cx);
+    window.act(OpenQuickSwitcher, cx);
+    window.act(OpenCommandPalette, cx);
+    window.act(SwitchVault, cx);
+    let new_tab = cx.read(|cx| {
+        Commands::get("tabs.new", cx)
+            .unwrap()
+            .action()
+            .boxed_clone()
+    });
+    let open_new_tab = |cx: &mut TestAppContext| {
+        window.update(cx, |_, window, cx| {
+            window.dispatch_action(new_tab.boxed_clone(), cx);
+        });
+        cx.run_until_parked();
+    };
+    open_new_tab(cx);
+    window.act(OpenQuickSwitcher, cx);
+    window.typed("One. ", cx);
+    assert!(text(&window.document(cx), cx).starts_with("One. Today"));
+
+    let dialog = window.update(cx, |workspace, window, cx| {
+        let dialog = cx.new(|cx| Question(cx.focus_handle()));
+        workspace.open_modal(ModalKind::Dialog, "Question", dialog.clone(), window, cx);
+        dialog
+    });
+    window.act(OpenQuickSwitcher, cx);
+    window.act(OpenCommandPalette, cx);
+    open_new_tab(cx);
+    window.update(cx, |_, window, cx| {
+        assert!(dialog.focus_handle(cx).is_focused(window));
+    });
+    window.keys("escape", cx);
+    window.typed("Two. ", cx);
+    assert!(text(&window.document(cx), cx).starts_with("One. Two. Today"));
 }
 
 #[gpui::test]

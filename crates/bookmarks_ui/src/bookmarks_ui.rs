@@ -235,9 +235,10 @@ impl BookmarksPanel {
         match event {
             RowListEvent::Opened(row) if row.is_missing => self.ask(&row.note, window, cx),
             RowListEvent::Opened(row) => {
+                let in_new_tab = window.modifiers().secondary(cx);
                 self.workspace
                     .update(cx, |workspace, cx| {
-                        workspace.open_path(row.note.clone(), None, window, cx);
+                        workspace.open_from_sidebar(row.note.clone(), in_new_tab, window, cx);
                     })
                     .ok();
             }

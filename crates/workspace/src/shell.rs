@@ -31,6 +31,7 @@ use crate::{
     note_view::note_kind,
     open_vault::{LoadedVault, OpenVault},
     outside,
+    outside_view::OutsideView,
     panel::PanelKinds,
     picker,
     registry::IdTaken,
@@ -164,6 +165,7 @@ pub fn init(store: AppStore, cx: &mut App) {
 
 fn register(cx: &mut App) -> Result<(), IdTaken> {
     ItemKinds::add(note_kind(), cx)?;
+    ItemKinds::add(OutsideView::kind(), cx)?;
     PanelKinds::add(FileTree::kind(), cx)?;
     PanelKinds::add(VaultSearch::kind(), cx)?;
     StatusItemKinds::add(NoteStatus::kind(), cx)?;
@@ -188,7 +190,7 @@ pub fn restore_windows(cx: &mut App) {
 }
 
 fn restore(state: AppState, should_open: bool, cx: &mut App) {
-    if !should_open {
+    if !should_open && !outside::has_waiting_texts(cx) {
         return Shell::open_window(None, None, cx);
     }
     if state.windows.is_empty() {
@@ -213,6 +215,32 @@ pub fn reopen_windows(cx: &mut App) {
     if std::mem::take(&mut cx.default_global::<CanReopen>().0) {
         restore_windows(cx);
     }
+}
+
+/// Opens the latest vault when none is open or on its way, whatever its settings say. Without a
+/// window, those of the last time come back. Returns false when there is no vault to open.
+pub(crate) fn open_latest_vault(cx: &mut App) -> bool {
+    let shells = shells(cx);
+    if shells.is_empty() {
+        let is_restoring = cx.has_global::<Restoring>();
+        if std::mem::take(&mut cx.default_global::<CanReopen>().0) || !is_restoring {
+            restore_windows(cx);
+        }
+        return true;
+    }
+    let is_free = |shell: &WindowHandle<Shell>| {
+        let shell = shell.read(cx);
+        shell.is_ok_and(Shell::is_free)
+    };
+    if !shells.iter().all(is_free) {
+        return true;
+    }
+    let latest = AppStore::state(cx).vaults.first();
+    let Some(latest) = latest.map(|vault| vault.path.clone()) else {
+        return false;
+    };
+    open_vault(latest, shells.first().copied(), cx);
+    true
 }
 
 /// Brings the app to the front: one of its windows, or those of the last time when all are closed.
@@ -477,6 +505,8 @@ impl Shell {
         cx.set_global(CanReopen(true));
         app_link::open_waiting(cx);
         outside::ask_waiting(cx);
+        // By then the window has its vault, when it is made for one.
+        cx.defer(outside::find_vault_for_texts);
         let this = Self {
             content: Content::Start {
                 failure: None,
@@ -536,6 +566,7 @@ impl Shell {
                         page: None,
                     };
                     remember_windows(cx);
+                    cx.defer(outside::say_that_texts_wait);
                     cx.notify();
                 }
             })

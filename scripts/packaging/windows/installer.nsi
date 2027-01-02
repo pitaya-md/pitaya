@@ -20,6 +20,8 @@ SetCompressor /SOLID lzma
 !endif
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
 !define PROTOCOL "Software\Classes\${SCHEME}"
+!define MARKDOWN "${ID}.markdown"
+!define CAPABILITIES "Software\${ID}\Capabilities"
 !define PROGRAM "$INSTDIR\pitaya.exe"
 !define SHORTCUT "$SMPROGRAMS\${NAME}.lnk"
 
@@ -69,6 +71,11 @@ VIAddVersionKey LegalCopyright "Pitaya contributors"
 		${EndIf}
 		Sleep 200
 	${Loop}
+!macroend
+
+; Explorer keeps what it knows about file types until it is told.
+!macro TellAboutFiles
+	System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
 
 Function Reopen
@@ -143,6 +150,19 @@ Section
 	WriteRegStr HKCU "${PROTOCOL}\DefaultIcon" "" '"${PROGRAM}",0'
 	WriteRegStr HKCU "${PROTOCOL}\shell\open\command" "" '"${PROGRAM}" --link "%1"'
 
+	; The app stands among those that open Markdown, and the user chooses the default.
+	WriteRegStr HKCU "Software\Classes\${MARKDOWN}" "" "Markdown"
+	WriteRegStr HKCU "Software\Classes\${MARKDOWN}\DefaultIcon" "" '"${PROGRAM}",0'
+	WriteRegStr HKCU "Software\Classes\${MARKDOWN}\shell\open\command" "" '"${PROGRAM}" "%1"'
+	WriteRegStr HKCU "Software\Classes\.md\OpenWithProgids" "${MARKDOWN}" ""
+	WriteRegStr HKCU "Software\Classes\.markdown\OpenWithProgids" "${MARKDOWN}" ""
+	WriteRegStr HKCU "${CAPABILITIES}" ApplicationName "${NAME}"
+	WriteRegStr HKCU "${CAPABILITIES}" ApplicationDescription "Local-first Markdown notes"
+	WriteRegStr HKCU "${CAPABILITIES}\FileAssociations" ".md" "${MARKDOWN}"
+	WriteRegStr HKCU "${CAPABILITIES}\FileAssociations" ".markdown" "${MARKDOWN}"
+	WriteRegStr HKCU "Software\RegisteredApplications" "${ID}" "${CAPABILITIES}"
+	!insertmacro TellAboutFiles
+
 	WriteRegStr HKCU "${UNINSTALL}" DisplayName "${NAME}"
 	WriteRegStr HKCU "${UNINSTALL}" DisplayVersion "${VERSION}"
 	WriteRegStr HKCU "${UNINSTALL}" DisplayIcon '"${PROGRAM}",0'
@@ -170,5 +190,11 @@ Section Uninstall
 	RMDir $INSTDIR
 	Delete "${SHORTCUT}"
 	DeleteRegKey HKCU "${PROTOCOL}"
+	DeleteRegKey HKCU "Software\Classes\${MARKDOWN}"
+	DeleteRegValue HKCU "Software\Classes\.md\OpenWithProgids" "${MARKDOWN}"
+	DeleteRegValue HKCU "Software\Classes\.markdown\OpenWithProgids" "${MARKDOWN}"
+	DeleteRegValue HKCU "Software\RegisteredApplications" "${ID}"
+	DeleteRegKey HKCU "Software\${ID}"
+	!insertmacro TellAboutFiles
 	DeleteRegKey HKCU "${UNINSTALL}"
 SectionEnd

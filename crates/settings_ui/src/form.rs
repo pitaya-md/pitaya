@@ -333,8 +333,10 @@ impl RenderOnce for SettingsRow {
                 div()
                     .flex()
                     .flex_none()
+                    .flex_wrap()
                     .max_w_full()
                     .items_center()
+                    .justify_end()
                     .gap(rems_from_px(8.))
                     .children(self.controls)
                     .children(open_button),
@@ -401,8 +403,10 @@ impl RenderOnce for SettingsSummary {
                     div()
                         .flex()
                         .flex_none()
+                        .flex_wrap()
                         .max_w_full()
                         .items_center()
+                        .justify_end()
                         .gap(rems_from_px(8.))
                         .children(self.controls),
                 ),

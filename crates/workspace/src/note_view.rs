@@ -1,4 +1,4 @@
-use std::{ops::Range, sync::Arc};
+use std::{ops::Range, path::Path, sync::Arc};
 
 use editor::{
     Bias, EditKind, Editor, EditorEvent, Selection,
@@ -37,12 +37,15 @@ use crate::{
     note_header::{HeadedNote, NoteHeader},
     note_hover::{HoveredNote, NoteSpot},
     open_vault::OpenVault,
+    outside,
     session::NotePosition,
     workspace_view::{Workspace, sentence},
 };
 
 const VIEW_ONLY: Text =
     tr!("You can only view this note. Someone who manages the vault can let you edit it.");
+const READ_ONLY_FILE: Text =
+    tr!("You can only read this file. Your account on this computer cannot change it.");
 const DROP_MARK_WIDTH: Pixels = px(2.);
 
 /// A note in a tab: an editor on the text of its document, its Live Preview, the bars over it, and
@@ -57,6 +60,8 @@ pub struct NoteView {
     /// Only for Markdown.
     header: Option<Entity<NoteHeader>>,
     _extensions: Option<Entity<AttachedExtensions>>,
+    /// Where the file is when it is in no vault.
+    outside: Option<Arc<Path>>,
     /// Where the note is, for the threads that look for its pictures.
     path: Arc<RwLock<VaultPath>>,
     vault: WeakEntity<OpenVault>,
@@ -80,7 +85,7 @@ impl NoteView {
     /// The id of its [`ItemKind`].
     pub const KIND: &'static str = "note";
 
-    fn new(
+    pub(crate) fn new(
         document: Entity<Document>,
         position: NotePosition,
         open_vault: Entity<OpenVault>,
@@ -93,8 +98,10 @@ impl NoteView {
         let settings = store.read(cx).get().editor.clone();
         let note = document.read(cx);
         let (buffer, path) = (note.buffer().clone(), note.path().clone());
-        let is_markdown = path.is_markdown();
-        let style = NoteStyle::get(&settings, header_height(is_markdown, false, cx), cx);
+        let outside: Option<Arc<Path>> = note.outside().map(Into::into);
+        let is_markdown = path.is_markdown() || outside.is_some() && is_outside_markdown(&path);
+        let has_header = is_markdown && outside.is_none();
+        let style = NoteStyle::get(&settings, header_height(has_header, false, cx), cx);
         let is_read_only = note.is_read_only();
         let editor = cx.new(|cx| Editor::new(buffer, style.editor_style().clone(), window, cx));
         editor.update(cx, |editor, cx| {
@@ -102,15 +109,18 @@ impl NoteView {
             editor.set_name(path.split_extension().0.to_owned(), cx);
         });
         let path = Arc::new(RwLock::new(path));
-        if is_markdown {
+        if has_header {
             // Before the preview, which writes a picture without an address.
             choose_what_is_inserted(&editor, cx);
         }
         let preview = is_markdown.then(|| {
-            let (editor, path) = (editor.clone(), Arc::clone(&path));
-            let find = move |destination: &str| {
-                let note = path.read().clone();
-                find_image(&vault, &note, destination)
+            let (editor, path, outside) = (editor.clone(), Arc::clone(&path), outside.clone());
+            let find = move |destination: &str| match &outside {
+                Some(file) => outside::find_image(file, destination),
+                None => {
+                    let note = path.read().clone();
+                    find_image(&vault, &note, destination)
+                }
             };
             cx.new(|cx| LivePreview::new(editor, style, find, cx))
         });
@@ -118,7 +128,7 @@ impl NoteView {
             let (editor, preview) = (editor.clone(), preview.clone());
             cx.new(|cx| NoteEditor::new(editor, preview, window, cx))
         };
-        let header = is_markdown.then(|| {
+        let header = has_header.then(|| {
             let note = HeadedNote {
                 document: document.clone(),
                 vault: open_vault.clone(),
@@ -227,6 +237,7 @@ impl NoteView {
             header,
             _extensions: extensions,
             path,
+            outside,
             vault: open_vault.downgrade(),
             workspace,
             settings,
@@ -249,7 +260,7 @@ impl NoteView {
 
     /// The text, whose links show a preview of their notes.
     fn writing_with_spots(&self) -> AnyElement {
-        let Some(preview) = self.preview.clone() else {
+        let Some(preview) = self.preview.clone().filter(|_| self.outside.is_none()) else {
             return self.writing.clone().into_any_element();
         };
         let path = Arc::clone(&self.path);
@@ -363,7 +374,7 @@ impl NoteView {
     fn follow_style(&mut self, cx: &mut Context<Self>) {
         let style = NoteStyle::get(
             &self.settings,
-            header_height(self.preview.is_some(), self.has_icon(cx), cx),
+            header_height(self.header.is_some(), self.has_icon(cx), cx),
             cx,
         );
         if let Some(preview) = &self.preview {
@@ -388,13 +399,13 @@ impl NoteView {
             }
             return;
         }
-        let (link, note) = (link.clone(), self.path.read().clone());
+        let (link, document) = (link.clone(), self.document.clone());
         let workspace = self.workspace.clone();
         // The workspace may have to change this view.
         window.defer(cx, move |window, cx| {
             workspace
                 .update(cx, |workspace, cx| {
-                    workspace.open_link(note, link, window, cx);
+                    workspace.open_link_of(&document, link, window, cx);
                 })
                 .ok();
         });
@@ -436,7 +447,7 @@ impl NoteView {
     }
 
     fn takes_files(&self, cx: &App) -> bool {
-        self.preview.is_some() && self.editor.read(cx).accepts_typing()
+        self.header.is_some() && self.editor.read(cx).accepts_typing()
     }
 
     /// Asks for pictures on this computer, and puts them after what is selected.
@@ -656,6 +667,7 @@ impl NoteView {
                 ),
                 vec![(tr!("Show Copy"), DocumentAction::ShowCopy)],
             ),
+            None if self.outside.is_some() => (READ_ONLY_FILE.to_string(), Vec::new()),
             None => (VIEW_ONLY.to_string(), Vec::new()),
             Some(Problem::Failed(error)) => (
                 tr!(
@@ -679,6 +691,10 @@ impl NoteView {
                 )
                 .to_string(),
                 vec![(tr!("Show Copy"), DocumentAction::ShowCopy)],
+            ),
+            Some(Problem::Deleted) if is_read_only && self.outside.is_some() => (
+                tr!("This file is gone. The text is still here.").to_string(),
+                Vec::new(),
             ),
             Some(Problem::Deleted) if is_read_only => (
                 tr!("This note is no longer in the vault. The text is still here.").to_string(),
@@ -886,7 +902,13 @@ pub(crate) fn note_kind() -> ItemKind {
     ItemKind::new(NoteView::KIND, tr!("Note"), open).opens(is_text)
 }
 
-fn is_text(path: &VaultPath) -> bool {
+/// In a vault only `.md` is a note.
+pub(crate) fn is_outside_markdown(path: &VaultPath) -> bool {
+    let extension = path.split_extension().1;
+    extension.is_some_and(|extension| extension.eq_ignore_ascii_case("markdown"))
+}
+
+pub(crate) fn is_text(path: &VaultPath) -> bool {
     const TEXT: &[&str] = &[
         "md", "markdown", "txt", "json", "css", "js", "ts", "html", "xml", "yaml", "yml", "toml",
         "csv",

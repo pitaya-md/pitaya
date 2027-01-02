@@ -24,7 +24,7 @@ the library root. The binary crate is `pitaya`.
 | `properties` | typed properties, the vault schema, databases | `emoji`, `markdown` |
 | `updates` | new versions of the app: the signed manifest, channels, the download, and the way into the place of the version that runs | `settings` |
 | `updates_ui` | the updates on the General page of the settings, the item in the status bar while something happens, the tab with what is new after an update, and the command that looks for a version | GPUI, `markdown_ui`, `settings_ui`, `updates`, `workspace` |
-| `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk | `file_lock` |
+| `vault` | the open vault, `VaultPath`, notes, file index, events. `open_once` looks at a vault without following the disk. `OutsideFile` is a text file of no vault, which is saved where it is | `file_lock` |
 | `language` | the language in use, the texts of the app in each language, dates and numbers. No file is read at run time | `language_macros` |
 | `language_macros` | `tr!`, which finds the translation of a text while the app compiles | none |
 | `comments` | comment threads on parts of a note: anchors, mentions, files | `vault` |
@@ -79,9 +79,9 @@ the library root. The binary crate is `pitaya`.
 | `markdown_ui` | Markdown as interface: Live Preview for the editor, find and replace, the list of suggestions at the caret, and the blocks it shares with Reading View | GPUI, `date_picker`, `editor`, `markdown`, `note_style`, `note_text`, `theme`, `ui` |
 | `vim` | Vim mode for one editor: motions, operators, registers, search and the line for typed commands | GPUI, `editor`, `ui` |
 | `emoji_picker` | a popover in which the user picks an emoji | GPUI, `emoji`, `ui` |
-| `native_ui` | what the system draws: window materials, menus, alerts, popovers, notifications, the color panel | GPUI, `icons` |
+| `native_ui` | what the system draws: window materials, menus, alerts, popovers, notifications, the color panel. It also asks the system which app opens Markdown files | GPUI, `icons` |
 | `ui` | shared GPUI components styled from `theme` | GPUI, `editor`, `icons`, `native_ui`, `picture_files`, `theme` |
-| `workspace` | windows, panes, tabs, sidebar, command palette, search, open notes and their saving | GPUI, all of the above |
+| `workspace` | windows, panes, tabs, sidebar, command palette, search, open notes and their saving. A Markdown file of no vault shows in a tab for now: nothing indexes, syncs or remembers it | GPUI, all of the above |
 | `live_index` | the `notes_index` of each open vault, followed in the background, and its bookmarks. It also tells notes which links lead to nothing, and finds notes by name for pickers | GPUI, `markdown_ui`, `notes_index`, `search`, `vault`, `workspace` |
 | `row_list` | a list with titles and rows for sidebars and pages, moved through with the keyboard | GPUI, `ui` |
 | `note_sidebar` | backlinks and outline of the open note | GPUI, `live_index`, `markdown_ui`, `row_list`, `search`, `workspace` |

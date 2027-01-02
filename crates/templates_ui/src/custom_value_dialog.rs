@@ -13,7 +13,7 @@ use templates::{
 };
 use ui::{
     Button, ButtonVariant, Checkbox, Label, LabelSize, PopUpButton, TextField, TextFieldEvent,
-    Tone, rems_from_px,
+    Tone, dialog_buttons, rems_from_px,
 };
 
 const WIDTH: f32 = 420.;
@@ -397,13 +397,6 @@ impl Render for CustomValueDialog {
             .child(details)
             .child(written)
             .child(result)
-            .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(rems_from_px(8.))
-                    .child(cancel)
-                    .child(save),
-            )
+            .child(dialog_buttons().child(cancel).child(save))
     }
 }

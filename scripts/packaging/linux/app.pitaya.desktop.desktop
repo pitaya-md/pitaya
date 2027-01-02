@@ -8,6 +8,6 @@ Icon=app.pitaya.desktop
 Terminal=false
 Categories=Office;TextEditor;
 Keywords=notes;markdown;vault;
-MimeType=x-scheme-handler/pitaya;
+MimeType=x-scheme-handler/pitaya;text/markdown;
 StartupNotify=true
 StartupWMClass=app.pitaya.desktop

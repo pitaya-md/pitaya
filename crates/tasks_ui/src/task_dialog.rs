@@ -16,7 +16,8 @@ use tasks::{
 };
 use ui::{
     Button, ButtonVariant, ControlSize, Icon, IconName, IconSize, Label, LabelSize, MenuItem,
-    ModalKind, Popover, TextField, TextFieldEvent, Toast, ToastKind, Tone, rems_from_px,
+    ModalKind, Popover, TextField, TextFieldEvent, Toast, ToastKind, Tone, dialog_buttons,
+    dialog_footer, rems_from_px,
 };
 use workspace::{OpenVault, Workspace};
 
@@ -422,13 +423,10 @@ impl Render for TaskDialog {
         let save = Button::new("save", save)
             .disabled(self.is_saving || self.read(cx).title.is_empty())
             .on_click(cx.listener(|this, _, _, cx| this.submit(cx)));
-        let footer = div()
-            .flex()
-            .items_center()
-            .gap(rems_from_px(8.))
-            .child(div().flex_1().min_w_0().flex().child(self.place(cx)))
-            .child(cancel)
-            .child(save);
+        let footer = dialog_footer(
+            Some(self.place(cx)),
+            dialog_buttons().child(cancel).child(save),
+        );
         div()
             .debug_selector(|| "task-dialog".into())
             .w(rems_from_px(WIDTH))

@@ -27,6 +27,7 @@ mod note_status;
 mod note_view;
 mod open_vault;
 mod outside;
+mod outside_view;
 mod pane;
 mod pane_tree;
 mod panel;
@@ -40,6 +41,7 @@ mod shell;
 mod sidebar_link;
 mod start_page;
 mod status_bar;
+mod storage;
 mod tab_menu;
 mod vault_list;
 mod vault_search;
@@ -55,7 +57,8 @@ pub use card_text::CardText;
 pub use command_palette::{CommandDelegate, CommandPalette};
 pub use commands::{Command, Commands, KeyScope, MenuName};
 pub use document::{
-    Document, DocumentEvent, Flushed, LONGEST_SAVE_DELAY, Problem, RETRY_DELAY, SAVE_DELAY,
+    Document, DocumentEvent, Flushed, LONGEST_SAVE_DELAY, OutsideDocument, Problem, RETRY_DELAY,
+    SAVE_DELAY,
 };
 pub use drop_place::Edge;
 pub use file_menu::{FileMenuExtension, FileMenuExtensions};
@@ -78,7 +81,7 @@ pub use open_vault::{
     ChangeWait, FolderPage, FolderPages, HeldError, LoadedVault, NoteIcons, OpenVault,
     OpenVaultEvent, OpenedDocument, RunningChange, moved_path,
 };
-pub use outside::open_from_outside;
+pub use outside::{file_of_address, open_from_outside};
 pub use pane::{DraggedTab, OpenIn, Pane, PaneEvent, TabId};
 pub use pane_tree::{PaneId, PaneTree, SplitDirection, SplitSide};
 pub use panel::{

@@ -11,6 +11,7 @@ mod form;
 mod hotkeys;
 mod hotkeys_page;
 mod known_vaults;
+mod markdown_files;
 mod notification_permission;
 mod page_parts;
 mod pages;
@@ -76,4 +77,5 @@ pub fn init(cx: &mut App) {
     ]);
     pages::register_own(cx);
     notification_permission::init(cx);
+    markdown_files::init(cx);
 }

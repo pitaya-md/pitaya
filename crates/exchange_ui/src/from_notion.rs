@@ -18,7 +18,8 @@ use notion::{Account, Source, SourceError, import, import_account};
 use settings_ui::DialogHeader;
 use sync_ui::VaultSync;
 use ui::{
-    Button, ButtonVariant, ModalKind, TextField, TextFieldEvent, Toast, ToastKind, rems_from_px,
+    Button, ButtonVariant, ModalKind, TextField, TextFieldEvent, Toast, ToastKind, dialog_buttons,
+    rems_from_px,
 };
 use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
@@ -28,8 +29,8 @@ use crate::{
     job::{Job, Origin, Phase},
     outcome::Outcome,
     parts::{
-        self, add_properties, buttons, folder_field, frame, heading, labeled_folder, muted,
-        problem_line, remove_properties, source_title, typed_folder,
+        self, add_properties, folder_field, frame, heading, labeled_folder, muted, problem_line,
+        remove_properties, source_title, typed_folder,
     },
 };
 
@@ -220,11 +221,13 @@ impl NotionDialog {
             .child(steps(&STEPS))
             .child(muted(whole, cx))
             .child(
-                buttons().child(close_button(tr!("Close"), cx)).child(
-                    Button::new("another", tr!("Choose Another File…")).on_click(
-                        cx.listener(|this, _, window, cx| this.choose_another(window, cx)),
+                dialog_buttons()
+                    .child(close_button(tr!("Close"), cx))
+                    .child(
+                        Button::new("another", tr!("Choose Another File…")).on_click(
+                            cx.listener(|this, _, window, cx| this.choose_another(window, cx)),
+                        ),
                     ),
-                ),
             )
     }
 
@@ -286,12 +289,14 @@ impl NotionDialog {
                     .map(|problem| problem_line(problem, cx)),
             )
             .child(
-                buttons().child(close_button(tr!("Cancel"), cx)).child(
-                    div().debug_selector(|| "notion.start".into()).child(
-                        Button::new("start", tr!("Import"))
-                            .on_click(cx.listener(|this, _, _, cx| this.start(cx))),
+                dialog_buttons()
+                    .child(close_button(tr!("Cancel"), cx))
+                    .child(
+                        div().debug_selector(|| "notion.start".into()).child(
+                            Button::new("start", tr!("Import"))
+                                .on_click(cx.listener(|this, _, _, cx| this.start(cx))),
+                        ),
                     ),
-                ),
             )
     }
 }

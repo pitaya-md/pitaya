@@ -15,7 +15,7 @@ use notion_client::{Choice, Client, Download, Error, Imports, Item, Progress, Un
 use settings_ui::{ChoiceCard, DialogHeader};
 use ui::{
     Button, ButtonVariant, Label, ModalKind, PasswordField, Spinner, TextField, TextFieldEvent,
-    rems_from_px,
+    dialog_buttons, dialog_footer, rems_from_px,
 };
 use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
@@ -30,9 +30,7 @@ use super::{
 use crate::{
     job::{Job, Phase},
     outcome::{Advice, Outcome},
-    parts::{
-        buttons, folder_field, frame, heading, labeled_folder, muted, problem_line, typed_folder,
-    },
+    parts::{folder_field, frame, heading, labeled_folder, muted, problem_line, typed_folder},
 };
 
 const UNNAMED: Text = tr!("Your Notion workspace");
@@ -459,13 +457,17 @@ impl AccountDialog {
                 ),
                 Way::Account,
             ))
-            .child(buttons().child(Self::cancel_button(cx)).child(Self::button(
-                "notion.next",
-                tr!("Continue"),
-                ButtonVariant::Default,
-                go_on,
-                cx,
-            )))
+            .child(
+                dialog_buttons()
+                    .child(Self::cancel_button(cx))
+                    .child(Self::button(
+                        "notion.next",
+                        tr!("Continue"),
+                        ButtonVariant::Default,
+                        go_on,
+                        cx,
+                    )),
+            )
     }
 
     fn waiting_part(&self, waiting: &Waiting, cx: &Context<Self>) -> Div {
@@ -485,10 +487,13 @@ impl AccountDialog {
                 return column()
                     .child(heading(tr!("An import that cannot continue")))
                     .child(muted(error.clone(), cx))
-                    .child(buttons().child(discard));
+                    .child(dialog_buttons().child(discard));
             }
         };
-        let name = import.workspace.as_deref().unwrap_or(UNNAMED.as_str());
+        let title = match &import.workspace {
+            Some(name) => tr!("The import of “{name}” is not finished"),
+            None => tr!("Your import from Notion is not finished").to_string(),
+        };
         let began = import.began.to_zoned(TimeZone::system());
         let day = long_date(began.month().unsigned_abs(), began.day().unsigned_abs());
         let began = tr!("{day} at {time}", time = began.strftime("%H:%M"));
@@ -523,16 +528,16 @@ impl AccountDialog {
             cx,
         );
         column()
-            .child(heading(tr!("The import of {name} is not finished")))
+            .child(heading(title))
             .child(muted(text, cx))
             .child(labeled_folder(&self.folder))
-            .child(
-                div()
-                    .flex()
-                    .child(archive)
-                    .child(div().flex_1())
-                    .child(buttons().children(forget).child(discard).child(resume)),
-            )
+            .child(dialog_footer(
+                Some(archive),
+                dialog_buttons()
+                    .children(forget)
+                    .child(discard)
+                    .child(resume),
+            ))
     }
 
     fn key_part(&self, purpose: Purpose, problem: Option<&str>, cx: &Context<Self>) -> Div {
@@ -591,13 +596,17 @@ impl AccountDialog {
             )
             .child(muted(kept, cx))
             .children(problem.map(|problem| problem_line(problem, cx)))
-            .child(buttons().child(Self::cancel_button(cx)).child(Self::button(
-                "notion.use-key",
-                tr!("Continue"),
-                ButtonVariant::Default,
-                Self::take_key,
-                cx,
-            )))
+            .child(
+                dialog_buttons()
+                    .child(Self::cancel_button(cx))
+                    .child(Self::button(
+                        "notion.use-key",
+                        tr!("Continue"),
+                        ButtonVariant::Default,
+                        Self::take_key,
+                        cx,
+                    )),
+            )
     }
 
     fn pages_part(&self, workspace: &str, tree: &Entity<PageTree>, cx: &mut Context<Self>) -> Div {
@@ -628,13 +637,17 @@ impl AccountDialog {
                 cx,
             ))
             .children(problem.map(|problem| problem_line(&problem, cx)))
-            .child(buttons().child(Self::cancel_button(cx)).child(Self::button(
-                "notion.download",
-                tr!("Import"),
-                ButtonVariant::Default,
-                start,
-                cx,
-            )))
+            .child(
+                dialog_buttons()
+                    .child(Self::cancel_button(cx))
+                    .child(Self::button(
+                        "notion.download",
+                        tr!("Import"),
+                        ButtonVariant::Default,
+                        start,
+                        cx,
+                    )),
+            )
     }
 
     fn busy_part(what: Text, progress: &Arc<Progress>) -> Div {
@@ -651,7 +664,7 @@ impl AccountDialog {
         column()
             .debug_selector(|| "notion.busy".to_owned())
             .child(working)
-            .child(buttons().child(stop))
+            .child(dialog_buttons().child(stop))
     }
 }
 

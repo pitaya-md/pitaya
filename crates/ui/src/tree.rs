@@ -3,11 +3,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, AnyView, App, AppContext, Bounds, Context, DragMoveEvent, Entity, EntityId,
-    EventEmitter, FocusHandle, Focusable, FontWeight, InteractiveElement, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, Pixels, Point, Render, Role, ScrollStrategy, SharedString,
-    StatefulInteractiveElement, StyleRefinement, Styled, Task, UniformList, UniformListDecoration,
-    UniformListScrollHandle, Window, div, point, prelude::FluentBuilder, px, size, uniform_list,
+    AnyElement, AnyView, App, AppContext, Bounds, ClickEvent, Context, DragMoveEvent, Entity,
+    EntityId, EventEmitter, FocusHandle, Focusable, FontWeight, InteractiveElement, IntoElement,
+    MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, Role, ScrollStrategy,
+    SharedString, StatefulInteractiveElement, StyleRefinement, Styled, Task, UniformList,
+    UniformListDecoration, UniformListScrollHandle, Window, div, point, prelude::FluentBuilder, px,
+    size, uniform_list,
 };
 use theme::Hook;
 
@@ -89,7 +90,7 @@ impl TreeNode {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TreeEvent {
     /// The user opens a node that never holds others, or a [page](TreeNode::is_page).
-    Open(SharedString),
+    Open { id: SharedString, in_new_tab: bool },
     /// The user shows or hides what a node holds. The owner answers with new rows.
     Toggle { id: SharedString, is_expanded: bool },
     /// The user drops a node on another place in a [`movable`](Tree::movable) tree. `to` is the
@@ -569,13 +570,18 @@ impl Tree {
     }
 
     fn confirm(&mut self, _: &Confirm, _: &mut Window, cx: &mut Context<Self>) {
+        self.open_cursor(false, cx);
+    }
+
+    /// Opens the node at the cursor, or shows or hides what it holds.
+    fn open_cursor(&mut self, in_new_tab: bool, cx: &mut Context<Self>) {
         let Some(node) = self.cursor() else {
             return;
         };
         let id = node.id.clone();
         match node.is_expanded {
             Some(is_expanded) => self.toggle(id, !is_expanded, cx),
-            None => cx.emit(TreeEvent::Open(id)),
+            None => cx.emit(TreeEvent::Open { id, in_new_tab }),
         }
     }
 
@@ -719,9 +725,15 @@ impl Tree {
             .h(theme.sidebar_row.height)
             .px(theme.metrics.scaled(ROW_PADDING))
             .when_some(index, |row, index| {
-                row.on_click(cx.listener(move |this, _, window, cx| {
+                row.on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                     this.move_cursor(index, cx);
-                    this.confirm(&Confirm, window, cx);
+                    this.open_cursor(event.modifiers().secondary(cx), cx);
+                }))
+                .on_aux_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+                    if event.is_middle_click() {
+                        this.move_cursor(index, cx);
+                        this.open_cursor(true, cx);
+                    }
                 }))
                 .on_mouse_down(
                     MouseButton::Right,

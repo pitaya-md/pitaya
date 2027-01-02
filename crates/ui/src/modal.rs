@@ -1,7 +1,7 @@
-use std::{rc::Rc, time::Duration};
+use std::{any::TypeId, rc::Rc, time::Duration};
 
 use gpui::{
-    Animation, AnimationExt, AnyView, App, Context, DismissEvent, Entity, FocusHandle,
+    Animation, AnimationExt, AnyView, App, Context, DismissEvent, Entity, EntityId, FocusHandle,
     InteractiveElement, IntoElement, ManagedView, ParentElement, Pixels, Render, Role,
     SharedString, StatefulInteractiveElement, StyleRefinement, Styled, Subscription, Window, black,
     div, prelude::FluentBuilder, px, relative,
@@ -15,7 +15,8 @@ use crate::{ActiveTheme, Cancel, ControlStyle, FocusNext, FocusPrevious, actions
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModalKind {
     Dialog,
-    /// The command palette and what looks like it, near the top of the window.
+    /// The command palette and what looks like it, near the top of the window. Nothing is lost when it
+    /// goes, so another dialog takes its place.
     Command,
     /// It covers the window and draws its own backdrop and frame, as the dialogs of plugins do.
     Bare,
@@ -99,6 +100,9 @@ impl ModalLayer {
     }
 
     /// Opens a dialog that `label` names to assistive technology.
+    ///
+    /// It takes the place of an open [command](ModalKind::Command). The same command closes instead,
+    /// so that its shortcut opens and closes it. On every other dialog it lies on top.
     pub fn open<V: ManagedView>(
         &mut self,
         kind: ModalKind,
@@ -107,6 +111,17 @@ impl ModalLayer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let label = label.into();
+        if kind == ModalKind::Command && self.is_showing::<V>(&label) {
+            return self.dismiss(window, cx);
+        }
+        let replaced = self
+            .modals
+            .pop_if(|topmost| topmost.kind == ModalKind::Command);
+        let previous_focus = match replaced {
+            Some(command) => command.previous_focus,
+            None => window.focused(cx),
+        };
         let focus = view.read(cx).focus_handle(cx);
         let id = view.entity_id();
         let dismiss = cx.subscribe_in(
@@ -118,11 +133,10 @@ impl ModalLayer {
         );
         self.focus_lost
             .get_or_insert_with(|| cx.on_focus_lost(window, Self::take_focus_back));
-        let previous_focus = window.focused(cx);
         window.focus(&focus, cx);
         self.modals.push(Modal {
             kind,
-            label: label.into(),
+            label,
             view: view.into(),
             focus: cx.focus_handle(),
             previous_focus,
@@ -145,6 +159,21 @@ impl ModalLayer {
 
     pub fn is_open(&self) -> bool {
         !self.modals.is_empty()
+    }
+
+    /// Whether the topmost dialog is a `V` with this label.
+    pub fn is_showing<V: 'static>(&self, label: &str) -> bool {
+        self.modals.last().is_some_and(|topmost| {
+            topmost.label == label && topmost.view.entity_type() == TypeId::of::<V>()
+        })
+    }
+
+    /// The open [command](ModalKind::Command), unless it lies on another dialog.
+    pub fn only_command(&self) -> Option<EntityId> {
+        match &self.modals[..] {
+            [only] if only.kind == ModalKind::Command => Some(only.view.entity_id()),
+            _ => None,
+        }
     }
 
     /// Closes the topmost dialog.

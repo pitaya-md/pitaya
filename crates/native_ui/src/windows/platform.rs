@@ -1,4 +1,5 @@
 mod color_panel;
+mod default_app;
 mod material;
 mod menu;
 mod message_loop;
@@ -10,6 +11,7 @@ pub(crate) use crate::absent::{
     open_notification_settings, show_about_panel, show_alert, show_popover,
 };
 pub(crate) use color_panel::{ColorPanel, show_color_panel};
+pub(crate) use default_app::{markdown_app, open_markdown_here};
 pub(crate) use material::{style_window, surface};
 pub(crate) use menu::{finish_menu_bar, has_menus, show_menu};
 pub(crate) use settings::{observe, settings};

@@ -170,11 +170,11 @@ impl FileTree {
         cx: &mut Context<Self>,
     ) {
         match event {
-            TreeEvent::Open(id) => {
+            TreeEvent::Open { id, in_new_tab } => {
                 if let Ok(path) = VaultPath::parse(id) {
                     self.workspace
                         .update(cx, |workspace, cx| {
-                            workspace.open_path(path, None, window, cx);
+                            workspace.open_from_sidebar(path, *in_new_tab, window, cx);
                         })
                         .ok();
                 }

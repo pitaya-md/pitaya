@@ -11,7 +11,7 @@ use markdown_ui::{
 };
 use ui::{
     Button, ButtonVariant, ControlSize, IconName, Label, LabelSize, ThemeContext, Tone,
-    rems_from_px,
+    dialog_buttons, rems_from_px,
 };
 
 use crate::NoteComments;
@@ -135,16 +135,11 @@ impl Render for Composer {
                 composer.child(problem)
             })
             .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(rems_from_px(6.))
-                    .child(cancel)
-                    .child(
-                        div()
-                            .debug_selector(|| "comment-submit".to_owned())
-                            .child(submit),
-                    ),
+                dialog_buttons().gap(rems_from_px(6.)).child(cancel).child(
+                    div()
+                        .debug_selector(|| "comment-submit".to_owned())
+                        .child(submit),
+                ),
             )
     }
 }

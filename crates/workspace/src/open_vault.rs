@@ -1,7 +1,7 @@
 use language::tr;
 use std::{
     cell::{Cell, RefCell},
-    path::Path,
+    path::{Path, PathBuf},
     rc::Rc,
     sync::Arc,
     time::Duration,
@@ -23,12 +23,13 @@ use rustc_hash::FxHashMap;
 use settings::{Exclusions, FilesSettings, VaultSettings};
 use settings_ui::{LoadedConfig, VaultConfig};
 use ui::IconName;
-use vault::{Change, Error, Origin, Saved, TrashId, Vault, VaultEvent, VaultPath};
+use vault::{Change, Error, Origin, OutsideFile, Saved, TrashId, Vault, VaultEvent, VaultPath};
 
 use crate::{
-    document::{Document, Flushed, LastWrite, Problem, SharedStamps},
-    held_texts::{Drafts, HeldTexts},
+    document::{Document, Flushed, LastWrite, OutsideDocument, Problem, SharedStamps},
+    held_texts::HeldTexts,
     search_index::SearchIndex,
+    storage::Storage,
 };
 
 /// When the history of the notes is tidied after the vault opened, and then how often.
@@ -96,10 +97,13 @@ impl FolderPages {
 pub struct OpenVault {
     vault: Vault,
     held: Option<HeldTexts>,
+    held_folder: Option<PathBuf>,
     /// Waits for the folder of the vault while that is gone.
     waiting_for_folder: Option<Task<()>>,
     files: vault::Snapshot,
     documents: FxHashMap<VaultPath, WeakEntity<Document>>,
+    /// Files of no vault that this window shows, by where they are.
+    outside: FxHashMap<PathBuf, WeakEntity<Document>>,
     /// Keeps text that is not on disk yet, whatever happens to the views that show it.
     unsaved: FxHashMap<EntityId, Entity<Document>>,
     loading: Vec<Loading>,
@@ -231,6 +235,7 @@ pub struct LoadedVault {
     config: LoadedConfig,
     id: Option<String>,
     held: Option<HeldTexts>,
+    held_folder: Option<PathBuf>,
 }
 
 impl LoadedVault {
@@ -254,6 +259,7 @@ impl LoadedVault {
             config,
             id,
             held: None,
+            held_folder: None,
         })
     }
 
@@ -264,6 +270,7 @@ impl LoadedVault {
         if let Some(held) = &self.held {
             held.give_back(&self.vault);
         }
+        self.held_folder = Some(folder.to_owned());
         self
     }
 
@@ -283,6 +290,7 @@ impl OpenVault {
             events,
             config,
             held,
+            held_folder,
             id: _,
         } = loaded;
         let files = vault.snapshot();
@@ -314,9 +322,11 @@ impl OpenVault {
         Self {
             vault,
             held,
+            held_folder,
             waiting_for_folder: None,
             files,
             documents: FxHashMap::default(),
+            outside: FxHashMap::default(),
             unsaved: FxHashMap::default(),
             loading: Vec::new(),
             changes: Vec::new(),
@@ -377,8 +387,64 @@ impl OpenVault {
         &self.search
     }
 
-    pub fn unsaved_documents(&self) -> impl Iterator<Item = &Entity<Document>> {
+    /// The notes of the vault with text that is not saved.
+    pub fn unsaved_documents<'a>(
+        &'a self,
+        cx: &'a App,
+    ) -> impl Iterator<Item = &'a Entity<Document>> {
+        let documents = self.unsaved.values();
+        documents.filter(|document| document.read(cx).outside().is_none())
+    }
+
+    /// The same, and the files of no vault.
+    pub(crate) fn all_unsaved(&self) -> impl Iterator<Item = &Entity<Document>> {
         self.unsaved.values()
+    }
+
+    /// The document of a file that is in no vault. It is saved as the notes are, and no list of the
+    /// vault has it.
+    pub fn open_outside(
+        &mut self,
+        path: PathBuf,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<OutsideDocument, Error>> {
+        let folder = self.held_folder.clone();
+        cx.spawn(async move |this, cx| {
+            let opening = cx.background_spawn(async move { OutsideFile::open(&path) });
+            let file = opening.await?;
+            let location = file.location().to_owned();
+            let find = |this: &Self| {
+                let document = this.outside.get(&location)?.upgrade()?;
+                Some(OutsideDocument {
+                    document,
+                    copies: Vec::new(),
+                })
+            };
+            let closed = |_| Error::Closed;
+            if let Some(open) = this.read_with(cx, |this, _| find(this)).map_err(closed)? {
+                return Ok(open);
+            }
+            let loading = cx.background_spawn(async move {
+                let held = folder.map(|folder| HeldTexts::of_file(&folder, &file));
+                Document::load_outside(file, held)
+            });
+            let make = loading.await?;
+            this.update(cx, |this, cx| {
+                if let Some(open) = find(this) {
+                    return open;
+                }
+                let opened = make(cx);
+                this.outside.retain(|_, document| document.is_upgradable());
+                this.outside
+                    .insert(location.clone(), opened.document.downgrade());
+                cx.observe(&opened.document, |this, document, cx| {
+                    this.watch_unsaved(&document, cx)
+                })
+                .detach();
+                opened
+            })
+            .map_err(closed)
+        })
     }
 
     /// The document of a note. Everyone who opens the note gets the same one.
@@ -418,14 +484,14 @@ impl OpenVault {
     ) -> OpenedDocument {
         loop {
             let closed = || Arc::new(Error::NotFound(path.clone()));
-            let drafts = this
+            let storage = this
                 .read_with(cx, |this, _| {
-                    Drafts::new(this.vault.clone(), this.held.clone())
+                    Storage::of_vault(this.vault.clone(), this.held.clone())
                 })
                 .map_err(|_| closed())?;
             let current = path.clone();
             let loaded = cx
-                .background_spawn(async move { Document::load(&drafts, &current) })
+                .background_spawn(async move { Document::load(&storage, &current) })
                 .await;
             let moved_to = this
                 .update(cx, |this, cx| {

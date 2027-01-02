@@ -32,6 +32,7 @@ type Attach = dyn Fn(ShownNote, &mut Window, &mut App) -> AnyEntity;
 /// Something that adds to every note, such as the code blocks of plugins.
 pub struct NoteExtension {
     id: Arc<str>,
+    is_for_any_file: bool,
     attach: Box<Attach>,
 }
 
@@ -53,8 +54,15 @@ impl NoteExtension {
     ) -> Self {
         Self {
             id: id.into(),
+            is_for_any_file: false,
             attach: Box::new(move |note, window, cx| attach(note, window, cx).into()),
         }
+    }
+
+    /// Says that it also adds to files that are in no vault, whose [`Document::path`] leads nowhere.
+    pub fn for_any_file(mut self) -> Self {
+        self.is_for_any_file = true;
+        self
     }
 }
 
@@ -100,7 +108,10 @@ impl AttachedExtensions {
     }
 
     fn follow_registry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let extensions = NoteExtensions::all(cx).to_vec();
+        let mut extensions = NoteExtensions::all(cx).to_vec();
+        if self.document.read(cx).outside().is_some() {
+            extensions.retain(|extension| extension.is_for_any_file);
+        }
         let is_registered = |attached: &mut Attached| {
             let mut extensions = extensions.iter();
             extensions.any(|extension| Rc::ptr_eq(extension, &attached.extension))

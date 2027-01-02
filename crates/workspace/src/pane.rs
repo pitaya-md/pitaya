@@ -278,6 +278,12 @@ impl Pane {
         self.active_tab()?.location.path.as_ref()
     }
 
+    /// Whether the active tab shows a file that is in no vault.
+    pub(crate) fn shows_outside_file(&self) -> bool {
+        let tab = self.active_tab();
+        tab.is_some_and(|tab| tab.location.outside.is_some())
+    }
+
     /// What the active tab shows, once it is loaded.
     pub fn active_item(&self) -> Option<&dyn ItemHandle> {
         self.active_tab()?.item()
@@ -765,10 +771,9 @@ impl Pane {
         let is_ambiguous = self
             .tabs
             .iter()
-            .any(|other| other.location.path != tab.location.path && other.title(cx) == title);
-        let folder = tab.location.path.as_ref().and_then(VaultPath::parent);
-        match folder.filter(|folder| !folder.is_root()) {
-            Some(folder) if is_ambiguous => format!("{title} ({})", folder.name()).into(),
+            .any(|other| !other.location.is_about_same(&tab.location) && other.title(cx) == title);
+        match tab.location.folder_name() {
+            Some(folder) if is_ambiguous => format!("{title} ({folder})").into(),
             _ => title,
         }
     }
@@ -934,7 +939,9 @@ impl Tab {
     }
 
     fn state(&self, root: &Path, is_active: bool, cx: &App) -> TabState {
-        let Location { kind, path, state } = self.location(cx);
+        let Location {
+            kind, path, state, ..
+        } = self.location(cx);
         let is_note = *kind == *NoteView::KIND;
         let is_markdown = path.as_ref().is_some_and(VaultPath::is_markdown);
         let mut stored = TabState {
@@ -992,6 +999,9 @@ impl Tab {
         }
         if let Some(path) = &self.location.path {
             return title(path).to_owned().into();
+        }
+        if let Some(name) = self.location.outside.as_ref().and_then(|it| it.file_name()) {
+            return name.to_string_lossy().into_owned().into();
         }
         let stored = &self.stored.title;
         match ItemKinds::get(&self.location.kind, cx) {

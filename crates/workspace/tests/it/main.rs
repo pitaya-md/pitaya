@@ -8,6 +8,7 @@ mod extensions;
 mod find;
 mod links;
 mod outside;
+mod outside_files;
 mod pickers;
 mod saving;
 mod settings;
