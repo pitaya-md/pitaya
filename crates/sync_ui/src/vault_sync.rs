@@ -1118,12 +1118,12 @@ impl VaultSync {
             .last_synced
             .filter(|_| is_whole && self.is_running())?;
         let at = Zoned::try_from(at).ok()?;
-        let day = match at.date() == Zoned::now().date() {
-            true => "today",
-            false => "on %B %-d",
+        let (day, time) = (at.strftime("%B %-d"), at.strftime("%H:%M"));
+        let text = match at.date() == Zoned::now().date() {
+            true => format!("Last in sync today at {time}"),
+            false => format!("Last in sync on {day} at {time}"),
         };
-        let format = format!("Last in sync {day} at %H:%M");
-        Some(at.strftime(&format).to_string().into())
+        Some(text.into())
     }
 
     /// Whether sync goes on only later, or when the person wants it to.
@@ -2137,6 +2137,16 @@ pub(crate) fn problem_summary(problem: &Problem) -> Summary {
         Problem::KeysLocked => return StartProblem::KeysLocked.summary(),
         Problem::NoAccess => return StartProblem::NoAccess.summary(),
         Problem::ServerTooOld => "The server is too old for this app",
+        Problem::AppTooOld => {
+            return Summary {
+                detail: Some(
+                    "The server needs a newer version. Update Pitaya to sync again. Your notes \
+                     are safe on this computer."
+                        .into(),
+                ),
+                ..Summary::new("Pitaya is too old for the server", IconName::CircleWarning)
+            };
+        }
         Problem::WrongKey => "The key does not open this vault",
         Problem::VaultLost => "The vault folder is gone",
         Problem::Server(_) => "The server has a problem",
