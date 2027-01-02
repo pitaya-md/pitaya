@@ -11,6 +11,7 @@ first for the workflow, then the guide for the area you are changing.
 | [Code quality](code-quality.md) | Biome, TypeScript, the testing policy, React Doctor, CI |
 | [Release](release.md) | Packages, signing, the manifest of updates and the licences of others |
 | [Performance](performance.md) | Measuring the app and its parts, budgets |
+| [Showcase](showcase.md) | A vault for studies, and the app that shows itself for a video |
 
 Each package also has an `AGENTS.md` with its local rules, written for people and coding agents
 alike. Read the root `AGENTS.md` and the one closest to the code you change.
