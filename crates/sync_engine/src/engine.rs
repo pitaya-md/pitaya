@@ -469,6 +469,10 @@ impl Engine {
         if matches!(problem, Some(Problem::NoAccess)) {
             self.forget_access();
         }
+        // What was known of the server may not be true any more once it is back.
+        if matches!(problem, Some(Problem::Offline | Problem::Server(_))) {
+            self.server_due = self.now();
+        }
         let known = self.interrupted.as_ref().map(|(known, _)| known);
         let is_new = problem.is_some() && known != Some(&problem);
         self.interrupted = Some((problem, self.now() + wait));
@@ -773,12 +777,21 @@ impl Engine {
         self.is_listening = is_listening;
         let is_back = matches!(
             self.interrupted,
-            Some((Some(Problem::Offline | Problem::Server(_)), _))
+            Some((
+                Some(Problem::Offline | Problem::Server(_) | Problem::NoAccess),
+                _
+            ))
         );
         if is_listening && is_back {
             self.interrupted = None;
         }
-        self.server_due = self.server_due.min(self.now() + SERVER_LOOK);
+        // The server can have come back from a backup.
+        let wait = if is_listening {
+            Duration::ZERO
+        } else {
+            SERVER_LOOK
+        };
+        self.server_due = self.server_due.min(self.now() + wait);
     }
 
     pub fn pause(&mut self) {

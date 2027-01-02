@@ -99,6 +99,8 @@ pub(crate) enum Mark {
     /// Its text gave way to the one that others share live. What it alone had is in the version of
     /// the server that the mark tells, and they may not have merged it yet.
     Adopted,
+    /// The server went back, and has something else than what this device knows of it.
+    Rewound,
 }
 
 impl Mark {
@@ -109,6 +111,7 @@ impl Mark {
             Self::Unrestricted => format!("unrestricted {path}"),
             Self::Live => format!("live {path}"),
             Self::Adopted => format!("adopted {path}"),
+            Self::Rewound => format!("rewound {path}"),
         }
     }
 }

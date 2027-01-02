@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, App, HighlightStyle, IntoElement, ParentElement, StrikethroughStyle, Styled,
     StyledText, div, px,
 };
+use language::tr;
 use text_changes::{ChangeRow, LineKind};
 use ui::{Label, LabelSize, ThemeContext, ThemeFont, Tone, rems_from_px};
 
@@ -16,10 +17,11 @@ const STRIKE_TINT: f32 = 0.6;
 pub fn change_row(row: &ChangeRow, cx: &App) -> AnyElement {
     let (kind, text, changed) = match row {
         ChangeRow::Hidden(lines) => {
-            let text = match lines {
-                1 => "1 line without a change".to_owned(),
-                lines => format!("{lines} lines without a change"),
-            };
+            let text = tr!(
+                *lines,
+                one: "{lines} line without a change",
+                other: "{lines} lines without a change"
+            );
             let text = Label::new(text).size(LabelSize::Small).tone(Tone::Muted);
             return div()
                 .pl(rems_from_px(8. + SIGN_WIDTH))

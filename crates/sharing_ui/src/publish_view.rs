@@ -7,6 +7,7 @@ use gpui::{
     Task, WeakEntity, Window, div,
 };
 use jiff::Timestamp;
+use language::{Text, tr};
 use plugin_ui::{Plugins, code_languages};
 use settings_ui::{SettingsRow, SettingsSection};
 use sync::{SyncRules, wire::VaultOverview};
@@ -22,16 +23,18 @@ use workspace::{OpenVault, Workspace};
 use crate::{PublicLinks, dialog};
 
 const WIDTH: f32 = 560.;
-const READERS: &str = "Anyone with the link can read a copy of the note and its pictures in a \
-    browser, without an account. The page shows your name and the tags of the note, but no other \
-    properties and no comments. The link contains the key, so the server cannot read the copy.";
+const READERS: Text = tr!(
+    "Anyone with the link can read a copy of the note and its pictures in a browser, without an \
+     account. The page shows your name and the tags of the note, but no other properties and no \
+     comments. The link contains the key, so the server cannot read the copy."
+);
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Each with its number of days.
-const EXPIRIES: [(&str, Option<u32>); 4] = [
-    ("Never", None),
-    ("In 1 Day", Some(1)),
-    ("In 7 Days", Some(7)),
-    ("In 30 Days", Some(30)),
+const EXPIRIES: [(Text, Option<u32>); 4] = [
+    (tr!("Never"), None),
+    (tr!("In 1 Day"), Some(1)),
+    (tr!("In 7 Days"), Some(7)),
+    (tr!("In 30 Days"), Some(30)),
 ];
 
 /// Whether this account may put a note on the web. The server decides in the end.
@@ -62,7 +65,7 @@ impl PublishView {
     pub fn open(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
         let target = workspace.target(window, cx);
         let Some(note) = target.filter(VaultPath::is_markdown) else {
-            let toast = Toast::new(ToastKind::Info, "Open the note to publish first");
+            let toast = Toast::new(ToastKind::Info, tr!("Open the note to publish first"));
             return workspace.show_toast(toast, cx);
         };
         Self::open_note(workspace, note, window, cx);
@@ -77,8 +80,8 @@ impl PublishView {
         let open = workspace.vault().clone();
         let sync = VaultSync::of(&open, cx);
         if sync.read(cx).overview().is_none() {
-            let toast = Toast::new(ToastKind::Info, "This vault does not sync")
-                .description("Turn on sync in the settings to publish a note.");
+            let toast = Toast::new(ToastKind::Info, tr!("This vault does not sync"))
+                .description(tr!("Turn on sync in the settings to publish a note."));
             return workspace.show_toast(toast, cx);
         }
         let links = PublicLinks::of(&open, cx);
@@ -87,7 +90,7 @@ impl PublishView {
             is_database,
             ..Self::new(links, &sync, note, cx)
         });
-        workspace.open_modal(ModalKind::Dialog, "Publish to web", view, window, cx);
+        workspace.open_modal(ModalKind::Dialog, tr!("Publish to web"), view, window, cx);
     }
 
     pub fn new(
@@ -174,10 +177,11 @@ impl PublishView {
         let (last, others) = drawn.split_last()?;
         let names = match others {
             [] => (*last).to_owned(),
-            others => format!("{} and {last}", others.join(", ")),
+            others => tr!("{names} and {last}", names = others.join(", ")),
         };
-        Some(format!(
-            "The page shows the {names} blocks of this note as text, not what a plugin makes of them",
+        Some(tr!(
+            "The page shows the {names} blocks of this note as text, not what a plugin makes of \
+             them"
         ))
     }
 
@@ -217,10 +221,12 @@ impl PublishView {
             return;
         };
         let answer = confirm(
-            "Stop publishing this note?",
-            "The link stops working for everyone. If you publish the note again, it gets another \
-             link.",
-            "Stop Publishing",
+            tr!("Stop publishing this note?"),
+            tr!(
+                "The link stops working for everyone. If you publish the note again, it gets \
+                 another link."
+            ),
+            tr!("Stop Publishing").as_str(),
             window,
             cx,
         );
@@ -242,14 +248,14 @@ impl PublishView {
             this.links.update(cx, |links, cx| links.keep(&link, cx));
         });
         let keep = move |window: &mut Window, cx: &mut App| keep(&(), window, cx);
-        let row = SettingsRow::new("publish.held", "Should this note stay on the web?")
-            .description(format!(
-                "{}. Until you decide, the page does not follow the note.",
-                hold.reason()
+        let row = SettingsRow::new("publish.held", tr!("Should this note stay on the web?"))
+            .description(tr!(
+                "{reason}. Until you decide, the page does not follow the note.",
+                reason = hold.reason()
             ))
             .child(button(
                 "publish.keep",
-                "Keep Publishing",
+                tr!("Keep Publishing"),
                 true,
                 self.is_running,
                 keep,
@@ -267,11 +273,13 @@ impl PublishView {
             this.run(|links, cx| links.catch_up(&link, cx), cx);
         });
         let update = move |window: &mut Window, cx: &mut App| update(&(), window, cx);
-        let row = SettingsRow::new("publish.behind", "The page is older than the note")
-            .description("Check that this is still the note to publish, then update its page")
+        let row = SettingsRow::new("publish.behind", tr!("The page is older than the note"))
+            .description(tr!(
+                "Check that this is still the note to publish, then update its page"
+            ))
             .child(button(
                 "publish.update",
-                "Update Page",
+                tr!("Update Page"),
                 true,
                 self.is_running,
                 update,
@@ -280,9 +288,9 @@ impl PublishView {
     }
 
     fn link_rows(&self, link: &PublicLink, cx: &Context<Self>) -> [SettingsRow; 2] {
-        let row = SettingsRow::new("publish.link", "Link");
+        let row = SettingsRow::new("publish.link", tr!("Link"));
         let row = match &link.link {
-            None => row.problem(Some("This version of the app cannot read the link")),
+            None => row.problem(Some(tr!("This version of the app cannot read the link"))),
             Some(shown) => {
                 let (copied, opened) = (shown.clone(), shown.clone());
                 let copy = move |_: &mut Window, cx: &mut App| {
@@ -292,16 +300,16 @@ impl PublishView {
                 let links = self.links.read(cx);
                 let row = match links.is_behind(link) || links.hold(link).is_some() {
                     true => row,
-                    false => {
-                        row.description("The page follows the note a few seconds after each sync")
-                    }
+                    false => row.description(tr!(
+                        "The page follows the note a few seconds after each sync"
+                    )),
                 };
                 row.problem(links.problem(link).cloned())
-                    .child(button("publish.open", "Open", false, false, open))
-                    .child(button("publish.copy", "Copy Link", true, false, copy))
+                    .child(button("publish.open", tr!("Open"), false, false, open))
+                    .child(button("publish.copy", tr!("Copy Link"), true, false, copy))
             }
         };
-        let until = link.expires_at.map(|at| format!("On {}", time(at)));
+        let until = link.expires_at.map(|at| tr!("On {date}", date = time(at)));
         let known = usize::from(until.is_some());
         let names = EXPIRIES.iter().map(|(name, _)| SharedString::from(*name));
         let choices: Vec<_> = until
@@ -311,7 +319,7 @@ impl PublishView {
             .collect();
         let is_disabled = self.links.read(cx).lacks_version(link);
         let (this, link) = (cx.weak_entity(), link.clone());
-        let expiry = PopUpButton::new("publish.expiry", "Expires", choices, 0)
+        let expiry = PopUpButton::new("publish.expiry", tr!("Expires"), choices, 0)
             .disabled(is_disabled)
             .on_select(move |index, _, cx| {
                 let chosen = index
@@ -329,7 +337,7 @@ impl PublishView {
             });
         [
             row,
-            SettingsRow::new("publish.expires", "Expires").child(expiry),
+            SettingsRow::new("publish.expires", tr!("Expires")).child(expiry),
         ]
     }
 
@@ -344,22 +352,26 @@ impl PublishView {
         });
         if !links.is_known() {
             let state = match links.unreachable() {
-                Some(_) => Some("The app cannot tell whether this note is on the web".into()),
+                Some(_) => Some(tr!("The app cannot tell whether this note is on the web").into()),
                 None if sync.is_running() => None,
                 None => sync.summary().map(|summary| summary.text),
             };
-            return Some(state.unwrap_or_else(|| "Waiting for the server…".into()));
+            return Some(state.unwrap_or_else(|| tr!("Waiting for the server…").into()));
         }
         let obstacle = if links.is_unreadable(&self.note) {
-            Some("This version of the app cannot tell whether this note is on the web")
+            Some(tr!(
+                "This version of the app cannot tell whether this note is on the web"
+            ))
         } else if !links.is_offered() {
-            Some("The server does not offer public links")
+            Some(tr!("The server does not offer public links"))
         } else if settings.is_none_or(|settings| !settings.allow_public_links) {
-            Some("The owner or an admin can allow public links in the People settings")
+            Some(tr!(
+                "The owner or an admin can allow public links in the People settings"
+            ))
         } else if !sync.can_write(&self.note) {
-            Some("You can read this note but not change it")
+            Some(tr!("You can read this note but not change it"))
         } else if is_excluded {
-            Some("This note is excluded from sync")
+            Some(tr!("This note is excluded from sync"))
         } else {
             None
         };
@@ -385,14 +397,20 @@ impl Render for PublishView {
         let unreachable = links.unreachable().cloned();
         let retry = unreachable.is_some().then(|| {
             let links = self.links.clone();
-            button("publish.retry", "Try Again", false, false, move |_, cx| {
-                links.update(cx, PublicLinks::refresh);
-            })
+            button(
+                "publish.retry",
+                tr!("Try Again"),
+                false,
+                false,
+                move |_, cx| {
+                    links.update(cx, PublicLinks::refresh);
+                },
+            )
         });
         let this = cx.weak_entity();
         let label = match self.is_part {
-            true => "Public Link",
-            false => "Publish to Web",
+            true => tr!("Public Link"),
+            false => tr!("Publish to Web"),
         };
         let switch = Switch::new("publish.switch", label, link.is_some())
             .hide_label()
@@ -410,10 +428,10 @@ impl Render for PublishView {
             .children((!is_unknown).then_some(switch));
         let row = match obstacle {
             Some(obstacle) => row.description(obstacle),
-            None if self.is_running => row.description("Waiting for the server…"),
-            None if self.is_database => row.description(
-                "The page has the text of this note, but not the table or the notes in it",
-            ),
+            None if self.is_running => row.description(tr!("Waiting for the server…")),
+            None if self.is_database => row.description(tr!(
+                "The page has the text of this note, but not the table or the notes in it"
+            )),
             None => match self.left_as_text(cx) {
                 Some(warning) => row.description(warning),
                 None => row,
@@ -424,8 +442,8 @@ impl Render for PublishView {
         let rows = link.map(|link| self.link_rows(&link, cx));
         let plugins = self.plugins.as_ref();
         let footer = match plugins.is_some_and(|plugins| plugins.read(cx).change_pages()) {
-            true => format!("{READERS} The page also shows what your plugins change in this note."),
-            false => READERS.to_owned(),
+            true => tr!("{READERS} The page also shows what your plugins change in this note."),
+            false => READERS.to_string(),
         };
         let section = SettingsSection::untitled()
             .child(row)
@@ -443,7 +461,7 @@ impl Render for PublishView {
         let name = self.note.split_extension().0.to_owned();
         page.child(
             dialog::body(WIDTH)
-                .child(dialog::header("Publish to Web", cx).detail(name))
+                .child(dialog::header(tr!("Publish to Web"), cx).detail(name))
                 .child(section),
         )
     }

@@ -1,6 +1,7 @@
-use std::{cell::Cell, collections::HashMap, sync::Arc, thread};
+use std::{cell::Cell, collections::HashMap, sync::Arc};
 
 use css::Color;
+use large_stack::with_large_stack;
 use ratex_layout::{LayoutOptions, layout_with_fallback_metrics, to_display_list, validate_layout};
 use ratex_types::{
     color::Color as Tint, display_item::DisplayItem, math_style::MathStyle,
@@ -17,9 +18,6 @@ const LONGEST_SIDE: f64 = 2_000.;
 const MOST_SEGMENTS: usize = 100_000;
 /// Enough for a book with thousands of formulas.
 const MOST_SEGMENTS_IN_ALL: usize = 20 * MOST_SEGMENTS;
-/// Nested formulas are read by functions that call themselves, which the small stacks of the system's
-/// worker threads have no room for.
-const STACK: usize = 8 * 1024 * 1024;
 const STROKE: f64 = 0.0375;
 /// How long a dash and the gap after it are, for the thickness of the line.
 const DASH: f64 = 3.;
@@ -69,15 +67,7 @@ pub fn draw(source: &str, display: Display) -> Result<Formula, FormulaError> {
     if source.len() > MOST_BYTES {
         return Err(FormulaError::TooLarge);
     }
-    thread::scope(|scope| {
-        let worker = thread::Builder::new()
-            .name("formula".into())
-            .stack_size(STACK)
-            .spawn_scoped(scope, || lay_out(source, display));
-        // A panic ends only the thread.
-        let drawn = worker.ok().and_then(|worker| worker.join().ok());
-        drawn.unwrap_or(Err(FormulaError::Failed))
-    })
+    with_large_stack("formula", || lay_out(source, display)).unwrap_or(Err(FormulaError::Failed))
 }
 
 fn lay_out(source: &str, display: Display) -> Result<Formula, FormulaError> {

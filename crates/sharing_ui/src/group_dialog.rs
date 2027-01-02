@@ -5,6 +5,7 @@ use gpui::{
     Image, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, WeakEntity,
     Window, div, px,
 };
+use language::tr;
 use rustc_hash::{FxHashMap, FxHashSet};
 use sync::{
     UserId,
@@ -71,13 +72,14 @@ impl GroupDialog {
             .into_iter()
             .flat_map(|overview| &overview.groups.items);
         let group = groups.find(|group| Some(group.id.as_str()) == id).cloned();
-        let name = cx.new(|cx| TextField::new("Group Name", window, cx).placeholder("Name"));
+        let name =
+            cx.new(|cx| TextField::new(tr!("Group Name"), window, cx).placeholder(tr!("Name")));
         if let Some(group) = &group {
             name.update(cx, |field, cx| field.set_text(&group.name, cx));
         }
         let search = cx.new(|cx| {
-            TextField::search("Find People", window, cx)
-                .placeholder("Name, email, or a list of emails")
+            TextField::search(tr!("Find People"), window, cx)
+                .placeholder(tr!("Name, email, or a list of emails"))
                 .size(ControlSize::Small)
         });
         let change = cx.new(|_| Change::new(sync.downgrade()));
@@ -208,19 +210,20 @@ impl GroupDialog {
             return;
         };
         let mut message =
-            "Its members stay in the vault, but lose the access that the group gave them."
-                .to_owned();
+            tr!("Its members stay in the vault, but lose the access that the group gave them.")
+                .to_string();
         if !templates.is_empty() {
             let names = names_of(templates.iter().map(|share| share.name.as_str()));
-            message.push_str(&format!(
-                "\n\nThese templates are only for this group: {names}. They stop being shared first, \
+            message.push_str("\n\n");
+            message.push_str(&tr!(
+                "These templates are only for this group: {names}. They stop being shared first, \
                  because without the group the server would give them to everyone in the vault. \
                  To keep one, cancel and share it with others."
             ));
         }
         let action = match templates.is_empty() {
-            true => "Delete",
-            false => "Stop Sharing and Delete",
+            true => tr!("Delete"),
+            false => tr!("Stop Sharing and Delete"),
         };
         let sync = self.sync.upgrade();
         let overview = sync.as_ref().and_then(|sync| sync.read(cx).overview());
@@ -229,10 +232,10 @@ impl GroupDialog {
             .flat_map(|overview| &overview.groups.items);
         let name = groups.find(|group| group.id == id);
         let title = match name {
-            Some(group) => format!("Delete the group “{}”?", group.name),
-            None => "Delete this group?".to_owned(),
+            Some(group) => tr!("Delete the group “{name}”?", name = group.name),
+            None => tr!("Delete this group?").to_string(),
         };
-        let answer = confirm(title, message, action, window, cx);
+        let answer = confirm(title, message, action.as_str(), window, cx);
         cx.spawn(async move |this, cx| {
             if answer.await {
                 this.update(cx, |this, cx| {
@@ -246,7 +249,7 @@ impl GroupDialog {
 
     fn list(&self, found: &[Member], cx: &Context<Self>) -> Div {
         if found.is_empty() {
-            return note("Nobody in this vault has this name or email.", cx);
+            return note(tr!("Nobody in this vault has this name or email."), cx);
         }
         let people = found.iter().map(|member| {
             let name = name_of(member);
@@ -270,17 +273,17 @@ impl GroupDialog {
 
     fn count_line(&self, found: &[Member], cx: &Context<Self>) -> Div {
         let count: SharedString = match self.members.len() {
-            0 => "Nobody chosen".into(),
-            1 => "1 person chosen".into(),
-            count => format!("{count} people chosen").into(),
+            0 => tr!("Nobody chosen").into(),
+            1 => tr!("1 person chosen").into(),
+            count => tr!("{count} people chosen").into(),
         };
         let is_searching = !self.search.read(cx).text(cx).trim().is_empty();
         let new = found.iter();
         let new = new.filter(|member| !self.members.contains(&member.user_id));
         let choose = match (new.count(), is_searching) {
             (0 | 1, _) => None,
-            (_, false) => Some("Choose Everyone".to_owned()),
-            (count, true) => Some(format!("Choose These {count}")),
+            (_, false) => Some(tr!("Choose Everyone").to_string()),
+            (count, true) => Some(tr!("Choose These {count}")),
         };
         let choose = choose.map(|label| {
             quiet_button(
@@ -303,8 +306,8 @@ impl GroupDialog {
 impl Render for GroupDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (title, save) = match self.id {
-            Some(_) => ("Edit Group", "Save"),
-            None => ("New Group", "Create Group"),
+            Some(_) => (tr!("Edit Group"), tr!("Save")),
+            None => (tr!("New Group"), tr!("Create Group")),
         };
         let found = self.found(cx);
         let change = self.change.read(cx);
@@ -313,7 +316,7 @@ impl Render for GroupDialog {
         let delete = self.id.as_ref().map(|_| {
             quiet_button(
                 "group.delete",
-                "Delete Group…",
+                tr!("Delete Group…"),
                 is_running,
                 press(cx, Self::delete),
             )
@@ -336,7 +339,7 @@ impl Render for GroupDialog {
                 [
                     button(
                         "group.cancel",
-                        "Cancel",
+                        tr!("Cancel"),
                         false,
                         false,
                         press(cx, |_, _, cx| cx.emit(DismissEvent)),

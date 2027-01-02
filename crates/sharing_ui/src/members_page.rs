@@ -5,6 +5,7 @@ use gpui::{
     Render, SharedString, Styled, Subscription, Task, WeakEntity, Window, div, px,
 };
 use jiff::Timestamp;
+use language::{Text, tr};
 use rustc_hash::FxHashMap;
 use settings::Entry;
 use settings_ui::{
@@ -56,31 +57,33 @@ fn pill(text: impl Into<SharedString>, cx: &App) -> Div {
 }
 
 pub(crate) fn register(cx: &mut App) {
-    let page = SettingsPage::for_vault(PAGE, "People", IconName::Users, |config, window, cx| {
-        let config = config.clone();
-        cx.new(|cx| MembersPage::new(&config, window, cx))
-    });
+    let page = SettingsPage::for_vault(
+        PAGE,
+        tr!("People"),
+        IconName::Users,
+        |config, window, cx| {
+            let config = config.clone();
+            cx.new(|cx| MembersPage::new(&config, window, cx))
+        },
+    );
     let page = page.group(PageGroup::Sync, 2).entries(|_| {
         vec![Entry {
             id: "members.invite".into(),
-            section: "People".into(),
-            label: "Invite People".into(),
-            description: "Shares this vault with other people".into(),
-            keywords: ["share", "group", "guest", "role", "access"]
-                .map(Into::into)
-                .into(),
+            section: tr!("People").into(),
+            label: tr!("Invite People").into(),
+            description: tr!("Shares this vault with other people").into(),
+            keywords: [
+                tr!("share"),
+                tr!("group"),
+                tr!("guest"),
+                tr!("role"),
+                tr!("access"),
+            ]
+            .map(Into::into)
+            .into(),
         }]
     });
     SettingsPages::register([page], cx);
-}
-
-/// `path` is the one of a rule for comments.
-fn comments_name(path: &str) -> String {
-    let notes = notes_path(path).unwrap_or(path);
-    match notes.strip_suffix('/') {
-        Some(folder) => format!("the comments in “{folder}”"),
-        None => format!("the comments of “{}”", note_name(notes)),
-    }
 }
 
 /// What the dialogs have to know about the server.
@@ -132,12 +135,12 @@ impl MembersPage {
             .map_or_else(WeakEntity::new_invalid, Entity::downgrade);
         let change = cx.new(|_| Change::new(weak.clone()));
         let search = cx.new(|cx| {
-            TextField::search("Find People", window, cx)
-                .placeholder("Name, email or group")
+            TextField::search(tr!("Find People"), window, cx)
+                .placeholder(tr!("Name, email or group"))
                 .size(ControlSize::Small)
         });
         let domains = cx.new(|cx| {
-            TextField::new("Allowed Email Domains", window, cx).placeholder("example.com")
+            TextField::new(tr!("Allowed Email Domains"), window, cx).placeholder("example.com")
         });
         let mut subscriptions = vec![
             cx.observe(&change, |_, _, cx| cx.notify()),
@@ -323,17 +326,20 @@ impl MembersPage {
         }
         let answer = if is_own {
             confirm(
-                "Leave this vault?",
-                "It stops syncing. The notes that are on this computer stay here.",
-                "Leave",
+                tr!("Leave this vault?"),
+                tr!("It stops syncing. The notes that are on this computer stay here."),
+                tr!("Leave").as_str(),
                 window,
                 cx,
             )
         } else {
             confirm(
-                format!("Remove {}?", name_of(member)),
-                "New changes no longer reach this person. The notes on their devices stay there.",
-                "Remove",
+                tr!("Remove {name}?", name = name_of(member)),
+                tr!(
+                    "New changes no longer reach this person. The notes on their devices stay \
+                     there."
+                ),
+                tr!("Remove").as_str(),
                 window,
                 cx,
             )
@@ -357,13 +363,13 @@ impl MembersPage {
         cx: &mut Context<Self>,
     ) {
         let names = names_of(links.iter().map(|link| note_name(&link.path)));
-        let button = |label: &'static str, role| AlertButton {
+        let button = |label: Text, role| AlertButton {
             label: label.into(),
             role,
         };
         let alert = Alert {
-            title: format!("Remove {}?", name_of(member)).into(),
-            message: format!(
+            title: tr!("Remove {name}?", name = name_of(member)).into(),
+            message: tr!(
                 "New changes no longer reach this person. The notes on their devices stay \
                  there.\n\nThey put these notes on the web: {names}. If you do not stop \
                  publishing them, their pages stay as they are until you decide on the People \
@@ -371,9 +377,9 @@ impl MembersPage {
             )
             .into(),
             buttons: vec![
-                button("Remove and Stop Publishing", ButtonRole::Destructive),
-                button("Remove", ButtonRole::Destructive),
-                button("Cancel", ButtonRole::Cancel),
+                button(tr!("Remove and Stop Publishing"), ButtonRole::Destructive),
+                button(tr!("Remove"), ButtonRole::Destructive),
+                button(tr!("Cancel"), ButtonRole::Cancel),
             ],
         };
         let answer = show_alert(&alert, window, cx);
@@ -436,7 +442,7 @@ impl MembersPage {
                     this.update(cx, |this, cx| {
                         let name = note_name(&link.path);
                         this.link_problem =
-                            Some(format!("“{name}” is still on the web. {problem}").into());
+                            Some(tr!("“{name}” is still on the web. {problem}").into());
                         cx.notify();
                     })
                     .ok();
@@ -469,14 +475,14 @@ impl MembersPage {
             .description(hold.reason())
             .child(button(
                 format!("members.stop-{}", link.path),
-                "Stop Publishing",
+                tr!("Stop Publishing"),
                 false,
                 false,
                 stop,
             ))
             .child(button(
                 format!("members.keep-{}", link.path),
-                "Keep Publishing",
+                tr!("Keep Publishing"),
                 false,
                 false,
                 keep,
@@ -485,13 +491,13 @@ impl MembersPage {
         let problem = self.link_problem.as_ref();
         let problem = problem.map(|problem| buttons("members.link-problem", Some(problem), []));
         Some(
-            SettingsSection::new("Should These Notes Stay on the Web?")
+            SettingsSection::new(tr!("Should These Notes Stay on the Web?"))
                 .children(rows)
                 .children(problem)
-                .footer(
+                .footer(tr!(
                     "Until you decide, the pages stay as they are and do not follow the notes. \
-                     After you stop one, its link works for nobody.",
-                ),
+                     After you stop one, its link works for nobody."
+                )),
         )
     }
 
@@ -547,12 +553,22 @@ impl MembersPage {
     }
 
     fn open_comments(&mut self, rule: PathRule, window: &mut Window, cx: &mut Context<Self>) {
+        let notes = notes_path(&rule.path).unwrap_or(&rule.path);
+        let title = match notes.strip_suffix('/') {
+            Some(folder) => tr!("Remove the restriction of the comments in “{folder}”?"),
+            None => tr!(
+                "Remove the restriction of the comments of “{note}”?",
+                note = note_name(notes)
+            ),
+        };
         let answer = confirm(
-            format!("Remove the restriction of {}?", comments_name(&rule.path)),
-            "Comments that were deleted here can have earlier versions on the server. Everyone in \
-             the vault can then read those versions."
-                .to_owned(),
-            "Remove Restriction",
+            title,
+            tr!(
+                "Comments that were deleted here can have earlier versions on the server. \
+                 Everyone in the vault can then read those versions."
+            )
+            .to_owned(),
+            tr!("Remove Restriction").as_str(),
             window,
             cx,
         );
@@ -596,11 +612,16 @@ impl MembersPage {
 
     fn open_versions(&mut self, path: SyncPath, window: &mut Window, cx: &mut Context<Self>) {
         let answer = confirm(
-            format!("Remove the restriction of “{}”?", note_name(path.as_str())),
-            "Everyone in the vault can then read the earlier versions of this deleted note, and \
-             restore it."
-                .to_owned(),
-            "Remove Restriction",
+            tr!(
+                "Remove the restriction of “{note}”?",
+                note = note_name(path.as_str())
+            ),
+            tr!(
+                "Everyone in the vault can then read the earlier versions of this deleted note, \
+                 and restore it."
+            )
+            .to_owned(),
+            tr!("Remove Restriction").as_str(),
             window,
             cx,
         );
@@ -634,13 +655,13 @@ impl MembersPage {
         cx: &mut Context<Self>,
     ) {
         let answer = confirm(
-            format!("Is this the key of {name}?"),
-            format!(
+            tr!("Is this the key of {name}?"),
+            tr!(
                 "Ask {name} by phone or in person for the security code on their Account page. \
-                 Go on only if it is\n{}",
-                changed.offered
+                 Go on only if it is\n{code}",
+                code = changed.offered
             ),
-            "It Is the Same",
+            tr!("It Is the Same").as_str(),
             window,
             cx,
         );
@@ -676,7 +697,7 @@ impl MembersPage {
         if let Some(sync) = self.sync.upgrade() {
             let server = self.dialog_server();
             let dialog = cx.new(|cx| InviteDialog::new(&sync, server, window, cx));
-            open_dialog("Invite People", dialog, window, cx);
+            open_dialog(tr!("Invite People"), dialog, window, cx);
         }
     }
 
@@ -690,27 +711,27 @@ impl MembersPage {
         };
         let (page, is_private) = (cx.weak_entity(), self.is_private());
         let dialog = cx.new(|cx| PersonDialog::new(page, &sync, member, is_private, cx));
-        open_dialog("Person", dialog, window, cx);
+        open_dialog(tr!("Person"), dialog, window, cx);
     }
 
     fn open_group(&mut self, id: Option<&str>, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(sync) = self.sync.upgrade() {
             let photos = self.photos.clone();
             let dialog = cx.new(|cx| GroupDialog::new(&sync, id, photos, window, cx));
-            open_dialog("Group", dialog, window, cx);
+            open_dialog(tr!("Group"), dialog, window, cx);
         }
     }
 
     fn off_section(is_linked: bool) -> SettingsSection {
         let (title, text) = if is_linked {
             (
-                "Not Connected",
-                "Who shares the vault shows here once sync reaches the server.",
+                tr!("Not Connected"),
+                tr!("Who shares the vault shows here once sync reaches the server."),
             )
         } else {
             (
-                "This Vault Is Not Shared",
-                "To share it, first turn on Sync This Vault on the Sync page.",
+                tr!("This Vault Is Not Shared"),
+                tr!("To share it, first turn on Sync This Vault on the Sync page."),
             )
         };
         SettingsSection::untitled().child(SettingsRow::new("members.off", title).description(text))
@@ -720,22 +741,24 @@ impl MembersPage {
     /// for access is asked for it.
     fn own_key_section(sync: &VaultSync, cx: &App) -> Option<SettingsSection> {
         let own = Self::own_key_in(sync, cx)?;
-        let row =
-            SettingsRow::new("members.own-key", "On This Computer").description(own.to_string());
-        let section = SettingsSection::new("Your Security Code").child(row);
+        let row = SettingsRow::new("members.own-key", tr!("On This Computer"))
+            .description(own.to_string());
+        let section = SettingsSection::new(tr!("Your Security Code")).child(row);
         let Some(named) = Self::false_key_in(sync, cx) else {
-            return Some(section.footer(
-                "Whoever manages the vault may ask for it. Read it to them by phone or in person.",
-            ));
+            return Some(section.footer(tr!(
+                "Whoever manages the vault may ask for it. Read it to them by phone or in person."
+            )));
         };
-        let warning =
-            SettingsRow::new("members.false-key", "The Server Names Another Code for You")
-                .description(named.to_string());
-        Some(section.child(warning).footer(
-            "If you reset your password on another device, sign out and sign in again. Otherwise the \
-             server may not be honest, and someone else could read what is shared with you. Tell the \
-             owner of the vault.",
-        ))
+        let warning = SettingsRow::new(
+            "members.false-key",
+            tr!("The Server Names Another Code for You"),
+        )
+        .description(named.to_string());
+        Some(section.child(warning).footer(tr!(
+            "If you reset your password on another device, sign out and sign in again. \
+                 Otherwise the server may not be honest, and someone else could read what is \
+                 shared with you. Tell the owner of the vault."
+        )))
     }
 
     fn key_section(
@@ -750,18 +773,22 @@ impl MembersPage {
             let trust = press(cx, move |this, window, cx| {
                 this.trust(key.clone(), &person, window, cx);
             });
-            SettingsRow::new(id, format!("{name} has another key"))
-                .description(format!(
-                    "Before: {}\nNow: {}",
-                    changed.known, changed.offered
+            SettingsRow::new(id, tr!("{name} has another key"))
+                .description(tr!(
+                    "Before: {known}\nNow: {offered}",
+                    known = changed.known,
+                    offered = changed.offered
                 ))
-                .child(button("members.verify", "Verify…", true, false, trust))
+                .child(button("members.verify", tr!("Verify…"), true, false, trust))
         });
         (!changed.is_empty()).then(|| {
-            SettingsSection::new("Verify a Key").children(rows).footer(
-                "This happens when someone resets their password. It can also mean that the server \
-                 is not honest, so they cannot open the vault until you compare the keys.",
-            )
+            SettingsSection::new(tr!("Verify a Key"))
+                .children(rows)
+                .footer(tr!(
+                    "This happens when someone resets their password. It can also mean that the \
+                     server is not honest, so they cannot open the vault until you compare the \
+                     keys."
+                ))
         })
     }
 
@@ -770,13 +797,22 @@ impl MembersPage {
             return None;
         }
         let protect = press(cx, |this, _, cx| this.protect_comments(cx));
-        let row = SettingsRow::new("members.comments", "Comments Have Other Access Than Notes")
-            .description(
-                "Someone may get the comments of a note that they cannot open, or miss those of a \
-                 note that they can",
-            )
-            .child(button("members.protect", "Protect", true, false, protect));
-        Some(SettingsSection::new("Restricted Notes").child(row))
+        let row = SettingsRow::new(
+            "members.comments",
+            tr!("Comments Have Other Access Than Notes"),
+        )
+        .description(tr!(
+            "Someone may get the comments of a note that they cannot open, or miss those of a \
+             note that they can"
+        ))
+        .child(button(
+            "members.protect",
+            tr!("Protect"),
+            true,
+            false,
+            protect,
+        ));
+        Some(SettingsSection::new(tr!("Restricted Notes")).child(row))
     }
 
     fn leftover_section(overview: &VaultOverview, cx: &Context<Self>) -> Option<SettingsSection> {
@@ -792,7 +828,7 @@ impl MembersPage {
                 });
                 SettingsRow::new(format!("{id}-row"), name).child(button(
                     id,
-                    "Remove Restriction…",
+                    tr!("Remove Restriction…"),
                     false,
                     false,
                     open,
@@ -800,12 +836,12 @@ impl MembersPage {
             })
             .collect();
         (!rows.is_empty()).then(|| {
-            SettingsSection::new("Comments Still Restricted")
+            SettingsSection::new(tr!("Comments Still Restricted"))
                 .children(rows)
-                .footer(
-                    "The notes here have no restriction of their own, but their comments do. It can \
-                     protect earlier versions of comments that were deleted.",
-                )
+                .footer(tr!(
+                    "The notes here have no restriction of their own, but their comments do. \
+                         It can protect earlier versions of comments that were deleted."
+                ))
         })
     }
 
@@ -821,7 +857,7 @@ impl MembersPage {
                 });
                 SettingsRow::new(format!("{id}-row"), name).child(button(
                     id,
-                    "Remove Restriction…",
+                    tr!("Remove Restriction…"),
                     false,
                     false,
                     open,
@@ -829,12 +865,13 @@ impl MembersPage {
             })
             .collect();
         (!rows.is_empty()).then(|| {
-            SettingsSection::new("Deleted Notes Still Restricted")
+            SettingsSection::new(tr!("Deleted Notes Still Restricted"))
                 .children(rows)
-                .footer(
-                    "Their earlier versions stay on the server, and only the people who had access \
-                     can read them. A new note with the same name and place is restricted too.",
-                )
+                .footer(tr!(
+                    "Their earlier versions stay on the server, and only the people who had \
+                     access can read them. A new note with the same name and place is restricted \
+                     too."
+                ))
         })
     }
 
@@ -846,8 +883,8 @@ impl MembersPage {
                 .and_then(|at| at.parse::<Timestamp>().ok());
             let role = role_name(invite.role);
             let description = match expires {
-                Some(at) => format!("{role} · until {}", time(at)),
-                None => role.to_owned(),
+                Some(at) => tr!("{role} · until {date}", date = time(at)),
+                None => role.to_string(),
             };
             let id = invite.id.clone();
             let cancel = press(cx, move |this, _, cx| this.cancel_invite(id.clone(), cx));
@@ -860,14 +897,14 @@ impl MembersPage {
             .child(
                 Button::new(
                     SharedString::from(format!("members.cancel-{}", invite.email)),
-                    "Cancel",
+                    tr!("Cancel"),
                 )
                 .variant(ButtonVariant::Ghost)
                 .on_click(move |_, window, cx| cancel(window, cx)),
             )
         });
         (!overview.invites.items.is_empty()).then(|| {
-            SettingsSection::new("Waiting for an Answer")
+            SettingsSection::new(tr!("Waiting for an Answer"))
                 .action(pill(overview.invites.items.len().to_string(), cx))
                 .children(rows)
         })
@@ -884,7 +921,7 @@ impl MembersPage {
         let photo = member.photo.as_ref().and_then(|path| self.photos.get(path));
         let face = face(photo.cloned().flatten(), &name, px(PHOTO_SIZE), cx);
         let name = if is_own {
-            format!("{name} (you)")
+            tr!("{name} (you)")
         } else {
             name.to_string()
         };
@@ -894,7 +931,9 @@ impl MembersPage {
         let row = SettingsRow::new(format!("members.member-{}", member.user_id), name)
             .picture(face)
             .description(member.email.clone())
-            .children((!member.has_key).then(|| Label::new("Waiting for access").tone(Tone::Muted)))
+            .children(
+                (!member.has_key).then(|| Label::new(tr!("Waiting for access")).tone(Tone::Muted)),
+            )
             .child(role);
         if member.role == Role::Owner || is_own || !manages {
             return row;
@@ -926,14 +965,17 @@ impl MembersPage {
         };
         let found: Vec<_> = overview.members.items.iter().filter(is_found).collect();
         let count = found.len().to_string();
-        let nobody = found
-            .is_empty()
-            .then(|| SettingsRow::new("members.nobody", "Nobody Has This Name, Email or Group"));
+        let nobody = found.is_empty().then(|| {
+            SettingsRow::new(
+                "members.nobody",
+                tr!("Nobody Has This Name, Email or Group"),
+            )
+        });
         let rows = found.into_iter().map(|member| {
             let is_own = own == Some(member.user_id.as_str());
             self.member_row(member, is_own, manages, cx)
         });
-        SettingsSection::new("People")
+        SettingsSection::new(tr!("People"))
             .action(pill(count, cx))
             .children(rows)
             .children(nobody)
@@ -953,9 +995,11 @@ impl MembersPage {
         let leave = press(cx, move |this: &mut Self, window, cx| {
             this.remove(&member, true, window, cx);
         });
-        let row = SettingsRow::new("members.leave-row", "Leave This Vault")
-            .description("Your copies stay on this computer. To come back you need an invitation.")
-            .child(button("members.leave", "Leave…", false, false, leave));
+        let row = SettingsRow::new("members.leave-row", tr!("Leave This Vault"))
+            .description(tr!(
+                "Your copies stay on this computer. To come back you need an invitation."
+            ))
+            .child(button("members.leave", tr!("Leave…"), false, false, leave));
         Some(SettingsSection::untitled().child(row))
     }
 
@@ -965,13 +1009,11 @@ impl MembersPage {
             let names = group.member_ids.iter().map(|id| name_of_id(overview, id));
             let names: Vec<_> = names.collect();
             let more = names.len().saturating_sub(MOST_MEMBERS);
-            let mut text = names[..names.len() - more].join(", ");
-            if more > 0 {
-                text.push_str(&format!(" and {more} more"));
-            }
-            let text = match names.is_empty() {
-                true => "Nobody yet".to_owned(),
-                false => text,
+            let shown = names[..names.len() - more].join(", ");
+            let text = match (names.is_empty(), more) {
+                (true, _) => tr!("Nobody yet").to_string(),
+                (false, 0) => shown,
+                (false, more) => tr!("{shown} and {more} more"),
             };
             let count = div()
                 .debug_selector(|| format!("members.group-{}", group.name))
@@ -989,12 +1031,12 @@ impl MembersPage {
             }))
         });
         let none = overview.groups.items.is_empty().then(|| {
-            SettingsRow::new("members.no-groups", "No Groups Yet")
-                .description("A group gives access to several people at once")
+            SettingsRow::new("members.no-groups", tr!("No Groups Yet"))
+                .description(tr!("A group gives access to several people at once"))
         });
         match manages {
             true => SettingsSection::untitled(),
-            false => SettingsSection::new("Groups"),
+            false => SettingsSection::new(tr!("Groups")),
         }
         .children(rows)
         .children(none)
@@ -1004,8 +1046,8 @@ impl MembersPage {
         let settings = &overview.settings;
         let offers = |has: fn(&Capabilities) -> bool| self.server.as_ref().is_none_or(has);
         let switch = |id: &'static str,
-                      label: &'static str,
-                      description: &'static str,
+                      label: Text,
+                      description: Text,
                       is_on: bool,
                       change: fn(bool) -> SettingsChange| {
             let this = cx.weak_entity();
@@ -1023,8 +1065,8 @@ impl MembersPage {
         let guests = offers(|server| server.guests).then(|| {
             switch(
                 "members.guests",
-                "Guests",
-                "People outside the vault can open the notes and folders that you pick",
+                tr!("Guests"),
+                tr!("People outside the vault can open the notes and folders that you pick"),
                 settings.allow_guests,
                 |is_on| SettingsChange {
                     allow_guests: Some(is_on),
@@ -1035,8 +1077,8 @@ impl MembersPage {
         let links = offers(|server| server.public_links).then(|| {
             switch(
                 "members.public-links",
-                "Public Links",
-                "Members can publish notes and templates to people outside the vault",
+                tr!("Public Links"),
+                tr!("Members can publish notes and templates to people outside the vault"),
                 settings.allow_public_links,
                 |is_on| SettingsChange {
                     allow_public_links: Some(is_on),
@@ -1048,12 +1090,20 @@ impl MembersPage {
         let save = press(cx, |this, _, cx| this.save_domains(cx));
         let domains = field(
             "members.domains",
-            "Allowed Email Domains",
+            tr!("Allowed Email Domains"),
             self.domains.clone(),
         )
-        .description("Only people with these addresses can be invited. Empty allows everyone.")
-        .child(button("members.save-domains", "Save", false, is_same, save));
-        SettingsSection::new("Sharing")
+        .description(tr!(
+            "Only people with these addresses can be invited. Empty allows everyone."
+        ))
+        .child(button(
+            "members.save-domains",
+            tr!("Save"),
+            false,
+            is_same,
+            save,
+        ));
+        SettingsSection::new(tr!("Sharing"))
             .children(guests)
             .children(links)
             .child(domains)
@@ -1072,8 +1122,8 @@ impl MembersPage {
         let this = cx.weak_entity();
         let choice = SegmentedControl::new(
             "members.part",
-            "Part of the Page",
-            ["People", "Groups", "Rules"],
+            tr!("Part of the Page"),
+            [tr!("People"), tr!("Groups"), tr!("Rules")],
             selected.unwrap_or_default(),
         )
         .on_select(move |part, _, cx| {
@@ -1086,14 +1136,14 @@ impl MembersPage {
         let add = match self.part {
             Part::People => Some(button(
                 "members.invite",
-                "Invite…",
+                tr!("Invite…"),
                 true,
                 false,
                 press(cx, Self::open_invite),
             )),
             Part::Groups => Some(button(
                 "members.new-group",
-                "New Group…",
+                tr!("New Group…"),
                 true,
                 false,
                 press(cx, |this: &mut Self, window, cx| {

@@ -3,6 +3,7 @@ use std::{io::Cursor, ops::Range};
 use anyhow::{Result, ensure};
 use base64ct::{Base64, Encoding};
 use image::ImageFormat;
+use language::{Text, tr};
 use markdown::{
     Block, Document, Inline, InlineKind, LinkTarget, PropertyChange, Section, Value, WikiLinkKind,
     patch_frontmatter,
@@ -13,7 +14,7 @@ use settings::EditorSettings;
 use vault::{Vault, VaultPath};
 use workspace::{attachment_folder, link_destination};
 
-const UNTITLED: &str = "Shared note";
+const UNTITLED: Text = tr!("Shared note");
 /// Of a title or a name, which are one line.
 const LONGEST_LINE: usize = 120;
 /// The room in memory for the pictures of one page together.
@@ -93,7 +94,7 @@ impl SharedNote {
         let pictures: Vec<_> = pictures.collect();
         let title = Some(line(&page.title)).filter(|title| !title.is_empty());
         Ok(Self {
-            title: title.unwrap_or_else(|| UNTITLED.to_owned()),
+            title: title.unwrap_or_else(|| UNTITLED.to_string()),
             author: page.author.map(|author| line(&author)),
             markdown: page.markdown,
             tags: page.tags.iter().map(|tag| line(tag)).collect(),

@@ -19,6 +19,7 @@ path = "tests/it/main.rs"
 [dependencies]
 gpui.workspace = true
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 log.workspace = true
 rustc-hash.workspace = true
 secrets.workspace = true
@@ -35,6 +36,7 @@ workspace.workspace = true
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
 history_ui.workspace = true
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 sync_test_server.workspace = true
 tempfile.workspace = true

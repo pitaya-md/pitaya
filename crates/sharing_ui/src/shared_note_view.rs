@@ -8,6 +8,7 @@ use gpui::{
     Resource, SharedString, StatefulInteractiveElement, Styled, Subscription, Task, WeakEntity,
     Window, div,
 };
+use language::{Text, tr};
 use markdown_ui::ReadingText;
 use settings_ui::{SettingsRow, SettingsSection};
 use sync_client::{Error, SharedPageLink};
@@ -21,7 +22,7 @@ use workspace::{AppLink, AppLinkKind, AppLinkKinds, IdTaken, Shell, Workspace};
 
 use crate::{dialog, shared_note::SharedNote};
 
-const LABEL: &str = "Public note";
+const LABEL: Text = tr!("Public note");
 const WIDTH: f32 = 720.;
 const HEIGHT: f32 = 480.;
 /// Above the decorations of the text itself.
@@ -104,8 +105,8 @@ fn open_app_link(link: &AppLink, cx: &mut App) -> bool {
     }
     cx.set_global(WaitingLink(Some(link)));
     let alert = Alert {
-        title: "Open a vault to read the public note".into(),
-        message: "The note shows as soon as a vault is open.".into(),
+        title: tr!("Open a vault to read the public note").into(),
+        message: tr!("The note shows as soon as a vault is open.").into(),
         buttons: vec![AlertButton {
             label: "OK".into(),
             role: ButtonRole::Default,
@@ -127,8 +128,8 @@ fn open_app_link(link: &AppLink, cx: &mut App) -> bool {
 
 fn problem(error: &Error) -> SharedString {
     match error {
-        Error::NotFound => "This note is no longer on the web".into(),
-        Error::Crypto(_) => "The key in this link does not open the note".into(),
+        Error::NotFound => tr!("This note is no longer on the web").into(),
+        Error::Crypto(_) => tr!("The key in this link does not open the note").into(),
         error => sentence(error),
     }
 }
@@ -166,7 +167,7 @@ impl SharedNoteView {
         cx: &mut Context<Self>,
     ) -> Self {
         let typed =
-            cx.new(|cx| TextField::new("Link", window, cx).placeholder("https://…/s/…#k=…"));
+            cx.new(|cx| TextField::new(tr!("Link"), window, cx).placeholder("https://…/s/…#k=…"));
         Self {
             _typed: cx.subscribe_in(&typed, window, |this, _, event, window, cx| {
                 if matches!(event, TextFieldEvent::Submitted) {
@@ -191,7 +192,7 @@ impl SharedNoteView {
         if AppLink::is_one(&text) {
             let link = AppLink::parse(text.trim()).filter(|link| link.kind() == "s");
             let link = link.and_then(|link| link_of(&link, cx));
-            return link.ok_or_else(|| "This is not the link of a public note".into());
+            return link.ok_or_else(|| tr!("This is not the link of a public note").into());
         }
         text.parse()
             .map_err(|error: sync_client::InvalidPageLink| sentence(&error))
@@ -216,7 +217,7 @@ impl SharedNoteView {
             let page = page.await.map_err(|error| problem(&error))?;
             read(&page).map_err(|error| {
                 log::warn!("a public note cannot be read: {error:#}");
-                SharedString::from("This version of the app cannot read the note")
+                SharedString::from(tr!("This version of the app cannot read the note"))
             })
         });
         self.running = Some(cx.spawn_in(window, async move |this, cx| {
@@ -301,22 +302,22 @@ impl SharedNoteView {
 
     fn render_question(&self) -> AnyElement {
         let row = match &self.link {
-            Some(link) => SettingsRow::new("public-note.server", "Server")
+            Some(link) => SettingsRow::new("public-note.server", tr!("Server"))
                 .child(Label::new(link.server.to_string()).tone(Tone::Secondary)),
             None => {
                 let field = div()
                     .debug_selector(|| "public-note.link".into())
                     .w(rems_from_px(420.))
                     .child(self.typed.clone());
-                SettingsRow::new("public-note.link", "Link").child(field)
+                SettingsRow::new("public-note.link", tr!("Link")).child(field)
             }
         };
         SettingsSection::untitled()
             .child(row.problem(self.problem.clone()))
-            .footer(
-                "The app asks the server in the link for the note, without your account. The key in \
-                 the link stays on this computer.",
-            )
+            .footer(tr!(
+                "The app asks the server in the link for the note, without your account. The \
+                     key in the link stays on this computer."
+            ))
             .into_any_element()
     }
 
@@ -334,9 +335,9 @@ impl SharedNoteView {
             .overflow_y_scroll()
             .child(opened.text.clone());
         let left_out = (opened.note.left_out > 0).then(|| {
-            Label::new(
-                "Some pictures are left out, because they are too large or are SVG drawings.",
-            )
+            Label::new(tr!(
+                "Some pictures are left out, because they are too large or are SVG drawings."
+            ))
             .tone(Tone::Secondary)
         });
         let problem = self.problem.clone();
@@ -373,7 +374,7 @@ impl Render for SharedNoteView {
                 let by = by.filter(|author| !author.is_empty());
                 (
                     SharedString::from(opened.note.title.clone()),
-                    by.map(|author| format!("Shared by {author}")),
+                    by.map(|author| tr!("Shared by {author}")),
                     self.render_note(opened, cx),
                 )
             }
@@ -386,8 +387,8 @@ impl Render for SharedNoteView {
         });
         let go_on = move |window: &mut Window, cx: &mut App| go_on(&(), window, cx);
         let (close, action) = match self.opened.is_some() {
-            true => ("Close", "Save a Copy"),
-            false => ("Cancel", "Open"),
+            true => (tr!("Close"), tr!("Save a Copy")),
+            false => (tr!("Cancel"), tr!("Open")),
         };
         let asks = self.opened.is_none();
         let submit = cx.listener(move |this, event: &KeyDownEvent, window, cx| {
@@ -397,7 +398,7 @@ impl Render for SharedNoteView {
                 this.go_on(window, cx);
             }
         });
-        let spinner = is_busy.then(|| Spinner::new("public-note.busy", "Waiting"));
+        let spinner = is_busy.then(|| Spinner::new("public-note.busy", tr!("Waiting")));
         div()
             .id("public-note")
             .track_focus(&self.focus)

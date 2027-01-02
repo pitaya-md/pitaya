@@ -3,6 +3,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     Window, div,
 };
+use language::tr;
 use settings_ui::open_dialog;
 use sync::{
     Role, UserId, VaultId,
@@ -220,7 +221,7 @@ impl PersonDialog {
                         .ok();
                 },
             )
-            .detail(is_private(vault).then_some("Private"))
+            .detail(is_private(vault).then_some(tr!("Private")))
             .locked(is_locked)
         });
         vaults.collect()
@@ -232,8 +233,8 @@ impl PersonDialog {
         let selected = TEAM_ROLES.iter().position(|role| *role == self.role);
         let choice = SegmentedControl::new(
             "person.role",
-            "Role in the Team",
-            ["Admin", "Member"],
+            tr!("Role in the Team"),
+            [tr!("Admin"), tr!("Member")],
             selected.unwrap_or(1),
         )
         .size(ControlSize::Small)
@@ -242,8 +243,8 @@ impl PersonDialog {
                 .ok();
         });
         let text = match self.role {
-            TeamRole::Admin => "Creates vaults, invites people and decides who opens what",
-            _ => "Sees only the vaults that are open to them",
+            TeamRole::Admin => tr!("Creates vaults, invites people and decides who opens what"),
+            _ => tr!("Sees only the vaults that are open to them"),
         };
         div()
             .flex()
@@ -254,7 +255,7 @@ impl PersonDialog {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(Label::new("In the Team"))
+                    .child(Label::new(tr!("In the Team")))
                     .child(choice),
             )
             .child(note(text, cx))
@@ -271,12 +272,12 @@ impl Render for PersonDialog {
         let is_removable = !is_own && !is_the_owner && (is_owner || !self.member.role.is_manager());
         let vaults: Vec<_> = self.vault_rows(cx);
         let vaults = match vaults.is_empty() {
-            true => note("This team has no vaults yet.", cx),
+            true => note(tr!("This team has no vaults yet."), cx),
             false => div()
                 .flex()
                 .flex_col()
                 .gap(rems_from_px(6.))
-                .child(part_title("Vaults They Open"))
+                .child(part_title(tr!("Vaults They Open")))
                 .child(rows(
                     "person.vaults",
                     vaults.into_iter().map(IntoElement::into_any_element),
@@ -286,7 +287,7 @@ impl Render for PersonDialog {
         let remove = is_removable.then(|| {
             quiet_button(
                 "person.remove",
-                "Remove from Team…",
+                tr!("Remove from Team…"),
                 is_running,
                 press(cx, Self::remove),
             )
@@ -303,14 +304,14 @@ impl Render for PersonDialog {
                 [
                     button(
                         "person.cancel",
-                        "Cancel",
+                        tr!("Cancel"),
                         false,
                         false,
                         press(cx, |_, _, cx| cx.emit(DismissEvent)),
                     ),
                     button(
                         "person.save",
-                        "Save",
+                        tr!("Save"),
                         true,
                         is_running || !is_changed,
                         press(cx, |this, _, cx| this.save(cx)),

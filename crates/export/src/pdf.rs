@@ -13,7 +13,9 @@ mod text;
 
 use mermaid::Canceller;
 
-use crate::{page::Page, roomy::roomy};
+use large_stack::with_large_stack;
+
+use crate::page::Page;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PdfError {
@@ -30,7 +32,7 @@ pub enum PdfError {
 /// Uses the fonts of the system. Takes a while, so call it from a background thread.
 pub fn pdf(page: &Page, canceller: &Canceller) -> Result<Vec<u8>, PdfError> {
     // Pictures in SVG are read by functions that call themselves.
-    let made = roomy(|| {
+    let made = with_large_stack("export", || {
         let flow = flow::Flow::of(page, canceller);
         if canceller.is_cancelled() {
             return Err(PdfError::Cancelled);
