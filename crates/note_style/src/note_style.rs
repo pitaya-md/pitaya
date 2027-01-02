@@ -193,13 +193,45 @@ fn over(color: Color, behind: Color) -> Color {
 /// by as much.
 pub fn for_interface(theme: &Theme) -> Theme {
     let mut theme = theme.clone();
+    let sizing = &theme.tokens.sizing;
+    let note = pixels(sizing.editor_font_size, ROOT_SIZE);
+    let interface = pixels(sizing.ui_font_size, ROOT_SIZE);
+    resize_text(&mut theme, interface, interface / note);
+    theme.tokens.sizing.editor_line_height = theme.tokens.typography.ui.line_height;
+    theme
+}
+
+/// The theme with notes that are `by` times as large, for a page with a zoom.
+pub fn zoomed(theme: &Theme, fonts: &dyn FontFinder, by: f32) -> Theme {
+    let mut zoomed = theme.clone();
+    let page = page(&Hooks { theme, fonts });
+    resize_text(&mut zoomed, page.font_size * by, by);
+    let line_height = page.text.line_height;
+    zoomed.tokens.sizing.editor_line_height =
+        match line_height.unwrap_or(theme.tokens.sizing.editor_line_height) {
+            LineHeight::Px(height) => LineHeight::Px(height * by),
+            other => other,
+        };
+    let markdown = &mut zoomed.tokens.markdown;
+    for length in [
+        &mut markdown.block_radius,
+        &mut markdown.code_padding_inline,
+        &mut markdown.code_padding_block,
+        &mut markdown.callout_padding_block,
+        &mut markdown.callout_padding_inline_start,
+        &mut markdown.callout_padding_inline_end,
+    ] {
+        length.fixed.px *= by;
+    }
+    zoomed
+}
+
+/// Gives the text of notes a size, and changes the sizes that the theme sets in pixels by as much.
+fn resize_text(theme: &mut Theme, size: f32, by: f32) {
     let tokens = &mut theme.tokens;
-    let note = pixels(tokens.sizing.editor_font_size, ROOT_SIZE);
-    let interface = pixels(tokens.sizing.ui_font_size, ROOT_SIZE);
-    let smaller = |length: &mut RelativeLength| length.fixed.px *= interface / note;
-    smaller(&mut tokens.markdown.code_font_size);
     let headings = &mut tokens.heading;
-    for size in [
+    for length in [
+        &mut tokens.markdown.code_font_size,
         &mut headings.h1_font_size,
         &mut headings.h2_font_size,
         &mut headings.h3_font_size,
@@ -207,10 +239,9 @@ pub fn for_interface(theme: &Theme) -> Theme {
         &mut headings.h5_font_size,
         &mut headings.h6_font_size,
     ] {
-        smaller(size);
+        length.fixed.px *= by;
     }
-    tokens.sizing.editor_font_size = RelativeLength::px(interface);
-    tokens.sizing.editor_line_height = tokens.typography.ui.line_height;
+    tokens.sizing.editor_font_size = RelativeLength::px(size);
     for hook in [
         Hook::MarkdownSurface,
         Hook::ReadingViewContent,
@@ -218,7 +249,6 @@ pub fn for_interface(theme: &Theme) -> Theme {
     ] {
         theme.hooks.forget_text_size(hook);
     }
-    theme
 }
 
 impl NoteStyle {

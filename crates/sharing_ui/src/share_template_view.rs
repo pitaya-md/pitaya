@@ -44,7 +44,7 @@ pub struct ShareTemplateView {
     /// Whether the examples of a database go too, once the user chose.
     has_examples: Option<bool>,
     problem: Option<SharedString>,
-    running: Option<Task<()>>,
+    is_running: bool,
     focus: FocusHandle,
     _templates: Subscription,
 }
@@ -175,7 +175,7 @@ impl ShareTemplateView {
             is_done: false,
             has_examples: None,
             problem: None,
-            running: None,
+            is_running: false,
             focus: cx.focus_handle(),
         }
     }
@@ -189,15 +189,16 @@ impl ShareTemplateView {
         ) -> Task<Result<(), SharedString>>,
         cx: &mut Context<Self>,
     ) {
-        if self.running.is_some() {
+        if self.is_running {
             return;
         }
         self.problem = None;
         let changed = self.templates.update(cx, change);
-        self.running = Some(cx.spawn(async move |this, cx| {
+        self.is_running = true;
+        cx.spawn(async move |this, cx| {
             let changed = changed.await;
             this.update(cx, |this, cx| {
-                this.running = None;
+                this.is_running = false;
                 match changed {
                     Ok(()) => {
                         (this.chosen, this.has_examples, this.review) = (None, None, None);
@@ -208,7 +209,8 @@ impl ShareTemplateView {
                 cx.notify();
             })
             .ok();
-        }));
+        })
+        .detach();
         cx.notify();
     }
 
@@ -248,7 +250,7 @@ impl ShareTemplateView {
     }
 
     fn prepare(&mut self, reach: Reach, cx: &mut Context<Self>) {
-        if self.running.is_some() {
+        if self.is_running {
             return;
         }
         let draft = match &self.subject {
@@ -266,10 +268,11 @@ impl ShareTemplateView {
             let content = TemplateReview::read(&draft)?;
             Ok((draft, content))
         });
-        self.running = Some(cx.spawn(async move |this, cx| {
+        self.is_running = true;
+        cx.spawn(async move |this, cx| {
             let read = read.await;
             this.update(cx, |this, cx| {
-                this.running = None;
+                this.is_running = false;
                 match read {
                     Ok((draft, content)) => {
                         let review = TemplateReview::new(draft, content, reach, publisher);
@@ -280,7 +283,8 @@ impl ShareTemplateView {
                 cx.notify();
             })
             .ok();
-        }));
+        })
+        .detach();
         cx.notify();
     }
 
@@ -346,7 +350,7 @@ impl ShareTemplateView {
     }
 
     fn review_buttons(&self, cx: &Context<Self>) -> Div {
-        let is_busy = self.running.is_some();
+        let is_busy = self.is_running;
         let this = cx.weak_entity();
         let back = dialog::quiet_button("review.back", "Back", is_busy, move |_, cx| {
             this.update(cx, |this, cx| {
@@ -444,7 +448,7 @@ impl ShareTemplateView {
         };
         let this = cx.weak_entity();
         let choice = Checkbox::new("share.examples", label, self.has_examples(reach, cx))
-            .disabled(self.running.is_some())
+            .disabled(self.is_running)
             .on_toggle(move |is_on, _, cx| {
                 this.update(cx, |this, cx| {
                     this.has_examples = Some(is_on);
@@ -524,7 +528,7 @@ impl ShareTemplateView {
                 Reach::Market,
             ),
         ];
-        let is_busy = self.running.is_some();
+        let is_busy = self.is_running;
         let cards = answers.map(|(id, title, description, answer)| {
             let is_chosen = std::mem::discriminant(&answer) == std::mem::discriminant(reach);
             let card = ChoiceCard::new(id, title, description, is_chosen);
@@ -568,7 +572,7 @@ impl ShareTemplateView {
         let ids: Vec<_> = groups.iter().map(|(id, _)| id.clone()).collect();
         let this = cx.weak_entity();
         let choice = PopUpButton::new("share.audience", "Group", choices, selected)
-            .disabled(self.running.is_some())
+            .disabled(self.is_running)
             .on_select(move |index, _, cx| {
                 let group = index.checked_sub(1).and_then(|place| ids.get(place));
                 let reach = Reach::Team(group.cloned());
@@ -894,7 +898,7 @@ impl ShareTemplateView {
 
     fn stop_button(&self, cx: &Context<Self>) -> Div {
         let this = cx.weak_entity();
-        let is_busy = self.running.is_some();
+        let is_busy = self.is_running;
         dialog::quiet_button(
             "share.stop",
             "Stop Sharing…",
@@ -913,7 +917,7 @@ impl ShareTemplateView {
         is_offered: bool,
         cx: &Context<Self>,
     ) -> Div {
-        let is_busy = self.running.is_some();
+        let is_busy = self.is_running;
         let has_changes = self.chosen.is_some() || self.has_examples.is_some();
         let is_public = reach.is_public();
         let label: SharedString = match (is_busy, is_shared && !has_changes) {

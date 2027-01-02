@@ -1,21 +1,16 @@
-use std::{cell::Cell, rc::Rc, sync::Arc};
+use std::{cell::Cell, rc::Rc};
 
-use editor::{Buffer, Editor};
 use gpui::{
     AnyElement, App, AppContext, Bounds, Context, Edges, Entity, Focusable, FontWeight,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString, Styled,
-    Subscription, WeakEntity, Window, canvas, div, prelude::FluentBuilder, px, transparent_black,
+    WeakEntity, Window, canvas, div, prelude::FluentBuilder, px,
 };
-use markdown_ui::{LivePreview, MarkdownStyle, OpenLink};
 use ui::{Label, LabelSize, ThemeContext, Tone, menu_surface, rems_from_px};
 use vault::VaultPath;
 
 use super::text::NoteText;
 use crate::{
-    look::NoteStyle,
-    note_view::{find_image, title},
-    open_vault::OpenVault,
-    workspace_view::Workspace,
+    card_text::CardText, note_view::title, open_vault::OpenVault, workspace_view::Workspace,
 };
 
 const WIDTH: f32 = 420.;
@@ -31,11 +26,10 @@ const PADDING: Edges<Pixels> = Edges {
 pub(super) struct NoteCard {
     path: VaultPath,
     /// `None` for a note without text.
-    text: Option<Entity<Editor>>,
+    text: Option<Entity<CardText>>,
     /// `None` until the text is laid out. The card does not show before.
     height: Option<Pixels>,
     bounds: Rc<Cell<Bounds<Pixels>>>,
-    _preview: Option<(Entity<LivePreview>, Subscription)>,
 }
 
 impl NoteCard {
@@ -51,49 +45,14 @@ impl NoteCard {
             text: None,
             height: None,
             bounds: Rc::default(),
-            _preview: None,
         };
         if note.is_empty() {
             return card;
         }
-        let open = vault.read(cx);
-        let (files, config) = (open.vault().clone(), open.config().read(cx));
-        let settings = config.settings.read(cx).get().editor.clone();
-        let style = NoteStyle::get(&settings, Pixels::ZERO, cx);
-        let style = MarkdownStyle::clone(&style).with_editor_style(|style| {
-            style.background = transparent_black().into();
-            style.padding = PADDING;
-            style.max_text_width = None;
-            style.line_numbers = None;
-            style.wraps = true;
-        });
-        let style = Arc::new(style);
-        let buffer = cx.new(|_| Buffer::new(&note.text));
-        let editor = cx.new(|cx| Editor::new(buffer, style.editor_style().clone(), window, cx));
-        let from = note.path.clone();
-        let find = move |destination: &str| find_image(&files, &from, destination);
-        let preview = cx.new(|cx| LivePreview::new(editor.clone(), style, find, cx));
-        editor.update(cx, |editor, cx| {
-            editor.set_read_only(true);
-            editor.set_reading(true, cx);
-        });
-        let from = note.path;
-        let opened = cx.subscribe_in(
-            &preview,
-            window,
-            move |_, _, link: &OpenLink, window, cx| {
-                let (from, link, workspace) = (from.clone(), link.clone(), workspace.clone());
-                window.defer(cx, move |window, cx| {
-                    workspace
-                        .update(cx, |workspace, cx| {
-                            workspace.open_link_of_preview(from, link, window, cx);
-                        })
-                        .ok();
-                });
-            },
-        );
-        card.text = Some(editor);
-        card._preview = Some((preview, opened));
+        let (vault, from) = (vault.clone(), note.path);
+        let text =
+            cx.new(|cx| CardText::new(&note.text, from, vault, workspace, PADDING, window, cx));
+        card.text = Some(text);
         card
     }
 
@@ -107,11 +66,11 @@ impl NoteCard {
         text.is_some_and(|text| text.focus_handle(cx).contains_focused(window, cx))
     }
 
-    fn body(&self, editor: &Entity<Editor>, cx: &Context<Self>) -> AnyElement {
-        let (this, text) = (cx.weak_entity(), editor.clone());
+    fn body(&self, text: &Entity<CardText>, cx: &Context<Self>) -> AnyElement {
+        let (this, measured) = (cx.weak_entity(), text.clone());
         let measure = canvas(
             move |_, window, cx| {
-                let height = text.read(cx).content_height().min(MOST_HEIGHT);
+                let height = measured.read(cx).content_height(cx).min(MOST_HEIGHT);
                 window.defer(cx, move |_, cx| {
                     this.update(cx, |this, cx| {
                         if this.height != Some(height) {
@@ -128,7 +87,7 @@ impl NoteCard {
             .relative()
             .w_full()
             .h(self.height.unwrap_or(MOST_HEIGHT))
-            .child(editor.clone())
+            .child(text.clone())
             .child(measure.absolute().size_0())
             .into_any_element()
     }

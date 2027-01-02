@@ -6,7 +6,7 @@ use sync_ui::VaultSync;
 pub(crate) struct Change {
     sync: WeakEntity<VaultSync>,
     problem: Option<SharedString>,
-    running: Option<Task<()>>,
+    is_running: bool,
 }
 
 impl Change {
@@ -14,7 +14,7 @@ impl Change {
         Self {
             sync,
             problem: None,
-            running: None,
+            is_running: false,
         }
     }
 
@@ -23,10 +23,11 @@ impl Change {
     }
 
     pub fn is_running(&self) -> bool {
-        self.running.is_some()
+        self.is_running
     }
 
-    /// Asks the server for a change, and does `then` once everyone sees it.
+    /// Asks the server for a change, and does `then` once everyone sees it, also when the view that
+    /// asked is gone by then.
     pub fn run<R: Send + 'static>(
         &mut self,
         change: impl FnOnce(&VaultFiles) -> Result<R> + Send + 'static,
@@ -57,18 +58,24 @@ impl Change {
         };
         self.problem = None;
         let changed = sync.update(cx, change);
-        self.running = Some(cx.spawn(async move |this, cx| {
+        self.is_running = true;
+        cx.spawn(async move |this, cx| {
             let changed = changed.await;
+            let (result, problem) = match changed {
+                Ok(result) => (Some(result), None),
+                Err(problem) => (None, Some(problem)),
+            };
             this.update(cx, |this, cx| {
-                this.running = None;
+                this.is_running = false;
+                this.problem = problem;
                 cx.notify();
-                match changed {
-                    Ok(result) => then(result, cx),
-                    Err(problem) => this.problem = Some(problem),
-                }
             })
             .ok();
-        }));
+            if let Some(result) = result {
+                cx.update(|cx| then(result, cx));
+            }
+        })
+        .detach();
         cx.notify();
     }
 }

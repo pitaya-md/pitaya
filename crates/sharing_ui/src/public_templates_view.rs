@@ -1,6 +1,6 @@
 use gpui::{
     ClipboardItem, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled,
-    Subscription, Task, WeakEntity, Window, div,
+    Subscription, WeakEntity, Window, div,
 };
 use settings_ui::{SettingsRow, SettingsSection};
 use sync::wire::{TemplateAudience, TemplateShare, TemplateStatus};
@@ -18,7 +18,7 @@ pub(crate) struct PublicTemplatesView {
     sync: WeakEntity<VaultSync>,
     templates: WeakEntity<TeamTemplates>,
     problem: Option<SharedString>,
-    running: Option<Task<()>>,
+    is_running: bool,
     _templates: Subscription,
 }
 
@@ -74,7 +74,7 @@ impl PublicTemplatesView {
             _templates: cx.observe(templates, |_, _, cx| cx.notify()),
             templates: templates.downgrade(),
             problem: None,
-            running: None,
+            is_running: false,
         }
     }
 
@@ -95,20 +95,22 @@ impl PublicTemplatesView {
     }
 
     fn stop_now(&mut self, id: &str, cx: &mut Context<Self>) {
-        let Some(templates) = self.templates.upgrade().filter(|_| self.running.is_none()) else {
+        let Some(templates) = self.templates.upgrade().filter(|_| !self.is_running) else {
             return;
         };
         self.problem = None;
         let stopped = templates.update(cx, |templates, cx| templates.stop_shared(id, cx));
-        self.running = Some(cx.spawn(async move |this, cx| {
+        self.is_running = true;
+        cx.spawn(async move |this, cx| {
             let stopped = stopped.await;
             this.update(cx, |this, cx| {
-                this.running = None;
+                this.is_running = false;
                 this.problem = stopped.err();
                 cx.notify();
             })
             .ok();
-        }));
+        })
+        .detach();
         cx.notify();
     }
 }
@@ -130,7 +132,7 @@ impl Render for PublicTemplatesView {
                 format!("share.stop-{id}"),
                 "Stop Sharing…",
                 false,
-                self.running.is_some(),
+                self.is_running,
                 move |window, cx| {
                     this.update(cx, |this, cx| this.stop(id.clone(), &name, window, cx))
                         .ok();
