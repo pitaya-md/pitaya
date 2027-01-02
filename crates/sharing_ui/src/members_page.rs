@@ -68,21 +68,19 @@ pub(crate) fn register(cx: &mut App) {
         },
     );
     let page = page.group(PageGroup::Sync, 2).entries(|_| {
-        vec![Entry {
-            id: "members.invite".into(),
-            section: tr!("People").into(),
-            label: tr!("Invite People").into(),
-            description: tr!("Shares this vault with other people").into(),
-            keywords: [
+        vec![Entry::new(
+            "members.invite",
+            tr!("People"),
+            tr!("Invite People"),
+            Some(tr!("Shares this vault with other people")),
+            &[
                 tr!("share"),
                 tr!("group"),
                 tr!("guest"),
                 tr!("role"),
                 tr!("access"),
-            ]
-            .map(Into::into)
-            .into(),
-        }]
+            ],
+        )]
     });
     SettingsPages::register([page], cx);
 }
@@ -329,7 +327,7 @@ impl MembersPage {
             confirm(
                 tr!("Leave this vault?"),
                 tr!("It stops syncing. The notes that are on this computer stay here."),
-                tr!("Leave").as_str(),
+                tr!("Leave"),
                 window,
                 cx,
             )
@@ -340,7 +338,7 @@ impl MembersPage {
                     "New changes no longer reach this person. The notes on their devices stay \
                      there."
                 ),
-                tr!("Remove").as_str(),
+                tr!("Remove"),
                 window,
                 cx,
             )
@@ -572,7 +570,7 @@ impl MembersPage {
                  Everyone in the vault can then read those versions."
             )
             .to_owned(),
-            tr!("Remove Restriction").as_str(),
+            tr!("Remove Restriction"),
             window,
             cx,
         );
@@ -625,7 +623,7 @@ impl MembersPage {
                  and restore it."
             )
             .to_owned(),
-            tr!("Remove Restriction").as_str(),
+            tr!("Remove Restriction"),
             window,
             cx,
         );
@@ -665,7 +663,7 @@ impl MembersPage {
                  Go on only if it is\n{code}",
                 code = changed.offered
             ),
-            tr!("It Is the Same").as_str(),
+            tr!("It Is the Same"),
             window,
             cx,
         );

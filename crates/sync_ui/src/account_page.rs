@@ -5,6 +5,7 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task, WeakEntity,
     Window, div, px,
 };
+use language::{Text, tr};
 use settings::Entry;
 use settings_ui::{
     PageGroup, SettingsPage, SettingsPages, SettingsRow, SettingsSection, SettingsSummary,
@@ -32,42 +33,53 @@ pub(crate) const PAGE: &str = "account";
 const NEARLY_FULL: f32 = 0.85;
 
 pub(crate) fn register(cx: &mut App) {
-    let entry = |id: &str, label: &str, keywords: &[&str]| Entry {
-        id: id.into(),
-        section: "Account".into(),
-        label: label.into(),
-        description: "".into(),
-        keywords: keywords.iter().copied().map(Into::into).collect(),
+    let entry = |id: &str, label: Text, keywords: &[Text]| {
+        Entry::new(id, tr!("Account"), label, None, keywords)
     };
-    let account = SettingsPage::for_vault(PAGE, "Account", IconName::User, |config, window, cx| {
-        let config = config.clone();
-        cx.new(|cx| AccountPage::new(&config, window, cx))
-    })
+    let account = SettingsPage::for_vault(
+        PAGE,
+        tr!("Account"),
+        IconName::User,
+        |config, window, cx| {
+            let config = config.clone();
+            cx.new(|cx| AccountPage::new(&config, window, cx))
+        },
+    )
     .group(PageGroup::App, 0)
     .entries(move |_| {
         vec![
             entry(
                 "sync.account",
-                "Account",
+                tr!("Account"),
                 &[
-                    "sign in",
-                    "profile",
-                    "name",
-                    "email",
-                    "photo",
-                    "password",
-                    "forgot",
-                    "recovery key",
-                    "devices",
+                    tr!("sign in"),
+                    tr!("profile"),
+                    tr!("name"),
+                    tr!("email"),
+                    tr!("photo"),
+                    tr!("password"),
+                    tr!("forgot"),
+                    tr!("recovery key"),
+                    tr!("devices"),
                 ],
             ),
             entry(
                 "sync.plan",
-                "Plan",
-                &["dragon", "free", "storage", "space", "limit"],
+                tr!("Plan"),
+                &[
+                    tr!("dragon"),
+                    tr!("free"),
+                    tr!("storage"),
+                    tr!("space"),
+                    tr!("limit"),
+                ],
             ),
-            entry("sync.code", "Security Code", &["fingerprint", "verify"]),
-            entry("sync.sign-out-row", "Sign Out", &["log out"]),
+            entry(
+                "sync.code",
+                tr!("Security Code"),
+                &[tr!("fingerprint"), tr!("verify")],
+            ),
+            entry("sync.sign-out-row", tr!("Sign Out"), &[tr!("log out")]),
         ]
     });
     SettingsPages::register([account], cx);
@@ -307,7 +319,7 @@ impl AccountPage {
             this.update(cx, |this, cx| {
                 this.sending_link = None;
                 this.link_note = Some(match sent {
-                    Ok(()) => Ok("The link is on its way".into()),
+                    Ok(()) => Ok(tr!("The link is on its way").into()),
                     Err(error) => Err(sentence(&error)),
                 });
                 cx.notify();
@@ -378,7 +390,7 @@ impl AccountPage {
     /// A button for a page of the official server, where there is one.
     fn page_button(
         id: &'static str,
-        label: &'static str,
+        label: Text,
         is_primary: bool,
         page: Option<SharedString>,
         cx: &Context<Self>,
@@ -434,13 +446,13 @@ impl AccountPage {
         };
         let accounts = SyncAccount::all_on(account.read(cx).server(), cx);
         let id = "sync.choose-account";
-        let choice = account_choice(id, "Account", accounts, account, choose, cx);
+        let choice = account_choice(id, tr!("Account"), accounts, account, choose, cx);
         let choice = choice.map(|choice| {
-            let row = SettingsRow::new("sync.account-choice", "Account").child(choice);
+            let row = SettingsRow::new("sync.account-choice", tr!("Account")).child(choice);
             match sync.account().filter(|_| sync.is_linked()) {
                 Some(own) => row.description(match own.read(cx).email() {
-                    Some(email) => format!("This vault syncs with {email}"),
-                    None => "This vault syncs with an account that is signed out".to_owned(),
+                    Some(email) => tr!("This vault syncs with {email}"),
+                    None => tr!("This vault syncs with an account that is signed out").to_string(),
                 }),
                 None => row,
             }
@@ -451,10 +463,10 @@ impl AccountPage {
             let problem = first.read(cx).others_problem()?.clone();
             let first = first.clone();
             let again = move |_: &mut Window, cx: &mut App| first.update(cx, SyncAccount::reload);
-            let row = SettingsRow::new("sync.other-accounts", "Other accounts cannot be read");
+            let row = SettingsRow::new("sync.other-accounts", tr!("Other accounts cannot be read"));
             let again = button(
                 "sync.other-accounts-again",
-                "Try Again",
+                tr!("Try Again"),
                 false,
                 false,
                 again,
@@ -470,29 +482,31 @@ impl AccountPage {
         let sign_in = Self::press(cx, Self::sign_in);
         let remove = Self::press(cx, |this, _, cx| this.sign_out(cx));
         SettingsSummary::new(
-            format!("{email} Is Signed Out"),
-            "The vaults of this account stay on this computer and sync again after you sign in.",
+            tr!("{email} Is Signed Out"),
+            tr!(
+                "The vaults of this account stay on this computer and sync again after you sign in."
+            ),
         )
         .icon(IconName::User)
         .child(button(
             "sync.remove-account",
-            "Remove",
+            tr!("Remove"),
             false,
             is_busy,
             remove,
         ))
-        .child(button("sync.open", "Sign In…", true, is_busy, sign_in))
+        .child(button("sync.open", tr!("Sign In…"), true, is_busy, sign_in))
     }
 
     fn signed_out(state: &AccountState, cx: &Context<Self>) -> SettingsSummary {
         let sign_in = Self::press(cx, Self::sign_in);
         let detail = match state {
             AccountState::Failed(problem) => problem.clone(),
-            _ => "Sign in only to have your notes on other devices or to share them.".into(),
+            _ => tr!("Sign in only to have your notes on other devices or to share them.").into(),
         };
-        SettingsSummary::new("You Can Write Without an Account", detail)
+        SettingsSummary::new(tr!("You Can Write Without an Account"), detail)
             .icon(IconName::User)
-            .child(button("sync.open", "Sign In…", true, false, sign_in))
+            .child(button("sync.open", tr!("Sign In…"), true, false, sign_in))
     }
 
     fn person_section(
@@ -511,7 +525,7 @@ impl AccountPage {
             .picture(face(photo, &title, px(32.), cx))
             .child(button(
                 "sync.manage",
-                "Manage Account",
+                tr!("Manage Account"),
                 false,
                 self.opening_page.is_some(),
                 manage,
@@ -524,14 +538,14 @@ impl AccountPage {
         let own_server = match server {
             Server::Official => None,
             Server::SelfHosted(address) => Some(
-                SettingsRow::new("sync.account-server", "Server")
+                SettingsRow::new("sync.account-server", tr!("Server"))
                     .icon(IconName::Server)
                     .child(Label::new(address.as_str().to_owned()).tone(Tone::Secondary)),
             ),
         };
         let retry = self.about_problem.as_ref().map(|problem| {
             let retry = Self::press(cx, |this, _, cx| this.read(cx));
-            let retry = button("sync.profile-retry", "Try Again", false, false, retry);
+            let retry = button("sync.profile-retry", tr!("Try Again"), false, false, retry);
             buttons("sync.profile-problem", Some(problem), [retry])
         });
         SettingsSection::untitled()
@@ -539,10 +553,10 @@ impl AccountPage {
             .children(self.unconfirmed_email(cx))
             .children(own_server)
             .children(retry)
-            .footer(
+            .footer(tr!(
                 "Your name, photo, email, password, recovery key and devices are on a page in \
-                 your browser.",
-            )
+                 your browser."
+            ))
     }
 
     fn unconfirmed_email(&self, cx: &Context<Self>) -> Option<SettingsRow> {
@@ -550,20 +564,20 @@ impl AccountPage {
         if !about.is_email_unconfirmed() {
             return None;
         }
-        let row = SettingsRow::new("sync.confirm-email", "Confirm Your Email")
+        let row = SettingsRow::new("sync.confirm-email", tr!("Confirm Your Email"))
             .icon(IconName::CircleWarning);
         let row = match &self.link_note {
             Some(Err(problem)) => row.problem(Some(problem.clone())),
             Some(Ok(note)) => row.description(note.clone()),
-            None => row.description(format!(
-                "Open the link that was sent to {}",
-                about.profile.email
+            None => row.description(tr!(
+                "Open the link that was sent to {about}",
+                about = about.profile.email
             )),
         };
         let send = Self::press(cx, |this, _, cx| this.send_link_again(cx));
         Some(row.child(button(
             "sync.confirm-again",
-            "Send Link Again",
+            tr!("Send Link Again"),
             false,
             self.sending_link.is_some(),
             send,
@@ -574,12 +588,16 @@ impl AccountPage {
         let usage = self.about.as_ref()?.usage?;
         let (title, detail, action) = match usage.plan {
             Plan::Free => (
-                "Free",
-                "Sync within these limits, for as long as you like",
-                Some("Meet the Dragon"),
+                tr!("Free"),
+                Some(tr!("Sync within these limits, for as long as you like")),
+                Some(tr!("Meet the Dragon")),
             ),
-            Plan::Dragon => ("Dragon", "More space, vaults and devices", Some("Manage")),
-            Plan::Unknown => ("Your Plan", "", None),
+            Plan::Dragon => (
+                tr!("Dragon"),
+                Some(tr!("More space, vaults and devices")),
+                Some(tr!("Manage")),
+            ),
+            Plan::Unknown => (tr!("Your Plan"), None, None),
         };
         let page = cx.global::<SyncServices>().plans.clone();
         let page = page.filter(|_| *server == Server::Official);
@@ -588,8 +606,8 @@ impl AccountPage {
             action.and_then(|label| Self::page_button("sync.plans", label, is_free, page, cx));
         let row = SettingsRow::new("sync.plan", title).children(action);
         let row = match detail {
-            "" => row,
-            detail => row.description(detail),
+            None => row,
+            Some(detail) => row.description(detail),
         };
         let count = |count: u64| count.to_string();
         let meters = div()
@@ -601,20 +619,26 @@ impl AccountPage {
             .px(rems_from_px(16.))
             .pt(rems_from_px(10.))
             .pb(rems_from_px(14.))
-            .child(meter("sync.space", "Space", usage.bytes, space, cx))
-            .child(meter("sync.vaults", "Your Vaults", usage.vaults, count, cx))
+            .child(meter("sync.space", tr!("Space"), usage.bytes, space, cx))
+            .child(meter(
+                "sync.vaults",
+                tr!("Your Vaults"),
+                usage.vaults,
+                count,
+                cx,
+            ))
             .child(meter(
                 "sync.device-count",
-                "Devices",
+                tr!("Devices"),
                 usage.devices,
                 count,
                 cx,
             ));
         Some(
-            SettingsSection::new("Plan")
+            SettingsSection::new(tr!("Plan"))
                 .child(row)
                 .child(meters)
-                .footer("Vaults that other people share with you do not count."),
+                .footer(tr!("Vaults that other people share with you do not count.")),
         )
     }
 
@@ -625,10 +649,16 @@ impl AccountPage {
     ) -> Option<SettingsSection> {
         let new_key = account.new_recovery_key().map(|_| {
             let show = Self::press(cx, Self::show_new_key);
-            SettingsRow::new("sync.recovery", "Recovery Key")
+            SettingsRow::new("sync.recovery", tr!("Recovery Key"))
                 .icon(IconName::Key)
-                .description("You did not save your new key yet")
-                .child(button("sync.show-key", "Show Key…", false, false, show))
+                .description(tr!("You did not save your new key yet"))
+                .child(button(
+                    "sync.show-key",
+                    tr!("Show Key…"),
+                    false,
+                    false,
+                    show,
+                ))
         });
         let code = signed_in.key.as_ref().map(|code| {
             let theme = cx.theme();
@@ -637,13 +667,13 @@ impl AccountPage {
                 .text_size(theme.metrics.font_size - px(1.))
                 .text_color(Tone::Secondary.color(theme))
                 .child(code.to_string());
-            SettingsRow::new("sync.code", "Your Security Code")
+            SettingsRow::new("sync.code", tr!("Your Security Code"))
                 .icon(IconName::UserCheck)
-                .description("Read it to a person who wants to check that it is you")
+                .description(tr!("Read it to a person who wants to check that it is you"))
                 .child(code)
         });
         let rows: Vec<_> = new_key.into_iter().chain(code).collect();
-        (!rows.is_empty()).then(|| SettingsSection::new("Security").children(rows))
+        (!rows.is_empty()).then(|| SettingsSection::new(tr!("Security")).children(rows))
     }
 
     /// `email` is there when the page has to say which account it means.
@@ -654,23 +684,25 @@ impl AccountPage {
         cx: &Context<Self>,
     ) -> SettingsSection {
         let add = Self::press(cx, Self::add_account);
-        let add = SettingsRow::new("sync.add-account-row", "Another Account")
-            .description("Such as one for work. Each vault syncs with one account")
+        let add = SettingsRow::new("sync.add-account-row", tr!("Another Account"))
+            .description(tr!(
+                "Such as one for work. Each vault syncs with one account"
+            ))
             .child(button(
                 "sync.add-account",
-                "Add Account…",
+                tr!("Add Account…"),
                 false,
                 is_busy,
                 add,
             ));
         let (title, detail) = match email {
             Some(email) => (
-                format!("Sign Out of {email}"),
-                "The vaults of this account stay on this computer and stop syncing",
+                tr!("Sign Out of {email}"),
+                tr!("The vaults of this account stay on this computer and stop syncing"),
             ),
             None => (
-                "Sign Out of This Account".to_owned(),
-                "Your vaults stay on this computer and stop syncing",
+                tr!("Sign Out of This Account").to_string(),
+                tr!("Your vaults stay on this computer and stop syncing"),
             ),
         };
         let sign_out = Self::press(cx, |this, _, cx| this.sign_out(cx));
@@ -679,7 +711,7 @@ impl AccountPage {
             .problem(self.account_problem.clone())
             .child(button(
                 "sync.sign-out",
-                "Sign Out",
+                tr!("Sign Out"),
                 false,
                 is_busy,
                 sign_out,
@@ -732,7 +764,7 @@ impl AccountPage {
 /// How much of a limit is used.
 pub(crate) fn meter(
     id: &'static str,
-    label: &'static str,
+    label: Text,
     quota: Quota,
     write: impl Fn(u64) -> String,
     cx: &App,
@@ -742,7 +774,7 @@ pub(crate) fn meter(
         .limit
         .map(|limit| (quota.used as f64 / limit as f64) as f32);
     let value = match quota.limit {
-        Some(limit) => format!("{used} of {}", write(limit)),
+        Some(limit) => tr!("{used} of {limit}", limit = write(limit)),
         None => used,
     };
     let tone = match share {

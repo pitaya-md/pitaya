@@ -322,7 +322,7 @@ impl JoinPage {
         let answer = confirm(
             tr!("Decline this invitation?"),
             tr!("It ends, and the person who sent it is told."),
-            tr!("Decline").as_str(),
+            tr!("Decline"),
             window,
             cx,
         );

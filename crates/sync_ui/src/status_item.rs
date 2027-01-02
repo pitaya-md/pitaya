@@ -2,6 +2,7 @@ use gpui::{
     App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
     SharedString, Styled, Subscription, WeakEntity, Window, div,
 };
+use language::tr;
 use settings_ui::open_settings;
 use ui::{Button, IconName, Menu, MenuItem, Popover, Spinner, rems_from_px};
 use workspace::{
@@ -59,14 +60,20 @@ impl SyncStatus {
                 summary.text
             }
         };
-        let words = match words.to_lowercase().contains("sync") {
+        let words = match says_sync(&words) {
             true => words,
-            false => format!("Sync: {words}").into(),
+            false => tr!("Sync: {words}").into(),
         };
         self.workspace
             .update(cx, |workspace, cx| workspace.say(words, cx))
             .ok();
     }
+}
+
+/// Whether the words make sense without `Sync` before them.
+fn says_sync(words: &str) -> bool {
+    let words = words.to_lowercase();
+    words.contains("sync") || words.contains(tr!("sync", context: "part of a word").as_str())
 }
 
 fn command_item(id: &str, cx: &App) -> Option<MenuItem> {
@@ -108,7 +115,11 @@ impl Render for SyncStatus {
                     sync.update(cx, act).ok();
                 }
             };
-            let pause = if state.is_paused() { "Resume" } else { "Pause" };
+            let pause = if state.is_paused() {
+                tr!("Resume")
+            } else {
+                tr!("Pause")
+            };
             let menu = state.news().into_iter().fold(menu, Menu::heading);
             let menu = match state.summary().and_then(|summary| summary.remedy()) {
                 Some(label) => menu
@@ -122,7 +133,10 @@ impl Render for SyncStatus {
                 None => menu,
             };
             let menu = menu
-                .item(MenuItem::new("Sync Now", act(VaultSync::sync_now)).disabled(!state.is_on()))
+                .item(
+                    MenuItem::new(tr!("Sync Now"), act(VaultSync::sync_now))
+                        .disabled(!state.is_on()),
+                )
                 .item(
                     MenuItem::new(pause, act(VaultSync::toggle_paused))
                         .disabled(!state.is_running()),
@@ -132,7 +146,7 @@ impl Render for SyncStatus {
                 Some(item) => menu.item(item),
                 None => menu,
             };
-            menu.item(MenuItem::new("Sync Settings…", |_, cx| {
+            menu.item(MenuItem::new(tr!("Sync Settings…"), |_, cx| {
                 open_settings(Some(PAGE), cx);
             }))
         });

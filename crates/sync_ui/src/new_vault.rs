@@ -7,6 +7,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, SharedString,
     Styled, Subscription, Task, Window, div,
 };
+use language::tr;
 use onboarding::{CreateError, create_folder, pieces::location, place, usual_place};
 use settings_ui::open_dialog;
 use sync::{
@@ -59,7 +60,7 @@ pub fn new_vault_in(team: Team, account: Entity<SyncAccount>, window: &mut Windo
         dialog.choose_team(team, account, cx);
         dialog
     });
-    open_dialog("New Vault", dialog, window, cx);
+    open_dialog(tr!("New Vault"), dialog, window, cx);
 }
 
 /// An account that can get the vault, with the teams that the person manages there.
@@ -113,11 +114,12 @@ impl Focusable for NewVault {
 impl NewVault {
     pub fn open(window: &mut Window, cx: &mut App) {
         let dialog = cx.new(|cx| Self::new(window, cx));
-        open_dialog("New Vault", dialog, window, cx);
+        open_dialog(tr!("New Vault"), dialog, window, cx);
     }
 
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let name = cx.new(|cx| TextField::new("Vault Name", window, cx).placeholder("Recipes"));
+        let name =
+            cx.new(|cx| TextField::new(tr!("Vault Name"), window, cx).placeholder(tr!("Recipes")));
         let typing = cx.subscribe_in(&name, window, |this, _, event, window, cx| match event {
             TextFieldEvent::Submitted => this.create(window, cx),
             TextFieldEvent::Changed => {
@@ -261,7 +263,7 @@ impl NewVault {
                 .chain(teams)
                 .map(move |(team, name)| {
                     let name = match has_servers {
-                        true => format!("{name} on {server}"),
+                        true => tr!("{name} on {server}"),
                         false => name,
                     };
                     let account = account.clone();
@@ -296,7 +298,7 @@ impl NewVault {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Choose".into()),
+            prompt: Some(tr!("Choose").into()),
         });
         self.choosing = cx.spawn_in(window, async move |this, cx| {
             let chosen = chosen.await;
@@ -335,7 +337,7 @@ impl NewVault {
             return self.make(folder, None, cx);
         };
         let Some(target) = self.target(place, cx) else {
-            let problem = format!("“{name}” is not available any more, so it cannot get the vault");
+            let problem = tr!("“{name}” is not available any more, so it cannot get the vault");
             return self.fail(&problem, cx);
         };
         if self.mode != EncryptionMode::EndToEnd {
@@ -465,14 +467,14 @@ impl NewVault {
             places.position(|(place, _)| *place == chosen)
         });
         let names = places.iter().map(|(_, name)| name.clone());
-        let names: Vec<_> = ["Only on this computer".to_owned()]
+        let names: Vec<_> = [tr!("Only on this computer").to_string()]
             .into_iter()
             .chain(names)
             .collect();
         let this = cx.weak_entity();
         let select = PopUpButton::new(
             "vault.account",
-            "Sync with",
+            tr!("Sync with"),
             names,
             chosen.map_or(0, |place| place + 1),
         )
@@ -491,33 +493,38 @@ impl NewVault {
             .debug_selector(|| "vault.account".to_owned())
             .child(select);
         let select = div().flex().child(select);
-        Some(labelled("vault.place", "Sync With", select))
+        Some(labelled("vault.place", tr!("Sync With"), select))
     }
 }
 
 impl Render for NewVault {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let dialog = dialog::body(dialog::WIDTH).child(dialog::header("New Vault", cx));
+        let dialog = dialog::body(dialog::WIDTH).child(dialog::header(tr!("New Vault"), cx));
         let problem = self.problem.clone().map(|text| dialog::problem(text, cx));
         if let Some(folder) = self.made.as_ref().filter(|_| self.has_failed) {
             let plans = cx.global::<SyncServices>().plans.clone();
             let plans = plans.filter(|_| self.needs_plan).map(|page| {
-                quiet_button("vault.plans", "See Plans", false, move |_, cx| {
+                quiet_button("vault.plans", tr!("See Plans"), false, move |_, cx| {
                     cx.open_url(&page);
                 })
             });
             let keep = press(cx, |this, _, cx| this.keep_here(cx));
-            let keep = quiet_button("vault.keep-here", "Use without Sync", self.is_busy, keep);
+            let keep = quiet_button(
+                "vault.keep-here",
+                tr!("Use without Sync"),
+                self.is_busy,
+                keep,
+            );
             let again = button(
                 "vault.create",
-                "Try Again",
+                tr!("Try Again"),
                 true,
                 self.is_busy,
                 press(cx, Self::create),
             );
-            let what = format!(
-                "The folder {} is ready, but the vault is not on the server yet.",
-                folder.display()
+            let what = tr!(
+                "The folder {folder} is ready, but the vault is not on the server yet.",
+                folder = folder.display()
             );
             return dialog
                 .child(dialog::note(what, cx))
@@ -534,25 +541,25 @@ impl Render for NewVault {
         let protection = place.map(|_| {
             labelled(
                 "vault.protection",
-                "Protection",
+                tr!("Protection"),
                 protection(self.mode, choose, cx),
             )
         });
         let place = location(&self.parent, press(cx, Self::choose_parent), cx);
         let cancel = press(cx, |_, _, cx| cx.emit(DismissEvent));
         let label = if self.is_busy {
-            "Creating"
+            tr!("Creating")
         } else {
-            "Create Vault"
+            tr!("Create Vault")
         };
         dialog
-            .child(labelled("vault.name", "Name", self.name.clone()))
-            .child(labelled("vault.folder", "Folder", place))
+            .child(labelled("vault.name", tr!("Name"), self.name.clone()))
+            .child(labelled("vault.folder", tr!("Folder"), place))
             .children(self.place_choice(cx))
             .children(protection)
             .children(problem)
             .child(dialog::buttons([
-                quiet_button("vault.cancel", "Cancel", self.is_busy, cancel),
+                quiet_button("vault.cancel", tr!("Cancel"), self.is_busy, cancel),
                 button(
                     "vault.create",
                     label,

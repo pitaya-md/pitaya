@@ -1388,6 +1388,7 @@ dependencies = [
  "futures",
  "gpui",
  "history_ui",
+ "language",
  "log",
  "parking_lot 0.13.0",
  "pretty_assertions",
@@ -7390,6 +7391,7 @@ dependencies = [
 name = "plugin_manifest"
 version = "0.1.0"
 dependencies = [
+ "language",
  "pretty_assertions",
  "serde",
  "serde_json",
@@ -7422,6 +7424,7 @@ dependencies = [
  "gpui_platform",
  "indexmap",
  "jiff",
+ "language",
  "link_rename",
  "live_index",
  "log",
@@ -7458,6 +7461,7 @@ dependencies = [
 name = "plugin_vault"
 version = "0.1.0"
 dependencies = [
+ "language",
  "log",
  "notes_index",
  "parking_lot 0.13.0",
@@ -9455,6 +9459,7 @@ dependencies = [
  "gpui",
  "history_ui",
  "jiff",
+ "language",
  "log",
  "onboarding",
  "parking_lot 0.13.0",

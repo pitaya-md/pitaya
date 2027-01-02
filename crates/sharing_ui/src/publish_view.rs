@@ -229,7 +229,7 @@ impl PublishView {
                 "The link stops working for everyone. If you publish the note again, it gets \
                  another link."
             ),
-            tr!("Stop Publishing").as_str(),
+            tr!("Stop Publishing"),
             window,
             cx,
         );

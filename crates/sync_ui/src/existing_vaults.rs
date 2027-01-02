@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use gpui::{App, AppContext, SharedString, Task};
+use language::{Text, tr};
 use sync::{
     Role, TeamId, VaultId,
     wire::{RemoteVault, Team},
@@ -28,15 +29,15 @@ pub(crate) struct Group {
 pub(crate) struct Existing {
     pub vault: RemoteVault,
     /// Why this folder cannot be combined with it.
-    pub obstacle: Option<&'static str>,
+    pub obstacle: Option<Text>,
 }
 
 impl Existing {
     fn new(vault: RemoteVault, is_here: bool) -> Self {
         let obstacle = match way_into(&vault) {
-            _ if is_here => Some("Already syncs with another folder here"),
-            Some(Way::Wait) => Some("Waits until a member gives you access"),
-            Some(Way::Lost) => Some("Nobody has the key that opens it"),
+            _ if is_here => Some(tr!("Already syncs with another folder here")),
+            Some(Way::Wait) => Some(tr!("Waits until a member gives you access")),
+            Some(Way::Lost) => Some(tr!("Nobody has the key that opens it")),
             Some(Way::Download) | None => None,
         };
         Self { vault, obstacle }
@@ -44,10 +45,10 @@ impl Existing {
 
     pub fn detail(&self) -> String {
         if let Some(obstacle) = self.obstacle {
-            return obstacle.to_owned();
+            return obstacle.to_string();
         }
         if is_empty(&self.vault) {
-            return "Nothing in it yet".to_owned();
+            return tr!("Nothing in it yet").to_string();
         }
         let [notes, changed] = contents(&self.vault);
         facts([people(&self.vault), notes, changed])
@@ -79,15 +80,15 @@ impl ExistingVaults {
         }
         let of_teams = of_teams.into_iter().map(|(id, vaults)| {
             let team = teams.iter().find(|team| team.id == id);
-            let title = team.map_or("Team".into(), |team| team.name.clone().into());
+            let title = team.map_or(tr!("Team").into(), |team| team.name.clone().into());
             Group { title, vaults }
         });
         let own = Group {
-            title: "Yours".into(),
+            title: tr!("Yours").into(),
             vaults: own,
         };
         let shared = Group {
-            title: "Shared with You".into(),
+            title: tr!("Shared with You").into(),
             vaults: shared,
         };
         let groups = [own].into_iter().chain(of_teams).chain([shared]);

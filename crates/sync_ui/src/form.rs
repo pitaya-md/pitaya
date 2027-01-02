@@ -7,6 +7,7 @@ use gpui::{
     ParentElement, Pixels, SharedString, Styled, StyledImage, Task, Window, div, img,
 };
 use jiff::{Timestamp, tz::TimeZone};
+use language::{Text, decimal, short_date, tr};
 use settings_ui::SettingsRow;
 use sync::Role;
 use ui::{
@@ -99,7 +100,8 @@ pub fn face(photo: Option<Arc<Image>>, name: &str, size: Pixels, cx: &App) -> Di
 
 pub fn time(at: Timestamp) -> String {
     let at = at.to_zoned(TimeZone::system());
-    at.strftime("%b %-d, %H:%M").to_string()
+    let day = short_date(at.month().unsigned_abs(), at.day().unsigned_abs());
+    format!("{day}, {}", at.strftime("%H:%M"))
 }
 
 /// The size of files as people read it, with one digit after the point below ten.
@@ -114,11 +116,13 @@ pub fn space(bytes: u64) -> String {
 
 fn size_in_steps(bytes: u64, step: f64) -> String {
     let mut left = bytes as f64;
-    let mut units = ["bytes", "KB", "MB", "GB", "TB"].into_iter().peekable();
+    let mut units = [tr!("bytes").as_str(), "KB", "MB", "GB", "TB"]
+        .into_iter()
+        .peekable();
     while let Some(unit) = units.next() {
         if left < step || units.peek().is_none() {
             return match left < 10. && left.fract() >= 0.05 {
-                true => format!("{left:.1} {unit}"),
+                true => format!("{} {unit}", decimal(left)),
                 false => format!("{left:.0} {unit}"),
             };
         }
@@ -128,7 +132,7 @@ fn size_in_steps(bytes: u64, step: f64) -> String {
 }
 
 /// A field below its name.
-pub(crate) fn labelled(id: &'static str, label: &'static str, field: impl IntoElement) -> Div {
+pub(crate) fn labelled(id: &'static str, label: Text, field: impl IntoElement) -> Div {
     div()
         .w_full()
         .flex()
@@ -142,7 +146,7 @@ pub(crate) fn labelled(id: &'static str, label: &'static str, field: impl IntoEl
 pub fn confirm(
     title: impl Into<SharedString>,
     message: impl Into<SharedString>,
-    action: &'static str,
+    action: Text,
     window: &mut Window,
     cx: &mut App,
 ) -> Task<bool> {
@@ -155,7 +159,7 @@ pub fn confirm(
                 role: ButtonRole::Destructive,
             },
             AlertButton {
-                label: "Cancel".into(),
+                label: tr!("Cancel").into(),
                 role: ButtonRole::Cancel,
             },
         ],
@@ -164,13 +168,13 @@ pub fn confirm(
     cx.background_spawn(async move { answer.await == Some(0) })
 }
 
-pub fn role_name(role: Role) -> &'static str {
+pub fn role_name(role: Role) -> Text {
     match role {
-        Role::Owner => "Owner",
-        Role::Admin => "Admin",
-        Role::Editor => "Editor",
-        Role::Viewer => "Viewer",
-        Role::Guest => "Guest",
-        Role::Unknown => "Member",
+        Role::Owner => tr!("Owner"),
+        Role::Admin => tr!("Admin"),
+        Role::Editor => tr!("Editor"),
+        Role::Viewer => tr!("Viewer"),
+        Role::Guest => tr!("Guest"),
+        Role::Unknown => tr!("Member"),
     }
 }

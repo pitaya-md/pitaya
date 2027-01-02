@@ -52,19 +52,21 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
         cx.new(|cx| DailyTemplate::new(config, window, cx))
     };
     provide_control(Field::DailyNotesTemplate, daily_template, cx);
-    let list = Entry {
-        id: "templates.list".into(),
-        section: tr!("Templates").into(),
-        label: tr!("Templates").into(),
-        description: tr!("Starting points for new notes, which open in a tab of their own.").into(),
-        keywords: ["new template", "snippets", "open templates"]
-            .map(Into::into)
-            .into(),
+    let list = |_: &App| {
+        vec![Entry::new(
+            "templates.list",
+            tr!("Templates"),
+            tr!("Templates"),
+            Some(tr!(
+                "Starting points for new notes, which open in a tab of their own."
+            )),
+            &[tr!("new template"), tr!("snippets"), tr!("open templates")],
+        )]
     };
     PagePart::new(Page::Templates, PartPlace::Start, |config, window, cx| {
         cx.new(|cx| TemplatesSummary::new(config, window, cx))
     })
-    .entries(move |_| vec![list.clone()])
+    .entries(list)
     .add(cx);
     ItemKinds::add(TemplatesPage::kind(), cx)?;
     cx.observe_new::<Workspace>(|workspace, window, cx| {
