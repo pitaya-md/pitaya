@@ -1148,17 +1148,21 @@ dependencies = [
 name = "canvas_ui"
 version = "0.1.0"
 dependencies = [
+ "editor",
  "gpui",
  "json_canvas",
+ "live_index",
  "log",
  "markdown",
  "markdown_ui",
+ "notes_index",
  "serde_json",
  "tags",
  "test_window",
  "thiserror 2.0.24",
  "thumbnails",
  "ui",
+ "uuid",
  "vault",
  "workspace",
 ]

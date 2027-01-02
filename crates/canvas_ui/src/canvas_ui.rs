@@ -1,15 +1,43 @@
 //! Canvas files in tabs: cards with text, notes, pictures and links on an endless page, and the
-//! arrows between them. Nothing here changes a file.
+//! arrows between them.
 
 mod canvas_tab;
 mod look;
+mod note_choice;
 
-use gpui::App;
-use workspace::{IdTaken, ItemKinds};
+use gpui::{App, Context, Window};
+use ui::IconName;
+use vault::FileName;
+use workspace::{Command, Commands, IdTaken, ItemKinds, MenuName, Workspace};
 
 pub use canvas_tab::CanvasTab;
 
-/// Adds the kind of tab. Call it after `workspace::init`.
+/// Adds the kind of tab and the command that makes a canvas. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
-    ItemKinds::add(CanvasTab::kind(), cx)
+    ItemKinds::add(CanvasTab::kind(), cx)?;
+    canvas_tab::bind_keys(cx);
+    let new = Command::in_workspace("canvas.new", "New Canvas", new_canvas)
+        .creates()
+        .menu(MenuName::File, 0)
+        .place_menu(0)
+        .icon(IconName::LayoutTemplate);
+    Commands::register("File", [new], cx)
+}
+
+fn new_canvas(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
+    let Ok(name) = FileName::parse("Untitled.canvas") else {
+        return;
+    };
+    let path = workspace.target_folder(window, cx).join(&name);
+    let vault = workspace.vault().clone();
+    let created = vault.update(cx, |vault, cx| vault.create_file(path, Vec::new(), cx));
+    cx.spawn_in(window, async move |this, cx| {
+        let created = created.await;
+        this.update_in(cx, |this, window, cx| match created {
+            Ok(path) => this.open_path(path, None, window, cx),
+            Err(error) => this.report("The canvas was not created", &error, cx),
+        })
+        .ok();
+    })
+    .detach();
 }
