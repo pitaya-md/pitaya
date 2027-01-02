@@ -14,7 +14,7 @@ use import::{
 };
 use markdown::{PropertyChange, Value, patch_frontmatter};
 use notes_index::Bookmarks;
-use obsidian::{Attachments, Finding, Preferences, Source, add_properties, add_templates};
+use obsidian::{Attachments, Preferences, Source, add_properties, add_templates};
 use properties::database::DatabaseConfig;
 use serde::{Deserialize, Serialize};
 use settings::{VaultFile, VaultSettings};
@@ -429,7 +429,7 @@ impl OpenVault {
             notes: import.notes,
             attachments: import.attachments,
             preferences,
-            findings: import.findings,
+            findings: import.findings.map(|finding| finding.as_str()),
             left_out: import.left_out,
         };
         self.apply(came, uses_settings).map(Some)
@@ -443,7 +443,7 @@ impl OpenVault {
             notes: source.note_count(),
             attachments: source.attachment_count(),
             preferences,
-            findings: findings.map(Finding::text),
+            findings: findings.map(|finding| finding.text().as_str()),
             left_out: Vec::new(),
         };
         self.apply(came, true)

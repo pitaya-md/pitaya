@@ -837,6 +837,7 @@ version = "0.1.0"
 dependencies = [
  "import",
  "jiff",
+ "language",
  "markdown",
  "notes_index",
  "percent-encoding",
@@ -2404,6 +2405,7 @@ dependencies = [
  "html_markdown",
  "import",
  "jiff",
+ "language",
  "log",
  "markdown",
  "md-5",
@@ -2428,6 +2430,7 @@ dependencies = [
  "graph_ui",
  "import",
  "jiff",
+ "language",
  "link_rename",
  "live_index",
  "log",
@@ -4304,6 +4307,7 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "jiff",
+ "language",
  "log",
  "notes_index",
  "parking_lot 0.13.0",
@@ -4931,6 +4935,7 @@ version = "0.1.0"
 dependencies = [
  "html_markdown",
  "import",
+ "language",
  "markdown",
  "notes_index",
  "percent-encoding",
@@ -6102,6 +6107,7 @@ dependencies = [
  "html_markdown",
  "import",
  "jiff",
+ "language",
  "log",
  "markdown",
  "notes_index",
@@ -6125,6 +6131,7 @@ version = "0.1.0"
 dependencies = [
  "file_lock",
  "jiff",
+ "language",
  "log",
  "parking_lot 0.13.0",
  "percent-encoding",
@@ -6576,6 +6583,7 @@ dependencies = [
  "icons",
  "import",
  "jiff",
+ "language",
  "log",
  "markdown",
  "notes_index",

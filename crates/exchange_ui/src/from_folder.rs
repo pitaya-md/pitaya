@@ -47,8 +47,7 @@ async fn open(
         notes,
         others: tree.files.len() - notes,
         about: tr!(
-            "Notes and files come as they are, in the same folders, with the links \
-                    between them."
+            "Notes and files come as they are, in the same folders, with the links between them."
         ),
         folder: tree.name(),
         origin: Origin {

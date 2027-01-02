@@ -39,10 +39,9 @@ impl Finding {
     /// One line for the person who imports.
     pub fn text(self) -> Text {
         match self {
-            Self::Database => tr!(
-                "Databases that stayed plain tables, because the export lacks \
-                                   rows"
-            ),
+            Self::Database => {
+                tr!("Databases that stayed plain tables, because the export lacks rows")
+            }
             Self::RowsWithoutPage => {
                 tr!("Databases with rows that have no page, so their CSV file came too")
             }

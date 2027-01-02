@@ -13,7 +13,7 @@ use super::{Account, File, Page, page::Writer, unreadable};
 use crate::{
     Finding,
     import::{add_findings, new_databases},
-    report::report_of,
+    report::{about_databases, report_of},
 };
 
 /// What comes into the vault.

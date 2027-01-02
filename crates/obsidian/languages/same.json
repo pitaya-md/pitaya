@@ -1,0 +1,13 @@
+[
+	"\tsrc: url(\"{path}\");",
+	"@layer defaults {{ body {{ {variables} --accent-h: {hue:.1}; --accent-s: {saturation:.1}%; --accent-l: {lightness:.1}% }} }}",
+	"Default",
+	"Missing",
+	"None",
+	"Note",
+	"Obsidian",
+	"Unknown",
+	"color-mix(in srgb, var(--link) 34%, transparent)",
+	"color-mix(in srgb, {VARIABLE} {share}%, transparent)",
+	"{} (Obsidian)"
+]

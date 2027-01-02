@@ -6,8 +6,8 @@ use std::{path::PathBuf, sync::Arc};
 use anyhow::Result;
 use gpui::{
     App, AppContext, AsyncApp, AsyncWindowContext, Context, Div, Entity, FocusHandle, FontWeight,
-    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Styled, WeakEntity, Window,
-    div, px,
+    InteractiveElement, IntoElement, ParentElement, PathPromptOptions, SharedString, Styled,
+    WeakEntity, Window, div, px,
 };
 use import::{Added, Fitted, LeftOut, Table, fit};
 use property_ui::VaultProperties;
@@ -148,7 +148,7 @@ pub(crate) fn typed_folder(
     let text = field.read(cx).text(cx);
     let path = VaultPath::parse(text.trim().trim_matches('/'));
     let path = path.map_err(|error| match error {
-        vault::PathError::Empty => tr!("Name the folder").to_owned(),
+        vault::PathError::Empty => tr!("Name the folder").into(),
         error => error.to_string(),
     })?;
     if !path.is_followed() || path.is_config() {
@@ -193,11 +193,11 @@ pub(crate) fn source_title(
         .children(change)
 }
 
-pub(crate) fn heading(text: String) -> Div {
+pub(crate) fn heading(text: impl Into<SharedString>) -> Div {
     div()
         .text_size(rems_from_px(18.))
         .font_weight(FontWeight::MEDIUM)
-        .child(text)
+        .child(text.into())
 }
 
 pub(crate) fn problem_line(problem: &str, cx: &App) -> Div {
@@ -260,8 +260,10 @@ pub(crate) fn frame(focus: &FocusHandle, header: DialogHeader, content: impl Int
 }
 
 /// Text that may need more than one line.
-pub(crate) fn muted(text: String, cx: &App) -> Div {
-    div().text_color(cx.theme().colors.text_muted).child(text)
+pub(crate) fn muted(text: impl Into<SharedString>, cx: &App) -> Div {
+    div()
+        .text_color(cx.theme().colors.text_muted)
+        .child(text.into())
 }
 
 pub(crate) fn buttons() -> Div {
@@ -274,8 +276,10 @@ pub(crate) fn notes(count: usize) -> String {
 
 /// How much comes or came.
 pub(crate) fn files(count: usize, others: usize) -> String {
-    let others = (others > 0)
-        .then(|| tr!(count = others, one: "{count} other file", other: "{count} other files"));
+    let others = (others > 0).then(|| {
+        let count = others;
+        tr!(count, one: "{count} other file", other: "{count} other files")
+    });
     match (count, others) {
         (0, Some(others)) => others,
         (_, None) => notes(count),

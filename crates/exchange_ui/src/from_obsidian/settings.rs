@@ -29,8 +29,6 @@ use theme::Manifest;
 use vault::{Vault, VaultPath};
 use workspace::OpenVault;
 
-use crate::parts::count;
-
 /// Where Pitaya looks for the themes of a vault.
 const THEMES: &str = ".pitaya/themes";
 
@@ -287,11 +285,7 @@ fn add_themes(
             let icons = added.left_out_icons.iter().map(|icon| icon.reason);
             problems.extend(file_problems(&theme.name, icons, icons_of));
             let pictures = added.left_out_pictures.iter().copied();
-            problems.extend(file_problems(
-                &theme.name,
-                tr!("background picture"),
-                pictures,
-            ));
+            problems.extend(file_problems(&theme.name, pictures, pictures_of));
             if !added.choices.is_empty() {
                 options.insert(id.clone(), added.choices.into());
             }
@@ -309,8 +303,8 @@ fn add_themes(
     steps.current.store(themes.len(), Ordering::Relaxed);
     if left_out.count > 0 {
         problems.push(tr!(
-            "Options of themes: {count} change what Pitaya does not have, or in a \
-                           way that it cannot follow. You had changed {chosen} of them",
+            "Options of themes: {count} change what Pitaya does not have, or in a way that it \
+             cannot follow. You had changed {chosen} of them",
             count = left_out.count,
             chosen = left_out.chosen
         ));
@@ -456,7 +450,10 @@ fn add_graph(theirs: Graph, vault: &Entity<OpenVault>, cx: &mut App) -> (bool, V
     take!(arrows text_fade node_size link_thickness);
     take!(center_force repel_force link_force link_distance);
     if kept > 0 {
-        let options = tr!(count = kept, one: "{count} option", other: "{count} options");
+        let options = {
+            let count = kept;
+            tr!(count, one: "{count} option", other: "{count} options")
+        };
         problems.push(tr!(
             "{options} of the graph, because you had chosen something else here"
         ));
@@ -523,11 +520,11 @@ fn add_hotkeys(
         return;
     }
     if is_shared {
-        let hotkeys = tr!(
-            count = added.len(),
-            one: "{count} keyboard shortcut",
-            other: "{count} keyboard shortcuts"
-        );
+        let hotkeys = {
+            let count = added.len();
+            tr!(count, one: "{count} keyboard shortcut",
+            other: "{count} keyboard shortcuts")
+        };
         applied.problems.push(tr!(
             "{hotkeys}: the shortcuts of this vault sync, so they would change for everyone. \
              They can be chosen on the Hotkeys page"

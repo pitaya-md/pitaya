@@ -33,10 +33,9 @@ impl Finding {
             Self::MissingFile => tr!("Notes that show a file which the export does not have"),
             Self::Tag => tr!("Tags that changed, because a tag here has no spaces or signs"),
             Self::Reminder => tr!("Reminders of notes came as a date in the property “reminder”"),
-            Self::Repeat => tr!(
-                "Notes with tasks that repeat, which came only with their next \
-                                 date"
-            ),
+            Self::Repeat => {
+                tr!("Notes with tasks that repeat, which came only with their next date")
+            }
             Self::Place => tr!("Notes that came without the place where they were made"),
             Self::TextColor => tr!("Notes with colored text, which came without its color"),
         }

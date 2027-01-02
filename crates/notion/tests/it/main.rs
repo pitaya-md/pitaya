@@ -102,13 +102,15 @@ impl Target {
 
 fn found(import: &Import) -> Vec<(&'static str, usize)> {
     let findings = import.findings.iter();
-    findings.map(|(text, count, _)| (text, count)).collect()
+    findings
+        .map(|(text, count, _)| (text.as_str(), count))
+        .collect()
 }
 
 fn texts(findings: &[(Finding, usize)]) -> Vec<(&'static str, usize)> {
     let texts = findings
         .iter()
-        .map(|(finding, count)| (finding.text(), *count));
+        .map(|(finding, count)| (finding.text().as_str(), *count));
     let mut texts: Vec<_> = texts.collect();
     texts.sort_unstable();
     texts

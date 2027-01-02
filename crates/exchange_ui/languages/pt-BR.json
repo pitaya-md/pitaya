@@ -1,5 +1,4 @@
 {
-	" Your keychain did not take the key, so you will be asked for it.": " O seu chaveiro não aceitou a chave, então ela será pedida de novo.",
 	"A .bear2bk file, which Bear makes as a backup": "Um arquivo .bear2bk, que o Bear cria como backup",
 	"A folder that starts with a dot is hidden": "Uma pasta que começa com ponto fica oculta",
 	"A link to a page that you leave out will still lead to Notion. You can go on working while the pages come. If you cancel, those that are here become notes, and Import from Notion can go on with the rest for a week.": "Um link para uma página que você deixar de fora continua levando ao Notion. Você pode continuar trabalhando enquanto as páginas chegam. Se cancelar, as que já estão aqui viram notas, e Importar do Notion pode continuar com o resto por uma semana.",
@@ -101,7 +100,6 @@
 	"Obsidian left no settings in this vault": "O Obsidian não deixou configurações neste cofre",
 	"Only an owner of the workspace can create a connection. A personal access token works too, but it reaches everything that you can see.": "Só quem é dono do workspace pode criar uma conexão. Um personal access token também funciona, mas alcança tudo o que você pode ver.",
 	"Only the HTML export says what kind of value each property has. To get one:": "Só a exportação em HTML diz o tipo de cada propriedade. Para ter uma:",
-	"Open": "Abrir",
 	"Open Connections in Notion": "Abrir conexões no Notion",
 	"Open Report": "Abrir relatório",
 	"Open the note to export first": "Abra antes a nota que você quer exportar",
@@ -185,6 +183,7 @@
 	"What comes along": "O que vem junto",
 	"Your Notion account": "Sua conta do Notion",
 	"Your Notion workspace": "Seu workspace do Notion",
+	"Your keychain did not take the key, so you will be asked for it.": "O seu chaveiro não aceitou a chave, então ela será pedida de novo.",
 	"and {hidden} more": "e mais {hidden}",
 	"the font": "a fonte",
 	"the fonts": "as fontes",

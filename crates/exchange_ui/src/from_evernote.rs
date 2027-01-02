@@ -49,8 +49,8 @@ async fn open(files: Vec<PathBuf>, workspace: WeakEntity<Workspace>, mut cx: Asy
         notes: source.note_count(),
         others: source.attachment_count(),
         about: tr!(
-            "Each notebook becomes a folder. Notes keep their dates, tags, tasks and \
-                    files, and the links between them."
+            "Each notebook becomes a folder. Notes keep their dates, tags, tasks and files, and \
+             the links between them."
         ),
         folder: OtherApp::Evernote.name().to_owned(),
         // A notebook can come later than another, and a note that moved between them only once.

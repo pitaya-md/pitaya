@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use import::{Column as NewColumn, Content};
-use language::tr;
+use language::{Text, tr};
 use markdown::Value;
 use properties::{BuiltInType, Color, Label};
 
@@ -72,7 +72,7 @@ impl Kind {
     }
 
     /// As Notion calls it.
-    pub(crate) fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> Text {
         match self {
             Self::Text => tr!("Text"),
             Self::Number => tr!("Number"),
@@ -83,18 +83,18 @@ impl Kind {
             Self::Person => tr!("Person"),
             Self::File => tr!("Files & media"),
             Self::Checkbox => tr!("Checkbox"),
-            Self::Url => "URL",
+            Self::Url => tr!("URL"),
             Self::Email => tr!("Email"),
             Self::Phone => tr!("Phone"),
             Self::Place => tr!("Place"),
             Self::Formula => tr!("Formula"),
             Self::Relation => tr!("Relation"),
-            Self::Rollup => "Rollup",
+            Self::Rollup => tr!("Rollup"),
             Self::CreatedTime => tr!("Created time"),
             Self::CreatedBy => tr!("Created by"),
             Self::EditedTime => tr!("Last edited time"),
             Self::EditedBy => tr!("Last edited by"),
-            Self::Id => "ID",
+            Self::Id => tr!("ID"),
             Self::Verification => tr!("Verification"),
             Self::Unknown => tr!("Unknown"),
         }
@@ -424,7 +424,7 @@ impl Column {
             Content::One(kind) => kind.info().display_name,
             Content::People => BuiltInType::Person.info().display_name,
             Content::Choice { .. } => BuiltInType::Select.info().display_name,
-            Content::Links => tr!("Links"),
+            Content::Links => tr!("Links").as_str(),
         }
     }
 

@@ -46,8 +46,12 @@ impl Decoder {
 
     fn decode(&mut self, write: &mut impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
         self.bytes.resize(CHUNK, 0);
-        let bytes = Base64Unpadded::decode(&self.waiting, &mut self.bytes)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, tr!("its data is damaged")))?;
+        let bytes = Base64Unpadded::decode(&self.waiting, &mut self.bytes).map_err(|_| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                tr!("its data is damaged").as_str(),
+            )
+        })?;
         write(bytes)?;
         self.waiting.clear();
         Ok(())

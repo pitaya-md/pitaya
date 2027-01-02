@@ -121,7 +121,7 @@ impl Archive {
                 Some(LeftOutReason::UnsupportedName)
             } else if file.encrypted() {
                 let reason = tr!("it has a password").to_owned();
-                Some(LeftOutReason::Unreadable(reason))
+                Some(LeftOutReason::Unreadable(reason.into()))
             } else {
                 None
             };

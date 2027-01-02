@@ -16,7 +16,7 @@ use serde_json::Value as Json;
 use super::{Account, Table, TableView, values::number};
 use crate::{
     column::{Column, Kind, Reading, words},
-    report::{MOST_ORDERED, cell},
+    report::{MOST_ORDERED, cell, table_head},
 };
 use html_markdown::blocks::code_of;
 
@@ -136,7 +136,8 @@ impl Account {
                 "| {} | {} | {} | {} |\n",
                 cell(&view.name),
                 cell(&first_upper(&view.layout)),
-                view.kind.map_or(tr!("Left out"), ViewKind::display_name),
+                view.kind
+                    .map_or(tr!("Left out").as_str(), ViewKind::display_name),
                 cell(&view.lost.join(". ")),
             ));
         }

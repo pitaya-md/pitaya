@@ -728,6 +728,6 @@ fn address_of(id: &Id) -> String {
     format!("https://app.notion.com/p/{id}")
 }
 
-fn unreadable(reason: &str) -> LeftOutReason {
-    LeftOutReason::Unreadable(reason.to_owned())
+fn unreadable(reason: impl ToString) -> LeftOutReason {
+    LeftOutReason::Unreadable(reason.to_string())
 }

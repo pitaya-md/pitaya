@@ -67,7 +67,7 @@ impl Incoming for Item {
 
 #[derive(Debug, thiserror::Error)]
 pub enum SourceError {
-    #[error("{}", tr!("could not read {location}: {source}"))]
+    #[error("{}", tr!("could not read {location}: {source}", location = .location.display()))]
     Unreadable {
         location: PathBuf,
         source: io::Error,
@@ -168,7 +168,9 @@ impl Source {
         let name = folder.rsplit('/').next().unwrap_or(folder);
         let name = name.get(..name.len() - BUNDLE.len()).unwrap_or(name);
         let Some(entry) = bundle.text else {
-            return Err(io::Error::other(tr!("it has no text, or it is locked")));
+            return Err(io::Error::other(
+                tr!("it has no text, or it is locked").as_str(),
+            ));
         };
         if info.is_trashed {
             self.findings.add(Finding::Trashed, name);

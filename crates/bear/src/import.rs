@@ -52,7 +52,7 @@ fn write_note(
         .read(&item.entry, LARGEST_NOTE, &source.allowance);
     let text = match text {
         Ok(bytes) if bytes.len() as u64 == LARGEST_NOTE => {
-            return unreadable(tr!("its text is too large").to_owned());
+            return unreadable(tr!("its text is too large").into());
         }
         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         Err(error) if is_exceeded(&error) => return Err(ImportError::TooLarge),

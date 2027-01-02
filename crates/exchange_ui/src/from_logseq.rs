@@ -39,8 +39,8 @@ async fn open(folder: PathBuf, workspace: WeakEntity<Workspace>, mut cx: AsyncWi
         notes: source.note_count(),
         others: source.attachment_count(),
         about: tr!(
-            "Each page becomes a note, which stays a list. Tasks, tags, properties, files \
-                    and references to blocks come along."
+            "Each page becomes a note, which stays a list. Tasks, tags, properties, files and \
+             references to blocks come along."
         ),
         folder: source.name().to_owned(),
         origin: Origin {

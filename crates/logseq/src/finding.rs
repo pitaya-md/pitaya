@@ -39,15 +39,13 @@ impl Finding {
             Self::Scheduled => tr!("Pages with tasks that kept the day of their start only as \
                                     text"),
             Self::TimeLog => tr!("Pages that came without the log of the time spent on tasks"),
-            Self::Tag => tr!(
-                "Pages with tags that changed, because a tag here has no spaces or \
-                              signs"
-            ),
+            Self::Tag => {
+                tr!("Pages with tags that changed, because a tag here has no spaces or signs")
+            }
             Self::Org => tr!("Pages in Org mode, which came as files and not as notes"),
-            Self::Highlights => tr!(
-                "Highlights in PDF files, which came as notes and not in the \
-                                     files"
-            ),
+            Self::Highlights => {
+                tr!("Highlights in PDF files, which came as notes and not in the files")
+            }
             Self::Whiteboard => tr!("Whiteboards, which stayed in Logseq"),
         }
     }

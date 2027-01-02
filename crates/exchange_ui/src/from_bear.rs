@@ -33,8 +33,8 @@ async fn open(file: PathBuf, workspace: WeakEntity<Workspace>, mut cx: AsyncWind
         notes: source.note_count(),
         others: source.attachment_count(),
         about: tr!(
-            "Notes keep their dates, tags and files, and the links between them. Archived \
-                    notes get a folder of their own, and the trash stays in Bear."
+            "Notes keep their dates, tags and files, and the links between them. Archived notes \
+             get a folder of their own, and the trash stays in Bear."
         ),
         folder: OtherApp::Bear.name().to_owned(),
         // Every backup has another name and the same notes.

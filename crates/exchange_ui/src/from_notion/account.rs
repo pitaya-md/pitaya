@@ -270,10 +270,10 @@ impl AccountDialog {
             let found = found.and_then(|found| stop.check().map(|()| found));
             this.update_in(cx, |this, window, cx| match found {
                 Ok((_, items)) if items.is_empty() => {
-                    this.ask_for_key(Purpose::Begin, Some(NOTHING_SHARED.to_owned()), window, cx);
+                    this.ask_for_key(Purpose::Begin, Some(NOTHING_SHARED.into()), window, cx);
                 }
                 Ok((account, items)) => {
-                    let name = account.name.unwrap_or_else(|| UNNAMED.to_owned());
+                    let name = account.name.unwrap_or_else(|| UNNAMED.into());
                     this.choose_pages(client, name, items, window, cx);
                 }
                 Err(error) => this.fail(&error, Purpose::Begin, window, cx),
@@ -483,21 +483,18 @@ impl AccountDialog {
             Waiting::Known { import, has_key } => (import, *has_key),
             Waiting::Unreadable(error) => {
                 return column()
-                    .child(heading(tr!("An import that cannot continue").to_string()))
+                    .child(heading(tr!("An import that cannot continue")))
                     .child(muted(error.clone(), cx))
                     .child(buttons().child(discard));
             }
         };
-        let name = import.workspace.as_deref().unwrap_or(UNNAMED);
+        let name = import.workspace.as_deref().unwrap_or(UNNAMED.as_str());
         let began = import.began.to_zoned(TimeZone::system());
+        let day = long_date(began.month().unsigned_abs(), began.day().unsigned_abs());
+        let began = tr!("{day} at {time}", time = began.strftime("%H:%M"));
         let text = tr!(
             "It began on {began}. What came so far is on this computer, outside of your vault. \
-             It goes away after a week without use, and the key with it.",
-            began = tr!(
-                "{day} at {time}",
-                day = long_date(began.month(), began.day()),
-                time = began.strftime("%H:%M")
-            )
+             It goes away after a week without use, and the key with it."
         );
         let forget = has_key.then(|| {
             let forget = |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
@@ -539,7 +536,7 @@ impl AccountDialog {
     }
 
     fn key_part(&self, purpose: Purpose, problem: Option<&str>, cx: &Context<Self>) -> Div {
-        const STEPS: [&str; 4] = [
+        const STEPS: [Text; 4] = [
             tr!("Open your connections in Notion and create one with the method API token."),
             tr!(
                 "In its Configuration tab, leave only Read content on, and user information \
@@ -570,13 +567,13 @@ impl AccountDialog {
         );
         let is_new = purpose == Purpose::Begin;
         let help = column()
-            .child(muted(about.to_owned(), cx))
+            .child(muted(about, cx))
             .children(is_new.then(|| steps(&STEPS)))
             .children(is_new.then(|| {
                 let button = connections_button(tr!("Open Connections in Notion"));
                 div().flex().child(button)
             }))
-            .children(is_new.then(|| muted(other.to_owned(), cx)));
+            .children(is_new.then(|| muted(other, cx)));
         column()
             .min_h_0()
             .child(div().id("help").min_h_0().overflow_y_scroll().child(help))
@@ -592,7 +589,7 @@ impl AccountDialog {
                             .child(self.key.clone()),
                     ),
             )
-            .child(muted(kept.to_owned(), cx))
+            .child(muted(kept, cx))
             .children(problem.map(|problem| problem_line(problem, cx)))
             .child(buttons().child(Self::cancel_button(cx)).child(Self::button(
                 "notion.use-key",
@@ -615,17 +612,21 @@ impl AccountDialog {
             }
         };
         let links = tr!(
-            "A link to a page that you leave out will still lead to Notion. You can \
-                         go on working while the pages come. If you cancel, those that are here \
-                         become notes, and Import from Notion can go on with the rest for a week."
+            "A link to a page that you leave out will still lead to Notion. You can go on \
+             working while the pages come. If you cancel, those that are here become notes, and \
+             Import from Notion can go on with the rest for a week."
         );
         let problem = typed_folder(&self.folder, self.earlier.as_ref(), &self.vault, cx).err();
         column()
-            .child(heading(workspace.to_owned()))
+            .child(heading(workspace))
             .child(tree.clone())
             .child(labeled_folder(&self.folder))
             .child(muted(format!("{} {links}", tree.read(cx).summary()), cx))
-            .children(synced_line(tr!("what you choose"), &self.vault, cx))
+            .children(synced_line(
+                tr!("what you choose").as_str(),
+                &self.vault,
+                cx,
+            ))
             .children(problem.map(|problem| problem_line(&problem, cx)))
             .child(buttons().child(Self::cancel_button(cx)).child(Self::button(
                 "notion.download",
@@ -699,17 +700,15 @@ async fn run(
         outcome.notes.extend(discard(imports, cx).await);
         return Ok(outcome);
     }
-    let mut later = tr!(
-        "Import from Notion goes on with what is missing. What was downloaded waits for a \
-             week, outside of your vault."
-    )
-    .to_owned();
+    let later = tr!(
+        "Import from Notion goes on with what is missing. What was downloaded waits for a week, \
+         outside of your vault."
+    );
+    outcome.notes.push(later.into());
     if !is_key_kept {
-        later.push_str(tr!(
-            " Your keychain did not take the key, so you will be asked for it."
-        ));
+        let asked = tr!("Your keychain did not take the key, so you will be asked for it.");
+        outcome.notes.push(asked.into());
     }
-    outcome.notes.push(later);
     Ok(outcome)
 }
 
@@ -748,7 +747,7 @@ impl Render for AccountDialog {
                 let (workspace, tree) = (workspace.clone(), tree.clone());
                 self.pages_part(&workspace, &tree, cx).into_any_element()
             }
-            Stage::Busy { what, progress } => Self::busy_part(what, progress).into_any_element(),
+            Stage::Busy { what, progress } => Self::busy_part(*what, progress).into_any_element(),
         };
         let this = cx.weak_entity();
         let header = DialogHeader::new(TITLE, move |_, cx| {

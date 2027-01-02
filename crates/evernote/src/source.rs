@@ -126,9 +126,9 @@ impl Source {
         let notebook = &self.files[file];
         let mut file = File::open(&notebook.location)?;
         if Notebook::state(&file.metadata()?) != (notebook.size, notebook.changed) {
-            return Err(io::Error::other(tr!(
-                "the export changed during the import"
-            )));
+            return Err(io::Error::other(
+                tr!("the export changed during the import").as_str(),
+            ));
         }
         file.seek(SeekFrom::Start(range.start))?;
         Ok(BufReader::new(file.take(range.end - range.start)))
@@ -254,7 +254,7 @@ impl Source {
         if resource.is_damaged {
             self.left_out.push(LeftOut {
                 path: format!("{title}: {shown}"),
-                reason: LeftOutReason::Unreadable(tr!("its data is damaged").to_owned()),
+                reason: LeftOutReason::Unreadable(tr!("its data is damaged").into()),
             });
             return;
         }

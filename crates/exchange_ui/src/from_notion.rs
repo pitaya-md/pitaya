@@ -28,7 +28,7 @@ use crate::{
     job::{Job, Origin, Phase},
     outcome::Outcome,
     parts::{
-        self, add_properties, buttons, count, folder_field, frame, heading, labeled_folder, muted,
+        self, add_properties, buttons, folder_field, frame, heading, labeled_folder, muted,
         problem_line, remove_properties, source_title, typed_folder,
     },
 };
@@ -215,10 +215,10 @@ impl NotionDialog {
             .flex_col()
             .gap(rems_from_px(14.))
             .debug_selector(|| "notion.refused".into())
-            .child(heading(reason.to_owned()))
-            .child(muted(why.to_owned(), cx))
+            .child(heading(reason))
+            .child(muted(why, cx))
             .child(steps(&STEPS))
-            .child(muted(whole.to_owned(), cx))
+            .child(muted(whole, cx))
             .child(
                 buttons().child(close_button(tr!("Close"), cx)).child(
                     Button::new("another", tr!("Choose Another File…")).on_click(
@@ -242,14 +242,14 @@ impl NotionDialog {
             .on_click(cx.listener(|this, _, window, cx| this.choose_another(window, cx)));
         let untyped = (!source.has_types()).then_some(tr!(
             "This export is in Markdown & CSV, which does not say the types of properties. \
-                 Dates, numbers, checkboxes and links are found by their values. Selects, \
-                 statuses, people and formulas come as text. To have the types, and boards by \
-                 status, export as HTML."
+             Dates, numbers, checkboxes and links are found by their values. Selects, statuses, \
+             people and formulas come as text. To have the types, and boards by status, export \
+             as HTML."
         ));
         let what = tr!(
-            "Pages become notes, with their files and the links between them. A \
-                        database becomes one here, with a note for each of its rows. Nothing is \
-                        downloaded, and you can go on working while the notes come."
+            "Pages become notes, with their files and the links between them. A database becomes \
+             one here, with a note for each of its rows. Nothing is downloaded, and you can go \
+             on working while the notes come."
         );
         let mut tables = source.tables().into_iter();
         let coming = match tables.any(|table| !table.columns.is_empty()) {
@@ -273,11 +273,11 @@ impl NotionDialog {
                 cx,
             ))
             .child(labeled_folder(&self.folder))
-            .child(muted(what.to_owned(), cx))
+            .child(muted(what, cx))
             .children(untyped.map(|untyped| {
                 div()
                     .debug_selector(|| "notion.untyped".into())
-                    .child(untyped)
+                    .child(untyped.as_str())
             }))
             .children(synced_line(&coming, &self.vault, cx))
             .children(
@@ -325,8 +325,11 @@ fn outcome(import: &Import, is_from_account: bool) -> Outcome {
             }
         };
         let line = (
-            tr!(count = import.databases, one: "{count} database", other: "{count} databases"),
-            Some(detail.to_owned()),
+            {
+                let count = import.databases;
+                tr!(count, one: "{count} database", other: "{count} databases")
+            },
+            Some(detail.into()),
         );
         outcome.parts.insert(0, (tr!("Databases"), vec![line]));
     }
@@ -341,7 +344,7 @@ fn steps(steps: &[Text]) -> Div {
             .flex()
             .gap(rems_from_px(8.))
             .child(place.child(format!("{number}.")))
-            .child(div().flex_1().min_w_0().child(*step))
+            .child(div().flex_1().min_w_0().child(step.as_str()))
     });
     div()
         .flex()

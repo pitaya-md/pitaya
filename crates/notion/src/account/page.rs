@@ -306,7 +306,7 @@ impl<'a> Writer<'a> {
         let caption = self.line(&value["caption"]);
         // Notion signs the address of a file that it keeps, and then it only works for a while.
         if address.contains("X-Amz-Signature=") {
-            self.miss(tr!("an embedded file"));
+            self.miss(tr!("an embedded file").as_str());
             return add_line(&caption, blocks);
         }
         let text = self.web(address, &caption);

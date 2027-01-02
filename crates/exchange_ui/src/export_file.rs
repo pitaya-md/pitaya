@@ -168,7 +168,7 @@ pub(crate) fn export(
             }
             Ok(Ok(None)) | Err(_) => return,
         };
-        let progress = Progress::open(tr!("Exporting…"), &this, cx);
+        let progress = Progress::open(tr!("Exporting…").as_str(), &this, cx);
         let canceller = Canceller::default();
         if let Ok(progress) = &progress {
             let canceller = canceller.clone();

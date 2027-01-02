@@ -186,7 +186,7 @@ impl AppList {
             .flex_1()
             .min_w_0()
             .child(Label::new(app.name()).weight(FontWeight::MEDIUM))
-            .child(muted(app.source().to_owned(), cx));
+            .child(muted(app.source(), cx));
         let card = Card::new(app.command(), app.name())
             .on_click(cx.listener(move |this, _, window, cx| {
                 cx.emit(DismissEvent);

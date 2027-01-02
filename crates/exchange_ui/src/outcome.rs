@@ -48,9 +48,9 @@ impl Outcome {
         let folder = &import.folder;
         let title = match (came, import.here, &import.stopped) {
             (0, _, Some(ImportError::Cancelled)) => {
-                tr!("Import cancelled. Nothing new came").to_owned()
+                tr!("Import cancelled. Nothing new came").into()
             }
-            (0, _, Some(_)) => tr!("The import stopped. Nothing new came").to_owned(),
+            (0, _, Some(_)) => tr!("The import stopped. Nothing new came").into(),
             (0, 0, None) => tr!("There was nothing to bring into “{folder}”"),
             (0, _, None) => tr!("Everything was in “{folder}” already"),
             _ => came_into(folder, import.notes, import.attachments),
@@ -63,7 +63,7 @@ impl Outcome {
                     "It was cancelled before the end. Import again to bring the rest. What is \
                      here already does not come twice."
                 )
-                .to_owned(),
+                .into(),
             ),
             Some(error) => notes.push(tr!(
                 "It stopped before the end: {error}. Import again to bring the rest. What is \
@@ -71,18 +71,18 @@ impl Outcome {
             )),
         }
         if came > 0 && import.here > 0 {
-            notes.push(tr!(
-                count = import.here,
-                one: "{count} file came before and stayed as it is here.",
-                other: "{count} files came before and stayed as they are here."
-            ));
+            notes.push({
+                let count = import.here;
+                tr!(count, one: "{count} file came before and stayed as it is here.",
+                other: "{count} files came before and stayed as they are here.")
+            });
         }
         if import.came_back > 0 {
-            notes.push(tr!(
-                count = import.came_back,
-                one: "{count} file came before, had been deleted here, and came again.",
-                other: "{count} files came before, had been deleted here, and came again."
-            ));
+            notes.push({
+                let count = import.came_back;
+                tr!(count, one: "{count} file came before, had been deleted here, and came again.",
+                other: "{count} files came before, had been deleted here, and came again.")
+            });
         }
         let plain = |lines: Vec<String>| lines.into_iter().map(|line| (line, None)).collect();
         let findings = import.findings.iter().map(|(finding, count, examples)| {
@@ -183,7 +183,7 @@ impl ResultDialog {
                 .flex_col()
                 .items_start()
                 .gap(rems_from_px(8.))
-                .child(muted(advice.text.to_owned(), cx))
+                .child(muted(advice.text, cx))
                 .child(button.on_click(move |_, _, cx| cx.open_url(address)))
         });
         div()
@@ -221,7 +221,10 @@ impl Render for ResultDialog {
         let is_open = offers.is_some();
         let turn_on = offers.map(|offers| {
             let chosen = offers.read(cx).chosen_count(cx);
-            let label = tr!(count = chosen, one: "Turn On {count} Plugin", other: "Turn On {count} Plugins");
+            let label = {
+                let count = chosen;
+                tr!(count, one: "Turn On {count} Plugin", other: "Turn On {count} Plugins")
+            };
             div().debug_selector(|| "import.turn-on".into()).child(
                 Button::new("turn-on", label)
                     .disabled(chosen == 0)

@@ -131,7 +131,7 @@ impl VaultImport {
             ..
         } = self.running.as_ref()?;
         if *is_cancelled {
-            return Some(tr!("Cancelling the Import…").to_owned());
+            return Some(tr!("Cancelling the Import…").into());
         }
         let importing = tr!("Importing from {app}…");
         Some(match phase {
@@ -297,7 +297,7 @@ impl Job {
     ) -> Result<(), String> {
         let import = VaultImport::of(vault, cx);
         if import.read(cx).is_running() {
-            return Err(tr!("Another import into this vault is on its way").to_owned());
+            return Err(tr!("Another import into this vault is on its way").into());
         }
         import.update(cx, |this, cx| {
             let tick = cx.spawn(async move |this, cx| {

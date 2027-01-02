@@ -12,19 +12,16 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 /// opens it for an hour.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error(
-        "Notion did not accept this key. It may have expired, or a part of it is missing. Copy it again \
-         from the Configuration tab of your connection, or create a new one."
-    )]
+    #[error("{}", tr!("Notion did not accept this key. It may have expired, or a part of it is \
+                       missing. Copy it again from the Configuration tab of your connection, or \
+                       create a new one."))]
     KeyRefused,
     #[error(
         "{}", tr!("This key may not read pages. In the Configuration tab of your connection, \
                    turn on Read content."))]
     MayNotRead,
-    #[error(
-        "This page is not shared with your connection. In Notion, open the page, choose ••• and then \
-         Connections, and add yours."
-    )]
+    #[error("{}", tr!("This page is not shared with your connection. In Notion, open the page, \
+                       choose ••• and then Connections, and add yours."))]
     NotShared,
     #[error("{}", tr!("Notion is busy. Wait some minutes, then continue."))]
     Busy,
@@ -36,10 +33,9 @@ pub enum Error {
     Unreadable(String),
     #[error("{}", tr!("stopped"))]
     Stopped,
-    #[error(
-        "This key belongs to another connection or workspace than the import that is not finished. Use \
-         the key it began with, or discard it and start again."
-    )]
+    #[error("{}", tr!("This key belongs to another connection or workspace than the import that \
+                       is not finished. Use the key it began with, or discard it and start \
+                       again."))]
     OtherAccount,
     #[error("{}", tr!("There is an import from Notion that is not finished. Continue or discard \
                        it first."))]

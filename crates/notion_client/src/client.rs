@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use language::tr;
+use language::{Text, tr};
 use parking_lot::Mutex;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use secrets::Secret;
@@ -259,7 +259,7 @@ fn refusal(status: u16, error: &Value) -> Error {
             status,
             message: error["message"]
                 .as_str()
-                .unwrap_or(tr!("no reason"))
+                .unwrap_or(tr!("no reason").as_str())
                 .to_owned(),
         },
     }
@@ -269,7 +269,7 @@ fn read(body: impl Read) -> io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
     body.take(LARGEST_ANSWER + 1).read_to_end(&mut bytes)?;
     match bytes.len() as u64 > LARGEST_ANSWER {
-        true => Err(io::Error::other(tr!("the answer is too large"))),
+        true => Err(io::Error::other(tr!("the answer is too large").as_str())),
         false => Ok(bytes),
     }
 }
@@ -292,6 +292,6 @@ fn next_cursor(answer: &Value, before: Option<&str>) -> Result<Option<String>> {
     }
 }
 
-pub(crate) fn unreadable(what: &str) -> Error {
-    Error::Unreadable(what.to_owned())
+pub(crate) fn unreadable(what: Text) -> Error {
+    Error::Unreadable(what.into())
 }

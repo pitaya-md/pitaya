@@ -34,29 +34,32 @@ impl Import {
     }
 
     fn text(&self, app: &str, details: &str) -> String {
-        let notes = tr!(count = self.notes, one: "{count} note", other: "{count} notes");
-        let others = tr!(
-            count = self.attachments,
-            one: "{count} other file",
-            other: "{count} other files"
-        );
+        let notes = {
+            let count = self.notes;
+            tr!(count, one: "{count} note", other: "{count} notes")
+        };
+        let others = {
+            let count = self.attachments;
+            tr!(count, one: "{count} other file",
+            other: "{count} other files")
+        };
         let mut text = tr!("What came from {app}: {notes} and {others}.") + "\n";
         let mut add = |line: &str| text.extend(["\n", line, "\n"]);
         if self.here > 0 {
-            add(&tr!(
-                count = self.here,
-                one: "{count} file came before and stayed as it is here.",
-                other: "{count} files came before and stayed as they are here."
-            ));
+            add(&{
+                let count = self.here;
+                tr!(count, one: "{count} file came before and stayed as it is here.",
+                other: "{count} files came before and stayed as they are here.")
+            });
         }
         if self.came_back > 0 {
-            add(&tr!(
-                count = self.came_back,
-                one: "{count} file came before, had been deleted or moved outside of Pitaya, and \
-                      came again.",
+            add(&{
+                let count = self.came_back;
+                tr!(count, one: "{count} file came before, had been deleted or moved outside of \
+                                 Pitaya, and came again.",
                 other: "{count} files came before, had been deleted or moved outside of Pitaya, \
-                        and came again."
-            ));
+                        and came again.")
+            });
         }
         match &self.stopped {
             None => {}

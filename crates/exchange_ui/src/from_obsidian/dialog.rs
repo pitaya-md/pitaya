@@ -32,7 +32,7 @@ use super::{
     settings::{Applied, ThemeSteps, apply, shares_settings},
 };
 
-const FAILURE: &str = tr!("The Vault Was Not Imported");
+const FAILURE: Text = tr!("The Vault Was Not Imported");
 
 /// Asks for the folder of an Obsidian vault and shows what to do with it.
 pub(crate) fn choose_vault(_: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
@@ -97,7 +97,7 @@ async fn open(
 }
 
 const APP: &str = "Obsidian";
-const TITLE: &str = tr!("Import from Obsidian");
+const TITLE: Text = tr!("Import from Obsidian");
 
 fn origin(source: &Source) -> Origin {
     Origin {
@@ -195,16 +195,17 @@ impl ObsidianDialog {
         let source = &self.source;
         let look = match (source.has_config(), self.shares_settings) {
             (false, _) => "",
-            (true, true) => tr!("Themes from Obsidian come to this vault, to choose from."),
-            (true, false) => {
-                tr!(
-                    "Themes from Obsidian come to this vault, which takes the look it had there. \
-                     What was already chosen on the Appearance page stays."
-                )
+            (true, true) => {
+                tr!("Themes from Obsidian come to this vault, to choose from.").as_str()
             }
+            (true, false) => tr!(
+                "Themes from Obsidian come to this vault, which takes the look it had there. \
+                 What was already chosen on the Appearance page stays."
+            )
+            .as_str(),
         };
         let plugins = match source.has_config() {
-            true => tr!("Plugins stay off until you turn them on."),
+            true => tr!("Plugins stay off until you turn them on.").as_str(),
             false => "",
         };
         let text = match &self.folder {
@@ -276,7 +277,7 @@ impl ObsidianDialog {
             })
             .child(
                 self.details(tr!("What comes along"), cx)
-                    .child(muted(text.trim().to_owned(), cx)),
+                    .child(muted(text.trim(), cx)),
             )
             .children(
                 self.problem
@@ -335,7 +336,7 @@ async fn run(
             if import.stopped.is_some() {
                 let text =
                     tr!("Themes, plugins and settings of Obsidian come at the end of the import.");
-                outcome.notes.push(text.to_owned());
+                outcome.notes.push(text.into());
                 return Ok(outcome);
             }
             if let Some(line) = excluded_line(&preferences.excluded, &import) {
@@ -387,28 +388,36 @@ fn excluded_line(excluded: &[String], import: &Import) -> Option<(String, Option
          of the file list too, add these to Excluded files on the General page"
     );
     let is_new = import.notes > 0 && !excluded.is_empty();
-    is_new.then(|| (line.to_owned(), Some(excluded.join(", "))))
+    is_new.then(|| (line.into(), Some(excluded.join(", "))))
 }
 
 /// Says what came into the settings of the vault.
 fn add_settings(outcome: &mut Outcome, applied: Applied, plugins: Added, is_import: bool) {
     let hotkeys = applied.hotkeys;
     let came = [
-        (applied.themes > 0)
-            .then(|| tr!(count = applied.themes, one: "{count} theme", other: "{count} themes")),
-        (plugins.count > 0)
-            .then(|| tr!(count = plugins.count, one: "{count} plugin", other: "{count} plugins")),
-        (applied.templates > 0).then(
-            || tr!(count = applied.templates, one: "{count} template", other: "{count} templates"),
-        ),
-        (applied.bookmarks > 0).then(
-            || tr!(count = applied.bookmarks, one: "{count} bookmark", other: "{count} bookmarks"),
-        ),
-        (applied.properties > 0).then(
-            || tr!(count = applied.properties, one: "{count} property type", other: "{count} property types"),
-        ),
+        (applied.themes > 0).then(|| {
+            let count = applied.themes;
+            tr!(count, one: "{count} theme", other: "{count} themes")
+        }),
+        (plugins.count > 0).then(|| {
+            let count = plugins.count;
+            tr!(count, one: "{count} plugin", other: "{count} plugins")
+        }),
+        (applied.templates > 0).then(|| {
+            let count = applied.templates;
+            tr!(count, one: "{count} template", other: "{count} templates")
+        }),
+        (applied.bookmarks > 0).then(|| {
+            let count = applied.bookmarks;
+            tr!(count, one: "{count} bookmark", other: "{count} bookmarks")
+        }),
+        (applied.properties > 0).then(|| {
+            let count = applied.properties;
+            tr!(count, one: "{count} property type", other: "{count} property types")
+        }),
         (hotkeys > 0).then(|| {
-            tr!(count = hotkeys, one: "{count} keyboard shortcut", other: "{count} keyboard shortcuts")
+            let count = hotkeys;
+            tr!(count, one: "{count} keyboard shortcut", other: "{count} keyboard shortcuts")
         }),
     ];
     outcome.added = came.into_iter().flatten().collect();
@@ -420,7 +429,7 @@ fn add_settings(outcome: &mut Outcome, applied: Applied, plugins: Added, is_impo
         ),
         (applied.has_graph, tr!("the options of the graph")),
     ] {
-        outcome.added.extend(is_there.then(|| name.to_owned()));
+        outcome.added.extend(is_there.then(|| name.to_string()));
     }
     let problems = applied.problems.into_iter().chain(plugins.problems);
     outcome.add(tr!("Not added"), problems.map(|problem| (problem, None)));
@@ -428,19 +437,16 @@ fn add_settings(outcome: &mut Outcome, applied: Applied, plugins: Added, is_impo
         let line = tr!("Shortcuts that run another command too. The Hotkeys page says which");
         outcome.add(
             DIFFERENT,
-            [(line.to_owned(), Some(applied.shared_keys.join(", ")))],
+            [(line.into(), Some(applied.shared_keys.join(", ")))],
         );
     }
     if !plugins.kept.is_empty() {
         let line = tr!("Plugins that this vault had already stay as they were");
-        outcome.add(
-            DIFFERENT,
-            [(line.to_owned(), Some(plugins.kept.join(", ")))],
-        );
+        outcome.add(DIFFERENT, [(line.into(), Some(plugins.kept.join(", ")))]);
     }
     if plugins.count > 0 && is_import {
         let line = tr!("Settings of plugins that name a folder still name the old one");
-        outcome.add(DIFFERENT, [(line.to_owned(), None)]);
+        outcome.add(DIFFERENT, [(line.into(), None)]);
     }
     outcome.offers = plugins.offers;
 }

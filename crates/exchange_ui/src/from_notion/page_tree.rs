@@ -15,8 +15,6 @@ use notion_client::{Choice, Id, Item, ItemKind, Parent, Root};
 use sync_ui::{TreeRow, dialog};
 use ui::{Button, ControlSize, IconName, TextField, TextFieldEvent, ThemeContext, rems_from_px};
 
-use crate::parts::count;
-
 const PADDING: f32 = 4.;
 const MOST_ROWS: usize = 8;
 const MOST_FOUND: usize = 200;
@@ -169,7 +167,10 @@ impl PageTree {
         if databases.is_empty() && pages.is_empty() {
             return tr!("Choose at least one page.").to_string();
         }
-        let chosen = tr!(count = pages.len(), one: "{count} page", other: "{count} pages");
+        let chosen = {
+            let count = pages.len();
+            tr!(count, one: "{count} page", other: "{count} pages")
+        };
         let chosen = match databases.len() {
             0 => chosen,
             count => {
@@ -178,7 +179,10 @@ impl PageTree {
             }
         };
         let minutes = (pages.len() + databases.len()).div_ceil(PACE);
-        let time = tr!(count = minutes, one: "{count} minute", other: "{count} minutes");
+        let time = {
+            let count = minutes;
+            tr!(count, one: "{count} minute", other: "{count} minutes")
+        };
         tr!(
             "{chosen}. Notion allows {pace} requests a minute, so this takes at least {time}, \
              and longer with files or long pages.",
