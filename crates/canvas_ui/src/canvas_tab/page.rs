@@ -8,7 +8,7 @@ use gpui::{
 };
 use json_canvas::{Arrow, BackgroundStyle, Content, Node, Side};
 use thumbnails::{Fit, Picture, Place};
-use ui::{Camera, Icon, ThemeContext};
+use ui::{Camera, Icon, Label, ThemeContext, Tone};
 use vault::VaultPath;
 use workspace::{HoveredNote, NoteSpot};
 
@@ -69,6 +69,15 @@ impl CanvasTab {
         let held = self.held_parts(camera, cx);
         let writing = self.writing_field(camera, cx);
         let count = self.canvas.nodes.len();
+        let hint = (count == 0 && writing.is_none() && self.may_edit(cx)).then(|| {
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(Label::new("Double-click to add a card").tone(Tone::Muted))
+        });
         div()
             .id("canvas-page")
             .debug_selector(|| "canvas-page".into())
@@ -82,9 +91,10 @@ impl CanvasTab {
             .children(cards)
             .children(names)
             .children(labels)
-            .children(held)
+            .children(hint)
             .child(self.surface(cx))
             .children(on_top)
+            .children(held)
             .children(writing)
     }
 
@@ -163,7 +173,8 @@ impl CanvasTab {
         }
     }
 
-    /// The dots that arrows start from, and the area that is being selected.
+    /// The dots that arrows start from, the arrow that is being made, or the area that is being
+    /// selected.
     fn held_parts(&self, camera: Camera, cx: &App) -> Vec<Div> {
         let colors = &cx.theme().colors;
         let drag = self.gesture.as_ref().filter(|gesture| gesture.is_drag);
@@ -177,6 +188,17 @@ impl CanvasTab {
                 .border_color(colors.accent)
                 .bg(colors.accent.opacity(0.1));
             return vec![area];
+        }
+        if let Some(Drag::Arrow { node, side, to }) = drag.map(|gesture| &gesture.drag) {
+            let line = Line {
+                arrow: Arrow::leading_to(*to, &self.canvas.nodes[*node].area, *side),
+                color: None,
+                has_start: false,
+                has_end: true,
+                is_selected: true,
+            };
+            let line = painted(vec![line], camera).size_full();
+            return vec![div().absolute().inset_0().child(line)];
         }
         let Some(node) = self.dotted().filter(|_| drag.is_none()) else {
             return Vec::new();
@@ -228,24 +250,7 @@ impl CanvasTab {
                 is_selected: self.selected.contains(&edge.id),
             })
         });
-        let drag = self.gesture.as_ref().filter(|gesture| gesture.is_drag);
-        let new = drag.and_then(|gesture| match gesture.drag {
-            Drag::Arrow { node, side, to } => Some(Line {
-                arrow: Arrow::leading_to(to, &self.canvas.nodes[node].area, side),
-                color: None,
-                has_start: false,
-                has_end: true,
-                is_selected: true,
-            }),
-            _ => None,
-        });
-        let lines: Vec<_> = lines.chain(new).collect();
-        canvas(
-            |_, _, _| (),
-            move |bounds, (), window, cx| {
-                paint_lines(&lines, camera, bounds, window, cx);
-            },
-        )
+        painted(lines.collect(), camera)
     }
 
     fn labels(&self, camera: Camera, in_view: &[usize], cx: &App) -> Vec<Div> {
@@ -516,6 +521,13 @@ impl CanvasTab {
         let location = self.vault.read(cx).vault().location_of(path);
         self.pictures.read(cx).image(&location).cloned()
     }
+}
+
+fn painted(lines: Vec<Line>, camera: Camera) -> gpui::Canvas<()> {
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, cx| paint_lines(&lines, camera, bounds, window, cx),
+    )
 }
 
 fn at(bounds: Bounds<Pixels>) -> Div {

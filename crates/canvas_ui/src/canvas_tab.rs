@@ -383,6 +383,8 @@ impl CanvasTab {
             .icon(IconName::Note)
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, window, cx| {
+                // The focus comes back here when the list closes.
+                this.focus.focus(window, cx);
                 let (tab, workspace) = (cx.weak_entity(), this.workspace.clone());
                 window.defer(cx, move |window, cx| {
                     let choose = |workspace: &mut Workspace, cx: &mut Context<Workspace>| {

@@ -58,9 +58,10 @@ impl Arrow {
         let start = side.of(from);
         let reach = (away(start, to) / 2.).clamp(LEAST_REACH, MOST_REACH);
         let (across, down) = side.direction();
+        let one = (start.0 + across * reach, start.1 + down * reach);
         Self {
             from: start,
-            controls: [(start.0 + across * reach, start.1 + down * reach), to],
+            controls: [one, (one.0.midpoint(to.0), one.1.midpoint(to.1))],
             to,
         }
     }
