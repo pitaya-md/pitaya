@@ -8,6 +8,7 @@ use gpui::{
     Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point, TestAppContext,
     VisualTestContext, point, px,
 };
+use json_canvas::Content;
 use test_window::TestWindow;
 
 const PLAN: &str = r##"{"nodes":[
@@ -167,6 +168,60 @@ fn an_edit_writes_only_what_changes_and_undo_takes_it_back(cx: &mut TestAppConte
     window.keys("escape", cx);
     assert!(file(cx).contains("},\n{\"id\":"));
     assert_eq!(tab.read_with(cx, |tab, _| tab.canvas().nodes.len()), 4);
+}
+
+#[gpui::test]
+fn colors_groups_and_labels_are_written_as_single_fields(cx: &mut TestAppContext) {
+    let (window, tab) = open(PLAN, cx);
+    let file = |cx: &mut TestAppContext| {
+        window.save(cx);
+        window.on_disk("Plan.canvas").unwrap()
+    };
+    let click = |position: Point<Pixels>, cx: &mut TestAppContext| {
+        let mut visual = VisualTestContext::from_window(cx.windows()[0], cx);
+        visual.simulate_click(position, Modifiers::none());
+        cx.run_until_parked();
+    };
+    click(middle("canvas-card-text", cx), cx);
+    window.click("canvas-color", cx);
+    window.click("canvas-color-Green", cx);
+    let green = "\"width\":250,\"height\":120,\"color\":\"4\"},\n{\"id\":\"note\"";
+    let colored = PLAN.replace("\"width\":250,\"height\":120},\n{\"id\":\"note\"", green);
+    assert_eq!(file(cx), colored);
+    window.click("canvas-color", cx);
+    window.click("canvas-color-No Color", cx);
+    assert_eq!(file(cx), PLAN);
+
+    window.keys("ctrl-a", cx);
+    window.click("canvas-group", cx);
+    window.typed("All", cx);
+    window.keys("enter", cx);
+    assert!(!window.shows("canvas-naming", cx));
+    let canvas = tab.read_with(cx, |tab, _| tab.canvas().clone());
+    let group = Content::Group {
+        label: Some("All".into()),
+        background: None,
+    };
+    assert_eq!(canvas.nodes[0].content, group);
+    assert_eq!(canvas.nodes[0].area.sides(), [-20., -20., 570., 340.]);
+    window.keys("enter", cx);
+    window.typed("Other", cx);
+    window.keys("escape", cx);
+    window.keys("ctrl-z ctrl-z", cx);
+    assert_eq!(file(cx), PLAN);
+
+    let between = |cx: &mut TestAppContext| {
+        let (from, to) = (
+            middle("canvas-card-text", cx),
+            middle("canvas-card-note", cx),
+        );
+        point((from.x + to.x) / 2., from.y)
+    };
+    double_click(between(cx), cx);
+    window.typed("then", cx);
+    window.keys("enter", cx);
+    let labeled = PLAN.replace("\"note\"}]", "\"note\",\"label\":\"then\"}]");
+    assert_eq!(file(cx), labeled);
 }
 
 #[gpui::test]

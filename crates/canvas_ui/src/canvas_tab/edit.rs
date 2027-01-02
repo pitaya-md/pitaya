@@ -9,7 +9,6 @@ use gpui::{
     IntoElement, KeyBinding, ParentElement, Styled, Subscription, Window, div, px,
 };
 use json_canvas::{Area, Change, Content, Edit, Side};
-use language::tr;
 use ui::{Camera, ThemeContext};
 use uuid::Uuid;
 use vault::VaultPath;
@@ -52,7 +51,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     ]);
 }
 
-fn new_id() -> String {
+pub(super) fn new_id() -> String {
     let mut id = Uuid::new_v4().simple().to_string();
     id.truncate(16);
     id
@@ -70,7 +69,12 @@ impl CanvasTab {
     }
 
     /// Whether the text of the file is another one now.
-    fn write(&mut self, changes: &[Change], joins_last: bool, cx: &mut Context<Self>) -> bool {
+    pub(super) fn write(
+        &mut self,
+        changes: &[Change],
+        joins_last: bool,
+        cx: &mut Context<Self>,
+    ) -> bool {
         if !self.may_edit(cx) {
             return false;
         }
@@ -313,6 +317,7 @@ impl CanvasTab {
     }
 
     pub(super) fn finish_writing(&mut self, cx: &mut Context<Self>) {
+        self.finish_naming(cx);
         let Some(writing) = self.writing.take() else {
             return;
         };
