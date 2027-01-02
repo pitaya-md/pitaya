@@ -719,7 +719,10 @@ fn a_server_that_went_back_to_a_backup_gets_the_newer_text_again() {
     let world = World::new();
     let mut devices = pair(&world);
     devices[0].write("note.md", "one\n");
+    devices[0].write("other.md", "old\n");
     devices[0].write("deleted.md", "old\n");
+    world.settle(&mut devices);
+    devices[1].delete("deleted.md");
     world.settle(&mut devices);
     let backup = world.server.fork(world.clock.clone());
 
