@@ -771,7 +771,11 @@ impl Engine {
     /// is only a precaution.
     pub fn set_listening(&mut self, is_listening: bool) {
         self.is_listening = is_listening;
-        if is_listening && matches!(self.interrupted, Some((Some(Problem::Offline), _))) {
+        let is_back = matches!(
+            self.interrupted,
+            Some((Some(Problem::Offline | Problem::Server(_)), _))
+        );
+        if is_listening && is_back {
             self.interrupted = None;
         }
         self.server_due = self.server_due.min(self.now() + SERVER_LOOK);
