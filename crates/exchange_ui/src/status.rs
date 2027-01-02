@@ -58,9 +58,13 @@ impl ImportStatus {
             .child(menu)
     }
 
-    fn finished() -> Div {
-        let button =
-            Button::status_item("import-status", tr!("Import Finished")).icon(IconName::Check);
+    fn ended(is_whole: bool) -> Div {
+        let (text, icon) = if is_whole {
+            (tr!("Import Finished"), IconName::Check)
+        } else {
+            (tr!("Import Stopped"), IconName::CircleInfo)
+        };
+        let button = Button::status_item("import-status", text).icon(icon);
         div().child(button.on_click(|_, window, cx| {
             let action =
                 Commands::get(SHOW_RESULT, cx).map(|command| command.action().boxed_clone());
@@ -76,7 +80,7 @@ impl Render for ImportStatus {
         let import = self.import.read(cx);
         let item = match (import.text(), import.last()) {
             (Some(text), _) => Some(self.running(text)),
-            (None, Some((_, true))) => Some(Self::finished()),
+            (None, Some((outcome, true))) => Some(Self::ended(outcome.is_whole)),
             (None, _) => None,
         };
         let item = item.map(|item| item.debug_selector(|| "import-status".to_owned()));
