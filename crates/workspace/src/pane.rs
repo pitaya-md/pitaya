@@ -3,14 +3,14 @@ use std::{mem, path::Path, rc::Rc, sync::Arc};
 use futures::FutureExt;
 use gpui::{
     App, Context, DragMoveEvent, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
-    InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString, Styled,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString, Size, Styled,
     Subscription, Task, WeakEntity, Window, div, prelude::FluentBuilder, px,
 };
 use jiff::Zoned;
 use language::{Text, tr};
 use ui::{
-    ActiveTabPlace, Button, ButtonVariant, DraggedNode, IconName, KeybindingHint, Label, LabelSize,
-    ListRow, TabBar, ThemeContext, Tone, rems_from_px,
+    Button, ButtonVariant, DraggedNode, IconName, KeybindingHint, Label, LabelSize, ListRow,
+    RaisedTabs, TabBar, ThemeContext, Tone, rems_from_px,
 };
 use vault::VaultPath;
 
@@ -21,7 +21,7 @@ use crate::{
         SplitRight, TogglePinnedTab,
     },
     commands::Commands,
-    drop_place::{DropPlace, Edge},
+    drop_place::{DropMark, DropPlace, Edge},
     item::{ActiveItem, ItemEvent, ItemHandle, ItemKind, ItemKinds, Location, OpenItem, Reveal},
     look,
     note_hover::NoteSpot,
@@ -32,7 +32,7 @@ use crate::{
     session::{NotePosition, PaneState, TabState, TabType},
     tab_menu,
     workspace_view::Workspace,
-    workspace_view::top_bar::{Tabs, has_plain_page, top_bar},
+    workspace_view::top_bar::{Tabs, free_area, has_plain_page, top_bar},
 };
 
 /// The space after the last tab, for the curve at the foot of the active one.
@@ -49,6 +49,7 @@ pub struct Pane {
     recent: Vec<TabId>,
     /// Where the user drags a tab or a file over the content.
     drop_place: Option<DropPlace>,
+    drop_mark: Option<DropMark>,
     focus: FocusHandle,
     _subscriptions: [Subscription; 3],
 }
@@ -164,6 +165,7 @@ impl Pane {
             active: 0,
             recent: Vec::new(),
             drop_place: None,
+            drop_mark: None,
             focus,
         }
     }
@@ -649,12 +651,7 @@ impl Pane {
         within.map(|tab| tab.id.clone()).collect()
     }
 
-    fn tab_bar(
-        &self,
-        place: Option<ActiveTabPlace>,
-        is_current: bool,
-        cx: &Context<Self>,
-    ) -> impl IntoElement + use<> {
+    fn tab_bar(&self, raised: Option<RaisedTabs>, is_current: bool, cx: &Context<Self>) -> TabBar {
         let tabs = self.tabs.iter().map(|tab| {
             let has_problem = tab.item().is_some_and(|item| item.has_problem(cx));
             let id = gpui::ElementId::Name(tab.id.0.to_string().into());
@@ -672,7 +669,7 @@ impl Pane {
         let (selecting, closing) = (cx.weak_entity(), cx.weak_entity());
         let (dropping, showing) = (cx.weak_entity(), cx.weak_entity());
         TabBar::new("tabs", tr!("Tabs"))
-            .when_some(place, TabBar::active_place)
+            .when_some(raised, TabBar::raised)
             .current(is_current)
             .tabs(tabs)
             .active(self.active)
@@ -741,6 +738,7 @@ impl Pane {
         &self,
         is_hidden: bool,
         is_current: bool,
+        is_window_top: bool,
         cx: &Context<Self>,
     ) -> Option<Tabs> {
         if self.tabs.is_empty() || is_hidden {
@@ -748,16 +746,17 @@ impl Pane {
         }
         let another = Button::icon_only("another-tab", IconName::Plus, tr!("Open Another Note"));
         let another = another.action(Box::new(OpenQuickSwitcher));
-        let place = has_plain_page(cx).then(ActiveTabPlace::default);
-        let tabs = self.tab_bar(place.clone(), is_current, cx);
-        let element = div()
+        let end = div()
             .flex()
+            .flex_1()
             .items_center()
-            .min_w_0()
-            .child(div().min_w_0().child(tabs))
+            .h_full()
             .child(div().flex_none().pl(AFTER_TABS).child(another))
-            .into_any_element();
-        Some(Tabs { element, place })
+            .child(free_area(is_window_top));
+        let raised = has_plain_page(cx).then(RaisedTabs::default);
+        let tabs = self.tab_bar(raised.clone(), is_current, cx).end(end);
+        let element = tabs.into_any_element();
+        Some(Tabs { element, raised })
     }
 
     fn drag_over<T: 'static>(
@@ -769,6 +768,11 @@ impl Pane {
         let place = DropPlace::at(event.event.position, event.bounds);
         if self.drop_place != place {
             self.drop_place = place;
+            let pane = event.bounds.size;
+            match &mut self.drop_mark {
+                Some(mark) => mark.show(place, pane),
+                mark => *mark = place.map(|place| DropMark::new(place, pane, cx)),
+            }
             cx.notify();
         }
     }
@@ -1057,8 +1061,10 @@ impl Render for Pane {
             let workspace = workspace.read(cx);
             workspace.is_split().then(|| {
                 let ends = workspace.ends_of(&self.id, window, cx);
-                let tabs = self.tabs_with_button(false, workspace.is_active(&self.id), cx);
-                let (bar, top) = top_bar(ends, tabs, workspace.is_at_top(&self.id), cx);
+                let (is_active, is_top) =
+                    (workspace.is_active(&self.id), workspace.is_at_top(&self.id));
+                let tabs = self.tabs_with_button(false, is_active, is_top, cx);
+                let (bar, top) = top_bar(ends, tabs, is_top, cx);
                 (bar, has_plain_page(cx).then(|| workspace.place_page(top)))
             })
         });
@@ -1075,7 +1081,16 @@ impl Render for Pane {
         if !cx.has_active_drag() {
             self.drop_place = None;
         }
-        let drop_mark = self.drop_place.map(|place| place.mark(cx));
+        if let Some(mark) = &mut self.drop_mark {
+            if self.drop_place.is_none() {
+                mark.show(None, Size::default());
+            }
+            if mark.advance(cx) {
+                window.request_animation_frame();
+            }
+        }
+        self.drop_mark.take_if(|mark| mark.is_gone());
+        let drop_mark = self.drop_mark.as_ref().map(|mark| mark.render(cx));
         div()
             .key_context("Pane")
             .track_focus(&self.focus)
