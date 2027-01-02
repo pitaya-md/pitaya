@@ -4,7 +4,6 @@ mod blocks;
 mod board;
 mod layer;
 mod look;
-mod roomy;
 mod source;
 mod tab;
 mod view;
