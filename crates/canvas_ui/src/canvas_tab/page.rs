@@ -148,7 +148,13 @@ impl CanvasTab {
         // The size is known while the window draws, when a change does not make it draw again.
         let tab = cx.weak_entity();
         cx.defer(move |cx| {
-            tab.update(cx, |_, cx| cx.notify()).ok();
+            tab.update(cx, |this, cx| {
+                if let Some(id) = this.wanted.take() {
+                    this.go_to(id, cx);
+                }
+                cx.notify();
+            })
+            .ok();
         });
     }
 

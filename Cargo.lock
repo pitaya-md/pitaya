@@ -6064,6 +6064,7 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "imbl",
+ "json_canvas",
  "log",
  "markdown",
  "percent-encoding",

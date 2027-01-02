@@ -1,11 +1,15 @@
 use std::ops::Range;
 
+use json_canvas::{Says, Written};
 use markdown::{Document, Patch, PropertyChange, Replacement, Value, patch_frontmatter};
 use vault::VaultPath;
 
 use crate::{
     LinkSyntax, Note, Snapshot,
-    extract::{SourceLink, SourceSubpath, body_links, properties_of, with_property_links},
+    extract::{
+        SourceLink, SourceSubpath, body_links, card_subpath, properties_of, with_property_links,
+    },
+    index::is_canvas,
     snapshot::{File, FileId, Match},
     spelling::{Escaping, encode_path, path_end, protect_fragment, relative_path, wiki_target},
     target::Target,
@@ -63,8 +67,84 @@ pub(crate) struct Place<'a> {
 }
 
 impl Relinking {
-    /// The change to a note that keeps its links right, with the links for which that failed.
+    /// The change to a note or a canvas that keeps its links right, with the links for which that
+    /// failed.
     pub fn patch(&self, source: &str, place: Place<'_>) -> (Patch, Vec<UnwritableLink>) {
+        match is_canvas(place.before) {
+            true => self.patch_canvas(source, place),
+            false => self.patch_note(source, place),
+        }
+    }
+
+    /// Only changes the texts that need it. All else in the file stays as another app wrote it, and
+    /// a file that is not valid has no change.
+    fn patch_canvas(&self, source: &str, place: Place<'_>) -> (Patch, Vec<UnwritableLink>) {
+        let mut replacements = Vec::new();
+        let mut unwritable = Vec::new();
+        let mut replace = |old: &Written, new: &str| {
+            replacements.push(Replacement {
+                range: old.range.clone(),
+                text: old.with(new),
+            });
+        };
+        for card in json_canvas::cards(source).unwrap_or_default() {
+            let (path, subpath) = match card.says {
+                Says::Text(text) => {
+                    let (patch, links) = self.patch_note(&text.text, place);
+                    unwritable.extend(links);
+                    if !patch.is_empty() {
+                        replace(&text, &patch.apply(&text.text));
+                    }
+                    continue;
+                }
+                Says::File { path, subpath } => (path, subpath),
+                Says::Group {
+                    background: Some(path),
+                    ..
+                } => (path, None),
+                Says::Group { .. } | Says::Link(_) => continue,
+            };
+            match self {
+                Self::Files(change) => {
+                    let FilesChange { before, after } = &**change;
+                    let id =
+                        destination_to_restore(before, after, LinkSyntax::Card, &path.text, place);
+                    if let Some(file) = id.and_then(|id| after.file(id)) {
+                        replace(&path, file.path.as_str());
+                    }
+                }
+                Self::Heading(change) => {
+                    let Some(subpath) = subpath else {
+                        continue;
+                    };
+                    let link = SourceLink {
+                        syntax: LinkSyntax::Card,
+                        is_embed: true,
+                        is_shown: true,
+                        range: 0..0,
+                        target_range: 0..0,
+                        target: path.text.as_str().into(),
+                        subpath: card_subpath(&subpath.text),
+                        subpath_range: Some(0..subpath.text.len()),
+                        alias: None,
+                    };
+                    match change.relink(&link, &subpath.text, place) {
+                        Relink::Keep => {}
+                        Relink::Replace(_, text) => replace(&subpath, &format!("#{text}")),
+                        Relink::Rewrite(_) | Relink::Unwritable => {
+                            unwritable.push(UnwritableLink {
+                                path: place.after.clone(),
+                                text: format!("{}{}", path.text, subpath.text),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        (Patch::new(replacements).unwrap_or_default(), unwritable)
+    }
+
+    fn patch_note(&self, source: &str, place: Place<'_>) -> (Patch, Vec<UnwritableLink>) {
         let mut unwritable = Vec::new();
         let mut give_up = |text: &str| {
             unwritable.push(UnwritableLink {
@@ -158,10 +238,11 @@ pub(crate) fn destination_to_restore(
     target: &str,
     place: Place<'_>,
 ) -> Option<FileId> {
-    let old = before.resolve(&Target::of(syntax, target, place.before)?)?;
+    let old = before.find(syntax, target, place.before)?;
     let new = Target::of(syntax, target, place.after).and_then(|target| after.resolve(&target));
     let is_right = new.is_some_and(|new| {
-        let names_path = target.contains('/') || old.by == Match::Near;
+        let names_path =
+            target.contains('/') || old.by == Match::Near || syntax == LinkSyntax::Card;
         new.file == old.file && (new.by >= old.by || !names_path)
     });
     (!is_right).then_some(old.file)

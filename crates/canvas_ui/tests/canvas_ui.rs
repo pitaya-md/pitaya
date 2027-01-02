@@ -57,6 +57,22 @@ fn a_canvas_shows_its_cards_and_follows_the_files(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_link_in_a_canvas_leads_to_its_card(cx: &mut TestAppContext) {
+    let (window, tab) = open(PLAN, cx);
+    let place = PLAN.find("Salaries").unwrap();
+    window.update(cx, |workspace, window, cx| {
+        workspace.open_path(
+            test_window::vault_path("Plan.canvas"),
+            Some(place..place),
+            window,
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    tab.read_with(cx, |tab, _| assert_eq!(tab.active_card(), Some("gone")));
+}
+
+#[gpui::test]
 fn a_file_that_is_no_canvas_stays_as_it_is(cx: &mut TestAppContext) {
     let broken = "{\"nodes\": [oh no";
     let (window, tab) = open(broken, cx);

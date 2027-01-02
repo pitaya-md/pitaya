@@ -12,7 +12,7 @@ use vault::{Change, Vault, VaultEvent, VaultPath};
 
 use crate::{
     IndexError, Snapshot, cache,
-    extract::read_note,
+    extract::{read_canvas, read_note},
     snapshot::{ReadNote, Stamp},
     tasks::INBOX,
 };
@@ -45,7 +45,7 @@ impl Index {
         };
         for entry in files.entries().filter(|entry| !entry.is_folder()) {
             index.snapshot.add_file(entry.path());
-            if entry.path().is_markdown() {
+            if is_indexed(entry.path()) {
                 index.waiting.insert(entry.path().clone());
             }
         }
@@ -159,7 +159,7 @@ impl Index {
     }
 
     fn wait_for(&mut self, path: &VaultPath) {
-        if path.is_markdown() {
+        if is_indexed(path) {
             self.waiting.insert(path.clone());
         }
     }
@@ -219,13 +219,27 @@ impl Index {
     }
 }
 
+/// Notes, and canvases for their links.
+pub(crate) fn is_indexed(path: &VaultPath) -> bool {
+    path.is_markdown() || is_canvas(path)
+}
+
+pub(crate) fn is_canvas(path: &VaultPath) -> bool {
+    let extension = path.split_extension().1;
+    extension.is_some_and(|extension| extension.eq_ignore_ascii_case("canvas"))
+}
+
 fn read(vault: &Vault, path: &VaultPath) -> Option<ReadNote> {
     let note = vault
         .read(path)
         .inspect_err(|error| log::debug!("left out of the notes index: {error}"))
         .ok()?;
+    let read = match is_canvas(path) {
+        true => read_canvas(&note.text)?,
+        false => read_note(&note.text)?,
+    };
     Some(ReadNote {
-        note: Arc::new(read_note(&note.text)?),
+        note: Arc::new(read),
         stamp: Stamp::from(&note.stamp),
     })
 }
