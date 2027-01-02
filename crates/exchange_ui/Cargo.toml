@@ -23,6 +23,7 @@ import.workspace = true
 jiff.workspace = true
 live_index.workspace = true
 log.workspace = true
+logseq.workspace = true
 note_edit.workspace = true
 notes_index.workspace = true
 notion.workspace = true

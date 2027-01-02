@@ -31,7 +31,7 @@ pub use plugins::{ObsidianPlugin, PLUGIN_FOLDER, PluginError, Trial};
 pub use preferences::{
     Appearance, Attachments, DailyNotes, Preferences, PropertyKind, Scheme, Template,
 };
-pub use source::{Source, SourceError};
+pub use source::Source;
 pub use theme::{
     ConvertedTheme, FontReason, IconReason, LeftOutFont, LeftOutIcon, LeftOutOptions,
     ObsidianTheme, PictureReason, ThemeError,
