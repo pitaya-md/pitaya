@@ -73,7 +73,8 @@ fn copy_file(
     let unreadable = |error: io::Error| Ok(Err(LeftOutReason::Unreadable(error.to_string())));
     let name = path.name().to_lowercase();
     let is_drawing = name.ends_with(".excalidraw") || name.ends_with(".excalidraw.md");
-    if is_drawing || !path.is_markdown() {
+    let is_canvas = name.ends_with(".canvas");
+    if is_drawing || !(is_canvas || path.is_markdown()) {
         if let Err(error) = fs::copy(&file.location, target) {
             return match File::open(&file.location) {
                 Err(error) => unreadable(error),
@@ -98,7 +99,9 @@ fn copy_file(
         for link in unwritable {
             findings.add(Finding::Link, format!("{} in {}", link.text, link.path));
         }
-        inspect(path, &text, &mut findings);
+        if !is_canvas {
+            inspect(path, &text, &mut findings);
+        }
         let new = (!patch.is_empty()).then(|| patch.apply(&text));
         needs = links.attachments(path, new.as_deref().unwrap_or(&text));
         if is_template {
