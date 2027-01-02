@@ -5,13 +5,14 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-use import::{ImportError, LeftOut, LeftOutReason};
 use parking_lot::Mutex;
 use zip::{DateTime, ZipArchive, result::ZipError};
 
+use crate::{ImportError, LeftOut, LeftOutReason};
+
 /// What any archive may hold, however small it is.
 const ALWAYS_ALLOWED: u64 = 1 << 30;
-/// Notion's pages get some twenty times smaller in an archive, and pictures hardly at all. Deflate can
+/// Pages get some twenty times smaller in an archive, and pictures hardly at all. Deflate can
 /// make zeros a thousand times smaller, which only an archive made to do harm has use for.
 const MOST_GROWTH: u64 = 100;
 /// More folders than this inside each other are not a name that a disk takes.
@@ -19,7 +20,7 @@ const MOST_FOLDERS: usize = 64;
 
 /// How many more bytes may come out of an archive. What the archive says about its sizes is not
 /// trusted: this counts what really comes.
-pub(crate) struct Allowance(AtomicU64);
+pub struct Allowance(AtomicU64);
 
 /// An archive gave more than its [`Allowance`].
 #[derive(Debug, thiserror::Error)]
@@ -27,7 +28,7 @@ pub(crate) struct Allowance(AtomicU64);
 struct Exceeded;
 
 impl Allowance {
-    pub(crate) fn for_archive(size: u64) -> Self {
+    pub fn for_archive(size: u64) -> Self {
         let most = size.saturating_mul(MOST_GROWTH);
         Self(AtomicU64::new(most.saturating_add(ALWAYS_ALLOWED)))
     }
@@ -41,7 +42,7 @@ impl Allowance {
     }
 }
 
-pub(crate) fn is_exceeded(error: &io::Error) -> bool {
+pub fn is_exceeded(error: &io::Error) -> bool {
     error.get_ref().is_some_and(|inner| inner.is::<Exceeded>())
 }
 
@@ -58,11 +59,11 @@ impl<R: Read> Read for Counted<'_, R> {
     }
 }
 
-pub(crate) struct Archive(Mutex<ZipArchive<BufReader<File>>>);
+pub struct Archive(Mutex<ZipArchive<BufReader<File>>>);
 
 /// A file in an [`Archive`].
 #[derive(Debug)]
-pub(crate) struct Entry {
+pub struct Entry {
     index: usize,
     /// With `/` between its parts, which are all names.
     pub path: String,
@@ -74,7 +75,7 @@ pub(crate) struct Entry {
 
 impl Entry {
     /// Whether two files of one path are the same, so that one of them is enough.
-    pub(crate) fn is_same(&self, other: &Self) -> bool {
+    pub fn is_same(&self, other: &Self) -> bool {
         (self.size, self.checksum) == (other.size, other.checksum)
     }
 }
@@ -86,18 +87,18 @@ fn exported_in(time: Option<DateTime>) -> Option<i16> {
 }
 
 impl Archive {
-    pub(crate) fn open(file: File) -> Result<Self, ZipError> {
+    pub fn open(file: File) -> Result<Self, ZipError> {
         Ok(Self(Mutex::new(ZipArchive::new(BufReader::new(file))?)))
     }
 
     /// The files, and those that cannot come.
-    pub(crate) fn entries(&self) -> Result<(Vec<Entry>, Vec<LeftOut>), ZipError> {
+    pub fn entries(&self) -> Result<(Vec<Entry>, Vec<LeftOut>), ZipError> {
         let archive = &mut *self.0.lock();
         let mut entries = Vec::with_capacity(archive.len());
         let mut left_out = Vec::new();
         for index in 0..archive.len() {
             let file = archive.by_index_raw(index)?;
-            // Notion writes UTF-8 without saying so, and `name` would read another encoding then.
+            // Some apps write UTF-8 without saying so, and `name` would read another encoding then.
             let name = match std::str::from_utf8(file.name_raw()) {
                 Ok(name) => name.to_owned(),
                 Err(_) => file.name()?.into_owned(),
@@ -138,12 +139,7 @@ impl Archive {
     }
 
     /// Reads at most `most` bytes from the start of a file.
-    pub(crate) fn read(
-        &self,
-        entry: &Entry,
-        most: u64,
-        allowance: &Allowance,
-    ) -> io::Result<Vec<u8>> {
+    pub fn read(&self, entry: &Entry, most: u64, allowance: &Allowance) -> io::Result<Vec<u8>> {
         let archive = &mut *self.0.lock();
         let reader = archive.by_index(entry.index).map_err(io::Error::from)?;
         let mut bytes = Vec::new();
@@ -153,7 +149,7 @@ impl Archive {
     }
 
     /// Writes a file to `target`, where nothing is yet.
-    pub(crate) fn copy(
+    pub fn copy(
         &self,
         entry: &Entry,
         target: &Path,
@@ -176,7 +172,7 @@ impl Archive {
     }
 
     /// An archive that is a file of this one.
-    pub(crate) fn inner(&self, entry: &Entry, allowance: &Allowance) -> Result<Self, ZipError> {
+    pub fn inner(&self, entry: &Entry, allowance: &Allowance) -> Result<Self, ZipError> {
         let mut file = tempfile::tempfile()?;
         match self.copy_to(entry, &mut file, allowance) {
             Ok(()) => {}

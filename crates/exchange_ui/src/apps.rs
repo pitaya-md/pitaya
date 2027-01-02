@@ -12,7 +12,7 @@ use ui::{Card, FocusNext, FocusPrevious, Label, ModalKind, rems_from_px};
 use workspace::Workspace;
 
 use crate::{
-    from_evernote, from_logseq, from_notion, from_obsidian,
+    from_bear, from_evernote, from_logseq, from_notion, from_obsidian,
     parts::{frame, muted},
 };
 
@@ -25,10 +25,17 @@ pub(crate) enum OtherApp {
     Notion,
     Evernote,
     Logseq,
+    Bear,
 }
 
 impl OtherApp {
-    pub const ALL: [Self; 4] = [Self::Obsidian, Self::Notion, Self::Evernote, Self::Logseq];
+    pub const ALL: [Self; 5] = [
+        Self::Obsidian,
+        Self::Notion,
+        Self::Evernote,
+        Self::Logseq,
+        Self::Bear,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -36,6 +43,7 @@ impl OtherApp {
             Self::Notion => "Notion",
             Self::Evernote => "Evernote",
             Self::Logseq => "Logseq",
+            Self::Bear => "Bear",
         }
     }
 
@@ -45,6 +53,7 @@ impl OtherApp {
             Self::Notion => "Import from Notion",
             Self::Evernote => "Import from Evernote",
             Self::Logseq => "Import from Logseq",
+            Self::Bear => "Import from Bear",
         }
     }
 
@@ -55,6 +64,7 @@ impl OtherApp {
             Self::Notion => "import.notion",
             Self::Evernote => "import.evernote",
             Self::Logseq => "import.logseq",
+            Self::Bear => "import.bear",
         }
     }
 
@@ -65,6 +75,7 @@ impl OtherApp {
             Self::Notion => "An export file, or your account",
             Self::Evernote => "The .enex files of your notebooks, one or more at a time",
             Self::Logseq => "The folder of a graph",
+            Self::Bear => "A .bear2bk file, which Bear makes as a backup",
         }
     }
 
@@ -79,6 +90,7 @@ impl OtherApp {
             Self::Notion => from_notion::start(workspace, window, cx),
             Self::Evernote => from_evernote::start(workspace, window, cx),
             Self::Logseq => from_logseq::start(workspace, window, cx),
+            Self::Bear => from_bear::start(workspace, window, cx),
         }
     }
 
@@ -98,6 +110,7 @@ impl OtherApp {
             Self::Notion => icon!("notion.svg"),
             Self::Evernote => icon!("evernote.svg"),
             Self::Logseq => icon!("logseq.svg"),
+            Self::Bear => icon!("bear.svg"),
         };
         img(icon).flex_none().size(rems_from_px(ICON_SIZE))
     }

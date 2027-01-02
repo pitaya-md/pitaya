@@ -1,6 +1,6 @@
 //! What the dialogs of imports have in common.
 
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 
 use anyhow::Result;
 use gpui::{
@@ -36,7 +36,25 @@ pub(crate) fn choose<F: Future<Output = ()>>(
     choose_all(options, failure, open, window, cx);
 }
 
-/// Does the same for several files.
+/// Reads what the person chose, away from the screen, and tells them when that fails.
+pub(crate) async fn read<T: Send + 'static, E: std::error::Error + Send + Sync + 'static>(
+    failure: &'static str,
+    read: impl FnOnce() -> Result<T, E> + Send + 'static,
+    workspace: &WeakEntity<Workspace>,
+    cx: &mut AsyncWindowContext,
+) -> Option<Arc<T>> {
+    match cx.background_spawn(async move { read() }).await {
+        Ok(source) => Some(Arc::new(source)),
+        Err(error) => {
+            workspace
+                .update(cx, |workspace, cx| workspace.report(failure, &error, cx))
+                .ok();
+            None
+        }
+    }
+}
+
+/// Does the same as [`choose`] for several files.
 pub(crate) fn choose_all<F: Future<Output = ()>>(
     options: PathPromptOptions,
     failure: &'static str,

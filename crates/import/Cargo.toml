@@ -13,6 +13,9 @@ workspace = true
 path = "src/import.rs"
 
 [dependencies]
+# Without a feature of its own, `zip` takes the backend that this one turns on.
+flate2.workspace = true
+jiff.workspace = true
 log.workspace = true
 notes_index.workspace = true
 parking_lot.workspace = true
@@ -20,9 +23,10 @@ percent-encoding.workspace = true
 properties.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
 vault.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 pretty_assertions.workspace = true
-tempfile.workspace = true

@@ -6,14 +6,15 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use import::{Incoming, LeftOut, LeftOutReason, Names, file_name, portable};
+use import::{
+    Allowance, Archive, ArchiveError, Entry, Incoming, LeftOut, LeftOutReason, Names, file_name,
+    is_exceeded, portable,
+};
 use notes_index::in_parallel;
 use percent_encoding::percent_decode_str;
 use vault::VaultPath;
-use zip::result::ZipError;
 
 use crate::{
-    archive::{Allowance, Archive, Entry, is_exceeded},
     column::{Seen, Sight, cells, words},
     csv::{self, Table},
     database::{Collection, Database, Group, PageFacts, groups},
@@ -36,7 +37,7 @@ pub enum SourceError {
         source: io::Error,
     },
     #[error("this file is not a zip archive, or it is damaged: {0}")]
-    Damaged(ZipError),
+    Damaged(ArchiveError),
     #[error(
         "the archive holds far more than its size allows, so it is damaged or not safe to open"
     )]
@@ -125,7 +126,7 @@ impl Source {
         let size = file.metadata().map_err(unreadable)?.len();
         let allowance = Allowance::for_archive(size);
         let damaged = |error| match error {
-            ZipError::Io(error) if is_exceeded(&error) => SourceError::TooLarge,
+            ArchiveError::Io(error) if is_exceeded(&error) => SourceError::TooLarge,
             error => SourceError::Damaged(error),
         };
         let outer = Archive::open(file).map_err(damaged)?;

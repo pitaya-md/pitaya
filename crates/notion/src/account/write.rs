@@ -1,12 +1,6 @@
-use std::{
-    borrow::Cow,
-    fs::{self, FileTimes},
-    io,
-    path::Path,
-    time::SystemTime,
-};
+use std::{borrow::Cow, fs, io, path::Path, time::SystemTime};
 
-use import::{Findings, Fitted, Import, ImportError, Incoming, Links, Target, Written};
+use import::{Findings, Fitted, Import, ImportError, Incoming, Links, Target, Written, set_times};
 use jiff::Timestamp;
 use notion_client::Id;
 use vault::VaultPath;
@@ -159,19 +153,10 @@ fn write_page<'f>(
     let edited = record.page["last_edited_time"].as_str();
     let edited: Option<Timestamp> = edited.and_then(|time| time.parse().ok());
     if let Some(edited) = edited {
-        keep_time(target, edited);
+        set_times(target, None, Some(SystemTime::from(edited)));
     }
     let needs = links.links.attachments(&page.path, &text);
     Ok(Ok((writer.findings, needs)))
-}
-
-/// Notes that sort by date keep their order.
-fn keep_time(note: &Path, edited: Timestamp) {
-    let times = FileTimes::new().set_modified(SystemTime::from(edited));
-    let file = fs::File::options().write(true).open(note);
-    if let Err(error) = file.and_then(|file| file.set_times(times)) {
-        log::warn!("could not set the time of {}: {error}", note.display());
-    }
 }
 
 fn write_text(target: &Path, text: &str) -> Result<(), ImportError> {

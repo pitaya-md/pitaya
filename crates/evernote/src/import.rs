@@ -1,19 +1,22 @@
 use std::{
     collections::{BTreeSet, HashSet},
-    fs::{self, File, FileTimes},
+    fs::{self, File},
     io::{self, Read, Write},
     path::Path,
     time::SystemTime,
 };
 
-use import::{Findings, Import, ImportError, LeftOutReason, Links, Target, Written, portable};
+use import::{
+    Findings, Import, ImportError, LeftOutReason, Links, Target, Written, day, portable, set_times,
+    tag_name,
+};
 use markdown::{PatchError, PropertyChange, Value, patch_frontmatter};
 use md5::{Digest, Md5};
 
 use crate::{
     Finding, Source,
     base64::Decoder,
-    enml::{day, markdown},
+    enml::markdown,
     note::{Note, Resource},
     source::{Content, Item},
     xml::{Xml, XmlError},
@@ -75,7 +78,8 @@ fn write_note(
         findings.add(finding, note.title.clone());
     }
     fs::write(location, &text).map_err(|error| ImportError::write(location, error))?;
-    keep_times(note, location);
+    let time = |time: Option<_>| time.map(SystemTime::from);
+    set_times(location, time(note.created), time(note.updated));
     let needs = links.links.attachments(&item.path, &text);
     Ok(Ok((findings, needs)))
 }
@@ -135,33 +139,6 @@ fn properties(
         }
     }
     changes
-}
-
-/// A tag as Pitaya reads it: letters, digits, `_`, `-` and `/`.
-fn tag_name(tag: &str) -> String {
-    let words = tag.split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '-' | '/')));
-    let words: Vec<_> = words.filter(|word| !word.is_empty()).collect();
-    words.join("-").trim_matches('/').to_owned()
-}
-
-/// Notes that sort by date keep their order.
-fn keep_times(note: &Note, location: &Path) {
-    let Some(updated) = note.updated.or(note.created) else {
-        return;
-    };
-    let times = FileTimes::new().set_modified(SystemTime::from(updated));
-    #[cfg(any(target_vendor = "apple", windows))]
-    let times = {
-        #[cfg(target_vendor = "apple")]
-        use std::os::darwin::fs::FileTimesExt;
-        #[cfg(windows)]
-        use std::os::windows::fs::FileTimesExt;
-        times.set_created(SystemTime::from(note.created.unwrap_or(updated)))
-    };
-    let file = File::options().write(true).open(location);
-    if let Err(error) = file.and_then(|file| file.set_times(times)) {
-        log::warn!("could not set the times of {}: {error}", location.display());
-    }
 }
 
 /// Copies a file of a note, and checks that it is the one that the note names.
