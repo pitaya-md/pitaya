@@ -6,7 +6,7 @@ use std::{
     time::SystemTime,
 };
 
-use import::{Findings, Fitted, Import, ImportError, Incoming, Target, Written};
+use import::{Findings, Fitted, Import, ImportError, Incoming, Links, Target, Written};
 use jiff::Timestamp;
 use notion_client::Id;
 use vault::VaultPath;
@@ -15,7 +15,6 @@ use super::{Account, File, Page, page::Writer, unreadable};
 use crate::{
     Finding,
     import::{add_findings, new_databases},
-    links::Links,
     report::report_of,
 };
 

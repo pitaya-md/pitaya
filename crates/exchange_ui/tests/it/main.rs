@@ -282,6 +282,40 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn notebooks_of_evernote_come_with_the_keyboard_alone(cx: &mut TestAppContext) {
+    let window = TestWindow::new(&[], init, cx);
+    let exports = TempDir::new().unwrap();
+    let files = ["Home", "Work"].map(|name| {
+        let file = exports.path().join(format!("{name}.enex"));
+        let note =
+            "<note><title>Day</title><content><![CDATA[<en-note>Hi</en-note>]]></content></note>";
+        fs::write(&file, format!("<en-export>{note}</en-export>")).unwrap();
+        file
+    });
+
+    run("import.app", &window, cx);
+    window.keys("down tab down up down down enter", cx);
+    cx.simulate_path_prompt_response(|options| {
+        assert!(options.multiple);
+        Some(files.to_vec())
+    });
+    cx.run_until_parked();
+    window.keys("enter", cx);
+    cx.run_until_parked();
+    assert!(
+        window
+            .on_disk("Evernote/Home/Day.md")
+            .unwrap()
+            .ends_with("Hi")
+    );
+    assert_eq!(
+        window.on_disk("Evernote/Work/Day.md"),
+        None,
+        "it is the same note"
+    );
+}
+
+#[gpui::test]
 fn an_export_of_notion_becomes_a_folder_of_notes(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let folder = tempfile::tempdir().unwrap();

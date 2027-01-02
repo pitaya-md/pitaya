@@ -1,4 +1,9 @@
-use std::{fs, io, path::Path, sync::Arc};
+use std::{
+    fs,
+    io::{self, Cursor},
+    path::Path,
+    sync::Arc,
+};
 
 use gpui::{DevicePixels, RenderImage, SvgRenderer, SvgSize, size};
 use image::{
@@ -43,11 +48,12 @@ pub(crate) fn read(
         return Err(PictureError::TooLarge);
     }
     let room = Room::new(place);
-    let reader = ImageReader::open(location)?.with_guessed_format()?;
+    let bytes = fs::read(location)?;
+    let reader = ImageReader::new(Cursor::new(&bytes[..])).with_guessed_format()?;
     let pixels = match reader.format() {
         Some(_) => read_pixels(reader.into_decoder()?, room)?,
         None if file.len() > MOST_SVG_BYTES => return Err(PictureError::TooLarge),
-        None => read_svg(&fs::read(location)?, room, svg)?,
+        None => read_svg(&bytes, room, svg)?,
     };
     Ok(Arc::new(RenderImage::new(vec![Frame::new(pixels)])))
 }

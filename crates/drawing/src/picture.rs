@@ -123,7 +123,7 @@ impl Picture {
 pub(crate) fn size_of(address: &str) -> Option<(f64, f64)> {
     let (_, content) = address.split_once(";base64,")?;
     let content = Base64::decode_vec(content).ok()?;
-    let reader = ImageReader::new(Cursor::new(content)).with_guessed_format();
+    let reader = ImageReader::new(Cursor::new(&content[..])).with_guessed_format();
     let (width, height) = reader.ok()?.into_dimensions().ok()?;
     Some((f64::from(width), f64::from(height)))
 }
@@ -134,7 +134,7 @@ pub(crate) fn size_of(address: &str) -> Option<(f64, f64)> {
 pub(crate) fn part_of(address: &str, crop: Crop) -> Option<(String, [f64; 4])> {
     let (_, content) = address.split_once(";base64,")?;
     let content = Base64::decode_vec(content).ok()?;
-    let reader = ImageReader::new(Cursor::new(content)).with_guessed_format();
+    let reader = ImageReader::new(Cursor::new(&content[..])).with_guessed_format();
     let reader = reader.ok()?;
     let format = reader.format()?;
     let mut decoder = reader.into_decoder().ok()?;
@@ -226,7 +226,7 @@ pub(crate) fn is_picture(address: &str) -> bool {
     let Ok(content) = Base64::decode_vec(content) else {
         return false;
     };
-    ImageReader::with_format(Cursor::new(content), format)
+    ImageReader::with_format(Cursor::new(&content[..]), format)
         .into_dimensions()
         .is_ok_and(|(width, height)| u64::from(width) * u64::from(height) <= MOST_PIXELS)
 }

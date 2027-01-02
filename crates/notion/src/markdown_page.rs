@@ -1,6 +1,6 @@
 //! Reads the pages of an export as Markdown, and turns them into notes.
 
-use import::{Findings, Fitted};
+use import::{Findings, Fitted, Links};
 use markdown::{
     Block as Parsed, BlockKind, Document, Inline, InlineKind, Link, LinkTarget, Patch, PatchError,
     PropertyChange, Replacement, Section, Value,
@@ -16,7 +16,6 @@ use crate::{
     database::Database,
     date::Stamp,
     deduce,
-    links::Links,
     number::number,
     report::settings,
     source::SourceFile,

@@ -2,8 +2,10 @@
 
 mod apps;
 mod export_file;
+mod from_evernote;
 mod from_notion;
 mod from_obsidian;
+mod import_dialog;
 mod job;
 mod outcome;
 mod parts;
