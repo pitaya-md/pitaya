@@ -30,7 +30,7 @@ impl Finding {
                 "Dataview queries that name a folder find nothing, because it is inside another one now"
             }
             Self::Templater => "Templater commands stay as text",
-            Self::Canvas => "Canvas files cannot be opened yet",
+            Self::Canvas => "Canvas files open, but cannot be changed yet",
             Self::Excalidraw => "Excalidraw drawings come along unchanged",
             Self::Link => "Links that could not be kept right",
             Self::Bookmark => "Only notes can have a bookmark",

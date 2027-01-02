@@ -52,7 +52,7 @@ pub struct PublishView {
     /// The languages of the code blocks in the note.
     languages: BTreeSet<String>,
     problem: Option<SharedString>,
-    running: Option<Task<()>>,
+    is_running: bool,
     focus: FocusHandle,
     _changes: Vec<Subscription>,
     _reading: Option<Task<()>>,
@@ -122,7 +122,7 @@ impl PublishView {
             is_part: false,
             languages: BTreeSet::new(),
             problem: None,
-            running: None,
+            is_running: false,
             focus: cx.focus_handle(),
         }
     }
@@ -189,20 +189,22 @@ impl PublishView {
         ) -> Task<Result<(), SharedString>>,
         cx: &mut Context<Self>,
     ) {
-        if self.running.is_some() {
+        if self.is_running {
             return;
         }
         self.problem = None;
         let changed = self.links.update(cx, change);
-        self.running = Some(cx.spawn(async move |this, cx| {
+        self.is_running = true;
+        cx.spawn(async move |this, cx| {
             let changed = changed.await;
             this.update(cx, |this, cx| {
-                this.running = None;
+                this.is_running = false;
                 this.problem = changed.err();
                 cx.notify();
             })
             .ok();
-        }));
+        })
+        .detach();
         cx.notify();
     }
 
@@ -249,7 +251,7 @@ impl PublishView {
                 "publish.keep",
                 "Keep Publishing",
                 true,
-                self.running.is_some(),
+                self.is_running,
                 keep,
             ));
         Some(row)
@@ -271,7 +273,7 @@ impl PublishView {
                 "publish.update",
                 "Update Page",
                 true,
-                self.running.is_some(),
+                self.is_running,
                 update,
             ));
         Some(row)
@@ -379,7 +381,7 @@ impl Render for PublishView {
         let link = links.link(&self.note).cloned();
         let is_unknown = !links.is_known() || (link.is_none() && links.is_unreadable(&self.note));
         let obstacle = self.obstacle(cx);
-        let is_blocked = self.running.is_some() || (link.is_none() && obstacle.is_some());
+        let is_blocked = self.is_running || (link.is_none() && obstacle.is_some());
         let unreachable = links.unreachable().cloned();
         let retry = unreachable.is_some().then(|| {
             let links = self.links.clone();
@@ -408,7 +410,7 @@ impl Render for PublishView {
             .children((!is_unknown).then_some(switch));
         let row = match obstacle {
             Some(obstacle) => row.description(obstacle),
-            None if self.running.is_some() => row.description("Waiting for the server…"),
+            None if self.is_running => row.description("Waiting for the server…"),
             None if self.is_database => row.description(
                 "The page has the text of this note, but not the table or the notes in it",
             ),
