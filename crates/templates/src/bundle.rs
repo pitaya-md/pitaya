@@ -45,7 +45,10 @@ pub enum BundleError {
     #[error("{}", tr!("an example note of the shared template has a name that no file can have: \
                        {error}", error = .0))]
     ExampleName(#[from] NameError),
-    #[error("{}", tr!("the properties of the shared template do not fit together: {error}", error = .0))]
+    #[error(
+        "{}",
+        tr!("the properties of the shared template do not fit together: {error}", error = .0)
+    )]
     Properties(#[from] SchemaError),
     #[error(transparent)]
     Values(#[from] PatchError),

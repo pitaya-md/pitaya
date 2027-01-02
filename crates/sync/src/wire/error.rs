@@ -20,7 +20,13 @@ pub enum ServerErrorKind {
 
 /// A response whose status was not a success.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
-#[error("{}", tr!("the server answered {status}{detail}", detail = .detail.as_deref().map(|detail| format!(": {detail}")).unwrap_or_default()))]
+#[error(
+    "{}",
+    tr!(
+        "the server answered {status}{detail}",
+        detail = .detail.as_deref().map(|detail| format!(": {detail}")).unwrap_or_default()
+    )
+)]
 pub struct ServerError {
     pub status: u16,
     pub kind: ServerErrorKind,

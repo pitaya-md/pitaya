@@ -6,7 +6,10 @@ use thiserror::Error;
 pub enum Error {
     #[error(transparent)]
     Server(#[from] sync_client::Error),
-    #[error("{}", tr!("the sync state of the vault cannot be read or written: {error}", error = .0))]
+    #[error(
+        "{}",
+        tr!("the sync state of the vault cannot be read or written: {error}", error = .0)
+    )]
     State(#[from] rusqlite::Error),
     #[error("{}", tr!("the sync state of the vault was written by a newer version of the app"))]
     NewerState,

@@ -45,13 +45,22 @@ pub enum StoreError {
     NothingChanged,
     #[error("{}", tr!("the text looks like it has a {kind}", kind = .0))]
     Secret(SecretKind),
-    #[error("{}", tr!("the text is over the limit of {max} characters", max = super::MAX_CHARACTERS))]
+    #[error(
+        "{}",
+        tr!("the text is over the limit of {max} characters", max = super::MAX_CHARACTERS)
+    )]
     TooLong,
-    #[error("{}", tr!("an agent can write {max} times a minute", max = super::MAX_WRITES_PER_MINUTE))]
+    #[error(
+        "{}",
+        tr!("an agent can write {max} times a minute", max = super::MAX_WRITES_PER_MINUTE)
+    )]
     TooManyWrites,
     #[error("{}", tr!("there is no change {id}", id = .0))]
     UnknownChange(ChangeId),
-    #[error("{}", tr!("a change is kept for {days} days, and {id} is older", id = .0, days = super::DAYS_KEPT))]
+    #[error(
+        "{}",
+        tr!("a change is kept for {days} days, and {id} is older", id = .0, days = super::DAYS_KEPT)
+    )]
     NoLongerKept(ChangeId),
     #[error("{}", tr!("the change {id} is itself an undo", id = .0))]
     IsAnUndo(ChangeId),

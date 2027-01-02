@@ -155,7 +155,10 @@ pub enum Color {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("{}", tr!("\"{color}\" is neither the name of a color nor a code such as #0a84ff", color = .0))]
+#[error(
+    "{}",
+    tr!("\"{color}\" is neither the name of a color nor a code such as #0a84ff", color = .0)
+)]
 pub struct ColorError(String);
 
 impl Color {

@@ -11,7 +11,10 @@ use crate::{
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum EditError {
-    #[error("{}", tr!("the plugin that adds the property type \"{type_name}\" is not active", type_name = .0))]
+    #[error(
+        "{}",
+        tr!("the plugin that adds the property type \"{type_name}\" is not active", type_name = .0)
+    )]
     UnavailableType(PropertyType),
     #[error("{}", tr!("only the app can change \"{name}\"", name = .0))]
     ReadOnly(String),

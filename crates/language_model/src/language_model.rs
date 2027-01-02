@@ -125,7 +125,10 @@ pub struct Usage {
 pub enum ModelError {
     #[error("{}", tr!("sign in again, because {company} did not accept the account", company = .0))]
     SignedOut(&'static str),
-    #[error("{}", tr!("{company} did not accept the key. Remove it and use another one", company = .0))]
+    #[error(
+        "{}",
+        tr!("{company} did not accept the key. Remove it and use another one", company = .0)
+    )]
     KeyRefused(&'static str),
     #[error("{}", tr!("the keychain of this computer did not give the account. Unlock it and try \
                        again"))]

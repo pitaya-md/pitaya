@@ -25,7 +25,13 @@ pub enum Error {
     #[error("{}", tr!("something in front of the server answered {status}"))]
     NotFromServer { status: u16 },
     /// The server refused the request before it did anything.
-    #[error("{}", tr!("the server is busy and asks to wait {seconds} seconds", seconds = .retry_after.as_secs()))]
+    #[error(
+        "{}",
+        tr!(
+            "the server is busy and asks to wait {seconds} seconds",
+            seconds = .retry_after.as_secs()
+        )
+    )]
     Busy { retry_after: Duration },
     /// The session has to be renewed, which does not start while the app closes.
     #[error("{}", tr!("the app is closing"))]
@@ -87,7 +93,10 @@ pub enum Error {
     InviteForAnother,
     #[error(transparent)]
     Rejected(ServerError),
-    #[error("{}", tr!("the server sent an answer this version does not understand: {error}", error = .0))]
+    #[error(
+        "{}",
+        tr!("the server sent an answer this version does not understand: {error}", error = .0)
+    )]
     Unexpected(#[from] WireError),
     #[error(transparent)]
     Crypto(#[from] CryptoError),

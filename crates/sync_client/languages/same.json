@@ -7,18 +7,6 @@
 	"Expect",
 	"HTTP/1.1 {status}\r\nContent-Type: text/html\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n{page}",
 	"Request",
-	"There is nothing here.",
-	"You can close this page and go back to Pitaya.",
-	"a header is not valid",
-	"no host",
-	"no port",
 	"note room",
-	"note room sender",
-	"the address is not valid",
-	"the answer is too long",
-	"the entry holds something this version cannot read",
-	"the list of accounts is not one that this version can read",
-	"the server answered {status}",
-	"the server did not answer in time",
-	"the server has no address"
+	"note room sender"
 ]

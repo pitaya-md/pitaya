@@ -18,7 +18,10 @@ const TAG_COLORS: &str = "tagColors";
 pub enum SchemaError {
     #[error("{}", tr!("the property schema cannot be read: {error}", error = .0))]
     Json(#[from] serde_json::Error),
-    #[error("{}", tr!("the property schema has version {version}, which this app does not know", version = .0))]
+    #[error(
+        "{}",
+        tr!("the property schema has version {version}, which this app does not know", version = .0)
+    )]
     UnknownVersion(Json),
     #[error("{}", tr!("two properties have the id \"{id}\"", id = .0))]
     DuplicateId(PropertyId),

@@ -97,7 +97,13 @@ pub struct DatabaseConfig {
 pub enum ConfigError {
     #[error("{}", tr!("the database settings are not a mapping"))]
     NotMapping,
-    #[error("{}", tr!("the database settings have version {version}, which this app does not know", version = .0))]
+    #[error(
+        "{}",
+        tr!(
+            "the database settings have version {version}, which this app does not know",
+            version = .0
+        )
+    )]
     UnknownVersion(String),
     #[error("{}", tr!("the database settings cannot be read"))]
     Unreadable,
