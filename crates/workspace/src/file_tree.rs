@@ -23,7 +23,6 @@ use crate::{
     note_hover::{HoveredNote, NoteSpot},
     note_view::title,
     open_vault::{FolderPages, NoteIcons, OpenVault, OpenVaultEvent, moved_path},
-    pane::OpenIn,
     panel::{OpenPanel, Panel, PanelEvent, PanelKind, PanelTarget, Side},
     workspace_view::Workspace,
 };
@@ -175,12 +174,7 @@ impl FileTree {
                 if let Ok(path) = VaultPath::parse(id) {
                     self.workspace
                         .update(cx, |workspace, cx| {
-                            let stays = workspace.pane().read(cx).shows_outside_file();
-                            let place = match *in_new_tab || stays {
-                                true => OpenIn::NewTab,
-                                false => OpenIn::ActiveTab,
-                            };
-                            workspace.open_path_in(place, path, None, window, cx);
+                            workspace.open_from_sidebar(path, *in_new_tab, window, cx);
                         })
                         .ok();
                 }
