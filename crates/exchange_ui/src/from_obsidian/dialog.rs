@@ -210,8 +210,8 @@ impl ObsidianDialog {
                  {plugins}"
             ),
             None => format!(
-                "{look} Templates, bookmarks, types of properties and the options of the graph are \
-                 added too. {plugins} \
+                "{look} Templates, bookmarks, types of properties, keyboard shortcuts and the \
+                 options of the graph are added too. {plugins} \
                  The notes stay as they are."
             ),
         };
