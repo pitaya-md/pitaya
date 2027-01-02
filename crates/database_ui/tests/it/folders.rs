@@ -124,7 +124,8 @@ fn a_database_is_one_item_in_the_files(cx: &mut TestAppContext) {
     window.open_note("Books/Dune.md", cx);
     assert!(page(&window, cx).is_none());
     assert_eq!(row(cx), "Books");
-    emit(TreeEvent::Open("Books".into()), cx);
+    let (id, in_new_tab) = ("Books".into(), false);
+    emit(TreeEvent::Open { id, in_new_tab }, cx);
     assert_eq!(names(&window, cx), ["Dune", "Emma", "Ivanhoe"]);
 
     for id in ["Books", "Books/Old"] {

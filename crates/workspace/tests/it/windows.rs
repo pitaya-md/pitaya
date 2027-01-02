@@ -406,6 +406,34 @@ fn a_file_dragged_to_a_folder_takes_its_unsaved_text_along(cx: &mut TestAppConte
 }
 
 #[gpui::test]
+fn a_note_of_the_sidebar_takes_the_active_tab(cx: &mut TestAppContext) {
+    let window = TestWindow::new(NOTES, cx);
+    let open = |id: &str, in_new_tab: bool, cx: &mut TestAppContext| {
+        window.update(cx, |workspace, _, cx| {
+            let files = workspace.panel::<FileTree>().unwrap();
+            let tree = files.read(cx).tree().clone();
+            let id = id.to_owned().into();
+            tree.update(cx, |_, cx| cx.emit(TreeEvent::Open { id, in_new_tab }));
+        });
+        cx.run_until_parked();
+    };
+    open("a.md", false, cx);
+    window.typed("typed ", cx);
+    open("b.md", false, cx);
+    assert_eq!(window.tabs(cx), [["b.md*"]]);
+    assert_eq!(window.on_disk("a.md").unwrap(), "typed first");
+    window.act(GoBack, cx);
+    assert_eq!(window.tabs(cx), [["a.md*"]]);
+
+    open("b.md", true, cx);
+    open("a.md", false, cx);
+    assert_eq!(window.tabs(cx), [["a.md*", "b.md"]]);
+    window.act(TogglePinnedTab, cx);
+    open("sub/c.md", false, cx);
+    assert_eq!(window.tabs(cx), [["a.md", "sub/c.md*", "b.md"]]);
+}
+
+#[gpui::test]
 fn a_changed_setting_keeps_the_fields_of_other_apps(cx: &mut TestAppContext) {
     let settings = r#"{"theme":"mine","appearance":{"colorscheme":"light","accent":"red"}}"#;
     let window = TestWindow::new(&[(".pitaya/app.json", settings)], cx);
