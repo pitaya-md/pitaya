@@ -1,19 +1,19 @@
-import { usePluginStore } from "@pitaya/plugin-host-core"
 import { Stack, useLocalSearchParams } from "expo-router"
 
 import { FormRow, FormSection, NativeForm } from "@/components/ui/Form"
 import { PluginSettingsForm } from "@/features/plugins/PluginSettingsForm"
+import { hasPluginSettings, usePlugin } from "@/features/plugins/pluginsStore"
 
 export function PluginSettingsScreen() {
-	const { pageKey } = useLocalSearchParams<{ pageKey?: string }>()
-	const page = usePluginStore((state) => state.settingsPages.find((item) => item.key === pageKey))
+	const { plugin: id } = useLocalSearchParams<{ plugin?: string }>()
+	const plugin = usePlugin(id)
 
 	return (
 		<>
-			<Stack.Screen options={{ title: page?.title ?? "Plugin" }} />
+			<Stack.Screen options={{ title: plugin?.manifest.name ?? "Plugin" }} />
 			<NativeForm>
-				{page?.schema ? (
-					<PluginSettingsForm owner={page.owner} schema={page.schema} />
+				{plugin && hasPluginSettings(plugin) ? (
+					<PluginSettingsForm plugin={plugin.manifest.id} />
 				) : (
 					<FormSection footer="Enable the plugin to configure it.">
 						<FormRow disabled title="Settings unavailable" />

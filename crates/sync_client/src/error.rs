@@ -18,6 +18,11 @@ pub enum Error {
     Offline(#[from] TransportError),
     #[error("the server had a problem and answered {status}")]
     Unavailable { status: u16 },
+    /// The server names every refusal, so this came from something else, such as a proxy in front of
+    /// a server that restarts. It says nothing about the account or its files. Only a server that is
+    /// too old to know the request answers 404 in the same way.
+    #[error("something in front of the server answered {status}")]
+    NotFromServer { status: u16 },
     /// The server refused the request before it did anything.
     #[error("the server is busy and asks to wait {} seconds", .retry_after.as_secs())]
     Busy { retry_after: Duration },
@@ -107,6 +112,7 @@ impl Error {
         }
         let is_busy = error.status == 429 || error.code.as_deref() == Some("server_busy");
         match error.status {
+            status @ (401 | 403 | 404) if error.code.is_none() => Self::NotFromServer { status },
             401 => Self::SignedOut,
             403 => Self::NoAccess(error),
             404 => Self::NotFound,
@@ -118,6 +124,11 @@ impl Error {
             400..=499 => Self::Rejected(error),
             status => Self::Unavailable { status },
         }
+    }
+
+    /// Whether the server does not know the request, which something in front of it can say too.
+    pub fn is_unknown_request(&self) -> bool {
+        matches!(self, Self::NotFound | Self::NotFromServer { status: 404 })
     }
 
     /// Says which limit it is when the server refused the request because of one.
@@ -140,7 +151,11 @@ impl Error {
     pub fn is_temporary(&self) -> bool {
         matches!(
             self,
-            Self::Offline(_) | Self::Unavailable { .. } | Self::Busy { .. } | Self::Closing
+            Self::Offline(_)
+                | Self::Unavailable { .. }
+                | Self::NotFromServer { .. }
+                | Self::Busy { .. }
+                | Self::Closing
         )
     }
 }

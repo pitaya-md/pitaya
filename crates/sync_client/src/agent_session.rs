@@ -92,7 +92,7 @@ impl AgentLine {
         let answer = client
             .exchange_agent_secret(&self.auth)
             .map_err(|error| match error {
-                Error::NotFound => Error::NoAgentAccess,
+                error if error.is_unknown_request() => Error::NoAgentAccess,
                 error => error,
             })?;
         let body: TokenBody = parse_json(&answer)?;

@@ -10,7 +10,6 @@
 		"@pitaya/commands": "workspace:*",
 		"@pitaya/core": "workspace:*",
 		"@pitaya/platform": "workspace:*",
-		"@pitaya/plugin-host-core": "workspace:*",
 		"@pitaya/properties": "workspace:*",
 		"@pitaya/renderer": "workspace:*",
 		"@pitaya/sync-api": "workspace:*",

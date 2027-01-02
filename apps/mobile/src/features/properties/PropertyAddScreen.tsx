@@ -6,10 +6,10 @@ import { PropertyTextField } from "@/features/properties/PropertyControls"
 import {
 	AUTOMATIC_CREATABLE,
 	type AutomaticType,
-	CREATABLE_TYPES,
 	type CreatableType,
 	propertyIcon,
 	routeForBase,
+	useCreatableTypes,
 } from "@/features/properties/propertyPresentation"
 import { popPropertyRoute, replacePropertyRoute } from "@/features/properties/propertyRoutes"
 import { PropertyScreen } from "@/features/properties/PropertyScreen"
@@ -23,6 +23,7 @@ function openValue(key: string, base: PropertyBase | null) {
 
 export function PropertyAddScreen() {
 	const properties = useProperties()
+	const types = useCreatableTypes()
 	const [query, setQuery] = useState("")
 	const normalized = query.trim().toLocaleLowerCase()
 	const suggestions = properties.others.filter(
@@ -35,14 +36,12 @@ export function PropertyAddScreen() {
 		if (key) openValue(key, base)
 	}
 
-	function typeRows(items: (AutomaticType | CreatableType)[], isAutomatic = false) {
+	function typeRows(items: (AutomaticType | CreatableType)[]) {
 		return items.map((item) => (
 			<FormRow
 				icon={item.icon}
 				key={item.type}
-				onPress={() =>
-					void createProperty(item.type, isAutomatic ? null : (item.type as PropertyBase))
-				}
+				onPress={() => void createProperty(item.type, "base" in item ? item.base : null)}
 				title={item.label}
 			/>
 		))
@@ -77,9 +76,9 @@ export function PropertyAddScreen() {
 				</FormSection>
 			) : null}
 			<FormSection title={normalized ? `Create "${createName}" as` : "Type"}>
-				{typeRows(CREATABLE_TYPES)}
+				{typeRows(types)}
 			</FormSection>
-			<FormSection title="Automatic">{typeRows(AUTOMATIC_CREATABLE, true)}</FormSection>
+			<FormSection title="Automatic">{typeRows(AUTOMATIC_CREATABLE)}</FormSection>
 		</PropertyScreen>
 	)
 }

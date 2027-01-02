@@ -10,16 +10,16 @@ import { Directory } from "expo-file-system"
 import { AppState } from "react-native"
 
 import {
-	type CoreFileChange,
 	PitayaCore,
 	type PitayaCoreModule,
 	type SyncEvent,
 } from "../../modules/pitaya-core"
 import { getAppDirectory } from "./appStorage"
 import { CoreProblem } from "./core"
-import { askVault, type CorePath, toCoreFileEntry, toCorePath } from "./coreVaults"
+import { askVault, type CorePath, toCorePath } from "./coreVaults"
 import { getMobileVaultPathParts } from "./mobile-vault-paths"
 import { sessionTokens } from "./session"
+import { announceChange } from "./vaultChanges"
 import { getDiskLocation } from "./vaultRoots"
 import { emitSyntheticWatchEvent } from "./watcher"
 
@@ -87,19 +87,6 @@ async function tell(
 
 function report(error: unknown): void {
 	console.warn("[Sync could not be told]", error)
-}
-
-function announceChange(vault: CorePath, change: CoreFileChange): void {
-	const root = vault.root.logicalPath
-	if (change.kind === "renamed") {
-		const movedTo = joinPath(root, change.path)
-		emitSyntheticWatchEvent(joinPath(root, change.from), "deleted", { movedTo })
-		emitSyntheticWatchEvent(movedTo, "created")
-		return
-	}
-	const entry =
-		change.kind === "modified" && change.entry ? toCoreFileEntry(vault, change.entry) : undefined
-	emitSyntheticWatchEvent(joinPath(root, change.path), change.kind, { entry })
 }
 
 /** The core renews the session by itself, and the app hears here that it ended. */

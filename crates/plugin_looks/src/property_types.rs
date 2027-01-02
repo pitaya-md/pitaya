@@ -10,7 +10,7 @@ use properties::{
 use serde::Deserialize;
 use serde_json::Value as Json;
 
-use crate::wording::{shown_name, shown_reason};
+use crate::{shown_name, shown_reason};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,8 +22,9 @@ struct WrittenType {
     icon: String,
 }
 
+/// A type of property as a plugin declares it.
 #[derive(Clone, Debug)]
-pub(crate) struct DeclaredType {
+pub struct DeclaredType {
     /// The name in the declaration, which the plugin knows it by.
     name: String,
     base: BaseType,
@@ -33,7 +34,7 @@ pub(crate) struct DeclaredType {
 
 impl DeclaredType {
     /// Leaves out what is no type.
-    pub(crate) fn all(declared: &Json) -> Vec<Self> {
+    pub fn all(declared: &Json) -> Vec<Self> {
         let declared = declared.as_array().into_iter().flatten();
         let read = declared.filter_map(|declared| {
             let read = WrittenType::deserialize(declared)
@@ -121,7 +122,7 @@ impl PropertyCodec for PluginCodec {
 }
 
 /// The built-in types and those that these plugins declare.
-pub(crate) fn property_types<'a>(
+pub fn property_types<'a>(
     declared: impl IntoIterator<Item = (&'a Arc<Plugin>, &'a [DeclaredType])>,
 ) -> PropertyTypes {
     let mut types = PropertyTypes::default();

@@ -620,7 +620,7 @@ fn share(
 /// Reads what the team shares, then gives it the templates of this vault that changed.
 fn look(files: &VaultFiles, library: &Library, known: Seen) -> Result<Seen, Error> {
     let shares = match files.shared_templates() {
-        Err(Error::NotFound) => return Ok(Seen::default()),
+        Err(error) if error.is_unknown_request() => return Ok(Seen::default()),
         shares => shares?,
     };
     let (public, mut shares): (Vec<_>, Vec<_>) =

@@ -1,15 +1,42 @@
 import { useSyncStore, useVaultStore } from "@pitaya/core"
-import { selectPluginSyncSnapshot, usePluginStore } from "@pitaya/plugin-host-core"
 
-import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import type { ExtensionSyncKind } from "@/features/extensions/extensionPlan"
-import { startExtensionSync } from "@/features/extensions/extensionSyncRuntime"
+import { type ExtensionSyncPluginSnapshot, startExtensionSync } from "@/features/extensions/extensionSyncRuntime"
+import { findPlugin, getPlugins, refreshPlugins, subscribePlugins } from "@/features/plugins/pluginsStore"
+import { turnPluginOff, turnPluginOn } from "@/platform/plugins"
 import { getSettings, subscribeSettings } from "@/platform/settingsState"
 
 const SYNC_FLAGS = {
 	plugins: "syncPluginMetadata",
 	themes: "syncThemeMetadata",
 } as const satisfies Record<ExtensionSyncKind, string>
+
+/** A folder that cannot be read is still installed. */
+function readSnapshot(): ExtensionSyncPluginSnapshot {
+	const { broken, plugins, vaultPath } = getPlugins()
+	return {
+		plugins: [
+			...plugins.map(({ isOn, manifest }) => ({
+				community: true,
+				enabled: isOn,
+				id: manifest.id,
+				version: manifest.version,
+			})),
+			...broken.map(({ id }) => ({ community: true, enabled: false, id, version: null })),
+		],
+		vaultPath,
+	}
+}
+
+/** The person turned it on elsewhere, and still has to agree on this phone to what it asks for. */
+async function enablePlugin(id: string): Promise<void> {
+	const failure = await turnPluginOn(id, []).then(
+		() => null,
+		(error: unknown) => error,
+	)
+	await refreshPlugins()
+	if (!findPlugin(id)?.isOn) throw failure ?? new Error(`${id} stays off`)
+}
 
 export function startMobileExtensionSync(): () => void {
 	return startExtensionSync({
@@ -32,19 +59,23 @@ export function startMobileExtensionSync(): () => void {
 				stopSettings()
 			}
 		},
-		getPlugins: () => selectPluginSyncSnapshot(usePluginStore.getState()),
-		subscribePlugins: (listener) =>
-			usePluginStore.subscribe((state, previous) => {
+		getPlugins: readSnapshot,
+		subscribePlugins(listener) {
+			let { broken, plugins, vaultPath } = getPlugins()
+			return subscribePlugins(() => {
+				const now = getPlugins()
 				if (
-					state.plugins !== previous.plugins ||
-					state.loadErrors !== previous.loadErrors ||
-					state.loadedVaultPath !== previous.loadedVaultPath
+					now.plugins === plugins &&
+					now.broken === broken &&
+					now.vaultPath === vaultPath
 				) {
-					listener()
+					return
 				}
-			}),
-		enablePlugin: (pluginId) => mobilePluginHost.enablePlugin(pluginId),
-		disablePlugin: (pluginId) => mobilePluginHost.disablePlugin(pluginId),
-		saveEnabledPlugins: () => mobilePluginHost.saveEnabledPlugins(),
+				;({ broken, plugins, vaultPath } = now)
+				listener()
+			})
+		},
+		enablePlugin,
+		disablePlugin: turnPluginOff,
 	})
 }

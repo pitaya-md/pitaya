@@ -13,7 +13,6 @@ import {
 } from "@pitaya/core"
 import type { FileEntry } from "@pitaya/platform"
 import { getParentPath, normalizePath } from "@pitaya/platform/utils"
-import type { PluginContextMenuAction } from "@pitaya/plugin-host-core"
 import { ActionSheetIOS, Alert, Platform } from "react-native"
 
 import type { MenuGroup, MenuItem } from "@/components/ui/menuTypes"
@@ -28,6 +27,7 @@ import {
 } from "@/features/file-explorer/textPromptStore"
 import { getVaultDisplayName } from "@/features/file-explorer/vaultDisplayName"
 import { retargetNoteRoutes } from "@/features/navigation/routes"
+import type { PluginAction } from "@/features/plugins/pluginMenus"
 import { triggerDeleteHaptic, triggerSelectionHaptic } from "@/utils/haptics"
 
 const IS_IOS = Platform.OS === "ios"
@@ -201,7 +201,7 @@ function runEntryAction(entry: FileEntry, id: FileEntryActionId, run: () => void
 
 export function buildEntryMenuGroups(
 	entry: FileEntry,
-	pluginActions: readonly PluginContextMenuAction[],
+	pluginActions: readonly PluginAction[],
 	onNavigate?: () => void,
 ): MenuGroup[] {
 	const actions = getFileEntryActions({ filePath: entry.path, isDirectory: entry.isDir }).filter(
