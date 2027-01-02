@@ -4,26 +4,27 @@ use std::time::{Duration, Instant};
 
 use editor::actions::SelectAll;
 use gpui::{
-    AnyElement, AnyView, App, AppContext, Bounds, ClickEvent, Context, DragMoveEvent, Entity,
+    AnyElement, AnyView, App, AppContext, Bounds, ClickEvent, Context, Div, DragMoveEvent, Entity,
     EntityId, EventEmitter, FocusHandle, Focusable, FontWeight, InteractiveElement, IntoElement,
     KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, Role,
-    ScrollStrategy, SharedString, StatefulInteractiveElement, StyleRefinement, Styled, Task,
-    UniformList, UniformListDecoration, UniformListScrollHandle, Window, div, point,
-    prelude::FluentBuilder, px, size, uniform_list,
+    ScrollStrategy, SharedString, SpringConfig, Stateful, StatefulInteractiveElement,
+    StyleRefinement, Styled, Task, UniformList, UniformListDecoration, UniformListScrollHandle,
+    Window, div, point, prelude::FluentBuilder, px, size, uniform_list,
 };
 use language::tr;
 use rustc_hash::FxHashSet;
 use theme::Hook;
 
 use crate::active_theme::StylesContext;
-use crate::drag_preview::DragPreview;
-use crate::tree_motion::{Below, Motion};
+use crate::tree_motion::{Below, Motion, held_by};
+use crate::tree_pile::{MOST_CARDS, Pile};
 use crate::tree_selection::{Marks, TypedName};
+use crate::tree_slides::{MOVE, Slides};
 use crate::{
     ActiveTheme, Cancel, Collapse, Confirm, ControlStyle, Expand, ExtendToFirst, ExtendToLast,
     ExtendToNext, ExtendToPrevious, Icon, IconSize, Label, Scrollbar, SelectFirst, SelectLast,
-    SelectNext, SelectPrevious, ThemeContext, TreeArrow, TreeIcon, TypeOrConfirm, actions,
-    rems_from_px,
+    SelectNext, SelectPrevious, Spring, ThemeContext, TreeArrow, TreeIcon, TypeOrConfirm, actions,
+    rems_from_px, spring,
 };
 
 pub(crate) struct Styles {
@@ -193,6 +194,32 @@ fn icon_size(theme: &ActiveTheme) -> Pixels {
     theme.sidebar_row.text_size * ICON_SCALE
 }
 
+const RING: SpringConfig = spring(0.16, 0.);
+const GLOW: SpringConfig = spring(0.14, 0.);
+
+/// The light on the rows of the folder that takes what the user drags, in rows.
+struct Glow {
+    top: Spring,
+    height: Spring,
+    share: Spring,
+}
+
+/// Rows of this tree under the pointer.
+struct Drag {
+    node: DraggedNode,
+    pile: Entity<Pile>,
+    grip: Point<Pixels>,
+    position: Point<Pixels>,
+    /// How far the rows go with each step while the pointer is near an edge.
+    drift: Pixels,
+    _drifting: Option<Task<()>>,
+}
+
+/// How near to an edge a dragged row scrolls the others.
+const EDGE: f32 = 32.;
+const MOST_DRIFT: f32 = 9.;
+const DRIFT_PAUSE: Duration = Duration::from_millis(16);
+
 /// How long a dragged node stays over a closed one until that opens, which is Finder's default.
 const OPEN_DELAY: Duration = Duration::from_millis(500);
 
@@ -229,6 +256,12 @@ pub struct Tree {
     is_movable: bool,
     edit: Option<Edit>,
     hover: Option<Hover>,
+    slides: Slides,
+    /// Where the ring of the keyboard is, in rows. None while it does not show.
+    ring: Option<Spring>,
+    glow: Option<Glow>,
+    last_frame: Option<Instant>,
+    drag: Option<Drag>,
     /// The node that the user shows or hides, until the owner answers.
     toggled: Option<SharedString>,
     motion: Option<(Motion, Instant)>,
@@ -254,6 +287,11 @@ impl Tree {
             is_movable: false,
             edit: None,
             hover: None,
+            slides: Slides::default(),
+            ring: None,
+            glow: None,
+            last_frame: None,
+            drag: None,
             toggled: None,
             motion: None,
         }
@@ -277,6 +315,7 @@ impl Tree {
             let id = node.id.clone();
             self.gap = Some(Gap { id, index });
         }
+        let was = self.cursor;
         let gap = self.gap.as_ref();
         self.cursor = gap.and_then(|gap| nodes.iter().position(|node| node.id == gap.id));
         if self.cursor.is_some() {
@@ -289,7 +328,20 @@ impl Tree {
             let icon = node.icon.as_ref();
             icon.is_some_and(|icon| !matches!(icon, TreeIcon::Folder | TreeIcon::Note))
         });
+        if let (Some(ring), Some(was), Some(now)) = (&mut self.ring, was, self.cursor) {
+            ring.shift(now as f32 - was as f32);
+        }
         self.start_motion(&nodes, cx);
+        match self.motion {
+            Some(_) => self.slides = Slides::default(),
+            None => {
+                let in_sight = self.in_sight(cx);
+                self.slides.follow(&self.nodes, &nodes, &in_sight);
+                // While the tree is hidden the rows still arrive.
+                let now = cx.background_executor().now();
+                self.last_frame.get_or_insert(now);
+            }
+        }
         self.nodes = nodes;
         let edit = self.edit.take();
         self.edit = edit.filter(|edit| self.index_of(&edit.id).is_some());
@@ -329,6 +381,7 @@ impl Tree {
             *active = id;
         }
         self.marks.change_ids(&change);
+        self.slides.change_ids(&change);
         let dimmed = std::mem::take(&mut self.dimmed).into_iter();
         self.dimmed = dimmed.map(|id| change(&id).unwrap_or(id)).collect();
     }
@@ -497,6 +550,24 @@ impl Tree {
         (height / cx.theme().sidebar_row.height).ceil() as usize + 1
     }
 
+    /// The rows between the edges, by where the list is scrolled.
+    fn in_sight(&self, cx: &App) -> Range<usize> {
+        let first = self.rows_above(cx) as usize;
+        first..first + self.rows_in_sight(cx)
+    }
+
+    /// How many rows are scrolled out at the top.
+    fn rows_above(&self, cx: &App) -> f32 {
+        let offset = self.scroll.0.borrow().base_handle.offset().y;
+        (-offset / cx.theme().sidebar_row.height).max(0.)
+    }
+
+    fn corner_of(&self, index: usize, cx: &App) -> Point<Pixels> {
+        let list = self.scroll.0.borrow().base_handle.clone();
+        let top = cx.theme().sidebar_row.height * index + list.offset().y;
+        list.bounds().origin + point(px(0.), top)
+    }
+
     fn moves_together(&self, dragged: &DraggedNode) -> Vec<&TreeNode> {
         if self.marks.has(&dragged.id) {
             return self.marks.outermost(&self.nodes);
@@ -510,17 +581,66 @@ impl Tree {
         nodes.filter_map(|node| self.index_of(&node.id)).collect()
     }
 
-    /// Selects only the dragged node when it is none of those selected together, and names what the
-    /// user drags.
-    fn start_drag(&mut self, dragged: &DraggedNode, cx: &mut Context<Self>) -> SharedString {
+    /// Selects only the dragged node when it is none of those selected together, and piles up what
+    /// the user drags.
+    fn start_drag(
+        &mut self,
+        dragged: &DraggedNode,
+        grip: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) -> Entity<Pile> {
         if !self.marks.has(&dragged.id) {
             self.marks.clear();
             cx.notify();
         }
-        match self.moves_together(dragged).len() {
-            0 | 1 => dragged.label.clone(),
-            count => tr!(count, one: "{count} item", other: "{count} items").into(),
+        let mut rows = self.dragged_rows(dragged);
+        let count = rows.len();
+        rows.sort_by_key(|row| self.nodes[*row].id != dragged.id);
+        rows.truncate(MOST_CARDS);
+        let size = icon_size(cx.theme());
+        let rows = rows.into_iter().map(|row| {
+            let node = &self.nodes[row];
+            let icon = node_icon(node, cx).map(|icon| icon.size(size));
+            (node.label.clone(), icon, self.corner_of(row, cx))
+        });
+        let pile = Pile::new(rows, count, grip);
+        let pile = cx.new(|_| pile);
+        self.drag = Some(Drag {
+            node: dragged.clone(),
+            pile: pile.clone(),
+            grip,
+            position: Point::default(),
+            drift: px(0.),
+            _drifting: None,
+        });
+        pile
+    }
+
+    /// Lets the dragged rows go from the pile to their places, which change when the owner moves
+    /// them.
+    fn let_go(&mut self, cx: &mut Context<Self>) {
+        self.hover = None;
+        let Some(drag) = self.drag.take() else {
+            return;
+        };
+        let list = self.scroll.0.borrow().base_handle.bounds();
+        let top = drag.position.y - drag.grip.y - list.top();
+        let top = top / cx.theme().sidebar_row.height + self.rows_above(cx);
+        for row in self.dragged_rows(&drag.node) {
+            let id = self.nodes[row].id.clone();
+            self.slides.bring(id, top - row as f32);
         }
+        cx.notify();
+    }
+
+    fn hint(&self) -> Option<SharedString> {
+        Some(match self.hover.as_ref()?.target.as_ref()? {
+            DropTarget::Root => tr!("Move to top level").into(),
+            DropTarget::Node(id) => {
+                let name = &self.nodes.get(self.index_of(id)?)?.label;
+                tr!("Move to {name}").into()
+            }
+        })
     }
 
     /// Where `dragged` goes when it is dropped on the row `over`, or below the rows for `None`.
@@ -556,12 +676,83 @@ impl Tree {
     ) {
         let dragged = event.drag(cx).clone();
         let position = event.event.position;
-        if dragged.tree != cx.entity_id() || !event.bounds.contains(&position) {
-            self.hover = None;
+        if dragged.tree != cx.entity_id() {
             return;
         }
+        if let Some(drag) = &mut self.drag {
+            drag.position = position;
+        }
+        if event.bounds.contains(&position) {
+            self.aim(&dragged, position, cx);
+        } else {
+            self.hover = None;
+        }
+        self.show_hint(cx);
+        self.start_drift(position, event.bounds, cx);
+        cx.notify();
+    }
+
+    fn show_hint(&self, cx: &mut Context<Self>) {
+        if let Some(drag) = &self.drag {
+            let hint = self.hint();
+            drag.pile.update(cx, |pile, cx| pile.set_hint(hint, cx));
+        }
+    }
+
+    /// Scrolls while the pointer stays near an edge, faster the nearer it is.
+    fn start_drift(
+        &mut self,
+        position: Point<Pixels>,
+        area: Bounds<Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(drag) = &mut self.drag else {
+            return;
+        };
+        let edge = px(EDGE);
+        let before = (area.top() + edge - position.y).clamp(px(0.), edge);
+        let after = (position.y - area.bottom() + edge).clamp(px(0.), edge);
+        let is_beside = position.x < area.left() || position.x > area.right();
+        drag.drift = match is_beside {
+            true => px(0.),
+            false => px(MOST_DRIFT) * ((before - after) / edge),
+        };
+        if drag.drift == px(0.) {
+            drag._drifting = None;
+        } else if drag._drifting.is_none() {
+            drag._drifting = Some(cx.spawn(async move |this, cx| {
+                loop {
+                    cx.background_executor().timer(DRIFT_PAUSE).await;
+                    if this.update(cx, |this, cx| this.drift(cx)).is_err() {
+                        return;
+                    }
+                }
+            }));
+        }
+    }
+
+    fn drift(&mut self, cx: &mut Context<Self>) {
+        let Some(drag) = self.drag.as_ref().filter(|_| cx.has_active_drag()) else {
+            return;
+        };
+        let list = self.scroll.0.borrow().base_handle.clone();
+        let offset = list.offset();
+        let top = (offset.y + drag.drift).clamp(-list.max_offset().y, px(0.));
+        if top == offset.y {
+            return;
+        }
+        list.set_offset(point(offset.x, top));
+        let (node, position) = (drag.node.clone(), drag.position);
+        if list.bounds().contains(&position) {
+            self.aim(&node, position, cx);
+            self.show_hint(cx);
+        }
+        cx.notify();
+    }
+
+    fn aim(&mut self, dragged: &DraggedNode, position: Point<Pixels>, cx: &mut Context<Self>) {
         let over = self.row_at(position, cx);
-        let target = self.drop_target(&dragged, over);
+        let target = self.drop_target(dragged, over);
         let over = over.map(|over| &self.nodes[over]);
         let over_id = over.map(|node| node.id.clone());
         if let Some(hover) = &mut self.hover
@@ -597,8 +788,8 @@ impl Tree {
     }
 
     fn drop_node(&mut self, dragged: &DraggedNode, window: &mut Window, cx: &mut Context<Self>) {
-        self.hover = None;
         if dragged.tree != cx.entity_id() {
+            self.hover = None;
             return;
         }
         let over = self.row_at(window.mouse_position(), cx);
@@ -612,6 +803,7 @@ impl Tree {
                 },
             });
         }
+        self.let_go(cx);
     }
 
     fn move_cursor(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -695,8 +887,11 @@ impl Tree {
         cx.notify();
     }
 
-    fn cancel(&mut self, _: &Cancel, _: &mut Window, cx: &mut Context<Self>) {
-        if self.marks.is_empty() {
+    fn cancel(&mut self, _: &Cancel, window: &mut Window, cx: &mut Context<Self>) {
+        if self.drag.is_some() && cx.has_active_drag() {
+            cx.stop_active_drag(window);
+            self.let_go(cx);
+        } else if self.marks.is_empty() {
             cx.propagate();
         } else {
             self.clear_marks(cx);
@@ -870,8 +1065,6 @@ impl Tree {
         cx: &Context<Self>,
     ) -> AnyElement {
         let is_cursor = index.is_some() && self.cursor == index;
-        let is_focus_visible = self.focus.is_focused(window) && window.last_input_was_keyboard();
-        let has_ring = is_cursor && is_focus_visible;
         let styles = cx.styles();
         let theme = cx.theme();
         let is_active = self.active.as_ref() == Some(&node.id);
@@ -882,15 +1075,17 @@ impl Tree {
         };
         let joins_above = touches_marked(index.and_then(|index| index.checked_sub(1)));
         let joins_below = touches_marked(index.map(|index| index + 1));
-        let style = if is_marked {
-            &styles.tree.marked
-        } else if is_active {
-            &styles.tree.active
-        } else if node.is_expanded.is_some() {
-            &styles.tree.folder
-        } else {
-            &styles.tree.rest
+        let style = match is_marked {
+            true => &styles.tree.marked,
+            false => self.style_of(node, &styles.tree),
         };
+        let (mut share, distance) = match index {
+            Some(_) => (self.slides.share(&node.id), self.slides.distance(&node.id)),
+            None => (1., 0.),
+        };
+        if self.dimmed.contains(&node.id) || index.is_some_and(|index| self.is_dragged(index)) {
+            share *= 0.5;
+        }
         let guides = (0..node.depth).map(|_| {
             div()
                 .flex_none()
@@ -905,15 +1100,12 @@ impl Tree {
             TreeArrow::new(is_expanded, IconSize::Disclosure, theme.colors.text_muted)
                 .turned(motion.map(Motion::shown))
         });
-        let target = self.hover.as_ref().and_then(|hover| hover.target.as_ref());
-        let is_drop_target = matches!(target, Some(DropTarget::Node(target)) if *target == node.id);
         let dragged = DraggedNode {
             tree: cx.entity_id(),
             id: node.id.clone(),
             label: node.label.clone(),
         };
         let icon = node_icon(node, cx).map(|icon| icon.size(icon_size(theme)));
-        let dragged_icon = icon.clone();
         let columns = self.columns(cx);
         let (first, second) = match columns.icons {
             true => (None, icon),
@@ -927,14 +1119,16 @@ impl Tree {
         let is_edited = self.edit.as_ref().is_some_and(|edit| edit.id == node.id);
         let row = style
             .apply(div().id(node.id.clone()), window)
-            .role(Role::TreeItem)
-            .aria_label(node.label.clone())
-            .aria_level(node.depth + 1)
-            .aria_position_in_set(place.position)
-            .aria_size_of_set(place.count)
-            .aria_selected(is_active || is_marked)
-            .when_some(node.is_expanded, |row, is_expanded| {
-                row.aria_expanded(is_expanded)
+            .when(index.is_some(), |row| {
+                row.role(Role::TreeItem)
+                    .aria_label(node.label.clone())
+                    .aria_level(node.depth + 1)
+                    .aria_position_in_set(place.position)
+                    .aria_size_of_set(place.count)
+                    .aria_selected(is_active || is_marked)
+                    .when_some(node.is_expanded, |row, is_expanded| {
+                        row.aria_expanded(is_expanded)
+                    })
             })
             .when(is_cursor, |row| row.aria_active_descendant())
             .when(joins_above, |row| row.rounded_t(px(0.0)))
@@ -942,7 +1136,9 @@ impl Tree {
             .when(is_marked && is_active, |row| {
                 row.font_weight(FontWeight::SEMIBOLD)
             })
-            .when(self.dimmed.contains(&node.id), |row| row.opacity(0.5))
+            .when(share < 1., |row| row.opacity(share))
+            .relative()
+            .top(theme.sidebar_row.height * distance)
             .flex()
             .items_center()
             .w_full()
@@ -975,16 +1171,9 @@ impl Tree {
             })
             .when(index.is_some() && self.is_movable && !is_edited, |row| {
                 let tree = cx.entity();
-                row.on_drag(dragged, move |dragged, _, _, cx| {
-                    let label = tree.update(cx, |tree, cx| tree.start_drag(dragged, cx));
-                    cx.new(|_| DragPreview {
-                        label,
-                        icon: dragged_icon.clone(),
-                    })
+                row.on_drag(dragged, move |dragged, grip, _, cx| {
+                    tree.update(cx, |tree, cx| tree.start_drag(dragged, grip, cx))
                 })
-            })
-            .when(is_drop_target, |row| {
-                styles.tree.drop_target.apply_rest(row)
             })
             .children(guides)
             .children(first)
@@ -993,11 +1182,114 @@ impl Tree {
                 let label = Label::new(node.label.clone()).font_size(theme.sidebar_row.text_size);
                 row.child(div().flex_1().min_w_0().child(label))
             });
-        if has_ring {
-            style.apply_focus_ring(row).into_any_element()
+        row.into_any_element()
+    }
+
+    fn style_of<'a>(&self, node: &TreeNode, styles: &'a Styles) -> &'a ControlStyle {
+        if self.active.as_ref() == Some(&node.id) {
+            &styles.active
+        } else if node.is_expanded.is_some() {
+            &styles.folder
         } else {
-            row.into_any_element()
+            &styles.rest
         }
+    }
+
+    /// Whether the row goes along with what the user drags.
+    fn is_dragged(&self, index: usize) -> bool {
+        let Some(drag) = &self.drag else {
+            return false;
+        };
+        let mut row = Some(index);
+        while let Some(index) = row {
+            let id = &self.nodes[index].id;
+            if *id == drag.node.id || self.marks.has(&drag.node.id) && self.marks.has(id) {
+                return true;
+            }
+            row = self.parent_of(index);
+        }
+        false
+    }
+
+    /// Goes one frame on, and asks for the next one while something moves.
+    fn move_rows(&mut self, window: &Window, cx: &App) {
+        let now = cx.background_executor().now();
+        let last = self.last_frame.replace(now).unwrap_or(now);
+        let elapsed = now.duration_since(last);
+        let mut is_moving = self.slides.advance(elapsed, cx);
+
+        let has_ring = self.focus.is_focused(window) && window.last_input_was_keyboard();
+        let place = self.cursor.filter(|_| has_ring).map(|cursor| cursor as f32);
+        self.ring = place.map(|place| {
+            let mut ring = self.ring.unwrap_or_else(|| Spring::at(place, RING));
+            ring.go_to(place);
+            ring.advance(elapsed, cx);
+            is_moving |= !ring.is_still();
+            ring
+        });
+
+        let target = self.hover.as_ref().and_then(|hover| hover.target.as_ref());
+        let rows = match target {
+            Some(DropTarget::Node(id)) => self.index_of(id),
+            _ => None,
+        };
+        let rows = rows.map(|row| (row as f32, 1. + held_by(&self.nodes, row).len() as f32));
+        if let Some((top, height)) = rows {
+            let glow = self.glow.get_or_insert_with(|| Glow {
+                top: Spring::at(top, MOVE),
+                height: Spring::at(height, MOVE),
+                share: Spring::at(0., GLOW),
+            });
+            glow.top.go_to(top);
+            glow.height.go_to(height);
+        }
+        if let Some(glow) = &mut self.glow {
+            glow.share.go_to(if rows.is_some() { 1. } else { 0. });
+            for spring in [&mut glow.top, &mut glow.height, &mut glow.share] {
+                spring.advance(elapsed, cx);
+                is_moving |= !spring.is_still();
+            }
+        }
+        self.glow
+            .take_if(|glow| rows.is_none() && glow.share.is_still());
+
+        match is_moving {
+            true => window.request_animation_frame(),
+            false => self.last_frame = None,
+        }
+    }
+
+    /// A place of this many rows below the first, which does not depend on a row that is there.
+    fn place(&self, top: f32, cx: &App) -> Div {
+        let height = cx.theme().sidebar_row.height;
+        div()
+            .absolute()
+            .left_0()
+            .right_0()
+            .top(height * (top - self.rows_above(cx)))
+            .h(height)
+    }
+
+    /// What is under the rows while they move.
+    fn backdrop(&self, window: &Window, cx: &Context<Self>) -> Stateful<Div> {
+        let glow = self.glow.as_ref().map(|glow| {
+            let light = self
+                .place(glow.top.value(), cx)
+                .h(cx.theme().sidebar_row.height * glow.height.value())
+                .opacity(glow.share.value().clamp(0., 1.));
+            cx.styles().tree.drop_target.apply_rest(light)
+        });
+        let leaving = self.slides.leaving().iter().map(|row| {
+            let place = self.place(row.top, cx).opacity(row.share());
+            place.child(self.row(None, &row.node, Place::default(), window, cx))
+        });
+        div()
+            .id("backdrop")
+            .absolute()
+            .inset_0()
+            .overflow_hidden()
+            .children(glow)
+            .children(leaving)
     }
 }
 
@@ -1026,6 +1318,39 @@ fn places(nodes: &[TreeNode]) -> Vec<Place> {
     }
     open_groups.into_iter().for_each(close);
     places
+}
+
+/// The ring of the keyboard, which goes from row to row.
+struct Ring {
+    /// In rows.
+    top: f32,
+    style: ControlStyle,
+}
+
+impl UniformListDecoration for Ring {
+    fn compute(
+        &self,
+        _: Range<usize>,
+        _: Bounds<Pixels>,
+        _: Point<Pixels>,
+        row_height: Pixels,
+        _: usize,
+        _: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let ring = div()
+            .absolute()
+            .top(row_height * self.top)
+            .left_0()
+            .right_0()
+            .h(row_height)
+            .rounded(cx.theme().metrics.row_radius);
+        div()
+            .relative()
+            .size_full()
+            .child(self.style.apply_focus_ring(ring))
+            .into_any_element()
+    }
 }
 
 /// Draws the view of an [`Edit`] over its row. Rows out of sight are not laid out, but this is, so
@@ -1078,7 +1403,9 @@ impl Render for Tree {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if !cx.has_active_drag() {
             self.hover = None;
+            self.drag = None;
         }
+        self.move_rows(window, cx);
         let now = cx.background_executor().now();
         if let Some((motion, started)) = &mut self.motion {
             if motion.advance(now.duration_since(*started)) {
@@ -1106,6 +1433,10 @@ impl Render for Tree {
                 left: label_left(&self.nodes[index], self.columns(cx), cx),
                 view: edit.view.clone(),
             })
+        });
+        let ring = self.ring.zip(self.cursor()).map(|(ring, node)| Ring {
+            top: ring.value() + self.slides.distance(&node.id),
+            style: self.style_of(node, &cx.styles().tree).clone(),
         });
         let scroll = self.scroll.0.borrow().base_handle.clone();
         div()
@@ -1150,9 +1481,11 @@ impl Render for Tree {
             .when(is_drop_target, |tree| {
                 cx.styles().tree.drop_target.apply_rest(tree)
             })
+            .child(self.backdrop(window, cx))
             .child(
                 uniform_list("rows", rows, cx.processor(Self::rows))
                     .track_scroll(&self.scroll)
+                    .when_some(ring, UniformList::with_decoration)
                     .when_some(edit, UniformList::with_decoration)
                     .size_full(),
             )

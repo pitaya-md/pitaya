@@ -11,7 +11,6 @@ mod color_well;
 mod control;
 mod control_style;
 mod dialog_buttons;
-mod drag_preview;
 mod emoji_font;
 mod file_manager;
 mod hook_style;
@@ -47,7 +46,9 @@ mod tooltip;
 mod tree;
 mod tree_icon;
 mod tree_motion;
+mod tree_pile;
 mod tree_selection;
+mod tree_slides;
 mod visible;
 mod window_frame;
 
