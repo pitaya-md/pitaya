@@ -651,12 +651,6 @@ impl DomView {
         })
     }
 
-    /// How far an element is scrolled.
-    pub fn scroll_offset_of(&self, node: NodeId) -> gpui::Point<Pixels> {
-        let offset = self.scrolls.get(&node).copied().unwrap_or(Point::ZERO);
-        point(px(offset.x), px(offset.y))
-    }
-
     /// The text that is selected in the view.
     pub fn selected_text(&self) -> String {
         self.selection.text(&self.tree)
@@ -727,13 +721,6 @@ impl DomView {
             y: f32::from(position.y) - grab.y,
         };
         Some((self.tree.of_node(node)?, corner))
-    }
-
-    /// Where the picture of the element shows that the user drags.
-    pub fn dragged_bounds(&self, window: &Window, cx: &App) -> Option<Bounds<Pixels>> {
-        let (id, corner) = self.dragged_box(window, cx)?;
-        let size = self.tree[id].layout.size;
-        Some(Area::new(corner.x, corner.y, size.width, size.height).bounds())
     }
 
     /// Whether the pointer is on the view and nothing covers it there.
