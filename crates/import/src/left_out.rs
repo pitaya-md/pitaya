@@ -20,4 +20,6 @@ pub enum LeftOutReason {
     NotDownloaded,
     #[error("it could not be read: {0}")]
     Unreadable(String),
+    #[error("it could not be written: {0}")]
+    NotWritten(String),
 }

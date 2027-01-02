@@ -5,7 +5,11 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use vault::VaultPath;
 
-use crate::column::{Column, Seen, shown_text, words};
+use crate::{
+    column::{Column, Seen, shown_text, words},
+    names::split_id,
+    source::name_of,
+};
 use html_markdown::dom::Node;
 
 /// The table of a database, as a page shows it.
@@ -160,6 +164,8 @@ pub(crate) struct Database {
     pub name: String,
     /// Absent for pages that only have properties.
     pub note: Option<VaultPath>,
+    /// What stays the same when Notion exports it again: its id, if that is known.
+    pub key: String,
     /// Whether the note has the text of a page too.
     pub has_page: bool,
     pub row_count: usize,
@@ -213,11 +219,20 @@ impl Database {
         Self {
             name: database.map_or(String::new(), |database| database.name.clone()),
             note,
+            key: key_of(&group.folder),
             has_page: database.is_some_and(|database| database.page.is_some()),
             row_count: rows.len(),
             shown: shown.collect(),
             order: order.iter().filter_map(|row| name_of(*row)).collect(),
             columns,
         }
+    }
+}
+
+/// The id at the end of a path of the archive, or the whole path.
+fn key_of(folder: &str) -> String {
+    match split_id(name_of(folder)) {
+        (_, Some(id)) => id.to_ascii_lowercase(),
+        _ => folder.to_owned(),
     }
 }

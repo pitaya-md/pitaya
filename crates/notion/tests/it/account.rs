@@ -8,15 +8,14 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use import::Progress;
+use import::Import;
 use jiff::{Timestamp, tz::TimeZone};
-use notion::{Account, Finding, Import, import_account};
+use notion::{Account, Finding, import_account};
 use notion_client::{Answer, Choice, Client, Id, Imports, Pace, Request, Root, Web};
 use pretty_assertions::assert_eq;
 use properties::{PropertyTypes, VaultSchema};
 use secrets::MemorySecrets;
 use serde_json::{Value, json};
-use vault::VaultPath;
 
 use super::{Target, with_factory};
 
@@ -115,10 +114,10 @@ impl Notion {
         };
         let progress = notion_client::Progress::default();
         let download = imports.begin(&client, choice, &progress).unwrap();
-        let summary = download.run(&client, &progress).unwrap();
+        let (summary, stopped) = download.run(&client, &progress);
         let time_zone = TimeZone::get("America/Sao_Paulo").unwrap();
         assert_eq!(summary.problems, []);
-        let account = Account::read(download, &summary, time_zone).unwrap();
+        let account = Account::read(download, &summary, stopped, time_zone).unwrap();
         let types = PropertyTypes::default();
         let (fitted, _) = with_factory(|factory| {
             import::fit(
@@ -129,14 +128,7 @@ impl Notion {
             )
         })
         .unwrap();
-        let import = import_account(
-            &account,
-            &target.vault,
-            &target.index,
-            &VaultPath::parse("Notion").unwrap(),
-            &fitted,
-            &Progress::default(),
-        );
+        let import = import_account(&account, &fitted, &target.as_target());
         (account, import.unwrap())
     }
 }
@@ -321,17 +313,15 @@ fn pages_of_an_account_become_notes() {
     let edited: Timestamp = "2026-07-06T20:25:00Z".parse().unwrap();
     let times = fs::metadata(target.folder.path().join("Notion/Home/Plan - now.md")).unwrap();
     assert_eq!(times.modified().unwrap(), SystemTime::from(edited));
-    let findings: Vec<_> = import
-        .findings
-        .iter()
-        .map(|(finding, ..)| finding)
-        .collect();
+    let findings: Vec<_> = import.findings.iter().map(|(text, ..)| text).collect();
     let expected = [
         Finding::TextColor,
         Finding::MissingFile,
         Finding::LinkToNotion,
         Finding::Block,
     ];
+    let mut expected = expected.map(Finding::text);
+    expected.sort_unstable();
     assert_eq!(findings, expected);
     let [lost] = &*import.left_out else {
         panic!("{:?}", import.left_out);
@@ -474,7 +464,7 @@ fn a_database_of_an_account_keeps_its_views_and_says_what_changed() {
         panic!("{:?}", import.left_out);
     };
     assert_eq!(lost.path, "The property “” of Tasks");
-    assert_eq!((import.notes, import.databases), (3, 1));
+    assert_eq!((import.notes, import.databases), (4, 1));
     assert_eq!(
         target.read("Notion/Home.md"),
         "[[Tasks]]\n\n[[Tasks|Mine]]\n"
