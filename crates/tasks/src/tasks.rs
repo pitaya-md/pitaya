@@ -19,3 +19,5 @@ pub use form::TaskForm;
 pub use quick_add_text::QuickAddText;
 pub use remind_plan::{About, Message, Plan, REMINDER_ACTIONS, TaskMark, date_of, reminder_answer};
 pub use task_lists::{TaskItem, TaskKey, TaskLists, tasks_in};
+
+language::translations!();

@@ -413,9 +413,12 @@ impl SyncPage {
             .as_ref()
             .map_or_else(|| "Sync".into(), |summary| summary.text.clone());
         let server = server_name(sync);
-        let detail = summary
-            .as_ref()
-            .and_then(|summary| summary.detail.clone().or(summary.hint.clone()));
+        let detail = summary.as_ref().and_then(|summary| summary.detail.clone());
+        let hint = summary.as_ref().and_then(|summary| summary.hint.clone());
+        let detail = detail.or_else(|| match (hint, sync.last_synced()) {
+            (Some(hint), Some(synced)) => Some(format!("{hint} {synced}.").into()),
+            (hint, synced) => hint.or(synced),
+        });
         let state = SettingsSummary::new(title, detail.unwrap_or(server))
             .icon(icon.unwrap_or(IconName::CloudCheck))
             .children(summary.and_then(|summary| {
@@ -505,15 +508,27 @@ impl SyncPage {
         )
     }
 
+    /// What one of the sides still lacks while sync stands still.
+    fn held_up_section(sync: &VaultSync) -> Option<SettingsSection> {
+        let (files, count) = sync.held_up();
+        let rows = files
+            .iter()
+            .map(|path| SettingsRow::new(format!("sync.held-up-{path}"), file_label(path)));
+        let section = SettingsSection::new("Waiting to Sync").children(rows);
+        (count > 0).then(|| match count - files.len() {
+            0 => section,
+            more => section.footer(format!("And {more} more")),
+        })
+    }
+
     fn waiting_section(sync: &VaultSync) -> Option<SettingsSection> {
         let files = &sync.status().waiting;
         let rows = files.iter().take(WAITING_FILES).map(|file| {
-            let note = file.path.strip_prefix(".pitaya/comments/");
-            let note = note.and_then(|note| note.strip_suffix(".json"));
-            let label =
-                note.map_or_else(|| file.path.clone(), |note| format!("Comments on {note}"));
-            SettingsRow::new(format!("sync.waiting-{}", file.path), label)
-                .description(sentence(&file.reason))
+            SettingsRow::new(
+                format!("sync.waiting-{}", file.path),
+                file_label(&file.path),
+            )
+            .description(sentence(&file.reason))
         });
         let more = files.len().saturating_sub(WAITING_FILES);
         let section = SettingsSection::new("Cannot Sync").children(rows);
@@ -651,9 +666,16 @@ impl SyncPage {
             .children(Self::replaced_section(sync))
             .children(Self::conflict_section(sync.conflicts(), cx))
             .children(Self::waiting_section(sync))
+            .children(Self::held_up_section(sync))
             .child(self.connection_section(sync, cx))
             .child(Self::history_section(cx))
     }
+}
+
+fn file_label(path: &str) -> String {
+    let note = path.strip_prefix(".pitaya/comments/");
+    let note = note.and_then(|note| note.strip_suffix(".json"));
+    note.map_or_else(|| path.to_owned(), |note| format!("Comments on {note}"))
 }
 
 fn group(sections: impl IntoIterator<Item = AnyElement>) -> gpui::Div {

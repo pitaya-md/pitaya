@@ -17,6 +17,7 @@ css.workspace = true
 gpui.workspace = true
 graph.workspace = true
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 live_index.workspace = true
 log.workspace = true
 markdown_ui.workspace = true
@@ -36,6 +37,7 @@ workspace.workspace = true
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
 history_ui.workspace = true
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 secrets.workspace = true
 sync.workspace = true

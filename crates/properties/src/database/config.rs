@@ -1,3 +1,4 @@
+use language::tr;
 use markdown::{Frontmatter, PropertyChange, Value};
 
 use super::Entries;
@@ -124,10 +125,10 @@ impl ViewKind {
 
     pub fn display_name(self) -> &'static str {
         match self {
-            Self::Table => "Table",
-            Self::Board => "Board",
-            Self::Calendar => "Calendar",
-            Self::Gallery => "Gallery",
+            Self::Table => tr!("Table").as_str(),
+            Self::Board => tr!("Board").as_str(),
+            Self::Calendar => tr!("Calendar").as_str(),
+            Self::Gallery => tr!("Gallery").as_str(),
         }
     }
 }
@@ -307,7 +308,7 @@ impl DatabaseConfig {
         let name = Some(trim(name)).filter(|name| !name.is_empty());
         self.templates.push(RowTemplate {
             id: id.clone(),
-            name: name.unwrap_or("Template").to_owned(),
+            name: name.unwrap_or(tr!("Template").as_str()).to_owned(),
             properties,
             body: trim(body).to_owned(),
             other: PropertyMap::default(),

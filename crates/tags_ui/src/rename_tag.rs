@@ -1,5 +1,6 @@
 use anyhow::Result;
 use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
+use language::tr;
 use live_index::LiveIndex;
 use note_edit::{EditedNotes, MOST_TRIES, Progress, edit_held_notes, save_open_notes};
 use ui::{Toast, ToastKind};
@@ -21,7 +22,7 @@ pub fn rename_tag(from: String, to: TagName, window: &mut Window, cx: &mut Conte
         workspace
             .update(cx, |workspace, cx| match done {
                 Ok(outcome) => show(&from, &to, outcome, workspace, cx),
-                Err(error) => workspace.report("The tag was not renamed", &error, cx),
+                Err(error) => workspace.report(tr!("The tag was not renamed").as_str(), &error, cx),
             })
             .ok();
     })
@@ -48,7 +49,11 @@ async fn run(
     })?;
     if let Err(error) = colors.await {
         workspace.update(cx, |workspace, cx| {
-            workspace.report("The color of the tag was not kept", &error, cx);
+            workspace.report(
+                tr!("The color of the tag was not kept").as_str(),
+                &error,
+                cx,
+            );
         })?;
     }
     Ok(outcome)
@@ -68,7 +73,7 @@ async fn write(
     })?;
     let notes = settled.await?;
     let notes: Vec<_> = notes.notes_with_tag(from).into_iter().cloned().collect();
-    let progress = Progress::open("Renaming the tag…", workspace, cx)?;
+    let progress = Progress::open(tr!("Renaming the tag…").as_str(), workspace, cx)?;
     let on_progress = progress.steps(notes.len(), cx);
     let (from, to) = (from.to_owned(), to.clone());
     let written = workspace.update(cx, |workspace, cx| {
@@ -95,20 +100,28 @@ fn show(
 ) {
     let failed = outcome.failed.len();
     if let Some(note) = outcome.failed.first() {
-        let failure = format!("#{from} is still in {}", count(failed));
-        let others = if failed > 1 { " and others" } else { "" };
-        let reason = format!("“{note}”{others} could not be changed");
+        let failure = tr!(
+            failed,
+            one: "#{from} is still in {failed} note",
+            other: "#{from} is still in {failed} notes"
+        );
+        let reason = match failed {
+            1 => tr!("“{note}” could not be changed"),
+            _ => tr!("“{note}” and others could not be changed"),
+        };
         workspace.report(&failure, &reason, cx);
         return;
     }
-    let toast = Toast::new(ToastKind::Success, format!("#{from} is now {to}"));
-    let toast = toast.description(format!("Changed in {}", count(outcome.changed)));
+    let toast = Toast::new(ToastKind::Success, tr!("#{from} is now {to}"));
+    let changed = outcome.changed;
+    let toast = toast.description(tr!(
+        changed,
+        one: "Changed in {changed} note",
+        other: "Changed in {changed} notes"
+    ));
     workspace.show_toast(toast, cx);
 }
 
 pub(crate) fn count(notes: usize) -> String {
-    match notes {
-        1 => "1 note".to_owned(),
-        count => format!("{count} notes"),
-    }
+    tr!(notes, one: "{notes} note", other: "{notes} notes")
 }

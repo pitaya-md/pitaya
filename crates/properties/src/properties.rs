@@ -43,3 +43,5 @@ pub use suggestions::{PropertyUsage, SuggestionIndex};
 pub use system::{NoteEvent, NoteSource, NoteStamps, system_changes, system_value};
 pub use value_edit::{ValueEdit, ValueEditError, tag_list};
 pub use visibility::{hidden_properties, visible_properties};
+
+language::translations!();

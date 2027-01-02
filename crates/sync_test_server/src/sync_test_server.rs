@@ -313,9 +313,12 @@ impl TestServer {
         let mut state = self.0.lock();
         let device = request.header("X-Device-ID").unwrap_or_default().to_owned();
         if state.offline.contains(&device) {
-            return Err(TransportError("the network is unreachable".to_owned()));
+            return Err(TransportError::Failed(
+                "the network is unreachable".to_owned(),
+            ));
         }
-        let url = Url::parse(&request.url).map_err(|error| TransportError(error.to_string()))?;
+        let url =
+            Url::parse(&request.url).map_err(|error| TransportError::Failed(error.to_string()))?;
         let decoded = |segment: &str| {
             url::form_urlencoded::parse(segment.replace('+', "%2B").as_bytes())
                 .next()
@@ -334,7 +337,9 @@ impl TestServer {
 
         let is_change = request.method != Method::Get;
         if state.faults.happens(|faults| faults.refuse) {
-            return Err(TransportError("the connection was refused".to_owned()));
+            return Err(TransportError::Failed(
+                "the connection was refused".to_owned(),
+            ));
         }
         if state.faults.happens(|faults| faults.busy) {
             return Ok(Answer::error(503, "server_busy")
@@ -350,7 +355,9 @@ impl TestServer {
             answer = state.route(&asked);
         }
         if state.faults.happens(|faults| faults.lose) {
-            return Err(TransportError("the connection was closed".to_owned()));
+            return Err(TransportError::Failed(
+                "the connection was closed".to_owned(),
+            ));
         }
         let cut = (state.faults.happens(|faults| faults.cut) && !answer.body.is_empty())
             .then(|| state.faults.below(answer.body.len()));

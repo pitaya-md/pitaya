@@ -9,6 +9,7 @@ use gpui::{
     Window, div,
 };
 use jiff::{Timestamp, tz::TimeZone};
+use language::{Text, tr};
 use live_index::{Answered, IndexQuery, LiveIndex, title};
 use notes_index::{Snapshot, TagNode};
 use row_list::{Row, RowList, RowListEvent, RowPlace, RowTitle};
@@ -23,6 +24,7 @@ use workspace::{
 
 use crate::{
     age::age,
+    rename_tag::count,
     tag_edit::renamed,
     tag_menu::tag_menu,
     vault_tags::{TagRenamed, VaultTags, dot},
@@ -71,7 +73,7 @@ struct TagNotes {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum NoteRow {
-    Title(&'static str),
+    Title(Text),
     Note {
         path: VaultPath,
         /// Its folder, when it changed and its other tags.
@@ -121,8 +123,8 @@ impl TagNotes {
         let mut last_title = None;
         for (modified, path) in paths {
             let title = match recent.is_none_or(|recent| modified >= recent) {
-                true => "Recently edited",
-                false => "Older",
+                true => tr!("Recently edited"),
+                false => tr!("Older"),
             };
             if last_title.replace(title) != Some(title) {
                 rows.push(NoteRow::Title(title));
@@ -176,7 +178,7 @@ impl TagPage {
         let open = |request, window: &mut Window, cx: &mut App| {
             Task::ready(Ok(cx.new(|cx| Self::new(request, window, cx))))
         };
-        ItemKind::new(Self::ID, "Tag", open).icon(IconName::Tag)
+        ItemKind::new(Self::ID, tr!("Tag"), open).icon(IconName::Tag)
     }
 
     fn new(request: OpenItem, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -191,7 +193,7 @@ impl TagPage {
         let tags = VaultTags::of(&vault, cx);
         let query = Self::query(&tag, child.as_deref(), &vault, cx);
         let notes = cx.new(|cx| IndexQuery::new(&index, query, cx));
-        let list = cx.new(|cx| RowList::new("Notes with this tag", cx).with_details());
+        let list = cx.new(|cx| RowList::new(tr!("Notes with this tag"), cx).with_details());
         Self {
             _subscriptions: [
                 cx.observe(&notes, |_, _, cx| cx.notify()),
@@ -278,14 +280,14 @@ impl TagPage {
         let found = self.notes.read(cx).latest();
         if let Some(rows) = found.map(|found| found.rows.clone()) {
             self.list.update(cx, |list, cx| {
-                list.set_rows(rows, "No note has this tag", cx);
+                list.set_rows(rows, tr!("No note has this tag"), cx);
             });
         }
     }
 
     fn actions(&self) -> Popover {
         let (tag, workspace) = (SharedString::from(self.tag.clone()), self.workspace.clone());
-        let button = Button::icon_only("tag-actions", IconName::MoreHorizontal, "Tag Actions")
+        let button = Button::icon_only("tag-actions", IconName::MoreHorizontal, tr!("Tag Actions"))
             .variant(ButtonVariant::Ghost);
         Popover::menu(button, move |menu, _, cx| {
             tag_menu(menu, &tag, &workspace, cx)
@@ -305,14 +307,14 @@ impl TagPage {
         let labels = children
             .iter()
             .map(|(tag, count)| format!("#{tag} ({count})"));
-        let labels: Vec<_> = std::iter::once(format!("All ({count})"))
+        let labels: Vec<_> = std::iter::once(tr!("All ({count})"))
             .chain(labels)
             .collect();
         let tags: Vec<_> = children.iter().map(|(tag, _)| tag.clone()).collect();
         let chosen = tags.iter().position(|tag| Some(tag) == self.child.as_ref());
         let chosen = chosen.map_or(0, |index| index + 1);
         let page = cx.weak_entity();
-        let button = PopUpButton::new("child-tag", "Tag below this one", labels, chosen);
+        let button = PopUpButton::new("child-tag", tr!("Tag below this one"), labels, chosen);
         Some(button.on_select(move |index, _, cx| {
             let child = index.checked_sub(1).and_then(|index| tags.get(index));
             page.update(cx, |page, cx| {
@@ -350,10 +352,7 @@ impl Render for TagPage {
         self.notes.update(cx, |notes, cx| notes.refresh(cx));
         let found = self.notes.read(cx).latest();
         let found = found.filter(|found| found.tag == self.tag);
-        let count = found.map(|found| match found.count {
-            1 => "1 note".to_owned(),
-            count => format!("{count} notes"),
-        });
+        let count = found.map(|found| count(found.count));
         let filter = found.and_then(|found| self.filter(found.count, &found.children, cx));
         let color = self.tags.read(cx).color(&self.tag);
         let name = div()

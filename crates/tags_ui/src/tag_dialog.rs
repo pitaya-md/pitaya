@@ -3,6 +3,7 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, WeakEntity, Window,
     div,
 };
+use language::tr;
 use live_index::LiveIndex;
 use ui::{
     Button, ButtonVariant, Label, LabelSize, ModalKind, TextField, TextFieldEvent, Tone,
@@ -10,10 +11,7 @@ use ui::{
 };
 use workspace::Workspace;
 
-use crate::{
-    rename_tag::{count, rename_tag},
-    tag_edit::TagName,
-};
+use crate::{rename_tag::rename_tag, tag_edit::TagName};
 
 const WIDTH: f32 = 380.;
 
@@ -37,7 +35,7 @@ impl RenameTagDialog {
         let index = LiveIndex::of(workspace.vault(), cx);
         let handle = cx.weak_entity();
         let dialog = cx.new(|cx| Self::new(tag, index, handle, window, cx));
-        workspace.open_modal(ModalKind::Dialog, "Rename Tag", dialog, window, cx);
+        workspace.open_modal(ModalKind::Dialog, tr!("Rename Tag"), dialog, window, cx);
     }
 
     fn new(
@@ -48,7 +46,7 @@ impl RenameTagDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let name = cx.new(|cx| {
-            let mut name = TextField::new("Name", window, cx);
+            let mut name = TextField::new(tr!("Name"), window, cx);
             name.set_text(&tag, cx);
             name.select(0..tag.len(), cx);
             name
@@ -81,11 +79,15 @@ impl RenameTagDialog {
         let others = notes.map_or(0, |notes| notes.notes_with_tag(&key).len());
         let is_other = key != *self.tag && !key.starts_with(&format!("{}/", self.tag));
         let text = match is_other && others > 0 {
-            true => format!(
-                "{} already has {name}. The two tags become one.",
-                count(others)
+            true => tr!(
+                others,
+                one: "{others} note already has {name}. The two tags become one.",
+                other: "{others} notes already have {name}. The two tags become one."
             ),
-            false => format!("Changes #{} and the tags below it in every note.", self.tag),
+            false => tr!(
+                "Changes #{tag} and the tags below it in every note.",
+                tag = self.tag
+            ),
         };
         (Some(name), text)
     }
@@ -115,10 +117,10 @@ impl Focusable for RenameTagDialog {
 impl Render for RenameTagDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (name, text) = self.check(cx);
-        let cancel = Button::new("cancel", "Cancel")
+        let cancel = Button::new("cancel", tr!("Cancel"))
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
-        let rename = Button::new("rename", "Rename")
+        let rename = Button::new("rename", tr!("Rename"))
             .disabled(name.is_none())
             .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx)));
         div()
@@ -128,7 +130,7 @@ impl Render for RenameTagDialog {
             .flex()
             .flex_col()
             .gap(rems_from_px(14.))
-            .child(Label::new(format!("Rename #{}", self.tag)).size(LabelSize::Large))
+            .child(Label::new(tr!("Rename #{tag}", tag = self.tag)).size(LabelSize::Large))
             .child(self.name.clone())
             .child(Label::new(text).size(LabelSize::Small).tone(Tone::Muted))
             .child(

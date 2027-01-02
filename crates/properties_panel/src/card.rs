@@ -6,6 +6,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     Task, Window, div, prelude::FluentBuilder, px, size,
 };
+use language::tr;
 use markdown_ui::NoteMode;
 use properties::{
     NoteSource, PropertyMap, PropertyType, ResolvedProperty, Timestamp, Value, ValueEdit,
@@ -320,7 +321,7 @@ impl PropertiesCard {
     }
 
     fn folded(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let title = Button::new("properties", "Properties")
+        let title = Button::new("properties", tr!("Properties"))
             .icon(IconName::ChevronRight)
             .variant(ButtonVariant::Ghost)
             .in_cell()
@@ -360,7 +361,7 @@ impl PropertiesCard {
             let place = div().min_w_0().px(CELL_PADDING);
             return place.child(look).into_any_element();
         }
-        let label = format!("Settings of {}", property_name(property));
+        let label = tr!("Settings of {property}", property = property_name(property));
         let trigger = Button::content(("name", index), label, look)
             .in_cell()
             .size(ROW_SIZE);
@@ -465,7 +466,7 @@ impl PropertiesCard {
             .map(|value| value.to_text().into_owned());
         let link = text.as_deref().and_then(|text| property_link(base, text));
         let open = link.map(|link| {
-            Button::icon_only(("open", index), IconName::ExternalLink, "Open Link")
+            Button::icon_only(("open", index), IconName::ExternalLink, tr!("Open Link"))
                 .size(ControlSize::Small)
                 .on_click(move |_, _, cx| cx.open_url(&link))
         });
@@ -519,7 +520,7 @@ impl PropertiesCard {
 
     /// What stands below the rows while the note takes changes.
     fn footer(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let add = Button::new("add", "Add a Property")
+        let add = Button::new("add", tr!("Add a Property"))
             .icon(IconName::Plus)
             .variant(ButtonVariant::Ghost)
             .in_cell()
@@ -528,7 +529,7 @@ impl PropertiesCard {
             Some(command) => add.action(command.action().boxed_clone()),
             None => add.disabled(true),
         };
-        let fold = Button::icon_only("fold", IconName::ChevronUp, "Fold Properties")
+        let fold = Button::icon_only("fold", IconName::ChevronUp, tr!("Fold Properties"))
             .size(ROW_SIZE)
             .on_click(cx.listener(|this, _, _, cx| this.toggle(cx)));
         div()
@@ -549,18 +550,18 @@ impl PropertiesCard {
             .px(rems_from_px(BLOCK_PADDING))
             .py(rems_from_px(8.));
         if let Err(error) = &self.properties {
-            let text = format!("These properties cannot be read: {error}");
+            let text = tr!("These properties cannot be read: {error}");
             let text = Label::new(text).size(LabelSize::Small).tone(Tone::Error);
             return Some(row.child(text).into_any_element());
         }
         if !self.shows_source(cx) {
             return None;
         }
-        let done = Button::new("done", "Done")
+        let done = Button::new("done", tr!("Done"))
             .variant(ButtonVariant::Secondary)
             .size(ControlSize::Small)
             .on_click(cx.listener(|this, _, _, cx| this.toggle_source(cx)));
-        let text = Label::new("Properties as text").tone(Tone::Muted);
+        let text = Label::new(tr!("Properties as text")).tone(Tone::Muted);
         Some(
             row.justify_between()
                 .child(text)
@@ -609,13 +610,15 @@ fn row_menu(
 ) -> Menu {
     let menu = match types {
         [] => menu,
-        types => menu.submenu("Property Type", None, |menu| add_type_choices(menu, types)),
+        types => menu.submenu(tr!("Property Type"), None, |menu| {
+            add_type_choices(menu, types)
+        }),
     };
     let menu = match text.filter(|text| !text.is_empty()) {
         Some(text) => {
             let text = text.to_owned();
             menu.item(
-                MenuItem::new("Copy Value", move |_, cx| {
+                MenuItem::new(tr!("Copy Value"), move |_, cx| {
                     cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.clone()));
                 })
                 .icon(IconName::Copy),
@@ -625,13 +628,13 @@ fn row_menu(
     };
     let source = {
         let card = card.clone();
-        MenuItem::new("Show Properties as Text", move |_, cx| {
+        MenuItem::new(tr!("Show Properties as Text"), move |_, cx| {
             card.update(cx, |card, cx| card.toggle_source(cx)).ok();
         })
     };
     let fold = {
         let card = card.clone();
-        MenuItem::new("Fold Properties", move |_, cx| {
+        MenuItem::new(tr!("Fold Properties"), move |_, cx| {
             card.update(cx, |card, cx| card.toggle(cx)).ok();
         })
     };
@@ -640,7 +643,7 @@ fn row_menu(
         return menu;
     }
     let (card, property) = (card.clone(), property.clone());
-    let remove = MenuItem::new("Remove from Note", move |_, cx| {
+    let remove = MenuItem::new(tr!("Remove from Note"), move |_, cx| {
         card.update(cx, |card, cx| card.remove(property.clone(), cx))
             .ok();
     });

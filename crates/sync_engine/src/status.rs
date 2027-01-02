@@ -4,7 +4,7 @@ use std::{
 };
 
 use sync::wire::{SubscriptionBlock, VaultOverview};
-use sync_client::Error as ServerError;
+use sync_client::{Error as ServerError, TransportError};
 
 use crate::{
     ChangedKey, Error,
@@ -16,6 +16,8 @@ pub struct Status {
     pub phase: Phase,
     /// Files that still have to be compared or transferred, without those that were done before.
     pub pending: usize,
+    /// The first of them, by their path.
+    pub next: Vec<String>,
     /// Files done since everything was last in sync. With `pending` it makes the progress.
     pub done: usize,
     pub conflicts: usize,
@@ -60,6 +62,8 @@ pub struct WaitingFile {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Problem {
     Offline,
+    /// The certificate of the server is refused. It holds what a person can report.
+    Untrusted(String),
     /// The server answers, but not in a useful way. It holds what a person can report.
     Server(String),
     /// The server asks to wait for longer than a moment.
@@ -75,6 +79,8 @@ pub enum Problem {
     Device(String),
 }
 
+/// More names than this are only a number to a person.
+pub(crate) const NAMED_FILES: usize = 20;
 /// A longer wait is something to tell a person.
 pub(crate) const SHORT_WAIT: Duration = Duration::from_secs(60);
 
@@ -86,7 +92,10 @@ impl Problem {
                 return None;
             }
             Error::Server(error) => match error {
-                ServerError::Offline(_) => Self::Offline,
+                ServerError::Offline(TransportError::Untrusted(reason)) => {
+                    Self::Untrusted(reason.clone())
+                }
+                ServerError::Offline(TransportError::Failed(_)) => Self::Offline,
                 ServerError::Busy { .. } => Self::Busy,
                 ServerError::SignedOut => Self::SignedOut,
                 ServerError::KeysLocked => Self::KeysLocked,

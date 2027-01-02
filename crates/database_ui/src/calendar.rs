@@ -6,6 +6,7 @@ use gpui::{
     ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Window, div, list,
     prelude::FluentBuilder,
 };
+use language::tr;
 use markdown::Date;
 use properties::{
     PropertyMap, Value, ValueEdit,
@@ -29,7 +30,6 @@ use crate::{
     row_drag::DraggedRow,
 };
 
-const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const LAST_WEEKDAY: u8 = 6;
 const WEEK: i64 = 7;
 const DAY_HEIGHT: f32 = 96.;
@@ -346,8 +346,8 @@ impl DatabasePage {
         self.calendar.target = target;
         let ready = self.ready(cx)?;
         if ready.database.date_key(ready.view()).is_none() {
-            let title = "Calendar needs a date property";
-            let text = "Add a date property such as Due to a note of this folder.";
+            let title = tr!("Calendar needs a date property");
+            let text = tr!("Add a date property such as Due to a note of this folder.");
             return Some(self.missing_property(title, text).into_any_element());
         }
         let month = self.calendar.month(ready);
@@ -362,8 +362,10 @@ impl DatabasePage {
         });
         let weeks: Vec<_> = weeks.collect();
         let theme = cx.theme();
-        let weekdays = WEEKDAYS.map(|name| {
-            let name = Label::new(name).size(LabelSize::Small).tone(Tone::Muted);
+        let weekdays = (1..=7).map(|day| {
+            let name = Label::new(language::short_weekday(day))
+                .size(LabelSize::Small)
+                .tone(Tone::Muted);
             div()
                 .flex_1()
                 .px(rems_from_px(10.))
@@ -420,7 +422,7 @@ impl DatabasePage {
                     }
                 }))
         };
-        let today = Button::new("today", "Today")
+        let today = Button::new("today", tr!("Today"))
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small)
             .on_click(cx.listener(|this, _, _, cx| this.show_month(None, cx)));
@@ -440,10 +442,15 @@ impl DatabasePage {
             .child(step(
                 "previous-month",
                 IconName::ChevronLeft,
-                "Previous Month",
+                tr!("Previous Month"),
                 -1,
             ))
-            .child(step("next-month", IconName::ChevronRight, "Next Month", 1))
+            .child(step(
+                "next-month",
+                IconName::ChevronRight,
+                tr!("Next Month"),
+                1,
+            ))
             .child(today)
     }
 
@@ -534,14 +541,14 @@ impl DatabasePage {
     ) -> impl IntoElement + use<> {
         let place = Place::Day(day, 0);
         let is_here = self.calendar.target == Some(place) && self.has_focus(window, cx);
-        let label = format!("New Note on {}", long_date(day));
+        let label = tr!("New Note on {day}", day = long_date(day));
         let button = Button::icon_only(
             SharedString::from(format!("new-{day}")),
             IconName::Plus,
             label,
         )
         .size(ControlSize::Mini)
-        .tooltip(Tooltip::new("New"))
+        .tooltip(Tooltip::new(tr!("New")))
         .on_click(cx.listener(move |this, _, window, cx| {
             this.add_on_day(day, window, cx);
         }));
@@ -615,7 +622,7 @@ impl DatabasePage {
         let undated = path.clone();
         let more = move |menu: ui::Menu, page: &gpui::WeakEntity<Self>| {
             let row = undated.clone();
-            let clear = page_item("Remove Date", page, move |page, _, cx| {
+            let clear = page_item(tr!("Remove Date"), page, move |page, _, cx| {
                 page.move_to_day(&row, None, cx);
             });
             match can_change {
@@ -663,7 +670,7 @@ impl DatabasePage {
         all: usize,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
-        let label = format!("{} more", all - shown);
+        let label = tr!("{count} more", count = all - shown);
         let button = Button::new(SharedString::from(format!("more-{day}")), label)
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small)
@@ -684,13 +691,13 @@ impl DatabasePage {
         }
         let can_change = can_change_date(ready);
         let accent = cx.theme().colors.accent;
-        let title = Label::new(format!("No date · {count}")).tone(Tone::Secondary);
+        let title = Label::new(tr!("No date · {count}")).tone(Tone::Secondary);
         let lines = cx.processor(|page: &mut Self, line, _, cx| page.undated_line(line, cx));
         let list = list(self.calendar.undated.list.clone(), lines);
         Some(
             div()
                 .id("undated")
-                .aria_label("Notes without a date")
+                .aria_label(tr!("Notes without a date"))
                 .flex_none()
                 .w(rems_from_px(TRAY_WIDTH))
                 .flex()
@@ -730,7 +737,7 @@ impl DatabasePage {
             let (today, dated) = (ready.database.environment().today, path.clone());
             let more = move |menu: ui::Menu, page: &gpui::WeakEntity<Self>| {
                 let row = dated.clone();
-                let set = page_item("Set Date to Today", page, move |page, _, cx| {
+                let set = page_item(tr!("Set Date to Today"), page, move |page, _, cx| {
                     page.move_to_day(&row, Some(today), cx);
                 });
                 match can_change {

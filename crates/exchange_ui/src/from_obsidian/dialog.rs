@@ -17,6 +17,7 @@ use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
 
 use crate::{
+    apps::OtherApp,
     job::{Job, Origin, Phase},
     outcome::Outcome,
     parts::{
@@ -235,6 +236,7 @@ impl ObsidianDialog {
             .flex_col()
             .gap(rems_from_px(18.))
             .child(source_title(
+                OtherApp::Obsidian,
                 source.name(),
                 source.note_count(),
                 source.attachment_count(),

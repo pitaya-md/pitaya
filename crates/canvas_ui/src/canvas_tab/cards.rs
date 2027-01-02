@@ -16,7 +16,7 @@ const MOST_AT_ONCE: usize = 6;
 /// The size of the text, in pixels, steps by this much. Each size needs pictures of its letters.
 const TEXT_STEP: f32 = 0.5;
 const TEXT_SIZE: f32 = 16.;
-const PADDING: Edges<f32> = Edges {
+pub(super) const PADDING: Edges<f32> = Edges {
     top: 12.,
     right: 16.,
     bottom: 12.,
@@ -122,7 +122,7 @@ fn host_of(address: &str) -> &str {
 }
 
 /// How large text is at a zoom, in steps.
-fn text_zoom(zoom: f64) -> f32 {
+pub(super) fn text_zoom(zoom: f64) -> f32 {
     let size = zoom as f32 * TEXT_SIZE;
     (size / TEXT_STEP).round().max(1.) * TEXT_STEP / TEXT_SIZE
 }

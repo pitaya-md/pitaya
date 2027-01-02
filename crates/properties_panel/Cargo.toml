@@ -16,6 +16,7 @@ path = "src/properties_panel.rs"
 editor.workspace = true
 gpui.workspace = true
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 live_index.workspace = true
 log.workspace = true
 markdown_ui.workspace = true
@@ -30,5 +31,6 @@ workspace.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 test_window.workspace = true

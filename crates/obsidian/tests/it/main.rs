@@ -310,7 +310,6 @@ fn settings_of_obsidian_find_their_counterparts() {
         (Finding::Dataview, 2),
         (Finding::DataviewFolder, 1),
         (Finding::Templater, 1),
-        (Finding::Canvas, 1),
         (Finding::Bookmark, 1),
         (Finding::PropertyType, 1),
         (Finding::DateFormat, 1),

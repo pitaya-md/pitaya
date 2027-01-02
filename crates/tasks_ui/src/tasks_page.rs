@@ -3,6 +3,7 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task, WeakEntity,
     Window, div,
 };
+use language::{Text, tr};
 use live_index::{Answered, LiveIndex};
 use row_list::{RowList, RowListEvent};
 use serde_json::{Value, json};
@@ -31,11 +32,11 @@ pub enum TasksTab {
 impl TasksTab {
     const ALL: [Self; 3] = [Self::Today, Self::Upcoming, Self::Inbox];
 
-    fn title(self) -> &'static str {
+    fn title(self) -> Text {
         match self {
-            Self::Today => "Today",
-            Self::Upcoming => "Upcoming",
-            Self::Inbox => "Inbox",
+            Self::Today => tr!("Today"),
+            Self::Upcoming => tr!("Upcoming"),
+            Self::Inbox => tr!("Inbox"),
         }
     }
 
@@ -48,11 +49,17 @@ impl TasksTab {
     }
 
     /// What the page says when the tab has no tasks.
-    fn empty_text(self) -> (&'static str, &'static str) {
+    fn empty_text(self) -> (Text, Text) {
         match self {
-            Self::Today => ("Nothing for today", "What is due today shows here."),
-            Self::Upcoming => ("Nothing planned", "What is due later shows here."),
-            Self::Inbox => ("Every task has a date", "Tasks without a date show here."),
+            Self::Today => (
+                tr!("Nothing for today"),
+                tr!("What is due today shows here."),
+            ),
+            Self::Upcoming => (tr!("Nothing planned"), tr!("What is due later shows here.")),
+            Self::Inbox => (
+                tr!("Every task has a date"),
+                tr!("Tasks without a date show here."),
+            ),
         }
     }
 }
@@ -115,7 +122,7 @@ impl TasksPage {
         let open = |request, window: &mut Window, cx: &mut App| {
             Task::ready(Ok(cx.new(|cx| Self::new(request, window, cx))))
         };
-        ItemKind::new(Self::ID, "Tasks", open).icon(Self::ICON)
+        ItemKind::new(Self::ID, tr!("Tasks"), open).icon(Self::ICON)
     }
 
     fn new(request: OpenItem, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -126,7 +133,7 @@ impl TasksPage {
         } = request;
         let index = LiveIndex::of(&vault, cx);
         let tasks = cx.new(|cx| TodaysTasks::new(&index, TaskLists::read, cx));
-        let list = cx.new(|cx| RowList::new("Tasks", cx).with_details());
+        let list = cx.new(|cx| RowList::new(tr!("Tasks"), cx).with_details());
         let tab = location.state["tab"].as_str();
         let tab = TasksTab::ALL
             .into_iter()
@@ -220,9 +227,9 @@ fn rows(lists: &TaskLists, tab: TasksTab) -> Vec<TaskRow> {
     let today = lists.today_is;
     let groups: Vec<(String, &[TaskItem])> = match tab {
         TasksTab::Today => vec![
-            (OVERDUE.to_owned(), &lists.overdue),
-            ("Today".to_owned(), &lists.today),
-            ("Completed".to_owned(), &lists.completed_today),
+            (OVERDUE.to_string(), &lists.overdue),
+            (tr!("Today").to_string(), &lists.today),
+            (tr!("Completed").to_string(), &lists.completed_today),
         ],
         TasksTab::Upcoming => {
             let days = lists
@@ -234,7 +241,7 @@ fn rows(lists: &TaskLists, tab: TasksTab) -> Vec<TaskRow> {
             });
             days.collect()
         }
-        TasksTab::Inbox => vec![("No date".to_owned(), &lists.undated)],
+        TasksTab::Inbox => vec![(tr!("No date").to_string(), &lists.undated)],
     };
     let groups = groups.into_iter().filter(|(_, tasks)| !tasks.is_empty());
     let rows = groups.flat_map(|(title, tasks)| {
@@ -261,7 +268,7 @@ impl Focusable for TasksPage {
 
 impl Item for TasksPage {
     fn title(&self, _: &App) -> SharedString {
-        "Tasks".into()
+        tr!("Tasks").into()
     }
 
     fn state(&self, _: &App) -> Value {
@@ -281,12 +288,12 @@ impl Render for TasksPage {
             });
             match count {
                 Some(count @ 1..) => format!("{} {count}", tab.title()),
-                _ => tab.title().to_owned(),
+                _ => tab.title().to_string(),
             }
         });
         let selected = TasksTab::ALL.iter().position(|tab| *tab == self.tab);
         let page = cx.weak_entity();
-        let tabs = SegmentedControl::new("tabs", "Which tasks", labels, selected.unwrap_or(0));
+        let tabs = SegmentedControl::new("tabs", tr!("Which tasks"), labels, selected.unwrap_or(0));
         let tabs = tabs.on_select(move |index, _, cx| {
             if let Some(tab) = TasksTab::ALL.get(index) {
                 page.update(cx, |page, cx| page.show(*tab, cx)).ok();
@@ -296,13 +303,13 @@ impl Render for TasksPage {
             .text_size(rems_from_px(26.))
             .line_height(rems_from_px(32.))
             .font_weight(FontWeight::MEDIUM)
-            .child("Tasks");
+            .child(tr!("Tasks").as_str());
         let date = date_picker::today().map(|today| {
             let date = date_picker::day_title(today);
             Label::new(date).tone(Tone::Secondary)
         });
         let add = Commands::get("tasks.add", cx).map(|command| {
-            Button::new("new-task", "New Task")
+            Button::new("new-task", tr!("New Task"))
                 .icon(IconName::Plus)
                 .action(command.action().boxed_clone())
         });
