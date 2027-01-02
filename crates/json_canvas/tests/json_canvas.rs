@@ -140,6 +140,9 @@ fn what_is_new_goes_behind_the_rest_of_any_file() {
         "{\"nodes\":[7]}",
         FILE,
     ];
+    // Such a file does not open, and gets no second list.
+    let broken = "{\"nodes\":null}";
+    assert!(broken.parse::<Canvas>().is_err() && edits(broken, &[card("one")]).is_err());
     for file in files {
         let before: Canvas = file.parse().unwrap();
         let text = changed(file, &[card("one"), card("two"), arrow.clone()]);

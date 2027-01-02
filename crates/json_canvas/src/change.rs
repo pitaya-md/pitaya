@@ -3,7 +3,6 @@ use std::{
     ops::Range,
 };
 
-use serde::Deserialize;
 use serde_json::{Value, value::RawValue};
 
 use crate::{Area, ReadError, Side, cards::range_in};
@@ -41,15 +40,6 @@ pub type Edit = (Range<usize>, String);
 /// What an empty file gets before its first card.
 const EMPTY: &str = "{\n\t\"nodes\":[],\n\t\"edges\":[]\n}";
 
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct File<'a> {
-    #[serde(borrow)]
-    nodes: Option<&'a RawValue>,
-    #[serde(borrow)]
-    edges: Option<&'a RawValue>,
-}
-
 type Fields<'a> = HashMap<String, &'a RawValue>;
 
 /// A list in the file.
@@ -72,9 +62,9 @@ pub fn edits(source: &str, changes: &[Change]) -> Result<Vec<Edit>, ReadError> {
         }
         return Ok(vec![(0..source.len(), file)]);
     }
-    let file: File<'_> = serde_json::from_str(source)?;
-    let mut nodes = List::read("nodes", source, file.nodes)?;
-    let mut edges = List::read("edges", source, file.edges)?;
+    let file: Fields<'_> = serde_json::from_str(source)?;
+    let mut nodes = List::read("nodes", source, &file)?;
+    let mut edges = List::read("edges", source, &file)?;
     let mut edits = Vec::new();
     let mut removed = HashSet::new();
     for change in changes {
@@ -128,11 +118,8 @@ pub fn edits(source: &str, changes: &[Change]) -> Result<Vec<Edit>, ReadError> {
 }
 
 impl<'a> List<'a> {
-    fn read(
-        key: &'static str,
-        source: &str,
-        list: Option<&'a RawValue>,
-    ) -> Result<Self, ReadError> {
+    fn read(key: &'static str, source: &str, file: &Fields<'a>) -> Result<Self, ReadError> {
+        let list = file.get(key).copied();
         let items: Vec<&RawValue> = match list {
             Some(list) => serde_json::from_str(list.get())?,
             None => Vec::new(),

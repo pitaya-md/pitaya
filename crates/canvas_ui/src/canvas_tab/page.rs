@@ -402,7 +402,7 @@ impl CanvasTab {
                 Inside::Text(text) => {
                     let card = card.child(text);
                     return match is_active {
-                        true => self.with_double_click(index, card, cx),
+                        true => Self::with_double_click(node.id.clone(), card, cx),
                         false => card.into_any_element(),
                     };
                 }
@@ -433,10 +433,15 @@ impl CanvasTab {
     }
 
     /// The text in the card takes the clicks, except a double one.
-    fn with_double_click(&self, node: usize, card: Div, cx: &mut Context<Self>) -> AnyElement {
+    fn with_double_click(id: String, card: Div, cx: &mut Context<Self>) -> AnyElement {
         let listener = cx.listener(move |this, event: &MouseDownEvent, window, cx| {
             if event.button == MouseButton::Left && event.click_count == 2 {
                 cx.stop_propagation();
+                // The file can have changed since this was drawn.
+                let mut nodes = this.canvas.nodes.iter();
+                let Some(node) = nodes.position(|node| node.id == id) else {
+                    return;
+                };
                 this.open_or_write(node, event.modifiers.secondary(cx), window, cx);
             }
         });

@@ -184,3 +184,27 @@ fn a_canvas_that_the_person_may_only_read_stays_as_it_is(cx: &mut TestAppContext
     assert!(!window.shows("canvas-writing", cx));
     assert_eq!(window.on_disk("Plan.canvas").unwrap(), PLAN);
 }
+
+#[gpui::test]
+fn a_file_that_changes_during_a_drag_ends_it(cx: &mut TestAppContext) {
+    let (window, tab) = open(PLAN, cx);
+    let gone = middle("canvas-card-gone", cx);
+    let mut visual = VisualTestContext::from_window(cx.windows()[0], cx);
+    let to = gone + point(px(50.), px(50.));
+    visual.simulate_mouse_move(gone, None, Modifiers::none());
+    visual.simulate_mouse_down(gone, MouseButton::Left, Modifiers::none());
+    visual.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+
+    let other = r#"{"nodes":[{"id":"text","type":"text","text":"Only","x":0,"y":0,"width":250,"height":120}]}"#;
+    window.write_outside("Plan.canvas", other, cx);
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert_eq!(tab.read_with(cx, |tab, _| tab.canvas().nodes.len()), 1);
+
+    let mut visual = VisualTestContext::from_window(cx.windows()[0], cx);
+    visual.simulate_mouse_move(gone, MouseButton::Left, Modifiers::none());
+    visual.simulate_mouse_up(gone, MouseButton::Left, Modifiers::none());
+    window.save(cx);
+    assert_eq!(window.on_disk("Plan.canvas").unwrap(), other);
+}
