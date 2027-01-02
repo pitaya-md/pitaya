@@ -252,9 +252,13 @@ fn a_vault_that_is_not_open_reminds_and_changes_without_a_window(
     let open = after_restart(&closed, &Zoned::now(), cx);
     cx.executor().advance_clock(Duration::from_secs(3));
     cx.run_until_parked();
-    cx.update(|cx| Reminders::check(&tomorrow_at(9, 59), cx));
+    let check = |hour, minute, cx: &mut TestAppContext| {
+        cx.update(|cx| Reminders::check(&tomorrow_at(hour, minute), cx));
+        cx.run_until_parked();
+    };
+    check(9, 59, cx);
     assert_eq!(shown(cx), ["Today in Pitaya"]);
-    cx.update(|cx| Reminders::check(&tomorrow_at(10, 0), cx));
+    check(10, 0, cx);
     assert_eq!(shown(cx), ["Today in Pitaya", "Call Ana"]);
 
     let root = closed.folder.path().canonicalize().unwrap();
@@ -280,7 +284,7 @@ fn a_vault_that_is_not_open_reminds_and_changes_without_a_window(
     let forgotten = open.data.path().join("empty.json");
     cx.update(|cx| cx.set_global(AppStore::load(forgotten)));
     let count = shown(cx).len();
-    cx.update(|cx| Reminders::check(&tomorrow_at(9, 0), cx));
+    check(9, 0, cx);
     assert_eq!(shown(cx).len(), count);
     // Whoever may have limits there answers in the vault itself.
     press("done", cx);
