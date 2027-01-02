@@ -66,7 +66,7 @@ impl Client {
     /// The plan of the account and how much of it is used. Nothing on a server without plans.
     pub fn usage(&self) -> Result<Option<Usage>> {
         match self.read(Call::new(Method::Get, "/subscription/v1/usage")) {
-            Err(Error::NotFound) => Ok(None),
+            Err(error) if error.is_unknown_request() => Ok(None),
             usage => Ok(Some(Usage::parse(&usage?)?)),
         }
     }

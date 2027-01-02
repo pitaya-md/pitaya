@@ -72,7 +72,9 @@ impl From<InvalidInviteLink> for CoreError {
 impl From<ServerError> for CoreError {
     fn from(error: ServerError) -> Self {
         let problem = match &error {
-            ServerError::Offline(_) | ServerError::Unavailable { .. } => Problem::Offline,
+            ServerError::Offline(_)
+            | ServerError::Unavailable { .. }
+            | ServerError::NotFromServer { .. } => Problem::Offline,
             ServerError::Busy { .. } => Problem::Busy,
             ServerError::SignedOut => Problem::SignedOut,
             ServerError::SignInExpired => Problem::SignInExpired,
