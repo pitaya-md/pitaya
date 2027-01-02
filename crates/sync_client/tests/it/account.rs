@@ -1,5 +1,10 @@
 use std::{
-    sync::{Arc, Mutex, mpsc},
+    io::Cursor,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU16, Ordering},
+        mpsc,
+    },
     thread,
     time::Duration,
 };
@@ -245,4 +250,45 @@ fn what_changes_on_the_page_reaches_every_device() {
     assert_eq!(first.account().unwrap(), None);
     let page = first.forgotten_password_page().unwrap();
     assert_eq!(page, format!("{}/account#forgot", first.server()));
+}
+
+/// Something between the app and the server that answers by itself.
+struct Gate {
+    server: TestServer,
+    status: AtomicU16,
+}
+
+impl Transport for Gate {
+    fn send(&self, request: Request) -> Result<Response, TransportError> {
+        match self.status.load(Ordering::SeqCst) {
+            0 => self.server.send(request),
+            status => Ok(Response {
+                status,
+                headers: Vec::new(),
+                body: Box::new(Cursor::new("<html>Sign in to this network</html>")),
+            }),
+        }
+    }
+}
+
+#[test]
+fn a_refusal_that_is_not_from_the_server_keeps_the_session() {
+    let setup = Setup::new();
+    let gate = Arc::new(Gate {
+        server: setup.server.clone(),
+        status: AtomicU16::new(0),
+    });
+    let secrets = Arc::new(MemorySecrets::default());
+    let device = client(gate.clone(), secrets, setup.clock.clone());
+    device.register(EMAIL, &password(PASSWORD), "Ada").unwrap();
+    setup.server.expire_access_tokens();
+    for status in [401, 403, 404] {
+        gate.status.store(status, Ordering::SeqCst);
+        assert!(matches!(
+            device.vaults(),
+            Err(Error::NotFromServer { status: answered }) if answered == status
+        ));
+    }
+    gate.status.store(0, Ordering::SeqCst);
+    device.vaults().unwrap();
 }

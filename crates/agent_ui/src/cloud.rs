@@ -5,7 +5,7 @@ use jiff::Timestamp;
 use memory::Reach;
 use sync::{UserId, VaultId};
 use sync_client::{
-    AgentAccess, AgentChange, AgentFolders, AgentGrant, AgentMode, Client, Error, VaultKeyAccess,
+    AgentAccess, AgentChange, AgentFolders, AgentGrant, AgentMode, Client, VaultKeyAccess,
 };
 use sync_engine::link::{self, Server};
 use sync_ui::{SyncAccount, SyncServices};
@@ -152,7 +152,7 @@ impl Remote {
         };
         match known() {
             Ok(known) => Ok(Some(known)),
-            Err(Error::NotFound) => Ok(None),
+            Err(error) if error.is_unknown_request() => Ok(None),
             Err(error) => Err(sentence(&error).to_string()),
         }
     }
