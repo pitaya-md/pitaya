@@ -49,6 +49,7 @@ language_model = { path = "crates/language_model" }
 large_stack = { path = "crates/large_stack" }
 link_rename = { path = "crates/link_rename" }
 live_index = { path = "crates/live_index" }
+logseq = { path = "crates/logseq" }
 markdown = { path = "crates/markdown" }
 markdown_ui = { path = "crates/markdown_ui" }
 marketplace = { path = "crates/marketplace" }
@@ -333,6 +334,7 @@ image_viewer = { opt-level = "s" }
 import = { opt-level = "s" }
 language_models = { opt-level = "s" }
 link_rename = { opt-level = "s" }
+logseq = { opt-level = "s" }
 marketplace = { opt-level = "s" }
 marketplace_ui = { opt-level = "s" }
 mcp_server = { opt-level = "s" }

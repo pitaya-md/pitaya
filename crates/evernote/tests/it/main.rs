@@ -241,6 +241,18 @@ fn a_damaged_or_hostile_file_gives_what_it_can() {
     assert_eq!(source.note_count(), 1);
     assert_eq!(place.import(&source).left_out.len(), 1);
 
+    let named = |title| note(title, "20240101T120000Z", "<div>text</div>", "");
+    let broken = export(&[
+        named("One"),
+        named("Two").replace("</created>", ""),
+        named("Three"),
+    ]);
+    let source = place.source(&[("Broken.enex", &broken)]).unwrap();
+    assert_eq!(source.note_count(), 2);
+    let came = place.import(&source);
+    assert_eq!(came.left_out[0].path, "Broken: Two");
+    assert!(place.read("Broken/Three.md").ends_with("text"));
+
     let bomb = "<!DOCTYPE x [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;\">]>";
     let deep = format!("{}x{}", "<div>".repeat(20_000), "</div>".repeat(20_000));
     let nested = format!("{}&b;{}", "<a>".repeat(20_000), "</a>".repeat(20_000));

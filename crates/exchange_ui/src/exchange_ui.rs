@@ -3,6 +3,7 @@
 mod apps;
 mod export_file;
 mod from_evernote;
+mod from_logseq;
 mod from_notion;
 mod from_obsidian;
 mod import_dialog;

@@ -12,11 +12,11 @@ use std::{
 
 use base64ct::{Base64, Encoding};
 use css::{ColorScheme, Longhand};
-use import::{ImportError, LeftOutReason, Progress, Record, Target};
+use import::{ImportError, LeftOutReason, Progress, Record, Target, TreeError};
 use notes_index::{Index, Snapshot};
 use obsidian::{
     Appearance, Attachments, DailyNotes, Finding, FontReason, Graph, GraphGroup, PluginError,
-    PropertyKind, Scheme, Source, SourceError, Template, ThemeError, Trial, import,
+    PropertyKind, Scheme, Source, Template, ThemeError, Trial, import,
 };
 use pretty_assertions::assert_eq;
 use serde_json::{Map, Value, json};
@@ -154,11 +154,11 @@ fn a_vault_is_not_imported_into_itself() {
     let outer = folder(&[("vault/a.md", ""), ("vault/inner/b.md", "")]);
     let vault = outer.path().join("vault");
     let read = |location: &Path| Source::read_for(location, &vault);
-    assert!(matches!(read(outer.path()), Err(SourceError::AroundVault)));
-    assert!(matches!(read(&vault), Err(SourceError::InsideVault)));
+    assert!(matches!(read(outer.path()), Err(TreeError::AroundVault)));
+    assert!(matches!(read(&vault), Err(TreeError::InsideVault)));
     assert!(matches!(
         read(&vault.join("inner")),
-        Err(SourceError::InsideVault)
+        Err(TreeError::InsideVault)
     ));
 }
 

@@ -1,0 +1,26 @@
+[package]
+name = "logseq"
+description = "Reads the folder of a graph of Logseq and turns its pages into notes of Pitaya."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/logseq.rs"
+
+[dependencies]
+html_markdown.workspace = true
+import.workspace = true
+markdown.workspace = true
+notes_index.workspace = true
+percent-encoding.workspace = true
+thiserror.workspace = true
+vault.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+tempfile.workspace = true

@@ -23,7 +23,7 @@ use crate::look;
 
 const RADIUS: f32 = 10.;
 /// From which zoom arrows show their labels, and groups their names.
-const LABELS_FROM: f64 = 0.15;
+pub(super) const LABELS_FROM: f64 = 0.15;
 /// A card smaller than this on the screen shows no words.
 const LEAST_WORDS: Pixels = px(28.);
 /// Pictures are read at sizes that double, so that a zoom does not read them all the time.
@@ -69,6 +69,7 @@ impl CanvasTab {
         let labels = self.labels(camera, &in_view, cx);
         let held = self.held_parts(camera, cx);
         let writing = self.writing_field(camera, cx);
+        let naming = self.naming_field(camera, &in_view, cx);
         let count = self.canvas.nodes.len();
         let hint = (count == 0 && writing.is_none() && self.may_edit(cx)).then(|| {
             div()
@@ -101,10 +102,11 @@ impl CanvasTab {
             .children(on_top)
             .children(held)
             .children(writing)
+            .children(naming)
     }
 
     /// The nodes of which some part shows, from the lowest.
-    fn in_view(&self, camera: Camera) -> Vec<usize> {
+    pub(super) fn in_view(&self, camera: Camera) -> Vec<usize> {
         let [left, top, right, bottom] = camera.painted(self.view);
         let nodes = self.canvas.nodes.iter().enumerate();
         let in_view = nodes.filter(|(_, node)| {
@@ -299,7 +301,7 @@ impl CanvasTab {
 
     /// The place nearest to the middle of an arrow where no card is, so that the label covers no
     /// text. `None` for an arrow that is all behind cards.
-    fn label_place(&self, arrow: &Arrow, in_view: &[usize]) -> Option<(f64, f64)> {
+    pub(super) fn label_place(&self, arrow: &Arrow, in_view: &[usize]) -> Option<(f64, f64)> {
         let nodes = in_view.iter().map(|node| &self.canvas.nodes[*node]);
         let cards = nodes.filter(|node| !matches!(node.content, Content::Group { .. }));
         let cards: Vec<_> = cards.map(|node| node.area).collect();

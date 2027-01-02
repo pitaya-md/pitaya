@@ -98,7 +98,7 @@ impl Source {
         let config = &self.config;
         let folder = text(&config.templates, "folder").map(|folder| folder.trim_matches('/'));
         let folder = folder.and_then(|folder| VaultPath::parse(folder).ok());
-        let notes = self.files.iter().map(|file| &file.path);
+        let notes = self.tree.files.iter().map(|file| &file.path);
         let notes = notes.filter(|path| path.is_markdown());
         let daily = self.daily_template();
         notes
