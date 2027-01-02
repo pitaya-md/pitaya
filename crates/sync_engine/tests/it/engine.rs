@@ -2,6 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::Cursor,
+    slice,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -21,8 +22,8 @@ use sync_client::{
     Method, Request, Response, RunStart, Transport, TransportError, VaultFiles, VaultKeyAccess,
 };
 use sync_engine::{
-    ActivityKind, Engine, EngineOptions, NoOpenNotes, OpenNotes, Phase, Problem, Resolution,
-    ServerHistory, Undone, link, undo_runs,
+    Activity, ActivityKind, Engine, EngineOptions, NoOpenNotes, OpenNotes, Phase, Problem,
+    Resolution, ServerHistory, Undone, link, undo_runs,
 };
 use sync_test_server::{Faults, Rules, TestServer};
 use vault::{Revision, Vault, VaultPath};
@@ -735,7 +736,7 @@ fn a_server_that_went_back_to_a_backup_gets_the_newer_text_again() {
     for device in &mut devices {
         device.restart();
     }
-    world.wait(25 * 60 * 60);
+    world.wait(60);
     world.settle(&mut devices);
     let expected = latest
         .into_iter()
@@ -747,6 +748,66 @@ fn a_server_that_went_back_to_a_backup_gets_the_newer_text_again() {
     assert_eq!(devices[0].tree(), expected);
     assert_eq!(devices[1].tree(), expected);
     assert_eq!(devices[0].remote_tree(), expected);
+}
+
+/// New events take the numbers of those that the backup lacks, so the number alone tells nothing.
+#[test]
+fn a_restored_server_that_goes_on_gets_back_what_it_lacks() {
+    let world = World::new();
+    let mut devices = pair(&world);
+    devices[0].write("note.md", "one\n");
+    devices[0].write("deleted.md", "old\n");
+    world.settle(&mut devices);
+    let backup = world.server.fork(world.clock.clone());
+    devices[0].write("new.md", "new\n");
+    devices[1].write("note.md", "one\ntwo\n");
+    devices[1].delete("deleted.md");
+    world.settle(&mut devices);
+
+    world.server.go_back_to(&backup);
+    let mut third = world.device(2);
+    for number in 0..6 {
+        third.write("other.md", &format!("text {number}\n"));
+        world.settle(slice::from_mut(&mut third));
+    }
+    world.wait(60);
+    world.settle(&mut devices);
+    world.settle(&mut devices);
+    for device in &devices {
+        assert_eq!(device.text("new.md"), "new\n");
+        assert_eq!(device.text("note.md"), "one\ntwo\n");
+        assert_eq!(device.text("other.md"), "text 5\n");
+        assert_eq!(device.text("deleted.md"), "old\n");
+    }
+    assert_eq!(devices[0].remote_tree(), devices[0].tree());
+    let log = devices[0].engine().activities(100).unwrap();
+    let kinds: Vec<_> = log.iter().map(|activity| activity.kind).collect();
+    let count = |kind| kinds.iter().filter(|known| **known == kind).count();
+    assert_eq!(count(ActivityKind::ServerWentBack), 1);
+}
+
+#[test]
+fn a_server_that_cleans_up_its_events_did_not_go_back() {
+    let world = World::new();
+    let mut devices = pair(&world);
+    devices[0].write("note.md", "one\n");
+    devices[0].write("gone.md", "gone\n");
+    world.settle(&mut devices);
+    devices[0].close();
+    devices[1].delete("gone.md");
+    world.settle(&mut devices[1..]);
+    for _ in 0..8 {
+        world.server.drop_old_events(&vault_id());
+    }
+    world.wait(25 * 60 * 60);
+    devices[0].reopen();
+    world.settle(&mut devices);
+    assert!(!devices[0].tree().contains_key("gone.md"));
+    for device in &mut devices {
+        let log = device.engine().activities(100).unwrap();
+        let went_back = |activity: &Activity| activity.kind == ActivityKind::ServerWentBack;
+        assert!(!log.iter().any(went_back));
+    }
 }
 
 #[test]

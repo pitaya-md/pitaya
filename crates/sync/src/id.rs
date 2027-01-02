@@ -45,6 +45,13 @@ string_id!(DeviceId);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EventId(pub u64);
 
+impl EventId {
+    /// The position from which this event is the next one.
+    pub fn before(self) -> Self {
+        Self(self.0.saturating_sub(1))
+    }
+}
+
 impl FromStr for EventId {
     type Err = WireError;
 

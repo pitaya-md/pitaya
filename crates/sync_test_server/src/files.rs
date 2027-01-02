@@ -65,9 +65,7 @@ impl Vault {
     }
 
     fn latest_event(&self) -> u64 {
-        self.events
-            .last()
-            .map_or(self.oldest_cursor, |event| event.id)
+        self.events.last().map_or(0, |event| event.id)
     }
 }
 
@@ -92,7 +90,7 @@ pub(crate) fn can(access: &Access, path: &str, check: fn(&Access, &SyncPath) -> 
 impl State {
     pub fn drop_old_events(&mut self, vault: &VaultId) {
         if let Some(vault) = self.vaults.get_mut(vault.as_str()) {
-            let dropped = vault.events.len() / 2;
+            let dropped = vault.events.len().div_ceil(2);
             if let Some(last) = vault.events.drain(..dropped).next_back() {
                 vault.oldest_cursor = last.id;
             }
