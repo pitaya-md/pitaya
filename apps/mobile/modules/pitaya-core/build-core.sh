@@ -34,10 +34,24 @@ build() {
 		--target "$target" --config "$engine"
 }
 
+# React Native has a Hermes of another version in the same app, and the linker keeps one copy of each
+# inline C++ function that both define. So the core becomes one object that shows only what Swift calls.
+hide_engine() {
+	local library="$1" output="$2" platform=ios symbol exported=()
+	[ "$PLATFORM_NAME" != iphonesimulator ] || platform=ios-simulator
+	grep -oE '(uniffi|ffi)_mobile_core_[a-z0-9_]+' "$module/ios/generated/mobile_coreFFI.h" |
+		sed 's/^/_/' | sort -u >"$output.symbols"
+	while read -r symbol; do exported+=(-u "$symbol"); done <"$output.symbols"
+	ld -r -arch arm64 -platform_version "$platform" "$IPHONEOS_DEPLOYMENT_TARGET" "$SDK_VERSION" \
+		-exported_symbols_list "$output.symbols" "${exported[@]}" "$library" -o "$output.o"
+	libtool -static -o "$output" "$output.o"
+}
+
 build_ios() {
 	local output="$PODS_CONFIGURATION_BUILD_DIR/PitayaCoreRust" libraries=() arch target
 	# Xcode sets these for the phone, and Cargo also compiles programs that run on the Mac.
 	unset SDKROOT LIBRARY_PATH CPATH
+	mkdir -p "$output"
 	for arch in $ARCHS; do
 		case "$PLATFORM_NAME-$arch" in
 		iphoneos-arm64) target=aarch64-apple-ios ;;
@@ -48,9 +62,9 @@ build_ios() {
 			;;
 		esac
 		build "$target" staticlib
-		libraries+=("$target_directory/$target/$profile/libmobile_core.a")
+		hide_engine "$target_directory/$target/$profile/libmobile_core.a" "$output/$target.a"
+		libraries+=("$output/$target.a")
 	done
-	mkdir -p "$output"
 	lipo -create "${libraries[@]}" -output "$output/libmobile_core.a"
 }
 
