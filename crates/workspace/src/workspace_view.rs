@@ -39,6 +39,7 @@ use sidebars::{ShownLink, sheet};
 use status::ShownStatusItem;
 
 use self::{
+    layout::Arriving,
     page_shape::{PagePaint, Pages},
     top_bar::{has_plain_page, window_bar},
 };
@@ -88,6 +89,7 @@ pub struct Workspace {
     status_items: Vec<ShownStatusItem>,
     material: Entity<SidebarMaterial>,
     pages: Pages,
+    arriving: Option<Arriving>,
     history: History,
     modals: Entity<ModalLayer>,
     menu: Entity<FloatingMenu>,
@@ -172,6 +174,7 @@ impl Workspace {
             status_items: Vec::new(),
             material: cx.new(|cx| SidebarMaterial::new(window, cx)),
             pages: Pages::default(),
+            arriving: None,
             history: History::default(),
             modals: cx.new(|_| ModalLayer::new()),
             menu: cx.new(FloatingMenu::new),
@@ -305,8 +308,7 @@ impl Workspace {
                 if let Some(edge) = edge
                     && let Some(location) = self.location_of(path, cx)
                 {
-                    let (direction, side) = edge.split();
-                    self.add_split(direction, side, window, cx);
+                    self.split_at(*edge, window, cx);
                     self.open(location, window, cx);
                 } else {
                     self.open_path(path.clone(), None, window, cx);
@@ -1087,7 +1089,8 @@ impl Render for Workspace {
         let now = cx.background_executor().now();
         let is_left_moving = self.left.slide.advance(now);
         let is_right_moving = self.right.slide.advance(now);
-        if is_left_moving || is_right_moving {
+        let is_pane_moving = self.advance_arriving(cx);
+        if is_left_moving || is_right_moving || is_pane_moving {
             window.request_animation_frame();
         }
         let left = self.render_left(window, cx);
@@ -1110,7 +1113,7 @@ impl Render for Workspace {
         // The tabs of several panes are over their own notes.
         let top_bar = (!self.is_split()).then(|| {
             let tabs = self.pane().update(cx, |pane, cx| {
-                pane.tabs_with_button(self.is_writing, true, cx)
+                pane.tabs_with_button(self.is_writing, true, true, cx)
             });
             window_bar(self.all_ends(window, cx), tabs, cx)
         });

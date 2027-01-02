@@ -1,6 +1,6 @@
 use gpui::{Context, IntoElement, ParentElement, Render, SharedString, Styled, Window, div};
 use properties::database::GroupKey;
-use ui::{Icon, IconName, IconSize, ThemeContext, rems_from_px};
+use ui::{Icon, IconName, IconSize, ThemeContext, ThemeFont, rems_from_px};
 use vault::VaultPath;
 
 /// A row under the mouse, on its way to another place.
@@ -10,6 +10,16 @@ pub struct DraggedRow {
     pub title: SharedString,
     /// The group that it leaves.
     pub group: Option<GroupKey>,
+}
+
+impl DraggedRow {
+    pub fn new(path: &VaultPath, group: Option<GroupKey>) -> Self {
+        Self {
+            path: path.clone(),
+            title: live_index::title(path).to_owned().into(),
+            group,
+        }
+    }
 }
 
 impl Render for DraggedRow {
@@ -28,6 +38,7 @@ impl Render for DraggedRow {
             .bg(theme.colors.surface_raised)
             .text_color(theme.colors.text)
             .text_size(theme.metrics.font_size)
+            .theme_font(&theme.fonts.ui)
             .child(Icon::new(IconName::FileText).size(IconSize::XSmall))
             .child(div().min_w_0().truncate().child(self.title.clone()))
     }
