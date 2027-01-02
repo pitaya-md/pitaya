@@ -387,3 +387,17 @@ fn an_overview_tells_who_has_a_note_open() {
     assert_eq!(overview.presence.items, [open]);
     assert_eq!(overview.presence.rejected.len(), 1);
 }
+
+#[test]
+fn a_server_says_which_protocols_it_speaks() {
+    let parsed = |protocol: serde_json::Value| {
+        let answer = json!({ "product": "pitaya-sync", "features": {}, "protocol": protocol });
+        Capabilities::parse(answer.to_string().as_bytes())
+    };
+    assert!(parsed(json!(null)).is_ok());
+    assert!(parsed(json!({ "min": 1, "max": 2 })).is_ok());
+    let newer = parsed(json!({ "min": 2, "max": 3 }));
+    assert!(matches!(newer, Err(WireError::AppTooOld)));
+    let older = parsed(json!({ "min": 0, "max": 0 }));
+    assert!(matches!(older, Err(WireError::ServerTooOld)));
+}
