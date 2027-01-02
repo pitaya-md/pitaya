@@ -1,6 +1,7 @@
 use std::{ops::Range, rc::Rc};
 
 use gpui::{App, Entity, Task, WeakEntity, Window};
+use language::tr;
 use live_index::LiveIndex;
 use markdown_ui::{Accept, NoteEditor, SuggestionSource, Suggestions, Typed};
 use notes_index::{Snapshot, WantedLink, linkable_blocks};
@@ -185,7 +186,7 @@ impl Links {
                 if let Some(saved) = saved
                     && saved.await != Flushed::Saved
                 {
-                    cx.update(|_, cx| this.report(&"the other note is not saved", cx))?;
+                    cx.update(|_, cx| this.report(&tr!("the other note is not saved"), cx))?;
                 }
                 drop(document);
                 Ok(())
@@ -206,7 +207,7 @@ impl Links {
         let blocks = linkable_blocks(&text);
         let found = blocks.iter().find(|found| found.range == block.range);
         let Some(change) = found.and_then(|found| found.name(id)) else {
-            self.report(&"the note changed in the meantime", cx);
+            self.report(&tr!("the note changed in the meantime"), cx);
             return false;
         };
         let edited = buffer.update(cx, |buffer, cx| {
@@ -232,7 +233,7 @@ impl Links {
     fn report(&self, error: &dyn std::fmt::Display, cx: &mut App) {
         self.workspace
             .update(cx, |workspace, cx| {
-                workspace.report("The block was not linked", error, cx);
+                workspace.report(tr!("The block was not linked").as_str(), error, cx);
             })
             .unwrap_or_else(|error| log::debug!("the workspace is closed: {error}"));
     }

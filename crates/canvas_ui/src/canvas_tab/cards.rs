@@ -2,6 +2,7 @@ use std::time::SystemTime;
 
 use gpui::{App, AppContext, Context, Edges, Entity, Pixels, SharedString, Task, Window, px};
 use json_canvas::{Content, Node};
+use language::tr;
 use markdown_ui::Subpath;
 use ui::IconName;
 use vault::VaultPath;
@@ -102,7 +103,7 @@ pub(super) fn name_of(node: &Node) -> SharedString {
         }
         Content::Link(address) => host_of(address).to_owned(),
         Content::Group { label, .. } => label.clone().unwrap_or_default(),
-        Content::Unknown(kind) => format!("Unknown card: {kind}"),
+        Content::Unknown(kind) => tr!("Unknown card: {kind}"),
     };
     let end = name.floor_char_boundary(LONGEST_NAME);
     name[..end].replace(['\n', '\r'], " ").into()
@@ -270,10 +271,13 @@ impl CanvasTab {
                 State::Shown { view, .. } => Inside::Text(view.clone()),
                 State::Reading { .. } | State::Read(_) => Inside::Nothing,
                 State::Empty => match &node.content {
-                    Content::File { .. } => words(None, "This note is empty"),
+                    Content::File { .. } => words(None, tr!("This note is empty").as_str()),
                     _ => Inside::Nothing,
                 },
-                State::Missing => words(Some(IconName::File), "Not found in this vault"),
+                State::Missing => words(
+                    Some(IconName::File),
+                    tr!("Not found in this vault").as_str(),
+                ),
             };
         }
         match &node.content {
@@ -282,7 +286,10 @@ impl CanvasTab {
                 let is_there = file.is_some_and(|file| self.modified(&file, cx).is_some());
                 match is_there {
                     true => Inside::Words(Some(IconName::File), name_of(node)),
-                    false => words(Some(IconName::File), "Not found in this vault"),
+                    false => words(
+                        Some(IconName::File),
+                        tr!("Not found in this vault").as_str(),
+                    ),
                 }
             }
             Content::Link(address) => words(Some(IconName::ExternalLink), address),

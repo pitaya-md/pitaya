@@ -1,10 +1,11 @@
 use gpui::{Context, IntoElement, ParentElement, Render, Window, div};
+use language::{Text, tr};
 use settings_ui::{SettingsRow, SettingsSection};
 
 use crate::{SECTION, STATUS_ROW};
 
-pub(crate) const REASON: &str =
-    "This build does not get updates. To change its version, install another one by hand.";
+pub(crate) const REASON: Text =
+    tr!("This build does not get updates. To change its version, install another one by hand.");
 
 /// The version of a build that no update reaches.
 pub(crate) struct Unavailable {

@@ -4,7 +4,8 @@ use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, Context, Entity, IntoElement, ParentElement,
     ScrollHandle, SharedString, Styled, Subscription, Task, Window, div,
 };
-use jiff::{Timestamp, Zoned, tz::TimeZone};
+use jiff::{Timestamp, Zoned, civil::Date, tz::TimeZone};
+use language::{Text, long_date_with_year, tr};
 use markdown_ui::ReadingText;
 use properties::{PropertyMap, database::Preset};
 use settings_ui::{SettingsRow, SettingsSection, VaultConfig};
@@ -27,8 +28,9 @@ use crate::{
 
 /// How long the user has to stop typing before the server is asked.
 const PATIENCE: Duration = Duration::from_millis(300);
-const NO_SERVER: &str = "Templates come from a sync server, and this vault has none. Choose one in \
-                         the Sync settings.";
+const NO_SERVER: Text = tr!(
+    "Templates come from a sync server, and this vault has none. Choose one in the Sync settings."
+);
 
 /// A link to a template that is not in the marketplace, or is.
 #[derive(Clone)]
@@ -111,9 +113,9 @@ pub(crate) struct TemplateMarket {
 fn problem(error: &Error) -> SharedString {
     match error {
         Error::NotFound => {
-            "It is not on the server. Its author may have stopped sharing it.".into()
+            tr!("It is not on the server. Its author may have stopped sharing it.").into()
         }
-        Error::AnswerTooLong => "It is larger than a template can be.".into(),
+        Error::AnswerTooLong => tr!("It is larger than a template can be.").into(),
         error => sharing_problem(error),
     }
 }
@@ -151,7 +153,7 @@ fn unreadable(error: &BundleError) -> SharedString {
         | BundleError::Properties(_) => sentence(error),
         error => {
             log::warn!("a template of the server is damaged: {error}");
-            "It is damaged. Only its author can repair it.".into()
+            tr!("It is damaged. Only its author can repair it.").into()
         }
     }
 }
@@ -168,25 +170,25 @@ fn first_step(library: Option<&Library>, slug: &TemplateSlug) -> Step {
     }
 }
 
-fn kind_name(kind: TemplateKind) -> &'static str {
+fn kind_name(kind: TemplateKind) -> Text {
     match kind {
-        TemplateKind::Note => "Note template",
-        TemplateKind::Database => "Database template",
+        TemplateKind::Note => tr!("Note template"),
+        TemplateKind::Database => tr!("Database template"),
     }
 }
 
 fn about(template: &PublicTemplate) -> String {
     let owner = Some(template.owner_name.trim()).filter(|owner| !owner.is_empty());
-    let owner = owner.map(|owner| format!("By {owner}"));
+    let owner = owner.map(|owner| tr!("By {owner}"));
     let parts = owner
         .into_iter()
-        .chain([kind_name(template.kind).to_owned()]);
+        .chain([kind_name(template.kind).to_string()]);
     parts.collect::<Vec<_>>().join(" · ")
 }
 
 fn list<'a>(names: impl Iterator<Item = &'a str>) -> String {
     match names.collect::<Vec<_>>().join(", ") {
-        names if names.is_empty() => "None".to_owned(),
+        names if names.is_empty() => tr!("None").to_string(),
         names => names,
     }
 }
@@ -283,7 +285,7 @@ impl TemplateMarket {
             Some(server) => Some(Ok(SyncAccount::on(server, cx))),
             None => self
                 .settings_are_read(cx)
-                .then(|| Err(SharedString::new_static(NO_SERVER))),
+                .then(|| Err(SharedString::new_static(NO_SERVER.as_str()))),
         }
     }
 
@@ -309,7 +311,7 @@ impl TemplateMarket {
                 this.listed = match answer {
                     Ok(templates) => Loaded::Ready(templates),
                     Err(Error::NotFound) => {
-                        Loaded::Failed("This server has no templates for everyone.".into())
+                        Loaded::Failed(tr!("This server has no templates for everyone.").into())
                     }
                     Err(error) => Loaded::Failed(problem(&error)),
                 };
@@ -352,7 +354,7 @@ impl TemplateMarket {
         let account = match (account, elsewhere) {
             (None, _) => return,
             (Some(_), Some(server)) => {
-                let problem = format!(
+                let problem = tr!(
                     "This template is on {server}, which is not the server of this vault. Pitaya \
                      did not ask that server for anything."
                 );
@@ -481,8 +483,8 @@ impl TemplateMarket {
         let selected = KINDS.iter().position(|kind| *kind == self.kind);
         SegmentedControl::new(
             "marketplace-template-kind",
-            "Which templates to show",
-            ["All", "Notes", "Databases"],
+            tr!("Which templates to show"),
+            [tr!("All"), tr!("Notes"), tr!("Databases")],
             selected.unwrap_or_default(),
         )
         .on_select(cx.processor(|this, index: usize, _, cx| {
@@ -494,7 +496,7 @@ impl TemplateMarket {
     pub(crate) fn render_list(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let templates = match &self.listed {
             Loaded::Loading => {
-                let spinner = Spinner::new("templates-loading", "Loading");
+                let spinner = Spinner::new("templates-loading", tr!("Loading"));
                 let place = div().flex().justify_center().p(rems_from_px(20.));
                 return vec![place.child(spinner).into_any_element()];
             }
@@ -504,7 +506,7 @@ impl TemplateMarket {
                     this.update(cx, Self::refresh).ok();
                 };
                 return vec![list_problem(
-                    "The templates did not load",
+                    tr!("The templates did not load"),
                     problem.clone(),
                     retry,
                     cx,
@@ -514,10 +516,12 @@ impl TemplateMarket {
         };
         if templates.is_empty() {
             let nothing = match (self.query.trim(), self.kind) {
-                ("", None) => "The marketplace has no templates",
-                ("", Some(TemplateKind::Note)) => "The marketplace has no note templates",
-                ("", Some(TemplateKind::Database)) => "The marketplace has no database templates",
-                _ => "Nothing matches your search",
+                ("", None) => tr!("The marketplace has no templates"),
+                ("", Some(TemplateKind::Note)) => tr!("The marketplace has no note templates"),
+                ("", Some(TemplateKind::Database)) => {
+                    tr!("The marketplace has no database templates")
+                }
+                _ => tr!("Nothing matches your search"),
             };
             return vec![list_note(nothing).into_any_element()];
         }
@@ -537,7 +541,11 @@ impl TemplateMarket {
                     }
                 }))
         });
-        vec![list_group("Discover").children(rows).into_any_element()]
+        vec![
+            list_group(tr!("Discover"))
+                .children(rows)
+                .into_any_element(),
+        ]
     }
 
     fn render_action(&self, opened: &Opened, step: &Step, cx: &Context<Self>) -> Vec<AnyElement> {
@@ -545,7 +553,7 @@ impl TemplateMarket {
             Bundle::Note(note) => note.clone(),
             Bundle::Database(preset) => {
                 let preset = Arc::new(preset.clone());
-                let create = Button::new("template-create", "Create Database…").on_click(
+                let create = Button::new("template-create", tr!("Create Database…")).on_click(
                     cx.listener(move |this, _, _, cx| {
                         this.report(TemplatesEvent::Offered(preset.clone()), cx);
                     }),
@@ -554,31 +562,31 @@ impl TemplateMarket {
             }
         };
         match step {
-            Step::Adding => vec![Spinner::new("template-adding", "Adding").into_any_element()],
+            Step::Adding => vec![Spinner::new("template-adding", tr!("Adding")).into_any_element()],
             Step::Added { id, version } => {
                 let id = id.clone();
                 let latest = opened.template.version;
                 let older = version.filter(|version| *version < latest);
-                let show = Button::new("template-show", "Open")
+                let show = Button::new("template-show", tr!("Open"))
                     .variant(ButtonVariant::Secondary)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.report(TemplatesEvent::Shown(id.clone()), cx);
                     }));
                 let added = match older {
-                    Some(version) => format!("Version {version} is in your templates"),
-                    None => "In your templates".to_owned(),
+                    Some(version) => tr!("Version {version} is in your templates"),
+                    None => tr!("In your templates").to_string(),
                 };
                 let added = Label::new(added).tone(Tone::Muted);
                 let mut parts = vec![added.into_any_element(), show.into_any_element()];
                 if older.is_some() {
-                    let add = Button::new("template-add", format!("Add Version {latest}"))
+                    let add = Button::new("template-add", tr!("Add Version {latest}"))
                         .on_click(cx.listener(move |this, _, _, cx| this.add(note.clone(), cx)));
                     parts.push(add.into_any_element());
                 }
                 parts
             }
             Step::Looking | Step::Failed(_) => {
-                let add = Button::new("template-add", "Add to Vault")
+                let add = Button::new("template-add", tr!("Add to Vault"))
                     .on_click(cx.listener(move |this, _, _, cx| this.add(note.clone(), cx)));
                 vec![add.into_any_element()]
             }
@@ -599,7 +607,7 @@ impl TemplateMarket {
         );
         let mut parts = vec![header.into_any_element()];
         if let Step::Failed(problem) = &chosen.step {
-            let row = SettingsRow::new("template.failed", "The template was not added")
+            let row = SettingsRow::new("template.failed", tr!("The template was not added"))
                 .problem(Some(problem.clone()));
             parts.push(SettingsSection::untitled().child(row).into_any_element());
         }
@@ -623,19 +631,25 @@ impl TemplateMarket {
     }
 }
 
+fn long_day(day: Date) -> String {
+    let (month, number) = (day.month().unsigned_abs(), day.day().unsigned_abs());
+    long_date_with_year(day.year(), month, number)
+}
+
 fn version_row(template: &PublicTemplate) -> SettingsRow {
     let updated = template.updated_at.parse::<Timestamp>().ok();
-    let updated = updated.map(|at| at.to_zoned(TimeZone::system()).strftime("%B %-d, %Y"));
+    let updated = updated.map(|at| long_day(at.to_zoned(TimeZone::system()).date()));
     let text = match updated {
         Some(day) => format!("{} · {day}", template.version),
         None => template.version.to_string(),
     };
-    SettingsRow::new("template.version", "Version").child(Label::new(text).tone(Tone::Secondary))
+    SettingsRow::new("template.version", tr!("Version"))
+        .child(Label::new(text).tone(Tone::Secondary))
 }
 
 fn note_information(opened: &Opened, note: &NewTemplate) -> SettingsSection {
     let folder = match note.target_folder_pattern.trim() {
-        "" => "The vault folder",
+        "" => tr!("The vault folder").as_str(),
         folder => folder,
     };
     let values = note.custom_placeholders.iter().flatten();
@@ -643,27 +657,28 @@ fn note_information(opened: &Opened, note: &NewTemplate) -> SettingsSection {
     let properties = PropertyMap::read(&note.body);
     let properties = match &properties {
         Ok(properties) => list(properties.keys()),
-        Err(_) => "They cannot be read".to_owned(),
+        Err(_) => tr!("They cannot be read").to_string(),
     };
-    SettingsSection::new("Information")
-        .footer(
-            "Someone else wrote this template. Nothing is saved before you add it. Pictures do not \
-             show here.",
-        )
+    SettingsSection::new(tr!("Information"))
+        .footer(tr!(
+            "Someone else wrote this template. Nothing is saved before you add it. Pictures do \
+             not show here."
+        ))
         .child(version_row(&opened.template))
         .child(
-            SettingsRow::new("template.folder", "New notes go to").description(folder.to_owned()),
+            SettingsRow::new("template.folder", tr!("New notes go to"))
+                .description(folder.to_owned()),
         )
-        .child(SettingsRow::new("template.properties", "Properties").description(properties))
+        .child(SettingsRow::new("template.properties", tr!("Properties")).description(properties))
         .child(
-            SettingsRow::new("template.values", "Custom values")
+            SettingsRow::new("template.values", tr!("Custom values"))
                 .description(values)
                 .problem(opened.unknown.clone()),
         )
 }
 
 fn database_information(template: &PublicTemplate, preset: &Preset) -> SettingsSection {
-    let row = |id: &'static str, label: &'static str, names: String| {
+    let row = |id: &'static str, label: Text, names: String| {
         SettingsRow::new(id, label).description(names)
     };
     let properties = preset.properties.iter();
@@ -671,26 +686,35 @@ fn database_information(template: &PublicTemplate, preset: &Preset) -> SettingsS
     let views = preset.views.iter().map(|view| &*view.name);
     let rows = preset.templates.iter().map(|template| &*template.name);
     let examples = preset.samples.iter().map(|sample| sample.title.as_str());
-    SettingsSection::new("Information")
-        .footer(
+    SettingsSection::new(tr!("Information"))
+        .footer(tr!(
             "Someone else wrote this template. Nothing is saved before you create the database, \
-             and you can leave the example notes out.",
-        )
+             and you can leave the example notes out."
+        ))
         .child(version_row(template))
-        .child(row("template.properties", "Properties", list(properties)))
-        .child(row("template.views", "Views", list(views)))
-        .child(row("template.rows", "Row templates", list(rows)))
-        .child(row("template.examples", "Example notes", list(examples)))
+        .child(row(
+            "template.properties",
+            tr!("Properties"),
+            list(properties),
+        ))
+        .child(row("template.views", tr!("Views"), list(views)))
+        .child(row("template.rows", tr!("Row templates"), list(rows)))
+        .child(row(
+            "template.examples",
+            tr!("Example notes"),
+            list(examples),
+        ))
 }
 
 impl TemplateMarket {
     pub(crate) fn render_chosen(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let page = div().flex().flex_col().gap(rems_from_px(20.));
         let page = match &self.chosen.as_ref()?.content {
-            Loaded::Loading => page.child(Spinner::new("template-loading", "Loading")),
+            Loaded::Loading => page.child(Spinner::new("template-loading", tr!("Loading"))),
             Loaded::Failed(problem) => {
-                let row = SettingsRow::new("template.problem", "This template cannot be shown")
-                    .problem(Some(problem.clone()));
+                let row =
+                    SettingsRow::new("template.problem", tr!("This template cannot be shown"))
+                        .problem(Some(problem.clone()));
                 page.child(SettingsSection::untitled().child(row))
             }
             Loaded::Ready(opened) => page.children(self.render_opened(opened, cx)),

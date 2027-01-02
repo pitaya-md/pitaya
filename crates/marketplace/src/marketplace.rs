@@ -19,3 +19,5 @@ pub use readme::fetch_readme;
 pub use release::{Package, PackageError};
 pub use version::is_newer;
 pub use web::{HttpWeb, Web, WebError};
+
+language::translations!();

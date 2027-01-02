@@ -6,26 +6,29 @@ mod look;
 mod note_choice;
 
 use gpui::{App, Context, Window};
+use language::tr;
 use ui::IconName;
 use vault::FileName;
 use workspace::{Command, Commands, IdTaken, ItemKinds, MenuName, Workspace};
 
 pub use canvas_tab::CanvasTab;
 
+language::translations!();
+
 /// Adds the kind of tab and the command that makes a canvas. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     ItemKinds::add(CanvasTab::kind(), cx)?;
     canvas_tab::bind_keys(cx);
-    let new = Command::in_workspace("canvas.new", "New Canvas", new_canvas)
+    let new = Command::in_workspace("canvas.new", tr!("New Canvas"), new_canvas)
         .creates()
         .menu(MenuName::File, 0)
         .place_menu(0)
         .icon(IconName::LayoutTemplate);
-    Commands::register("File", [new], cx)
+    Commands::register(tr!("File"), [new], cx)
 }
 
 fn new_canvas(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
-    let Ok(name) = FileName::parse("Untitled.canvas") else {
+    let Ok(name) = FileName::parse(tr!("Untitled.canvas").as_str()) else {
         return;
     };
     let path = workspace.target_folder(window, cx).join(&name);
@@ -35,7 +38,7 @@ fn new_canvas(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<W
         let created = created.await;
         this.update_in(cx, |this, window, cx| match created {
             Ok(path) => this.open_path(path, None, window, cx),
-            Err(error) => this.report("The canvas was not created", &error, cx),
+            Err(error) => this.report(tr!("The canvas was not created").as_str(), &error, cx),
         })
         .ok();
     })
