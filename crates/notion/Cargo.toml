@@ -13,7 +13,6 @@ workspace = true
 path = "src/notion.rs"
 
 [dependencies]
-# Without a feature of its own, `zip` takes the backend that this one turns on.
 html_markdown.workspace = true
 import.workspace = true
 jiff.workspace = true
