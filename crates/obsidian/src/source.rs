@@ -148,6 +148,11 @@ impl Source {
         ObsidianPlugin::all_in(&config, &self.config.community_plugins)
     }
 
+    /// What tells this vault from others, for [`import::Record::read`].
+    pub fn id(&self) -> String {
+        self.location.to_string_lossy().into_owned()
+    }
+
     pub fn name(&self) -> String {
         let name = self.location.file_name().unwrap_or_default();
         name.to_string_lossy().into_owned()

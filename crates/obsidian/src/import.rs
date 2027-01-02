@@ -5,78 +5,53 @@ use std::{
     path::Path,
 };
 
-use import::{Findings, ImportError, LeftOut, LeftOutReason, Progress, fill_folder, keep_times};
+use import::{Findings, Import, ImportError, LeftOutReason, Target, Written, keep_times};
 use markdown::{BlockKind, Document, Section};
-use notes_index::{IncomingLinks, Snapshot};
-use vault::{Vault, VaultPath, decode, encode_like};
+use notes_index::IncomingLinks;
+use vault::{VaultPath, decode, encode_like};
 
 use crate::{Finding, Preferences, Source, source::SourceFile};
 
-/// What an import did.
-#[derive(Clone, Debug)]
-pub struct Import {
-    pub notes: usize,
-    pub attachments: usize,
-    pub preferences: Preferences,
-    pub findings: Findings<Finding>,
-    pub left_out: Vec<LeftOut>,
-}
-
-/// Copies every file of `source` into the new folder `folder` of `vault`. The folder appears when
-/// everything is in it, and not at all when this fails or is cancelled.
+/// Copies every file of `source` into the vault. What is there when it stops before the end stays.
 ///
-/// `files` is what the index knows of `vault`, to keep links from leading to notes that were there
-/// before.
-pub fn import(
-    source: &Source,
-    vault: &Vault,
-    files: &Snapshot,
-    folder: &VaultPath,
-    progress: &Progress,
-) -> Result<Import, ImportError> {
-    let paths = source.files.iter().map(|file| &file.path);
-    let links = IncomingLinks::new(files, folder, paths)?;
+/// The [`Preferences`] are only right when it came to the end.
+pub fn import(source: &Source, target: &Target) -> Result<(Import, Preferences), ImportError> {
+    let plan = target.plan(&source.files)?;
     let templates: HashSet<_> = source.template_paths().into_iter().collect();
-    let copy = |file: &SourceFile, target: &Path| {
-        copy_file(file, &links, target, templates.contains(&file.path))
+    let copy = |file: &SourceFile, location: &Path| {
+        copy_file(file, &plan.links, location, templates.contains(&file.path))
     };
-    let filled = fill_folder(
-        vault,
-        folder,
-        &source.folders,
-        &source.files,
-        progress,
-        copy,
-    )?;
+    let (mut import, copied) = target.bring(&plan, &source.files, &source.folders, copy)?;
 
-    let mut import = Import {
-        notes: 0,
-        attachments: 0,
-        preferences: Preferences::default(),
-        findings: Findings::default(),
-        left_out: source.left_out.clone(),
-    };
-    import.left_out.extend(filled.left_out);
+    let mut findings = Findings::default();
     let mut templates = Vec::new();
-    for copied in filled.written {
+    for copied in copied {
         match copied {
-            Copied::Note { findings, template } => {
-                import.notes += 1;
-                import.findings.merge(findings);
+            Copied::Note {
+                findings: own,
+                template,
+            } => {
+                findings.merge(own);
                 templates.extend(template);
             }
             Copied::Attachment(finding) => {
-                import.attachments += 1;
                 if let Some((finding, path)) = finding {
-                    import.findings.add(finding, path.as_str());
+                    findings.add(finding, path.as_str());
                 }
             }
         }
     }
-    let (preferences, findings) = source.preferences_in(folder, templates);
-    import.preferences = preferences;
-    import.findings.merge(findings);
-    Ok(import)
+    let snapshot = target.vault.snapshot();
+    let place = |path: &VaultPath| {
+        let place = plan.links.place(path);
+        place.filter(|place| snapshot.contains(place)).cloned()
+    };
+    let (preferences, others) = source.preferences_in(&target.folder, templates, place);
+    findings.merge(others);
+    import.left_out.extend(source.left_out.iter().cloned());
+    import.findings = findings.map(Finding::text);
+    import.report("Obsidian", "", target);
+    Ok((import, preferences))
 }
 
 enum Copied {
@@ -93,7 +68,7 @@ fn copy_file(
     links: &IncomingLinks,
     target: &Path,
     is_template: bool,
-) -> Result<Result<Copied, LeftOutReason>, ImportError> {
+) -> Written<Copied> {
     let path = &file.path;
     let unreadable = |error: io::Error| Ok(Err(LeftOutReason::Unreadable(error.to_string())));
     let name = path.name().to_lowercase();
@@ -107,7 +82,7 @@ fn copy_file(
         }
         keep_times(&file.location, target);
         let finding = is_drawing.then(|| (Finding::Excalidraw, path.clone()));
-        return Ok(Ok(Copied::Attachment(finding)));
+        return Ok(Ok((Copied::Attachment(finding), Vec::new())));
     }
 
     let bytes = match fs::read(&file.location) {
@@ -117,13 +92,15 @@ fn copy_file(
     let mut findings = Findings::default();
     let mut template = None;
     let mut changed = None;
+    let mut needs = Vec::new();
     if let Ok(text) = decode(bytes.clone()) {
-        let (patch, unwritable) = links.patch(path, &text)?;
+        let (patch, unwritable) = links.patch(path, &text);
         for link in unwritable {
             findings.add(Finding::Link, format!("{} in {}", link.text, link.path));
         }
         inspect(path, &text, &mut findings);
         let new = (!patch.is_empty()).then(|| patch.apply(&text));
+        needs = links.attachments(path, new.as_deref().unwrap_or(&text));
         if is_template {
             let text = new.as_deref().unwrap_or(&text);
             template = Some((path.clone(), text.to_owned()));
@@ -133,7 +110,7 @@ fn copy_file(
     fs::write(target, changed.unwrap_or(bytes))
         .map_err(|error| ImportError::write(target, error))?;
     keep_times(&file.location, target);
-    Ok(Ok(Copied::Note { findings, template }))
+    Ok(Ok((Copied::Note { findings, template }, needs)))
 }
 
 /// Looks for what only the plugins of Obsidian understand.

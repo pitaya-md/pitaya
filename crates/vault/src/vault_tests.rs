@@ -644,6 +644,44 @@ fn nothing_comes_back_or_moves_to_where_a_person_may_only_read() {
 }
 
 #[test]
+fn files_that_arrive_together_are_told_together_and_replace_nothing() {
+    let fixture = Fixture::with(|root| fs::write(root.join("mine.md"), "mine").unwrap());
+    let vault = &fixture.vault;
+    let arrivals = vault.arrivals().unwrap();
+    let files = [
+        "In/Deep/a.md",
+        "In/b.md",
+        "mine.md",
+        ".pitaya/c.md",
+        "In/b.md",
+    ];
+    let files = files.map(|to| {
+        let location = arrivals.next_location();
+        fs::write(&location, to).unwrap();
+        (location, path(to))
+    });
+    let placed = arrivals.place(&files);
+    assert!(matches!(
+        &placed[..],
+        [
+            Ok(()),
+            Ok(()),
+            Err(Error::AlreadyExists(_)),
+            Err(Error::Reserved(_)),
+            Err(Error::AlreadyExists(_)),
+        ]
+    ));
+    let Ok(VaultEvent::Changed { snapshot, .. }) = fixture.events.recv_timeout(PATIENCE) else {
+        panic!("nobody was told");
+    };
+    assert!(snapshot.contains(&path("In/Deep/a.md")) && snapshot.contains(&path("In/b.md")));
+    assert_eq!(fixture.on_disk("In/b.md"), "In/b.md");
+    assert_eq!(fixture.on_disk("mine.md"), "mine");
+    drop(arrivals);
+    assert!(!vault.location().join(".pitaya/cache/arrivals").exists());
+}
+
+#[test]
 fn binary_files_are_not_text() {
     let fixture = Fixture::with(|root| fs::write(root.join("image.png"), [0xFF, 0]).unwrap());
     let image = path("image.png");
