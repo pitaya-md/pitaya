@@ -1,4 +1,9 @@
-use std::{fmt, ops::Range, sync::Arc, time::Instant};
+use std::{
+    fmt,
+    ops::Range,
+    sync::{Arc, mpsc::Sender},
+    time::Instant,
+};
 
 use collab::body_start;
 use markdown::{Document, Edit};
@@ -13,6 +18,7 @@ use note_text::{
     find_place, is_in_code_block, is_verbatim, link_at, pairs, target_of,
 };
 use parking_lot::Mutex;
+use plugin_looks::texts;
 use text::{
     Bias, Buffer, ChangeSet, Closers, EditError, EditKind, FindError, FindOptions, FindQuery,
     PairTarget, Selection, Selections, Snapshot, Transaction, TypedPair, empty_pair_around,
@@ -23,7 +29,7 @@ use crate::{
     note_commands::{copied, duplicate_lines, insert, insert_rule, replace, run, today},
     note_folds::Folds,
     note_links::NoteLink,
-    note_patch::{Button, Moved, Painted, Painter, union},
+    note_patch::{Added, Button, Moved, Painted, Painter, union},
 };
 
 /// The text of a note while a text view of the system shows it. The view draws the source itself,
@@ -50,6 +56,10 @@ struct State {
     /// Where the callouts start that are not folded as their source says.
     toggled: Vec<usize>,
     folds: Folds,
+    /// What plugins show, in order, without overlaps.
+    added: Vec<(Range<usize>, Added)>,
+    /// Hears each change of the text, for the plugins.
+    watcher: Option<Sender<()>>,
     /// The match that a search is at, whose source shows.
     found: Option<Range<usize>>,
     /// The part with the cursor as the view has it.
@@ -194,8 +204,10 @@ impl OpenNote {
         *state = State {
             typed_version: version,
             starts: state.starts + 1,
+            watcher: state.watcher.take(),
             ..State::new(state.front.clone(), shown, state.look.clone(), version)?
         };
+        state.tell_watcher();
         let text = state.buffer.snapshot();
         state.cursor = cursor.map(|cursor| {
             let range = text.range_from_utf16(&cursor.units());
@@ -543,9 +555,7 @@ impl OpenNote {
     /// Puts a text at the cursor, before the selected one or in its place.
     pub fn insert(&self, text: &str, replaces: bool) -> Result<Option<NoteUpdate>, CoreError> {
         let mut state = self.state.lock();
-        let Some(cursor) = state.cursor else {
-            return Ok(None);
-        };
+        let cursor = state.cursor.unwrap_or(Selection::caret(0));
         let snapshot = state.buffer.snapshot();
         let answer = match replaces {
             true => replace(&snapshot, cursor.range(), text.to_owned()),
@@ -721,6 +731,67 @@ impl OpenNote {
     }
 }
 
+/// The text of a note for the plugins that read it.
+pub(crate) struct Read {
+    pub version: u32,
+    /// How much comes before the text that the view shows.
+    pub front: usize,
+    /// All that the file has.
+    pub whole: Snapshot,
+    /// What plugins can show in another way, and where it is in the view.
+    pub texts: Vec<(Arc<str>, usize)>,
+}
+
+impl OpenNote {
+    /// Lets `watcher` hear each change of the text from now on.
+    pub(crate) fn watch(&self, watcher: Sender<()>) {
+        self.state.lock().watcher = Some(watcher);
+    }
+
+    pub(crate) fn read_for_plugins(&self) -> Read {
+        let state = self.state.lock();
+        Read {
+            version: state.version,
+            front: state.front.len(),
+            whole: Buffer::new(&format!("{}{}", state.front, state.source)).snapshot(),
+            texts: texts(&state.document, |range| state.source[range].into()),
+        }
+    }
+
+    /// Shows what plugins found in the text of `version`. Nothing when it changed since then.
+    pub(crate) fn show_added(
+        &self,
+        version: u32,
+        added: Vec<(Range<usize>, Added)>,
+        folds: Vec<Range<usize>>,
+    ) -> Vec<NotePatch> {
+        let mut state = self.state.lock();
+        let state = &mut *state;
+        if state.version != version {
+            return Vec::new();
+        }
+        let text = state.buffer.snapshot();
+        let (source, document) = (&state.source, &state.document);
+        let mut changed = state.folds.set_added(folds, source, document, &text);
+        let before = std::mem::replace(&mut state.added, added);
+        changed.extend(only_in(&state.added, &before));
+        changed.extend(only_in(&before, &state.added));
+        if changed.is_empty() {
+            return Vec::new();
+        }
+        state.show_folds(changed, None).patches
+    }
+}
+
+/// Where one of two lists has something that the other one does not have there.
+fn only_in(one: &[(Range<usize>, Added)], other: &[(Range<usize>, Added)]) -> Vec<Range<usize>> {
+    let only = one.iter().filter(|added| {
+        let same = other.binary_search_by_key(&added.0.start, |known| known.0.start);
+        same.ok().is_none_or(|same| other[same] != **added)
+    });
+    only.map(|(range, _)| range.clone()).collect()
+}
+
 /// Only what differs between two texts at `start`. Keyboards replace the whole word for each letter.
 fn narrowed<'a>(start: usize, old: &str, new: &'a str) -> (Range<usize>, &'a str) {
     fn same(pairs: impl Iterator<Item = (char, char)>) -> usize {
@@ -765,6 +836,8 @@ impl State {
             cursor: None,
             toggled: Vec::new(),
             folds: Folds::default(),
+            added: Vec::new(),
+            watcher: None,
             found: None,
             painted: None,
             uncolored: None,
@@ -1013,9 +1086,34 @@ impl State {
         }
     }
 
+    fn tell_watcher(&mut self) {
+        let is_gone = |watcher: &mut Sender<()>| watcher.send(()).is_err();
+        self.watcher.take_if(is_gone);
+    }
+
+    /// The link that a plugin shows at `offset`, unless the person writes there.
+    fn added_link(&self, offset: usize) -> Option<NoteLink> {
+        let cursor = self.cursor.map(|cursor| cursor.range());
+        let is_written = |range: &Range<usize>| {
+            (cursor.as_ref())
+                .is_some_and(|cursor| cursor.start <= range.end && range.start <= cursor.end)
+        };
+        let mut added = self.added.iter();
+        let (range, added) = added.find(|(range, _)| range.contains(&offset))?;
+        let Added::Text(runs) = added else {
+            return None;
+        };
+        let href = runs.iter().find_map(|run| run.href.as_deref());
+        let href = href.filter(|_| !is_written(range))?;
+        NoteLink::new(&LinkTarget::Destination(href.to_owned()))
+    }
+
     fn follow_link(&self, offset: usize) -> Option<NoteTap> {
         if self.look.is_source {
             return None;
+        }
+        if let Some(link) = self.added_link(offset) {
+            return Some(NoteTap::Link { link });
         }
         let (piece, link) = link_at(&self.source, &self.document, offset)?;
         let range = piece.resolve(link.span);
@@ -1110,7 +1208,14 @@ impl State {
             let moved =
                 (self.folds).follow(&self.source, &self.document, &edited.after, &edited.changes);
             touched.extend(moved);
+            self.added.retain_mut(|(range, _)| {
+                let length = range.len();
+                let moved = |offset, bias| edited.changes.map_offset(offset, bias);
+                *range = moved(range.start, Bias::Right)..moved(range.end, Bias::Left);
+                range.len() == length
+            });
             self.version += 1;
+            self.tell_watcher();
         }
         if let Some(cursor) = cursor {
             let hidden = self.folds.around(&ends(cursor));
@@ -1137,6 +1242,7 @@ impl State {
             look: &self.look,
             toggled: &self.toggled,
             folds: &self.folds,
+            added: &self.added,
             cursor: self.cursor.map(|cursor| cursor.range()),
             found: self.found.as_ref(),
         }
@@ -1279,7 +1385,7 @@ mod tests {
         > $x^2$ and\n> $$\n> \\frac{a}{b}\n> $$\n\n```pitaya-draw\n{\n}\n```\nend";
 
     fn look() -> Arc<NoteLook> {
-        Arc::new(NoteLook::new("{}", None, false, false))
+        Arc::new(NoteLook::new("{}", None, false, false, "[]"))
     }
 
     /// A text view that does what it is told and nothing else.
@@ -1397,6 +1503,15 @@ mod tests {
             let other = pairs.enumerate().find(|(_, (whole, own))| whole != own);
             assert_eq!(other, None, "{:?}", self.text());
         }
+    }
+
+    #[test]
+    fn a_text_goes_to_the_start_of_a_note_that_nobody_touched() {
+        let mut view = View::new("one 🥝");
+        let update = view.note.insert("two ", false).unwrap().unwrap();
+        view.follow(&update);
+        assert_eq!(String::from_utf16(&view.units).unwrap(), "two one 🥝");
+        assert_eq!(view.note.text().text, "two one 🥝");
     }
 
     #[test]
@@ -1988,7 +2103,8 @@ mod tests {
 
     #[test]
     fn markdown_source_shows_every_character() {
-        let note = OpenNote::new(NOTE, Arc::new(NoteLook::new("{}", None, false, true))).unwrap();
+        let note =
+            OpenNote::new(NOTE, Arc::new(NoteLook::new("{}", None, false, true, "[]"))).unwrap();
         let whole = NoteRange::from(0..NOTE.encode_utf16().count());
         let patch = note.paint(whole);
         let is_text = |span: &NoteSpan| span.content == SpanContent::Text;

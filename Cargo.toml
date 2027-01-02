@@ -63,6 +63,7 @@ picture_files = { path = "crates/picture_files" }
 picture_limits = { path = "crates/picture_limits" }
 pip_ui = { path = "crates/pip_ui" }
 plugin_host = { path = "crates/plugin_host" }
+plugin_looks = { path = "crates/plugin_looks" }
 plugin_manifest = { path = "crates/plugin_manifest" }
 plugin_notes = { path = "crates/plugin_notes" }
 plugin_ui = { path = "crates/plugin_ui" }
@@ -330,6 +331,7 @@ onboarding = { opt-level = "s" }
 pdf_ui = { opt-level = "s" }
 phone_plugins = { opt-level = "s" }
 pip_ui = { opt-level = "s" }
+plugin_looks = { opt-level = "s" }
 plugin_manifest = { opt-level = "s" }
 plugin_notes = { opt-level = "s" }
 plugin_ui = { opt-level = "s" }

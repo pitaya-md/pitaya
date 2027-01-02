@@ -8,7 +8,8 @@ use std::{
 
 use futures::{
     FutureExt,
-    future::{Shared, join_all, select},
+    channel::oneshot,
+    future::{Shared, join_all, pending, select},
 };
 use gpui::{
     App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity, EntityId, EventEmitter,
@@ -768,7 +769,8 @@ impl OpenVault {
         })
     }
 
-    /// Runs `action` while none of `documents` touches its file.
+    /// Runs `action` while none of `documents` touches its file. They are released also when nobody
+    /// waits for the result any more, and an action that has not begun then never does.
     fn hold<R: Send + 'static, E: Send + 'static>(
         &mut self,
         documents: Vec<Entity<Document>>,
@@ -780,15 +782,29 @@ impl OpenVault {
             .map(|document| document.update(cx, |document, _| document.hold()));
         let paused = join_all(paused.collect::<Vec<_>>());
         let vault = self.vault.clone();
+        let (sender, result) = oneshot::channel();
         cx.spawn(async move |this, cx| {
             paused.await;
-            let result = cx.background_spawn(async move { action(&vault) }).await;
+            let result = match sender.is_canceled() {
+                true => None,
+                false => Some(cx.background_spawn(async move { action(&vault) }).await),
+            };
             this.update(cx, |this, cx| this.handle_waiting_events(cx))
                 .ok();
             for document in documents {
                 document.update(cx, |document, cx| document.release(cx));
             }
-            result
+            if let Some(result) = result {
+                sender.send(result).ok();
+            }
+        })
+        .detach();
+        cx.foreground_executor().spawn(async move {
+            match result.await {
+                Ok(result) => result,
+                // Only the end of the app drops the sender.
+                Err(oneshot::Canceled) => pending().await,
+            }
         })
     }
 

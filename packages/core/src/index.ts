@@ -34,12 +34,6 @@ export { noteCache } from "./noteCache"
 export { mutateNote } from "./notes/mutateNote"
 export { extractHeadings, type NoteHeading } from "./notes/outline"
 export {
-	createCoreServices,
-	getWorkspaceOpenTabOptions,
-	openPluginMarkdownTab,
-	PLUGIN_MARKDOWN_NOTE_VIEW_ID,
-} from "./pluginHostServices"
-export {
 	createVaultFolder,
 	getDefaultVaultLocation,
 	linkVaultFolder,

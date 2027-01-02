@@ -4,7 +4,7 @@ use std::{
     io::Cursor,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::Duration,
@@ -2507,4 +2507,70 @@ fn a_copy_that_gets_the_name_of_a_deleted_file_is_not_taken_for_it() {
     for device in &devices {
         assert_eq!(device.text("scan.pdf"), "first\n");
     }
+}
+
+/// A proxy whose server goes away before it answers the first question about a file.
+struct Restarting {
+    server: TestServer,
+    is_restarting: AtomicBool,
+    is_gone: AtomicBool,
+}
+
+impl Transport for Restarting {
+    fn send(&self, request: Request) -> Result<Response, TransportError> {
+        if self.is_restarting.load(Ordering::SeqCst) && request.url.contains("/files/info") {
+            self.is_gone.store(true, Ordering::SeqCst);
+        }
+        if !self.is_gone.load(Ordering::SeqCst) {
+            return self.server.send(request);
+        }
+        Ok(Response {
+            status: 404,
+            headers: Vec::new(),
+            body: Box::new(Cursor::new("404 page not found")),
+        })
+    }
+}
+
+#[test]
+fn a_proxy_without_its_server_deletes_no_note() {
+    let world = World::new();
+    let mut devices = pair(&world);
+    devices[0].write("note.md", "one\n");
+    world.settle(&mut devices);
+    let proxy = Arc::new(Restarting {
+        server: world.server.clone(),
+        is_restarting: AtomicBool::new(false),
+        is_gone: AtomicBool::new(false),
+    });
+    let mut engine = engine_over(&world, &devices[0], proxy.clone());
+    let go_on = |engine: &mut Engine| {
+        for _ in 0..90 {
+            engine.tick();
+            world.wait(1);
+        }
+    };
+    go_on(&mut engine);
+
+    devices[1].write("note.md", "two\n");
+    world.settle(&mut devices[1..]);
+    proxy.is_restarting.store(true, Ordering::SeqCst);
+    engine.people_changed();
+    engine.server_changed();
+    go_on(&mut engine);
+    assert!(proxy.is_gone.load(Ordering::SeqCst));
+    assert_eq!(devices[0].text("note.md"), "one\n");
+    assert!(matches!(
+        engine.status().phase,
+        Phase::Interrupted {
+            problem: Problem::Server(_),
+            ..
+        }
+    ));
+
+    proxy.is_restarting.store(false, Ordering::SeqCst);
+    proxy.is_gone.store(false, Ordering::SeqCst);
+    engine.sync_now();
+    go_on(&mut engine);
+    assert_eq!(devices[0].text("note.md"), "two\n");
 }

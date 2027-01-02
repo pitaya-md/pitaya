@@ -147,7 +147,7 @@ impl VaultFiles {
     /// The templates that the server gives only to this group. A server without templates has none.
     pub fn templates_of_group(&self, group: &str) -> Result<Vec<TemplateShare>> {
         let mut templates = match self.team_templates() {
-            Err(Error::NotFound) => Vec::new(),
+            Err(error) if error.is_unknown_request() => Vec::new(),
             templates => templates?,
         };
         templates.retain(|share| share.group_id.as_deref() == Some(group));

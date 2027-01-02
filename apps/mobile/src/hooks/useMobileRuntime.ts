@@ -21,6 +21,7 @@ import { startMobileExtensionSync } from "@/features/extensions/extensionSync"
 import { startBlockedPlugins } from "@/features/marketplace/blockedPlugins"
 import { startInstallationCleanUp } from "@/features/marketplace/marketplaceStore"
 import { loadRecentSearches } from "@/features/search/recentSearches"
+import { startPlugins } from "@/features/plugins/startPlugins"
 import { startSettings } from "@/features/settings/startSettings"
 import { startSyncAlerts } from "@/features/sync/syncAlerts"
 import { startMobileThemeSync } from "@/features/themes/themeSync"
@@ -29,6 +30,7 @@ import { startDatabases } from "@/features/database/startDatabases"
 import { startTasks } from "@/features/today/tasksStore"
 import { startExternalVaultRefresh } from "@/features/vault/externalVaultRefresh"
 import { cleanErrorMessage } from "@/features/vault/vaultErrors"
+import { savePlugins } from "@/platform/plugins"
 import { readVaultSettings } from "@/platform/settings"
 import { getMobileVaultAccess } from "@/platform/vaultAccess"
 import { noteEditors } from "@/features/editor/noteEditors"
@@ -88,12 +90,16 @@ export function useMobileRuntime(): MobileRuntimeState {
 		const stopExternalVaultRefresh = startExternalVaultRefresh()
 		const themeSync = startMobileThemeSync()
 		const stopBlockedPlugins = startBlockedPlugins()
+		const stopPlugins = startPlugins()
 		const stopInstallationCleanUp = startInstallationCleanUp()
 		const stopExtensionSync = startMobileExtensionSync()
 		const appStateSubscription = AppState.addEventListener("change", (appState) => {
 			if (appState === "active") void refreshSharedItems()
 			if (appState !== "background" && appState !== "inactive") return
 			void flushPendingWrites()
+			savePlugins().catch((error: unknown) =>
+				console.error("[Pitaya Mobile] what plugins keep was not saved", error),
+			)
 			// The editor can still have the last letters, or never answer.
 			void noteEditors
 				.flush()
@@ -120,6 +126,7 @@ export function useMobileRuntime(): MobileRuntimeState {
 			appStateSubscription.remove()
 			stopExtensionSync()
 			stopInstallationCleanUp()
+			stopPlugins()
 			stopBlockedPlugins()
 			themeSync.stop()
 			stopSyncAlerts()

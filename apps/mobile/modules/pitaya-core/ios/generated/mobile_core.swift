@@ -1541,6 +1541,11 @@ public protocol NoteLookProtocol: AnyObject, Sendable {
     func embeds(first: UInt32)  -> [NoteEmbed]
     
     /**
+     * The same for the texts that plugins show.
+     */
+    func addedTexts(first: UInt32)  -> [NoteAddedText]
+    
+    /**
      * The same for what callouts show in place of their types.
      */
     func calloutTitles(first: UInt32)  -> [NoteCalloutTitle]
@@ -1604,9 +1609,10 @@ open class NoteLook: NoteLookProtocol, @unchecked Sendable {
     }
     /**
      * `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
-     * because a note without a look would not show at all.
+     * because a note without a look would not show at all. `callouts` are the types that plugins
+     * declare, as JSON.
      */
-public convenience init(appearance: String, community: CommunityTheme?, isDark: Bool, isSource: Bool) {
+public convenience init(appearance: String, community: CommunityTheme?, isDark: Bool, isSource: Bool, callouts: String) {
     let handle =
         try! rustCall() {
         uniffiCallStatus in
@@ -1614,7 +1620,8 @@ public convenience init(appearance: String, community: CommunityTheme?, isDark: 
         FfiConverterString.lower(appearance),
         FfiConverterOptionTypeCommunityTheme.lower(community),
         FfiConverterBool.lower(isDark),
-        FfiConverterBool.lower(isSource),uniffiCallStatus
+        FfiConverterBool.lower(isSource),
+        FfiConverterString.lower(callouts),uniffiCallStatus
     )
 }
     self.init(unsafeFromHandle: handle)
@@ -1652,6 +1659,19 @@ open func embeds(first: UInt32) -> [NoteEmbed]  {
     return try!  FfiConverterSequenceTypeNoteEmbed.lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_mobile_core_fn_method_notelook_embeds(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(first),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The same for the texts that plugins show.
+     */
+open func addedTexts(first: UInt32) -> [NoteAddedText]  {
+    return try!  FfiConverterSequenceTypeNoteAddedText.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_notelook_added_texts(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(first),uniffiCallStatus
     )
@@ -1750,6 +1770,147 @@ public func FfiConverterTypeNoteLook_lift(_ handle: UInt64) throws -> NoteLook {
 #endif
 @Sendable public func FfiConverterTypeNoteLook_lower(_ value: NoteLook) -> UInt64 {
     return FfiConverterTypeNoteLook.lower(value)
+}
+
+
+
+
+
+
+/**
+ * What plugins show in an open note until it stops.
+ */
+public protocol NotePluginsProtocol: AnyObject, Sendable {
+    
+    func stop() 
+    
+    /**
+     * The parts that look different now. It belongs on the thread of the view, after `listener` heard
+     * that there is something.
+     */
+    func take()  -> [NotePatch]
+    
+}
+/**
+ * What plugins show in an open note until it stops.
+ */
+open class NotePlugins: NotePluginsProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mobile_core_fn_clone_noteplugins(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mobile_core_fn_free_noteplugins(handle, $0) }
+    }
+
+    
+
+    
+open func stop()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_noteplugins_stop(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The parts that look different now. It belongs on the thread of the view, after `listener` heard
+     * that there is something.
+     */
+open func take() -> [NotePatch]  {
+    return try!  FfiConverterSequenceTypeNotePatch.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_noteplugins_take(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNotePlugins: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = NotePlugins
+
+    public static func lift(_ handle: UInt64) throws -> NotePlugins {
+        return NotePlugins(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: NotePlugins) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NotePlugins {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: NotePlugins, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNotePlugins_lift(_ handle: UInt64) throws -> NotePlugins {
+    return try FfiConverterTypeNotePlugins.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNotePlugins_lower(_ value: NotePlugins) -> UInt64 {
+    return FfiConverterTypeNotePlugins.lower(value)
 }
 
 
@@ -2465,6 +2626,12 @@ public protocol OpenVaultProtocol: AnyObject, Sendable {
     func followLink(from: String, target: String, isWiki: Bool) throws  -> LinkEnd
     
     /**
+     * Lets the plugins of the vault change how the note at `path` looks. `listener` hears, from any
+     * thread, that [`NotePlugins::take`] has something.
+     */
+    func showPlugins(path: String, note: OpenNote, listener: LiveNoteListener) throws  -> NotePlugins
+    
+    /**
      * What can finish the text that a person types in `note`, the best first.
      */
     func suggest(note: String, typed: TypedStart) throws  -> [NoteSuggestion]
@@ -3108,6 +3275,22 @@ open func followLink(from: String, target: String, isWiki: Bool)throws  -> LinkE
         FfiConverterString.lower(from),
         FfiConverterString.lower(target),
         FfiConverterBool.lower(isWiki),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Lets the plugins of the vault change how the note at `path` looks. `listener` hears, from any
+     * thread, that [`NotePlugins::take`] has something.
+     */
+open func showPlugins(path: String, note: OpenNote, listener: LiveNoteListener)throws  -> NotePlugins  {
+    return try  FfiConverterTypeNotePlugins_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_mobile_core_fn_method_openvault_show_plugins(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(path),
+        FfiConverterTypeOpenNote_lower(note),
+        FfiConverterTypeLiveNoteListener_lower(listener),uniffiCallStatus
     )
 })
 }
@@ -7733,6 +7916,119 @@ public func FfiConverterTypeNewTemplate_lift(_ buf: RustBuffer) throws -> NewTem
 #endif
 @Sendable public func FfiConverterTypeNewTemplate_lower(_ value: NewTemplate) -> RustBuffer {
     return FfiConverterTypeNewTemplate.lower(value)
+}
+
+
+public struct NoteAddedRun: Equatable, Hashable {
+    public var text: String
+    /**
+     * For [`NoteLook::text_styles`].
+     */
+    public var style: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, 
+        /**
+         * For [`NoteLook::text_styles`].
+         */style: UInt32) {
+        self.text = text
+        self.style = style
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteAddedRun: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteAddedRun: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteAddedRun {
+        return
+            try NoteAddedRun(
+                text: FfiConverterString.read(from: &buf), 
+                style: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteAddedRun, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterUInt32.write(value.style, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteAddedRun_lift(_ buf: RustBuffer) throws -> NoteAddedRun {
+    return try FfiConverterTypeNoteAddedRun.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteAddedRun_lower(_ value: NoteAddedRun) -> RustBuffer {
+    return FfiConverterTypeNoteAddedRun.lower(value)
+}
+
+
+/**
+ * A text that a plugin shows in place of a part of the source.
+ */
+public struct NoteAddedText: Equatable, Hashable {
+    public var runs: [NoteAddedRun]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(runs: [NoteAddedRun]) {
+        self.runs = runs
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NoteAddedText: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNoteAddedText: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NoteAddedText {
+        return
+            try NoteAddedText(
+                runs: FfiConverterSequenceTypeNoteAddedRun.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NoteAddedText, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeNoteAddedRun.write(value.runs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNoteAddedText_lift(_ buf: RustBuffer) throws -> NoteAddedText {
+    return try FfiConverterTypeNoteAddedText.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeNoteAddedText_lower(_ value: NoteAddedText) -> RustBuffer {
+    return FfiConverterTypeNoteAddedText.lower(value)
 }
 
 
@@ -13366,6 +13662,14 @@ public enum SpanContent: Equatable, Hashable {
          */number: UInt32
     )
     /**
+     * A text of a plugin.
+     */
+    case added(
+        /**
+         * For [`NoteLook::added_texts`].
+         */number: UInt32
+    )
+    /**
      * A picture, a formula, a table, or a card with the name of an embedded note.
      */
     case embed(
@@ -13408,7 +13712,10 @@ public struct FfiConverterTypeSpanContent: FfiConverterRustBuffer {
         case 6: return .calloutTitle(number: try FfiConverterUInt32.read(from: &buf)
         )
         
-        case 7: return .embed(number: try FfiConverterUInt32.read(from: &buf)
+        case 7: return .added(number: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 8: return .embed(number: try FfiConverterUInt32.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -13445,8 +13752,13 @@ public struct FfiConverterTypeSpanContent: FfiConverterRustBuffer {
             FfiConverterUInt32.write(number, into: &buf)
             
         
-        case let .embed(number):
+        case let .added(number):
             writeInt(&buf, Int32(7))
+            FfiConverterUInt32.write(number, into: &buf)
+            
+        
+        case let .embed(number):
+            writeInt(&buf, Int32(8))
             FfiConverterUInt32.write(number, into: &buf)
             
         }
@@ -14930,6 +15242,56 @@ fileprivate struct FfiConverterSequenceTypeMemberGroup: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeNoteAddedRun: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteAddedRun]
+
+    public static func write(_ value: [NoteAddedRun], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteAddedRun.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteAddedRun] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteAddedRun]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteAddedRun.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeNoteAddedText: FfiConverterRustBuffer {
+    typealias SwiftType = [NoteAddedText]
+
+    public static func write(_ value: [NoteAddedText], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeNoteAddedText.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [NoteAddedText] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [NoteAddedText]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeNoteAddedText.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeNoteBox: FfiConverterRustBuffer {
     typealias SwiftType = [NoteBox]
 
@@ -16387,6 +16749,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_method_notelook_embeds() != 44956) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mobile_core_checksum_method_notelook_added_texts() != 62864) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mobile_core_checksum_method_notelook_callout_titles() != 32844) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -16397,6 +16762,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_notelook_text_styles() != 26229) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_noteplugins_stop() != 3663) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_noteplugins_take() != 8256) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_opennote_choose() != 59783) {
@@ -16499,6 +16870,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_follow_link() != 11540) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mobile_core_checksum_method_openvault_show_plugins() != 50031) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_method_openvault_suggest() != 38395) {
@@ -16969,7 +17343,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mobile_core_checksum_constructor_marketplace_new() != 60142) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mobile_core_checksum_constructor_notelook_new() != 59721) {
+    if (uniffi_mobile_core_checksum_constructor_notelook_new() != 45711) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mobile_core_checksum_constructor_opennote_new() != 38107) {

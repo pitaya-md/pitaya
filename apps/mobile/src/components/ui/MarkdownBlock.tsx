@@ -25,12 +25,10 @@ html, body { margin: 0; padding: 0; background: transparent; }
 export default function MarkdownBlock({
 	content,
 	themeSheet,
-	pluginStyles,
 	onLinkPress,
 }: {
 	content: string
 	themeSheet: ThemeSheet
-	pluginStyles?: string
 	onLinkPress: (url: string) => Promise<void>
 	dom?: import("expo/dom").DOMProps
 }) {
@@ -55,7 +53,6 @@ export default function MarkdownBlock({
 	return (
 		<>
 			<style>{markdownStyles}</style>
-			{pluginStyles ? <style>{pluginStyles}</style> : null}
 			<div
 				className="markdown-block markdown-surface"
 				// biome-ignore lint/security/noDangerouslySetInnerHtml: Markdown passes through the renderer sanitizer

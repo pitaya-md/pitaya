@@ -32,7 +32,6 @@
         "@pitaya/commands": "workspace:*",
         "@pitaya/core": "workspace:*",
         "@pitaya/platform": "workspace:*",
-        "@pitaya/plugin-host-core": "workspace:*",
         "@pitaya/properties": "workspace:*",
         "@pitaya/renderer": "workspace:*",
         "@pitaya/sync-api": "workspace:*",
@@ -166,21 +165,6 @@
         "@types/node": "^26.6.5",
         "obsidian": "1.16.0",
         "typescript": "^6.0.3",
-      },
-    },
-    "packages/plugin-host-core": {
-      "name": "@pitaya/plugin-host-core",
-      "version": "0.1.0",
-      "dependencies": {
-        "@pitaya.md/api": "workspace:*",
-        "@pitaya/commands": "workspace:*",
-        "@pitaya/platform": "workspace:*",
-        "@pitaya/renderer": "workspace:*",
-        "css-tree": "^3.2.1",
-        "zustand": "^5.0.0",
-      },
-      "devDependencies": {
-        "@types/css-tree": "^2.3.11",
       },
     },
     "packages/properties": {
@@ -703,8 +687,6 @@
 
     "@pitaya/plugin-guest": ["@pitaya/plugin-guest@workspace:packages/plugin-guest"],
 
-    "@pitaya/plugin-host-core": ["@pitaya/plugin-host-core@workspace:packages/plugin-host-core"],
-
     "@pitaya/properties": ["@pitaya/properties@workspace:packages/properties"],
 
     "@pitaya/renderer": ["@pitaya/renderer@workspace:packages/renderer"],
@@ -838,8 +820,6 @@
     "@types/codemirror": ["@types/codemirror@5.60.8", "", { "dependencies": { "@types/tern": "*" } }, "sha512-VjFgDF/eB+Aklcy15TtOTLQeMjTo07k7KAjql8OK5Dirr7a6sJY4T1uVBDuTVG9VEmn1uUsohOpYnVfgC6/jyw=="],
 
     "@types/connect": ["@types/connect@3.4.38", "", { "dependencies": { "@types/node": "*" } }, "sha512-K6uROf1LD88uDQqJCktA4yzL1YYAK6NgfsI0v/mTgyPKWsX1CnJ0XPSDhViejru1GcRkLWb8RlzFYJRqGUbaug=="],
-
-    "@types/css-tree": ["@types/css-tree@2.3.11", "", {}, "sha512-aEokibJOI77uIlqoBOkVbaQGC9zII0A+JH1kcTNKW2CwyYWD8KM6qdo+4c77wD3wZOQfJuNWAr9M4hdk+YhDIg=="],
 
     "@types/debug": ["@types/debug@4.1.13", "", { "dependencies": { "@types/ms": "*" } }, "sha512-KSVgmQmzMwPlmtljOomayoR89W4FynCAi3E8PPs7vmDVPe84hT+vGPKkJfThkmXs0x0jAaa9U8uW8bbfyS2fWw=="],
 

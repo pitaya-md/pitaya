@@ -19,6 +19,7 @@ interface PitayaNativeModule {
 	openFolderAccessSettings?(): Promise<void>
 	/** Android only. */
 	setNavigationBarDark?(dark: boolean): Promise<void>
+<<<<<<< HEAD
 	/** Android only. Nothing inside the view that `nativeId` names takes the focus or the keyboard. */
 	keepFocusOut?(nativeId: string): Promise<void>
 	/** Android only. What other apps shared and no note has yet, as JSON. */
@@ -27,6 +28,8 @@ interface PitayaNativeModule {
 	forgetSharedItem?(id: string): Promise<void>
 	/** Android only. Shows `message` and goes back to the app that the person came from. */
 	leaveToOtherApp?(message: string): Promise<void>
+=======
+>>>>>>> origin/main
 	extractPdfText(uri: string): Promise<string[]>
 }
 

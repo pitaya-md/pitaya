@@ -5,7 +5,6 @@ import {
 	useVaultStore,
 } from "@pitaya/core"
 import { toVaultRelativePath } from "@pitaya/platform/utils"
-import { selectContextMenuItems, usePluginStore } from "@pitaya/plugin-host-core"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
 import { Keyboard, Platform, View } from "react-native"
@@ -41,6 +40,8 @@ import { type FindInNote, useFindInNote } from "@/features/note/useFindInNote"
 import { useNoteMenu } from "@/features/note/useNoteMenu"
 import { useQuietControls } from "@/features/note/useQuietControls"
 import { ViewOnlySign } from "@/features/note/ViewOnlySign"
+import { pluginActions } from "@/features/plugins/pluginMenus"
+import { usePlugins } from "@/features/plugins/pluginsStore"
 import { presentPropertyRoute } from "@/features/properties/propertyRoutes"
 import { useNoteProperties } from "@/features/properties/useNoteProperties"
 import { presentInsertTemplate } from "@/features/templates/insertTemplate"
@@ -66,7 +67,7 @@ function hideKeyboard(): void {
 }
 
 function useKeyboardToolbar(filePath: string | null, writingContext: WritingContext) {
-	const contextMenuItems = usePluginStore((state) => state.contextMenuItems)
+	const plugins = usePlugins((store) => store.plugins)
 	return buildKeyboardToolbar(
 		writingContext,
 		(commandId) => {
@@ -76,9 +77,11 @@ function useKeyboardToolbar(filePath: string | null, writingContext: WritingCont
 		() => {
 			if (filePath) presentInsertTemplate(filePath)
 		},
-		selectContextMenuItems({ contextMenuItems }, "editor", { filePath, location: "editor" }).map(
-			(item) => ({ key: item.key, label: item.label, onPress: () => void item.run() }),
-		),
+		pluginActions(plugins, "editor", filePath).map(({ key, label, run }) => ({
+			key,
+			label,
+			onPress: run,
+		})),
 	)
 }
 

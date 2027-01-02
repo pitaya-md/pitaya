@@ -208,7 +208,7 @@ impl Client {
         let call = Call::new(Method::Get, "/meta/v1/capabilities").without_session();
         match self.read(call) {
             Ok(json) => Ok(Capabilities::parse(&json)?),
-            Err(Error::NotFound) => Err(Error::ServerTooOld),
+            Err(error) if error.is_unknown_request() => Err(Error::ServerTooOld),
             Err(error) => Err(error),
         }
     }
@@ -421,7 +421,12 @@ impl Client {
             .store(answer.is_err(), Ordering::SeqCst);
         let response = answer?;
         if (200..300).contains(&response.status) {
-            return Ok(response);
+            return match response.is_web_page() {
+                true => Err(Error::NotFromServer {
+                    status: response.status,
+                }),
+                false => Ok(response),
+            };
         }
         let retry_after = response
             .header("Retry-After")
