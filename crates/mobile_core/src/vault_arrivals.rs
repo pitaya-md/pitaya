@@ -6,7 +6,7 @@ use vault::FileName;
 use crate::{
     CoreError, OpenVault,
     error::{failed, refused},
-    open_vault::parse,
+    open_vault::parse_folder,
 };
 
 #[uniffi::export]
@@ -14,7 +14,7 @@ impl OpenVault {
     /// Copies the file at `location`, outside of the vault, into `folder`. Nothing that is there
     /// changes: a name that is taken gets a number. Returns the path of the copy.
     pub fn add_file(&self, folder: &str, name: &str, location: &str) -> Result<String, CoreError> {
-        let folder = parse(folder)?;
+        let folder = parse_folder(folder)?;
         let bytes = fs::read(location)
             .map_err(|error| refused(&format!("Pitaya could not read {name}: {error}")))?;
         let (stem, ending) = file_name(name);
@@ -40,6 +40,7 @@ mod tests {
         let add = |folder, name| vault.add_file(folder, name, location.to_str().unwrap());
 
         assert_eq!(add("In", "Photo.png").unwrap(), "In/Photo 2.png");
+        assert_eq!(add("", "Trip.md").unwrap(), "Trip.md");
         assert_eq!(add("New", "../../a.png").unwrap(), "New/-..-a.png");
         assert_eq!(
             fs::read(mine.path().join("In/Photo 2.png")).unwrap(),

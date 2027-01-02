@@ -21,7 +21,7 @@ use vault::{FileName, VaultPath, decode};
 use crate::{
     CoreError, OpenVault,
     error::{failed, json, read, refused},
-    open_vault::parse,
+    open_vault::{parse, parse_folder},
 };
 
 /// A folder with more files than this is not one that a person chose to import.
@@ -366,7 +366,7 @@ impl OpenVault {
     /// Makes notes of files that are outside of the vault, in `folder`. Nothing that is there
     /// changes: a name that is taken gets a number. Returns what became of each file, as JSON.
     pub fn import_files(&self, folder: &str, files: &str) -> Result<String, CoreError> {
-        let folder = parse(folder)?;
+        let folder = parse_folder(folder)?;
         let files: Vec<Wanted> = read(files)?;
         if !folder.is_root() && !self.vault.snapshot().contains(&folder) {
             self.vault.create_folder(&folder)?;
@@ -608,6 +608,9 @@ mod tests {
         assert_eq!(paths, expected);
         assert_eq!(made[1]["notes"], 3);
         assert_eq!(read_in(&mine, "In/Page.md"), "mine");
+        let page = json!([{"path": at("Page.html"), "name": "Page"}]).to_string();
+        let made = parsed(&vault.import_files("", &page).unwrap());
+        assert_eq!(made[0]["path"], "Page.md");
         assert_eq!(read_in(&mine, "In/Page 2.md"), "# Hello\n\nWorld\n");
         assert_eq!(
             read_in(&mine, "In/Scan.md"),
