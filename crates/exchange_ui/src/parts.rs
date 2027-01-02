@@ -15,6 +15,8 @@ use ui::{Button, Label, TextField, ThemeContext, Tone, rems_from_px};
 use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
 
+use crate::apps::OtherApp;
+
 const WIDTH: f32 = 520.;
 const MOST_LEFT_OUT_SHOWN: usize = 20;
 
@@ -134,6 +136,7 @@ pub(crate) fn labeled_folder(field: &Entity<TextField>) -> Div {
 
 /// What is imported, and how much it is.
 pub(crate) fn source_title(
+    app: OtherApp,
     name: String,
     notes: usize,
     others: usize,
@@ -153,6 +156,7 @@ pub(crate) fn source_title(
         .flex()
         .items_center()
         .gap(rems_from_px(12.))
+        .child(app.icon())
         .child(name)
         .children(change)
 }

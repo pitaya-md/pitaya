@@ -496,3 +496,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Icons of other apps
+
+`crates/exchange_ui/assets` has the icons of the apps that Pitaya imports from, only to show which app is
+meant. They belong to their owners, who neither made nor endorse Pitaya. Nothing but the size that the
+file names was changed.
+
+- Obsidian: <https://obsidian.md/brand>.
+- Notion: <https://www.notion.com>. Notion is a trademark of Notion Labs, Inc.
