@@ -76,6 +76,13 @@ export function pluginViews(plugins: readonly VaultPlugin[]): OfferedView[] {
 export const declaredCallouts = ({ plugins }: PluginsStore): string =>
 	JSON.stringify(plugins.flatMap(({ contributed }) => contributed?.callouts ?? []))
 
+/** Whether a command is of a plugin that may write in the open note. */
+export const mayWriteInNote = (commandId: string): boolean =>
+	state.plugins.some(
+		({ commands, manifest }) =>
+			manifest.permissions?.includes("editor:write") && commands.some(({ id }) => id === commandId),
+	)
+
 export const hasPluginSettings = ({ contributed }: VaultPlugin): boolean =>
 	Object.keys(contributed?.settings ?? {}).length > 0
 
