@@ -933,6 +933,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_embeds(
     ): Int
+    external fun uniffi_mobile_core_checksum_method_notelook_added_texts(
+    ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_callout_titles(
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_line_styles(
@@ -940,6 +942,10 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_notelook_page(
     ): Int
     external fun uniffi_mobile_core_checksum_method_notelook_text_styles(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_noteplugins_stop(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_noteplugins_take(
     ): Int
     external fun uniffi_mobile_core_checksum_method_opennote_choose(
     ): Int
@@ -1008,6 +1014,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_mobile_core_checksum_method_openvault_find_picture(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_follow_link(
+    ): Int
+    external fun uniffi_mobile_core_checksum_method_openvault_show_plugins(
     ): Int
     external fun uniffi_mobile_core_checksum_method_openvault_suggest(
     ): Int
@@ -1412,11 +1420,13 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_mobile_core_fn_free_notelook(`handle`: Long,uniffi_out_err: Pointer, 
     ): Unit
-    external fun uniffi_mobile_core_fn_constructor_notelook_new(`appearance`: RustBuffer.ByValue,`community`: RustBuffer.ByValue,`isDark`: Byte,`isSource`: Byte,uniffi_out_err: Pointer, 
+    external fun uniffi_mobile_core_fn_constructor_notelook_new(`appearance`: RustBuffer.ByValue,`community`: RustBuffer.ByValue,`isDark`: Byte,`isSource`: Byte,`callouts`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_mobile_core_fn_method_notelook_draw_diagram(`ptr`: Long,`source`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_embeds(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_notelook_added_texts(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_callout_titles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1425,6 +1435,14 @@ internal object UniffiLib {
     external fun uniffi_mobile_core_fn_method_notelook_page(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_notelook_text_styles(`ptr`: Long,`first`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_clone_noteplugins(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_mobile_core_fn_free_noteplugins(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_noteplugins_stop(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_mobile_core_fn_method_noteplugins_take(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_clone_opennote(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
@@ -1506,6 +1524,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_follow_link(`ptr`: Long,`from`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,`isWiki`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_mobile_core_fn_method_openvault_show_plugins(`ptr`: Long,`path`: RustBuffer.ByValue,`note`: Long,`listener`: Long,uniffi_out_err: Pointer, 
+    ): Long
     external fun uniffi_mobile_core_fn_method_openvault_suggest(`ptr`: Long,`note`: RustBuffer.ByValue,`typed`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_mobile_core_fn_method_openvault_create_folder(`ptr`: Long,`path`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -2183,6 +2203,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_method_notelook_embeds() and 0xFFFF) != 44956) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_mobile_core_checksum_method_notelook_added_texts() and 0xFFFF) != 62864) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_mobile_core_checksum_method_notelook_callout_titles() and 0xFFFF) != 32844) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2193,6 +2216,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_notelook_text_styles() and 0xFFFF) != 26229) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_noteplugins_stop() and 0xFFFF) != 3663) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_noteplugins_take() and 0xFFFF) != 8256) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_opennote_choose() and 0xFFFF) != 59783) {
@@ -2295,6 +2324,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_follow_link() and 0xFFFF) != 11540) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_mobile_core_checksum_method_openvault_show_plugins() and 0xFFFF) != 50031) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_method_openvault_suggest() and 0xFFFF) != 38395) {
@@ -2762,7 +2794,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_mobile_core_checksum_constructor_marketplace_new() and 0xFFFF) != 60142) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 59721) {
+    if ((lib.uniffi_mobile_core_checksum_constructor_notelook_new() and 0xFFFF) != 45711) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_mobile_core_checksum_constructor_opennote_new() and 0xFFFF) != 38107) {
@@ -4770,6 +4802,11 @@ public interface NoteLookInterface {
     fun `embeds`(`first`: kotlin.UInt): List<NoteEmbed>
     
     /**
+     * The same for the texts that plugins show.
+     */
+    fun `addedTexts`(`first`: kotlin.UInt): List<NoteAddedText>
+    
+    /**
      * The same for what callouts show in place of their types.
      */
     fun `calloutTitles`(`first`: kotlin.UInt): List<NoteCalloutTitle>
@@ -4820,9 +4857,10 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
     }
     /**
      * `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
-     * because a note without a look would not show at all.
+     * because a note without a look would not show at all. `callouts` are the types that plugins
+     * declare, as JSON.
      */
-    constructor(`appearance`: kotlin.String, `community`: CommunityTheme?, `isDark`: kotlin.Boolean, `isSource`: kotlin.Boolean) :
+    constructor(`appearance`: kotlin.String, `community`: CommunityTheme?, `isDark`: kotlin.Boolean, `isSource`: kotlin.Boolean, `callouts`: kotlin.String) :
         this(UniffiWithHandle, 
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_mobile_core_fn_constructor_notelook_new(
@@ -4831,7 +4869,8 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
         FfiConverterString.lower(`appearance`),
         FfiConverterOptionalTypeCommunityTheme.lower(`community`),
         FfiConverterBoolean.lower(`isDark`),
-        FfiConverterBoolean.lower(`isSource`),_status)
+        FfiConverterBoolean.lower(`isSource`),
+        FfiConverterString.lower(`callouts`),_status)
 }
     )
 
@@ -4952,6 +4991,23 @@ open class NoteLook: Disposable, AutoCloseable, NoteLookInterface
 
     
     /**
+     * The same for the texts that plugins show.
+     */override fun `addedTexts`(`first`: kotlin.UInt): List<NoteAddedText> {
+            return FfiConverterSequenceTypeNoteAddedText.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_notelook_added_texts(
+        it,
+        
+        FfiConverterUInt.lower(`first`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The same for what callouts show in place of their types.
      */override fun `calloutTitles`(`first`: kotlin.UInt): List<NoteCalloutTitle> {
             return FfiConverterSequenceTypeNoteCalloutTitle.lift(
@@ -5049,6 +5105,294 @@ public object FfiConverterTypeNoteLook: FfiConverter<NoteLook, Long> {
     override fun allocationSize(value: NoteLook) = 8UL
 
     override fun write(value: NoteLook, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * What plugins show in an open note until it stops.
+ */
+public interface NotePluginsInterface {
+    
+    fun `stop`()
+    
+    /**
+     * The parts that look different now. It belongs on the thread of the view, after `listener` heard
+     * that there is something.
+     */
+    fun `take`(): List<NotePatch>
+    
+    companion object
+}
+
+/**
+ * What plugins show in an open note until it stops.
+ */
+open class NotePlugins: Disposable, AutoCloseable, NotePluginsInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_mobile_core_fn_free_noteplugins(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_mobile_core_fn_clone_noteplugins(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    override fun `stop`()
+        = 
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_noteplugins_stop(
+        it,
+        _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * The parts that look different now. It belongs on the thread of the view, after `listener` heard
+     * that there is something.
+     */override fun `take`(): List<NotePatch> {
+            return FfiConverterSequenceTypeNotePatch.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_noteplugins_take(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNotePlugins: FfiConverter<NotePlugins, Long> {
+    override fun lower(value: NotePlugins): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): NotePlugins {
+        return NotePlugins(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): NotePlugins {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: NotePlugins) = 8UL
+
+    override fun write(value: NotePlugins, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
@@ -6122,6 +6466,12 @@ public interface OpenVaultInterface {
     fun `followLink`(`from`: kotlin.String, `target`: kotlin.String, `isWiki`: kotlin.Boolean): LinkEnd
     
     /**
+     * Lets the plugins of the vault change how the note at `path` looks. `listener` hears, from any
+     * thread, that [`NotePlugins::take`] has something.
+     */
+    fun `showPlugins`(`path`: kotlin.String, `note`: OpenNote, `listener`: LiveNoteListener): NotePlugins
+    
+    /**
      * What can finish the text that a person types in `note`, the best first.
      */
     fun `suggest`(`note`: kotlin.String, `typed`: TypedStart): List<NoteSuggestion>
@@ -6837,6 +7187,27 @@ open class OpenVault: Disposable, AutoCloseable, OpenVaultInterface
         FfiConverterString.lower(`from`),
         FfiConverterString.lower(`target`),
         FfiConverterBoolean.lower(`isWiki`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Lets the plugins of the vault change how the note at `path` looks. `listener` hears, from any
+     * thread, that [`NotePlugins::take`] has something.
+     */
+    @Throws(CoreException::class)override fun `showPlugins`(`path`: kotlin.String, `note`: OpenNote, `listener`: LiveNoteListener): NotePlugins {
+            return FfiConverterTypeNotePlugins.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_mobile_core_fn_method_openvault_show_plugins(
+        it,
+        
+        FfiConverterString.lower(`path`),
+        FfiConverterTypeOpenNote.lower(`note`),
+        FfiConverterTypeLiveNoteListener.lower(`listener`),_status)
 }
     }
     )
@@ -12437,6 +12808,83 @@ public object FfiConverterTypeNewTemplate: FfiConverterRustBuffer<NewTemplate> {
 
 
 
+data class NoteAddedRun (
+    var `text`: kotlin.String
+    , 
+    /**
+     * For [`NoteLook::text_styles`].
+     */
+    var `style`: kotlin.UInt
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteAddedRun: FfiConverterRustBuffer<NoteAddedRun> {
+    override fun read(buf: ByteBuffer): NoteAddedRun {
+        return NoteAddedRun(
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteAddedRun) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterUInt.allocationSize(value.`style`)
+    )
+
+    override fun write(value: NoteAddedRun, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterUInt.write(value.`style`, buf)
+    }
+}
+
+
+
+/**
+ * A text that a plugin shows in place of a part of the source.
+ */
+data class NoteAddedText (
+    var `runs`: List<NoteAddedRun>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNoteAddedText: FfiConverterRustBuffer<NoteAddedText> {
+    override fun read(buf: ByteBuffer): NoteAddedText {
+        return NoteAddedText(
+            FfiConverterSequenceTypeNoteAddedRun.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: NoteAddedText) = (
+            FfiConverterSequenceTypeNoteAddedRun.allocationSize(value.`runs`)
+    )
+
+    override fun write(value: NoteAddedText, buf: ByteBuffer) {
+            FfiConverterSequenceTypeNoteAddedRun.write(value.`runs`, buf)
+    }
+}
+
+
+
 data class NoteBar (
     var `width`: kotlin.Float
     , 
@@ -16905,6 +17353,21 @@ sealed class SpanContent {
     }
     
     /**
+     * A text of a plugin.
+     */
+    data class Added(
+        /**
+         * For [`NoteLook::added_texts`].
+         */
+        val `number`: kotlin.UInt) : SpanContent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
      * A picture, a formula, a table, or a card with the name of an embedded note.
      */
     data class Embed(
@@ -16945,7 +17408,10 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
             6 -> SpanContent.CalloutTitle(
                 FfiConverterUInt.read(buf),
                 )
-            7 -> SpanContent.Embed(
+            7 -> SpanContent.Added(
+                FfiConverterUInt.read(buf),
+                )
+            8 -> SpanContent.Embed(
                 FfiConverterUInt.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -16991,6 +17457,13 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
                 + FfiConverterUInt.allocationSize(value.`number`)
             )
         }
+        is SpanContent.Added -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUInt.allocationSize(value.`number`)
+            )
+        }
         is SpanContent.Embed -> {
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
@@ -17028,8 +17501,13 @@ public object FfiConverterTypeSpanContent : FfiConverterRustBuffer<SpanContent>{
                 FfiConverterUInt.write(value.`number`, buf)
                 Unit
             }
-            is SpanContent.Embed -> {
+            is SpanContent.Added -> {
                 buf.putInt(7)
+                FfiConverterUInt.write(value.`number`, buf)
+                Unit
+            }
+            is SpanContent.Embed -> {
+                buf.putInt(8)
                 FfiConverterUInt.write(value.`number`, buf)
                 Unit
             }
@@ -18632,6 +19110,62 @@ public object FfiConverterSequenceTypeMemberGroup: FfiConverterRustBuffer<List<M
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeMemberGroup.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteAddedRun: FfiConverterRustBuffer<List<NoteAddedRun>> {
+    override fun read(buf: ByteBuffer): List<NoteAddedRun> {
+        val len = buf.getInt()
+        return List<NoteAddedRun>(len) {
+            FfiConverterTypeNoteAddedRun.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteAddedRun>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteAddedRun.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteAddedRun>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteAddedRun.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeNoteAddedText: FfiConverterRustBuffer<List<NoteAddedText>> {
+    override fun read(buf: ByteBuffer): List<NoteAddedText> {
+        val len = buf.getInt()
+        return List<NoteAddedText>(len) {
+            FfiConverterTypeNoteAddedText.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<NoteAddedText>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeNoteAddedText.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<NoteAddedText>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeNoteAddedText.write(it, buf)
         }
     }
 }

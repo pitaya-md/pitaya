@@ -4,7 +4,6 @@ import {
 	useFolderEntries,
 	useVaultStore,
 } from "@pitaya/core"
-import { usePluginStore } from "@pitaya/plugin-host-core"
 import { useMemo } from "react"
 
 import { useDatabases } from "@/features/database/databasesStore"
@@ -18,8 +17,14 @@ import {
 import { useBookmarks } from "@/features/bookmarks/bookmarksStore"
 import { noteFolderName, RECENT_NOTES, selectBookmarkedNotes } from "@/features/home/homeModel"
 import { type RecentNote, useRecentNotes } from "@/features/home/useRecentNotes"
+import { pluginViews, usePlugins } from "@/features/plugins/pluginsStore"
 
-type PluginSidebarItem = ReturnType<typeof usePluginStore.getState>["sidebarItems"][number]
+interface PluginSidebarItem {
+	key: string
+	viewKey: string
+	label: string
+	icon: string
+}
 
 export interface HomePluginItem {
 	kind: "plugin"
@@ -63,16 +68,22 @@ function toNoteItem(
 }
 
 function usePluginItems(): HomePluginItem[] {
-	const sidebarItems = usePluginStore((state) => state.sidebarItems)
-	const views = usePluginStore((state) => state.views)
+	const plugins = usePlugins((store) => store.plugins)
 	return useMemo(() => {
-		const sidebarViewKeys = new Set(
-			views.flatMap((view) => (view.location === "sidebar-left" ? [view.key] : [])),
-		)
-		return sidebarItems
-			.filter((item) => sidebarViewKeys.has(item.viewKey))
+		const views = pluginViews(plugins).filter(({ location }) => location === "sidebar-left")
+		const shown = new Set(views.map(({ key }) => key))
+		return plugins
+			.flatMap(({ contributed, manifest }) =>
+				(contributed?.sidebarItems ?? []).map(({ icon, id, label, view }) => ({
+					icon,
+					key: `${manifest.id}:${id}`,
+					label,
+					viewKey: `${manifest.id}:${view}`,
+				})),
+			)
+			.filter(({ viewKey }) => shown.has(viewKey))
 			.map((view) => ({ kind: "plugin", view }))
-	}, [sidebarItems, views])
+	}, [plugins])
 }
 
 export function useHomeSections(now: number): HomeSection[] {

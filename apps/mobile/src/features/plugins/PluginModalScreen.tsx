@@ -1,13 +1,14 @@
-import { usePluginStore } from "@pitaya/plugin-host-core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect } from "react"
 import { Platform, ScrollView, StyleSheet } from "react-native"
 
-import { mobilePluginHost } from "@/bootstrap/pluginHost"
 import { HeaderIconButton } from "@/components/ui/HeaderIconButton"
 import { readParam } from "@/features/history/useVersionHistory"
-import { PluginView } from "@/features/plugins/PluginView"
+import { ShownPluginView } from "@/features/plugins/PluginView"
+import { PluginText } from "@/features/plugins/PluginViewNodes"
+import { forgetShown, getPlugins, usePlugins } from "@/features/plugins/pluginsStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
+import { hidePluginView } from "@/platform/plugins"
 
 const IS_IOS = Platform.OS === "ios"
 
@@ -18,10 +19,7 @@ function close(): void {
 export function PluginModalScreen() {
 	const params = useLocalSearchParams<{ modalId?: string | string[] }>()
 	const modalId = readParam(params.modalId)
-	const modal = usePluginStore((state) => state.modalInstances.find((item) => item.id === modalId))
-	const registration = usePluginStore((state) =>
-		modal ? state.views.find((view) => view.key === modal.viewKey) : undefined,
-	)
+	const modal = usePlugins(({ modals }) => modals.find(({ id }) => id === modalId))
 	const { colors } = useMobileColors()
 	const open = Boolean(modal)
 
@@ -31,14 +29,18 @@ export function PluginModalScreen() {
 
 	useEffect(
 		() => () => {
-			if (!modalId) return
-			const stillOpen = usePluginStore.getState().modalInstances.some((item) => item.id === modalId)
-			if (stillOpen) mobilePluginHost.closeModal(modalId)
+			const left = getPlugins().modals.find(({ id }) => id === modalId)
+			if (!left) return
+			forgetShown(left.id)
+			if (left.kind === "text") return
+			hidePluginView(left.plugin, left.id).catch((error: unknown) =>
+				console.error("[Plugin view]", error),
+			)
 		},
 		[modalId],
 	)
 
-	if (!modal || !registration) return null
+	if (!modal) return null
 
 	return (
 		<>
@@ -53,7 +55,7 @@ export function PluginModalScreen() {
 									onPress={close}
 								/>
 							),
-					title: modal.title ?? registration.label,
+					title: modal.title,
 				}}
 			/>
 			{IS_IOS ? (
@@ -67,11 +69,11 @@ export function PluginModalScreen() {
 				keyboardShouldPersistTaps="handled"
 				style={{ backgroundColor: colors.background }}
 			>
-				<PluginView
-					onStateChange={(nextState) => mobilePluginHost.updateModalState(modal.id, nextState)}
-					registration={registration}
-					state={modal.state}
-				/>
+				{modal.kind === "text" ? (
+					<PluginText content={modal.content} />
+				) : (
+					<ShownPluginView plugin={modal.plugin} shown={modal.id} />
+				)}
 			</ScrollView>
 		</>
 	)

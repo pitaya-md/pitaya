@@ -32,6 +32,7 @@ import { findRequest } from "@/features/note/findRequest"
 import { useCanEditNote } from "@/features/note/noteAccess"
 import { discardUntouchedCapture, takeCursorRequest } from "@/features/note/noteCapture"
 import { insertImageFromLibrary, insertPastedImage } from "@/features/note/noteImages"
+import { declaredCallouts, usePlugins } from "@/features/plugins/pluginsStore"
 import { themeStore } from "@/features/themes/themeStore"
 import { useMobileColors } from "@/hooks/useMobileColors"
 import { findPicture } from "@/platform/noteIndex"
@@ -165,14 +166,16 @@ export function NoteEditor({
 	const { scheme } = palette
 	const bindings = useHotkeysStore((state) => state.bindings)
 	const shortcuts = useMemo(() => noteShortcuts(bindings, isNoteCommand), [bindings])
+	const callouts = usePlugins(declaredCallouts)
 	const noteTheme = useMemo(
 		() => ({
 			appearance,
+			callouts,
 			isDark: scheme === "dark",
 			isSource,
 			...(manifest && sheets ? { manifest, stylesheet: sheets[scheme] } : null),
 		}),
-		[appearance, isSource, manifest, scheme, sheets],
+		[appearance, callouts, isSource, manifest, scheme, sheets],
 	)
 	const editor = useMemo<NoteEditorHandle>(
 		() => ({

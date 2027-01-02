@@ -42,9 +42,10 @@ export const lastCursor = (filePath: string): number | null =>
 	lastPlace?.filePath === filePath ? lastPlace.offset : null
 
 async function share(note: FieldNote, filePath: string): Promise<void> {
+	const { location, path } = await toCorePath(filePath)
+	await note.showPlugins(location, path)
 	const user = useAuthStore.getState().user
 	if (!user) return
-	const { location, path } = await toCorePath(filePath)
 	await note.share(location, path, user.userId, user.displayName?.trim() || user.email)
 }
 

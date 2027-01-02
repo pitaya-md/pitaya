@@ -2,16 +2,20 @@ use std::{hash::Hash, sync::Arc};
 
 use css::{Color, ColorScheme, FontFamilies, FontFamily, LineHeight};
 use icons::IconName;
-use markdown::ListKind;
+use markdown::{ListKind, callout_family};
 use note_style::{
-    CheckboxLook, Corners, Fill, ItemMarker, LineBorder, LineStyle, Mark, NoteStyle, Sides,
+    CalloutStyle, CheckboxLook, Corners, Fill, ItemMarker, LineBorder, LineStyle, Mark, NoteStyle,
+    Sides,
 };
 use note_text::{CalloutKind, CodeLook, LineLook, Token};
 use parking_lot::Mutex;
+use plugin_looks::{Classes, DeclaredCallout, Looks, Run, callout_types};
 use rustc_hash::FxHashMap;
+use serde_json::Value;
 use settings::AppearanceSettings;
 use theme::{
-    FontFinder, FoundFont, IconPlace, LineLook as Stroke, Slant, TextStyle, Theme, ThemeIcon,
+    CalloutTypes, FontFinder, FoundFont, IconPlace, LineLook as Stroke, Slant, TextLook, TextStyle,
+    Theme, ThemeIcon,
 };
 use theme_settings::theme_for;
 
@@ -43,7 +47,31 @@ pub struct NoteLook {
     text_styles: Mutex<Styles<TextKey, NoteTextStyle>>,
     line_styles: Mutex<Styles<LineKey, NoteLineStyle>>,
     callout_titles: Mutex<Styles<CalloutKey, NoteCalloutTitle>>,
+    /// The types that plugins declare. Their looks come after those of the theme in the style.
+    pub(crate) callout_types: CalloutTypes,
+    added: Mutex<Added>,
+    added_texts: Mutex<Styles<(u32, TextKey), NoteAddedText>>,
     pub(crate) embeds: Embeds,
+}
+
+/// What plugins show in notes, by number.
+struct Added {
+    looks: Looks,
+    of_classes: Vec<(Classes, TextLook)>,
+    texts: Vec<Arc<[Run]>>,
+}
+
+/// A text that a plugin shows in place of a part of the source.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct NoteAddedText {
+    pub runs: Vec<NoteAddedRun>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct NoteAddedRun {
+    pub text: String,
+    /// For [`NoteLook::text_styles`].
+    pub style: u32,
 }
 
 /// The manifest of a community theme with its stylesheet for the wanted variant.
@@ -280,9 +308,14 @@ pub(crate) enum CodeLayer {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum TextLayer {
-    Mark { mark: Mark, heading_level: usize },
+    Mark {
+        mark: Mark,
+        heading_level: usize,
+    },
     CalloutTitle(Option<usize>),
     Token(Token),
+    /// The look of a class of a plugin, by its number.
+    Class(u32),
 }
 
 /// The layers of a stretch of text, where later ones win.
@@ -362,13 +395,15 @@ impl<K: Eq + Hash, S: PartialEq> Styles<K, S> {
 #[uniffi::export]
 impl NoteLook {
     /// `appearance` is that part of `app.json`. What cannot be read gives way to the standard look,
-    /// because a note without a look would not show at all.
+    /// because a note without a look would not show at all. `callouts` are the types that plugins
+    /// declare, as JSON.
     #[uniffi::constructor]
     pub fn new(
         appearance: &str,
         community: Option<CommunityTheme>,
         is_dark: bool,
         is_source: bool,
+        callouts: &str,
     ) -> Self {
         let appearance = read_appearance(appearance).unwrap_or_else(|error| {
             log::error!("a note shows without the appearance of the vault: {error}");
@@ -387,12 +422,25 @@ impl NoteLook {
             false => ColorScheme::Light,
         };
         let theme = theme_for(&appearance, chosen, scheme);
-        let style = NoteStyle::new(&theme, &WantedFonts, false);
+        let mut style = NoteStyle::new(&theme, &WantedFonts, false);
+        let declared = serde_json::from_str(callouts).unwrap_or_else(|error| {
+            log::error!("a note shows without the callouts of plugins: {error}");
+            Value::Null
+        });
+        let callout_types = callout_types(&DeclaredCallout::all(&declared), &theme);
+        add_callouts(&mut style, &callout_types);
         Self {
             is_source,
             text_styles: Styles::with_plain(text_style(&style, &theme, &TextKey::default())),
             line_styles: Styles::with_plain(line_style(&style, &LineKey::default(), is_source)),
             callout_titles: Styles::new(),
+            callout_types,
+            added: Mutex::new(Added {
+                looks: Looks::new(&theme),
+                of_classes: Vec::new(),
+                texts: Vec::new(),
+            }),
+            added_texts: Styles::new(),
             embeds: Embeds::new(),
             style,
             theme,
@@ -460,6 +508,11 @@ impl NoteLook {
     pub fn callout_titles(&self, first: u32) -> Vec<NoteCalloutTitle> {
         self.callout_titles.lock().after(first)
     }
+
+    /// The same for the texts that plugins show.
+    pub fn added_texts(&self, first: u32) -> Vec<NoteAddedText> {
+        self.added_texts.lock().after(first)
+    }
 }
 
 impl NoteLook {
@@ -473,7 +526,73 @@ impl NoteLook {
 
     pub(crate) fn text_number(&self, key: TextKey) -> u32 {
         let mut styles = self.text_styles.lock();
-        styles.number(key, |key| text_style(&self.style, &self.theme, key))
+        styles.number(key, |key| {
+            let mut style = text_style(&self.style, &self.theme, key);
+            for layer in &key.marks {
+                if let TextLayer::Class(number) = layer {
+                    add_look(
+                        &mut style,
+                        &self.added.lock().of_classes[*number as usize].1,
+                    );
+                }
+            }
+            style
+        })
+    }
+
+    pub(crate) fn class_layer(&self, classes: &Classes) -> TextLayer {
+        let mut added = self.added.lock();
+        let Added {
+            looks, of_classes, ..
+        } = &mut *added;
+        let known = of_classes.iter().position(|(known, _)| known == classes);
+        TextLayer::Class(known.unwrap_or_else(|| {
+            of_classes.push((classes.clone(), looks.get(classes).clone()));
+            of_classes.len() - 1
+        }) as u32)
+    }
+
+    /// Numbers what a plugin shows, for [`Self::added_text_number`].
+    pub(crate) fn added_number(&self, runs: &[Run]) -> u32 {
+        let texts = &mut self.added.lock().texts;
+        let known = texts.iter().position(|known| **known == *runs);
+        known.unwrap_or_else(|| {
+            texts.push(runs.into());
+            texts.len() - 1
+        }) as u32
+    }
+
+    /// The text with that number in the place of a text with this key.
+    pub(crate) fn added_text_number(&self, added: u32, around: TextKey) -> u32 {
+        let mut texts = self.added_texts.lock();
+        texts.number((added, around), |(added, around)| {
+            let runs = self.added.lock().texts[*added as usize].clone();
+            let runs = runs.iter().map(|run| {
+                let mut key = around.clone();
+                let heading_level = key.lines.iter().find_map(|line| match line {
+                    LineLayer::Heading(level) => Some(*level),
+                    _ => None,
+                });
+                let mark = |mark| TextLayer::Mark {
+                    mark,
+                    heading_level: heading_level.unwrap_or_default(),
+                };
+                key.marks
+                    .extend(run.is_code.then(|| mark(Mark::InlineCode)));
+                key.marks
+                    .extend(run.href.is_some().then(|| mark(Mark::Link)));
+                let classes = run.classes.as_ref();
+                key.marks
+                    .extend(classes.map(|classes| self.class_layer(classes)));
+                NoteAddedRun {
+                    text: run.text.to_string(),
+                    style: self.text_number(key),
+                }
+            });
+            NoteAddedText {
+                runs: runs.collect(),
+            }
+        })
     }
 
     pub(crate) fn line_number(&self, key: LineKey) -> u32 {
@@ -584,6 +703,30 @@ impl NoteLook {
     }
 }
 
+/// Adds the looks of the types of plugins, with what they change of the theme.
+fn add_callouts(style: &mut NoteStyle, types: &CalloutTypes) {
+    let find = |callouts: &[(Box<str>, CalloutStyle)], name: &str| {
+        callouts.iter().rposition(|(known, _)| **known == *name)
+    };
+    let mut added = Vec::new();
+    for (name, declared) in types {
+        let family = callout_family(&declared.name);
+        let mut base = [&**name, &*declared.name, family].into_iter();
+        let base = base.find_map(|name| find(&style.callouts, name));
+        let base = base.map_or(&style.note, |known| &style.callouts[known].1);
+        added.push((name.clone(), base.declared_as(declared)));
+    }
+    if let Some(note) = types.get("note") {
+        style.note = style.note.declared_as(note);
+    }
+    for (name, look) in added {
+        match find(&style.callouts, &name) {
+            Some(known) => style.callouts[known].1 = look,
+            None => style.callouts.push((name, look)),
+        }
+    }
+}
+
 /// Which fonts there are is for the system to say, so this keeps all that the theme asks for.
 struct WantedFonts;
 
@@ -690,6 +833,7 @@ fn text_style(style: &NoteStyle, theme: &Theme, key: &TextKey) -> NoteTextStyle 
             TextLayer::Token(token) => {
                 text.color = Some(token.color(&theme.tokens.semantic.syntax));
             }
+            TextLayer::Class(_) => {}
         }
     }
     let color = text.color.unwrap_or(Color::BLACK);
@@ -721,6 +865,31 @@ fn text_style(style: &NoteStyle, theme: &Theme, key: &TextKey) -> NoteTextStyle 
         underline: stroke(text.underline),
         strikethrough: stroke(text.strikethrough),
         is_link,
+    }
+}
+
+/// Puts the look of a class over a style.
+fn add_look(style: &mut NoteTextStyle, look: &TextLook) {
+    if let Some(color) = look.color {
+        style.color = argb(color);
+    }
+    if let Some(background) = look.background_color {
+        style.background = Some(argb(background));
+        style.corner_radius = look.corner_radius;
+        style.border = None;
+    }
+    style.weight = look.weight.unwrap_or(style.weight);
+    style.is_italic = look.is_italic.unwrap_or(style.is_italic);
+    if let Some(line) = look.line {
+        let stroke = Some(NoteStroke {
+            thickness: 1.,
+            color: line.color.map_or(style.color, argb),
+            is_wavy: line.is_wavy,
+        });
+        match line.is_through {
+            true => style.strikethrough = stroke,
+            false => style.underline = stroke,
+        }
     }
 }
 

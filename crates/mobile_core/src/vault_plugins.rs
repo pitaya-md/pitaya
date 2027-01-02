@@ -2,6 +2,7 @@ use std::{
     collections::HashMap,
     sync::{
         Arc, Weak,
+        atomic::{AtomicU32, Ordering},
         mpsc::{self, Sender},
     },
     time::Duration,
@@ -11,10 +12,13 @@ use parking_lot::Mutex;
 use phone_plugins::{App, Device, PhonePlugins, StartError};
 use plugin_host::{
     Command, EditorState, FormFactor, HostError, HostResult, Manifest, Notification,
-    NotificationPermission, OperatingSystem, Permission, PluginError, PluginEvent, PluginId, Reply,
-    Selection, Settings, StatusItem, StatusSide, StopReason, ViewContent, Viewport, WorkspaceState,
+    NotificationPermission, OperatingSystem, Permission, Plugin, PluginError, PluginEvent,
+    PluginId, Reply, Selection, Settings, StatusItem, StatusSide, StopReason, ViewContent,
+    Viewport, WorkspaceState,
 };
+use plugin_looks::{DeclaredCallout, DeclaredType, TextWriter, property_types};
 use plugin_vault::{Found, Unaccepted, are_among_own, plugin_path};
+use properties::{PropertyType, PropertyTypes};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use vault::{VaultEvent, VaultPath};
@@ -22,6 +26,7 @@ use vault::{VaultEvent, VaultPath};
 use crate::{
     CoreError, OpenVault,
     error::{failed, json as to_json, read, refused},
+    vault_properties::base_name,
     vault_sync::{changes_in, spawn},
 };
 
@@ -36,11 +41,75 @@ pub trait PluginListener: Send + Sync {
 
 /// The plugins of a vault while they may run.
 #[derive(Default)]
-pub(crate) struct PluginsSlot(Mutex<Option<Arc<VaultPlugins>>>);
+pub(crate) struct PluginsSlot {
+    open: Mutex<Option<Arc<VaultPlugins>>>,
+    notes: Arc<Watchers>,
+}
+
+/// The open notes, which hear when plugins may show something else in them.
+#[derive(Default)]
+struct Watchers(Mutex<Vec<Sender<()>>>);
+
+impl Watchers {
+    fn tell(&self) {
+        self.0.lock().retain(|note| note.send(()).is_ok());
+    }
+}
 
 impl PluginsSlot {
     fn current(&self) -> Option<Arc<VaultPlugins>> {
-        self.0.lock().clone()
+        self.open.lock().clone()
+    }
+
+    pub(crate) fn watch(&self, note: Sender<()>) {
+        self.notes.0.lock().push(note);
+    }
+
+    /// The plugins that show other texts in notes.
+    pub(crate) fn text_writers(&self) -> Vec<TextWriter> {
+        let Some(plugins) = self.current() else {
+            return Vec::new();
+        };
+        let shown = plugins.screens.shown.lock();
+        let writers = shown.iter().filter_map(|(id, shown)| {
+            Some(TextWriter {
+                rules: shown.text_rules?,
+                plugin: plugins.running.plugin(id)?,
+                styles: plugins.running.styles(id),
+            })
+        });
+        writers.collect()
+    }
+
+    /// The plugins that fold notes.
+    pub(crate) fn folding(&self) -> Vec<Arc<Plugin>> {
+        let Some(plugins) = self.current() else {
+            return Vec::new();
+        };
+        let shown = plugins.screens.shown.lock();
+        let folding = shown.iter().filter(|(_, shown)| shown.folds);
+        let folding = folding.filter_map(|(id, _)| plugins.running.plugin(id));
+        folding.collect()
+    }
+
+    /// The types of callouts that plugins declare.
+    pub(crate) fn callouts(&self) -> Vec<DeclaredCallout> {
+        let Some(plugins) = self.current() else {
+            return Vec::new();
+        };
+        let shown = plugins.screens.shown.lock();
+        let mut shown: Vec<_> = shown.iter().collect();
+        shown.sort_by_key(|(id, _)| id.as_str());
+        let shown = shown.into_iter();
+        shown
+            .flat_map(|(_, shown)| DeclaredCallout::all(&shown.contributed["callouts"]))
+            .collect()
+    }
+
+    /// The built-in types of properties and those that plugins declare.
+    pub(crate) fn property_types(&self) -> PropertyTypes {
+        self.current()
+            .map_or_else(PropertyTypes::default, |plugins| plugins.property_types())
     }
 
     pub(crate) fn vault_changed(&self, event: VaultEvent) {
@@ -136,8 +205,12 @@ type Answer = Box<dyn FnOnce(HostResult<Value>) + Send>;
 #[derive(Default)]
 struct Shown {
     contributed: Value,
+    property_types: Vec<DeclaredType>,
     commands: Vec<Command>,
     status_items: Vec<StatusItem>,
+    folds: bool,
+    /// Names the rules that it has for texts now, while any is on.
+    text_rules: Option<u32>,
     waits_for: Option<Vec<&'static str>>,
     problem: Option<String>,
 }
@@ -148,6 +221,8 @@ struct Screens {
     screen: Mutex<Screen>,
     asked: Mutex<Asked>,
     shown: Mutex<HashMap<PluginId, Shown>>,
+    rules: AtomicU32,
+    notes: Arc<Watchers>,
 }
 
 #[derive(Default)]
@@ -163,6 +238,7 @@ impl Screens {
 
     fn tell_changed(&self) {
         self.tell(&json!({ "type": "changed" }));
+        self.notes.tell();
     }
 
     fn change(&self, plugin: &PluginId, change: impl FnOnce(&mut Shown)) {
@@ -304,7 +380,10 @@ impl App for Screens {
         let id = plugin.as_str();
         match event {
             PluginEvent::Contributed(contributed) => {
-                self.change(plugin, |shown| shown.contributed = contributed);
+                self.change(plugin, |shown| {
+                    shown.property_types = DeclaredType::all(&contributed["propertyTypes"]);
+                    shown.contributed = contributed;
+                });
             }
             PluginEvent::CommandAdded(command) => self.change(plugin, |shown| {
                 shown.commands.retain(|known| known.id != command.id);
@@ -317,6 +396,17 @@ impl App for Screens {
             }
             PluginEvent::StatusItemsChanged(items) => {
                 self.change(plugin, |shown| shown.status_items = items);
+            }
+            PluginEvent::TextRulesChanged { are_on } => {
+                let rules = are_on.then(|| self.rules.fetch_add(1, Ordering::Relaxed));
+                let mut shown = self.shown.lock();
+                shown.entry(plugin.clone()).or_default().text_rules = rules;
+                drop(shown);
+                self.notes.tell();
+            }
+            PluginEvent::FoldsAdded => {
+                (self.shown.lock().entry(plugin.clone()).or_default()).folds = true;
+                self.notes.tell();
             }
             PluginEvent::ViewRequested { view, .. } => {
                 self.tell(&json!({ "type": "viewRequested", "plugin": id, "view": view }));
@@ -411,8 +501,30 @@ impl VaultPlugins {
         self.screens.tell_changed();
     }
 
+    fn property_types(&self) -> PropertyTypes {
+        let shown = self.screens.shown.lock();
+        let declared = shown.iter().filter(|(_, it)| !it.property_types.is_empty());
+        let declared = declared
+            .filter_map(|(id, it)| Some((self.running.plugin(id)?, it.property_types.as_slice())));
+        let mut declared: Vec<_> = declared.collect();
+        declared.sort_by(|(left, _), (right, _)| left.id().as_str().cmp(right.id().as_str()));
+        property_types(declared.iter().map(|(plugin, types)| (plugin, *types)))
+    }
+
     /// Every plugin of the vault with what it shows now.
     fn state(&self) -> Value {
+        let types = self.property_types();
+        let types = types
+            .iter()
+            .filter(|(kind, _)| matches!(kind, PropertyType::Custom(_)))
+            .map(|(kind, info)| {
+                json!({
+                    "kind": kind.name(),
+                    "name": info.display_name,
+                    "base": base_name(info.base),
+                })
+            });
+        let types: Vec<_> = types.collect();
         let (found, shown) = (self.found.lock(), self.screens.shown.lock());
         let nothing = Shown::default();
         let plugins = found.plugins.iter().map(|plugin| {
@@ -459,6 +571,7 @@ impl VaultPlugins {
         json!({
             "plugins": plugins.collect::<Vec<_>>(),
             "broken": broken.collect::<Vec<_>>(),
+            "propertyTypes": types,
         })
     }
 
@@ -531,6 +644,8 @@ impl OpenVault {
             screen: Mutex::new(screen),
             asked: Mutex::default(),
             shown: Mutex::default(),
+            rules: AtomicU32::default(),
+            notes: self.plugins.notes.clone(),
         });
         let running = PhonePlugins::new(self.vault.clone(), self.notes()?, screens.clone(), device);
         let (changes, events) = mpsc::channel();
@@ -551,16 +666,17 @@ impl OpenVault {
                 plugins.follow(&event, &vault);
             }
         })?;
-        *self.plugins.0.lock() = Some(plugins.clone());
+        *self.plugins.open.lock() = Some(plugins.clone());
         plugins.start();
         Ok(())
     }
 
     /// Ends every plugin. They stay turned on.
     pub fn close_plugins(&self) {
-        let open = self.plugins.0.lock().take();
+        let open = self.plugins.open.lock().take();
         if let Some(plugins) = open {
             plugins.running.stop();
+            self.plugins.notes.tell();
         }
     }
 
@@ -769,6 +885,9 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::*;
+    use crate::{
+        LiveNoteListener, NoteEdit, NoteLook, NotePatch, NoteRange, OpenNote, SpanContent,
+    };
 
     /// JavaScript, with the note `Open.md` on the screen.
     #[derive(Default)]
@@ -791,6 +910,10 @@ mod tests {
             }
             self.heard.lock().push(event);
         }
+    }
+
+    impl LiveNoteListener for Script {
+        fn wake(&self) {}
     }
 
     impl Script {
@@ -831,6 +954,16 @@ mod tests {
                         ctx.vault.writeFile('Copy.md', ctx.editor.getActiveFileContent()) }}],
                     views: [{{ id: 'clock', label: 'Clock', icon: 'x', location: 'tab',
                         initialState: {{}}, render: () => ({{ type: 'text', value: 'now' }}) }}],
+                    markdown: {{
+                        inline: [{{ id: 'arrow', pattern: '->',
+                            replacement: {{ type: 'text', content: '→' }} }}],
+                        callouts: [{{ type: 'decision', label: 'Decided', color: '#102030' }}],
+                    }},
+                    propertyTypes: [{{ type: 'score', baseType: 'number', displayName: 'Score',
+                        icon: 'star', validate: (value) => ({{ valid: value <= 5 }}),
+                        serialize: (value) => value }}],
+                    foldProviders: [{{ id: 'first', getFoldRange: ({{ lineNumber }}) =>
+                        lineNumber === 1 ? {{ toLine: 2 }} : null }}],
                 }},
             }};"
         );
@@ -881,6 +1014,59 @@ mod tests {
         assert_eq!(running["waitsFor"], Value::Null);
         assert_eq!(running["commands"][0]["id"], "test:copy");
         assert_eq!(running["contributed"]["views"][0]["label"], "Clock");
+
+        assert_eq!(vault.plugins.callouts().len(), 1);
+        let look = NoteLook::new("{}", None, false, false, "[]");
+        let note = Arc::new(OpenNote::new("a -> b\nc\n\nd -> e\n", Arc::new(look)).unwrap());
+        let shown = vault
+            .clone()
+            .show_plugins("Open.md", note.clone(), script.clone());
+        let shown = shown.unwrap();
+        let patches = || {
+            let start = Instant::now();
+            loop {
+                let patches = shown.take();
+                if !patches.is_empty() {
+                    return patches;
+                }
+                assert!(start.elapsed() < Duration::from_secs(10), "nothing shows");
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        };
+        let added = |patches: &[NotePatch]| {
+            let spans = patches.iter().flat_map(|patch| &patch.spans);
+            spans
+                .filter(|span| matches!(span.content, SpanContent::Added { .. }))
+                .count()
+        };
+        assert_eq!(added(&patches()), 2);
+        assert!(
+            note.fold(
+                "editor.fold-all",
+                NoteRange {
+                    start: 0,
+                    length: 0
+                }
+            )
+            .is_some()
+        );
+        let typed = NoteEdit {
+            start: 16,
+            length: 0,
+            text: " ->".to_owned(),
+        };
+        note.edit(typed, false).unwrap();
+        assert_eq!(added(&patches()), 1);
+        assert_eq!(added(&note.select(None)), 2);
+        shown.stop();
+
+        let state_of_all: Value = read(&vault.plugin_state().unwrap()).unwrap();
+        assert_eq!(state_of_all["propertyTypes"][0]["kind"], "test:score");
+        let key = vault.define_property("Stars", "test:score").unwrap();
+        let scored = vault.edit_property("a", &key, r#"{ "draft": "4" }"#);
+        assert!(scored.unwrap().contains("stars: 4"));
+        let refused = vault.edit_property("a", &key, r#"{ "draft": "9" }"#);
+        assert!(refused.is_err());
 
         vault.run_plugin_command("test", "copy", "null").unwrap();
         let copy = folder.path().join("Copy.md");
