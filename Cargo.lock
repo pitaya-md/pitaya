@@ -2444,11 +2444,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "evernote"
+version = "0.1.0"
+dependencies = [
+ "base64ct",
+ "html_markdown",
+ "import",
+ "jiff",
+ "log",
+ "markdown",
+ "md-5",
+ "notes_index",
+ "pretty_assertions",
+ "quick-xml 0.42.0",
+ "tempfile",
+ "thiserror 2.0.24",
+ "vault",
+]
+
+[[package]]
 name = "exchange_ui"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "database_ui",
+ "evernote",
  "export",
  "gpui",
  "graph_ui",
@@ -4345,6 +4365,7 @@ dependencies = [
  "log",
  "notes_index",
  "parking_lot 0.13.0",
+ "percent-encoding",
  "pretty_assertions",
  "properties",
  "serde",

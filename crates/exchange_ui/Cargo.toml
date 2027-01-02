@@ -15,6 +15,7 @@ path = "src/exchange_ui.rs"
 [dependencies]
 anyhow.workspace = true
 database_ui.workspace = true
+evernote.workspace = true
 export.workspace = true
 gpui.workspace = true
 graph_ui.workspace = true
