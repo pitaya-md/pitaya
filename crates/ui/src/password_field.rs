@@ -8,9 +8,10 @@ use editor::actions::{
 use gpui::{
     Bounds, Context, ElementInputHandler, EntityInputHandler, EventEmitter, FocusHandle, Focusable,
     InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Point,
-    Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription, UTF16Selection,
-    Window, canvas, div, point, prelude::FluentBuilder, px, size,
+    Render, Role, StatefulInteractiveElement, Styled, Subscription, UTF16Selection, Window, canvas,
+    div, point, prelude::FluentBuilder, px, size,
 };
+use language::Name;
 use native_ui::SecureInput;
 use zeroize::Zeroizing;
 
@@ -27,8 +28,8 @@ const CARET_WIDTH: Pixels = px(2.0);
 /// The text cannot be copied, spoken or undone, and it leaves memory when it changes. That is why
 /// this is not a [`TextField`](crate::TextField) that hides its text.
 pub struct PasswordField {
-    label: SharedString,
-    placeholder: SharedString,
+    label: Name,
+    placeholder: Name,
     text: Zeroizing<String>,
     /// In characters, where the selection started and where the caret is.
     anchor: usize,
@@ -52,11 +53,7 @@ impl Focusable for PasswordField {
 
 impl PasswordField {
     /// `label` names the field to assistive technology.
-    pub fn new(
-        label: impl Into<SharedString>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub fn new(label: impl Into<Name>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         let subscriptions = [
             cx.on_focus(&focus, window, |this, window, cx| {
@@ -77,7 +74,7 @@ impl PasswordField {
         ];
         Self {
             label: label.into(),
-            placeholder: SharedString::default(),
+            placeholder: Name::default(),
             text: Zeroizing::default(),
             anchor: 0,
             caret: 0,
@@ -91,7 +88,7 @@ impl PasswordField {
     }
 
     /// What the field shows while it is empty.
-    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+    pub fn placeholder(mut self, placeholder: impl Into<Name>) -> Self {
         self.placeholder = placeholder.into();
         self
     }
@@ -370,9 +367,9 @@ impl Render for PasswordField {
             .text_field
             .apply(field, is_focused, &theme)
             .role(Role::PasswordInput)
-            .aria_label(self.label.clone())
-            .when(!self.placeholder.is_empty(), |field| {
-                field.aria_placeholder(self.placeholder.clone())
+            .aria_label(self.label.text())
+            .when(!self.placeholder.text().is_empty(), |field| {
+                field.aria_placeholder(self.placeholder.text())
             })
             .key_context(SINGLE_LINE_KEY_CONTEXT)
             .when(!self.is_disabled, |field| {
@@ -444,16 +441,19 @@ impl Render for PasswordField {
                         )
                     })
                     .children(dots)
-                    .when(self.is_empty() && !self.placeholder.is_empty(), |line| {
-                        line.child(
-                            div()
-                                .truncate()
-                                .line_height(LINE_HEIGHT)
-                                .text_size(theme.metrics.font_size)
-                                .text_color(colors.text_placeholder)
-                                .child(self.placeholder.clone()),
-                        )
-                    })
+                    .when(
+                        self.is_empty() && !self.placeholder.text().is_empty(),
+                        |line| {
+                            line.child(
+                                div()
+                                    .truncate()
+                                    .line_height(LINE_HEIGHT)
+                                    .text_size(theme.metrics.font_size)
+                                    .text_color(colors.text_placeholder)
+                                    .child(self.placeholder.text()),
+                            )
+                        },
+                    )
                     .when(is_focused && selection.is_empty(), |line| {
                         line.child(
                             div()

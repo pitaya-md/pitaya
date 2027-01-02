@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use gpui::{App, Menu, MenuItem, SharedString, SystemMenuType, actions};
 use language::tr;
-use settings_ui::Hotkeys;
+use settings_ui::{Hotkeys, LanguageInUse};
 use updates_ui::CheckForUpdates;
 use workspace::{
     AppStore, Commands, MenuName,
@@ -42,6 +42,11 @@ pub fn init(cx: &mut App) {
     }
     show(cx);
     cx.observe_global::<Hotkeys>(show).detach();
+    cx.observe_global::<LanguageInUse>(|cx| {
+        show(cx);
+        show_dock_menu(&recent_vaults(cx), cx);
+    })
+    .detach();
     let mut shown = recent_vaults(cx);
     show_dock_menu(&shown, cx);
     cx.observe_global::<AppStore>(move |cx| {

@@ -23,16 +23,17 @@ pub use exclusions::Exclusions;
 pub use field::{Entry, Field, FieldInfo, Page};
 pub use file::{SettingsFile, VaultFile};
 pub use files::{
-    AppearanceSettings, DailyNotesSettings, DeviceAppearance, DeviceSettings, EditorSettings,
-    FilesSettings, GeneralSettings, PluginsSettings, TasksSettings, TemplatesSettings,
-    UpdatesSettings, VaultSettings,
+    AppearanceSettings, DailyNotesSettings, DeviceAppearance, DeviceGeneral, DeviceSettings,
+    EditorSettings, FilesSettings, GeneralSettings, PluginsSettings, TasksSettings,
+    TemplatesSettings, UpdatesSettings, VaultSettings,
 };
 pub use hotkeys::{Assignment, Hotkey, Override, Overrides, Scope};
 pub use search::{Match, search};
 pub use shortcut::Shortcut;
 pub use value::{
-    Choice, ColorScheme, DatePattern, DefaultReminder, FontFamily, FontSize, ImageStorage,
-    LineHeight, Number, SaveInterval, Stored, TabSize, TextWidth, UpdateChannel, WorkspaceMode,
+    AppLanguage, Choice, ColorScheme, DatePattern, DefaultReminder, FontFamily, FontSize,
+    ImageStorage, LineHeight, Number, SaveInterval, Stored, TabSize, TextWidth, UpdateChannel,
+    WorkspaceMode,
 };
 
 language::translations!();

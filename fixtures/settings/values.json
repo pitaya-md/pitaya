@@ -38,6 +38,8 @@
 		"custom",
 		"stable",
 		"beta",
+		"en",
+		"pt-BR",
 		"at",
 		"5",
 		"15",
@@ -811,6 +813,13 @@
 				true,
 				false
 			]
+		},
+		{
+			"file": "device",
+			"section": "general",
+			"key": "language",
+			"default": "system",
+			"accepted": ["system", "en", "pt-BR"]
 		},
 		{
 			"file": "device",

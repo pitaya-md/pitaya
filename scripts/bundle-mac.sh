@@ -41,6 +41,11 @@ cat >"$app/Contents/Info.plist" <<PLIST
 	<string>Pitaya</string>
 	<key>CFBundleIdentifier</key>
 	<string>$identifier</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>pt-BR</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>Pitaya</string>
 	<key>CFBundlePackageType</key>
