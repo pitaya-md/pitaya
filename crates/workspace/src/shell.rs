@@ -470,6 +470,8 @@ impl Shell {
                 traffic_light_position: Some(point(TRAFFIC_LIGHTS_LEFT, middle)),
             }),
             app_id: Some(ui::app_id(cx).to_owned()),
+            // Otherwise macOS moves the window when the user drags a tab.
+            app_owns_titlebar_drag: true,
             ..WindowOptions::default()
         };
         let opened = cx.open_window(options, move |window, cx| {

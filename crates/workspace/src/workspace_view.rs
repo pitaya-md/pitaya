@@ -38,7 +38,7 @@ use sidebars::{ShownLink, sheet};
 use status::ShownStatusItem;
 
 use self::{
-    page_shape::PagePaint,
+    page_shape::{PagePaint, Pages},
     top_bar::{has_plain_page, window_bar},
 };
 use crate::{
@@ -86,6 +86,7 @@ pub struct Workspace {
     panel_states: BTreeMap<Arc<str>, Value>,
     status_items: Vec<ShownStatusItem>,
     material: Entity<SidebarMaterial>,
+    pages: Pages,
     history: History,
     modals: Entity<ModalLayer>,
     menu: Entity<FloatingMenu>,
@@ -167,6 +168,7 @@ impl Workspace {
             panel_states,
             status_items: Vec::new(),
             material: cx.new(|cx| SidebarMaterial::new(window, cx)),
+            pages: Pages::default(),
             history: History::default(),
             modals: cx.new(|_| ModalLayer::new()),
             menu: cx.new(FloatingMenu::new),
@@ -1103,11 +1105,12 @@ impl Render for Workspace {
         };
         // The tabs of several panes are over their own notes.
         let top_bar = (!self.is_split()).then(|| {
-            let tabs = self
-                .pane()
-                .update(cx, |pane, cx| pane.tabs_with_button(self.is_writing, cx));
+            let tabs = self.pane().update(cx, |pane, cx| {
+                pane.tabs_with_button(self.is_writing, true, cx)
+            });
             window_bar(self.all_ends(window, cx), tabs, cx)
         });
+        let (top_bar, page_top) = top_bar.unzip();
         let status_bar = self.render_status_bar();
         let has_right_panels = self.right.has_panels();
         let this: WeakEntity<Self> = cx.weak_entity();
@@ -1125,7 +1128,9 @@ impl Render for Workspace {
         let main = main.relative();
         let page_left = self.page_left(window, cx);
         let main = if has_plain_page(cx) {
-            paint.shape_of(main, page_left, self.notch(window, cx))
+            let pages = self.pages.clone();
+            let single = page_top.map(|top| pages.place(top));
+            paint.shapes_of(main, page_left, pages).children(single)
         } else {
             paint.box_of(main, page_left)
         };
@@ -1375,7 +1380,7 @@ impl Render for Workspace {
                                                 .flex_1()
                                                 .min_h_0()
                                                 .child(measure.absolute().size_full())
-                                                .child(self.render_layout(&self.layout)),
+                                                .child(self.render_layout(&self.layout, cx)),
                                         )
                                         .children(status_bar),
                                 ),
