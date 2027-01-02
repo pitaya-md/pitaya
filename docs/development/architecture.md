@@ -35,7 +35,7 @@ the library root. The binary crate is `pitaya`.
 | `mcp_server` | the Model Context Protocol over standard input and output, for agents of other programs | `agent_tools`, `memory` |
 | `memory` | agent memory, off by default ([rules](agent-memory.md)) | `markdown`, `merge`, `search`, `vault` |
 | `search` | fuzzy matching, the full text index, highlights, and filters that say which files to keep | `markdown` |
-| `notes_index` | links, tags, tasks, headings and bookmarks of a vault, completion, renaming without breaking links | `markdown`, `properties`, `search`, `vault` |
+| `notes_index` | links, tags, tasks, headings and bookmarks of a vault, and the links of its canvases, completion, renaming without breaking links. A rename replaces single texts of a canvas and keeps the rest byte for byte | `json_canvas`, `markdown`, `properties`, `search`, `vault` |
 | `graph` | the notes of a vault and their links as a graph: what it has, what filters leave, what is near one note, and the forces that place each note. It knows no screen | `notes_index`, `properties`, `search`, `vault` |
 | `graph_ui` | the tabs with the graph of the whole vault and of one note: their options, mouse, keyboard and drawing. A person who cannot open everything of a vault never sees the names of missing files there | `graph`, `live_index`, `sync_ui`, `tags_ui`, `workspace` |
 | `templates` | note templates with values, daily notes | `markdown`, `properties`, `vault` |
@@ -101,7 +101,7 @@ the library root. The binary crate is `pitaya`.
 | `pdf` | reads PDF files in a process of their own: pages as pictures, text, links, outline | `hayro`, `sandbox` |
 | `pdf_ui` | PDF files in a tab, and their pages in notes | GPUI, `editor`, `markdown_ui`, `pdf`, `row_list`, `workspace` |
 | `image_viewer` | the pictures of the vault in tabs, with zoom | GPUI, `markdown`, `picture_limits`, `workspace` |
-| `json_canvas` | reads `.canvas` files (JSON Canvas 1.0), and says where their arrows go. What it does not know it leaves out, and one card with an error does not lose the others | |
+| `json_canvas` | reads `.canvas` files (JSON Canvas 1.0), and says where their arrows go and where in the file each card has its texts. What it does not know it leaves out, and one card with an error does not lose the others | |
 | `canvas_ui` | a canvas in a tab, which shows its cards, groups and arrows. It lays out only what is in view, and the text of a few cards in each frame. Links to the web are never loaded | GPUI, `json_canvas`, `markdown_ui`, `tags`, `thumbnails`, `workspace` |
 | `system_fonts` | the fonts of the device, read once, for the SVG that is drawn without GPUI | |
 | `drawing` | reads and changes the drawings that notes keep in code blocks, and turns them into SVG | `system_fonts` |
