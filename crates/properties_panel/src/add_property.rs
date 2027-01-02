@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use gpui::{App, AppContext, Context, SharedString, Task, WeakEntity, Window};
+use language::tr;
 use properties::{
     BuiltInType, Collation, Label as Name, NewProperty, PropertyMap, PropertyType, PropertyTypes,
     ResolvedProperty, SuggestionIndex,
@@ -44,7 +45,13 @@ impl AddProperty {
             name: None,
         };
         let picker = cx.new(|cx| Picker::new(picker, window, cx));
-        workspace.open_modal(ModalKind::Command, "Add a Property", picker, window, cx);
+        workspace.open_modal(
+            ModalKind::Command,
+            tr!("Add a Property"),
+            picker,
+            window,
+            cx,
+        );
     }
 
     fn reveal(&self, key: &str, window: &mut Window, cx: &mut App) {
@@ -75,7 +82,11 @@ impl AddProperty {
                     Err(error) => {
                         this.workspace
                             .update(cx, |workspace, cx| {
-                                workspace.report("The property was not added", &error, cx);
+                                workspace.report(
+                                    tr!("The property was not added").as_str(),
+                                    &error,
+                                    cx,
+                                );
                             })
                             .ok();
                     }
@@ -126,11 +137,11 @@ impl PickerDelegate for AddProperty {
     type Match = FoundProperty;
 
     fn placeholder(&self) -> SharedString {
-        "Find or name a property".into()
+        tr!("Find or name a property").into()
     }
 
     fn empty_text(&self, _: &str, _: &App) -> SharedString {
-        "No property found".into()
+        tr!("No property found").into()
     }
 
     fn search(
@@ -169,8 +180,8 @@ impl PickerDelegate for AddProperty {
                 let info = types.info(kind);
                 let kind = info.map_or_else(|| kind.name(), |info| info.display_name);
                 let label = match &self.name {
-                    Some(name) => format!("Create “{name}”"),
-                    None => format!("New {kind} Property"),
+                    Some(name) => tr!("Create “{name}”"),
+                    None => tr!("New {kind} Property"),
                 };
                 (IconName::Plus, label, kind.to_owned())
             }

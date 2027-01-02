@@ -1,5 +1,6 @@
 use date_picker::today;
 use gpui::{App, AppContext, AsyncApp, Entity, SharedString, WeakEntity};
+use language::tr;
 use live_index::LiveIndex;
 use note_edit::{EditError, edit_note};
 use notes_index::{INBOX, Schedule};
@@ -119,14 +120,14 @@ pub fn run(
             Ok(Some(edit)) if was_toggled => {
                 let toast = Toast::new(ToastKind::Success, outcome(&edit));
                 let handle = cx.weak_entity();
-                let toast = toast.action("Undo", move |_, cx| {
+                let toast = toast.action(tr!("Undo"), move |_, cx| {
                     let change = TaskChange::Restore(edit.before.clone());
                     run(edit.task.clone(), change, &vault, handle.clone(), cx);
                 });
                 workspace.show_toast(toast, cx);
             }
             Ok(_) => {}
-            Err(error) => workspace.report("The task was not changed", &error, cx),
+            Err(error) => workspace.report(tr!("The task was not changed").as_str(), &error, cx),
         });
         if shown.is_err() {
             log::info!("the window closed before a task was changed");
@@ -138,8 +139,11 @@ pub fn run(
 fn outcome(edit: &TaskEdit) -> SharedString {
     let title = edit.task.title();
     match edit.next_due.zip(today()) {
-        Some((next, today)) => format!("“{title}” done, next {}", relative_day(next, today)),
-        None => format!("“{title}” done"),
+        Some((next, today)) => tr!(
+            "“{title}” done, next {day}",
+            day = relative_day(next, today)
+        ),
+        None => tr!("“{title}” done"),
     }
     .into()
 }

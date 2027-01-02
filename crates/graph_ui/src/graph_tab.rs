@@ -13,6 +13,7 @@ use gpui::{
     point, px,
 };
 use graph::{Filters, Graph, Layout, NodeKind, Place};
+use language::{Text, tr};
 use live_index::{LiveIndex, title};
 use rustc_hash::FxHashMap;
 use search::{CancelToken, Filter, PreparedFilter};
@@ -114,14 +115,14 @@ impl GraphTab {
         let open = |request, window: &mut Window, cx: &mut App| {
             Task::ready(Ok(cx.new(|cx| Self::new(request, window, cx))))
         };
-        ItemKind::new(Self::ID, "Graph", open).icon(Self::ICON)
+        ItemKind::new(Self::ID, tr!("Graph"), open).icon(Self::ICON)
     }
 
     pub(crate) fn local_kind() -> ItemKind {
         let open = |request, window: &mut Window, cx: &mut App| {
             Task::ready(Ok(cx.new(|cx| Self::new_local(request, window, cx))))
         };
-        ItemKind::new(Self::LOCAL_ID, "Local Graph", open).icon(Self::ICON)
+        ItemKind::new(Self::LOCAL_ID, tr!("Local Graph"), open).icon(Self::ICON)
     }
 
     fn new(request: OpenItem, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -567,19 +568,19 @@ impl GraphTab {
         let (nodes, links) = self
             .graph()
             .map_or((0, 0), |graph| (graph.nodes().len(), graph.links().len()));
-        format!("Graph, {nodes} nodes, {links} links")
+        tr!("Graph, {nodes} nodes, {links} links")
     }
 
     /// Why there is no graph, once that is known.
-    fn empty_text(&self) -> Option<&'static str> {
+    fn empty_text(&self) -> Option<Text> {
         if self.answered != Some(self.versions) || !self.graph()?.nodes().is_empty() {
             return None;
         }
         Some(match &self.local {
-            Some(Local { note: None, .. }) => "Open a note to see its links",
-            Some(_) => "This note is one of the excluded files, so it has no graph",
-            None if self.search.is_empty() => "No notes to show",
-            None => "No files match the filter",
+            Some(Local { note: None, .. }) => tr!("Open a note to see its links"),
+            Some(_) => tr!("This note is one of the excluded files, so it has no graph"),
+            None if self.search.is_empty() => tr!("No notes to show"),
+            None => tr!("No files match the filter"),
         })
     }
 }
@@ -607,11 +608,11 @@ impl Focusable for GraphTab {
 impl Item for GraphTab {
     fn title(&self, _: &App) -> SharedString {
         match &self.local {
-            None => "Graph".into(),
-            Some(Local { note: None, .. }) => "Local Graph".into(),
+            None => tr!("Graph").into(),
+            Some(Local { note: None, .. }) => tr!("Local Graph").into(),
             Some(Local {
                 note: Some(note), ..
-            }) => format!("Graph of {}", title(note)).into(),
+            }) => tr!("Graph of {note}", note = title(note)).into(),
         }
     }
 

@@ -1,5 +1,6 @@
 use gpui::{App, Hsla, Rgba};
 use json_canvas::{Color, Preset};
+use language::Language;
 use ui::ThemeContext;
 
 /// The color of a card, a group or an arrow. The ready ones are those that a tag can have.
@@ -22,7 +23,9 @@ pub(crate) fn color(color: Option<Color>) -> Option<Hsla> {
         Color::Preset(Preset::Cyan) => "Teal",
         Color::Preset(Preset::Purple) => "Purple",
     };
-    let (_, code) = tags::COLORS.iter().find(|(known, _)| *known == name)?;
+    let (_, code) = tags::COLORS
+        .iter()
+        .find(|(known, _)| known.in_language(Language::English) == name)?;
     Rgba::try_from(*code).ok().map(Hsla::from)
 }
 

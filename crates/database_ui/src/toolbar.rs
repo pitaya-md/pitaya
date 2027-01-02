@@ -2,6 +2,7 @@ use gpui::{
     App, AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, Window, div,
 };
+use language::{Text, tr};
 use properties::{
     BaseType, BuiltInType, ResolvedProperty,
     database::{EDITED_KEY, SortDirection, TITLE_KEY, View, ViewKind},
@@ -21,7 +22,7 @@ const SEARCH_WIDTH: f32 = 190.;
 
 /// The name of the notes, which filters and orders use like a property.
 pub(crate) fn title_property() -> ResolvedProperty {
-    own_property(TITLE_KEY, "Name", BuiltInType::Text)
+    own_property(TITLE_KEY, tr!("Name").as_str(), BuiltInType::Text)
 }
 
 fn own_property(key: &str, name: &str, kind: BuiltInType) -> ResolvedProperty {
@@ -34,9 +35,9 @@ fn own_property(key: &str, name: &str, kind: BuiltInType) -> ResolvedProperty {
 
 /// The property that decides how a kind of view looks.
 struct Layout {
-    label: &'static str,
+    label: Text,
     /// What the view does without one. Some views need one.
-    without: Option<&'static str>,
+    without: Option<Text>,
     accepts: fn(BaseType) -> bool,
     get: fn(&Ready) -> Option<&str>,
     set: fn(&mut View, Option<String>),
@@ -44,8 +45,8 @@ struct Layout {
 
 fn layout(kind: ViewKind) -> Layout {
     let group = Layout {
-        label: "Group By",
-        without: Some("No Groups"),
+        label: tr!("Group By"),
+        without: Some(tr!("No Groups")),
         accepts: |base| {
             matches!(
                 base,
@@ -67,15 +68,15 @@ fn layout(kind: ViewKind) -> Layout {
             ..group
         },
         ViewKind::Calendar => Layout {
-            label: "Show by Date",
+            label: tr!("Show by Date"),
             without: None,
             accepts: |base| base == BaseType::Date,
             get: |ready| ready.database.date_key(ready.view()),
             set: |view, key| view.date = key,
         },
         ViewKind::Gallery => Layout {
-            label: "Card Cover",
-            without: Some("First Image in the Note"),
+            label: tr!("Card Cover"),
+            without: Some(tr!("First Image in the Note")),
             accepts: |base| matches!(base, BaseType::Url | BaseType::Text),
             get: |ready| ready.view().cover.as_deref(),
             set: |view, key| view.cover = key,
@@ -113,8 +114,9 @@ impl Entry {
 
 impl DatabasePage {
     pub(crate) fn search_field(window: &mut Window, cx: &mut Context<Self>) -> Entity<TextField> {
-        let field = cx
-            .new(|cx| TextField::search("Search This Database", window, cx).placeholder("Search"));
+        let field = cx.new(|cx| {
+            TextField::search(tr!("Search This Database"), window, cx).placeholder(tr!("Search"))
+        });
         cx.subscribe_in(
             &field,
             window,
@@ -162,7 +164,7 @@ impl DatabasePage {
 
     pub(crate) fn tools(&self, ready: &Ready, cx: &Context<Self>) -> impl IntoElement + use<> {
         let count = ready.view().filters.len();
-        let search = Button::icon_only("search", IconName::Search, "Search")
+        let search = Button::icon_only("search", IconName::Search, tr!("Search"))
             .size(ControlSize::Small)
             .on_click(cx.listener(|this, _, window, cx| this.start_search(window, cx)));
         let colors = &cx.theme().colors;
@@ -181,12 +183,9 @@ impl DatabasePage {
                 .child(count.to_string())
         };
         let filter = match count {
-            0 => Button::icon_only("filter", IconName::ListFilter, "Filter"),
+            0 => Button::icon_only("filter", IconName::ListFilter, tr!("Filter")),
             count => {
-                let label = match count {
-                    1 => "1 Filter".to_owned(),
-                    count => format!("{count} Filters"),
-                };
+                let label = tr!(count, one: "{count} Filter", other: "{count} Filters");
                 let face = div()
                     .flex()
                     .items_center()
@@ -199,7 +198,7 @@ impl DatabasePage {
         let filter = filter
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small)
-            .tooltip(Tooltip::new("Filter"))
+            .tooltip(Tooltip::new(tr!("Filter")))
             .pressed(self.shows_filters)
             .on_click(cx.listener(|this, _, _, cx| {
                 this.shows_filters = !this.shows_filters;
@@ -225,10 +224,10 @@ impl DatabasePage {
     fn sort_menu(&self, ready: &Ready, cx: &Context<Self>) -> Popover {
         let sort = ready.view().sort.iter().next();
         let sort = sort.map(|sort| (sort.key.clone(), sort.direction));
-        let button = Button::icon_only("sort", IconName::ArrowDownUp, "Sort")
+        let button = Button::icon_only("sort", IconName::ArrowDownUp, tr!("Sort"))
             .size(ControlSize::Small)
             .pressed(sort.is_some());
-        let edited = own_property(EDITED_KEY, "Last Edited", BuiltInType::Date);
+        let edited = own_property(EDITED_KEY, tr!("Last Edited").as_str(), BuiltInType::Date);
         let own = [title_property(), edited].map(|property| Entry::new(&property, ready));
         let entries: Vec<_> = own.into_iter().chain(Entry::all(ready)).collect();
         let page = cx.weak_entity();
@@ -243,16 +242,16 @@ impl DatabasePage {
                 .as_ref()
                 .map(|(key, direction)| (key.as_str(), *direction));
             let now = shown.map(|(_, direction)| direction).unwrap_or_default();
-            let manual = choose("Manual".into(), String::new(), None).checked(shown.is_none());
-            let menu = menu.heading("Sort By").item(manual);
+            let manual = choose(tr!("Manual").into(), String::new(), None).checked(shown.is_none());
+            let menu = menu.heading(tr!("Sort By")).item(manual);
             let menu = entries.iter().fold(menu, |menu, entry| {
                 let is_on = shown.is_some_and(|(key, _)| key == entry.key);
                 let item = choose(entry.name.clone(), entry.key.clone(), Some(now));
                 menu.item(item.checked(is_on))
             });
             let directions = [
-                ("Ascending", SortDirection::Ascending),
-                ("Descending", SortDirection::Descending),
+                (tr!("Ascending"), SortDirection::Ascending),
+                (tr!("Descending"), SortDirection::Descending),
             ];
             directions
                 .into_iter()
@@ -289,7 +288,7 @@ impl DatabasePage {
                 None => menu,
             };
             if entries.is_empty() {
-                let none = MenuItem::new("No property fits yet", |_, _| {});
+                let none = MenuItem::new(tr!("No property fits yet"), |_, _| {});
                 return menu.item(none.disabled(true));
             }
             entries.iter().fold(menu, |menu, entry| {
@@ -300,15 +299,15 @@ impl DatabasePage {
     }
 
     fn columns_menu(&self, ready: &Ready, cx: &Context<Self>) -> Popover {
-        let button = Button::icon_only("columns", IconName::Sliders, "Properties");
+        let button = Button::icon_only("columns", IconName::Sliders, tr!("Properties"));
         let shown = ready.database.columns(ready.view()).into_iter();
         let shown: Vec<_> = shown.map(|property| property.key().to_owned()).collect();
         let entries = Entry::all(ready);
         let page = cx.weak_entity();
         Popover::menu(button.size(ControlSize::Small), move |menu, _, _| {
-            let menu = menu.heading("Shown Properties");
+            let menu = menu.heading(tr!("Shown Properties"));
             if entries.is_empty() {
-                let none = MenuItem::new("Add a property to a note to see it here", |_, _| {});
+                let none = MenuItem::new(tr!("Add a property to a note to see it here"), |_, _| {});
                 return menu.item(none.disabled(true));
             }
             entries.iter().fold(menu, |menu, entry| {

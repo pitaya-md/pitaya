@@ -1,6 +1,7 @@
 use gpui::{
     App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Subscription, Window, div,
 };
+use language::tr;
 use ui::Label;
 use workspace::{ActiveItem, StatusItem, StatusItemKind, StatusPlace};
 
@@ -41,6 +42,6 @@ impl StatusItem for DueToday {
 impl Render for DueToday {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let due = self.page.as_ref().map(|(page, _)| page.read(cx).due(cx));
-        div().children(due.map(|due| Label::status_item(format!("{due} due today"))))
+        div().children(due.map(|due| Label::status_item(tr!("{due} due today"))))
     }
 }

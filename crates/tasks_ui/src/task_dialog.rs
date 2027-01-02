@@ -6,6 +6,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     WeakEntity, Window, div,
 };
+use language::{Text, tr};
 use markdown::{ClockTime, Repeat, RepeatUnit};
 use notes_index::Schedule;
 use settings::TasksSettings;
@@ -40,7 +41,7 @@ const REMINDERS: [RemindMe; 4] = [
     RemindMe::MinutesBefore(60),
     RemindMe::MorningOf,
 ];
-const NONE: &str = "None";
+const NONE: Text = tr!("None");
 
 /// Asks for a new task of the inbox, or for changes to one that is there. Nothing is written before
 /// the user confirms.
@@ -88,10 +89,10 @@ fn ask(
     workspace.open_modal(ModalKind::Dialog, label, dialog, window, cx);
 }
 
-fn heading(is_known: bool) -> &'static str {
+fn heading(is_known: bool) -> Text {
     match is_known {
-        true => "Edit Task",
-        false => "New Task",
+        true => tr!("Edit Task"),
+        false => tr!("New Task"),
     }
 }
 
@@ -108,10 +109,10 @@ impl TaskDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let title = cx.new(|cx| {
-            let field = TextField::new("Task", window, cx);
+            let field = TextField::new(tr!("Task"), window, cx);
             match &task {
                 Some(task) => {
-                    let mut field = field.placeholder("Task");
+                    let mut field = field.placeholder(tr!("Task"));
                     let title = task.title();
                     field.set_text(title, cx);
                     // The caret goes to the end, so that a key does not replace the name.
@@ -119,7 +120,7 @@ impl TaskDialog {
                     field
                 }
                 None => field
-                    .placeholder("Pay rent every month on the 5th")
+                    .placeholder(tr!("Pay rent every month on the 5th"))
                     .chips(words_about_time, cx),
             }
         });
@@ -242,7 +243,7 @@ impl TaskDialog {
         let due = schedule.due;
         let label = due.map(|due| relative_day(due, today));
         let dialog = cx.weak_entity();
-        let button = choice("date", IconName::Calendar, "Date", label);
+        let button = choice("date", IconName::Calendar, tr!("Date"), label);
         Some(Popover::new(button, move |_, cx| {
             let dialog = dialog.clone();
             let commit = move |due, cx: &mut App| pick(&dialog, ScheduleField::Due(due), cx);
@@ -254,7 +255,7 @@ impl TaskDialog {
         let time = schedule.time;
         let label = time.map(|time| time.to_string());
         let dialog = cx.weak_entity();
-        let button = choice("time", IconName::Clock4, "Time", label);
+        let button = choice("time", IconName::Clock4, tr!("Time"), label);
         Popover::new(button, move |window, cx| {
             let dialog = dialog.clone();
             let commit = move |time: Option<ClockTime>, cx: &mut App| {
@@ -281,7 +282,7 @@ impl TaskDialog {
             )
         });
         let label = schedule.repeat.as_ref().map(describe_repeat);
-        let button = choice("repeat", IconName::Repeat, "Repeat", label);
+        let button = choice("repeat", IconName::Repeat, tr!("Repeat"), label);
         menu(button, choices.collect(), cx)
     }
 
@@ -302,7 +303,7 @@ impl TaskDialog {
             Some(current) => current.label(),
             None => today().map_or_else(String::new, |today| describe_reminder(&reminder, today)),
         });
-        let button = choice("reminder", IconName::Bell, "Remind Me", label);
+        let button = choice("reminder", IconName::Bell, tr!("Remind Me"), label);
         menu(button, choices.collect(), cx)
     }
 
@@ -320,7 +321,7 @@ impl TaskDialog {
                 line.into_any_element()
             }
             None => {
-                let name = Label::new("Inbox").size(LabelSize::Small);
+                let name = Label::new(tr!("Inbox")).size(LabelSize::Small);
                 div()
                     .flex()
                     .items_center()
@@ -338,17 +339,12 @@ fn pick(dialog: &WeakEntity<TaskDialog>, field: ScheduleField, cx: &mut App) {
 }
 
 /// The button of one answer, which stands out once there is one.
-fn choice(
-    id: &'static str,
-    icon: IconName,
-    question: &'static str,
-    answer: Option<String>,
-) -> Button {
+fn choice(id: &'static str, icon: IconName, question: Text, answer: Option<String>) -> Button {
     let variant = match answer {
         Some(_) => ButtonVariant::Secondary,
         None => ButtonVariant::Ghost,
     };
-    Button::new(id, answer.unwrap_or_else(|| question.to_owned()))
+    Button::new(id, answer.unwrap_or_else(|| question.to_string()))
         .variant(variant)
         .size(ControlSize::Small)
         .icon(icon)
@@ -364,7 +360,7 @@ fn menu(button: Button, choices: Vec<MenuChoice>, cx: &Context<TaskDialog>) -> P
             .iter()
             .fold(menu, |menu, (label, field, is_chosen)| {
                 let (dialog, field) = (dialog.clone(), *field);
-                let label = label.clone().unwrap_or_else(|| NONE.to_owned());
+                let label = label.clone().unwrap_or_else(|| NONE.to_string());
                 let item = MenuItem::new(label, move |_, cx| pick(&dialog, field, cx));
                 menu.item(item.checked(*is_chosen))
             })
@@ -387,8 +383,8 @@ fn with_current<T: PartialEq>(
 
 fn outcome(title: &str, schedule: &Schedule) -> String {
     match schedule.due.zip(today()) {
-        Some((due, today)) => format!("“{title}” added, due {}", relative_day(due, today)),
-        None => format!("“{title}” added to the inbox"),
+        Some((due, today)) => tr!("“{title}” added, due {day}", day = relative_day(due, today)),
+        None => tr!("“{title}” added to the inbox"),
     }
 }
 
@@ -416,12 +412,12 @@ impl Render for TaskDialog {
         let problem = self.problem.clone();
         let problem =
             problem.map(|problem| Label::new(problem).size(LabelSize::Small).tone(Tone::Error));
-        let cancel = Button::new("cancel", "Cancel")
+        let cancel = Button::new("cancel", tr!("Cancel"))
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)));
         let save = match is_known {
-            true => "Save",
-            false => "Add Task",
+            true => tr!("Save"),
+            false => tr!("Add Task"),
         };
         let save = Button::new("save", save)
             .disabled(self.is_saving || self.read(cx).title.is_empty())

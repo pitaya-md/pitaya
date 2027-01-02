@@ -1,5 +1,6 @@
 use anyhow::Context as _;
 use gpui::{AppContext, Context, Task, WeakEntity, Window};
+use language::tr;
 use properties::PropertyMap;
 use templates_ui::{NameDialog, Names};
 use ui::{Button, ButtonVariant, IconName, Menu, MenuItem, ModalKind, Popover};
@@ -18,14 +19,15 @@ impl DatabasePage {
             .map(|template| (template.id.clone(), template.name.clone()))
             .collect();
         let page = cx.weak_entity();
-        let button = Button::icon_only("templates", IconName::ChevronDown, "New from Template")
-            .variant(ButtonVariant::Default)
-            .joined_left();
+        let button =
+            Button::icon_only("templates", IconName::ChevronDown, tr!("New from Template"))
+                .variant(ButtonVariant::Default)
+                .joined_left();
         Popover::menu(button, move |menu, _, _| {
-            let menu = menu.heading("New from Template");
+            let menu = menu.heading(tr!("New from Template"));
             if templates.is_empty() {
                 let hint = page_item(
-                    "Save a note as a template to use it here",
+                    tr!("Save a note as a template to use it here"),
                     &page,
                     |_, _, _| {},
                 );
@@ -45,7 +47,7 @@ impl DatabasePage {
             });
             templates.iter().fold(menu.separator(), |menu, (id, name)| {
                 let id = id.clone();
-                let label = format!("Delete “{name}”");
+                let label = tr!("Delete “{name}”");
                 let delete = page_item(label, &page, move |page, _, cx| {
                     page.delete_template(id.clone(), cx);
                 });
@@ -59,7 +61,7 @@ impl DatabasePage {
             move |config| config.templates.retain(|template| template.id != id),
             cx,
         );
-        self.report("The template was not deleted", delete, cx);
+        self.report(tr!("The template was not deleted"), delete, cx);
     }
 
     /// Asks for a name and keeps the text and the values of a row for new ones.
@@ -68,15 +70,26 @@ impl DatabasePage {
         let name = live_index::title(&row).to_owned();
         self.in_workspace(window, cx, move |workspace, window, cx| {
             let dialog = cx.new(|cx| {
-                let dialog =
-                    NameDialog::new("Save as Template", "Save Template", "Name", window, cx);
+                let dialog = NameDialog::new(
+                    tr!("Save as Template"),
+                    tr!("Save Template"),
+                    tr!("Name"),
+                    window,
+                    cx,
+                );
                 let dialog = dialog.name(&name, cx).required();
                 dialog.on_confirm(move |names: Names, _, cx| {
                     page.update(cx, |page, cx| page.add_template(&row, names.name, cx))
                         .ok();
                 })
             });
-            workspace.open_modal(ModalKind::Dialog, "Save as template", dialog, window, cx);
+            workspace.open_modal(
+                ModalKind::Dialog,
+                tr!("Save as template"),
+                dialog,
+                window,
+                cx,
+            );
         });
     }
 
@@ -100,7 +113,7 @@ impl DatabasePage {
             })??;
             Ok(change.await?)
         });
-        self.report("The template was not saved", added, cx);
+        self.report(tr!("The template was not saved"), added, cx);
     }
 
     /// The text and the values of a note, without those that the app writes itself.
@@ -109,7 +122,9 @@ impl DatabasePage {
         source: &str,
         cx: &Context<Self>,
     ) -> anyhow::Result<(PropertyMap, String)> {
-        let ready = self.ready(cx).context("the database is still being read")?;
+        let ready = self
+            .ready(cx)
+            .context(tr!("the database is still being read"))?;
         let (properties, body) = ready.database.template_of(source)?;
         Ok((properties, body.to_owned()))
     }
@@ -117,7 +132,7 @@ impl DatabasePage {
 
 pub(crate) fn template_item(row: &VaultPath, page: &WeakEntity<DatabasePage>) -> MenuItem {
     let row = row.clone();
-    page_item("Save as Template…", page, move |page, window, cx| {
+    page_item(tr!("Save as Template…"), page, move |page, window, cx| {
         page.save_as_template(row.clone(), window, cx);
     })
 }

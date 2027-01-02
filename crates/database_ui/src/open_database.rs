@@ -6,6 +6,7 @@ use std::{
 use date_picker::today;
 use gpui::{App, AppContext, Context, Entity, Subscription, Task};
 use jiff::{Zoned, tz::TimeZone};
+use language::{Text, tr};
 use live_index::LiveIndex;
 use markdown::{FrontmatterError, PatchError, Value};
 use note_edit::{EditError, edit_note};
@@ -24,7 +25,7 @@ use vault::{FileName, NameError, VaultPath};
 use workspace::{OpenVault, OpenVaultEvent};
 
 pub(crate) const DATABASE_KEY: &str = "database";
-const NEW_ROW: &str = "Untitled.md";
+const NEW_ROW: Text = tr!("Untitled.md");
 /// After more changes than this at once, the view is evaluated again.
 const MOST_STEPS: usize = 64;
 
@@ -585,7 +586,7 @@ impl OpenDatabase {
         let body = template.map_or("", |template| &template.body);
         let now = Zoned::now().timestamp().into();
         let text = new_row_text(&properties, body, &database.environment().schema, &now)?;
-        Ok((text, self.folder.join(&FileName::parse(NEW_ROW)?)))
+        Ok((text, self.folder.join(&FileName::parse(NEW_ROW.as_str())?)))
     }
 
     /// Puts a row before another one in the manual order of the view.

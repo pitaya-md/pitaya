@@ -1,6 +1,7 @@
 use std::{fmt, sync::Arc};
 
 use indexmap::IndexMap;
+use language::tr;
 use markdown::Value;
 use rustc_hash::FxBuildHasher;
 use url::Url;
@@ -164,21 +165,21 @@ impl BuiltInType {
 
     pub fn info(self) -> TypeInfo<'static> {
         let (base, display_name, icon) = match self {
-            Self::Text => (BaseType::Text, "Text", "type"),
-            Self::Number => (BaseType::Number, "Number", "hash"),
-            Self::Select => (BaseType::Select, "Select", "circle-chevron-down"),
-            Self::Tags => (BaseType::Tags, "Tags", "tags"),
-            Self::Person => (BaseType::Person, "Person", "users"),
-            Self::Date => (BaseType::Date, "Date", "calendar"),
-            Self::Checkbox => (BaseType::Checkbox, "Checkbox", "square-check"),
-            Self::Url => (BaseType::Url, "URL", "link"),
-            Self::Email => (BaseType::Email, "Email", "mail"),
-            Self::Phone => (BaseType::Phone, "Phone", "phone"),
-            Self::CreatedTime => (BaseType::Date, "Created time", "calendar-clock"),
-            Self::CreatedBy => (BaseType::Text, "Created by", "user-round"),
-            Self::LastEditedTime => (BaseType::Date, "Last edited time", "history"),
-            Self::LastEditedBy => (BaseType::Text, "Last edited by", "user-round-pen"),
-            Self::Id => (BaseType::Text, "ID", "fingerprint"),
+            Self::Text => (BaseType::Text, tr!("Text"), "type"),
+            Self::Number => (BaseType::Number, tr!("Number"), "hash"),
+            Self::Select => (BaseType::Select, tr!("Select"), "circle-chevron-down"),
+            Self::Tags => (BaseType::Tags, tr!("Tags"), "tags"),
+            Self::Person => (BaseType::Person, tr!("Person"), "users"),
+            Self::Date => (BaseType::Date, tr!("Date"), "calendar"),
+            Self::Checkbox => (BaseType::Checkbox, tr!("Checkbox"), "square-check"),
+            Self::Url => (BaseType::Url, tr!("URL"), "link"),
+            Self::Email => (BaseType::Email, tr!("Email"), "mail"),
+            Self::Phone => (BaseType::Phone, tr!("Phone"), "phone"),
+            Self::CreatedTime => (BaseType::Date, tr!("Created time"), "calendar-clock"),
+            Self::CreatedBy => (BaseType::Text, tr!("Created by"), "user-round"),
+            Self::LastEditedTime => (BaseType::Date, tr!("Last edited time"), "history"),
+            Self::LastEditedBy => (BaseType::Text, tr!("Last edited by"), "user-round-pen"),
+            Self::Id => (BaseType::Text, tr!("ID"), "fingerprint"),
         };
         let read_only = matches!(
             self,
@@ -190,7 +191,7 @@ impl BuiltInType {
         );
         TypeInfo {
             base,
-            display_name,
+            display_name: display_name.as_str(),
             icon,
             read_only,
         }

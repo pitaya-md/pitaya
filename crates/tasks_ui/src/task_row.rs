@@ -2,13 +2,14 @@ use gpui::{
     AnyElement, App, FontWeight, InteractiveElement, IntoElement, ParentElement, Role,
     SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder,
 };
+use language::{Text, tr};
 use markdown::Date;
 use row_list::{Row, RowListEvent, RowPlace};
 use tasks::{TaskItem, TaskKey, describe_reminder, describe_repeat, relative_day};
 use ui::{Checkbox, Icon, IconName, IconSize, Label, LabelSize, ThemeContext, Tone, rems_from_px};
 use workspace::NoteSpot;
 
-pub(crate) const OVERDUE: &str = "Overdue";
+pub(crate) const OVERDUE: Text = tr!("Overdue");
 const RADIUS: f32 = 10.;
 
 /// A row in a list of tasks.
@@ -37,9 +38,9 @@ impl Row for TaskRow {
 }
 
 fn title_view(title: &SharedString, count: usize, cx: &App) -> AnyElement {
-    let color = match title.as_ref() {
-        OVERDUE => cx.theme().colors.error_text,
-        _ => cx.theme().colors.text_secondary,
+    let color = match title.as_ref() == OVERDUE.as_str() {
+        true => cx.theme().colors.error_text,
+        false => cx.theme().colors.text_secondary,
     };
     let text = Label::new(title.clone()).size(LabelSize::Small);
     div()
@@ -64,8 +65,8 @@ fn small(text: impl Into<SharedString>) -> Label {
 fn task_view(task: &TaskItem, today: Date, place: RowPlace<TaskRow>, cx: &App) -> AnyElement {
     let title = SharedString::from(task.key.title.clone());
     let label = match task.is_done {
-        true => format!("Open “{title}” again"),
-        false => format!("Complete “{title}”"),
+        true => tr!("Open “{title}” again"),
+        false => tr!("Complete “{title}”"),
     };
     let colors = &cx.theme().colors;
     let facts = facts(task, today);

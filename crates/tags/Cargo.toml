@@ -13,12 +13,14 @@ workspace = true
 path = "src/tags.rs"
 
 [dependencies]
+language.workspace = true
 properties.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 vault.workspace = true
 
 [dev-dependencies]
+language = { workspace = true, features = ["test-support"] }
 merge.workspace = true
 pretty_assertions.workspace = true
 tempfile.workspace = true

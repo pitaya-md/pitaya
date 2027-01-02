@@ -3,6 +3,7 @@ use gpui::{
     RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window, div,
     prelude::FluentBuilder,
 };
+use language::tr;
 use markdown_ui::{OpenLink, WholeLink};
 use properties::{Value, ValueEdit, value_list};
 use ui::{Button, CELL_PADDING, ControlSize, IconName, Popover, ThemeContext, hsla, rems_from_px};
@@ -74,7 +75,7 @@ impl ValueList {
             .filter(|_| self.room == ValueRoom::Free);
         let remove = on_edit.map(|on_edit| {
             let id = (self.id.clone(), format!("remove-{index}"));
-            Button::icon_only(id, IconName::Close, format!("Remove {text}"))
+            Button::icon_only(id, IconName::Close, tr!("Remove {text}"))
                 .size(ControlSize::Mini)
                 .on_click(move |_, _, cx| on_edit(ValueEdit::Choose(text.clone()), cx))
         });
@@ -95,7 +96,7 @@ impl ValueList {
 
     fn add(&self, on_edit: OnEdit) -> Popover {
         let id = (self.id.clone(), "add");
-        let trigger = Button::icon_only(id, IconName::Plus, format!("Add to {}", self.name));
+        let trigger = Button::icon_only(id, IconName::Plus, tr!("Add to {name}", name = self.name));
         let current = self.current.clone();
         Popover::new(trigger.size(ControlSize::Mini), move |window, cx| {
             let (current, on_edit) = (current.clone(), on_edit.clone());
@@ -103,8 +104,8 @@ impl ValueList {
                 on_edit(ValueEdit::Choose(item.clone()), cx);
             };
             cx.new(|cx| {
-                ChoiceList::new("Add a value", find_items(current), choose, window, cx)
-                    .empty_text("Type a value to add it")
+                ChoiceList::new(tr!("Add a value"), find_items(current), choose, window, cx)
+                    .empty_text(tr!("Type a value to add it"))
                     .stays_open(true)
             })
         })
@@ -119,7 +120,7 @@ fn find_items(current: Current) -> impl Fn(&str, &App) -> Vec<Choice<String>> {
         let is_new = !query.is_empty() && !items.iter().any(|item| item == query);
         let new = is_new.then(|| Choice {
             icon: Some(IconName::Plus),
-            ..Choice::new(query.to_owned(), format!("Add “{query}”"))
+            ..Choice::new(query.to_owned(), tr!("Add “{query}”"))
         });
         let query = query.to_lowercase();
         let known = items.into_iter();
@@ -165,7 +166,7 @@ impl RenderOnce for ValueList {
             .px(CELL_PADDING)
             .py(rems_from_px(3.))
             .when(is_empty && !is_line, |list| {
-                list.child(nothing("Empty", cx))
+                list.child(nothing(tr!("Empty"), cx))
             })
             .children(chips)
             .children(add)

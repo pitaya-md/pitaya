@@ -1,7 +1,8 @@
 use gpui::{
-    App, Context, ElementId, IntoElement, ParentElement, SharedString, Styled, Window, div,
+    App, Context, ElementId, IntoElement, ParentElement, Styled, Window, div,
     prelude::FluentBuilder,
 };
+use language::{Text, tr};
 use markdown::Value;
 use properties::{
     BaseType, BuiltInType, ResolvedProperty, ValueEdit,
@@ -20,31 +21,31 @@ use crate::{
     toolbar::{Entry, title_property},
 };
 
-fn operator_name(operator: FilterOperator, base: BaseType) -> &'static str {
+fn operator_name(operator: FilterOperator, base: BaseType) -> Text {
     let is_number = base == BaseType::Number;
     match operator {
-        FilterOperator::Is => "is",
-        FilterOperator::IsNot => "is not",
-        FilterOperator::Contains => "contains",
-        FilterOperator::NotContains => "does not contain",
-        FilterOperator::IsEmpty => "is empty",
-        FilterOperator::IsNotEmpty => "is not empty",
-        FilterOperator::Greater if is_number => "is more than",
-        FilterOperator::Greater => "is after",
-        FilterOperator::GreaterOrEqual if is_number => "is at least",
-        FilterOperator::GreaterOrEqual => "is on or after",
-        FilterOperator::Less if is_number => "is less than",
-        FilterOperator::Less => "is before",
-        FilterOperator::LessOrEqual if is_number => "is at most",
-        FilterOperator::LessOrEqual => "is on or before",
+        FilterOperator::Is => tr!("is"),
+        FilterOperator::IsNot => tr!("is not"),
+        FilterOperator::Contains => tr!("contains"),
+        FilterOperator::NotContains => tr!("does not contain"),
+        FilterOperator::IsEmpty => tr!("is empty"),
+        FilterOperator::IsNotEmpty => tr!("is not empty"),
+        FilterOperator::Greater if is_number => tr!("is more than"),
+        FilterOperator::Greater => tr!("is after"),
+        FilterOperator::GreaterOrEqual if is_number => tr!("is at least"),
+        FilterOperator::GreaterOrEqual => tr!("is on or after"),
+        FilterOperator::Less if is_number => tr!("is less than"),
+        FilterOperator::Less => tr!("is before"),
+        FilterOperator::LessOrEqual if is_number => tr!("is at most"),
+        FilterOperator::LessOrEqual => tr!("is on or before"),
     }
 }
 
 /// The value that follows the day or the user, with its name.
-fn moving_value(base: BaseType) -> Option<(&'static str, &'static str)> {
+fn moving_value(base: BaseType) -> Option<(&'static str, Text)> {
     match base {
-        BaseType::Date => Some(("$today", "Today")),
-        BaseType::Person => Some(("$me", "Me")),
+        BaseType::Date => Some(("$today", tr!("Today"))),
+        BaseType::Person => Some(("$me", tr!("Me"))),
         _ => None,
     }
 }
@@ -97,7 +98,7 @@ impl DatabasePage {
     }
 
     fn add_filter(&self, ready: &Ready, cx: &Context<Self>) -> Popover {
-        let button = Button::new("add-filter", "Add Filter")
+        let button = Button::new("add-filter", tr!("Add Filter"))
             .icon(IconName::Plus)
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small);
@@ -154,7 +155,7 @@ impl DatabasePage {
         let remove = Button::icon_only(
             ("remove-filter", index),
             IconName::Close,
-            format!("Remove Filter for {name}"),
+            tr!("Remove Filter for {name}"),
         );
         let remove =
             remove
@@ -249,13 +250,13 @@ impl DatabasePage {
             let context = self.rows.read(cx).context().clone();
             let cell = ValueCell::new(id, property, context, move |_| value.clone())
                 .room(ValueRoom::Line)
-                .empty_text("Choose…")
+                .empty_text(tr!("Choose…"))
                 .only_known()
                 .on_edit(on_edit);
             parts.push(cell.into_any_element());
         }
         if let Some((token, name)) = moving {
-            let button = Button::new(("moving-value", index), SharedString::new_static(name));
+            let button = Button::new(("moving-value", index), name);
             let set = move |this: &mut Self,
                             _: &gpui::ClickEvent,
                             _: &mut Window,

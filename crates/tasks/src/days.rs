@@ -1,46 +1,55 @@
+use language::{day_of_month, short_date, short_date_with_year, short_weekday, tr};
 use markdown::{ClockTime, Date, Reminder, Repeat, RepeatUnit};
 use notes_index::Schedule;
 use settings::DefaultReminder;
 
-const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 const MINUTES_OF_DAY: i64 = 24 * 60;
-
-fn weekday_name(date: Date) -> &'static str {
-    WEEKDAYS[usize::from(date.weekday()) % WEEKDAYS.len()]
-}
 
 /// "Tomorrow", "Fri" in the next days, and "Tue, Jan 5" for all others.
 pub fn relative_day(date: Date, today: Date) -> String {
     match today.days_until(date) {
-        0 => "Today".to_owned(),
-        1 => "Tomorrow".to_owned(),
-        -1 => "Yesterday".to_owned(),
-        2..=6 => weekday_name(date).to_owned(),
+        0 => tr!("Today").to_string(),
+        1 => tr!("Tomorrow").to_string(),
+        -1 => tr!("Yesterday").to_string(),
+        2..=6 => short_weekday(date.weekday() + 1).to_string(),
         _ => {
-            let month = MONTHS[(usize::from(date.month()) + 11) % MONTHS.len()];
-            let day = format!("{}, {month} {}", weekday_name(date), date.day());
-            match date.year() == today.year() {
-                true => day,
-                false => format!("{day}, {}", date.year()),
-            }
+            let day = match date.year() == today.year() {
+                true => short_date(date.month(), date.day()),
+                false => short_date_with_year(date.year().cast_signed(), date.month(), date.day()),
+            };
+            format!("{}, {day}", short_weekday(date.weekday() + 1))
         }
     }
 }
 
 pub fn describe_repeat(repeat: &Repeat) -> String {
-    if repeat.interval <= 1 && repeat.day_of_month.is_none() && !repeat.when_done {
-        let name = match repeat.unit {
-            RepeatUnit::Day => "Daily",
-            RepeatUnit::Week => "Weekly",
-            RepeatUnit::Month => "Monthly",
-            RepeatUnit::Year => "Yearly",
-        };
-        return name.to_owned();
+    let interval = repeat.interval;
+    if interval <= 1 && repeat.day_of_month.is_none() && !repeat.when_done {
+        return match repeat.unit {
+            RepeatUnit::Day => tr!("Daily"),
+            RepeatUnit::Week => tr!("Weekly"),
+            RepeatUnit::Month => tr!("Monthly"),
+            RepeatUnit::Year => tr!("Yearly"),
+        }
+        .to_string();
     }
-    repeat.to_string().replacen("every", "Every", 1)
+    let mut every = match (repeat.unit, interval) {
+        (RepeatUnit::Day, 0 | 1) => tr!("Every day").to_string(),
+        (RepeatUnit::Week, 0 | 1) => tr!("Every week").to_string(),
+        (RepeatUnit::Month, 0 | 1) => tr!("Every month").to_string(),
+        (RepeatUnit::Year, 0 | 1) => tr!("Every year").to_string(),
+        (RepeatUnit::Day, _) => tr!("Every {interval} days"),
+        (RepeatUnit::Week, _) => tr!("Every {interval} weeks"),
+        (RepeatUnit::Month, _) => tr!("Every {interval} months"),
+        (RepeatUnit::Year, _) => tr!("Every {interval} years"),
+    };
+    if let Some(day) = repeat.day_of_month {
+        every = tr!("{every} on the {day}", day = day_of_month(day));
+    }
+    match repeat.when_done {
+        true => tr!("{every} when done"),
+        false => every,
+    }
 }
 
 /// Such as "Tomorrow 09:30", or only the time when it is on the day of the task.
@@ -72,10 +81,10 @@ impl From<DefaultReminder> for RemindMe {
 impl RemindMe {
     pub fn label(self) -> String {
         match self {
-            Self::MinutesBefore(0) => "At time".to_owned(),
-            Self::MinutesBefore(60) => "1 hour before".to_owned(),
-            Self::MinutesBefore(minutes) => format!("{minutes} min before"),
-            Self::MorningOf => "Morning of".to_owned(),
+            Self::MinutesBefore(0) => tr!("At time").to_string(),
+            Self::MinutesBefore(60) => tr!("1 hour before").to_string(),
+            Self::MinutesBefore(minutes) => tr!("{minutes} min before"),
+            Self::MorningOf => tr!("Morning of").to_string(),
         }
     }
 

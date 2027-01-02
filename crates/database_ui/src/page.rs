@@ -5,6 +5,7 @@ use gpui::{
     Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
     Styled, Subscription, Task, WeakEntity, Window, div, px,
 };
+use language::{Text, tr};
 use live_index::LiveIndex;
 use markdown_ui::actions::Find;
 use properties::{
@@ -102,12 +103,16 @@ impl ViewMenu {
     fn fill(&self, menu: Menu) -> Menu {
         let (id, deleted) = (self.id.clone(), self.id.clone());
         let name = self.name.clone();
-        let default = page_item("Open by Default", &self.page, move |page, _, cx| {
+        let default = page_item(tr!("Open by Default"), &self.page, move |page, _, cx| {
             page.set_default_view(id.clone(), cx);
         });
-        let delete = page_item("Delete View…", &self.page, move |page, window, cx| {
-            page.delete_view(deleted.clone(), &name, window, cx);
-        });
+        let delete = page_item(
+            tr!("Delete View…"),
+            &self.page,
+            move |page, window, cx| {
+                page.delete_view(deleted.clone(), &name, window, cx);
+            },
+        );
         menu.item(default.checked(self.is_default))
             .separator()
             .item(
@@ -124,15 +129,12 @@ pub(crate) fn shown_count(ready: &Ready) -> String {
     let (all, shown) = (ready.database.len(), ready.evaluation.rows().len());
     match all == shown {
         true => count(all),
-        false => format!("{shown} of {}", count(all)),
+        false => tr!(all, one: "{shown} of {all} note", other: "{shown} of {all} notes"),
     }
 }
 
 fn count(count: usize) -> String {
-    match count {
-        1 => "1 note".to_owned(),
-        count => format!("{count} notes"),
-    }
+    tr!(count, one: "{count} note", other: "{count} notes")
 }
 
 /// An entry of a menu that does something in the page.
@@ -154,7 +156,7 @@ impl DatabasePage {
         let open = |request, window: &mut Window, cx: &mut App| {
             Task::ready(Ok(cx.new(|cx| Self::new(request, window, cx))))
         };
-        ItemKind::new(Self::ID, "Database", open)
+        ItemKind::new(Self::ID, tr!("Database"), open)
             .icon(IconName::Table)
             .of_folder()
             .claims(is_database_note)
@@ -357,7 +359,7 @@ impl DatabasePage {
     /// Tells the user when a change was not made.
     pub(crate) fn report<R: 'static, E: Display + 'static>(
         &self,
-        title: &'static str,
+        title: Text,
         change: Task<Result<R, E>>,
         cx: &App,
     ) {
@@ -365,7 +367,7 @@ impl DatabasePage {
         cx.spawn(async move |cx| {
             if let Err(error) = change.await {
                 let report = |workspace: &mut Workspace, cx: &mut Context<Workspace>| {
-                    workspace.report(title, &error, cx);
+                    workspace.report(title.as_str(), &error, cx);
                 };
                 workspace.update(cx, report).ok();
             }
@@ -375,7 +377,7 @@ impl DatabasePage {
 
     pub(crate) fn change_view(&self, edit: impl Fn(&mut View) + Send + Sync + 'static, cx: &App) {
         let change = self.rows.read(cx).change_view(edit, cx);
-        self.report("The view was not changed", change, cx);
+        self.report(tr!("The view was not changed"), change, cx);
     }
 
     pub(crate) fn change_value(
@@ -387,7 +389,7 @@ impl DatabasePage {
     ) {
         let rows = self.rows.clone();
         let change = rows.update(cx, |rows, cx| rows.change_value(row, property, edit, cx));
-        self.report("The value was not changed", change, cx);
+        self.report(tr!("The value was not changed"), change, cx);
     }
 
     /// Shows or hides a property. The settings then name every property that shows.
@@ -486,7 +488,7 @@ impl DatabasePage {
                 }
                 Err(error) => {
                     this.report(
-                        "The note was not made",
+                        tr!("The note was not made"),
                         Task::ready(Err::<(), _>(error)),
                         cx,
                     );
@@ -508,7 +510,7 @@ impl DatabasePage {
         }
         let name = live_index::title(&row).to_owned();
         let field = cx.new(|cx| {
-            let mut field = TextField::new("Name", window, cx);
+            let mut field = TextField::new(tr!("Name"), window, cx);
             field.set_text(&name, cx);
             field.select(0..name.len(), cx);
             field
@@ -567,7 +569,7 @@ impl DatabasePage {
             Ok(to) => to,
             Err(error) => {
                 let failed = Task::ready(Err::<(), _>(error));
-                return self.report("The note was not renamed", failed, cx);
+                return self.report(tr!("The note was not renamed"), failed, cx);
             }
         };
         if keeps_focus {
@@ -593,7 +595,7 @@ impl DatabasePage {
 
     fn header(&self, ready: &Ready, cx: &Context<Self>) -> impl IntoElement + use<> {
         let notes = count(ready.evaluation.rows().len());
-        let new = Button::new("new", "New")
+        let new = Button::new("new", tr!("New"))
             .icon(IconName::Plus)
             .joined_right()
             .on_click(cx.listener(|this, _, window, cx| {
@@ -630,25 +632,31 @@ impl DatabasePage {
     }
 
     fn actions(&self, cx: &Context<Self>) -> Popover {
-        let button = Button::icon_only("actions", IconName::MoreHorizontal, "Database Actions");
+        let button =
+            Button::icon_only("actions", IconName::MoreHorizontal, tr!("Database Actions"));
         let page = cx.weak_entity();
         let share = Commands::get(SHARE_DATABASE, cx).map(|command| command.action().boxed_clone());
         Popover::menu(button, move |menu, _, _| {
             let share = share.as_ref().map(|action| {
-                MenuItem::action("Share as Template…", action.boxed_clone()).icon(IconName::User)
+                MenuItem::action(tr!("Share as Template…"), action.boxed_clone())
+                    .icon(IconName::User)
             });
-            let open = page_item("Open Settings as Note", &page, |page, window, cx| {
+            let open = page_item(tr!("Open Settings as Note"), &page, |page, window, cx| {
                 let note = page.rows.read(cx).note().clone();
                 page.in_workspace(window, cx, |workspace, window, cx| {
                     workspace.open_path(note, Some(0..0), window, cx);
                 });
             });
-            let remove = page_item("Remove Database Views…", &page, |page, window, cx| {
-                let folder = page.rows.read(cx).folder().clone();
-                page.in_workspace(window, cx, |_, window, cx| {
-                    remove_views(folder, window, cx);
-                });
-            });
+            let remove = page_item(
+                tr!("Remove Database Views…"),
+                &page,
+                |page, window, cx| {
+                    let folder = page.rows.read(cx).folder().clone();
+                    page.in_workspace(window, cx, |_, window, cx| {
+                        remove_views(folder, window, cx);
+                    });
+                },
+            );
             let menu = menu.item(open.icon(IconName::FileText));
             let menu = share.into_iter().fold(menu, ui::Menu::item);
             menu.separator().item(remove.destructive())
@@ -692,7 +700,7 @@ impl DatabasePage {
             .pressed(is_shown)
             .on_click(cx.listener(move |this, _, _, cx| this.show_view(&id, cx)));
         let options = is_shown.then(|| {
-            let label = format!("Options of {}", view.name);
+            let label = tr!("Options of {name}", name = view.name);
             let button = Button::icon_only("view-options", IconName::ChevronDown, label)
                 .variant(ButtonVariant::Ghost)
                 .size(ControlSize::Small)
@@ -714,7 +722,7 @@ impl DatabasePage {
     }
 
     fn add_view(&self, cx: &Context<Self>) -> Popover {
-        let button = Button::icon_only("add-view", IconName::Plus, "Add View");
+        let button = Button::icon_only("add-view", IconName::Plus, tr!("Add View"));
         let page = cx.weak_entity();
         Popover::menu(button.size(ControlSize::Small), move |menu, _, _| {
             ViewKind::ALL.into_iter().fold(menu, |menu, kind| {
@@ -728,7 +736,7 @@ impl DatabasePage {
 
     pub fn set_default_view(&self, view: String, cx: &App) {
         let change = self.rows.read(cx).set_default_view(view, cx);
-        self.report("The default view was not changed", change, cx);
+        self.report(tr!("The default view was not changed"), change, cx);
     }
 
     /// Asks first, because the settings of the view go with it.
@@ -739,16 +747,16 @@ impl DatabasePage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let button = |label: &'static str, role| AlertButton {
+        let button = |label: Text, role| AlertButton {
             label: label.into(),
             role,
         };
         let alert = Alert {
-            title: format!("Delete the view “{name}”?").into(),
-            message: "Its filters, sorting and order are deleted. The notes stay.".into(),
+            title: tr!("Delete the view “{name}”?").into(),
+            message: tr!("Its filters, sorting and order are deleted. The notes stay.").into(),
             buttons: vec![
-                button("Delete View", ButtonRole::Destructive),
-                button("Cancel", ButtonRole::Cancel),
+                button(tr!("Delete View"), ButtonRole::Destructive),
+                button(tr!("Cancel"), ButtonRole::Cancel),
             ],
         };
         let answer = show_alert(&alert, window, cx);
@@ -758,7 +766,7 @@ impl DatabasePage {
             }
             this.update(cx, |this, cx| {
                 let change = this.rows.update(cx, |rows, cx| rows.delete_view(view, cx));
-                this.report("The view was not deleted", change, cx);
+                this.report(tr!("The view was not deleted"), change, cx);
                 cx.emit(ItemEvent::Moved);
             })
             .ok();
@@ -781,7 +789,7 @@ impl DatabasePage {
             }
         };
         let change = self.rows.read(cx).change_settings(add, cx);
-        self.report("The view was not added", change, cx);
+        self.report(tr!("The view was not added"), change, cx);
         self.show_view(&id, cx);
     }
 
@@ -806,10 +814,10 @@ impl DatabasePage {
             .justify_center()
             .gap(rems_from_px(12.));
         if self.rows.read(cx).is_loading() {
-            let spinner = Spinner::new("loading", "Reading the database");
+            let spinner = Spinner::new("loading", tr!("Reading the database"));
             return center.child(spinner).into_any_element();
         }
-        let convert = Button::new("convert", "Turn into Database")
+        let convert = Button::new("convert", tr!("Turn into Database"))
             .variant(ButtonVariant::Secondary)
             .on_click(cx.listener(|this, _, window, cx| {
                 let folder = this.rows.read(cx).folder().clone();
@@ -817,9 +825,9 @@ impl DatabasePage {
                     convert_folder(workspace, folder, window, cx);
                 });
             }));
-        let text = "Its notes can show as a table. Nothing is moved.";
+        let text = tr!("Its notes can show as a table. Nothing is moved.");
         center
-            .child(Label::new("This folder is not a database"))
+            .child(Label::new(tr!("This folder is not a database")))
             .child(Label::new(text).tone(Tone::Muted))
             .child(convert)
             .into_any_element()
@@ -915,7 +923,7 @@ impl Render for DatabasePage {
             .child(div().ml_auto().child(self.tools(ready, cx)));
         let filters = self.shows_filters.then(|| self.filter_bar(ready, cx));
         let warning = ready.error.as_ref().map(|error| {
-            let text = format!("The views are not complete: {error}");
+            let text = tr!("The views are not complete: {error}");
             let text = Label::new(text).size(LabelSize::Small).tone(Tone::Error);
             div()
                 .px(rems_from_px(PAGE_PADDING))

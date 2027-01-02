@@ -5,6 +5,7 @@ use gpui::{
     IntoElement, ParentElement, ScrollStrategy, SharedString, StatefulInteractiveElement, Styled,
     UniformListScrollHandle, WeakEntity, Window, div, prelude::FluentBuilder, px, uniform_list,
 };
+use language::{Text, tr};
 use properties::{
     ResolvedProperty,
     database::{GroupKey, RowId, SortDirection, TITLE_KEY, View},
@@ -280,15 +281,19 @@ impl DatabasePage {
             .is_some_and(|ready| !ready.database.is_empty());
         let (title, text) = match is_filtered {
             true => (
-                "No notes to show",
-                "The search or a filter hides the others.",
+                tr!("No notes to show"),
+                tr!("The search or a filter hides the others."),
             ),
-            false => ("No notes here", "Each note that you add is a row."),
+            false => (
+                tr!("No notes here"),
+                tr!("Each note that you add is a row."),
+            ),
         };
-        let new =
-            Button::new("first-note", "New Note").on_click(cx.listener(|this, _, window, cx| {
+        let new = Button::new("first-note", tr!("New Note")).on_click(cx.listener(
+            |this, _, window, cx| {
                 this.add_row(NewRow::default(), window, cx);
-            }));
+            },
+        ));
         let title = Label::new(title).size(LabelSize::Large);
         div()
             .flex_1()
@@ -324,7 +329,7 @@ impl DatabasePage {
         let title = ColumnName {
             key: TITLE_KEY.to_owned(),
             icon: IconName::Text,
-            name: "Name".into(),
+            name: tr!("Name").into(),
             property: None,
         };
         let names = std::iter::once(title).chain(columns);
@@ -379,7 +384,7 @@ impl DatabasePage {
             .child(icon)
             .child(div().min_w_0().truncate().child(text))
             .children(arrow);
-        let button = Button::content(("column-name", index), format!("Menu of {name}"), face);
+        let button = Button::content(("column-name", index), tr!("Menu of {name}"), face);
         let (button, page) = (button.in_cell(), cx.weak_entity());
         let popover = match property.filter(DefinitionEditor::can_edit) {
             Some(property) => {
@@ -479,7 +484,7 @@ impl DatabasePage {
             group,
             ..NewRow::default()
         };
-        Button::new(("new", line), "New")
+        Button::new(("new", line), tr!("New"))
             .icon(IconName::Plus)
             .variant(ButtonVariant::Ghost)
             .in_cell()
@@ -622,7 +627,7 @@ impl DatabasePage {
 
     fn move_before(&self, dragged: &VaultPath, target: &VaultPath, cx: &App) {
         let change = self.rows.read(cx).move_row(dragged, target, cx);
-        self.report("The row was not moved", change, cx);
+        self.report(tr!("The row was not moved"), change, cx);
     }
 
     /// The value of a row, with the control that changes it.
@@ -696,17 +701,17 @@ fn column_editor(
     DefinitionEditor::new(property, properties, window, cx)
         .command(
             IconName::ChevronUp,
-            "Sort Ascending",
+            tr!("Sort Ascending"),
             is_sorted(ascending),
             sort(ascending),
         )
         .command(
             IconName::ChevronDown,
-            "Sort Descending",
+            tr!("Sort Descending"),
             is_sorted(descending),
             sort(descending),
         )
-        .command(IconName::Minus, "Hide Property", false, hide)
+        .command(IconName::Minus, tr!("Hide Property"), false, hide)
         .on_duplicate(move |copy, cx| {
             let (key, copy) = (key.clone(), copy.to_owned());
             // A view that names its columns would not show the copy.
@@ -727,7 +732,7 @@ fn column_menu(
     direction: Option<SortDirection>,
     page: &WeakEntity<DatabasePage>,
 ) -> Menu {
-    let sort = |label: &'static str, wanted: Option<SortDirection>| {
+    let sort = |label: Text, wanted: Option<SortDirection>| {
         let key = key.to_owned();
         let item = page_item(label, page, move |page, _, cx| {
             let key = key.clone();
@@ -736,9 +741,12 @@ fn column_menu(
         item.checked(direction == wanted)
     };
     let menu = menu
-        .item(sort("Sort Ascending", Some(SortDirection::Ascending)))
-        .item(sort("Sort Descending", Some(SortDirection::Descending)))
-        .item(sort("Do Not Sort", None));
+        .item(sort(tr!("Sort Ascending"), Some(SortDirection::Ascending)))
+        .item(sort(
+            tr!("Sort Descending"),
+            Some(SortDirection::Descending),
+        ))
+        .item(sort(tr!("Do Not Sort"), None));
     if key == TITLE_KEY {
         return menu;
     }
@@ -747,24 +755,24 @@ fn column_menu(
         page.toggle_column(&key, cx);
     };
     menu.separator()
-        .item(page_item("Hide Property", page, hide))
+        .item(page_item(tr!("Hide Property"), page, hide))
 }
 
 pub(crate) fn row_menu(menu: Menu, row: &VaultPath, page: &WeakEntity<DatabasePage>) -> Menu {
     let [peeked, opened, aside, renamed, trashed] = [(); 5].map(|()| row.clone());
-    let peek = page_item("Open", page, move |page, window, cx| {
+    let peek = page_item(tr!("Open"), page, move |page, window, cx| {
         page.peek(peeked.clone(), window, cx);
     });
-    let open = page_item("Open in Tab", page, move |page, window, cx| {
+    let open = page_item(tr!("Open in Tab"), page, move |page, window, cx| {
         page.open_row(opened.clone(), window, cx);
     });
-    let side = page_item("Open to the Side", page, move |page, window, cx| {
+    let side = page_item(tr!("Open to the Side"), page, move |page, window, cx| {
         page.open_row_aside(aside.clone(), window, cx);
     });
-    let rename = page_item("Rename", page, move |page, window, cx| {
+    let rename = page_item(tr!("Rename"), page, move |page, window, cx| {
         page.rename_row(renamed.clone(), window, cx);
     });
-    let trash = page_item("Move to Trash", page, move |page, window, cx| {
+    let trash = page_item(tr!("Move to Trash"), page, move |page, window, cx| {
         page.trash_row(trashed.clone(), window, cx);
     });
     menu.item(peek)

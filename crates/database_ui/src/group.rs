@@ -1,4 +1,5 @@
 use gpui::{AnyElement, App, Hsla, IntoElement, SharedString};
+use language::tr;
 use properties::database::GroupKey;
 use property_ui::{Chip, ValueContext, ValueRoom, option_color, property_name, value_view};
 use ui::{Label, ThemeContext, Tone};
@@ -26,10 +27,10 @@ fn property_of(ready: &Ready) -> Option<SharedString> {
 pub(crate) fn group_name(key: &GroupKey, ready: &Ready) -> SharedString {
     let property = property_of(ready).unwrap_or_default();
     match key {
-        GroupKey::All => "All notes".into(),
+        GroupKey::All => tr!("All notes").into(),
         GroupKey::Checked(true) => property,
-        GroupKey::Checked(false) => format!("Not {property}").into(),
-        GroupKey::NoValue => format!("No {property}").into(),
+        GroupKey::Checked(false) => tr!("Not {property}").into(),
+        GroupKey::NoValue => tr!("No {property}").into(),
         key => key.label().unwrap_or_default().into(),
     }
 }
