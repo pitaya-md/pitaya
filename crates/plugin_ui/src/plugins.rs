@@ -14,6 +14,7 @@ use gpui::{
     WeakEntity, Window,
 };
 use indexmap::IndexMap;
+use language::tr;
 use live_index::LiveIndex;
 use notes_index::Bookmarks;
 use plugin_host::{
@@ -608,7 +609,7 @@ impl Plugins {
         running.contributions.remove_all(cx);
         running.start = Task::ready(());
         let had_types = !std::mem::take(&mut running.property_types).is_empty();
-        let text = format!("{} stopped: {reason}", running.name);
+        let text = tr!("{name} stopped: {reason}", name = running.name);
         self.show_toast(Toast::new(ToastKind::Error, text), cx);
         if had_types {
             self.share_property_types(cx);
@@ -628,7 +629,7 @@ impl Plugins {
             return;
         };
         let last = self.running.get(id).and_then(|running| running.failure);
-        let title = format!("{} failed", shown_name(command));
+        let title = tr!("{command} failed", command = shown_name(command));
         let toast = Toast::new(ToastKind::Error, title).description(shown_reason(reason));
         let shown = workspace.update(cx, |workspace, cx| workspace.replace_toast(last, toast, cx));
         if let Some(running) = self.running.get_mut(id) {
@@ -874,7 +875,7 @@ impl Plugins {
                 OperatingSystem::Linux
             },
             form_factor: FormFactor::Desktop,
-            language: "en".to_owned(),
+            language: language::current().tag().to_owned(),
             time_zone: jiff::tz::TimeZone::system()
                 .iana_name()
                 .unwrap_or("UTC")
@@ -1053,7 +1054,7 @@ impl Plugins {
         cx.spawn(async move |this, cx| {
             if let Err(error) = chosen.wait().await {
                 log::warn!("{id} could not insert its suggestion: {error}");
-                let text = format!("{id} could not insert its suggestion");
+                let text = tr!("{id} could not insert its suggestion");
                 this.update(cx, |this, cx| {
                     this.show_toast(Toast::new(ToastKind::Error, text), cx);
                 })
@@ -1459,7 +1460,9 @@ impl Plugins {
             (Err(error), _) | (_, Err(error)) => return reply.send(Err(error)),
         };
         let Some((workspace, window)) = self.workspace.clone() else {
-            return reply.send(Err(HostError::Failed("the vault has no window".to_owned())));
+            return reply.send(Err(HostError::Failed(
+                "the vault has no window".to_string(),
+            )));
         };
         let (files, turn) = (files.clone(), self.renames.clone());
         cx.spawn(async move |_, cx| {
@@ -1571,7 +1574,7 @@ impl Plugins {
         }
         let window = self.workspace.clone();
         let window =
-            window.ok_or_else(|| HostError::Failed("no window shows the vault".to_owned()))?;
+            window.ok_or_else(|| HostError::Failed("no window shows the vault".to_string()))?;
         Ok((location, window))
     }
 }
@@ -1579,7 +1582,7 @@ impl Plugins {
 type Place = (vault::VaultPath, (WeakEntity<Workspace>, AnyWindowHandle));
 
 fn no_editor() -> HostError {
-    HostError::Failed("no editor is active".to_owned())
+    HostError::Failed("no editor is active".to_string())
 }
 
 fn send(plugin: &Weak<Plugin>, event: HostEvent) {

@@ -16,6 +16,8 @@ pub use cursors::Cursors;
 pub use live_note::LiveNote;
 pub use people::People;
 
+language::translations!();
+
 /// Shares the notes that show. Call it after `workspace::init` and `sync_ui::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     versions::init(cx);

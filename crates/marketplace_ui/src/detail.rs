@@ -395,7 +395,7 @@ impl MarketplacePage {
             return None;
         }
         let words = entry.listing.as_ref()?.permissions.iter();
-        let words = words.map(|permission| lowercase_start(permission.words()));
+        let words = words.map(|permission| lowercase_start(permission.words().as_str()));
         let words: Vec<_> = words.collect();
         let sentence = match words.split_last() {
             None => tr!("This plugin asks for no permissions.").to_string(),

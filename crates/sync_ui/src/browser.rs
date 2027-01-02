@@ -10,6 +10,7 @@ use gpui::{
     App, AppContext, Context, Div, Entity, EventEmitter, Focusable, Global, IntoElement,
     ParentElement, Render, SharedString, Styled, Subscription, Task, Window, div,
 };
+use language::{Text, tr};
 use settings_ui::{SettingsRow, SettingsSection};
 use sync_client::{Account, BrowserPage, BrowserSignIn, Client, Error, Result};
 use ui::{TextField, TextFieldEvent, rems_from_px};
@@ -99,7 +100,7 @@ impl Drop for BrowserWait {
 pub(crate) fn code_problem(error: &Error) -> SharedString {
     match error {
         Error::SignInExpired => {
-            "This code is wrong or no longer counts. Open the page again.".into()
+            tr!("This code is wrong or no longer counts. Open the page again.").into()
         }
         error => sentence(error),
     }
@@ -137,7 +138,7 @@ impl BrowserSignInView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let code = cx.new(|cx| TextField::new("Code from the Page", window, cx));
+        let code = cx.new(|cx| TextField::new(tr!("Code from the Page"), window, cx));
         let submits = cx.subscribe(&code, |this, _, event, cx| match event {
             TextFieldEvent::Submitted => this.use_code(cx),
             TextFieldEvent::Changed => cx.notify(),
@@ -319,14 +320,16 @@ impl BrowserSignInView {
 
     fn text(&self, cx: &App) -> String {
         if self.wait.is_none() {
-            return "You sign in or create an account on a page in your browser. Pitaya goes on by \
-                    itself after that."
-                .to_owned();
+            return tr!(
+                "You sign in or create an account on a page in your browser. Pitaya goes on by \
+                 itself after that."
+            )
+            .to_string();
         }
         let server = self.account.read(cx).server();
         match cx.global::<SyncServices>().official.as_ref() == Some(server) {
-            true => "Go on in the browser. Pitaya waits here until you are done.".to_owned(),
-            false => format!(
+            true => tr!("Go on in the browser. Pitaya waits here until you are done.").to_string(),
+            false => tr!(
                 "Go on in the browser, and check that it shows {server}. Pitaya waits here until \
                  you are done."
             ),
@@ -336,8 +339,8 @@ impl BrowserSignInView {
     fn actions(&self, cx: &Context<Self>) -> Vec<Div> {
         if self.wait.is_none() {
             let label = match self.is_busy {
-                true => "Opening the Page…",
-                false => "Continue in Browser",
+                true => tr!("Opening the Page…"),
+                false => tr!("Continue in Browser"),
             };
             let begin = button(
                 "sync.sign-in",
@@ -351,8 +354,8 @@ impl BrowserSignInView {
         let cancel = press(cx, |this, _, cx| this.cancel(cx));
         let again = press(cx, Self::begin);
         let mut actions = vec![
-            quiet_button("sync.browser-cancel", "Cancel", false, cancel),
-            quiet_button("sync.browser-again", "Open Page Again", false, again),
+            quiet_button("sync.browser-cancel", tr!("Cancel"), false, cancel),
+            quiet_button("sync.browser-again", tr!("Open Page Again"), false, again),
         ];
         if self.shows_code {
             let is_empty = self.code.read(cx).text(cx).trim().is_empty();
@@ -360,7 +363,7 @@ impl BrowserSignInView {
             let is_disabled = self.is_busy || is_empty;
             actions.push(button(
                 "sync.use-code",
-                "Continue",
+                tr!("Continue"),
                 true,
                 is_disabled,
                 use_code,
@@ -371,7 +374,13 @@ impl BrowserSignInView {
                 window.focus(&this.code.focus_handle(cx), cx);
                 cx.notify();
             });
-            actions.push(button("sync.has-code", "Enter Code…", false, false, show));
+            actions.push(button(
+                "sync.has-code",
+                tr!("Enter Code…"),
+                false,
+                false,
+                show,
+            ));
         }
         actions
     }
@@ -379,14 +388,14 @@ impl BrowserSignInView {
 
 impl Render for BrowserSignInView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        const CODE: &str = "Code from the Page";
+        const CODE: Text = tr!("Code from the Page");
         let text = self.text(cx);
         let actions = self.actions(cx);
         let shows_code = self.wait.is_some() && self.shows_code;
         if !self.is_in_dialog {
             let title = match self.wait {
-                Some(_) => "Continue in the Browser",
-                None => "Sign In",
+                Some(_) => tr!("Continue in the Browser"),
+                None => tr!("Sign In"),
             };
             let code = shows_code.then(|| field("sync.code-from-page", CODE, self.code.clone()));
             let section = SettingsSection::untitled()

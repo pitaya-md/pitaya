@@ -7,6 +7,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Task, WeakEntity,
     Window, div,
 };
+use language::tr;
 use rustc_hash::FxHashMap;
 use settings_ui::{SettingsRow, SettingsSection, open_dialog};
 use sync::{
@@ -83,7 +84,7 @@ impl Part {
     fn row(&self) -> SettingsRow {
         let id = format!("sync.part-{}", self.name);
         let label = match self.name.strip_suffix(".md") {
-            _ if self.name == CONFIG => "Settings and Comments",
+            _ if self.name == CONFIG => tr!("Settings and Comments").as_str(),
             Some(note) if !self.is_folder => note,
             _ => &self.name,
         };
@@ -96,7 +97,7 @@ impl Part {
             .child(Label::new(space(self.bytes)).tone(Tone::Secondary));
         match self.files {
             1 => row,
-            files => row.description(format!("{files} files")),
+            files => row.description(tr!("{files} files")),
         }
     }
 }
@@ -136,7 +137,7 @@ impl SpaceView {
             this.read(cx);
             this
         });
-        open_dialog("What Takes Up Space", dialog, window, cx);
+        open_dialog(tr!("What Takes Up Space"), dialog, window, cx);
     }
 
     fn server(&self, cx: &App) -> Option<(Client, ServerHistory)> {
@@ -150,7 +151,7 @@ impl SpaceView {
         self.problem = None;
         cx.notify();
         let Some((client, history)) = self.server(cx) else {
-            self.problem = Some("Sync is off".into());
+            self.problem = Some(tr!("Sync is off").into());
             return;
         };
         let known = cx.background_spawn(async move { Known::read(&client, &history) });
@@ -173,15 +174,15 @@ impl SpaceView {
             return;
         };
         let answer = confirm(
-            "Remove Earlier Versions and Deleted Notes?",
-            format!(
-                "This frees {} on the server and cannot be undone. Your notes stay as they are, \
-                 but nobody can go back to their earlier versions there or restore the deleted \
-                 ones.\n\nOpen Pitaya on your other devices first. A note that was changed there \
-                 without a connection, and here too, can otherwise need a decision.",
-                space(usage.bytes)
+            tr!("Remove Earlier Versions and Deleted Notes?"),
+            tr!(
+                "This frees {space} on the server and cannot be undone. Your notes stay as they \
+                 are, but nobody can go back to their earlier versions there or restore the \
+                 deleted ones.\n\nOpen Pitaya on your other devices first. A note that was \
+                 changed there without a connection, and here too, can otherwise need a decision.",
+                space = space(usage.bytes)
             ),
-            "Remove",
+            tr!("Remove"),
             window,
             cx,
         );
@@ -227,12 +228,12 @@ impl SpaceView {
         let has_some = usage.old_versions.count + usage.deleted_files.count > 0;
         let clean = press(cx, Self::ask_to_clean_up);
         let label = match self.is_cleaning {
-            true => "Removing",
-            false => "Remove…",
+            true => tr!("Removing"),
+            false => tr!("Remove…"),
         };
         SettingsRow::new("sync.old-versions", space(usage.bytes))
             .icon(IconName::History)
-            .description("Only these can go without a change to your notes")
+            .description(tr!("Only these can go without a change to your notes"))
             .children(
                 has_some.then(|| button("sync.clean-up", label, false, self.is_cleaning, clean)),
             )
@@ -243,20 +244,20 @@ impl SpaceView {
         let account = known.account.map(|usage| {
             meter(
                 "sync.account-space",
-                "All Your Vaults",
+                tr!("All Your Vaults"),
                 usage.bytes,
                 space,
                 cx,
             )
         });
         let parts = known.parts.iter().map(Part::row);
-        let parts = SettingsSection::new("Largest in This Vault").children(parts);
+        let parts = SettingsSection::new(tr!("Largest in This Vault")).children(parts);
         let history = known.history.as_ref().map(|usage| {
-            SettingsSection::new("Earlier Versions and Deleted Notes")
+            SettingsSection::new(tr!("Earlier Versions and Deleted Notes"))
                 .child(self.history_row(usage, cx))
         });
         let freed = self.freed.map(|bytes| {
-            dialog::note(format!("{} are free again.", space(bytes)), cx)
+            dialog::note(tr!("{bytes} are free again.", bytes = space(bytes)), cx)
                 .debug_selector(|| "sync.freed".to_owned())
         });
         content
@@ -274,7 +275,12 @@ impl SpaceView {
         let page = cx.global::<SyncServices>().plans.clone();
         let page = page.filter(|_| link.server == Server::Official)?;
         let open = move |_: &mut Window, cx: &mut App| cx.open_url(&page);
-        Some(quiet_button("sync.space-plans", "See Plans", false, open))
+        Some(quiet_button(
+            "sync.space-plans",
+            tr!("See Plans"),
+            false,
+            open,
+        ))
     }
 }
 
@@ -283,7 +289,7 @@ impl Render for SpaceView {
         let content = match &self.known {
             Some(known) => Some(self.content(known, cx)),
             None => self.problem.is_none().then(|| {
-                let spinner = Spinner::new("sync.space-wait", "Asking the server");
+                let spinner = Spinner::new("sync.space-wait", tr!("Asking the server"));
                 div()
                     .flex()
                     .justify_center()
@@ -293,14 +299,19 @@ impl Render for SpaceView {
         };
         let retry = self.problem.is_some().then(|| {
             let retry = press(cx, |this: &mut Self, _, cx| this.read(cx));
-            quiet_button("sync.space-again", "Try Again", self.is_cleaning, retry)
+            quiet_button(
+                "sync.space-again",
+                tr!("Try Again"),
+                self.is_cleaning,
+                retry,
+            )
         });
         let done = press(cx, |_, _, cx| cx.emit(DismissEvent));
-        let done = button("sync.space-done", "Done", true, false, done);
+        let done = button("sync.space-done", tr!("Done"), true, false, done);
         dialog::body(dialog::WIDTH)
             .track_focus(&self.focus)
             .debug_selector(|| "sync.space".to_owned())
-            .child(dialog::header("What Takes Up Space", cx))
+            .child(dialog::header(tr!("What Takes Up Space"), cx))
             .children(content)
             .children(self.problem.clone().map(|text| dialog::problem(text, cx)))
             .child(dialog::footer(

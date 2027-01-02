@@ -3,6 +3,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
     Window, div,
 };
+use language::{Text, tr};
 use settings_ui::open_dialog;
 use sync_engine::link::Server;
 use ui::{Icon, IconName, Label, PopUpButton, Tone, rems_from_px};
@@ -53,7 +54,7 @@ type Done = Box<dyn Fn(&Entity<SyncAccount>, &mut App)>;
 
 /// Signs in to an account of a server, or to one more.
 pub(crate) struct AccountDialog {
-    title: &'static str,
+    title: Text,
     account: Entity<SyncAccount>,
     sign_in: Entity<BrowserSignInView>,
     focus: FocusHandle,
@@ -76,13 +77,17 @@ impl AccountDialog {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let title = if is_another { "Add Account" } else { "Sign In" };
+        let title = if is_another {
+            tr!("Add Account")
+        } else {
+            tr!("Sign In")
+        };
         let dialog = cx.new(|cx| Self::new(title, account, is_another, Box::new(done), window, cx));
         open_dialog(title, dialog, window, cx);
     }
 
     fn new(
-        title: &'static str,
+        title: Text,
         account: Entity<SyncAccount>,
         is_another: bool,
         done: Done,

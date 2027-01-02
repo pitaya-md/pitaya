@@ -116,7 +116,7 @@ impl AppHost {
         if self.shared.send(message) {
             Ok(())
         } else {
-            Err(HostError::Failed("the vault is closed".to_owned()))
+            Err(HostError::Failed("the vault is closed".to_string()))
         }
     }
 
@@ -140,7 +140,7 @@ impl AppHost {
         })?;
         answer
             .recv_timeout(PATIENCE)
-            .map_err(|_| HostError::Failed("the application did not answer in time".to_owned()))?
+            .map_err(|_| HostError::Failed("the application did not answer in time".to_string()))?
     }
 
     /// Lets the main thread start something, and answers when it cannot.

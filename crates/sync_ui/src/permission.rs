@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use gpui::{App, Context, EventEmitter};
+use language::{Text, tr};
 use sync::{Access, VaultId};
 use ui::{Toast, ToastKind};
 use vault::VaultPath;
@@ -51,33 +52,47 @@ pub(crate) fn init(cx: &mut App) {
 /// Stays until the person dismisses it, because it can come while they are away.
 fn show_undone(files: &[VaultPath], workspace: &Workspace, cx: &mut Context<Workspace>) {
     let text = match files {
-        [file] => format!("Your changes to “{}” were undone", note_title(file)),
-        files => format!("Your changes to {} files were undone", files.len()),
+        [file] => tr!(
+            "Your changes to “{file}” were undone",
+            file = note_title(file)
+        ),
+        files => tr!(
+            "Your changes to {files} files were undone",
+            files = files.len()
+        ),
     };
-    let toast = Toast::new(ToastKind::Error, text)
-        .description("You can only view what is there. A copy of what you wrote is kept.");
-    let toast = with_command(toast, "Show Copy", "vault.show-recovered", cx);
+    let toast = Toast::new(ToastKind::Error, text).description(tr!(
+        "You can only view what is there. A copy of what you wrote is kept."
+    ));
+    let toast = with_command(toast, tr!("Show Copy"), "vault.show-recovered", cx);
     workspace.show_toast(toast, cx);
 }
 
 fn show_lost(count: usize, workspace: &Workspace, cx: &mut Context<Workspace>) {
     let text = match count {
-        1 => "You no longer have access to a file".to_owned(),
-        count => format!("You no longer have access to {count} files"),
+        1 => tr!("You no longer have access to a file").to_string(),
+        count => tr!("You no longer have access to {count} files"),
     };
     let place = match count {
-        1 => "It is",
-        _ => "They are",
+        1 => {
+            tr!(
+                "It is now under Deleted Notes, on this computer only, with the changes you had \
+                 not sent. Text you were typing is under File > Show Recovered Texts."
+            )
+        }
+        _ => {
+            tr!(
+                "They are now under Deleted Notes, on this computer only, with the changes you \
+                 had not sent. Text you were typing is under File > Show Recovered Texts."
+            )
+        }
     };
-    let toast = Toast::new(ToastKind::Error, text).description(format!(
-        "{place} now under Deleted Notes, on this computer only, with the changes you had not \
-         sent. Text you were typing is under File > Show Recovered Texts."
-    ));
-    let toast = with_command(toast, "Show Deleted Notes", "sync.open-deleted", cx);
+    let toast = Toast::new(ToastKind::Error, text).description(place);
+    let toast = with_command(toast, tr!("Show Deleted Notes"), "sync.open-deleted", cx);
     workspace.show_toast(toast, cx);
 }
 
-fn with_command(toast: Toast, label: &'static str, command: &str, cx: &App) -> Toast {
+fn with_command(toast: Toast, label: Text, command: &str, cx: &App) -> Toast {
     match Commands::get(command, cx) {
         Some(command) => {
             let action = command.action().boxed_clone();
