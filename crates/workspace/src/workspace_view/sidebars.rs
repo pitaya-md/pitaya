@@ -849,7 +849,7 @@ impl Workspace {
                     .size_full()
                     .flex()
                     .flex_col()
-                    .children(self.render_right_bar(window, cx))
+                    .child(self.render_right_bar(window, cx))
                     .child(div().flex_1().min_h_0().child(shown.panel.view())),
             );
         Some(
@@ -864,36 +864,27 @@ impl Workspace {
     }
 
     /// The titles of the right panels side by side, or in a menu when they are too long for that,
-    /// and the buttons of the window, whose top right corner is here.
-    fn render_right_bar(
-        &self,
-        window: &Window,
-        cx: &Context<Self>,
-    ) -> Option<impl IntoElement + use<>> {
+    /// and the buttons of the window, whose top right corner is here. The rest of it moves the window.
+    fn render_right_bar(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
         let choice = self.render_panel_choice(window, cx);
         // While it closes, the page of the note has them already.
         let of_window = self
             .render_window_end(window, cx)
             .filter(|_| self.right.is_open());
-        if choice.is_none() && of_window.is_none() {
-            return None;
-        }
         let free = || title_bar_area().flex_1().h_full();
-        Some(
-            div()
-                .flex()
-                .flex_none()
-                .items_center()
-                .h(TOP_BAR_HEIGHT)
-                .pl(SIDEBAR_PADDING)
-                .pr(TOP_BAR_PADDING)
-                // A click leaves the keyboard with the note, as in the system's inspectors.
-                .capture_any_mouse_down(|_, window, _| window.prevent_default())
-                .when(of_window.is_none(), |bar| bar.child(free()))
-                .children(choice)
-                .child(free())
-                .children(of_window),
-        )
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .h(TOP_BAR_HEIGHT)
+            .pl(SIDEBAR_PADDING)
+            .pr(TOP_BAR_PADDING)
+            // A click leaves the keyboard with the note, as in the system's inspectors.
+            .capture_any_mouse_down(|_, window, _| window.prevent_default())
+            .when(of_window.is_none(), |bar| bar.child(free()))
+            .children(choice)
+            .child(free())
+            .children(of_window)
     }
 
     fn render_panel_choice(&self, window: &Window, cx: &Context<Self>) -> Option<AnyElement> {
