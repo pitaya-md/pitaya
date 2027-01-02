@@ -2,6 +2,7 @@ use drawing::{Sheet, new_drawing};
 use editor::{Buffer, Selection, Snapshot};
 use gpui::{App, AppContext, Context, Entity, Focusable, Window};
 use jiff::Timestamp;
+use language::tr;
 use markdown::{Block, BlockKind, Section};
 use serde_json::{Value, json};
 use ui::ModalKind;
@@ -72,7 +73,7 @@ pub(crate) fn show_board(
     let board = cx.new(|cx| DrawingBoard::new(document, vault, this.clone(), &copy.state(), cx));
     let dialog = cx.new(|cx| DrawingDialog::new(board, this, cx));
     let focus = dialog.focus_handle(cx);
-    workspace.open_modal(ModalKind::Dialog, "Drawing", dialog, window, cx);
+    workspace.open_modal(ModalKind::Dialog, tr!("Drawing"), dialog, window, cx);
     window.focus(&focus, cx);
 }
 
@@ -93,7 +94,7 @@ pub(crate) fn insert_drawing(
     let block = format!(
         "```{}\n{}\n```",
         drawing::LANGUAGE,
-        new_drawing(&id, "Drawing", &now())
+        new_drawing(&id, tr!("Drawing").as_str(), &now())
     );
     let is_inserted = editor.update(cx, |editor, cx| {
         let at = editor.selections().primary().range().end;
@@ -121,7 +122,7 @@ pub(crate) fn insert_drawing(
     });
     match is_inserted {
         Ok(()) => show_board(workspace, document, &Copy { id, nth: 0 }, window, cx),
-        Err(error) => workspace.report("The drawing could not be added", &error, cx),
+        Err(error) => workspace.report(tr!("The drawing could not be added").as_str(), &error, cx),
     }
 }
 

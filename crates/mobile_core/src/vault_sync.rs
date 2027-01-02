@@ -454,6 +454,7 @@ impl From<&sync_engine::Problem> for ProblemLine {
         use sync_engine::Problem;
         let (kind, reason) = match problem {
             Problem::Offline => ("offline", "The server does not answer."),
+            Problem::Untrusted(_) => ("offline", "The certificate of the server is not trusted."),
             Problem::Server(reason) => ("server", reason.as_str()),
             Problem::Busy => ("busy", "The server asks to wait."),
             Problem::SignedOut => ("signedOut", "Nobody is signed in."),
@@ -461,6 +462,7 @@ impl From<&sync_engine::Problem> for ProblemLine {
             Problem::NoAccess => ("noAccess", "You no longer have access to this vault."),
             Problem::Plan(block) => (plan_problem(*block), "The plan does not include sync."),
             Problem::ServerTooOld => ("serverTooOld", "The server is too old for this app."),
+            Problem::AppTooOld => ("server", "This app is too old for the server."),
             Problem::WrongKey => ("wrongKey", "The key does not open this vault."),
             Problem::VaultLost => ("vaultLost", "The folder of the vault is gone."),
             Problem::Device(reason) => ("device", reason.as_str()),

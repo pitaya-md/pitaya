@@ -21,6 +21,7 @@ html-escape.workspace = true
 image = { workspace = true, features = ["bmp", "gif", "jpeg", "png", "webp"] }
 krilla.workspace = true
 krilla-svg.workspace = true
+language.workspace = true
 large_stack.workspace = true
 log.workspace = true
 markdown.workspace = true
@@ -36,4 +37,5 @@ usvg.workspace = true
 
 [dev-dependencies]
 jiff.workspace = true
+language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true

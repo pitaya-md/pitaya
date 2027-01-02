@@ -1,3 +1,4 @@
+use language::Language;
 use markdown::Value;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Serialize;
@@ -78,7 +79,15 @@ impl Preset {
 
     /// The presets that the app offers, the empty one first.
     pub fn built_in() -> Result<Vec<Self>, PresetError> {
-        let presets: Vec<Json> = serde_json::from_str(include_str!("presets.json"))?;
+        Self::built_in_for(language::current())
+    }
+
+    fn built_in_for(language: Language) -> Result<Vec<Self>, PresetError> {
+        let json = match language {
+            Language::English => include_str!("presets.json"),
+            Language::Portuguese => include_str!("presets.pt-BR.json"),
+        };
+        let presets: Vec<Json> = serde_json::from_str(json)?;
         presets.iter().map(Self::from_json).collect()
     }
 
@@ -491,5 +500,32 @@ impl PresetNote {
                 String::new()
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pretty_assertions::assert_eq;
+
+    use super::*;
+
+    #[test]
+    fn built_in_presets_are_the_same_in_every_language() {
+        let shape = |language| {
+            let presets = Preset::built_in_for(language).unwrap();
+            let shape = presets.into_iter().map(|preset| {
+                let properties = preset.properties.into_iter();
+                let properties = properties.map(|it| (it.key, it.kind, it.options.len()));
+                let views = preset.views.iter().map(|view| view.kind);
+                (
+                    preset.id,
+                    properties.collect::<Vec<_>>(),
+                    views.collect::<Vec<_>>(),
+                    preset.samples.len(),
+                )
+            });
+            shape.collect::<Vec<_>>()
+        };
+        assert_eq!(shape(Language::Portuguese), shape(Language::English));
     }
 }

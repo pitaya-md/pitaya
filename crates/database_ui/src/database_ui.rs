@@ -35,6 +35,8 @@ pub use open_database::{NewRow, NewRowError, OpenDatabase, Ready};
 pub use page::{DatabasePage, is_database_note};
 pub use shareable::ShareableDatabase;
 
+language::translations!();
+
 /// The id of the command that shares the database of the page. Another crate adds it.
 pub const SHARE_DATABASE: &str = "database.share";
 

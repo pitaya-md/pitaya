@@ -17,6 +17,7 @@ anyhow.workspace = true
 date_picker.workspace = true
 gpui.workspace = true
 jiff.workspace = true
+language = { workspace = true, features = ["gpui"] }
 live_index.workspace = true
 log.workspace = true
 markdown.workspace = true
@@ -37,6 +38,7 @@ workspace.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 link_rename.workspace = true
 pretty_assertions.workspace = true
 test_window.workspace = true

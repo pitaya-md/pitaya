@@ -6,6 +6,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Task, WeakEntity, Window, canvas, div, list, point, px,
     size,
 };
+use language::{Text, tr};
 use properties::{
     Value, ValueEdit,
     database::{GroupKey, RowId},
@@ -289,8 +290,8 @@ impl DatabasePage {
 
     pub(crate) fn board_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
         if self.board.columns.is_empty() {
-            let title = "Board needs a select property";
-            let text = "Add a select property such as Status to a note of this folder.";
+            let title = tr!("Board needs a select property");
+            let text = tr!("Add a select property such as Status to a note of this folder.");
             return self.missing_property(title, text).into_any_element();
         }
         let (column, line) = self.board.target;
@@ -470,7 +471,7 @@ impl DatabasePage {
             ..NewRow::default()
         };
         let id = SharedString::from(format!("new-{}", column.id));
-        let button = Button::new(id, "New")
+        let button = Button::new(id, tr!("New"))
             .icon(IconName::Plus)
             .variant(ButtonVariant::Ghost)
             .size(ControlSize::Small)
@@ -506,7 +507,7 @@ impl DatabasePage {
         let groups: Vec<_> = groups.collect();
         let (row, from) = (path.clone(), group.clone());
         let more = move |menu: Menu, page: &WeakEntity<Self>| {
-            let menu = menu.separator().heading("Move To");
+            let menu = menu.separator().heading(tr!("Move To"));
             groups.iter().fold(menu, |menu, (group, name)| {
                 let is_here = *group == from;
                 let (row, from, to) = (row.clone(), from.clone(), group.clone());
@@ -528,11 +529,7 @@ impl DatabasePage {
         Some(place)
     }
 
-    pub(crate) fn missing_property(
-        &self,
-        title: &'static str,
-        text: &'static str,
-    ) -> impl IntoElement + use<> {
+    pub(crate) fn missing_property(&self, title: Text, text: Text) -> impl IntoElement + use<> {
         div()
             .debug_selector(|| "missing-property".to_owned())
             .size_full()

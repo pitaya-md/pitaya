@@ -1,4 +1,5 @@
 use gpui::{App, Context, SharedString, WeakEntity, Window};
+use language::{Text, tr};
 use tags::COLORS;
 use theme::parse_option_color;
 use ui::{IconName, Menu, MenuItem, pick_color};
@@ -36,7 +37,7 @@ pub(crate) fn tag_menu(
     let current = tags.read(cx).color_code(tag).map(str::to_owned);
     let is_read_only = !tags.read(cx).may_change_colors();
     let item =
-        |label: &'static str,
+        |label: Text,
          run: fn(&SharedString, &mut Workspace, &mut Window, &mut Context<Workspace>)| {
             let (tag, workspace) = (tag.clone(), workspace.clone());
             MenuItem::new(label, move |window, cx| {
@@ -47,23 +48,23 @@ pub(crate) fn tag_menu(
         };
     let menu = menu
         .item(
-            item("Search in Tag", |tag, workspace, window, cx| {
+            item(tr!("Search in Tag"), |tag, workspace, window, cx| {
                 search_in_tag(tag, workspace, window, cx);
             })
             .icon(IconName::Search),
         )
         .item(
-            item("Rename Tag…", |tag, workspace, window, cx| {
+            item(tr!("Rename Tag…"), |tag, workspace, window, cx| {
                 RenameTagDialog::open(tag.clone(), workspace, window, cx);
             })
             .icon(IconName::Pencil),
         )
         .separator()
-        .heading("Color");
+        .heading(tr!("Color"));
     let is_custom = current
         .as_deref()
         .is_some_and(|current| COLORS.iter().all(|(_, code)| *code != current));
-    let known = |name: &'static str, color: Option<&'static str>| {
+    let known = |name: Text, color: Option<&'static str>| {
         let (tag, workspace) = (tag.clone(), workspace.clone());
         let item = MenuItem::new(name, move |_, cx| {
             workspace
@@ -73,16 +74,16 @@ pub(crate) fn tag_menu(
         item.checked(current.as_deref() == color)
             .disabled(is_read_only)
     };
-    let no_color = known("No Color", None);
+    let no_color = known(tr!("No Color"), None);
     let menu = COLORS.iter().fold(menu, |menu, (name, code)| {
-        menu.item(known(name, Some(code)))
+        menu.item(known(*name, Some(code)))
     });
     let start = current.as_deref().and_then(parse_option_color);
     let (tag, workspace) = (tag.clone(), workspace.clone());
-    let choose = MenuItem::new("Custom Color…", move |window, cx| {
+    let choose = MenuItem::new(tr!("Custom Color…"), move |window, cx| {
         let (chosen, workspace) = (tag.clone(), workspace.clone());
         pick_color(
-            format!("Color of #{tag}"),
+            tr!("Color of #{tag}"),
             start,
             move |color, cx| {
                 let color = color.to_string();
@@ -107,7 +108,11 @@ fn set_color(tag: &str, color: Option<&str>, workspace: &Workspace, cx: &mut Con
         if let Err(error) = set.await {
             workspace
                 .update(cx, |workspace, cx| {
-                    workspace.report("The color of the tag was not kept", &error, cx);
+                    workspace.report(
+                        tr!("The color of the tag was not kept").as_str(),
+                        &error,
+                        cx,
+                    );
                 })
                 .ok();
         }

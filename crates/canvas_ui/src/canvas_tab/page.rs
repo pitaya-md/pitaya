@@ -2,13 +2,14 @@ use std::{collections::HashMap, sync::Arc};
 
 use gpui::{
     AnyElement, App, Bounds, Context, CursorStyle, DevicePixels, Div, HitboxBehavior,
-    InteractiveElement, IntoElement, MouseButton, MouseMoveEvent, MouseUpEvent, ObjectFit,
-    ParentElement, Pixels, RenderImage, Role, StatefulInteractiveElement, Styled, StyledImage,
-    Window, canvas, div, img, px, size,
+    InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    ObjectFit, ParentElement, Pixels, RenderImage, Role, StatefulInteractiveElement, Styled,
+    StyledImage, Window, canvas, div, img, px, size,
 };
-use json_canvas::{BackgroundStyle, Content, Node};
+use json_canvas::{Arrow, BackgroundStyle, Content, Node, Side};
+use language::tr;
 use thumbnails::{Fit, Picture, Place};
-use ui::{Camera, Icon, ThemeContext};
+use ui::{Camera, Icon, Label, ThemeContext, Tone};
 use vault::VaultPath;
 use workspace::{HoveredNote, NoteSpot};
 
@@ -16,7 +17,7 @@ use super::{
     CanvasTab,
     cards::{Inside, file_of, label_size, name_of, shows_text},
     paint::{Line, paint_lines},
-    pointer::Hit,
+    pointer::{DOT, Drag, Hit, Sides},
 };
 use crate::look;
 
@@ -65,13 +66,28 @@ impl CanvasTab {
             }
             names.extend(self.name(index, camera, cx));
         }
-        let labels = self.labels(camera, cx);
+        let labels = self.labels(camera, &in_view, cx);
+        let held = self.held_parts(camera, cx);
+        let writing = self.writing_field(camera, cx);
         let count = self.canvas.nodes.len();
+        let hint = (count == 0 && writing.is_none() && self.may_edit(cx)).then(|| {
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(Label::new(tr!("Double-click to add a card")).tone(Tone::Muted))
+        });
         div()
             .id("canvas-page")
             .debug_selector(|| "canvas-page".into())
             .role(Role::Group)
-            .aria_label(format!("Canvas with {count} cards"))
+            .aria_label(tr!(
+                count,
+                one: "Canvas with {count} card",
+                other: "Canvas with {count} cards"
+            ))
             .relative()
             .size_full()
             .overflow_hidden()
@@ -80,8 +96,11 @@ impl CanvasTab {
             .children(cards)
             .children(names)
             .children(labels)
+            .children(hint)
             .child(self.surface(cx))
             .children(on_top)
+            .children(held)
+            .children(writing)
     }
 
     /// The nodes of which some part shows, from the lowest.
@@ -112,23 +131,19 @@ impl CanvasTab {
                 window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
                     if phase.capture() && event.button == MouseButton::Left {
                         let in_new_tab = event.modifiers.secondary(cx);
-                        view.update(cx, |this, cx| this.on_release(in_new_tab, window, cx));
+                        view.update(cx, |this, cx| {
+                            this.on_release(event.position, in_new_tab, window, cx);
+                        });
                     }
                 });
             },
         );
-        let is_dragged = self.gesture.as_ref().is_some_and(|gesture| gesture.is_drag);
         let surface = div()
             .id("canvas-surface")
             .absolute()
             .inset_0()
             .occlude()
-            .cursor(match self.hovered {
-                _ if is_dragged => CursorStyle::ClosedHand,
-                Some(Hit::Name(_)) => CursorStyle::PointingHand,
-                Some(Hit::Card(_)) => CursorStyle::Arrow,
-                None => CursorStyle::OpenHand,
-            })
+            .cursor(self.cursor())
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_press))
             .on_mouse_down(MouseButton::Right, cx.listener(Self::on_menu))
             .on_scroll(cx.listener(Self::on_scroll))
@@ -138,6 +153,74 @@ impl CanvasTab {
             let (path, bounds) = tab.read(cx).file_at(position, cx)?;
             Some((HoveredNote::File { path, place: 0 }, bounds))
         })
+    }
+
+    fn cursor(&self) -> CursorStyle {
+        let resizing = |sides: Sides| match sides {
+            (0, _) => CursorStyle::ResizeUpDown,
+            (_, 0) => CursorStyle::ResizeLeftRight,
+            (across, down) if across == down => CursorStyle::ResizeUpLeftDownRight,
+            _ => CursorStyle::ResizeUpRightDownLeft,
+        };
+        if let Some(gesture) = self.gesture.as_ref().filter(|gesture| gesture.is_drag) {
+            return match gesture.drag {
+                Drag::Pan | Drag::Move(_) => CursorStyle::ClosedHand,
+                Drag::Resize(_, sides) => resizing(sides),
+                Drag::Arrow { .. } | Drag::Select(..) => CursorStyle::Crosshair,
+            };
+        }
+        match self.hovered {
+            Some(Hit::Name(_)) => CursorStyle::PointingHand,
+            Some(Hit::Card(_) | Hit::Group(_) | Hit::Edge(_)) => CursorStyle::Arrow,
+            Some(Hit::Dot(..)) => CursorStyle::Crosshair,
+            Some(Hit::Border(_, sides)) => resizing(sides),
+            None => CursorStyle::OpenHand,
+        }
+    }
+
+    /// The dots that arrows start from, the arrow that is being made, or the area that is being
+    /// selected.
+    fn held_parts(&self, camera: Camera, cx: &App) -> Vec<Div> {
+        let colors = &cx.theme().colors;
+        let drag = self.gesture.as_ref().filter(|gesture| gesture.is_drag);
+        if let Some(Drag::Select(from, to)) = drag.map(|gesture| &gesture.drag) {
+            let bounds = Bounds::from_corners(
+                camera.shown((from.0.min(to.0), from.1.min(to.1))),
+                camera.shown((from.0.max(to.0), from.1.max(to.1))),
+            );
+            let area = at(bounds)
+                .border_1()
+                .border_color(colors.accent)
+                .bg(colors.accent.opacity(0.1));
+            return vec![area];
+        }
+        if let Some(Drag::Arrow { node, side, to }) = drag.map(|gesture| &gesture.drag) {
+            let line = Line {
+                arrow: Arrow::leading_to(*to, &self.canvas.nodes[*node].area, *side),
+                color: None,
+                has_start: false,
+                has_end: true,
+                is_selected: true,
+            };
+            let line = painted(vec![line], camera).size_full();
+            return vec![div().absolute().inset_0().child(line)];
+        }
+        let Some(node) = self.dotted().filter(|_| drag.is_none()) else {
+            return Vec::new();
+        };
+        let dots = Side::ALL.into_iter().map(|side| {
+            let middle = self.dot(node, side) - self.view.origin;
+            let radius = px(DOT as f32);
+            at(Bounds::centered_at(middle, size(radius * 2., radius * 2.)))
+                .rounded_full()
+                .border_1()
+                .border_color(colors.accent)
+                .bg(match self.hovered == Some(Hit::Dot(node, side)) {
+                    true => colors.accent,
+                    false => colors.background_elevated,
+                })
+        });
+        dots.collect()
     }
 
     fn set_view(&mut self, view: Bounds<Pixels>, cx: &mut Context<Self>) {
@@ -169,18 +252,13 @@ impl CanvasTab {
                 color: edge.color,
                 has_start: edge.from.has_arrow,
                 has_end: edge.to.has_arrow,
+                is_selected: self.selected.contains(&edge.id),
             })
         });
-        let lines: Vec<_> = lines.collect();
-        canvas(
-            |_, _, _| (),
-            move |bounds, (), window, cx| {
-                paint_lines(&lines, camera, bounds, window, cx);
-            },
-        )
+        painted(lines.collect(), camera)
     }
 
-    fn labels(&self, camera: Camera, cx: &App) -> Vec<Div> {
+    fn labels(&self, camera: Camera, in_view: &[usize], cx: &App) -> Vec<Div> {
         if camera.zoom < LABELS_FROM {
             return Vec::new();
         }
@@ -189,7 +267,7 @@ impl CanvasTab {
             (label_size(camera.zoom), camera.area(self.view));
         let edges = self.canvas.edges.iter().filter_map(|edge| {
             let label = edge.label.as_ref()?;
-            let middle = self.canvas.arrow(edge).at(0.5);
+            let middle = self.label_place(&self.canvas.arrow(edge), in_view)?;
             let is_in_view = (left..right).contains(&middle.0) && (top..bottom).contains(&middle.1);
             is_in_view.then_some((label.clone(), camera.shown(middle)))
         });
@@ -219,17 +297,22 @@ impl CanvasTab {
         labels.collect()
     }
 
+    /// The place nearest to the middle of an arrow where no card is, so that the label covers no
+    /// text. `None` for an arrow that is all behind cards.
+    fn label_place(&self, arrow: &Arrow, in_view: &[usize]) -> Option<(f64, f64)> {
+        let nodes = in_view.iter().map(|node| &self.canvas.nodes[*node]);
+        let cards = nodes.filter(|node| !matches!(node.content, Content::Group { .. }));
+        let cards: Vec<_> = cards.map(|node| node.area).collect();
+        let parts = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
+        let mut places = parts.into_iter().map(|part| arrow.at(part));
+        places.find(|place| !cards.iter().any(|card| card.contains(*place)))
+    }
+
     /// An element at the place of a node, from the corner of the page.
     fn place(&self, index: usize, camera: Camera) -> (Div, Bounds<Pixels>) {
         let [left, top, right, bottom] = self.canvas.nodes[index].area.sides();
         let bounds = Bounds::from_corners(camera.shown((left, top)), camera.shown((right, bottom)));
-        let place = div()
-            .absolute()
-            .left(bounds.left())
-            .top(bounds.top())
-            .w(bounds.size.width)
-            .h(bounds.size.height);
-        (place, bounds)
+        (at(bounds), bounds)
     }
 
     fn group(&self, index: usize, camera: Camera, cx: &App) -> AnyElement {
@@ -254,7 +337,10 @@ impl CanvasTab {
         place
             .rounded(radius)
             .border_1()
-            .border_color(color.opacity(0.6))
+            .border_color(match self.selected.contains(&node.id) {
+                true => colors.accent,
+                false => color.opacity(0.6),
+            })
             .bg(color.opacity(0.07))
             .children(self.background(node, bounds, radius, cx))
             .children(name)
@@ -286,17 +372,27 @@ impl CanvasTab {
         Some(picture_in(image, fit, radius))
     }
 
-    fn card(&self, index: usize, camera: Camera, is_active: bool, cx: &App) -> AnyElement {
+    fn card(
+        &self,
+        index: usize,
+        camera: Camera,
+        is_active: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let node = &self.canvas.nodes[index];
-        let colors = &cx.theme().colors;
+        let colors = cx.theme().colors.clone();
         let (border, ground) = look::card(node.color, cx);
         let (place, bounds) = self.place(index, camera);
         let radius = px(RADIUS * camera.zoom as f32).clamp(px(2.), px(RADIUS));
         let card = place
+            .debug_selector(|| format!("canvas-card-{}", node.id))
             .overflow_hidden()
             .rounded(radius)
             .border_1()
-            .border_color(if is_active { colors.accent } else { border })
+            .border_color(match is_active || self.selected.contains(&node.id) {
+                true => colors.accent,
+                false => border,
+            })
             .bg(ground);
         let image = picture_of(node).and_then(|(picture, _)| self.image(&picture, cx));
         if let Some(image) = image {
@@ -311,7 +407,7 @@ impl CanvasTab {
                 Inside::Text(text) => {
                     let card = card.child(text);
                     return match is_active {
-                        true => card.id("canvas-active").occlude().into_any_element(),
+                        true => Self::with_double_click(node.id.clone(), card, cx),
                         false => card.into_any_element(),
                     };
                 }
@@ -339,6 +435,23 @@ impl CanvasTab {
                 )
         });
         card.children(content).into_any_element()
+    }
+
+    /// The text in the card takes the clicks, except a double one.
+    fn with_double_click(id: String, card: Div, cx: &mut Context<Self>) -> AnyElement {
+        let listener = cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+            if event.button == MouseButton::Left && event.click_count == 2 {
+                cx.stop_propagation();
+                // The file can have changed since this was drawn.
+                let mut nodes = this.canvas.nodes.iter();
+                let Some(node) = nodes.position(|node| node.id == id) else {
+                    return;
+                };
+                this.open_or_write(node, event.modifiers.secondary(cx), window, cx);
+            }
+        });
+        let card = card.id("canvas-active").occlude();
+        card.capture_any_mouse_down(listener).into_any_element()
     }
 
     /// The name above a card, which opens what it stands for.
@@ -418,6 +531,22 @@ impl CanvasTab {
         let location = self.vault.read(cx).vault().location_of(path);
         self.pictures.read(cx).image(&location).cloned()
     }
+}
+
+fn painted(lines: Vec<Line>, camera: Camera) -> gpui::Canvas<()> {
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, cx| paint_lines(&lines, camera, bounds, window, cx),
+    )
+}
+
+fn at(bounds: Bounds<Pixels>) -> Div {
+    div()
+        .absolute()
+        .left(bounds.left())
+        .top(bounds.top())
+        .w(bounds.size.width)
+        .h(bounds.size.height)
 }
 
 /// Fills the inside of the border of a card.

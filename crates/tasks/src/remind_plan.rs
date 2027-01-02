@@ -1,4 +1,5 @@
 use jiff::{SignedDuration, Timestamp, ToSpan, Zoned, civil};
+use language::{Text, tr};
 use markdown::{ClockTime, Date, Reminder};
 use notes_index::Schedule;
 use serde::{Deserialize, Serialize};
@@ -138,7 +139,7 @@ impl Plan {
                 Some(Message {
                     at,
                     about: About::Digest(at.date()),
-                    title: "Today in Pitaya".to_owned(),
+                    title: tr!("Today in Pitaya").to_string(),
                     body: digest(tasks, date_of(at.date())?)?,
                 })
             }));
@@ -196,7 +197,7 @@ fn reminders(tasks: &[TaskItem], settings: &TasksSettings) -> Vec<Message> {
             about: About::Task(TaskMark::of(task)),
             title: task.title().to_string(),
             body: match task.schedule.time {
-                Some(time) => format!("Due {time} · {source}"),
+                Some(time) => tr!("Due {time} · {source}"),
                 None => source.to_string(),
             },
         })
@@ -211,21 +212,21 @@ fn digest(tasks: &DatedTasks, today: Date) -> Option<String> {
     if count + late == 0 {
         return None;
     }
-    let mut text = match count {
-        1 => "1 task today".to_owned(),
-        _ => format!("{count} tasks today"),
+    let today_text = tr!(count, one: "{count} task today", other: "{count} tasks today");
+    let text = match late {
+        0 => format!("{today_text}."),
+        _ => tr!("{today}, {late} overdue.", today = today_text),
     };
-    if late > 0 {
-        text.push_str(&format!(", {late} overdue"));
-    }
-    text.push('.');
     let named = tasks.named.iter();
     let due = named.filter(|task| task.schedule.due == Some(today));
     let timed = due.filter_map(|task| Some((task.schedule.time?, task)));
-    if let Some((time, first)) = timed.min_by_key(|(time, _)| *time) {
-        text.push_str(&format!(" First up: {} at {time}.", first.title()));
-    }
-    Some(text)
+    Some(match timed.min_by_key(|(time, _)| *time) {
+        Some((time, first)) => {
+            let first = tr!("First up: {title} at {time}.", title = first.title());
+            format!("{text} {first}")
+        }
+        None => text,
+    })
 }
 
 /// How long the user puts a task off, from its notification.
@@ -256,11 +257,11 @@ impl Snooze {
 const DONE: &str = "done";
 
 /// The buttons of a message about a task, and what they say.
-pub const REMINDER_ACTIONS: [(&str, &str); 4] = [
-    (DONE, "Mark Done"),
-    ("snooze-10m", "Snooze 10 Minutes"),
-    ("snooze-1h", "Snooze 1 Hour"),
-    ("snooze-tomorrow", "Tomorrow Morning"),
+pub const REMINDER_ACTIONS: [(&str, Text); 4] = [
+    (DONE, tr!("Mark Done")),
+    ("snooze-10m", tr!("Snooze 10 Minutes")),
+    ("snooze-1h", tr!("Snooze 1 Hour")),
+    ("snooze-tomorrow", tr!("Tomorrow Morning")),
 ];
 
 /// What a button of [`REMINDER_ACTIONS`] changes.

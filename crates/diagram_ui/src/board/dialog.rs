@@ -3,6 +3,7 @@ use gpui::{
     IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled, WeakEntity, Window,
     div, px,
 };
+use language::tr;
 use ui::{Button, IconName, Label, ThemeContext, Tooltip};
 use workspace::{Item, Workspace};
 
@@ -82,7 +83,7 @@ impl Render for DrawingDialog {
                             .id("drawing-title")
                             .debug_selector(|| "drawing-title".into())
                             .min_w_0()
-                            .tooltip(Tooltip::new("Rename Drawing").build())
+                            .tooltip(Tooltip::new(tr!("Rename Drawing")).build())
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.board
                                     .update(cx, |board, cx| board.edit_title(window, cx));
@@ -91,13 +92,17 @@ impl Render for DrawingDialog {
                     )
                     .child(div().flex_1())
                     .child(
-                        Button::icon_only("drawing-tab", IconName::ExternalLink, "Open in Tab")
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.open_in_tab(window, cx);
-                            })),
+                        Button::icon_only(
+                            "drawing-tab",
+                            IconName::ExternalLink,
+                            tr!("Open in Tab"),
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.open_in_tab(window, cx);
+                        })),
                     )
                     .child(
-                        Button::icon_only("drawing-close", IconName::Close, "Close")
+                        Button::icon_only("drawing-close", IconName::Close, tr!("Close"))
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                     ),
             )

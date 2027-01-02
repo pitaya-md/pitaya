@@ -2,6 +2,7 @@ use gpui::{
     AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Task,
     Window, div,
 };
+use language::tr;
 use settings_ui::{SettingsSummary, VaultConfig, run_command};
 use templates::{Library, Origin};
 use ui::{Button, ButtonVariant, IconName, rems_from_px};
@@ -60,26 +61,25 @@ impl TemplatesSummary {
 impl Render for TemplatesSummary {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let title = match self.counts {
-            Some((0, _)) => "No templates yet".to_owned(),
-            Some((1, _)) => "1 template".to_owned(),
-            Some((count, _)) => format!("{count} templates"),
-            None => "Templates".to_owned(),
+            Some((0, _)) => tr!("No templates yet").to_string(),
+            Some((count, _)) => tr!(count, one: "{count} template", other: "{count} templates"),
+            None => tr!("Templates").to_string(),
         };
         let detail = match self.counts {
             Some((all, team)) if team > 0 => {
-                format!("{} in this vault · {team} of the team", all - team)
+                tr!("{own} in this vault · {team} of the team", own = all - team)
             }
-            _ => "Starting points for new notes".to_owned(),
+            _ => tr!("Starting points for new notes").to_string(),
         };
         let summary = SettingsSummary::new(title, detail)
             .icon(IconName::LayoutTemplate)
             .child(
-                Button::new("new-template", "New Template")
+                Button::new("new-template", tr!("New Template"))
                     .variant(ButtonVariant::Secondary)
                     .on_click(|_, _, cx| run_command(NEW_TEMPLATE, cx)),
             )
             .child(
-                Button::new("open-templates", "Open Templates")
+                Button::new("open-templates", tr!("Open Templates"))
                     .on_click(|_, _, cx| run_command(OPEN_TEMPLATES, cx)),
             );
         div().pb(rems_from_px(20.)).child(summary)

@@ -25,6 +25,8 @@ pub use value_edit::{PropertyEditError, edit_property};
 pub use value_view::{ValueRoom, value_view};
 pub use vault_properties::{VaultProperties, VaultSchemaError, read_schema};
 
+language::translations!();
+
 /// Binds the keys of the controls and reads the properties of every vault that opens. Every crate
 /// that shows them calls it.
 pub fn init(cx: &mut App) {

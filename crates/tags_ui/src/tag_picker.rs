@@ -1,4 +1,5 @@
 use gpui::{App, AppContext, Context, Entity, SharedString, Task, WeakEntity, Window};
+use language::tr;
 use live_index::LiveIndex;
 use markdown::{Document, PatchError};
 use note_edit::edit_note;
@@ -57,7 +58,7 @@ impl TagPicker {
             .detach();
             Picker::new(picker, window, cx)
         });
-        workspace.open_modal(ModalKind::Command, "Tag Picker", picker, window, cx);
+        workspace.open_modal(ModalKind::Command, tr!("Tag Picker"), picker, window, cx);
     }
 }
 
@@ -91,12 +92,12 @@ impl PickerDelegate for TagPicker {
     type Match = FoundTag;
 
     fn placeholder(&self) -> SharedString {
-        "Add or remove a tag".into()
+        tr!("Add or remove a tag").into()
     }
 
     fn empty_text(&self, query: &str, _: &App) -> SharedString {
         match query.trim() {
-            "" => "No note has a tag yet. Type a name to make the first one".into(),
+            "" => tr!("No note has a tag yet. Type a name to make the first one").into(),
             _ => self.problem.clone().unwrap_or_default(),
         }
     }
@@ -115,14 +116,14 @@ impl PickerDelegate for TagPicker {
 
     fn row(&self, index: usize, found: &FoundTag) -> ListRow {
         let (icon, label) = match found.state {
-            TagState::New => (IconName::Plus, format!("Create {}", found.tag)),
+            TagState::New => (IconName::Plus, tr!("Create {tag}", tag = found.tag)),
             _ => (IconName::Tag, found.tag.as_str().to_owned()),
         };
         let end = match found.state {
             TagState::New => String::new(),
             TagState::Used(notes) => count(notes),
-            TagState::Added => "Added".to_owned(),
-            TagState::InText => "In the text".to_owned(),
+            TagState::Added => tr!("Added").to_string(),
+            TagState::InText => tr!("In the text").to_string(),
         };
         let end = Label::new(end).size(LabelSize::Small).tone(Tone::Muted);
         ListRow::new(index, label).icon(icon).end(end)
@@ -138,9 +139,9 @@ impl PickerDelegate for TagPicker {
         self.workspace
             .update(cx, |workspace, cx| match state {
                 TagState::InText => {
-                    let title = format!("{tag} is in the text of the note");
+                    let title = tr!("{tag} is in the text of the note");
                     let toast = Toast::new(ToastKind::Info, title);
-                    workspace.show_toast(toast.description("Remove it there."), cx);
+                    workspace.show_toast(toast.description(tr!("Remove it there.")), cx);
                 }
                 TagState::New | TagState::Used(_) => set_tag(note, tag, true, workspace, cx),
                 TagState::Added => set_tag(note, tag, false, workspace, cx),
@@ -162,7 +163,7 @@ fn set_tag(
         if let Err(error) = edit_note(&vault, &note, plan, cx).await {
             workspace
                 .update(cx, |workspace, cx| {
-                    workspace.report("The tags were not changed", &error, cx);
+                    workspace.report(tr!("The tags were not changed").as_str(), &error, cx);
                 })
                 .ok();
         }

@@ -7,6 +7,7 @@ use std::{
 
 use gpui::{App, AppContext, BorrowAppContext, Entity, Global, Subscription, Task, WeakEntity};
 use jiff::{Timestamp, Zoned};
+use language::tr;
 use live_index::{Answered, IndexQuery, LiveIndex};
 use native_ui::{Notification, Notifications};
 use notes_index::Snapshot;
@@ -256,7 +257,9 @@ impl Watched {
                 title: message.title,
                 body: message.body,
                 actions: if is_task {
-                    REMINDER_ACTIONS.to_vec()
+                    REMINDER_ACTIONS
+                        .map(|(id, label)| (id, label.as_str()))
+                        .to_vec()
                 } else {
                     Vec::new()
                 },
@@ -433,7 +436,7 @@ fn answer_closed(response: Response, cx: &mut App) {
                 log::error!("a reminder was not answered");
                 let message = Notification {
                     tag: tag(&response.root, response.about),
-                    title: "The task was not changed".to_owned(),
+                    title: tr!("The task was not changed").to_string(),
                     body: format!("{error:#}"),
                     actions: Vec::new(),
                     has_sound: false,

@@ -9,6 +9,7 @@ use gpui::{
     Pixels, Rems, Render, SharedString, StatefulInteractiveElement, Styled, Subscription, Task,
     Window, div, prelude::FluentBuilder, px,
 };
+use language::{Text, tr};
 use std::{ops::Range, sync::Arc, time::Duration};
 use ui::{
     ActiveTheme, Button, ButtonVariant, Checkbox, ControlSize, FocusNext, FocusPrevious, IconName,
@@ -60,8 +61,9 @@ pub(crate) struct FindBar {
 
 impl FindBar {
     pub fn new(editor: Entity<Editor>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let text = cx.new(|cx| TextField::search("Find", window, cx).placeholder("Find"));
-        let replacement = cx.new(|cx| TextField::new("Replace", window, cx).placeholder("Replace"));
+        let text = cx.new(|cx| TextField::search(tr!("Find"), window, cx).placeholder(tr!("Find")));
+        let replacement =
+            cx.new(|cx| TextField::new(tr!("Replace"), window, cx).placeholder(tr!("Replace")));
         let buffer = editor.read(cx).buffer().clone();
         Self {
             _subscriptions: [
@@ -405,23 +407,27 @@ impl FindBar {
 
     fn status(&self, cx: &App) -> Option<(SharedString, Tone)> {
         if let Some(replaced) = self.replaced {
-            return Some((format!("{replaced} replaced").into(), Tone::Muted));
+            return Some((tr!("{replaced} replaced").into(), Tone::Muted));
         }
         match &self.query {
             Ok(None) => return None,
             Ok(Some(_)) => {}
-            Err(_) => return Some(("Invalid expression".into(), Tone::Error)),
+            Err(_) => return Some((tr!("Invalid expression").into(), Tone::Error)),
         }
         let editor = self.editor.read(cx);
         let matches = editor.matches();
         if matches.is_empty() {
             let is_waiting = self.search.is_some();
-            return (!is_waiting).then(|| ("Not found".into(), Tone::Muted));
+            return (!is_waiting).then(|| (tr!("Not found").into(), Tone::Muted));
         }
         let selected = selected(editor);
         let status = match matches.binary_search_by(|found| order(found, &selected)) {
-            Ok(index) => format!("{} of {}", index + 1, matches.len()),
-            Err(_) => format!("{} found", matches.len()),
+            Ok(index) => tr!(
+                "{number} of {count}",
+                number = index + 1,
+                count = matches.len()
+            ),
+            Err(_) => tr!("{count} found", count = matches.len()),
         };
         Some((status.into(), Tone::Muted))
     }
@@ -429,12 +435,16 @@ impl FindBar {
     fn options_menu(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let options = self.options;
         let is_changed = options != FindOptions::default();
-        let button = Button::icon_only("find-options", IconName::MoreHorizontal, "Find Options")
-            .size(ControlSize::Small)
-            .pressed(is_changed);
+        let button = Button::icon_only(
+            "find-options",
+            IconName::MoreHorizontal,
+            tr!("Find Options"),
+        )
+        .size(ControlSize::Small)
+        .pressed(is_changed);
         let bar = cx.weak_entity();
         Popover::menu(button, move |menu, _, _| {
-            let choice = |label: &'static str, is_on: bool, options: FindOptions| {
+            let choice = |label: Text, is_on: bool, options: FindOptions| {
                 let bar = bar.clone();
                 MenuItem::new(label, move |_, cx| {
                     bar.update(cx, |bar, cx| bar.set_options(options, cx))
@@ -443,7 +453,7 @@ impl FindBar {
                 .checked(is_on)
             };
             menu.item(choice(
-                "Match Case",
+                tr!("Match Case"),
                 options.matches_case,
                 FindOptions {
                     matches_case: !options.matches_case,
@@ -451,7 +461,7 @@ impl FindBar {
                 },
             ))
             .item(choice(
-                "Whole Words",
+                tr!("Whole Words"),
                 options.whole_words,
                 FindOptions {
                     whole_words: !options.whole_words,
@@ -459,7 +469,7 @@ impl FindBar {
                 },
             ))
             .item(choice(
-                "Regular Expression",
+                tr!("Regular Expression"),
                 options.is_regex,
                 FindOptions {
                     is_regex: !options.is_regex,
@@ -471,7 +481,7 @@ impl FindBar {
 
     fn find_row(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let has_matches = !self.editor.read(cx).matches().is_empty();
-        let step = |id, icon, label: &'static str, direction| {
+        let step = |id, icon, label: Text, direction| {
             let action: Box<dyn gpui::Action> = match direction {
                 Direction::Next => Box::new(FindNext),
                 Direction::Previous => Box::new(FindPrevious),
@@ -504,18 +514,18 @@ impl FindBar {
             .child(step(
                 "find-previous",
                 IconName::ChevronLeft,
-                "Previous Match",
+                tr!("Previous Match"),
                 Direction::Previous,
             ))
             .child(step(
                 "find-next",
                 IconName::ChevronRight,
-                "Next Match",
+                tr!("Next Match"),
                 Direction::Next,
             ))
             .when(accepts_typing, |row| {
                 row.child(
-                    Checkbox::new("find-replaces", "Replace", self.replaces).on_toggle(
+                    Checkbox::new("find-replaces", tr!("Replace"), self.replaces).on_toggle(
                         cx.processor(|this: &mut Self, replaces, _, cx| {
                             this.replaces = replaces;
                             cx.notify();
@@ -524,7 +534,7 @@ impl FindBar {
                 )
             })
             .child(
-                Button::icon_only("find-done", IconName::Close, "Close")
+                Button::icon_only("find-done", IconName::Close, tr!("Close"))
                     .size(ControlSize::Small)
                     .on_click(cx.listener(|this, _, window, cx| this.close(window, cx))),
             )
@@ -532,7 +542,7 @@ impl FindBar {
 
     fn replacement_row(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let is_empty = self.editor.read(cx).matches().is_empty();
-        let button = |id, label: &'static str| {
+        let button = |id, label: Text| {
             Button::new(id, label)
                 .variant(ButtonVariant::Secondary)
                 .size(ControlSize::Small)
@@ -540,18 +550,20 @@ impl FindBar {
         };
         row()
             .child(field(&self.replacement))
-            .child(
-                button("replace", "Replace").on_click(cx.listener(|this, _, window, cx| {
-                    this.replace(cx);
-                    this.leave_when_done(window, cx);
-                })),
-            )
-            .child(button("replace-all", "Replace All").on_click(cx.listener(
+            .child(button("replace", tr!("Replace")).on_click(cx.listener(
                 |this, _, window, cx| {
-                    this.replace_all(cx);
+                    this.replace(cx);
                     this.leave_when_done(window, cx);
                 },
             )))
+            .child(
+                button("replace-all", tr!("Replace All")).on_click(cx.listener(
+                    |this, _, window, cx| {
+                        this.replace_all(cx);
+                        this.leave_when_done(window, cx);
+                    },
+                )),
+            )
     }
 }
 

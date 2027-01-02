@@ -29,6 +29,7 @@ use gpui::{
     Point, Render, Rgba, Role, ScrollEvent, SharedString, StatefulInteractiveElement, Styled,
     Subscription, Task, WeakEntity, Window, canvas, div, prelude::FluentBuilder, px,
 };
+use language::{Text, tr};
 use serde_json::{Value, json};
 use ui::{Camera, IconName, Label, ThemeContext, Tone, ZOOM_STEP, dialog_radius};
 use workspace::{
@@ -53,7 +54,7 @@ const BOARD: &str = "DrawingBoard";
 /// Where the state of a tab, and a link into it, say which drawing it is.
 const DRAWING: &str = "drawingId";
 const NTH: &str = "nth";
-const GONE: &str = "This drawing is not in the note any more";
+const GONE: Text = tr!("This drawing is not in the note any more");
 const MOST_STEPS_BACK: usize = 200;
 /// How long the text of the note has to stay the same before the board follows it.
 const PAUSE: Duration = Duration::from_millis(150);
@@ -131,7 +132,7 @@ pub struct DrawingBoard {
 }
 
 pub(crate) fn init(cx: &mut App) -> Result<(), IdTaken> {
-    let kind = ItemKind::new(DrawingBoard::KIND, "Drawing", |request, _, cx| {
+    let kind = ItemKind::new(DrawingBoard::KIND, tr!("Drawing"), |request, _, cx| {
         let Some(path) = request.location.path.clone() else {
             return Task::ready(Err(NoNote.into()));
         };
@@ -161,9 +162,9 @@ pub(crate) fn init(cx: &mut App) -> Result<(), IdTaken> {
         KeyBinding::new(select_all, SelectAll, context),
     ]);
     edits::bind_keys(is_mac, context, cx);
-    let insert = Command::in_workspace("format.drawing", "Drawing", insert_drawing);
-    let insert = insert.menu(MenuName::Format, 3).submenu("Insert");
-    Commands::register("Format", [insert], cx)
+    let insert = Command::in_workspace("format.drawing", tr!("Drawing"), insert_drawing);
+    let insert = insert.menu(MenuName::Format, 3).submenu(tr!("Insert"));
+    Commands::register(tr!("Format"), [insert], cx)
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -182,7 +183,7 @@ impl Focusable for DrawingBoard {
 impl Item for DrawingBoard {
     fn title(&self, _: &App) -> SharedString {
         match self.sheet.title() {
-            "" => "Drawing".into(),
+            "" => tr!("Drawing").into(),
             title => title.to_owned().into(),
         }
     }

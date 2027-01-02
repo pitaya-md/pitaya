@@ -65,7 +65,8 @@ impl Workspace {
         Some(folder.unwrap_or(target))
     }
 
-    fn target_folder(&self, window: &Window, cx: &App) -> VaultPath {
+    /// The folder where something new goes.
+    pub fn target_folder(&self, window: &Window, cx: &App) -> VaultPath {
         let Some(target) = self.target(window, cx) else {
             return VaultPath::root();
         };

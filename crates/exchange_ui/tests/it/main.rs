@@ -12,7 +12,7 @@ use gpui::{App, TestAppContext};
 use plugin_ui::SecretKeeper;
 use pretty_assertions::assert_eq;
 use secrets::MemorySecrets;
-use settings::ColorScheme;
+use settings::{Assignment, ColorScheme};
 use sync_client::{DeviceInfo, SystemClock};
 use sync_test_server::TestServer;
 use sync_ui::SyncServices;
@@ -174,6 +174,12 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
         ),
         (".obsidian/types.json", r#"{"types": {"pages": "number"}}"#),
         (
+            ".obsidian/hotkeys.json",
+            r#"{"editor:toggle-bold": [{"modifiers": ["Mod", "Shift"], "key": "J"}],
+                "graph:open": [{"modifiers": ["Mod", "Alt"], "key": "U"}],
+                "file-explorer:new-file": [{"modifiers": ["Mod", "Alt"], "key": "Y"}]}"#,
+        ),
+        (
             ".obsidian/graph.json",
             r#"{"search": "line:(tag:#a)", "showTags": true, "showArrow": true,
                 "linkDistance": 120, "repelStrength": 90,
@@ -194,7 +200,18 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
         fs::create_dir_all(location.parent().unwrap()).unwrap();
         fs::write(location, text).unwrap();
     }
-    let window = TestWindow::new(&[("Plan.md", "mine"), ("Notes/a.md", "mine")], init, cx);
+    let window = TestWindow::new(
+        &[
+            ("Plan.md", "mine"),
+            ("Notes/a.md", "mine"),
+            (
+                ".pitaya/hotkeys.json",
+                r#"{"file.save": {"keys": "mod+alt+u"}, "file.new": {"keys": "mod+alt+k"}}"#,
+            ),
+        ],
+        init,
+        cx,
+    );
     let root = window.folder.path().canonicalize().unwrap();
     let mine = graph_ui::Options {
         link_distance: 60.,
@@ -202,7 +219,8 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
     };
     cx.update(|cx| mine.clone().save(&root, cx));
 
-    run("import.obsidian", &window, cx);
+    run("import.app", &window, cx);
+    window.click("import.obsidian", cx);
     cx.simulate_path_prompt_response(|_| Some(vec![folder.clone()]));
     cx.run_until_parked();
     window.click("obsidian.settings", cx);
@@ -251,7 +269,50 @@ fn an_obsidian_vault_comes_in_with_its_settings(cx: &mut TestAppContext) {
             ..mine
         };
         assert_eq!(graph_ui::Options::of_vault(&root, cx), graph);
+
+        let hotkeys = vault.config().read(cx).hotkeys.read(cx).get();
+        let keys = |id: &str| match &hotkeys.get(id)?.keys {
+            Assignment::Keys(keys) => Some(keys.to_string()),
+            _ => None,
+        };
+        assert_eq!(keys("format.bold").as_deref(), Some("mod+shift+j"));
+        assert_eq!(keys("file.new").as_deref(), Some("mod+alt+k"));
+        assert_eq!(keys("view.graph"), None);
     });
+}
+
+#[gpui::test]
+fn notebooks_of_evernote_come_with_the_keyboard_alone(cx: &mut TestAppContext) {
+    let window = TestWindow::new(&[], init, cx);
+    let exports = TempDir::new().unwrap();
+    let files = ["Home", "Work"].map(|name| {
+        let file = exports.path().join(format!("{name}.enex"));
+        let note =
+            "<note><title>Day</title><content><![CDATA[<en-note>Hi</en-note>]]></content></note>";
+        fs::write(&file, format!("<en-export>{note}</en-export>")).unwrap();
+        file
+    });
+
+    run("import.app", &window, cx);
+    window.keys("down tab down up down down enter", cx);
+    cx.simulate_path_prompt_response(|options| {
+        assert!(options.multiple);
+        Some(files.to_vec())
+    });
+    cx.run_until_parked();
+    window.keys("enter", cx);
+    cx.run_until_parked();
+    assert!(
+        window
+            .on_disk("Evernote/Home/Day.md")
+            .unwrap()
+            .ends_with("Hi")
+    );
+    assert_eq!(
+        window.on_disk("Evernote/Work/Day.md"),
+        None,
+        "it is the same note"
+    );
 }
 
 #[gpui::test]

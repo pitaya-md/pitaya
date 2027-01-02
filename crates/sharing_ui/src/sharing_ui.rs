@@ -43,6 +43,7 @@ use workspace::{
 language::translations!();
 
 pub use access_view::AccessView;
+pub use change::NotChanged;
 pub use group_dialog::GroupDialog;
 pub use held_links::Hold;
 pub use invite_dialog::InviteDialog;
@@ -142,6 +143,12 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
             };
             let waiting = notes.iter().map(|held| held.link.clone()).collect();
             show_while_waiting(toast, waiting, workspace, &links, cx);
+        })
+        .detach();
+        cx.subscribe(&links, |workspace, _, NotChanged(problem), cx| {
+            let toast = Toast::new(ToastKind::Error, tr!("The sharing did not change"))
+                .description(problem.clone());
+            workspace.show_toast(toast, cx);
         })
         .detach();
         cx.subscribe(&links, |workspace, _, ended: &PageEnded, cx| {

@@ -11,6 +11,7 @@ mod paint;
 mod picture;
 mod text;
 
+use language::tr;
 use mermaid::Canceller;
 
 use large_stack::with_large_stack;
@@ -40,5 +41,9 @@ pub fn pdf(page: &Page, canceller: &Canceller) -> Result<Vec<u8>, PdfError> {
         let sheets = pagination::paginate(&flow.pieces, &flow.tables, look::BODY_HEIGHT);
         paint::paint(&page.title, flow, &sheets)
     });
-    made.unwrap_or_else(|| Err(PdfError::Document("something in the note broke it".into())))
+    made.unwrap_or_else(|| {
+        Err(PdfError::Document(
+            tr!("something in the note broke it").into(),
+        ))
+    })
 }

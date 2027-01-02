@@ -4,6 +4,7 @@ use std::{
 };
 
 use base64ct::{Base64, Encoding};
+use language::tr;
 use markdown::{
     AutolinkKind, Document, InlineKind, Line, LinkTarget, ListKind, Section, Span, Subpath,
     TableRow, WikiLink, WikiLinkKind, callout_family, is_image, split_size, unescape,
@@ -322,8 +323,8 @@ impl<'a> Reader<'a> {
             BlockKind::Conflict(conflict) => {
                 let (local, remote) = conflict.sides();
                 let sides = [
-                    ("note", "This Computer", local),
-                    ("warning", "Other Device", remote),
+                    ("note", tr!("This Computer"), local),
+                    ("warning", tr!("Other Device"), remote),
                 ];
                 let sides = sides.map(|(family, title, children)| {
                     let look = self.callouts.get(family);
@@ -331,7 +332,7 @@ impl<'a> Reader<'a> {
                         family,
                         color: look.and_then(|look| look.color),
                         background_color: look.and_then(|look| look.background_color),
-                        title: vec![Inline::Text(title.to_owned())],
+                        title: vec![Inline::Text(title.to_string())],
                         children: self.blocks(section, children),
                     })
                 });
@@ -530,7 +531,7 @@ impl<'a> Reader<'a> {
                 size,
             }),
             None if !alt.is_empty() => Inline::Embed(alt.to_owned()),
-            None if destination.starts_with("data:") => Inline::Embed("Picture".to_owned()),
+            None if destination.starts_with("data:") => Inline::Embed(tr!("Picture").to_string()),
             None => Inline::Embed(destination.to_owned()),
         }
     }

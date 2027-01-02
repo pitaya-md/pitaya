@@ -17,7 +17,7 @@ use sync::{
     Role,
     wire::{Capabilities, EncryptionMode, RemoteVault, VaultInvite, WireError},
 };
-use sync_client::{Account, BrowserPage, Client, Error, ServerUrl, VaultKeyAccess};
+use sync_client::{Account, BrowserPage, Client, Error, ServerUrl, TransportError, VaultKeyAccess};
 use sync_engine::link::LinkError;
 use ui::{PasswordField, TextField, TextFieldEvent};
 use workspace::AppStore;
@@ -189,7 +189,12 @@ fn way_with(key: &VaultKeyAccess) -> Way {
 /// What a person reads when an address is not that of a server they can use.
 pub(crate) fn server_problem(server: &ServerUrl, error: &Error) -> SharedString {
     match error {
-        Error::Offline(_) => format!(
+        Error::Offline(TransportError::Untrusted(reason)) => format!(
+            "{server} has a certificate that this computer does not trust. Check the address, the \
+             certificate, and the date of this computer. Reason: {reason}."
+        )
+        .into(),
+        Error::Offline(TransportError::Failed(_)) => format!(
             "{server} did not answer. Check the address, and whether the server is running."
         )
         .into(),

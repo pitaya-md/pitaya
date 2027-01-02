@@ -5,6 +5,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, StyledImage, Window, div, img, prelude::FluentBuilder, px,
     size,
 };
+use language::tr;
 use note_text::ImageReference;
 use picture_limits::{PictureLoader, Unshown};
 use std::sync::Arc;
@@ -68,7 +69,9 @@ pub(crate) fn image(
         let read = window.use_asset::<PictureLoader>(&resource, cx)?;
         Some(read.map_err(|problem| match problem {
             Unshown::Other(error) => error,
-            Unshown::TooLarge => ImageCacheError::from(std::io::Error::other("it is too large")),
+            Unshown::TooLarge => {
+                ImageCacheError::from(std::io::Error::other(tr!("it is too large").as_str()))
+            }
         }))
     };
     let mut picture = img(source)
@@ -126,14 +129,14 @@ fn too_large(
             .id("open-picture")
             .debug_selector(|| "open-picture".into())
             .role(Role::Button)
-            .aria_label("Open in Default App")
+            .aria_label(tr!("Open in Default App"))
             .cursor_pointer()
             .underline()
             .block_mouse_except_scroll()
             .on_click(move |_, _, cx| cx.open_with_system(&file))
-            .child("Open in Default App")
+            .child(tr!("Open in Default App").as_str())
     });
-    card(format!("“{name}” is too large to show here.").into(), style)
+    card(tr!("“{name}” is too large to show here.").into(), style)
         .max_w(max_width)
         .flex()
         .flex_wrap()

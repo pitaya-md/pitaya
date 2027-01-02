@@ -1,5 +1,6 @@
 use std::{collections::BTreeMap, ops::Range, sync::Arc};
 
+use language::tr;
 use pdf::PageText;
 use regex::{Regex, RegexBuilder};
 
@@ -95,10 +96,11 @@ impl Search {
         match self.current {
             Some((page, index)) => {
                 let before: usize = self.pages.range(..page).map(|(_, found)| found.len()).sum();
-                format!("{} of {count}{more}", before + index + 1)
+                let place = tr!("{number} of {count}", number = before + index + 1);
+                format!("{place}{more}")
             }
-            None if is_done => "Not found".to_owned(),
-            None => "Searching…".to_owned(),
+            None if is_done => tr!("Not found").to_string(),
+            None => tr!("Searching…").to_string(),
         }
     }
 }

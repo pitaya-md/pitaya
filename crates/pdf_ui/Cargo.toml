@@ -16,6 +16,7 @@ path = "src/pdf_ui.rs"
 editor.workspace = true
 gpui.workspace = true
 image.workspace = true
+language = { workspace = true, features = ["gpui"] }
 log.workspace = true
 markdown.workspace = true
 markdown_ui.workspace = true
@@ -33,6 +34,7 @@ zeroize.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+language = { workspace = true, features = ["test-support"] }
 pdf = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
 tempfile.workspace = true

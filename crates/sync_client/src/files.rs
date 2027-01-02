@@ -212,7 +212,7 @@ impl VaultFiles {
         loop {
             let read = response
                 .read(&mut chunk)
-                .map_err(|error| TransportError(error.to_string()))?;
+                .map_err(|error| TransportError::Failed(error.to_string()))?;
             if read == 0 {
                 return Ok(decoder.finish()?);
             }

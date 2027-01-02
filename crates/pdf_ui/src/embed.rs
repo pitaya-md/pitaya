@@ -8,6 +8,7 @@ use gpui::{
     IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement, Styled, StyledImage,
     Subscription, Task, WeakEntity, Window, div, img, px,
 };
+use language::{Text, tr};
 use pdf::PageSize;
 use ui::{Button, ControlSize, Icon, IconName, Label, Spinner, ThemeContext, Tone};
 use workspace::{FileLink, LinkEnd, OpenIn, OpenVaultEvent, ShownNote, Workspace, find_link};
@@ -285,11 +286,11 @@ impl PdfEmbed {
     fn footer(&self, count: usize, cx: &Context<Self>) -> impl IntoElement + use<> {
         let page = self.page;
         let name = self.document.read(cx).path().name().to_owned();
-        let button = |id: &'static str, icon, label: &'static str| {
+        let button = |id: &'static str, icon, label: Text| {
             Button::icon_only(id, icon, label).size(ControlSize::Mini)
         };
         let edit = self.source.clone().map(|(editor, start)| {
-            button("pdf-edit", IconName::Pencil, "Edit Link").on_click(move |_, window, cx| {
+            button("pdf-edit", IconName::Pencil, tr!("Edit Link")).on_click(move |_, window, cx| {
                 editor.focus_handle(cx).focus(window, cx);
                 editor.update(cx, |editor, cx| {
                     editor.set_selections(Selection::caret(start), cx);
@@ -302,15 +303,19 @@ impl PdfEmbed {
                 .items_center()
                 .gap(px(4.))
                 .child(
-                    button("pdf-embed-previous", IconName::ChevronLeft, "Previous Page")
-                        .disabled(page == 0)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.step(page.saturating_sub(1), cx);
-                        })),
+                    button(
+                        "pdf-embed-previous",
+                        IconName::ChevronLeft,
+                        tr!("Previous Page"),
+                    )
+                    .disabled(page == 0)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.step(page.saturating_sub(1), cx);
+                    })),
                 )
-                .child(Label::new(format!("{} of {count}", page + 1)).tone(Tone::Muted))
+                .child(Label::new(tr!("{number} of {count}", number = page + 1)).tone(Tone::Muted))
                 .child(
-                    button("pdf-embed-next", IconName::ChevronRight, "Next Page")
+                    button("pdf-embed-next", IconName::ChevronRight, tr!("Next Page"))
                         .disabled(page + 1 >= count)
                         .on_click(cx.listener(move |this, _, _, cx| this.step(page + 1, cx))),
                 )
@@ -326,7 +331,7 @@ impl PdfEmbed {
             .children(pages)
             .children(edit)
             .child(
-                button("pdf-embed-open", IconName::ExternalLink, "Open in Tab")
+                button("pdf-embed-open", IconName::ExternalLink, tr!("Open in Tab"))
                     .on_click(cx.listener(Self::open)),
             )
     }
@@ -345,9 +350,11 @@ impl Render for PdfEmbed {
         let pixels = size.pixels(scale * window.scale_factor());
         let picture = document.picture(self.page, pixels).cloned();
         let message = match document.state() {
-            State::Open(_) if document.is_broken(self.page) => Some("This page cannot be shown"),
-            State::NeedsPassword { .. } => Some("This PDF needs a password"),
-            State::Failed(_) => Some("This PDF cannot be shown"),
+            State::Open(_) if document.is_broken(self.page) => {
+                Some(tr!("This page cannot be shown"))
+            }
+            State::NeedsPassword { .. } => Some(tr!("This PDF needs a password")),
+            State::Failed(_) => Some(tr!("This PDF cannot be shown")),
             _ => None,
         };
         let mut wants = Wants::default();
@@ -378,7 +385,7 @@ impl Render for PdfEmbed {
                 .child(img(picture).size_full().object_fit(gpui::ObjectFit::Fill)),
             (None, None) => sheet
                 .bg(gpui::white())
-                .child(Spinner::new("pdf-embed-opening", "Opening PDF")),
+                .child(Spinner::new("pdf-embed-opening", tr!("Opening PDF"))),
         };
         div()
             .w_full()

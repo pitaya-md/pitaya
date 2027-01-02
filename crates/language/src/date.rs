@@ -82,6 +82,39 @@ pub fn short_date_with_year(year: i16, month: u8, day: u8) -> String {
     tr!("{date}, {year}")
 }
 
+/// "January 5", or "5 de janeiro" in Portuguese.
+pub fn long_date(month: u8, day: u8) -> String {
+    long_date_in(current(), month, day)
+}
+
+/// "January 5, 2027", or "5 de janeiro de 2027" in Portuguese.
+pub fn long_date_with_year(year: i16, month: u8, day: u8) -> String {
+    let date = long_date(month, day);
+    tr!("{date}, {year}")
+}
+
+/// "5th", or "5" in Portuguese.
+pub fn day_of_month(day: u8) -> String {
+    let ending = match (current(), day % 10, day % 100) {
+        (Language::Portuguese, 1, 1) => "º",
+        (Language::Portuguese, ..) => "",
+        (Language::English, _, 11..=13) => "th",
+        (Language::English, 1, _) => "st",
+        (Language::English, 2, _) => "nd",
+        (Language::English, 3, _) => "rd",
+        (Language::English, ..) => "th",
+    };
+    format!("{day}{ending}")
+}
+
+fn long_date_in(language: Language, month_number: u8, day: u8) -> String {
+    let month = month(month_number).in_language(language);
+    match language {
+        Language::English => format!("{month} {day}"),
+        Language::Portuguese => format!("{day} de {}", month.to_lowercase()),
+    }
+}
+
 fn short_date_in(language: Language, month: u8, day: u8) -> String {
     let month = short_month(month).in_language(language);
     match language {
@@ -100,6 +133,7 @@ mod tests {
     fn puts_the_day_where_the_language_has_it() {
         assert_eq!(short_date_in(Language::English, 1, 5), "Jan 5");
         assert_eq!(short_date_in(Language::Portuguese, 12, 31), "31 de dez.");
+        assert_eq!(long_date_in(Language::Portuguese, 3, 31), "31 de março");
         assert_eq!(short_date_with_year(2027, 5, 1), "May 1, 2027");
         assert_eq!(weekday(7).in_language(Language::Portuguese), "Domingo");
     }

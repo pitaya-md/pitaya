@@ -5,6 +5,7 @@ use gpui::{
     ParentElement, Render, Styled, Subscription, Window, div, px,
 };
 use jiff::{Timestamp, tz::TimeZone};
+use language::{Text, short_date, tr};
 use markdown_ui::ReadingText;
 use settings_ui::{SettingsRow, SettingsSection};
 use ui::{Button, ButtonVariant, Label, ProgressBar, Switch, ThemeContext, rems_from_px};
@@ -34,7 +35,7 @@ pub(crate) struct UpdatesPage {
 
 fn button(
     id: &'static str,
-    label: &'static str,
+    label: Text,
     variant: ButtonVariant,
     is_disabled: bool,
     press: impl Fn(&mut Window, &mut App) + 'static,
@@ -52,7 +53,8 @@ fn megabytes(bytes: u64) -> String {
 
 fn time(at: Timestamp) -> String {
     let at = at.to_zoned(TimeZone::system());
-    at.strftime("%b %-d, %H:%M").to_string()
+    let day = short_date(at.month().unsigned_abs(), at.day().unsigned_abs());
+    format!("{day}, {}", at.strftime("%H:%M"))
 }
 
 impl UpdatesPage {
@@ -87,28 +89,39 @@ impl UpdatesPage {
             State::NotChecked | State::Checking | State::UpToDate | State::Failed(_) => {
                 format!("Pitaya {}", updater.current())
             }
-            State::Available(update, _) => format!("Pitaya {} is available", update.version),
-            State::Downloading { update, .. } => format!("Pitaya {} is on its way", update.version),
-            State::Ready(update, _) => format!("Pitaya {} is ready", update.version),
+            State::Available(update, _) => {
+                tr!("Pitaya {version} is available", version = update.version)
+            }
+            State::Downloading { update, .. } => {
+                tr!("Pitaya {version} is on its way", version = update.version)
+            }
+            State::Ready(update, _) => tr!("Pitaya {version} is ready", version = update.version),
         };
         let checked = updater.checked().map(time);
         let description = match state {
-            State::NotChecked => "Not checked yet".to_owned(),
-            State::Checking => "Looking for a new version".to_owned(),
+            State::NotChecked => tr!("Not checked yet").to_string(),
+            State::Checking => tr!("Looking for a new version").to_string(),
             State::UpToDate => {
                 let checked = checked.unwrap_or_default();
-                format!("This is the latest version. Last checked {checked}")
+                tr!("This is the latest version. Last checked {checked}")
             }
-            State::Available(_, obstacle) => format!("{obstacle}. Download it from its page"),
+            State::Available(_, obstacle) => tr!("{obstacle}. Download it from its page"),
             State::Downloading { done, size, .. } => {
                 let (done, size) = (done.load(Ordering::Relaxed), size.load(Ordering::Relaxed));
-                format!("{} of {}", megabytes(done), megabytes(size))
+                tr!(
+                    "{done} of {size}",
+                    done = megabytes(done),
+                    size = megabytes(size)
+                )
             }
             State::Ready(..) if updater.installs_on_quit(cx) => {
-                "It takes the place of this version when Pitaya quits".to_owned()
+                tr!("It takes the place of this version when Pitaya quits").to_string()
             }
-            State::Ready(..) => "It waits until you restart Pitaya from here".to_owned(),
-            State::Failed(_) => format!("Last checked {}", checked.unwrap_or_default()),
+            State::Ready(..) => tr!("It waits until you restart Pitaya from here").to_string(),
+            State::Failed(_) => tr!(
+                "Last checked {checked}",
+                checked = checked.unwrap_or_default()
+            ),
         };
         let problem = match state {
             State::Failed(problem) => Some(problem.clone()),
@@ -126,18 +139,24 @@ impl UpdatesPage {
         if let State::Ready(..) = state {
             let restart = move |_: &mut Window, cx: &mut App| updater.update(cx, Updater::restart);
             let id = "updates.restart";
-            return button(id, "Restart Now", ButtonVariant::Default, false, restart);
+            return button(
+                id,
+                tr!("Restart Now"),
+                ButtonVariant::Default,
+                false,
+                restart,
+            );
         }
         if let State::Available(update, _) = state {
             let page = update.page.to_string();
             let open = move |_: &mut Window, cx: &mut App| cx.open_url(&page);
-            let (id, label) = ("updates.page", "Open Download Page");
+            let (id, label) = ("updates.page", tr!("Open Download Page"));
             return button(id, label, ButtonVariant::Default, false, open);
         }
         let check = move |_: &mut Window, cx: &mut App| updater.update(cx, Updater::check);
         let label = match state {
-            State::Failed(_) => "Try Again",
-            _ => "Check for Updates",
+            State::Failed(_) => tr!("Try Again"),
+            _ => tr!("Check for Updates"),
         };
         let id = "updates.check";
         button(id, label, ButtonVariant::Secondary, state.is_busy(), check)
@@ -149,7 +168,7 @@ impl UpdatesPage {
         };
         let size = size.load(Ordering::Relaxed).max(1);
         let share = done.load(Ordering::Relaxed) as f32 / size as f32;
-        let bar = ProgressBar::new("updates.progress", "Download", share);
+        let bar = ProgressBar::new("updates.progress", tr!("Download"), share);
         Some(div().px(rems_from_px(16.)).py(rems_from_px(12.)).child(bar))
     }
 
@@ -158,7 +177,7 @@ impl UpdatesPage {
         if !matches!(updater.state(), State::Ready(..)) || updater.failure().is_some() {
             return None;
         }
-        let (id, label) = ("updates.on-quit", "Install when Pitaya quits");
+        let (id, label) = ("updates.on-quit", tr!("Install when Pitaya quits"));
         let switch = Switch::new(id, label, updater.installs_on_quit(cx))
             .hide_label()
             .on_toggle(|is_on, _, cx| Updater::set_installs_on_quit(is_on, cx));
@@ -167,7 +186,10 @@ impl UpdatesPage {
 
     fn news(&self, cx: &App) -> Option<Div> {
         let notes = self.notes.clone()?;
-        let title = format!("What’s New in {}", self.updater.read(cx).news()?.0);
+        let title = tr!(
+            "What’s New in {version}",
+            version = self.updater.read(cx).news()?.0
+        );
         let title = Label::new(title).weight(FontWeight::SEMIBOLD);
         Some(
             div()

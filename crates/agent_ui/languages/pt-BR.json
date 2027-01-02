@@ -198,6 +198,7 @@
 	"Takes the place of": "Fica no lugar de",
 	"The access can only read now.": "Agora o acesso é só de leitura.",
 	"The access changes to Read first, so that nothing is written meanwhile.": "Antes, o acesso passa a ser só de leitura, para que nada seja escrito enquanto isso.",
+	"The access of the agent did not change": "O acesso do agente não mudou",
 	"The agent says “Not used yet” in the settings until the line works.": "Nas configurações, o agente aparece como “Ainda não foi usado” até a linha funcionar.",
 	"The change is undone.": "A mudança foi desfeita.",
 	"The current texts stay in version history.": "Os textos atuais ficam no histórico de versões.",

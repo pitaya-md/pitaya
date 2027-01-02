@@ -1,6 +1,6 @@
 //! Turns the blocks of a page into the Markdown of a note.
 
-use import::{Findings, Fitted};
+use import::{Findings, Fitted, Links};
 use markdown::PatchError;
 use notion_client::{Block as Source, Id};
 use serde_json::Value;
@@ -11,7 +11,6 @@ use crate::{
     callout::callout,
     column::words,
     convert::{about, with_properties},
-    links::Links,
 };
 use html_markdown::{
     blocks::{Block, Kind, add_line, code_of, heading, item_of, join, math, quote, table_of},

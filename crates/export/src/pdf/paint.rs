@@ -22,6 +22,7 @@ use krilla::{
     },
     text::{Font, GlyphId, KrillaGlyph},
 };
+use language::tr;
 use parley::{Glyph, GlyphRun, PositionedLayoutItem};
 use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 
@@ -80,7 +81,7 @@ pub(crate) fn paint(title: &str, mut flow: Flow, sheets: &[Sheet]) -> Result<Vec
     };
     for sheet in sheets {
         let settings = PageSettings::from_wh(PAGE_WIDTH, PAGE_HEIGHT)
-            .ok_or_else(|| PdfError::Document("the page has no size".to_owned()))?;
+            .ok_or_else(|| PdfError::Document(tr!("the page has no size").to_string()))?;
         let mut page = document.start_page_with(settings);
         let mut surface = page.surface();
         for ground in &flow.grounds {

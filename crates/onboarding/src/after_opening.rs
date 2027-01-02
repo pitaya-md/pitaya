@@ -1,13 +1,20 @@
 use std::sync::Arc;
 
 use gpui::{App, Context, Global, Window, WindowId};
+use language::{Language, Text, tr};
 use rustc_hash::FxHashMap;
 use settings::{ColorScheme, VaultSettings};
 use vault::{Vault, VaultPath};
 use workspace::{Commands, Workspace};
 
-const WELCOME: &str = include_str!("welcome.md");
-const WELCOME_NAME: &str = "Welcome to Pitaya.md";
+const WELCOME_NAME: Text = tr!("Welcome to Pitaya.md");
+
+fn welcome(language: Language) -> &'static str {
+    match language {
+        Language::English => include_str!("welcome.md"),
+        Language::Portuguese => include_str!("welcome.pt-BR.md"),
+    }
+}
 
 /// Whether a person has put nothing in this vault yet: it is empty, or it has only the welcome note as
 /// it was made. Blocks.
@@ -16,9 +23,12 @@ pub fn is_untouched(vault: &Vault) -> bool {
     let mut entries = files.entries();
     match (entries.next(), entries.next()) {
         (None, _) => true,
-        (Some(only), None) if only.name() == WELCOME_NAME => vault
-            .read(only.path())
-            .is_ok_and(|note| *note.text == *WELCOME),
+        (Some(only), None) => Language::ALL.into_iter().any(|language| {
+            only.name() == WELCOME_NAME.in_language(language)
+                && vault
+                    .read(only.path())
+                    .is_ok_and(|note| *note.text == *welcome(language))
+        }),
         _ => false,
     }
 }
@@ -102,17 +112,19 @@ impl AfterOpening {
 }
 
 fn add_welcome_note(workspace: &Workspace, window: &Window, cx: &mut Context<Workspace>) {
-    let path = match VaultPath::parse(WELCOME_NAME) {
+    let path = match VaultPath::parse(WELCOME_NAME.as_str()) {
         Ok(path) => path,
         Err(error) => return log::error!("the name of the welcome note is wrong: {error}"),
     };
     let vault = workspace.vault().clone();
-    let created = vault.update(cx, |vault, cx| vault.create_file(path, WELCOME.into(), cx));
+    let created = vault.update(cx, |vault, cx| {
+        vault.create_file(path, welcome(language::current()).into(), cx)
+    });
     cx.spawn_in(window, async move |this, cx| {
         let created = created.await;
         this.update_in(cx, |this, window, cx| match created {
             Ok(note) => this.open_path(note, None, window, cx),
-            Err(error) => this.report("The Welcome Note Was Not Made", &error, cx),
+            Err(error) => this.report(tr!("The Welcome Note Was Not Made").as_str(), &error, cx),
         })
         .ok();
     })

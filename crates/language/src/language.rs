@@ -28,7 +28,10 @@ mod text;
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
-pub use date::{month, short_date, short_date_with_year, short_month, short_weekday, weekday};
+pub use date::{
+    day_of_month, long_date, long_date_with_year, month, short_date, short_date_with_year,
+    short_month, short_weekday, weekday,
+};
 pub use language_macros::tr;
 pub use number::number;
 #[cfg(feature = "test-support")]

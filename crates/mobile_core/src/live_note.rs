@@ -1320,15 +1320,12 @@ mod tests {
             base: AccessLevel::View,
             rules: Vec::new(),
         };
-        socket.close_rooms(EMAIL, 1012);
-        wait_until("ada is alone", || {
-            ada.turn(false);
-            let mut state = ada.live.state.lock();
-            (state.joined()).is_some_and(|joined| !joined.sharing.is_settled())
-        });
         socket.hang_rooms(true);
+        // The server finishes the turn in which it still reads.
+        thread::sleep(Duration::from_millis(500));
         ada.type_at(4, "mine\n");
         server.set_access(&VaultId::new(VAULT.to_owned()), EMAIL, access);
+        socket.close_rooms(EMAIL, 1012);
         socket.hang_rooms(false);
         wait_until("ada shows the text of everyone again", || {
             bob.turn(false);

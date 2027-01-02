@@ -1,4 +1,5 @@
 use gpui::{App, AppContext, Entity};
+use language::tr;
 use live_index::{Answered, LiveIndex};
 use notes_index::Snapshot;
 use workspace::{OpenVault, PanelBadge};
@@ -19,8 +20,8 @@ pub(crate) fn due_badge(vault: &Entity<OpenVault>, cx: &mut App) -> Entity<Panel
         cx.subscribe(&tasks, |badge: &mut PanelBadge, tasks, _: &Answered, cx| {
             badge.0 = match tasks.read(cx).latest(cx).copied().unwrap_or_default() {
                 0 => None,
-                count @ ..=MOST_COUNTED => Some(format!("{count} due").into()),
-                _ => Some(format!("{MOST_COUNTED}+ due").into()),
+                count @ ..=MOST_COUNTED => Some(tr!("{count} due").into()),
+                _ => Some(tr!("{count}+ due", count = MOST_COUNTED).into()),
             };
             cx.notify();
         })

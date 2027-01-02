@@ -1,3 +1,4 @@
+use language::tr;
 use std::fmt::Write;
 
 use crate::{
@@ -77,7 +78,7 @@ impl Writer<'_> {
             }
             Block::Math(source) => format!("$$\n{source}\n$$\n"),
             Block::Diagram(it) => match it.kind {
-                DiagramKind::Mermaid => "Mermaid diagram\n".to_owned(),
+                DiagramKind::Mermaid => format!("{}\n", tr!("Mermaid diagram")),
                 DiagramKind::Drawing => self.block(&instead(it)),
             },
             Block::Quote(children) => indented(&self.blocks(children), "> "),

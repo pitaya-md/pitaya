@@ -3,7 +3,7 @@ use gpui::{
     SharedString, Styled, Subscription, WeakEntity, Window, div,
 };
 use settings_ui::open_settings;
-use ui::{Button, IconName, MenuItem, Popover, Spinner, rems_from_px};
+use ui::{Button, IconName, Menu, MenuItem, Popover, Spinner, rems_from_px};
 use workspace::{
     ActiveItem, Commands, IdTaken, StatusItem, StatusItemKind, StatusItemKinds, StatusPlace,
     Workspace,
@@ -109,6 +109,13 @@ impl Render for SyncStatus {
                 }
             };
             let pause = if state.is_paused() { "Resume" } else { "Pause" };
+            let menu = state.news().into_iter().fold(menu, Menu::heading);
+            let menu = match state.summary().and_then(|summary| summary.remedy()) {
+                Some(label) => menu
+                    .item(MenuItem::new(label, |_, cx| open_settings(Some(PAGE), cx)))
+                    .separator(),
+                None => menu,
+            };
             let has_conflicts = !state.conflicts().is_empty();
             let menu = match command_item("sync.conflicts", cx).filter(|_| has_conflicts) {
                 Some(item) => menu.item(item).separator(),

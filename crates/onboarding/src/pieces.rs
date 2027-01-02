@@ -12,6 +12,7 @@ use gpui::{
     px, relative,
 };
 use jiff::{Timestamp, ToSpan, Zoned, tz::TimeZone};
+use language::{Text, long_date, long_date_with_year, tr};
 use settings::AppearanceSettings;
 use settings_ui::theme_for;
 use ui::{
@@ -177,7 +178,7 @@ impl RenderOnce for Quiet {
 
 /// Where a new folder goes.
 pub fn location(folder: &Path, change: impl Fn(&mut Window, &mut App) + 'static, cx: &App) -> Div {
-    let change = Button::new("start.change", "Change…")
+    let change = Button::new("start.change", tr!("Change…"))
         .variant(ButtonVariant::Ghost)
         .size(ControlSize::Small)
         .on_click(move |_, window, cx| change(window, cx));
@@ -211,16 +212,16 @@ pub fn day(time: Timestamp) -> String {
     let day = time.to_zoned(TimeZone::system()).date();
     let today = Zoned::now().date();
     if day == today {
-        return "Today".to_owned();
+        return tr!("Today").to_string();
     }
     if day.checked_add(1.day()).ok() == Some(today) {
-        return "Yesterday".to_owned();
+        return tr!("Yesterday").to_string();
     }
-    let format = match day.year() == today.year() {
-        true => "%B %-d",
-        false => "%B %-d, %Y",
-    };
-    day.strftime(format).to_string()
+    let (month, number) = (day.month().unsigned_abs(), day.day().unsigned_abs());
+    match day.year() == today.year() {
+        true => long_date(month, number),
+        false => long_date_with_year(day.year(), month, number),
+    }
 }
 
 pub fn small(cx: &App) -> Pixels {
@@ -324,7 +325,7 @@ pub fn main_button(
         .child(button)
 }
 
-pub fn field(label: &'static str) -> Div {
+pub fn field(label: impl Into<SharedString>) -> Div {
     let label = Label::new(label).weight(FontWeight::MEDIUM);
     div().flex().flex_col().gap(rems_from_px(6.)).child(label)
 }
@@ -332,8 +333,8 @@ pub fn field(label: &'static str) -> Div {
 /// A switch with what it does.
 pub fn option(
     id: &'static str,
-    label: &'static str,
-    text: &'static str,
+    label: Text,
+    text: Text,
     is_on: bool,
     toggle: impl Fn(bool, &mut Window, &mut App) + 'static,
     cx: &App,
@@ -343,7 +344,7 @@ pub fn option(
         .text_size(small(cx))
         .text_color(cx.theme().colors.text_secondary)
         .line_height(relative(1.45))
-        .child(text);
+        .child(text.as_str());
     div()
         .flex()
         .items_center()
@@ -393,10 +394,17 @@ impl Paper {
                     .text_size(rems_from_px(10.))
                     .line_height(relative(1.25))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child("Memory and sleep"),
+                    .child(tr!("Memory and sleep").as_str()),
             )
-            .child("Sleep is not a break from studying. It is when the brain decides what stays.")
-            .child(div().text_color(self.link).child("Neuroscience class"))
+            .child(
+                tr!("Sleep is not a break from studying. It is when the brain decides what stays.")
+                    .as_str(),
+            )
+            .child(
+                div()
+                    .text_color(self.link)
+                    .child(tr!("Neuroscience class").as_str()),
+            )
     }
 
     /// This note with the right half of another one over it.

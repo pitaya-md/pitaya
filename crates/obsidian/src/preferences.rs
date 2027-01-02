@@ -5,9 +5,10 @@ use serde_json::Value;
 use vault::VaultPath;
 
 use crate::{
-    Finding, Graph, Source,
+    Finding, Graph, Hotkey, Source,
     config::{Config, text},
     date_format::from_moment,
+    hotkeys::hotkeys,
 };
 
 const DATE_FORMAT: &str = "yyyy-MM-dd";
@@ -27,6 +28,7 @@ pub struct Preferences {
     /// Patterns as in a `.gitignore`, for what Obsidian leaves out of its search.
     pub excluded: Vec<String>,
     pub graph: Graph,
+    pub hotkeys: Vec<Hotkey>,
 }
 
 /// What the person chose for the look of Obsidian. Absent is what they left as it was.
@@ -126,9 +128,6 @@ impl Source {
         for snippet in snippets.and_then(Value::as_array).into_iter().flatten() {
             findings.add(Finding::CssSnippet, snippet.as_str().unwrap_or_default());
         }
-        for command in config.hotkeys.keys() {
-            findings.add(Finding::Hotkey, command);
-        }
         let mut bookmarks = Vec::new();
         self.read_bookmarks(&config.bookmarks, &place, &mut bookmarks, &mut findings);
         let preferences = Preferences {
@@ -140,6 +139,7 @@ impl Source {
             properties: properties(config, &mut findings),
             excluded: excluded(config, folder, &mut findings),
             graph: Graph::read(&config.graph, &mut findings),
+            hotkeys: hotkeys(&config.hotkeys, &mut findings),
         };
         (preferences, findings)
     }

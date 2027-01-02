@@ -6,8 +6,10 @@
 mod bundle;
 mod daily;
 mod definition;
+
+language::translations!();
 #[cfg(test)]
-mod fixtures;
+mod fixture_tests;
 mod group;
 mod library;
 mod render;

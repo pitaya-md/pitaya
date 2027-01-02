@@ -3,6 +3,7 @@ use std::{path::Path, sync::Arc, time::Duration};
 use futures::lock::Mutex;
 use gpui::{App, AppContext, Context, Entity, EntityId, SharedString, Task, WeakEntity};
 use jiff::{SignedDuration, Timestamp};
+use language::tr;
 use marketplace::{Blocks, Catalog, Entry, EntryId, Kind, Package, Web, clean_up, uninstall};
 use plugin_manifest::PluginId;
 use plugin_ui::{BlockedPlugins, Plugins, are_allowed};
@@ -429,7 +430,7 @@ impl Place {
         cx: &mut gpui::AsyncApp,
         change: impl FnOnce(&vault::Vault) -> Result<(), String> + Send + 'static,
     ) -> Result<(), String> {
-        let plugins = self.plugins().ok_or("the vault was closed")?;
+        let plugins = self.plugins().ok_or(tr!("the vault was closed"))?;
         match entry.kind {
             Kind::Plugin => {
                 let id = plugin_id(entry)?;
@@ -459,7 +460,7 @@ impl Place {
     }
 
     async fn forget_plugin(&self, entry: &Entry, cx: &mut gpui::AsyncApp) -> Result<(), String> {
-        let plugins = self.plugins().ok_or("the vault was closed")?;
+        let plugins = self.plugins().ok_or(tr!("the vault was closed"))?;
         let id = plugin_id(entry)?;
         let forgotten = plugins.update(cx, |plugins, cx| {
             plugins.turn_off(&id, cx);

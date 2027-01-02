@@ -1,6 +1,6 @@
 //! Turns a page into the Markdown of a note.
 
-use import::{Findings, Fitted, portable};
+use import::{Findings, Fitted, Links, portable};
 use markdown::{PatchError, PropertyChange, Value, patch_frontmatter};
 use notes_index::IncomingLinks;
 
@@ -9,7 +9,6 @@ use crate::{
     callout::callout,
     column::{is_choice, shown_text, words},
     database::{Collection, Database, is_collection, is_collection_title},
-    links::Links,
     report::settings,
     source::SourceFile,
 };

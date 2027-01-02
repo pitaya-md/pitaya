@@ -4,6 +4,7 @@ use gpui::{
     App, AppContext, Context, Entity, EntityId, Global, SharedString, Subscription, Task,
     WeakEntity,
 };
+use language::tr;
 use properties::{
     Authors, Collation, Factory, Label, NewProperty, NoteStamps, PropertyDefinition, PropertyId,
     PropertyOption, PropertyType, PropertyTypes, ResolvedProperty, SchemaError, StoredSchema,
@@ -186,7 +187,7 @@ impl VaultProperties {
     ) -> Task<Result<R, VaultSchemaError>> {
         let (vault, types) = (self.vault.clone(), self.types.clone());
         let change = self.open.update(cx, |open, _| {
-            open.begin_change("Properties", ChangeWait::Disk)
+            open.begin_change(tr!("Properties"), ChangeWait::Disk)
         });
         let changed = cx.background_spawn(async move {
             let path = StatePath::parse(StoredSchema::PATH)?;

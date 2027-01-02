@@ -4,6 +4,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Subscription, Task, Window, canvas, div,
     prelude::FluentBuilder,
 };
+use language::{Text, tr};
 use markdown_ui::ReadingText;
 use marketplace::{Browse, Catalog, Entry, GroupKind, Kind, Sort};
 use plugin_ui::Plugins;
@@ -23,7 +24,8 @@ use crate::{
 
 const LIST_WIDTH: Rems = rems_from_px(320.);
 const DETAIL_WIDTH: Rems = rems_from_px(680.);
-const STALE: &str = "Pitaya could not reach the marketplace. This is the last list that it read.";
+const STALE: Text =
+    tr!("Pitaya could not reach the marketplace. This is the last list that it read.");
 /// Below this width, the list and what it leads to take turns.
 const TWO_COLUMNS: Rems = rems_from_px(720.);
 
@@ -56,7 +58,7 @@ impl MarketplacePage {
             let store = store.clone();
             Task::ready(Ok(cx.new(|cx| Self::new(store, &request, window, cx))))
         };
-        ItemKind::new(Self::ID, "Marketplace", open).icon(IconName::Grid)
+        ItemKind::new(Self::ID, tr!("Marketplace"), open).icon(IconName::Grid)
     }
 
     fn new(
@@ -67,7 +69,7 @@ impl MarketplacePage {
     ) -> Self {
         let config = &request.vault.read(cx).config().clone();
         let search = cx.new(|cx| {
-            TextField::search("Search the marketplace", window, cx).placeholder("Search")
+            TextField::search(tr!("Search the marketplace"), window, cx).placeholder(tr!("Search"))
         });
         let settings = config.read(cx).settings.clone();
         let detail_scroll = ScrollHandle::new();
@@ -203,10 +205,10 @@ impl MarketplacePage {
             .text_size(rems_from_px(20.))
             .font_weight(FontWeight::MEDIUM)
             .role(Role::Heading)
-            .child("Marketplace");
+            .child(tr!("Marketplace").as_str());
         let this = cx.weak_entity();
         let current = self.sort;
-        let sort = Button::icon_only("marketplace-sort", IconName::Sliders, "Sort");
+        let sort = Button::icon_only("marketplace-sort", IconName::Sliders, tr!("Sort"));
         let sort = Popover::menu(sort, move |menu, _, _| {
             Sort::ALL.into_iter().fold(menu, |menu, sort| {
                 let this = this.clone();
@@ -226,7 +228,7 @@ impl MarketplacePage {
             None => self.store.read(cx).is_refreshing,
         };
         let store = self.store.clone();
-        let refresh = Button::icon_only("marketplace-refresh", IconName::Reload, "Refresh")
+        let refresh = Button::icon_only("marketplace-refresh", IconName::Reload, tr!("Refresh"))
             .disabled(is_refreshing)
             .on_click(move |_, _, cx| match &templates {
                 Some(templates) => templates.update(cx, TemplateMarket::refresh),
@@ -243,8 +245,8 @@ impl MarketplacePage {
     fn render_kinds(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         SegmentedControl::new(
             "marketplace-kind",
-            "What to browse",
-            ["Plugins", "Themes", "Templates"],
+            tr!("What to browse"),
+            [tr!("Plugins"), tr!("Themes"), tr!("Templates")],
             match (self.shows_templates, self.kind) {
                 (true, _) => 2,
                 (false, Kind::Theme) => 1,
@@ -288,17 +290,17 @@ impl MarketplacePage {
         }
         if groups.is_empty() {
             let nothing = match (query.trim().is_empty(), self.kind) {
-                (false, _) => "Nothing matches your search",
-                (true, Kind::Plugin) => "The marketplace has no plugins",
-                (true, Kind::Theme) => "The marketplace has no themes",
+                (false, _) => tr!("Nothing matches your search"),
+                (true, Kind::Plugin) => tr!("The marketplace has no plugins"),
+                (true, Kind::Theme) => tr!("The marketplace has no themes"),
             };
             return vec![list_note(nothing).into_any_element()];
         }
         let groups = groups.into_iter().map(|group| {
             let title = match group.kind {
-                GroupKind::Updates => "To Update",
-                GroupKind::Installed => "Installed",
-                GroupKind::Available => "Discover",
+                GroupKind::Updates => tr!("To Update"),
+                GroupKind::Installed => tr!("Installed"),
+                GroupKind::Available => tr!("Discover"),
             };
             let is_update = group.kind == GroupKind::Updates;
             let rows = group.entries.into_iter();
@@ -324,11 +326,11 @@ impl MarketplacePage {
             return row;
         };
         if self.store.read(cx).is_working(place, entry) {
-            return row.end(Spinner::new("marketplace-row-working", "Working"));
+            return row.end(Spinner::new("marketplace-row-working", tr!("Working")));
         }
         if is_update {
             let (store, place, entry) = (self.store.clone(), place.clone(), entry.clone());
-            let update = Button::new(format!("update-{}", entry.id), "Update")
+            let update = Button::new(format!("update-{}", entry.id), tr!("Update"))
                 .variant(ButtonVariant::Secondary)
                 .size(ControlSize::Small)
                 .on_click(move |_, _, cx| {
@@ -362,15 +364,19 @@ impl MarketplacePage {
                             .flex()
                             .justify_center()
                             .p(rems_from_px(20.))
-                            .child(Spinner::new("marketplace-loading", "Loading"))
+                            .child(Spinner::new("marketplace-loading", tr!("Loading")))
                             .into_any_element(),
                     ]
                 }
                 Loaded::Failed(problem) => {
                     let store = self.store.clone();
                     let retry = move |cx: &mut App| store.update(cx, Marketplace::refresh);
-                    let problem =
-                        list_problem("The marketplace did not load", problem.clone(), retry, cx);
+                    let problem = list_problem(
+                        tr!("The marketplace did not load"),
+                        problem.clone(),
+                        retry,
+                        cx,
+                    );
                     let mut rows = self.render_groups(&Catalog::default(), cx);
                     rows.push(problem);
                     rows
@@ -442,9 +448,9 @@ impl MarketplacePage {
     ) -> AnyElement {
         let Some(chosen) = self.render_chosen(window, cx) else {
             let what = match (self.shows_templates, self.kind) {
-                (true, _) => "Choose a template to see what is in it",
-                (false, Kind::Plugin) => "Choose a plugin to see what it does",
-                (false, Kind::Theme) => "Choose a theme to see how it looks",
+                (true, _) => tr!("Choose a template to see what is in it"),
+                (false, Kind::Plugin) => tr!("Choose a plugin to see what it does"),
+                (false, Kind::Theme) => tr!("Choose a theme to see how it looks"),
             };
             return div()
                 .size_full()
@@ -455,7 +461,7 @@ impl MarketplacePage {
                 .into_any_element();
         };
         let back = is_narrow.then(|| {
-            let back = Button::new("marketplace-back", "Marketplace")
+            let back = Button::new("marketplace-back", tr!("Marketplace"))
                 .variant(ButtonVariant::Ghost)
                 .icon(IconName::ChevronLeft)
                 .on_click(cx.listener(|this, _, _, cx| this.go_back(cx)));
@@ -512,7 +518,7 @@ pub(crate) fn list_note(text: impl Into<SharedString>) -> impl IntoElement {
 
 /// Says why there is no list, with a way to ask for it again.
 pub(crate) fn list_problem(
-    title: &'static str,
+    title: Text,
     problem: SharedString,
     retry: impl Fn(&mut App) + 'static,
     cx: &App,
@@ -529,18 +535,11 @@ pub(crate) fn list_problem(
         .child(Label::new(title).weight(FontWeight::MEDIUM))
         .child(div().text_color(color).child(problem))
         .child(
-            Button::new("marketplace-retry", "Try Again")
+            Button::new("marketplace-retry", tr!("Try Again"))
                 .variant(ButtonVariant::Secondary)
                 .on_click(move |_, _, cx| retry(cx)),
         )
         .into_any_element()
-}
-
-pub(crate) fn count(count: u64, what: &str) -> String {
-    match count {
-        1 => format!("1 {what}"),
-        count => format!("{count} {what}s"),
-    }
 }
 
 impl EventEmitter<ItemEvent> for MarketplacePage {}
@@ -553,7 +552,7 @@ impl Focusable for MarketplacePage {
 
 impl Item for MarketplacePage {
     fn title(&self, _: &App) -> SharedString {
-        "Marketplace".into()
+        tr!("Marketplace").into()
     }
 }
 

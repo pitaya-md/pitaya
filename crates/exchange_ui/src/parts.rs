@@ -15,6 +15,8 @@ use ui::{Button, Label, TextField, ThemeContext, Tone, rems_from_px};
 use vault::VaultPath;
 use workspace::{OpenVault, Workspace};
 
+use crate::apps::OtherApp;
+
 const WIDTH: f32 = 520.;
 const MOST_LEFT_OUT_SHOWN: usize = 20;
 
@@ -26,10 +28,26 @@ pub(crate) fn choose<F: Future<Output = ()>>(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) {
+    let open = async move |chosen: Vec<PathBuf>, this, cx| {
+        if let Some(chosen) = chosen.into_iter().next() {
+            open(chosen, this, cx).await;
+        }
+    };
+    choose_all(options, failure, open, window, cx);
+}
+
+/// Does the same for several files.
+pub(crate) fn choose_all<F: Future<Output = ()>>(
+    options: PathPromptOptions,
+    failure: &'static str,
+    open: impl FnOnce(Vec<PathBuf>, WeakEntity<Workspace>, AsyncWindowContext) -> F + 'static,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
     let chosen = cx.prompt_for_paths(options);
     cx.spawn_in(window, async move |this, cx| {
         let chosen = match chosen.await {
-            Ok(Ok(Some(paths))) => paths.into_iter().next(),
+            Ok(Ok(Some(paths))) => Some(paths),
             Ok(Err(error)) => {
                 this.update(cx, |this, cx| this.report(failure, &error, cx))
                     .ok();
@@ -134,6 +152,7 @@ pub(crate) fn labeled_folder(field: &Entity<TextField>) -> Div {
 
 /// What is imported, and how much it is.
 pub(crate) fn source_title(
+    app: OtherApp,
     name: String,
     notes: usize,
     others: usize,
@@ -153,6 +172,7 @@ pub(crate) fn source_title(
         .flex()
         .items_center()
         .gap(rems_from_px(12.))
+        .child(app.icon())
         .child(name)
         .children(change)
 }

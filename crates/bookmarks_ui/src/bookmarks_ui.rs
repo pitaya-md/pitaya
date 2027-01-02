@@ -7,6 +7,7 @@ use gpui::{
     IntoElement, ParentElement, Pixels, Render, SharedString, Styled, Subscription, WeakEntity,
     Window,
 };
+use language::{Text, tr};
 use live_index::{LiveIndex, title};
 use notes_index::{Bookmarks, BookmarksError};
 use row_list::{Row, RowList, RowListEvent, RowPlace};
@@ -23,11 +24,13 @@ use workspace::{
 
 use relink::NoteChoice;
 
+language::translations!();
+
 /// Adds the panel and its commands. Call it after `workspace::init`.
 pub fn init(cx: &mut App) -> Result<(), IdTaken> {
     row_list::init(cx);
     PanelKinds::add(BookmarksPanel::kind(), cx)?;
-    let toggle = Command::in_workspace("bookmarks.toggle", "Pin or Unpin Note", toggle)
+    let toggle = Command::in_workspace("bookmarks.toggle", tr!("Pin or Unpin Note"), toggle)
         .keys("cmd-shift-b")
         .menu(MenuName::File, 4)
         .page_menu(1)
@@ -39,10 +42,10 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
             let index = LiveIndex::of(vault, cx);
             let is_pinned = index.read(cx).bookmarks().contains(&note);
             let label = match (is_pinned, note == *file) {
-                (true, true) => "Unpin Note",
-                (false, true) => "Pin Note",
-                (true, false) => "Unpin",
-                (false, false) => "Pin",
+                (true, true) => tr!("Unpin Note"),
+                (false, true) => tr!("Pin Note"),
+                (true, false) => tr!("Unpin"),
+                (false, false) => tr!("Pin"),
             };
             let icon = match is_pinned {
                 true => IconName::BookmarkFilled,
@@ -50,7 +53,7 @@ pub fn init(cx: &mut App) -> Result<(), IdTaken> {
             };
             (label.into(), icon)
         });
-    Commands::register("Bookmarks", [toggle], cx)
+    Commands::register(tr!("Bookmarks"), [toggle], cx)
 }
 
 /// Adds or removes the bookmark of the note that commands are about, or of the open note when a
@@ -69,8 +72,8 @@ fn toggle_note(note: VaultPath, workspace: &Workspace, cx: &mut Context<Workspac
     let is_bookmarked = !index.read(cx).bookmarks().contains(&note);
     let name = title(&note).to_owned();
     let done = match is_bookmarked {
-        true => format!("“{name}” is pinned"),
-        false => format!("“{name}” is not pinned any more"),
+        true => tr!("“{name}” is pinned"),
+        false => tr!("“{name}” is not pinned any more"),
     };
     let handle = cx.weak_entity();
     change(
@@ -101,7 +104,11 @@ fn change(
                 }
                 (Ok(()), None) => {}
                 (Err(error), _) => {
-                    workspace.report("The pinned notes were not changed", &error, cx);
+                    workspace.report(
+                        tr!("The pinned notes were not changed").as_str(),
+                        &error,
+                        cx,
+                    );
                 }
             })
             .ok();
@@ -156,7 +163,14 @@ impl BookmarksPanel {
         let open = |request, window: &mut Window, cx: &mut App| {
             cx.new(|cx| Self::new(request, window, cx))
         };
-        PanelKind::new(Self::ID, "Pinned", IconName::Bookmark, Side::Left, open).section()
+        PanelKind::new(
+            Self::ID,
+            tr!("Pinned"),
+            IconName::Bookmark,
+            Side::Left,
+            open,
+        )
+        .section()
     }
 
     fn new(request: OpenPanel, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -164,7 +178,7 @@ impl BookmarksPanel {
             vault, workspace, ..
         } = request;
         let index = LiveIndex::of(&vault, cx);
-        let list = cx.new(|cx| RowList::new("Pinned", cx));
+        let list = cx.new(|cx| RowList::new(tr!("Pinned"), cx));
         let mut panel = Self {
             _subscriptions: [
                 cx.observe(&index, |this, _, cx| this.show_rows(cx)),
@@ -203,7 +217,7 @@ impl BookmarksPanel {
         let rows: Vec<_> = rows.collect();
         self.list.update(cx, |list, cx| {
             list.set_ordered(rows.len() > 1, cx);
-            list.set_rows(rows, "No pinned notes", cx);
+            list.set_rows(rows, tr!("No pinned notes"), cx);
         });
         cx.notify();
     }
@@ -249,17 +263,17 @@ impl BookmarksPanel {
     }
 
     fn ask(&self, note: &VaultPath, window: &mut Window, cx: &mut Context<Self>) {
-        let button = |label: &'static str, role| AlertButton {
+        let button = |label: Text, role| AlertButton {
             label: label.into(),
             role,
         };
         let alert = Alert {
-            title: format!("“{}” is not there anymore", title(note)).into(),
-            message: "It was moved or deleted while Pitaya did not look.".into(),
+            title: tr!("“{note}” is not there anymore", note = title(note)).into(),
+            message: tr!("It was moved or deleted while Pitaya did not look.").into(),
             buttons: vec![
-                button("Find Note…", ButtonRole::Default),
-                button("Unpin Note", ButtonRole::Normal),
-                button("Cancel", ButtonRole::Cancel),
+                button(tr!("Find Note…"), ButtonRole::Default),
+                button(tr!("Unpin Note"), ButtonRole::Normal),
+                button(tr!("Cancel"), ButtonRole::Cancel),
             ],
         };
         let answer = show_alert(&alert, window, cx);
@@ -285,7 +299,7 @@ impl BookmarksPanel {
         picker.update(cx, |picker, cx| picker.set_query(&name, cx));
         self.workspace
             .update(cx, |workspace, cx| {
-                workspace.open_modal(ModalKind::Command, "Find note", picker, window, cx);
+                workspace.open_modal(ModalKind::Command, tr!("Find note"), picker, window, cx);
             })
             .ok();
     }
@@ -323,8 +337,9 @@ impl Panel for BookmarksPanel {
 impl Render for BookmarksPanel {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let menu = ContextMenu::new("bookmark-menu", |menu, _, cx| {
-            let toggle = Commands::get("bookmarks.toggle", cx)
-                .map(|command| ui::MenuItem::action("Unpin Note", command.action().boxed_clone()));
+            let toggle = Commands::get("bookmarks.toggle", cx).map(|command| {
+                ui::MenuItem::action(tr!("Unpin Note"), command.action().boxed_clone())
+            });
             let menu = menu
                 .item(Commands::menu_item(&RevealInFinder, cx))
                 .item(Commands::menu_item(&CopyPath, cx))

@@ -12,7 +12,7 @@ use parking_lot::Mutex;
 use serde::Serialize;
 use sync::{
     DeviceId, UserId,
-    wire::{Capabilities, ServerError},
+    wire::{Capabilities, ServerError, WireError},
 };
 use url::form_urlencoded;
 use zeroize::Zeroizing;
@@ -210,10 +210,10 @@ impl Client {
 
     pub fn capabilities(&self) -> Result<Capabilities> {
         let call = Call::new(Method::Get, "/meta/v1/capabilities").without_session();
-        match self.read(call) {
-            Ok(json) => Ok(Capabilities::parse(&json)?),
-            Err(error) if error.is_unknown_request() => Err(Error::ServerTooOld),
-            Err(error) => Err(error),
+        match Capabilities::parse(&self.read(call)?) {
+            Err(WireError::ServerTooOld) => Err(Error::ServerTooOld),
+            Err(WireError::AppTooOld) => Err(Error::AppTooOld),
+            parsed => Ok(parsed?),
         }
     }
 
@@ -497,10 +497,10 @@ pub(crate) fn parse_json<T: serde::de::DeserializeOwned>(json: &[u8]) -> Result<
 /// Reads a body to its end. A body that is cut short or too long is an error.
 pub(crate) fn read_up_to(body: Box<dyn Read + Send>, max: u64) -> Result<Vec<u8>, TransportError> {
     let mut bytes = Vec::new();
-    let failed = |error: io::Error| TransportError(error.to_string());
+    let failed = |error: io::Error| TransportError::Failed(error.to_string());
     let read = body.take(max + 1).read_to_end(&mut bytes).map_err(failed)?;
     if read as u64 > max {
-        return Err(TransportError("the answer is too long".to_owned()));
+        return Err(TransportError::Failed("the answer is too long".to_owned()));
     }
     Ok(bytes)
 }
